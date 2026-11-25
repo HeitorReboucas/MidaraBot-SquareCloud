@@ -5,9 +5,10 @@ import { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, type 
 import { aviso, cartao } from "../ui/container.ts";
 import { ehEquipe } from "../sistemas/equipe.ts";
 import { ADMIN } from "./admin/index.ts";
-import type { Comando, Subcomando } from "./tipos.ts";
+import { PERFIL } from "./perfil.ts";
+import type { Comando, ComandoSimples } from "./tipos.ts";
 
-export const COMANDOS: Comando[] = [ADMIN];
+export const COMANDOS: Comando[] = [ADMIN, PERFIL];
 
 /** JSON que vai para o Discord. */
 export function comandosEmJson() {
@@ -15,6 +16,10 @@ export function comandosEmJson() {
     const b = new SlashCommandBuilder().setName(c.nome).setDescription(c.descricao).setContexts(InteractionContextType.Guild);
     // A equipe toda tem "Gerenciar mensagens" (cargos.ts): quem não tem nem vê o comando.
     if (c.soEquipe) b.setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages);
+    if (!("grupos" in c)) {
+      c.opcoes?.(b);
+      return b.toJSON();
+    }
     for (const g of c.grupos) {
       b.addSubcommandGroup((sg) => {
         sg.setName(g.nome).setDescription(g.descricao);
@@ -26,10 +31,14 @@ export function comandosEmJson() {
   });
 }
 
-function achar(nome: string, grupo: string | null, sub: string): { comando: Comando; sub: Subcomando } | null {
+type Executor = Pick<ComandoSimples, "executar" | "autocompletar">;
+
+function achar(nome: string, grupo: string | null, sub: string): { comando: Comando; sub: Executor } | null {
   const comando = COMANDOS.find((c) => c.nome === nome);
-  const s = comando?.grupos.find((g) => g.nome === grupo)?.subcomandos.find((x) => x.nome === sub);
-  return comando && s ? { comando, sub: s } : null;
+  if (!comando) return null;
+  if (!("grupos" in comando)) return { comando, sub: comando };
+  const s = comando.grupos.find((g) => g.nome === grupo)?.subcomandos.find((x) => x.nome === sub);
+  return s ? { comando, sub: s } : null;
 }
 
 /** Trata comandos de barra e autocompletar. Devolve true se era um comando nosso. */

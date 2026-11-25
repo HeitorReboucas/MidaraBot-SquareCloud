@@ -1,6 +1,7 @@
 // O bot em funcionamento: responde aos sistemas que já existem.
-// Hoje: tickets (`ticket:*`), ficha (`ficha:*`, painel do 📝・criação-de-fichas) e o
-// comando da equipe /admin. Toda resposta sai em container (CLAUDE.md, regra 1).
+// Hoje: tickets (`ticket:*`), ficha (`ficha:*`, painel do 📝・criação-de-fichas), perfil
+// (`perfil:*`, botão da mochila), o comando da equipe /admin e o /perfil dos membros.
+// Toda resposta sai em container (CLAUDE.md, regra 1).
 //
 //   npm start            (e `npm run comandos` quando um comando mudar)
 //
@@ -15,6 +16,7 @@ import { rodarAniversarios, tratarAniversario } from "./sistemas/aniversarios.ts
 import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } from "./sistemas/ficha/aparencias.ts";
 import { fecharTopicosParados, migrarFichasSemPotencial } from "./sistemas/ficha/analise.ts";
 import { tratarFicha } from "./sistemas/ficha/fluxo.ts";
+import { tratarPerfil } from "./sistemas/perfil.ts";
 import { tratarBotaoDeTicket } from "./sistemas/tickets.ts";
 import { aviso, cartao } from "./ui/container.ts";
 
@@ -81,6 +83,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
   try {
     if (await tratarComando(interaction)) return;
     if (await tratarFicha(interaction)) return;
+    if (await tratarPerfil(interaction)) return;
     if (await tratarAniversario(interaction)) return;
     if (interaction.isButton() && (await tratarBotaoDeTicket(interaction))) return;
   } catch (err) {

@@ -9,7 +9,7 @@
 //   oculto   - não vê; só a equipe (staff)
 //   voz      - entra e fala
 //
-// +18: só os canais de RP (perfil rp: cidades e escolas) são restritos por idade.
+// +18: nenhum canal é restrito por idade; conteúdo +18 só em canal específico (regras).
 
 import { CORES } from "./cargos.ts";
 import { CIDADES, ESCOLAS, type Lugar, type Regiao } from "./cidades.ts";

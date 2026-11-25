@@ -84,6 +84,13 @@ export async function salvarImagem(usuario: string, anexo: Attachment): Promise<
   return nome;
 }
 
+/** Caminho da imagem guardada; null se não tem ou sumiu. */
+export function caminhoDaImagem(nome: string | undefined): string | null {
+  if (!nome) return null;
+  const caminho = path.join(PASTA_IMAGENS, path.basename(nome));
+  return existsSync(caminho) ? caminho : null;
+}
+
 /** Anexo da imagem guardada, com um nome fixo para usar em `attachment://`. null se sumiu. */
 export function anexoDaImagem(nome: string | undefined, como = "aparencia"): { arquivo: AttachmentBuilder; url: string } | null {
   if (!nome) return null;
