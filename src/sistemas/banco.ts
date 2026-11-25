@@ -7,7 +7,10 @@
 // RANKING (pedido do dono, 25/11/2026): os 10 personagens com mais dinheiro (carteira + conta, com o valor) e
 // quanto dinheiro existe no servidor (jogadores, caixas das empresas e reserva do MiBank).
 //
+// INVESTIMENTOS (pedido do dono, 25/11/2026): botão 📈 no banco; regras em src/sistemas/investimentos.ts.
+//
 // IDs: banco:<abrir|voltar|depositar|sacar|transferir|chave|ranking> | banco:extrato:<página>
+//      banco:<investir|aplicar|resgatar|resgatetudo> | formulários bancoform:<aplicar|resgatar>
 //      banco:enviar:<ordem> (ordem de uso único: dois cliques não transferem duas vezes) | banco:confirmarchave:<chave>
 //      formulários bancoform:<depositar|sacar|transferir|chave>
 
@@ -23,6 +26,8 @@ import {
 import { FICHAS } from "./ficha/dados.ts";
 import { MOEDA, ienes, ienesPorExtenso, retratoDe } from "./mochila.ts";
 import { campoDeTexto } from "./registro.ts";
+import { TAXA_POR_DIA, aplicar, custoAntecipado, liberado, rendimentoDoDia, resgatar, tetoDe, PRAZO_MS } from "./investimentos.ts";
+import { investimentoDe } from "./economia.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 
@@ -68,8 +73,59 @@ export async function telaBanco(usuario: string, recado?: Recado): Promise<Paylo
       botao({ id: "banco:extrato:0", rotulo: "Extrato", emoji: "🧾" }),
       botao({ id: "banco:ranking", rotulo: "Ranking", emoji: "🏆" }),
     ),
-    chave ? null : linha(botao({ id: "banco:chave", rotulo: "Escolher minha chave", emoji: "🔑", estilo: ButtonStyle.Primary })),
+    linha(
+      botao({ id: "banco:investir", rotulo: "Investimentos", emoji: "📈", estilo: ButtonStyle.Success }),
+      ...(chave ? [] : [botao({ id: "banco:chave", rotulo: "Escolher minha chave", emoji: "🔑", estilo: ButtonStyle.Primary })]),
+    ),
   ], { banner: "banco", anexos: a.lista, efemera: true, modulo: "banco" });
+}
+
+// ---------------- Investimentos ----------------
+
+async function telaInvestimentos(u: string, recado?: Recado): Promise<Payload> {
+  const a = anexos();
+  const inv = investimentoDe(u);
+  const teto = tetoDe(u);
+  const livre = liberado(u);
+  const prazo = inv.desde ? `<t:${Math.floor((inv.desde + PRAZO_MS) / 1000)}:R>` : "";
+  return cartao("personagens", [
+    tituloComIcone(await a.icone("📈"), "📈", "Investimentos", "MidaraPay ・ renda passiva (bem baixa)", "brilho",
+      `-# Rende **${(TAXA_POR_DIA * 100).toLocaleString("pt-BR")}% ao dia**, pago pela reserva do MiBank`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    texto([
+      `${cabecalho("💰", "Aplicado agora")}\n**${ienes(inv.saldo)}**${inv.saldo ? ` ・ amanhã rende ~**${ienes(rendimentoDoDia(inv.saldo))}**` : ""}`,
+      `-# Você aplicou ${ienes(inv.principal)} ・ já rendeu ${ienes(inv.rendido)} no total`,
+      `-# Teto do seu celular: **${ienes(teto)}** ・ na conta: ${ienes(saldoDaConta(u))}`,
+      inv.saldo ? (livre ? "✅ **Prazo cumprido:** resgate quanto quiser, sem multa." : `⏳ **Prazo de 7 dias:** libera ${prazo}. Antes disso, só resgate total, sem o rendimento e com 2% de multa.`) : null,
+    ].filter(Boolean).join("\n")),
+    rodape("Cada aplicação recomeça o prazo de 7 dias", "fofo", u),
+    divisoria(),
+    linha(
+      botao({ id: "banco:aplicar", rotulo: "Aplicar", emoji: "➕", estilo: ButtonStyle.Success, desativado: inv.saldo >= teto }),
+      botao({ id: "banco:resgatar", rotulo: livre ? "Resgatar" : "Resgatar tudo (antecipado)", emoji: "➖", estilo: livre ? ButtonStyle.Primary : ButtonStyle.Danger, desativado: !inv.saldo }),
+      botao({ id: "banco:voltar", rotulo: "Voltar", emoji: "↩️" }),
+    ),
+  ], { anexos: a.lista, efemera: true, modulo: "banco" });
+}
+
+/** Resgate antes do prazo: mostra o que se perde e pede confirmação. */
+async function telaResgateAntecipado(u: string): Promise<Payload> {
+  const a = anexos();
+  const { perde, multa, recebe } = custoAntecipado(u);
+  return cartao("personagens", [
+    tituloComIcone(await a.icone("⚠️"), "⚠️", "Resgatar antes do prazo?", "O prazo de 7 dias ainda não acabou", "brilho"),
+    divisoria(),
+    texto([
+      `Você recebe **${ienesPorExtenso(recebe)}** na conta.`,
+      `-# Perde o rendimento: ${ienes(perde)} ・ multa de 2%: ${ienes(multa)} (os dois voltam para a reserva)`,
+    ].join("\n")),
+    divisoria(),
+    linha(
+      botao({ id: "banco:resgatetudo", rotulo: "Resgatar tudo mesmo assim", emoji: "➖", estilo: ButtonStyle.Danger }),
+      botao({ id: "banco:investir", rotulo: "Voltar", emoji: "↩️" }),
+    ),
+  ], { anexos: a.lista, efemera: true, modulo: "banco" });
 }
 
 // ---------------- Ranking ----------------
@@ -89,7 +145,7 @@ async function telaRanking(usuario: string): Promise<Payload> {
   const minha = lista.findIndex((x) => x.usuario === usuario);
   const top = lista.slice(0, 10).map((x, n) => `${MEDALHAS[n] ?? `**${n + 1}.**`} ${x.usuario === usuario ? `__${x.nome}__` : x.nome} ・ **${ienes(x.total)}**`);
   const t = auditoria();
-  const jogadores = t.carteiras + t.contas;
+  const jogadores = t.carteiras + t.contas + t.investimentos;
   const pct = (v: number) => (t.emitido ? `${Math.round((v / t.emitido) * 100)}%` : "0%");
   return cartao("personagens", [
     tituloComIcone(await a.icone("🏆"), "🏆", "Ranking do MiBank", "Os personagens com mais Mi-Yens (carteira + conta)", "brilho"),
@@ -208,6 +264,19 @@ async function clique(i: ButtonInteraction, [acao = "", a1 = ""]: string[]) {
   if (acao === "voltar") return tela(telaBanco(u));
   if (acao === "extrato") return tela(telaExtrato(u, Number(a1) || 0));
   if (acao === "ranking") return tela(telaRanking(u));
+  if (acao === "investir") return tela(telaInvestimentos(u));
+  if (acao === "aplicar") {
+    const espaco = Math.max(0, tetoDe(u) - investimentoDe(u).saldo);
+    return void (await i.showModal(formulario("aplicar", "Aplicar no investimento", [campoDeTexto("valor", `Quanto (até ${ienes(Math.min(espaco, saldoDaConta(u)))})`, { max: 12 })])));
+  }
+  if (acao === "resgatar") {
+    if (!liberado(u)) return tela(telaResgateAntecipado(u));
+    return void (await i.showModal(formulario("resgatar", "Resgatar para a conta", [campoDeTexto("valor", `Quanto (aplicado: ${ienes(investimentoDe(u).saldo)})`, { max: 12 })])));
+  }
+  if (acao === "resgatetudo") {
+    const r = resgatar(u, investimentoDe(u).saldo);
+    return tela(telaInvestimentos(u, r.ok ? { tipo: "sucesso", frase: `Resgatado: ${ienes(r.recebido)} na conta${r.multa ? ` (multa ${ienes(r.multa)}, rendimento perdido ${ienes(r.perdeu)})` : ""}.` } : { tipo: "erro", frase: r.erro }));
+  }
   if (acao === "depositar") return void (await i.showModal(formulario("depositar", "Depositar na conta", [campoDeTexto("valor", `Quanto (em mãos: ${ienes(saldoDe(`carteira:${u}`))})`, { max: 12 })])));
   if (acao === "sacar") return void (await i.showModal(formulario("sacar", "Sacar da conta", [campoDeTexto("valor", `Quanto (na conta: ${ienes(saldoDaConta(u))})`, { max: 12 })])));
   if (acao === "transferir") {
@@ -241,6 +310,14 @@ async function formularioEnviado(i: ModalSubmitInteraction, acao: string) {
     return v.ok ? tela(telaConfirmarChave(v.chave)) : erro(v.erro);
   }
   const valor = valorDe(i.fields.getTextInputValue("valor"));
+  if (acao === "aplicar") {
+    const r = aplicar(u, valor);
+    return tela(telaInvestimentos(u, r.ok ? { tipo: "sucesso", frase: `Aplicado: ${ienes(valor)}. O prazo de 7 dias recomeçou.` } : { tipo: "erro", frase: r.erro }));
+  }
+  if (acao === "resgatar") {
+    const r = resgatar(u, valor);
+    return tela(telaInvestimentos(u, r.ok ? { tipo: "sucesso", frase: `Resgatado: ${ienes(r.recebido)} na conta.` } : { tipo: "erro", frase: r.erro }));
+  }
   if (acao === "transferir") {
     const chave = i.fields.getTextInputValue("chave").trim().toLowerCase();
     const para = donoDaChave(chave);

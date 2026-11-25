@@ -19,8 +19,10 @@ import { empresaPorId } from "../data/empresas.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, ienes } from "./mochila.ts";
 
-export type Conta = `carteira:${string}` | `banco:${string}` | `empresa:${string}` | "mibank";
-export type TipoDeLancamento = "emissao" | "deposito" | "saque" | "transferencia" | "presente" | "troca" | "admin" | "devolucao" | "salario" | "repasse" | "caixa" | "compra" | "fornecedor";
+/** `investimento:<usuário>`: o dinheiro aplicado no MidaraPay (src/sistemas/investimentos.ts). */
+export type Conta = `carteira:${string}` | `banco:${string}` | `empresa:${string}` | `investimento:${string}` | "mibank";
+export type TipoDeLancamento = "emissao" | "deposito" | "saque" | "transferencia" | "presente" | "troca" | "admin" | "devolucao" | "salario" | "repasse" | "caixa" | "compra" | "fornecedor"
+  | "aplicacao" | "rendimento" | "resgate" | "multa";
 
 export interface Lancamento {
   /** null: emissão (dinheiro novo, só nos dois momentos da regra). */
@@ -48,6 +50,10 @@ export const LANCAMENTOS = colecao<Lancamento>("lancamentos");
 const ECONOMIA = colecao<{ saldo?: number; emitido?: number; ligada?: boolean; inicial?: number }>("economia");
 /** Coleção "caixas": o caixa de cada empresa (id = id da empresa). */
 export const CAIXAS = colecao<{ saldo: number }>("caixas");
+/** Coleção "investimentos" (id = usuário): o saldo aplicado e o controle do prazo e do rendimento. */
+export interface Investimento { saldo: number; principal: number; desde: number; rendido: number; ultimoDia?: string }
+export const INVESTIMENTOS = colecao<Investimento>("investimentos");
+export const investimentoDe = (u: string): Investimento => INVESTIMENTOS.pegar(u) ?? { saldo: 0, principal: 0, desde: 0, rendido: 0 };
 
 export const EMISSAO_INICIAL = 500_000;
 /** O que a reserva inicial era antes (economias ligadas sem o campo `inicial`). */
@@ -61,6 +67,7 @@ const contaDe = (u: string): ContaBancaria => CONTAS.pegar(u) ?? { saldo: 0 };
 export function saldoDe(c: Conta): number {
   if (c === "mibank") return ECONOMIA.pegar("reserva")?.saldo ?? 0;
   if (c.startsWith("empresa:")) return CAIXAS.pegar(c.slice(8))?.saldo ?? 0;
+  if (c.startsWith("investimento:")) return investimentoDe(c.slice(13)).saldo;
   const [tipo, u] = c.split(":") as ["carteira" | "banco", string];
   return tipo === "carteira" ? (MOCHILAS.pegar(u)?.dinheiro ?? 0) : contaDe(u).saldo;
 }
@@ -69,6 +76,7 @@ function gravarSaldo(c: Conta, saldo: number): void {
   if (!Number.isInteger(saldo) || saldo < 0) throw new Error(`Saldo inválido em ${c}: ${saldo}`);
   if (c === "mibank") return void ECONOMIA.gravar("reserva", { saldo });
   if (c.startsWith("empresa:")) return void CAIXAS.gravar(c.slice(8), { saldo });
+  if (c.startsWith("investimento:")) return void INVESTIMENTOS.gravar(c.slice(13), { ...investimentoDe(c.slice(13)), saldo });
   const [tipo, u] = c.split(":") as ["carteira" | "banco", string];
   if (tipo === "carteira") MOCHILAS.gravar(u, { ...(MOCHILAS.pegar(u) ?? { itens: [] }), dinheiro: saldo });
   else CONTAS.gravar(u, { ...contaDe(u), saldo });
@@ -145,7 +153,7 @@ export function prepararEconomia(): { ligou: boolean; creditados: number } {
 export function devolverAoMiBank(usuario: string): number {
   return transacao(() => {
     let total = 0;
-    for (const c of [`carteira:${usuario}`, `banco:${usuario}`] as const) {
+    for (const c of [`carteira:${usuario}`, `banco:${usuario}`, `investimento:${usuario}`] as const) {
       const v = saldoDe(c);
       if (v > 0) {
         mover(c, "mibank", v, "devolucao", "Ficha apagada: o dinheiro volta para a reserva");
@@ -201,7 +209,8 @@ export interface Auditoria {
   contas: number;
   reserva: number;
   caixas: number;
-  /** emitido − (carteiras + contas + reserva + caixas). Tem que ser 0. */
+  investimentos: number;
+  /** emitido − (carteiras + contas + reserva + caixas + investimentos). Tem que ser 0. */
   diferenca: number;
 }
 
@@ -210,8 +219,9 @@ export function auditoria(): Auditoria {
   const contas = CONTAS.todos().reduce((s, [, c]) => s + c.saldo, 0);
   const reserva = saldoDe("mibank");
   const caixas = CAIXAS.todos().reduce((s, [, c]) => s + c.saldo, 0);
+  const investimentos = INVESTIMENTOS.todos().reduce((s, [, c]) => s + c.saldo, 0);
   const emitido = ECONOMIA.pegar("estado")?.emitido ?? 0;
-  return { emitido, carteiras, contas, reserva, caixas, diferenca: emitido - (carteiras + contas + reserva + caixas) };
+  return { emitido, carteiras, contas, reserva, caixas, investimentos, diferenca: emitido - (carteiras + contas + reserva + caixas + investimentos) };
 }
 
 /** Nome para mostrar uma conta (o personagem, ou o MiBank). */
@@ -219,6 +229,7 @@ export function nomeDaConta(c: Conta | null): string {
   if (!c) return "Emissão";
   if (c === "mibank") return "MiBank (reserva)";
   if (c.startsWith("empresa:")) return `caixa de ${empresaPorId(c.slice(8))?.nome ?? c.slice(8)}`;
+  if (c.startsWith("investimento:")) return `${FICHAS.pegar(c.slice(13))?.nome ?? `<@${c.slice(13)}>`} (investimento)`;
   const [tipo, u] = c.split(":") as ["carteira" | "banco", string];
   return `${FICHAS.pegar(u)?.nome ?? `<@${u}>`} (${tipo === "carteira" ? "em mãos" : "conta"})`;
 }

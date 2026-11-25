@@ -150,6 +150,11 @@ Já funcionam (24/11/2026):
   40% do preço (fornecedor = reserva). Álcool só 20+. Compra é tudo ou nada (transação). `/admin lojas painel`: preço,
   estoque, máximo, repor e painel do canal, com motivo e registro. 7 itens novos estão com emoji Unicode aguardando arte
   (pedido pronto em `docs/pedidos-emoji/lote-14-lojas.md`).
+- **Investimentos** (`src/sistemas/investimentos.ts`, pedido do dono, 25/11/2026: renda passiva MUITO baixa, pelo celular):
+  botão 📈 no MidaraPay. O aplicado vai para a conta `investimento:<usuário>` do livro-razão (a auditoria conta). Rende
+  **0,1% ao dia**, uma vez por dia, **pago pela reserva** (reserva vazia: não rende). Prazo de **7 dias** desde a última
+  aplicação; antes dele, só resgate total, perdendo o rendimento e com **2% de multa** (os dois voltam à reserva). Teto
+  pelo celular: básico M¥ 5.000, intermediário 15.000, top 30.000. Ficha apagada devolve o investimento à reserva.
 - **Ranking do MiBank** (pedido do dono, 25/11/2026): botão 🏆 no banco: top 10 personagens por carteira + conta (com valor)
   e o dinheiro do servidor (jogadores, caixas das empresas, reserva).
 - **Celular e os apps do MidaraHub** (`src/sistemas/celular/`, imagem em `src/ui/celular-imagem.ts`, 25/11/2026, decidido com
