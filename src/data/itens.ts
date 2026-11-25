@@ -95,7 +95,7 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("dango", "Dango", "🍡", "comida", "comum", "Fome +15", { fome: 15, preco: 90 }),
   item("croissant", "Croissant", "🥐", "comida", "comum", "Fome +20", { fome: 20, preco: 90 }),
   item("pao_de_melao", "Pão de melão", "🍞", "comida", "comum", "Fome +20", { fome: 20, preco: 80 }),
-  item("takoyaki", "Takoyaki", "🐙", "comida", "comum", "Fome +25", { fome: 25, preco: 150 }),
+  item("takoyaki", "Takoyaki", "🧆", "comida", "comum", "Fome +25", { fome: 25, preco: 150 }),
   item("karaage", "Karaage", "🍗", "comida", "comum", "Fome +30", { fome: 30, preco: 160 }),
   item("hamburguer", "Hambúrguer", "🍔", "comida", "incomum", "Fome +45, Sede −5", { fome: 45, sede: -5, preco: 200 }),
   item("tigela_de_ramen", "Tigela de ramen", "🍜", "comida", "incomum", "Fome +55, Sede +5 (caldo quente)", { fome: 55, sede: 5, preco: 280 }),
@@ -130,7 +130,7 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("flores", "Buquê de flores", "💐", "presentes", "incomum", "Presente: afinidade +15 (quando os relacionamentos chegarem)", { afinidade: 15, preco: 400 }),
   item("alianca", "Aliança", "💒", "presentes", "lendario", "Pedido de noivado ou casamento (afinidade alta; quando os relacionamentos chegarem)", { preco: 25000 }),
   item("rosa", "Rosa", "🌹", "presentes", "comum", "Presente: afinidade +6 (quando os relacionamentos chegarem)", { afinidade: 6, preco: 120 }),
-  item("caixa_de_bombons", "Caixa de bombons", "🎁", "presentes", "incomum", "Presente: afinidade +18 (quando os relacionamentos chegarem)", { afinidade: 18, preco: 450 }),
+  item("caixa_de_bombons", "Caixa de bombons", "💝", "presentes", "incomum", "Presente: afinidade +18 (quando os relacionamentos chegarem)", { afinidade: 18, preco: 450 }),
   item("pelucia", "Pelúcia", "🧸", "presentes", "incomum", "Presente: afinidade +20 (quando os relacionamentos chegarem)", { afinidade: 20, preco: 600 }),
 
   // ---- Especiais ----
