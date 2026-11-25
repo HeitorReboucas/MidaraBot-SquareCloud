@@ -98,12 +98,11 @@ export function painelDeAniversarios(ctx: Ctx): Payload {
       `Você ganha ${ctx.r("aniversariante")} por **24 horas**`,
       "Todo dia **1º** sai a lista dos aniversariantes do mês",
     ])),
-    texto(`${DIVISORIAS.brilho}\n-# É o **seu** aniversário, não o do personagem. Uma comemoração por ano.`),
+    texto(`${DIVISORIAS.brilho}\n⚠️ É o aniversário **seu, da pessoa**, não o do personagem.\n⚠️ Só dá para marcar **uma vez**: confira antes de enviar. Errou? Abra um ticket no suporte.`),
     divisoria(),
     linha(
       botao({ id: "aniv:marcar", rotulo: "Marcar meu aniversário", emoji: "🎂", estilo: ButtonStyle.Primary }),
       botao({ id: "aniv:proximos", rotulo: "Próximos aniversários", emoji: "📅" }),
-      botao({ id: "aniv:tirar", rotulo: "Tirar o meu", emoji: "🗑️" }),
     ),
   ], { banner: "aniversarios" });
 }
@@ -152,25 +151,28 @@ export async function cartaoDoMes(mes: number, doMes: [string, Aniversario][]): 
 
 // ---------------- Botões e formulário ----------------
 
-const efemera = (tipo: "sucesso" | "aviso" | "erro" | "info", frase: string) => cartao("aviso", [aviso(tipo, frase)], { efemera: true });
+const efemera = (tipo: "sucesso" | "aviso" | "erro" | "info" | "bloqueio", frase: string) => cartao("aviso", [aviso(tipo, frase)], { efemera: true });
 
-function formulario(atual: Aniversario | null): ModalBuilder {
+function formulario(): ModalBuilder {
   const mes = new StringSelectMenuBuilder()
     .setCustomId("mes")
     .setPlaceholder("Escolha o mês")
     .setMinValues(1)
     .setMaxValues(1)
-    .addOptions(opcoesDeMenu(MESES.map((m, i) => ({ valor: String(i + 1), rotulo: m[0]!.toUpperCase() + m.slice(1), padrao: atual?.mes === i + 1 }))));
+    .addOptions(opcoesDeMenu(MESES.map((m, i) => ({ valor: String(i + 1), rotulo: m[0]!.toUpperCase() + m.slice(1) }))));
   const dia = new TextInputBuilder().setCustomId("dia").setStyle(TextInputStyle.Short).setMinLength(1).setMaxLength(2).setRequired(true).setPlaceholder("Ex.: 25");
-  if (atual) dia.setValue(String(atual.dia));
   return new ModalBuilder()
     .setCustomId("anivform")
-    .setTitle("Meu aniversário")
+    .setTitle("Meu aniversário (o seu, não do personagem)")
     .addLabelComponents(
-      new LabelBuilder().setLabel("Mês").setStringSelectMenuComponent(mes),
+      new LabelBuilder().setLabel("Mês").setDescription("O SEU aniversário, da pessoa. Só dá para marcar uma vez.").setStringSelectMenuComponent(mes),
       new LabelBuilder().setLabel("Dia").setDescription("Só o número. O ano não precisa.").setTextInputComponent(dia),
     );
 }
+
+/** Já marcou: não troca (pedido do dono). Só a equipe libera, com /admin aniversario remover. */
+const jaMarcou = (a: Aniversario) =>
+  efemera("bloqueio", `Você já marcou o seu aniversário: **${dataEmTexto(a)}**. Ele não pode ser trocado; se errou, abra um ticket no suporte.`);
 
 /** Trata `aniv:*` e o formulário `anivform`. Devolve true se era deste sistema. */
 export async function tratarAniversario(i: Interaction): Promise<boolean> {
@@ -187,15 +189,10 @@ export async function tratarAniversario(i: Interaction): Promise<boolean> {
 
 async function cliqueNoBotao(i: ButtonInteraction, acao: string) {
   const meu = ANIVERSARIOS.pegar(i.user.id);
-  if (acao === "marcar") return void (await i.showModal(formulario(meu)));
+  if (acao === "marcar") return void (await (meu ? i.reply(jaMarcou(meu)) : i.showModal(formulario())));
   if (acao === "proximos") return void (await i.reply(await telaProximos(ANIVERSARIOS.todos(), i.user.id)));
-  if (acao === "tirar") {
-    if (!meu) return void (await i.reply(efemera("info", "Você não tinha aniversário marcado.")));
-    // Guarda o ano da comemoração em outra chave: tirar e marcar de novo não dá parabéns duas vezes.
-    ANIVERSARIOS.apagar(i.user.id);
-    if (meu.comemoradoEm) ANOS.gravar(i.user.id, { ano: meu.comemoradoEm });
-    return void (await i.reply(efemera("sucesso", "Pronto, tirei o seu aniversário da lista.")));
-  }
+  // "tirar" (botão de versões antigas do painel): não existe mais; marcar é uma vez só.
+  if (acao === "tirar") return void (await i.reply(meu ? jaMarcou(meu) : efemera("info", "Você ainda não marcou o seu aniversário.")));
 }
 
 /** Ano da última comemoração de quem tirou o aniversário (para não comemorar duas vezes). */
@@ -205,8 +202,10 @@ async function formularioEnviado(i: ModalSubmitInteraction) {
   const mes = Number(i.fields.getStringSelectValues("mes")[0]);
   const v = validarData(i.fields.getTextInputValue("dia"), mes);
   if (!v.ok) return void (await i.reply(efemera("erro", v.erro)));
+  // Dois formulários abertos ao mesmo tempo: vale só o primeiro.
   const antes = ANIVERSARIOS.pegar(i.user.id);
-  const comemoradoEm = antes?.comemoradoEm ?? ANOS.pegar(i.user.id)?.ano;
+  if (antes) return void (await i.reply(jaMarcou(antes)));
+  const comemoradoEm = ANOS.pegar(i.user.id)?.ano;
   const novo: Aniversario = { ...v.valor, marcadoEm: new Date().toISOString(), ...(comemoradoEm ? { comemoradoEm } : {}) };
   ANIVERSARIOS.gravar(i.user.id, novo);
   const hoje = hojeEmBrasilia();

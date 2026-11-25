@@ -77,7 +77,8 @@ export interface AparenciaEmUso {
 // ---------------- Etapas ----------------
 
 // A raça vem primeiro: idade, aparência e o resto dependem dela (pedido do dono, 25/11/2026).
-export const ETAPAS = ["raca", "atributos", "nome", "idade", "origem", "aparencia", "textos", "cidade"] as const;
+// A origem (OC ou outra obra) vem DEPOIS da imagem: primeiro a arte, depois "de quem é?" (dono, 25/11/2026).
+export const ETAPAS = ["raca", "atributos", "nome", "idade", "aparencia", "origem", "textos", "cidade"] as const;
 export type Etapa = (typeof ETAPAS)[number];
 
 /** Etapa já respondida? */

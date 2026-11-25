@@ -16,7 +16,7 @@ export const GRUPO_ANIVERSARIO: Grupo = {
         const u = i.options.getUser("usuario", true);
         const a = removerAniversario(u.id);
         await i.reply(cartao(a ? "sucesso" : "staff", [
-          aviso(a ? "sucesso" : "info", a ? `Tirei o aniversário de <@${u.id}> (era **${dataEmTexto(a)}**). Ela pode marcar de novo, mas não ganha outra comemoração neste ano.` : `<@${u.id}> não tem aniversário marcado.`),
+          aviso(a ? "sucesso" : "info", a ? `Tirei o aniversário de <@${u.id}> (era **${dataEmTexto(a)}**). Agora a pessoa pode marcar de novo (uma vez), mas não ganha outra comemoração neste ano.` : `<@${u.id}> não tem aniversário marcado.`),
         ], { efemera: true }));
       },
     },

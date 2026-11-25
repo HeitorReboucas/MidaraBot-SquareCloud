@@ -165,7 +165,7 @@ function pergunta(r: Rascunho, etapa: Etapa): string {
     case "atributos": return "Quanto vale cada atributo?";
     case "nome": return `Como seu ${raca ? raca.nome.toLowerCase() : "personagem"} se chama?`;
     case "idade": return `Quantos anos ${nome} tem?`;
-    case "origem": return `De onde vem a aparência de ${nome}?`;
+    case "origem": return "De quem é essa aparência?";
     case "aparencia": return `Como ${nome} é?`;
     case "textos": return `Quem é ${nome}?`;
     case "cidade": return `Onde ${nome} mora?`;
