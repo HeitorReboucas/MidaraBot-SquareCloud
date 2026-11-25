@@ -27,7 +27,7 @@ import { lerEstado } from "../../data/estado.ts";
 import { racaPorChave, rolarPotencial, sortearRaca } from "../../data/racas.ts";
 import { aviso, cartao, edicao, opcoesDeMenu, type Payload, type TipoAviso } from "../../ui/container.ts";
 import { ehEquipe } from "../equipe.ts";
-import { aprovar, devolverCargos, enviarParaStaff, novaTela, pedirAjustes, recusar, topicoDe } from "./analise.ts";
+import { aplicarPotencial, aprovar, devolverCargos, enviarParaStaff, novaTela, pedirAjustes, recusar, topicoDe } from "./analise.ts";
 import { FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, chaveFinal, donoDe, salvarImagem } from "./dados.ts";
 import {
   ETAPAS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, ehParte, etapaFeita, limparPartes, partesMudadas, proximaEtapa,
@@ -235,7 +235,11 @@ async function rolarNaTela(i: ButtonInteraction<"cached">, r: Rascunho, oQue: "r
   if (oQue === "atributos") {
     if (!raca) return mostrar(i, r, "Role a raça primeiro.");
     if (r.potencial || guardada?.potencial) {
-      return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...r, atributos: { ...raca.inicial }, potencial: r.potencial ?? guardada!.potencial, confirmar: "atributos" }));
+      const novo = RASCUNHOS.gravar(r.usuario, { ...r, atributos: { ...raca.inicial }, potencial: r.potencial ?? guardada!.potencial, confirmar: "atributos" });
+      await mostrar(i, novo);
+      // Responde o clique primeiro (3 s); depois atualiza a ficha aprovada e o cartão dela.
+      if (r.tipo === "edicao") await aplicarPotencial(i.guild, r.usuario, novo.atributos!, novo.potencial!);
+      return;
     }
   }
   // Sorteia e GUARDA antes da animação: fechar o Discord no meio não deixa rolar de novo.
@@ -253,6 +257,8 @@ async function rolarNaTela(i: ButtonInteraction<"cached">, r: Rascunho, oQue: "r
   }
   await esperar(600);
   await i.editReply(edicao(await telaDoTopico(novo)));
+  // Ficha aprovada de antes do potencial, sorteando pela edição: vale na hora, sem esperar a staff.
+  if (r.tipo === "edicao" && novo.potencial && novo.atributos) await aplicarPotencial(i.guild, r.usuario, novo.atributos, novo.potencial);
 }
 
 async function enviar(i: ButtonInteraction<"cached">, r: Rascunho) {

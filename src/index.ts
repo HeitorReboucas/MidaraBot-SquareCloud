@@ -13,7 +13,7 @@ import { Client, Events, GatewayIntentBits } from "discord.js";
 import { tratarComando } from "./comandos/index.ts";
 import { rodarAniversarios, tratarAniversario } from "./sistemas/aniversarios.ts";
 import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } from "./sistemas/ficha/aparencias.ts";
-import { fecharTopicosParados } from "./sistemas/ficha/analise.ts";
+import { fecharTopicosParados, migrarFichasSemPotencial } from "./sistemas/ficha/analise.ts";
 import { tratarFicha } from "./sistemas/ficha/fluxo.ts";
 import { tratarBotaoDeTicket } from "./sistemas/tickets.ts";
 import { aviso, cartao } from "./ui/container.ts";
@@ -65,6 +65,7 @@ client.once(Events.ClientReady, async (c) => {
   setInterval(rodarInatividade, UMA_HORA);
   const guild = process.env.DISCORD_GUILD_ID ? await c.guilds.fetch(process.env.DISCORD_GUILD_ID).catch(() => null) : null;
   if (!guild) return;
+  await migrarFichasSemPotencial(guild).catch((e) => console.error("Migrar fichas:", e));
   await atualizarListaDeAparencias(guild).catch((e) => console.error("Lista de aparências:", e));
   // Tópico de criação parado há 2 h some (o progresso fica salvo).
   const rodarTopicos = () => fecharTopicosParados(guild).catch((e) => console.error("Tópicos parados:", e));

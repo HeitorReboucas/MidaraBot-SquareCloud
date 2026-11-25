@@ -7,7 +7,8 @@ import { REGIOES } from "../../data/estrutura.ts";
 import { lerEstado } from "../../data/estado.ts";
 import { aviso, cartao as cartaoBase, edicao, type Payload } from "../../ui/container.ts";
 import { atualizarListaDeAparencias } from "./aparencias.ts";
-import { APARENCIAS, ATIVIDADE, FICHAS, RASCUNHOS, apagarImagemSemUso, donoDe, parecidosCom } from "./dados.ts";
+import { racaPorChave, type Atributos } from "../../data/racas.ts";
+import { APARENCIAS, ATIVIDADE, FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, donoDe, parecidosCom } from "./dados.ts";
 import { limparPartes, type DadosDoPersonagem, type Ficha, type Parte, type Rascunho } from "./regras.ts";
 import { avisoDeDecisao, cartaoDaAnalise, cartaoDaFichaAprovada, cartaoDoResultado, telaDoTopico, type DecisaoDaStaff } from "./telas.ts";
 
@@ -120,6 +121,48 @@ async function fecharTopico(guild: Guild, r: Rascunho, aviso: Payload) {
   await t.setArchived(true).catch(() => {});
 }
 
+/**
+ * A ficha completa no ✅・aprovação-de-fichas (que também é o arquivo): edita a de antes ou manda
+ * uma nova. Grava o id em `ficha.arquivoMsg` (quem chama salva a ficha).
+ */
+async function publicarFicha(guild: Guild, ficha: Ficha): Promise<void> {
+  const resultado = await canalDe(guild, "aprovacao");
+  if (!resultado) return;
+  const velho = ficha.arquivoMsg ? await resultado.messages.fetch(ficha.arquivoMsg).catch(() => null) : null;
+  const p = await cartaoDaFichaAprovada(ficha);
+  const novo = velho ? await velho.edit(edicao(p)) : await resultado.send(p);
+  ficha.arquivoMsg = novo.id;
+}
+
+/**
+ * Sorteio do potencial de uma ficha JÁ APROVADA (de antes do potencial existir): vai direto para
+ * a ficha, sem passar pela staff (é sorteio, não escolha), e o cartão no ✅ é atualizado.
+ */
+export async function aplicarPotencial(guild: Guild, usuario: string, atributos: Atributos, potencial: Atributos): Promise<void> {
+  const f = FICHAS.pegar(usuario);
+  if (!f) return;
+  const nova: Ficha = { ...f, atributos, potencial };
+  await publicarFicha(guild, nova).catch((e) => console.error("Cartão da ficha:", e));
+  FICHAS.gravar(usuario, nova);
+}
+
+/**
+ * Fichas aprovadas antes do potencial (25/11/2026) guardam os atributos sorteados no formato
+ * velho: passam a ter os INICIAIS da raça, e o potencial se a pessoa já tiver sorteado (senão ela
+ * sorteia uma vez, pela edição). Roda ao ligar o bot; não mexe em ficha já no formato novo.
+ */
+export async function migrarFichasSemPotencial(guild: Guild): Promise<void> {
+  for (const [usuario, f] of FICHAS.todos()) {
+    const raca = racaPorChave(f.raca);
+    if (!raca || (f.potencial && f.atributos)) continue;
+    const pot = ROLAGENS.pegar(usuario)?.potencial;
+    const nova: Ficha = { ...f, atributos: { ...raca.inicial }, ...(pot ? { potencial: pot } : {}) };
+    await publicarFicha(guild, nova).catch((e) => console.error("Cartão da ficha:", e));
+    FICHAS.gravar(usuario, nova);
+    console.log(`[ficha] ${f.nome}: atributos no formato novo${pot ? " (com o potencial sorteado)" : " (falta sortear o potencial)"}`);
+  }
+}
+
 export async function aprovar(guild: Guild, usuario: string, staff: string): Promise<Resultado> {
   const r = RASCUNHOS.pegar(usuario);
   if (!r || r.status !== "pendente") return { ok: false, erro: "Essa ficha não está esperando análise." };
@@ -159,15 +202,7 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
     delete ficha.perdidaAvisada;
   }
 
-  // A ficha completa no ✅・aprovação-de-fichas (que também é o arquivo): edita a de antes (edição)
-  // ou manda uma nova (`arquivoMsg` guarda o id).
-  const resultado = await canalDe(guild, "aprovacao");
-  if (resultado) {
-    const velho = ficha.arquivoMsg ? await resultado.messages.fetch(ficha.arquivoMsg).catch(() => null) : null;
-    const p = await cartaoDaFichaAprovada(ficha);
-    const novo = velho ? await velho.edit(edicao(p)) : await resultado.send(p);
-    ficha.arquivoMsg = novo.id;
-  }
+  await publicarFicha(guild, ficha);
   FICHAS.gravar(usuario, ficha);
   RASCUNHOS.apagar(usuario);
   ATIVIDADE.gravar(usuario, { ultima: Date.now() });
