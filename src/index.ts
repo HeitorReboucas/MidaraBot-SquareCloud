@@ -34,7 +34,8 @@ const ARQUIVO_PID = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 if (existsSync(ARQUIVO_PID)) {
   const outro = Number(readFileSync(ARQUIVO_PID, "utf8"));
   if (ehOutroBot(outro, AMBIENTE_REAL)) {
-    console.error(`O bot já está ligado (processo ${outro}). Desligue aquele antes de ligar outro.`);
+    console.error(`O bot já está ligado (processo ${outro}: ${AMBIENTE_REAL.comando(outro) ?? "comando desconhecido"}). Desligue aquele antes de ligar outro.`);
+    console.error(`-> Se não há outro bot no ar, apague dados/bot.pid. (Este: ${process.pid}; acima: ${AMBIENTE_REAL.acima.join(", ")}.)`);
     process.exit(1);
   }
 }
