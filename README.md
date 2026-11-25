@@ -31,6 +31,14 @@ npm test
 
 `.env`: `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID`.
 
+## Hospedar na Square Cloud
+
+`squarecloud.app` já está na raiz (liga com `node src/index.ts`; Node 23.6+ roda `.ts` direto).
+- O token e os ids do `.env` vão nas **variáveis de ambiente** do painel (o `.env` não sobe).
+- `dados/` (banco das fichas, imagens e `estado.json`) não está no Git: suba a pasta pelo
+  gerenciador de arquivos da Square Cloud antes de ligar.
+- Ligue o bot num lugar só: duas cópias respondem o mesmo clique.
+
 ## Onde está cada coisa
 
 - `src/data/cidades.ts` — as 6 cidades e os 84 lugares de RP (descrição, ambientação, ideias de cena).

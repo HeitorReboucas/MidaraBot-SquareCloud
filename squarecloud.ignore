@@ -1,0 +1,7 @@
+# Fora do envio para a Square Cloud (os segredos vão nas variáveis de ambiente do painel).
+.env
+dados/
+tests/
+docs/
+.claude/
+assets/emojis/_bruto/
