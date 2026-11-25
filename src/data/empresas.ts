@@ -105,6 +105,8 @@ export const EMPRESAS: readonly Empresa[] = [
   empresa("izakaya", "Izakaya Tanuki", "🏮", "comercio", "osaka_izakaya-tanuki", "social", "Petiscos, brindes e mesas cheias depois do expediente.", ["Garçom/Garçonete", "Cozinheiro(a)", "Dono(a)"]),
   empresa("restaurante", "Restaurante Familiar Okan", "🍱", "comercio", "osaka_restaurante-familiar-okan", "destreza", "Comida de mãe, bandeja completa.", ["Ajudante", "Cozinheiro(a)", "Chef"]),
   empresa("pet_shop", "Pet Shop Nekomimi", "🐾", "comercio", "sapporo_pet-shop-nekomimi", "social", "Ração, banho e tosa e muito carinho.", ["Atendente", "Tosador(a)", "Gerente"]),
+  // O jornal (pedido do dono, 25/11/2026: jornalista é emprego): quem trabalha aqui escreve no MidaraNews pelo celular.
+  empresa("jornal", "Midara Shimbun", "📰", "comercio", "tokyo_redação-midara-shimbun", "mental", "Pautas, entrevistas e a manchete de amanhã.", ["Repórter", "Editor(a)", "Editor(a)-chefe"]),
   empresa("brinquedos", "Brinquedos Kuma", "🧸", "comercio", "osaka_brinquedos-kuma", "social", "Prateleiras coloridas e ursos de todos os tamanhos.", ["Repositor(a)", "Vendedor(a)", "Gerente"]),
 ];
 

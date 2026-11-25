@@ -118,6 +118,11 @@ export const CIDADES: Cidade[] = [
         "Fila de estudantes depois da aula e copos com tampinha de ursinho.",
         "Liquidificadores barulhentos, bolinhas de tapioca de morango e um mural de polaroids de clientes.",
         ["Inventar a combinação mais estranha do cardápio", "Dividir um copo gigante com alguém", "Trabalhar no balcão no horário de pico"]),
+      // O jornal da cidade (pedido do dono, 25/11/2026: jornalista é EMPREGO): quem trabalha aqui escreve no MidaraNews.
+      lugar("📢", "redação-midara-shimbun", "Redação do Midara Shimbun", "みだら新聞編集部",
+        "O jornal da cidade: pautas, entrevistas e a manchete de amanhã.",
+        "Mesas cheias de papel, telefones tocando, um mural de fotos com barbante vermelho e café requentado na copa.",
+        ["Correr atrás de uma entrevista antes do fechamento", "Discutir a manchete com o editor-chefe", "Receber uma denúncia anônima por telefone"]),
       lugar("🎤", "karaokê-utahime", "Karaokê Utahime", "カラオケ歌姫",
         "Cabines com luz neon, pandeiros de plástico e ranking de pontuação.",
         "A tela pisca as letras em cor-de-rosa, alguém pede mais batata frita pelo interfone e o placar promete 100 pontos para quem acertar a nota alta.",

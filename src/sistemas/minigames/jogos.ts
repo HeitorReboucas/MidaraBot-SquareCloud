@@ -698,11 +698,44 @@ const restaurante = ticketDoPedido({
 const petShop = reporPrateleira([["🦴", "Ração"], ["🐟", "Petisco"], ["🧶", "Novelo"], ["🎾", "Bolinha"], ["🪮", "Escova"], ["🛏️", "Caminha"], ["🦮", "Coleira"], ["🥫", "Patê"], ["🐹", "Feno"], ["🧴", "Xampu"]]);
 const brinquedos = reporPrateleira([["🧸", "Urso"], ["🪀", "Ioiô"], ["🧩", "Quebra-cabeça"], ["🪁", "Pipa"], ["🎲", "Dados"], ["🚂", "Trenzinho"], ["🪆", "Matrioska"], ["🤖", "Robô"], ["🎨", "Tintas"], ["🎈", "Balão"]]);
 
+// ---------------- 📰 Midara Shimbun: Revisão (formulário com caixas de marcar) ----------------
+
+const MANCHETES = [
+  "Festival de verão reúne milhares em Hanazono", "Prefeitura anuncia nova linha de ônibus noturna", "Konbini bate recorde de vendas de onigiri",
+  "Time da universidade vence o campeonato regional", "Chuva forte deve atingir Osaka nesta semana", "Livraria Kotonoha lança clube de leitura",
+  "Aquário de Yokohama recebe filhotes de pinguim", "Estação de Shibuya terá horário estendido no feriado", "Concurso de yukata premia três moradores",
+  "Padaria Croissant de Lune abre nova filial", "Neve antecipada encanta turistas em Sapporo", "Polícia de Namba recupera bicicletas roubadas",
+];
+/** Erro de digitação: troca duas letras do meio de uma palavra comprida (sempre muda a palavra). */
+export function comErro(frase: string, sorte: Sorte): string {
+  const palavras = frase.split(" ");
+  const longas = palavras.map((p, n) => [p, n] as const).filter(([p]) => p.length >= 6 && p[1] !== p[2] && p[2] !== p[3]);
+  const [p, n] = escolher(longas, sorte);
+  const k = entre(1, p.length - 3, sorte);
+  const trocada = p[k] === p[k + 1] ? p.slice(0, 1) + p[2] + p[1] + p.slice(3) : p.slice(0, k) + p[k + 1] + p[k] + p.slice(k + 2);
+  return palavras.map((x, m) => (m === n ? trocada : x)).join(" ");
+}
+const jornal: Jogo<{ linhas: { texto: string; erro: boolean }[] }> = {
+  nome: "Revisão",
+  instrucao: "Antes de imprimir: marque as manchetes com **erro de digitação**.",
+  sortear(sorte) {
+    const frases = embaralhar(MANCHETES, sorte).slice(0, 5);
+    const erros = entre(1, 3, sorte);
+    return { linhas: frases.map((f, n) => (n < erros ? { texto: comErro(f, sorte), erro: true } : { texto: f, erro: false })).sort(() => sorte() - 0.5) };
+  },
+  corpo: (d) => ({ filhos: [texto(`🗞️ **Prova da edição de amanhã**\n\`\`\`\n${d.linhas.map((l, n) => `${n + 1}) ${l.texto}`).join("\n")}\n\`\`\``), abrir("Revisar", "🖍️")] }),
+  formulario: (d) => formulario("Revisão da edição", new LabelBuilder().setLabel("Quais têm erro?").setDescription("Marque as manchetes com erro de digitação")
+    .setCheckboxGroupComponent(new CheckboxGroupBuilder().setCustomId("erradas").setMinValues(1).setMaxValues(d.linhas.length)
+      .setOptions(d.linhas.map((l, n) => ({ label: `${n + 1}) ${l.texto}`.slice(0, 100), value: String(n) }))))),
+  julgar: (d, r) => fim(mesmoConjunto(respostaDe(r, "erradas"), d.linhas.flatMap((l, n) => (l.erro ? [String(n)] : [])))),
+};
+
 export const JOGOS: Record<string, Jogo> = {
   prefeitura, hospital, delegacia, banco, escola, universidade, konbini, cafeteria,
   salao, casa_de_cha: casaDeCha, livraria, ramen, hotel, padaria, sushi, academia,
   // Lojas (etapa 3): as grandes com jogo próprio, as pequenas nos moldes.
   farmacia, shopping, mercado, estacao, floricultura, chocolateria, doceria, confeitaria,
   bubble_tea: bubbleTea, lanchonete, izakaya, restaurante, pet_shop: petShop, brinquedos,
+  jornal,
 };
 registrarJogos(JOGOS);

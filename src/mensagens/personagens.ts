@@ -45,14 +45,14 @@ export const PERSONAGENS: Record<string, Fixa> = {
       texto(`-# Precisa de um celular (qualquer um). Só o bot posta neste canal ${kaomoji("feliz", "gram")}`),
     ]),
 
-  midaranews: (ctx) =>
+  midaranews: () =>
     tela("personagens", ["📰", "MidaraNews", "O jornal da cidade", "brilho"], [
       secao("🗞️", "De onde vem cada notícia", galhos([
         "📣 **Equipe**: avisos e eventos oficiais",
-        `🖋️ **Jornal**: matérias de quem tem o cargo ${ctx.r("jornalista")}, publicadas pelo **/celular → 📰 MidaraNews**`,
+        "🖋️ **Jornal**: matérias de quem trabalha no **📰 Midara Shimbun**, publicadas pelo **/celular → 📰 MidaraNews**",
         "🤖 **Automáticas**: promoções no trabalho, aniversários e o que mais acontecer na cidade",
       ], "estrela")),
-      texto(`-# Tudo aparece aqui e no app do celular. Quer escrever para o jornal? Fale com a equipe ${kaomoji("animado", "news")}`),
+      texto(`-# Tudo aparece aqui e no app do celular. Quer escrever? As vagas de repórter estão no 💼 MidaraJobs ${kaomoji("animado", "news")}`),
     ]),
 
   midaramarket: () =>

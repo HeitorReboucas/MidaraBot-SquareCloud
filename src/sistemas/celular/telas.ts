@@ -36,6 +36,7 @@ import { ehEquipe } from "../equipe.ts";
 import { FICHAS, caminhoDaImagem } from "../ficha/dados.ts";
 import { ienes, retratoDe } from "../mochila.ts";
 import { telaDoTrabalho } from "../trabalho.ts";
+import { empregoDe } from "../empregos.ts";
 import {
   ANUNCIOS, APPS, CONVERSAS, MATCH, MAX_ANUNCIOS_ATIVOS, MAX_BIO, MAX_COMENTARIO, MAX_LEGENDA, MAX_MENSAGEM, NOTICIAS, POSTS, TIERS, alternarBloqueio,
   alternarCurtida, anunciosAtivos, anunciosDe, appPorId, comentar, conversasDe, decidir, lerConversa, mandarMensagem, marcarNewsLido, matchesDe, nomeDe,
@@ -132,8 +133,9 @@ async function telaMapa(u: string, cor: number, chave?: string): Promise<Payload
 
 // ---------------- MidaraNews (imagem) ----------------
 
-/** Quem pode escrever no jornal: o cargo 📰 Jornalista ou a equipe. */
-export const podeEscrever = (m: GuildMember | null) => !!m && (ehEquipe(m) || m.roles.cache.has(lerEstado().cargos.jornalista ?? "-"));
+/** Quem pode escrever no jornal: quem trabalha no 📰 Midara Shimbun (jornalista é emprego, pedido do dono) ou a equipe. */
+export const podeEscrever = (u: string, m: GuildMember | null) => empregoDe(u)?.empresa === "jornal" || (!!m && ehEquipe(m));
+const SO_JORNALISTA = "Só quem trabalha no 📰 Midara Shimbun escreve no jornal: as vagas estão no 💼 MidaraJobs.";
 const assinatura = (n: Noticia) => (n.tipo === "jornal" ? `Por ${nomeDe(n.autor ?? "")} (Jornal)` : n.tipo === "equipe" ? "Equipe Midara" : "Automática");
 const quando = (ms: number) => new Date(ms).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -509,7 +511,7 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
       ))), true;
     }
     if (a1 === "news" && a2 === "escrever") {
-      if (!podeEscrever(i.inCachedGuild() ? i.member : null)) return void (await erro("Só quem tem o cargo 📰 Jornalista escreve no jornal.")), true;
+      if (!podeEscrever(u, i.inCachedGuild() ? i.member : null)) return void (await erro(SO_JORNALISTA)), true;
       return void (await i.showModal(new ModalBuilder().setCustomId("celform:noticia").setTitle("Matéria do MidaraNews").addLabelComponents(
         new LabelBuilder().setLabel("Manchete").setTextInputComponent(new TextInputBuilder().setCustomId("titulo").setStyle(TextInputStyle.Short).setRequired(true).setMinLength(5).setMaxLength(100)),
         new LabelBuilder().setLabel("Texto").setTextInputComponent(new TextInputBuilder().setCustomId("texto").setStyle(TextInputStyle.Paragraph).setRequired(true).setMinLength(20).setMaxLength(1000)),
@@ -554,7 +556,7 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
   const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));
   const app = (x: string) => appPorId(x)!;
   const bloqueado = (x: string) => !podeUsar(u, app(x));
-  const escreve = podeEscrever(i.inCachedGuild() ? i.member : null);
+  const escreve = podeEscrever(u, i.inCachedGuild() ? i.member : null);
   if (prefixo === "celform") {
     if (!i.isModalSubmit()) return true;
     if (a1 === "gram") return void (await mostrar(await telaGram(u, cor, 0, i.guildId ?? "", await publicarNoGram(i, cor)))), true;
@@ -573,7 +575,7 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
       return void (await mostrar(await telaConversa(u, cor, conv, r.ok ? undefined : { tipo: "erro", frase: r.erro }))), true;
     }
     if (a1 === "noticia") {
-      if (!escreve) return void (await mostrar(await telaNews(u, cor, 0, false, { tipo: "bloqueio", frase: "Só quem tem o cargo 📰 Jornalista escreve no jornal." }))), true;
+      if (!escreve) return void (await mostrar(await telaNews(u, cor, 0, false, { tipo: "bloqueio", frase: SO_JORNALISTA }))), true;
       publicarNoticia({ titulo: i.fields.getTextInputValue("titulo").trim(), texto: i.fields.getTextInputValue("texto").trim(), tipo: "jornal", autor: u });
       if (i.guild) await postarNoticiasPendentes(i.guild).catch((e) => console.error("MidaraNews:", e));
       return void (await mostrar(await telaNews(u, cor, 0, true, { tipo: "sucesso", frase: "Matéria publicada no jornal e no canal 📰・midaranews!" }))), true;

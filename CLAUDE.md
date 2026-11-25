@@ -115,8 +115,8 @@ Já funcionam (24/11/2026):
   confirmação mostra o personagem e o valor por extenso; ordem de uso único), extrato de 10 em 10. Tudo grátis.
   Salário e empréstimo caem na conta; compra escolhe carteira ou conta; /dar e mesa usam a carteira.
   `/admin banco auditoria|ver` (a equipe só VÊ: decisão do dono).
-- **Economia, etapa 2: empregos** (`src/data/empresas.ts`, `src/sistemas/empregos.ts`, `trabalho.ts`, 25/11/2026). 30
-  empresas (6 públicas, 24 comércios, contando as 14 lojas da etapa 3), cada uma num lugar de RP, com **caixa** no livro-razão (`empresa:<id>`; ao abrir,
+- **Economia, etapa 2: empregos** (`src/data/empresas.ts`, `src/sistemas/empregos.ts`, `trabalho.ts`, 25/11/2026). 31
+  empresas (6 públicas, 25 comércios, contando as 14 lojas da etapa 3 e o jornal; 25 é o teto de um menu do Discord), cada uma num lugar de RP, com **caixa** no livro-razão (`empresa:<id>`; ao abrir,
   3 turnos de até 3 vagas de cada cargo saem da reserva) e 3 cargos (inicial/efetivo/chefe) **sorteados por empresa** (semente do
   id, pedido do dono): salário numa faixa por cargo (público paga mais), vagas 10-20 / 5-15 / 1-5, e **requisitos derivados do
   salário** (paga mais, pede mais; o atributo do chefe vai até 9, acima do teto de algumas raças, de propósito). Faixas em
@@ -158,7 +158,8 @@ Já funcionam (24/11/2026):
   sozinho (promoções e aniversários). **MidaraMap**: cidades e lugares com 🛒 lojas e 🏢 empresas. `/admin celular painel`:
   publicar/apagar notícia, apagar post do Gram, tirar do Match (com motivo e registro); a equipe NÃO lê o Chat.
   **Categoria 📱 MIDARAHUB** (pedido do dono, 25/11/2026): 📸・midaragram, 📰・midaranews (toda notícia vira post; a rotina
-  posta as automáticas; quem tem o cargo **📰 Jornalista** escreve pelo app) e 🛍️・midaramarket (**classificados**: até 3
+  posta as automáticas; **jornalista é EMPREGO**, pedido do dono: quem trabalha no **📰 Midara Shimbun** (empresa da
+  📢・redação-midara-shimbun, em Tokyo, minigame Revisão) escreve pelo app; a equipe também) e 🛍️・midaramarket (**classificados**: até 3
   anúncios ativos por pessoa, pelo Market tier II; "💬 Tenho interesse" abre o MidaraChat com quem anunciou; a troca é
   pelo /dar e /trocar). **Visual misto** (decisão do dono): Gram, Map, Match e News são telas de celular em imagem
   (`src/ui/apps-imagem.ts`; miniaturas do Gram em `dados/gram/`); Chat, Pay, Jobs e Market em container com o esqueleto

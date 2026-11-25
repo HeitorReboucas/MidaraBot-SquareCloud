@@ -164,3 +164,18 @@ test("jogos das lojas: farmácia, vitrine, balança e bilheteria", () => {
   assert.deepEqual(JOGOS.estacao!.julgar(e, certa, 0, ctx()), { fim: true, certo: true });
   assert.deepEqual(JOGOS.estacao!.julgar(e, { ...certa, valores: { ...certa.valores, plataforma: [String(1 - e.plataforma)] } }, 0, ctx()), { fim: true, certo: false });
 });
+
+test("📰 Revisão do jornal: o erro sempre muda a manchete; marcar só as erradas vale", () => {
+  const { comErro } = JOGOS_MOD;
+  for (let n = 0; n < 200; n++) {
+    const f = "Festival de verão reúne milhares em Hanazono";
+    const e = comErro(f, Math.random);
+    assert.notEqual(e, f);
+    assert.equal(e.length, f.length, "só troca letras de lugar");
+  }
+  const d = JOGOS.jornal!.sortear(Math.random);
+  const erradas = d.linhas.flatMap((l: { erro: boolean }, n: number) => (l.erro ? [String(n)] : []));
+  assert.ok(erradas.length >= 1 && erradas.length <= 3);
+  assert.deepEqual(JOGOS.jornal!.julgar(d, { tipo: "form", campos: { erradas } }, 0, ctx()), { fim: true, certo: true });
+  assert.deepEqual(JOGOS.jornal!.julgar(d, { tipo: "form", campos: { erradas: ["0", "1", "2", "3", "4"] } }, 0, ctx()), { fim: true, certo: false });
+});
