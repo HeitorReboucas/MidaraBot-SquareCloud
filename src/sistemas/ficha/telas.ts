@@ -58,7 +58,7 @@ export function painelDaFicha(ctx: Ctx): Payload {
     divisoria(),
     secao("📚", "Como funciona", galhos([
       "Clique em **Criar personagem**: abre um **tópico privado** só seu",
-      "Primeiro os 2 🎲 sorteios: a **raça** e o **potencial** (até onde cada atributo pode chegar), uma vez só",
+      "Primeiro o 🎲 da **raça** (uma vez só) e o do **potencial**, até onde cada atributo pode chegar (**2 rolagens**, você escolhe uma)",
       "Depois os capítulos, pelos **botões** e **formulários**",
       `A equipe analisa e responde no seu tópico; aprovada, sai em ${ctx.c("aprovacao")}`,
     ])),
@@ -224,12 +224,36 @@ function corpoDaEtapa(r: Rascunho, etapa: Etapa): Filho[] {
         divisoria(),
         linha(botao({ id: "ficha:rolar:raca", rotulo: "Rolar raça", emoji: "🎲", estilo: ButtonStyle.Primary })),
       ];
-    case "atributos":
+    case "atributos": {
+      // Duas rolagens (pedido do dono): rola, pode usar a 2ª, e escolhe com qual fica.
+      const feitas = r.potenciais ?? [];
+      if (!feitas.length) {
+        return [
+          texto(`Seus atributos **começam** no valor de **${raca?.nome ?? "sua raça"}**. O sorteio decide o **potencial**: o máximo que cada um pode alcançar evoluindo.\n${atributosEmTexto({}, raca)}\n-# Você tem **2 rolagens** e escolhe com qual fica. Depois de escolher, não muda.`),
+          divisoria(),
+          linha(botao({ id: "ficha:rolar:atributos", rotulo: "Rolar potencial (1ª de 2)", emoji: "🎲", estilo: ButtonStyle.Primary })),
+        ];
+      }
+      const inicial = raca?.inicial;
+      const blocos: Filho[] = feitas.flatMap((p, n) => [
+        n > 0 ? divisoria() : null,
+        secao("🎲", `${n + 1}ª rolagem`, atributosEmTexto({ ...(inicial ? { atributos: inicial } : {}), potencial: p }, raca), `soma dos máximos: ${Object.values(p).reduce((s, v) => s + v, 0)}`),
+      ]);
+      const botoes = feitas.length === 1
+        ? [
+            botao({ id: "ficha:escolher:0", rotulo: "Ficar com esta", emoji: "✅", estilo: ButtonStyle.Success }),
+            botao({ id: "ficha:rolar:atributos", rotulo: "Usar a 2ª rolagem", emoji: "🎲", estilo: ButtonStyle.Primary }),
+          ]
+        : feitas.map((_, n) => botao({ id: `ficha:escolher:${n}`, rotulo: `Ficar com a ${n + 1}ª`, emoji: "✅", estilo: ButtonStyle.Success }));
       return [
-        texto(`Seus atributos **começam** no valor de **${raca?.nome ?? "sua raça"}**. O sorteio decide o **potencial**: o máximo que cada um pode alcançar evoluindo.\n${atributosEmTexto({}, raca)}\n-# Uma vez só, não se refaz.`),
+        ...blocos,
         divisoria(),
-        linha(botao({ id: "ficha:rolar:atributos", rotulo: "Rolar potencial", emoji: "🎲", estilo: ButtonStyle.Primary })),
+        texto(feitas.length === 1
+          ? "-# Gostou? Fique com esta. Ou use a **2ª rolagem**: depois você escolhe entre as duas."
+          : "-# Escolha com qual rolagem você fica. **Não muda depois.**"),
+        linha(...botoes),
       ];
+    }
     case "nome":
       return [
         texto(`Sobrenome e nome, como no Japão, se quiser.\n-# Até ${LIMITES.nome[1]} caracteres.`),

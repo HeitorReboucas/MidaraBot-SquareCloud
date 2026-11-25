@@ -75,12 +75,12 @@ export const RACAS: readonly Raca[] = [
     destaque: "Carismático e veloz, muito frágil",
   },
   {
-    // Demi-humano (pedido do dono, 25/11/2026): humano com traços de animal (orelhas, cauda), sem pelo.
+    // Demi-humano (pedido do dono, 25/11/2026): humano com traços de animal (orelhas, cauda).
     chave: "demi_humano", nome: "Demi-humano", emoji: "🐾", chance: 5,
     inicial: { corpo: 4, destreza: 4, mental: 2, social: 3 },
     idade: [18, 80], viveAte: 120,
     destaque: "Sentidos aguçados e corpo ágil, mente impulsiva",
-    nota: "Humano com traços de animal (orelhas, cauda), sem pelo pelo corpo.",
+    nota: "Humano com traços de animal, como orelhas e cauda.",
   },
   {
     chave: "anjo", nome: "Anjo", emoji: "😇", chance: 2.5,

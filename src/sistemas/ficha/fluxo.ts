@@ -154,7 +154,11 @@ async function botaoDoPainel(i: ButtonInteraction<"cached">, acao: string): Prom
     // Raça e potencial já sorteados (ficha recusada antes): continuam os mesmos.
     return abrirTopico(i, RASCUNHOS.gravar(i.user.id, {
       usuario: i.user.id, tipo: "criacao", status: "preenchendo", criadoEm: new Date().toISOString(),
-      ...(rolagem ? { raca: rolagem.raca, ...(rolagem.potencial ? { potencial: rolagem.potencial, atributos: { ...racaPorChave(rolagem.raca)!.inicial } } : {}) } : {}),
+      ...(rolagem ? {
+        raca: rolagem.raca,
+        ...(rolagem.potenciais ? { potenciais: rolagem.potenciais } : {}),
+        ...(rolagem.potencial ? { potencial: rolagem.potencial, atributos: { ...racaPorChave(rolagem.raca)!.inicial } } : {}),
+      } : {}),
     }));
   }
   if (acao === "editar") {
@@ -213,6 +217,8 @@ async function tratarBotao(i: ButtonInteraction<"cached">, acao: string, arg?: s
     }
     case "rolar":
       return rolarNaTela(i, r, arg === "atributos" ? "atributos" : "raca");
+    case "escolher":
+      return escolherPotencial(i, r, Number(arg));
     case "enviar":
       return enviar(i, r);
     case "cancelar": {
@@ -226,6 +232,9 @@ async function tratarBotao(i: ButtonInteraction<"cached">, acao: string, arg?: s
   }
 }
 
+/** Rolagens de potencial por ficha (pedido do dono, 25/11/2026): rola até 2 vezes e escolhe uma. */
+export const ROLAGENS_DE_POTENCIAL = 2;
+
 async function rolarNaTela(i: ButtonInteraction<"cached">, r: Rascunho, oQue: "raca" | "atributos") {
   const guardada = ROLAGENS.pegar(r.usuario);
   if (oQue === "raca" && (r.raca || guardada?.raca)) {
@@ -234,20 +243,27 @@ async function rolarNaTela(i: ButtonInteraction<"cached">, r: Rascunho, oQue: "r
   const raca = racaPorChave(r.raca);
   if (oQue === "atributos") {
     if (!raca) return mostrar(i, r, "Role a raça primeiro.");
-    if (r.potencial || guardada?.potencial) {
-      const novo = RASCUNHOS.gravar(r.usuario, { ...r, atributos: { ...raca.inicial }, potencial: r.potencial ?? guardada!.potencial, confirmar: "atributos" });
+    // Já escolheu (ou é uma rolagem única de antes das 2 rolagens): só mostra.
+    const escolhido = r.potencial ?? guardada?.potencial;
+    if (escolhido) {
+      const novo = RASCUNHOS.gravar(r.usuario, { ...r, atributos: { ...raca.inicial }, potencial: escolhido, confirmar: "atributos" });
       await mostrar(i, novo);
       // Responde o clique primeiro (3 s); depois atualiza a ficha aprovada e o cartão dela.
       if (r.tipo === "edicao") await aplicarPotencial(i.guild, r.usuario, novo.atributos!, novo.potencial!);
       return;
     }
+    const feitas = r.potenciais ?? guardada?.potenciais ?? [];
+    if (feitas.length >= ROLAGENS_DE_POTENCIAL) {
+      return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...r, potenciais: feitas }), "Você já usou as 2 rolagens: escolha uma delas.");
+    }
   }
   // Sorteia e GUARDA antes da animação: fechar o Discord no meio não deixa rolar de novo.
+  const potenciais = oQue === "atributos" ? [...(r.potenciais ?? guardada?.potenciais ?? []), rolarPotencial(raca!)] : undefined;
   const novo: Rascunho = oQue === "raca"
     ? { ...r, raca: sortearRaca().chave, confirmar: "raca" }
-    // Atributo inicial é o da raça; o sorteio é o POTENCIAL (máximo) de cada um.
-    : { ...r, atributos: { ...raca!.inicial }, potencial: rolarPotencial(raca!), confirmar: "atributos" };
-  ROLAGENS.gravar(r.usuario, { raca: novo.raca!, ...(novo.potencial ? { potencial: novo.potencial } : {}) });
+    // Atributo inicial é o da raça; o sorteio é o POTENCIAL (máximo). Ainda não escolhido: a tela mostra as rolagens.
+    : { ...r, atributos: { ...raca!.inicial }, potenciais, confirmar: undefined };
+  ROLAGENS.gravar(r.usuario, { raca: novo.raca!, ...(potenciais ? { potenciais } : {}) });
   RASCUNHOS.gravar(r.usuario, { ...novo, tela: i.message.id });
   const passos = 5;
   await i.update(edicao(await telaRolando(r, oQue, 0, passos)));
@@ -257,8 +273,21 @@ async function rolarNaTela(i: ButtonInteraction<"cached">, r: Rascunho, oQue: "r
   }
   await esperar(600);
   await i.editReply(edicao(await telaDoTopico(novo)));
-  // Ficha aprovada de antes do potencial, sorteando pela edição: vale na hora, sem esperar a staff.
-  if (r.tipo === "edicao" && novo.potencial && novo.atributos) await aplicarPotencial(i.guild, r.usuario, novo.atributos, novo.potencial);
+}
+
+/** "Ficar com a 1ª / 2ª": fixa o potencial escolhido (não muda mais) e segue para o próximo capítulo. */
+async function escolherPotencial(i: ButtonInteraction<"cached">, r: Rascunho, n: number) {
+  const raca = racaPorChave(r.raca);
+  const guardada = ROLAGENS.pegar(r.usuario);
+  if (r.potencial || guardada?.potencial) return mostrar(i, r, "O potencial já foi escolhido.");
+  const feitas = r.potenciais ?? guardada?.potenciais ?? [];
+  const escolhido = feitas[n];
+  if (!raca || !escolhido) return mostrar(i, r, "Essa rolagem não existe. Role o potencial primeiro.");
+  ROLAGENS.gravar(r.usuario, { raca: raca.chave, potenciais: feitas, potencial: escolhido });
+  const novo = RASCUNHOS.gravar(r.usuario, { ...r, atributos: { ...raca.inicial }, potencial: escolhido, potenciais: feitas, confirmar: undefined });
+  await mostrar(i, novo);
+  // Ficha aprovada de antes do potencial, escolhendo pela edição: vale na hora, sem esperar a staff.
+  if (r.tipo === "edicao") await aplicarPotencial(i.guild, r.usuario, novo.atributos!, escolhido);
 }
 
 async function enviar(i: ButtonInteraction<"cached">, r: Rascunho) {

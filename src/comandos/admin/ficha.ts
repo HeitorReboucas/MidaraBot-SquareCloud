@@ -122,6 +122,7 @@ export const GRUPO_FICHA: Grupo = {
           delete novo.raca;
           delete novo.atributos;
           delete novo.potencial;
+          delete novo.potenciais;
           delete novo.idade;
           RASCUNHOS.gravar(u.id, novo);
           if (r.status === "preenchendo") await reabrirTela(i.guild, u.id).catch(() => {});

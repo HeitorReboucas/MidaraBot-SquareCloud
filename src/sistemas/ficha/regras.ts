@@ -53,6 +53,8 @@ export interface Rascunho extends Partial<DadosDoPersonagem> {
   topico?: string;
   /** Mensagem "tela" do tópico (o bot edita a mesma mensagem a cada passo). */
   tela?: string;
+  /** Rolagens de potencial já feitas (até 2), antes de escolher uma. */
+  potenciais?: Atributos[];
   /** Etapa que acabou de ser respondida e espera Continuar / Refazer. */
   confirmar?: Etapa;
   /** Partes que a staff pediu para refazer, e o motivo. */
@@ -66,7 +68,10 @@ export interface Rascunho extends Partial<DadosDoPersonagem> {
 /** Raça e potencial sorteados: guardados à parte, para nunca se refazerem (nem recomeçando). */
 export interface Rolagem {
   raca: ChaveRaca;
+  /** Potencial escolhido (uma das rolagens). */
   potencial?: Atributos;
+  /** As rolagens de potencial (até 2): ficam guardadas, recomeçar não dá rolagens novas. */
+  potenciais?: Atributos[];
 }
 
 /** Personagem de outra obra em uso (coleção "aparencias", id = chave do personagem). */

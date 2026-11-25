@@ -201,3 +201,17 @@ test("aparência e origem são uma parte só: refazer uma refaz as duas", () => 
   // Trocar só de personagem também conta como mudança dessa parte.
   assert.deepEqual(partesMudadas(completo, { ...completo, personagem: "Fern", chavePersonagem: "fern" }), ["aparencia"]);
 });
+
+test("potencial: 2 rolagens e o jogador escolhe uma", async () => {
+  const p1 = { corpo: 2, destreza: 9, mental: 6, social: 4 };
+  const p2 = { corpo: 4, destreza: 5, mental: 10, social: 7 };
+  const sem = rascunho({ potencial: undefined, potenciais: undefined });
+  assert.equal(proximaEtapa(sem), "atributos", "sem escolher, o capítulo continua aberto");
+  const botoes = (p: Payload) => JSON.stringify(p.components[0]!.toJSON()).match(/ficha:(rolar|escolher):[a-z0-9]+/g) ?? [];
+  const uma = await conferir("uma rolagem", telaDoTopico({ ...sem, potenciais: [p1] }));
+  assert.deepEqual(botoes(uma), ["ficha:escolher:0", "ficha:rolar:atributos"], "1ª: ficar com esta ou usar a 2ª");
+  const duas = await conferir("duas rolagens", telaDoTopico({ ...sem, potenciais: [p1, p2] }));
+  assert.deepEqual(botoes(duas), ["ficha:escolher:0", "ficha:escolher:1"], "2ª: escolher entre as duas, sem rolar de novo");
+  // Escolheu: o capítulo fecha.
+  assert.notEqual(proximaEtapa({ ...sem, potencial: p2 }), "atributos");
+});
