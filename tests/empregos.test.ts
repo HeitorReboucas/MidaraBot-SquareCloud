@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 process.env.MIDARA_BANCO = ":memory:";
 const E = await import("../src/sistemas/economia.ts");
 const J = await import("../src/sistemas/empregos.ts");
-const { EMPRESAS, empresaPorId } = await import("../src/data/empresas.ts");
+const { EMPRESAS, NIVEIS_DE_CARGO, empresaPorId } = await import("../src/data/empresas.ts");
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { MOCHILAS } = await import("../src/sistemas/mochila.ts");
 const { PROGRESSO, xpNoComecoDo } = await import("../src/sistemas/progresso.ts");
@@ -15,7 +15,7 @@ const { desenharCracha, desenharCartaz } = await import("../src/ui/trabalho-imag
 const sharp = (await import("sharp")).default;
 
 const bate = () => assert.equal(E.auditoria().diferenca, 0, "a auditoria tem que bater");
-const ficha = (u: string, social = 5) => FICHAS.gravar(u, {
+const ficha = (u: string, social = prefeitura.cargos[0].reqAtributo) => FICHAS.gravar(u, {
   usuario: u, nome: u.toUpperCase(), origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "hanazono", raca: "humano", idade: 20,
   atributos: { corpo: 3, destreza: 3, mental: 3, social }, potencial: { corpo: 7, destreza: 7, mental: 7, social: 7 }, aprovadaEm: "x", aprovadaPor: "0",
 });
@@ -23,6 +23,9 @@ const nivel = (u: string, n: number) => PROGRESSO.gravar(u, { xp: xpNoComecoDo(n
 const celular = (u: string) => MOCHILAS.gravar(u, { itens: [{ id: "celular_basico", nome: "Celular básico", emoji: "📱", qtd: 1 }] });
 const prefeitura = empresaPorId("prefeitura")!;
 const canal = lerEstado().canais[prefeitura.canal]!;
+// Os cargos são sorteados por empresa: o teste lê os números de verdade da prefeitura.
+const [inicial, efetivo] = prefeitura.cargos;
+const base = inicial.salario;
 const DIA = 24 * 60 * 60 * 1000;
 
 test("empresas abrem com caixa da reserva, uma vez; nada nasce", () => {
@@ -30,25 +33,45 @@ test("empresas abrem com caixa da reserva, uma vez; nada nasce", () => {
   const antes = E.saldoDe("mibank");
   assert.equal(J.abrirEmpresas(), EMPRESAS.length);
   assert.equal(J.abrirEmpresas(), 0, "abrir de novo não tira mais nada");
-  // 3 turnos de cada vaga: 3 × 3 × (170 + 250 + 360) = 7.020 numa pública.
-  assert.equal(E.saldoDe("empresa:prefeitura"), 7_020);
+  // 3 turnos de até 3 vagas de cada cargo.
+  assert.equal(E.saldoDe("empresa:prefeitura"), 3 * prefeitura.cargos.reduce((s, c) => s + Math.min(c.vagas, 3) * c.salario, 0));
+  assert.ok(EMPRESAS.every((e) => E.saldoDe(`empresa:${e.id}`) > 0), "a reserva dá para abrir todas");
   assert.ok(E.saldoDe("mibank") < antes);
   bate();
 });
 
-test("contratar: celular, requisitos DIFÍCEIS (atributo 5, nível 10), vaga e um emprego por vez", () => {
-  ficha("a", 4);
+test("cargos sorteados: vagas nas faixas, requisitos derivados do salário, alguns acima do teto do humano", () => {
+  const humano = 7;
+  for (const e of EMPRESAS) {
+    e.cargos.forEach((c, n) => {
+      const nv = NIVEIS_DE_CARGO[n]!;
+      assert.ok(c.vagas >= nv.vagas[0] && c.vagas <= nv.vagas[1], `${e.id} ${c.nome}: vagas`);
+      assert.ok(c.salario >= nv.salario[e.tipo][0] - 5 && c.salario <= nv.salario[e.tipo][1] + 5, `${e.id} ${c.nome}: salário`);
+      if (n) assert.ok(c.reqAtributo >= e.cargos[n - 1]!.reqAtributo, `${e.id}: cargo acima não pede menos`);
+    });
+  }
+  for (const n of [0, 1, 2]) {
+    const lista = EMPRESAS.filter((e) => e.tipo === "comercio").map((e) => e.cargos[n]!).sort((a, b) => a.salario - b.salario);
+    for (let i = 1; i < lista.length; i++) assert.ok(lista[i]!.reqNivel >= lista[i - 1]!.reqNivel, "quem paga mais pede mais nível");
+  }
+  assert.ok(EMPRESAS.some((e) => e.cargos[2].reqAtributo > humano), "algum cargo fica fora do alcance do humano");
+  assert.ok(new Set(EMPRESAS.map((e) => e.cargos[0].salario)).size > 5, "salários variados");
+  assert.deepEqual(empresaPorId("prefeitura")!.cargos, prefeitura.cargos, "sempre os mesmos números para a mesma empresa");
+});
+
+test("contratar: celular, requisitos obrigatórios, vaga e um emprego por vez", () => {
+  ficha("a", inicial.reqAtributo - 1);
   assert.match((J.podeContratar("a", prefeitura) as { erro: string }).erro, /celular/);
   celular("a");
   const erro = (J.podeContratar("a", prefeitura) as { erro: string }).erro;
-  assert.match(erro, /Social 5/, "atributo abaixo do requisito");
-  assert.match(erro, /Nível 10/, "nível abaixo do requisito");
-  ficha("a", 5);
-  nivel("a", 10);
+  assert.match(erro, new RegExp(`Social ${inicial.reqAtributo}`), "atributo abaixo do requisito");
+  assert.match(erro, new RegExp(`Nível ${inicial.reqNivel}`), "nível abaixo do requisito");
+  ficha("a");
+  nivel("a", inicial.reqNivel);
   assert.ok(J.podeContratar("a", prefeitura).ok);
   assert.ok(J.contratar("a", "prefeitura").ok);
   assert.equal(J.contratar("a", "hospital").ok, false, "um emprego por vez");
-  assert.equal(J.vagasLivres(prefeitura, 0), 2);
+  assert.equal(J.vagasLivres(prefeitura, 0), inicial.vagas - 1);
 });
 
 test("turno: ponto + RP no canal da empresa; sem o mínimo não vale nem gasta o dia", () => {
@@ -64,8 +87,8 @@ test("turno: ponto + RP no canal da empresa; sem o mínimo não vale nem gasta o
   assert.ok(J.resultadoDoPonto("a", "excelente"));
   J.contarNoTurno("a", canal, 350);
   const r = J.encerrarTurno("a", agora + 3000);
-  assert.ok(r.ok && r.valido && r.pago && r.base === 170 && r.salario === 221, "Excelente: +30%");
-  assert.equal(E.saldoDaConta("a"), 221);
+  assert.ok(r.ok && r.valido && r.pago && r.base === base && r.salario === Math.round(base * 1.3), "Excelente: +30%");
+  assert.equal(E.saldoDaConta("a"), Math.round(base * 1.3));
   assert.equal(J.CARREIRAS.pegar("a")!.xp, J.XP_PROFISSIONAL_POR_TURNO);
   assert.equal(J.baterPonto("a", agora + 4000).ok, false, "um turno válido por dia");
   bate();
@@ -78,20 +101,20 @@ test("caixa vazio deixa o salário pendente; quando entra dinheiro, paga", () =>
   J.baterPonto("a", amanha);
   J.contarNoTurno("a", canal, 400);
   const r = J.encerrarTurno("a", amanha + 1000);
-  assert.ok(r.ok && r.valido && !r.pago && r.salario === 136, "minigame largado: Mal, −20%");
+  assert.ok(r.ok && r.valido && !r.pago && r.salario === Math.round(base * 0.8), "minigame largado: Mal, −20%");
   assert.equal(J.PENDENTES.todos().length, 1);
   assert.equal(J.pagarPendentes(), 0, "sem caixa, continua pendente");
   E.mover("mibank", "empresa:prefeitura", 1000, "caixa", "teste: reforço");
   assert.equal(J.pagarPendentes(), 1);
-  assert.equal(E.saldoDaConta("a"), 221 + 136);
+  assert.equal(E.saldoDaConta("a"), Math.round(base * 1.3) + Math.round(base * 0.8));
   bate();
 });
 
 test("promoção automática com turnos, requisitos e vaga", () => {
-  ficha("a", 6);
-  nivel("a", 20);
+  ficha("a", efetivo.reqAtributo);
+  nivel("a", efetivo.reqNivel);
   const emp = J.EMPREGOS.pegar("a")!;
-  J.EMPREGOS.gravar("a", { ...emp, turnos: 29 });
+  J.EMPREGOS.gravar("a", { ...emp, turnos: efetivo.reqTurnos - 1 });
   const dia = Date.UTC(2026, 10, 27, 15);
   J.baterPonto("a", dia);
   J.contarNoTurno("a", canal, 300);
@@ -102,7 +125,7 @@ test("promoção automática com turnos, requisitos e vaga", () => {
 
 test("rotina: turno de 3 h fecha sozinho; 14 dias sem turno desliga", async () => {
   ficha("b");
-  nivel("b", 10);
+  nivel("b", inicial.reqNivel);
   celular("b");
   assert.ok(J.contratar("b", "prefeitura").ok);
   const t0 = Date.UTC(2026, 10, 28, 10);

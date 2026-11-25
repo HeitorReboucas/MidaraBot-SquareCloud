@@ -117,8 +117,10 @@ Já funcionam (24/11/2026):
   `/admin banco auditoria|ver` (a equipe só VÊ: decisão do dono).
 - **Economia, etapa 2: empregos** (`src/data/empresas.ts`, `src/sistemas/empregos.ts`, `trabalho.ts`, 25/11/2026). 16
   empresas (6 públicas, 10 comércios), cada uma num lugar de RP, com **caixa** no livro-razão (`empresa:<id>`; ao abrir,
-  3 turnos de cada vaga saem da reserva) e 3 cargos (inicial/efetivo/chefe; vagas 3/3/3, pedido do dono; salário por turno 170/250/360
-  públicas, 150/220/320 comércios). Contratar: **requisitos obrigatórios** (atributo-chave e nível), vaga, orçamento e
+  3 turnos de até 3 vagas de cada cargo saem da reserva) e 3 cargos (inicial/efetivo/chefe) **sorteados por empresa** (semente do
+  id, pedido do dono): salário numa faixa por cargo (público paga mais), vagas 10-20 / 5-15 / 1-5, e **requisitos derivados do
+  salário** (paga mais, pede mais; o atributo do chefe vai até 9, acima do teto de algumas raças, de propósito). Faixas em
+  `NIVEIS_DE_CARGO`. Contratar: **requisitos obrigatórios** (atributo-chave e nível), vaga, orçamento e
   **celular** na mochila (MidaraJobs é um app). **Turno** = bater ponto + RP no canal da empresa (300 caracteres úteis,
   regras do XP), fecha sozinho em 3 h, 1 por dia; paga na conta; caixa vazio deixa **pendente**. Promoção automática
   (turnos + requisitos + vaga); XP profissional (10/turno). 14 dias sem turno: desligado (DM no 12º). Dia 1: repasse
@@ -130,7 +132,7 @@ Já funcionam (24/11/2026):
   vários menus, contagem `<t:R>`). 3 rodadas com tempo; o **atributo-chave ajuda**: 15 s + 2 s por ponto e margem de erro
   (6+ perdoa 1, 9+ perdoa 2). Placar: 3 acertos Excelente (+30%), 2 Bom (+10%), 1 Raspando (0%), 0 Mal (−20%).
   **Bater ponto** abre o turno como Mal e o minigame define o bônus do salário (o bônus sai do caixa); largar o jogo = Mal.
-  **Entrar é DIFÍCIL** (pedido do dono): inicial pede atributo 5 e nível 10, efetivo 6/20/30 turnos, chefe 7/30/80, e
+  **Entrar é DIFÍCIL** (pedido do dono): inicial pede atributo 4-6 e nível 8-15, efetivo 5-8/16-26/20-45 turnos, chefe 6-9/28-40/60-100, e
   ainda a **entrevista** = o minigame da empresa, precisa de Bom+, 1 tentativa por empresa por dia. Quem já trabalhava
   continua. `/admin empresas pessoa`: liberar entrevistas (cancela o jogo) e definir o ponto do turno.
 - **Próximas etapas da economia:** lojas (70% estabelecimento / 30% MiBank; aí entra o celular à venda) e empréstimos.

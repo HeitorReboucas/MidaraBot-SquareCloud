@@ -3,6 +3,7 @@
 // 3 cargos. Os valores abaixo são o PADRÃO: a equipe muda vagas, salários e requisitos pelo
 // /admin empresas sem mexer aqui (coleção "empresas-config", src/sistemas/empregos.ts).
 
+import { sorteador } from "../ui/banner.ts";
 import type { ChaveAtributo } from "./racas.ts";
 
 export type TipoDeEmpresa = "publica" | "comercio";
@@ -34,22 +35,42 @@ export interface Empresa {
 }
 
 /**
- * Os 3 cargos padrão. ENTRAR É DIFÍCIL (pedido do dono, 25/11/2026): o inicial pede atributo 5 e
- * nível 10, e ainda a ENTREVISTA (o minigame da empresa, src/sistemas/minigames/). O chefe pede 7,
- * que cabe no teto do humano. Quem foi contratado antes com os requisitos fáceis continua no cargo.
+ * Os 3 cargos de cada empresa são SORTEADOS (pedido do dono, 25/11/2026), com a semente do id da empresa:
+ * sempre os mesmos números para a mesma empresa, mas diferentes entre empresas.
+ *   - Salário: um valor dentro da faixa do nível do cargo (público paga um pouco mais).
+ *   - Requisitos DERIVADOS do salário: quanto mais paga dentro da faixa, mais pede (atributo, nível, turnos).
+ *     O atributo vai além do teto de algumas raças (humano para em 7): os cargos mais bem pagos ficam
+ *     fora do alcance delas, de propósito.
+ *   - Vagas: 10 a 20 no inicial, 5 a 15 no intermediário, 1 a 5 no avançado.
+ * Entrar ainda pede a ENTREVISTA (o minigame da empresa, src/sistemas/minigames/). Quem já foi contratado
+ * continua no cargo. A equipe muda tudo pelo /admin empresas, por cima deste padrão.
  */
-const SALARIOS: Record<TipoDeEmpresa, [number, number, number]> = { publica: [170, 250, 360], comercio: [150, 220, 320] };
-function cargos(tipo: TipoDeEmpresa, [a, b, c]: [string, string, string]): [Cargo, Cargo, Cargo] {
-  const [s1, s2, s3] = SALARIOS[tipo];
-  return [
-    { nome: a, vagas: 3, salario: s1, reqAtributo: 5, reqNivel: 10, reqTurnos: 0 },
-    { nome: b, vagas: 3, salario: s2, reqAtributo: 6, reqNivel: 20, reqTurnos: 30 },
-    { nome: c, vagas: 3, salario: s3, reqAtributo: 7, reqNivel: 30, reqTurnos: 80 },
-  ];
+type Faixa = [number, number];
+interface Nivel { salario: Record<TipoDeEmpresa, Faixa>; vagas: Faixa; atributo: Faixa; nivel: Faixa; turnos: Faixa }
+export const NIVEIS_DE_CARGO: [Nivel, Nivel, Nivel] = [
+  { salario: { publica: [140, 220], comercio: [120, 200] }, vagas: [10, 20], atributo: [4, 6], nivel: [8, 15], turnos: [0, 0] },
+  { salario: { publica: [230, 330], comercio: [200, 300] }, vagas: [5, 15], atributo: [5, 8], nivel: [16, 26], turnos: [20, 45] },
+  { salario: { publica: [340, 480], comercio: [300, 440] }, vagas: [1, 5], atributo: [6, 9], nivel: [28, 40], turnos: [60, 100] },
+];
+
+function cargos(id: string, tipo: TipoDeEmpresa, nomes: [string, string, string]): [Cargo, Cargo, Cargo] {
+  const sorte = sorteador(`empresa:${id}`);
+  const entre = ([a, b]: Faixa) => a + Math.floor(sorte() * (b - a + 1));
+  const naFaixa = ([a, b]: Faixa, f: number) => a + Math.round(f * (b - a));
+  let piso = 0; // um cargo acima nunca pede atributo menor que o de baixo (as faixas se cruzam)
+  return NIVEIS_DE_CARGO.map((n, i) => {
+    const [min, max] = n.salario[tipo];
+    const salario = Math.round(entre([min, max]) / 5) * 5;
+    const f = (salario - min) / (max - min); // 0 = paga o mínimo da faixa, 1 = o máximo
+    return {
+      nome: nomes[i]!, vagas: entre(n.vagas), salario,
+      reqAtributo: (piso = Math.max(piso, naFaixa(n.atributo, f))), reqNivel: naFaixa(n.nivel, f), reqTurnos: naFaixa(n.turnos, f),
+    };
+  }) as [Cargo, Cargo, Cargo];
 }
 
 const empresa = (id: string, nome: string, emoji: string, tipo: TipoDeEmpresa, canal: string, atributo: ChaveAtributo, resumo: string, nomes: [string, string, string]): Empresa =>
-  ({ id, nome, emoji, tipo, canal, atributo, resumo, cargos: cargos(tipo, nomes) });
+  ({ id, nome, emoji, tipo, canal, atributo, resumo, cargos: cargos(id, tipo, nomes) });
 
 export const EMPRESAS: readonly Empresa[] = [
   // ---- Públicas ----

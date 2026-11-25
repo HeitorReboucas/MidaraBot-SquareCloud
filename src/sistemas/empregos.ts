@@ -2,7 +2,7 @@
 //
 //   - Empresas públicas e comércios (src/data/empresas.ts), cada uma com CAIXA no livro-razão
 //     (`empresa:<id>`, src/sistemas/economia.ts). Ao abrir, o caixa recebe da RESERVA do MiBank
-//     3 turnos de cada vaga (nada nasce: é uma transferência).
+//     3 turnos de até 3 vagas de cada cargo (nada nasce: é uma transferência).
 //   - Um emprego por personagem. Contratar exige: vaga livre no cargo inicial, REQUISITOS
 //     OBRIGATÓRIOS (atributo-chave e nível), orçamento (caixa ≥ 1 turno do cargo) e um CELULAR na
 //     mochila (as vagas estão no app MidaraJobs).
@@ -238,12 +238,13 @@ export function encerrarTurno(u: string, agora = Date.now()): FimDoTurno {
 
 // ---------------- Caixas: abrir, repasse e pendências ----------------
 
-/** Caixa inicial de quem ainda não abriu: 3 turnos de cada vaga, da reserva (o que a reserva tiver). */
+/** Caixa inicial de quem ainda não abriu: 3 turnos de até 3 vagas de cada cargo, da reserva (o que ela tiver). */
 export function abrirEmpresas(): number {
   let abertas = 0;
   for (const e of EMPRESAS) {
     if (ABERTAS.pegar(e.id)) continue;
-    const valor = Math.min(saldoDe("mibank"), TURNOS_NO_CAIXA_INICIAL * cargosDe(e).reduce((s, c) => s + c.vagas * c.salario, 0));
+    // Até 3 vagas por cargo: com 10-20 vagas, "todas" passaria da reserva inteira (200 mil) nas 16 empresas.
+    const valor = Math.min(saldoDe("mibank"), TURNOS_NO_CAIXA_INICIAL * cargosDe(e).reduce((s, c) => s + Math.min(c.vagas, 3) * c.salario, 0));
     transacao(() => {
       if (valor > 0) mover("mibank", `empresa:${e.id}`, valor, "caixa", `Caixa inicial: ${e.nome}`);
       ABERTAS.gravar(e.id, { em: Date.now() });
