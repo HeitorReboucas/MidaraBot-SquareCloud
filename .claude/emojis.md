@@ -68,6 +68,7 @@ emoji emprestado, crie a chave nova em `EMOJIS` e peça o desenho.
 | 🗓️ ⏳ | planejamento, criação de fichas | `calendario` |
 | ⚖️ | regras (punições), moderação | `escudo` |
 | 🍶 | bar, clube, izakaya (aviso 20+) | `vida_noturna` |
+| 🎵 | comunidade (canal Música) | `vida_noturna` |
 | 🌱 🍁 🍂 | níveis, calendário, eventos sazonais | `natureza` |
 | ➕ | voz "Criar Sala" | `moradia` |
 | 📊 | relatórios | `estudo` |

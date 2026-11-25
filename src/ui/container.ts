@@ -266,18 +266,31 @@ export function bannerDe(id: string): ImagemAnexada | null {
 
 // ---------------- Container e payload ----------------
 
+// Textos marcados com `cru()`: o emoji Unicode fica como está.
+const CRUS = new WeakSet<TextDisplayBuilder>();
+
+/**
+ * Mantém o emoji Unicode DESTE texto, sem trocar pelo emoji próprio do bot. Ex.: a
+ * lista de cores (🎀 🌸 de cor ficam Unicode, decisão do dono); o resto do cartão troca.
+ */
+export function cru(td: TextDisplayBuilder): TextDisplayBuilder {
+  CRUS.add(td);
+  return td;
+}
+
 /** Troca, no texto, o emoji Unicode pelo emoji próprio do bot (src/data/emojis.ts). */
 function comEmojisProprios(td: TextDisplayBuilder): TextDisplayBuilder {
+  if (CRUS.has(td)) return td;
   const atual = td.data.content ?? "";
   const novo = emTexto(atual);
   return novo === atual ? td : texto(novo);
 }
 
-function montarContainer(cor: Cor, filhos: readonly Filho[], unicode = false): ContainerBuilder {
+function montarContainer(cor: Cor, filhos: readonly Filho[]): ContainerBuilder {
   const c = new ContainerBuilder().setAccentColor(typeof cor === "number" ? cor : COR[cor]);
   for (const f of filhos) {
     if (!f) continue;
-    if (f instanceof TextDisplayBuilder) c.addTextDisplayComponents(unicode ? f : comEmojisProprios(f));
+    if (f instanceof TextDisplayBuilder) c.addTextDisplayComponents(comEmojisProprios(f));
     else if (f instanceof SeparatorBuilder) c.addSeparatorComponents(f);
     else if (f instanceof SectionBuilder) c.addSectionComponents(f);
     else if (f instanceof MediaGalleryBuilder) c.addMediaGalleryComponents(f);
@@ -298,11 +311,11 @@ function montarContainer(cor: Cor, filhos: readonly Filho[], unicode = false): C
 export function cartao(
   cor: Cor,
   filhos: readonly Filho[],
-  { banner, anexos = [], efemera = false, unicode = false }: OpcoesCartao = {},
+  { banner, anexos = [], efemera = false }: OpcoesCartao = {},
 ): Payload {
   const capa = banner ? bannerDe(banner) : null;
-  // unicode: true mantém o emoji Unicode no texto (ex.: a lista de cores, decisão do dono).
-  const container = montarContainer(cor, capa ? [capa.componente, ...filhos] : filhos, unicode);
+  // Para manter o Unicode num texto só (ex.: a lista de cores), use `cru(texto(...))`.
+  const container = montarContainer(cor, capa ? [capa.componente, ...filhos] : filhos);
   const files = [...(capa ? [capa.arquivo] : []), ...anexos];
   return {
     components: [container],
@@ -317,8 +330,6 @@ export interface OpcoesCartao {
   banner?: string | null;
   anexos?: AttachmentBuilder[];
   efemera?: boolean;
-  /** Mantém o emoji Unicode no texto, sem trocar pelo emoji próprio do bot. */
-  unicode?: boolean;
 }
 
 /** Mensagem pronta para `send`, `reply`, `followUp`... */

@@ -56,7 +56,7 @@ export const EMOJIS: Record<string, readonly string[]> = {
   loja: ["🛍️", "👗", "💄", "🎮", "🧸", "💐", "🐈", "🏪"],
   transporte: ["🚉", "🚇", "🚦", "🚌", "🚲", "🚕"],
   rua: ["🌆", "🌃", "🏙️", "🌙", "🏯", "🏮"],
-  vida_noturna: ["🍸", "🎶", "🍻", "🍶"],
+  vida_noturna: ["🍸", "🎶", "🎵", "🍻", "🍶"],
   lazer: ["🎤", "🎬", "🕹️", "🎳", "🎡", "🎆", "🐠", "🦒", "⛸️"],
   natureza: ["🌳", "🏞️", "🏖️", "🌌", "🌤️", "♨️", "🌱", "🍁", "🍂"],
   moradia: ["🏠", "🏡", "🏨", "🛎️", "🛏️", "➕"],
@@ -132,8 +132,19 @@ export function emojiDoBot(unicode: string): string {
   return id ? `<:rp_${nome}:${id}>` : unicode;
 }
 
-/** Troca, num texto, todo Unicode que tem emoji próprio enviado pelo `<:rp_nome:id>`. */
+/**
+ * Troca, num texto, todo Unicode que tem emoji próprio enviado pelo `<:rp_nome:id>`.
+ * Dentro de código (```bloco``` ou `trecho`) não troca: lá o Discord mostraria o
+ * `<:rp_nome:id>` cru, como texto.
+ */
 export function emTexto(texto: string): string {
+  return texto
+    .split(/(```[\s\S]*?```|`[^`\n]*`)/)
+    .map((parte, i) => (i % 2 ? parte : trocarEmojis(parte)))
+    .join("");
+}
+
+function trocarEmojis(texto: string): string {
   let saida = texto;
   for (const [u] of PELO_UNICODE) {
     const bot = emojiDoBot(u);

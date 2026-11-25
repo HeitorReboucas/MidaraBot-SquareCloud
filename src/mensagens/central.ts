@@ -1,10 +1,11 @@
 // CENTRAL: os sistemas. Por pedido do dono (CLAUDE.md, regra 2), por enquanto
 // cada canal só EXPLICA como o sistema vai funcionar. Portas: com banner.
 import type { Fixa } from "./tipos.ts";
-import { cartao, divisoria, imagemDeAsset, progresso, rodape, secao, texto } from "../ui/container.ts";
+import { cartao, cru, divisoria, imagemDeAsset, progresso, rodape, secao, texto } from "../ui/container.ts";
 import { DIVISORIAS, galhos, kaomoji, lista } from "../ui/enfeites.ts";
 import { CORES, SECOES_DE_CARGOS, hexTexto } from "../data/cargos.ts";
 import { MARCA } from "../data/marca.ts";
+import { emojiDoBot } from "../data/emojis.ts";
 import { painelDeTickets } from "../sistemas/tickets.ts";
 
 const status = (frase: string) => texto(`🛠️ **Em construção** ・ ${frase} ${kaomoji("timido", frase)}`);
@@ -52,8 +53,9 @@ export const CENTRAL: Record<string, Fixa> = {
       JA_FUNCIONA,
       paleta?.componente,
       divisoria(),
-      secao("🎨", "A paleta", linhas.slice(0, metade).join("\n")),
-      texto(linhas.slice(metade).join("\n")),
+      // As bolinhas de cor ficam Unicode (decisão do dono): só esses dois textos são `cru`.
+      cru(secao(emojiDoBot("🎨"), "A paleta", linhas.slice(0, metade).join("\n"))),
+      cru(texto(linhas.slice(metade).join("\n"))),
       divisoria(),
       secao("✨", "Como escolher", galhos([
         "Clique no **nome do servidor** → **Canais e Cargos**",
@@ -62,7 +64,7 @@ export const CENTRAL: Record<string, Fixa> = {
         "Para ficar sem cor, é só desmarcar",
       ]), "A cor da equipe aparece por cima da sua enquanto você tiver um cargo da equipe."),
       rodape("Qual combina com você?", "amor", "cores"),
-    ], { banner: "cores", anexos: paleta ? [paleta.arquivo] : [], unicode: true });
+    ], { banner: "cores", anexos: paleta ? [paleta.arquivo] : [] });
   },
 
   niveis: (ctx) =>
