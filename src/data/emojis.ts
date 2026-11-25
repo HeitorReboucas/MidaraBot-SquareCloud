@@ -36,7 +36,7 @@ export const EMOJIS: Record<string, readonly string[]> = {
   estrela: ["🌟", "⭐"],
   ideia: ["💡"],
   bolo: ["🎂"],
-  ficha: ["📝", "📂", "🗂️", "✏️", "✍️", "📏"],
+  ficha: ["📝", "📂", "🗂️", "✍️", "📏"],
   calendario: ["📅", "🗓️"],
   escudo: ["🛡️"],
   torre_tokyo: ["🗼"],
@@ -144,6 +144,24 @@ export const EMOJIS: Record<string, readonly string[]> = {
   pelucia: ["🧸"],
   flores: ["💐"],
   petshop: ["🐈"],
+
+  // Lote 9 (25/11/2026): ficha e raças. Cores do próprio assunto, não o rosa (pedido do dono).
+  humano: ["🧑"],
+  elfo: ["🧝"],
+  feerico: ["🧚"],
+  anjo: ["😇"],
+  demonio: ["😈"],
+  corpo: ["💪"],
+  destreza: ["🏃"],
+  mental: ["🧠"],
+  racas: ["🧬"],
+  dado: ["🎲"],
+  aparencia: ["🖼️"],
+  outra_obra: ["📺"],
+  enviar: ["📨"],
+  lixeira: ["🗑️"],
+  entrada: ["📥"],
+  editar: ["✏️"],
 };
 
 const semVariacao = (e: string) => e.replace(/️/g, "");
