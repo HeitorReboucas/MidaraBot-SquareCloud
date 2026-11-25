@@ -5,11 +5,13 @@
 // Sistema novo = GRUPO novo dentro do comando que já existe, nunca comando raiz novo.
 // Membro comum usa botões; comando de barra é para a equipe (ou quando o dono pedir).
 //
-// O tipo não deixa escrever comando sem grupo: `Comando` só tem `grupos`.
+// Exceção pedida pelo dono (25/11/2026): /perfil, comando de MEMBRO sem grupo (`ComandoSimples`).
+// Fora ele, comando novo é sempre grupo de um raiz que já existe.
 
 import type {
   AutocompleteInteraction,
   ChatInputCommandInteraction,
+  SlashCommandBuilder,
   SlashCommandSubcommandBuilder,
 } from "discord.js";
 
@@ -31,10 +33,24 @@ export interface Grupo {
   subcomandos: Subcomando[];
 }
 
-export interface Comando {
+interface ComandoBase {
   nome: string;
   descricao: string;
   /** Só a equipe (cargos de STAFF): some para os outros e é conferido de novo ao usar. */
   soEquipe: boolean;
+}
+
+/** /raiz <grupo> <ação>: o normal. */
+export interface ComandoComGrupos extends ComandoBase {
   grupos: Grupo[];
 }
+
+/** /raiz [opções], sem grupo: só com pedido do dono (hoje só /perfil). */
+export interface ComandoSimples extends ComandoBase {
+  /** As opções entram direto no comando (o builder muda no lugar). */
+  opcoes?: (b: SlashCommandBuilder) => unknown;
+  executar(i: ChatInputCommandInteraction<"cached">): Promise<void>;
+  autocompletar?(i: AutocompleteInteraction<"cached">): Promise<void>;
+}
+
+export type Comando = ComandoComGrupos | ComandoSimples;

@@ -14,7 +14,7 @@ if (!DISCORD_TOKEN || !DISCORD_CLIENT_ID || !DISCORD_GUILD_ID) {
 const json = comandosEmJson();
 await new REST().setToken(DISCORD_TOKEN).put(Routes.applicationGuildCommands(DISCORD_CLIENT_ID, DISCORD_GUILD_ID), { body: json });
 for (const c of json) {
-  const subs = (c.options ?? []).map((g) => `${g.name} (${"options" in g ? (g.options ?? []).map((s) => s.name).join(", ") : ""})`);
+  const subs = (c.options ?? []).map((g) => g.type === 2 && "options" in g ? `${g.name} (${(g.options ?? []).map((s) => s.name).join(", ")})` : `[${g.name}]`);
   console.log(`/${c.name}: ${subs.join(" · ")}`);
 }
 console.log("Comandos registrados.");

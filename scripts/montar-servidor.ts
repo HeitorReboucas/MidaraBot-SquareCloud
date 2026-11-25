@@ -1,5 +1,5 @@
 // Monta (ou atualiza) o servidor inteiro a partir de src/data/:
-// cargos com divisórias, @everyone seguro, categorias, canais (+18), permissões,
+// cargos com divisórias, @everyone seguro, categorias, canais, permissões,
 // ordem, canal AFK e as mensagens fixas — TODAS em container (CLAUDE.md, regra 1).
 //
 //   npm run montar:seco   # não fala com o Discord: monta e mede todas as mensagens
@@ -297,10 +297,10 @@ try {
           ch = null;
         }
 
-        // +18 só no RP (pedido do dono). O Discord NÃO deixa bot mudar a restrição de idade
+        // Nenhum canal é +18 (pedido do dono, 25/11/2026). O Discord NÃO deixa bot mudar a restrição de idade
         // de canal que já existe, nem para tirar nem para pôr (erro 50307): o canal fica como
         // está. Se a staff mudou à mão, é de propósito; só avisamos no fim.
-        let nsfw = perfil === "rp";
+        let nsfw = false;
         if (ch && "nsfw" in ch && ch.nsfw !== nsfw) {
           if (ch.nsfw) desmarcarAMao.push(def.nome);
           else semRestricao.push(def.nome);

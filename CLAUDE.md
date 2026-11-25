@@ -61,6 +61,11 @@ Já funcionam (24/11/2026):
   próximos, tirar), parabéns à meia-noite de Brasília com o cargo 🎂 Aniversariante por 24 h, lista do
   mês no dia 1º, uma comemoração por pessoa por ano.
 
+- **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026): `/perfil [usuário]`
+  mostra a ficha aprovada em **imagem** (`src/ui/ficha-imagem.ts`: aparência + barras atual/potencial) com o
+  botão 🎒 Mochila. Itens só pela equipe (`/admin mochila dar|tirar|ver`); a loja, quando vier, usa a mesma
+  coleção `mochilas`.
+
 Ainda descritos, não desenvolvidos: viagem, níveis, voz temporária, logs.
 Casas, hotel e semelhantes continuam canais de texto (não virar fórum, pedido do dono).
 
@@ -79,7 +84,8 @@ separadas das cidades (`ESCOLAS` em `src/data/cidades.ts`). Pedido do dono (24/1
 Membro comum usa **botões, menus e formulários**, não comando. Comando de barra é para a equipe (ou
 quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido do dono, 25/11/2026):
 
-- Poucos comandos raiz (hoje só `/admin`). **Sistema novo = grupo novo** dentro do raiz que já existe:
+- Poucos comandos raiz (hoje `/admin` e `/perfil`). **Exceção** pedida pelo dono (25/11/2026): `/perfil`
+  é de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
   `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`). Nunca comando raiz novo
   para um sistema.
 - Cada grupo num arquivo: `src/comandos/admin/<sistema>.ts` exporta um `Grupo` (`comandos/tipos.ts`),

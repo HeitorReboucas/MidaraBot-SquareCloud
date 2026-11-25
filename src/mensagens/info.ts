@@ -26,7 +26,7 @@ export const INFO: Record<string, Fixa> = {
         `Escolha uma cidade e comece a viver`,
       ])),
       divisoria(),
-      secao("🔞", "Servidor +18", "Só maiores de 18 anos participam. Os canais de RP são restritos por idade."),
+      secao("🔞", "Servidor +18", "Só maiores de 18 anos participam. Conteúdo +18 só nos canais específicos para isso."),
       texto(`${DIVISORIAS.coracao}\n-# Dúvidas? Fale com a equipe em ${ctx.c("suporte")} ${kaomoji("fofo", "bv2")}`),
     ], { banner: "boas_vindas" }),
 
@@ -35,7 +35,8 @@ export const INFO: Record<string, Fixa> = {
       texto(`-# Leia com carinho: a numeração é a que a equipe cita nos avisos. ${kaomoji("ok", "regras")}`),
       divisoria(),
       secao("🔞", "Servidor +18",
-        "Todos os membros precisam ter **18 anos ou mais**. A equipe pode pedir confirmação; quem for menor de idade será removido(a)."),
+        "Todos os membros precisam ter **18 anos ou mais**. A equipe pode pedir confirmação; quem for menor de idade será removido(a).\n" +
+          "Conteúdo **+18** (sexual ou explícito) só nos **canais específicos** para isso, marcados como restritos por idade. Nos lugares de RP e no resto do servidor, nada explícito: corte a cena ou leve para o canal certo."),
       divisoria(),
       secao("💗", "Convivência", [
         regra(1, "Respeito acima de tudo", "Sem ofensas, preconceito, discurso de ódio, assédio ou provocação. Se alguém pedir para uma brincadeira parar, pare."),
