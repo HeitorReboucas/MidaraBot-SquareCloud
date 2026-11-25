@@ -9,6 +9,11 @@
 // Idempotente: os ids criados ficam em dados/estado.json; rodar de novo EDITA
 // cargos, canais e mensagens em vez de duplicar. Nada que não foi criado por
 // este script é apagado.
+//
+// NUNCA recria o que foi apagado no servidor (pedido do dono, 24/11/2026): cargo,
+// categoria ou canal que já tem id no estado e sumiu foi apagado DE PROPÓSITO e
+// fica de fora. Só cria o que nunca existiu. E nunca apaga canal para recriar.
+// Para só atualizar as mensagens, use `--mensagens` (não toca em canal nem cargo).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -19,7 +24,6 @@ import {
   MessageType,
   OverwriteType,
   PermissionFlagsBits as P,
-  type GuildBasedChannel,
   type Message,
   type NonThreadGuildBasedChannel,
   type OverwriteResolvable,
@@ -138,6 +142,8 @@ try {
   await guild.roles.fetch();
   await guild.channels.fetch();
   const eu = await guild.members.fetchMe();
+  // Apagados no servidor de propósito: não são recriados (ver o topo do arquivo).
+  const apagados: string[] = [];
 
   // ---- Cargos ----
   if (!soMensagens) {
@@ -153,7 +159,12 @@ try {
         permissions: def.perms ?? [],
         mentionable: def.chave.startsWith("ping_") && def.mencionavel !== false,
       };
-      let role = guild.roles.cache.get(estado.cargos[def.chave]) ?? guild.roles.cache.find((r) => r.name === def.nome && !r.managed);
+      const idSalvo = estado.cargos[def.chave];
+      let role = guild.roles.cache.get(idSalvo ?? "") ?? guild.roles.cache.find((r) => r.name === def.nome && !r.managed);
+      if (!role && idSalvo) {
+        apagados.push(`cargo ${def.nome}`);
+        continue;
+      }
       if (role) {
         estado.cargos[def.chave] = role.id;
         // O bot só mexe em cargo ABAIXO do cargo dele (comparePositionTo desempata por id, como o Discord).
@@ -245,31 +256,16 @@ try {
     }
   };
 
-  /** O canal só tem mensagens/tópicos do próprio bot (pode ser apagado sem perder nada de membro)? */
-  const soTemCoisaDoBot = async (ch: GuildBasedChannel): Promise<boolean> => {
-    if (ch.type === ChannelType.GuildForum) {
-      const ativos = await ch.threads.fetchActive().catch(() => null);
-      const arquivados = await ch.threads.fetchArchived().catch(() => null);
-      const todos = [...(ativos?.threads.values() ?? []), ...(arquivados?.threads.values() ?? [])];
-      return todos.every((t) => t.ownerId === botUser.id);
-    }
-    if (!ch.isTextBased()) return true;
-    const msgs = await ch.messages.fetch({ limit: 100 }).catch(() => null);
-    if (!msgs) return false;
-    if (msgs.some((m) => !m.author.bot)) return false;
-    // Tópicos (ex.: tickets privados) também contam como conversa de membro.
-    if ("threads" in ch && ch.threads) {
-      const ativos = await ch.threads.fetchActive().catch(() => null);
-      if (ativos?.threads.size) return false;
-    }
-    return true;
-  };
   const desmarcarAMao: string[] = [];
 
   if (!soMensagens) {
     for (const cat of CATEGORIAS) {
       const achada = guild.channels.cache.get(estado.categorias[cat.chave] ?? "")
         ?? guild.channels.cache.find((x) => x.type === ChannelType.GuildCategory && x.name === cat.nome);
+      if (!achada && estado.categorias[cat.chave]) {
+        apagados.push(`categoria ${cat.nome} (e os canais dela)`);
+        continue;
+      }
       const dadosCat = { name: cat.nome, permissionOverwrites: permissoes(cat.perfil, cat) };
       let c;
       if (achada?.type === ChannelType.GuildCategory) c = await achada.edit(dadosCat);
@@ -286,34 +282,26 @@ try {
           ?? guild.channels.cache.find((x) => x.type === tipo && x.parentId === c.id && x.name.toLowerCase() === def.nome.toLowerCase());
         // Tópico nunca é canal da estrutura: um id de tópico aqui seria estado corrompido.
         let ch: NonThreadGuildBasedChannel | null = achado && !achado.isThread() ? achado : null;
+        if (!ch && estado.canais[def.chave]) {
+          apagados.push(`${def.nome} (em ${cat.nome})`);
+          continue;
+        }
 
-        // Mudou de tipo (texto → fórum): o Discord não converte. O canal antigo só é
-        // apagado se tiver apenas mensagens do bot; senão vira "-antigo" e fica.
+        // Mudou de tipo (texto → fórum): o Discord não converte. O antigo NUNCA é
+        // apagado: vira "-antigo" e o dono apaga à mão se quiser.
         if (ch && ch.type !== tipo) {
-          const msgs = ch.isTextBased() ? await ch.messages.fetch({ limit: 100 }).catch(() => null) : null;
-          const deMembro = msgs?.some((m) => !m.author.bot) ?? true;
-          if (deMembro) await ch.edit({ name: `${def.nome}-antigo` });
-          else await ch.delete("Trocado por um canal de outro tipo");
-          console.log(`  ~ ${def.nome}: tipo mudou, antigo ${deMembro ? "renomeado" : "apagado"}`);
+          await ch.edit({ name: `${def.nome}-antigo` });
+          console.log(`  ~ ${def.nome}: tipo mudou, o antigo virou ${def.nome}-antigo (apague à mão se quiser)`);
           delete estado.mensagens[def.chave];
           ch = null;
         }
 
         // +18 só no RP (pedido do dono). O Discord NÃO deixa bot tirar a restrição de
-        // idade (erro 50307): canal que precisa sair dela é recriado se só tiver
-        // mensagem do bot; se tiver conversa de membro, fica e o dono desmarca à mão.
+        // idade (erro 50307): o canal fica como está e o dono desmarca à mão.
         let nsfw = perfil === "rp";
         if (ch && "nsfw" in ch && ch.nsfw && !nsfw) {
-          // Canal de regras / avisos da Comunidade não pode ser apagado: vai para a lista manual.
-          const apagou = (await soTemCoisaDoBot(ch)) && (await ch.delete("Recriado sem restrição de idade (bot não pode desmarcar)").then(() => true, () => false));
-          if (apagou) {
-            console.log(`  ~ ${def.nome}: recriado sem restrição de idade`);
-            delete estado.mensagens[def.chave];
-            ch = null;
-          } else {
-            desmarcarAMao.push(def.nome);
-            nsfw = true;
-          }
+          desmarcarAMao.push(def.nome);
+          nsfw = true;
         }
 
         const dados = {
@@ -360,7 +348,10 @@ try {
     await guild.channels.setPositions(dentro);
     console.log("Canais na ordem.");
     if (desmarcarAMao.length) {
-      console.log(`  ! ${desmarcarAMao.length} canal(is) com conversa de membro: desmarque "restrito por idade" à mão:\n    ${desmarcarAMao.join("\n    ")}`);
+      console.log(`  ! ${desmarcarAMao.length} canal(is): desmarque "restrito por idade" à mão (o bot não consegue):\n    ${desmarcarAMao.join("\n    ")}`);
+    }
+    if (apagados.length) {
+      console.log(`  · ${apagados.length} apagado(s) no servidor, NÃO recriado(s) (tire de src/data/ se não volta mais):\n    ${apagados.join("\n    ")}`);
     }
 
     const afk = estado.canais.voz_afk;
