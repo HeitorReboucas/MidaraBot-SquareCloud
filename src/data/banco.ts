@@ -22,6 +22,7 @@ export function banco(): DatabaseSync {
   const db = new DatabaseSync(ARQUIVO_BANCO);
   db.exec(`
     PRAGMA journal_mode = WAL;
+    PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS docs (
       colecao TEXT NOT NULL,
       id TEXT NOT NULL,

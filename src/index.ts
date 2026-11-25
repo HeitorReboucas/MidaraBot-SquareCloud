@@ -6,12 +6,45 @@
 //
 // Precisa ficar LIGADO para os botões responderem.
 
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Client, Events, GatewayIntentBits } from "discord.js";
 import { tratarComando } from "./comandos/index.ts";
 import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } from "./sistemas/ficha/aparencias.ts";
 import { tratarFicha } from "./sistemas/ficha/fluxo.ts";
 import { tratarBotaoDeTicket } from "./sistemas/tickets.ts";
 import { aviso, cartao } from "./ui/container.ts";
+
+// UMA cópia só: duas ligadas respondem o mesmo clique (tela velha + "Unknown interaction")
+// e brigam pelo banco. dados/bot.pid guarda o processo que está no ar.
+const ARQUIVO_PID = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "dados", "bot.pid");
+const vivo = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+if (existsSync(ARQUIVO_PID)) {
+  const outro = Number(readFileSync(ARQUIVO_PID, "utf8"));
+  if (outro && outro !== process.pid && vivo(outro)) {
+    console.error(`O bot já está ligado (processo ${outro}). Desligue aquele antes de ligar outro.`);
+    process.exit(1);
+  }
+}
+mkdirSync(path.dirname(ARQUIVO_PID), { recursive: true });
+writeFileSync(ARQUIVO_PID, String(process.pid));
+const soltarPid = () => {
+  try {
+    if (readFileSync(ARQUIVO_PID, "utf8") === String(process.pid)) unlinkSync(ARQUIVO_PID);
+  } catch {
+    // já não existia
+  }
+};
+process.on("exit", soltarPid);
+for (const sinal of ["SIGINT", "SIGTERM"] as const) process.on(sinal, () => process.exit(0));
 
 // GuildMessages (sem MessageContent): só para saber QUANDO alguém falou (inatividade da aparência).
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
