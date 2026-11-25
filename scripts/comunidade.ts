@@ -85,7 +85,9 @@ try {
 
   // 3. Integração
   await passo("Integração (perguntas e canais padrão)", async () => {
-    const padrao = CATEGORIAS.filter((c) => !["oculto", "rp"].includes(c.perfil)).flatMap((c) => c.canais.map((x) => canal(x.chave)));
+    // Canal padrão precisa ser visível ao @everyone: fora os ocultos dentro de categoria aberta (ex.: 📥・análise-de-fichas).
+    const padrao = CATEGORIAS.filter((c) => !["oculto", "rp"].includes(c.perfil))
+      .flatMap((c) => c.canais.filter((x) => (x.perfil ?? c.perfil) !== "oculto").map((x) => canal(x.chave)));
     await guild.editOnboarding({
       enabled: true,
       mode: GuildOnboardingMode.OnboardingDefault,
