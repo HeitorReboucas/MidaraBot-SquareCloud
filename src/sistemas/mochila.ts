@@ -70,7 +70,8 @@ export const MOEDA = "Mi-Yens";
 export const ESPACO_BASE = 10;
 export const ESPACO_POR_CORPO = 2;
 export const extraDaBolsa = (m: Mochila) => Math.max(0, ...m.itens.map((x) => itemPorId(x.id)?.espaco ?? 0));
-export const ocupado = (m: Mochila) => m.itens.reduce((s, x) => s + (itemPorId(x.id)?.espaco ? 0 : x.qtd), 0);
+/** Bolsa e veículo não ocupam espaço (veículo fica no patrimônio). */
+export const ocupado = (m: Mochila) => m.itens.reduce((s, x) => { const c = itemPorId(x.id); return s + (c?.espaco || c?.veiculo ? 0 : x.qtd); }, 0);
 export const capacidade = (u: string, m: Mochila = mochilaDe(u)) =>
   ESPACO_BASE + ESPACO_POR_CORPO * (FICHAS.pegar(u)?.atributos?.corpo ?? 0) + extraDaBolsa(m);
 /** Erro se a mochila nova passar do espaço E tiver ficado mais cheia que antes. */

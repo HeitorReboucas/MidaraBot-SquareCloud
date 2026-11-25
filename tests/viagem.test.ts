@@ -1,0 +1,74 @@
+// Viagem: distância, tabela aprovada, passagem → caixa da Estação, passe, combustível → reserva, bicicleta só
+// perto, passageiros, chegada e cargos de localização (escola segue a cidade). A auditoria bate sempre.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+process.env.MIDARA_BANCO = ":memory:";
+const E = await import("../src/sistemas/economia.ts");
+const J = await import("../src/sistemas/empregos.ts");
+const V = await import("../src/sistemas/viagem.ts");
+const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
+const { MOCHILAS, ocupado } = await import("../src/sistemas/mochila.ts");
+
+const bate = () => assert.equal(E.auditoria().diferenca, 0, "a auditoria tem que bater");
+const ficha = (u: string) => FICHAS.gravar(u, { usuario: u, nome: u, origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "hanazono", raca: "humano", idade: 25,
+  atributos: { corpo: 3, destreza: 3, mental: 3, social: 3 }, potencial: { corpo: 7, destreza: 7, mental: 7, social: 7 }, aprovadaEm: "x", aprovadaPor: "0" });
+const dar = (u: string, ...ids: string[]) => MOCHILAS.gravar(u, { ...MOCHILAS.pegar(u)!, itens: ids.map((id) => ({ id, nome: id, emoji: "📦", qtd: 1 })) });
+for (const u of ["a", "b", "c"]) ficha(u);
+E.prepararEconomia();
+J.abrirEmpresas();
+const t0 = Date.UTC(2026, 10, 25, 15);
+
+test("distância por região e a tabela aprovada", () => {
+  assert.equal(V.distancia("tokyo", "yokohama"), "perto");
+  assert.equal(V.distancia("tokyo", "osaka"), "longe");
+  assert.equal(V.distancia("kyoto", "sapporo"), "muito");
+  assert.equal(V.distancia("tokyo", "tokyo"), null);
+  assert.deepEqual(V.cotar("hanazono", "tokyo", "trem"), { ok: true, distancia: "perto", minutos: 10, custo: 40 });
+  assert.equal(V.cotar("tokyo", "sapporo", "taxi").ok, false, "táxi não vai a Sapporo");
+  assert.equal(V.cotar("tokyo", "osaka", "bicicleta").ok, false, "bicicleta só perto");
+});
+
+test("trem: começa em Hanazono, passagem vai para a Estação, em trânsito não tem cargo, chega e muda de cidade", () => {
+  assert.equal(V.localDe("a").cidade, "hanazono");
+  assert.deepEqual(V.cargosDeLocal("a"), ["loc_hanazono", "loc_colegio"], "Hanazono mostra a Escola Técnica");
+  const caixa = E.saldoDe("empresa:estacao");
+  const r = V.partir("a", "tokyo", "trem", "carteira", [], t0);
+  assert.ok(r.ok);
+  assert.equal(E.saldoDe("empresa:estacao"), caixa + 40);
+  assert.deepEqual(V.cargosDeLocal("a"), [], "em trânsito, nenhuma cidade");
+  assert.equal(V.partir("a", "kyoto", "trem", "carteira", [], t0).ok, false, "já viajando");
+  assert.deepEqual(V.chegadas(t0 + 9 * 60_000), []);
+  assert.deepEqual(V.chegadas(t0 + 10 * 60_000), ["a"]);
+  assert.equal(V.localDe("a").cidade, "tokyo");
+  assert.deepEqual(V.cargosDeLocal("a"), ["loc_tokyo", "loc_universidade"], "Tokyo mostra a Universidade");
+  bate();
+});
+
+test("passe de trem: vale qualquer trecho de trem e gasta 1; não vale no ônibus", () => {
+  dar("b", "passe_de_trem");
+  assert.equal(V.partir("b", "sapporo", "onibus", "passe", [], t0).ok, false);
+  const carteira = E.saldoDe("carteira:b");
+  assert.ok(V.partir("b", "sapporo", "trem", "passe", [], t0).ok);
+  assert.equal(E.saldoDe("carteira:b"), carteira, "não pagou nada");
+  assert.equal(V.temPasse("b"), false);
+  V.chegadas(t0 + 35 * 60_000);
+  assert.equal(V.localDe("b").cidade, "sapporo");
+  bate();
+});
+
+test("carro: combustível vai para a reserva, leva passageiros da mesma cidade; veículo não ocupa a mochila", () => {
+  V.definirCidade("c", "tokyo");
+  dar("c", "carro");
+  assert.equal(ocupado(MOCHILAS.pegar("c")!), 0, "veículo fica no patrimônio");
+  assert.deepEqual(V.veiculosDe("c"), ["carro"]);
+  assert.equal(V.partir("c", "osaka", "carro", "carteira", ["b"], t0).ok, false, "b está em Sapporo");
+  const reserva = E.saldoDe("mibank");
+  const r = V.partir("c", "osaka", "carro", "carteira", ["a"], t0);
+  assert.ok(r.ok && r.viajantes.length === 2);
+  assert.equal(E.saldoDe("mibank"), reserva + 150);
+  V.chegadas(t0 + 22 * 60_000);
+  assert.equal(V.localDe("a").cidade, "osaka");
+  assert.equal(V.partir("a", "kyoto", "moto", "carteira", [], t0 + 23 * 60_000).ok, false, "a não tem moto");
+  bate();
+});

@@ -173,5 +173,9 @@ test("menus de empresas cabem no Discord: até 25 opções por menu (públicas e
   const { menu } = await import("../src/ui/container.ts");
   const opcoes = (n: number) => Array.from({ length: n }, (_, k) => ({ valor: `v${k}`, rotulo: `Opção ${k}` }));
   assert.throws(() => menu("x", "x", opcoes(26)), "menu com 26 opções nem chega a ser montado (a tela quebra)");
-  for (const tipo of ["publica", "comercio"] as const) assert.ok(EMPRESAS.filter((e) => e.tipo === tipo).length <= 25, tipo);
+  const { gruposDeEmpresas } = await import("../src/data/empresas.ts");
+  const grupos = gruposDeEmpresas();
+  assert.ok(grupos.every((g) => g.lista.length <= 25), "todo grupo cabe num menu");
+  assert.equal(grupos.reduce((s, g) => s + g.lista.length, 0), EMPRESAS.length, "nenhuma empresa fica de fora");
+  assert.ok(grupos.length + 2 <= 5, "o formulário de contratar cabe (5 campos: grupos + cargo + motivo)");
 });

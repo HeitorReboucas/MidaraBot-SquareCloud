@@ -1,0 +1,253 @@
+// Telas da VIAGEM (regras em viagem.ts).
+//   - Bilheteria: botão "🎫 Comprar passagem" no cartão fixado dos canais de transporte (trem, ônibus, táxi).
+//   - Veículo próprio: "🚗 Viajar" no /perfil e no /celular → MidaraMap (bicicleta, moto, carro).
+//   - Carona (moto, carro, táxi): o motorista escolhe quem chamar; o convite sai no canal onde ele está, com
+//     "✅ Embarcar"; quem embarcou (na mesma cidade) vai junto quando ele parte.
+//
+// IDs: via:b:<cidade> (bilheteria) | via:v (veículo) | via:dest:<o> (menu) | via:m:<o>:<destino>:<meio>
+//      via:p:<o>:<destino>:<meio>:<pagamento> | via:c:<o>:<destino>:<meio> (→ formulário viaform:c:...)
+//      via:e:<carona> (embarcar) | via:go:<carona>:<pagamento> | via:x:<carona> (cancelar)
+//      <o> = b (bilheteria) ou v (veículo)
+
+import { randomUUID } from "node:crypto";
+import {
+  ButtonStyle, LabelBuilder, MessageFlags, ModalBuilder, UserSelectMenuBuilder,
+  type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
+} from "discord.js";
+import { colecao } from "../data/banco.ts";
+import { CIDADES, type ChaveCidade } from "../data/cidades.ts";
+import { aviso, botao, cartao, divisoria, edicao, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
+import { anexos } from "../ui/icone.ts";
+import { corDoUsuario } from "./cor-pessoal.ts";
+import { FICHAS } from "./ficha/dados.ts";
+import { ienes } from "./mochila.ts";
+import {
+  MEIOS, MEIOS_PUBLICOS, cotar, distancia, localDe, nomeDaCidade, ondeEsta, partir, sincronizarLocalizacao, temPasse, veiculosDe,
+  type Meio, type Pagamento,
+} from "./viagem.ts";
+
+type Recado = { tipo: TipoAviso; frase: string };
+type Origem = "b" | "v";
+const nome = (u: string) => FICHAS.pegar(u)?.nome ?? "Alguém";
+const DISTANCIA = { perto: "perto", longe: "longe", muito: "muito longe" } as const;
+const meiosDa = (u: string, o: Origem): Meio[] => (o === "b" ? MEIOS_PUBLICOS : veiculosDe(u));
+
+/** Convite de carona (id = uuid). Vale 10 min. */
+interface Carona { motorista: string; destino: ChaveCidade; meio: Meio; convidados: string[]; embarcados: string[]; canal: string; mensagem: string; expira: number }
+const CARONAS = colecao<Carona>("caronas");
+const CARONA_VALE_MS = 10 * 60 * 1000;
+
+// ---------------- Telas efêmeras ----------------
+
+async function telaDestino(u: string, o: Origem, cor: number, recado?: Recado): Promise<Payload> {
+  const a = anexos();
+  const aqui = localDe(u).cidade;
+  const meios = meiosDa(u, o);
+  const opcoes = CIDADES.filter((c) => c.chave !== aqui).map((c) => {
+    const d = distancia(aqui, c.chave)!;
+    const mais = meios.map((m) => [m, cotar(aqui, c.chave, m)] as const).filter(([, q]) => q.ok)
+      .map(([m, q]) => `${MEIOS[m].nome} ${(q as { minutos: number }).minutos} min`).join(" ・ ");
+    return { valor: c.chave, rotulo: c.nome, descricao: `${DISTANCIA[d]} ・ ${mais || "nenhum transporte seu vai até lá"}`.slice(0, 100) };
+  });
+  return cartao(cor, [
+    tituloComIcone(await a.icone(o === "b" ? "🎫" : "🚗"), o === "b" ? "🎫" : "🚗", o === "b" ? "Bilheteria" : "Viajar com meu veículo", ondeEsta(u).replace(/\*\*/g, ""), "brilho",
+      o === "b" ? "-# Trem, ônibus e táxi: a passagem vai para o caixa da Estação." : `-# ${meios.map((m) => `${MEIOS[m].emoji} ${MEIOS[m].nome}`).join(" ・ ")} ・ o combustível volta para a reserva`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    menu(`via:dest:${o}`, "🧭 Para onde?", opcoes),
+  ], { anexos: a.lista, efemera: true, modulo: "menu" });
+}
+
+async function telaMeios(u: string, o: Origem, destino: ChaveCidade, cor: number, recado?: Recado): Promise<Payload> {
+  const a = anexos();
+  const aqui = localDe(u).cidade;
+  const botoes = meiosDa(u, o).map((m) => {
+    const q = cotar(aqui, destino, m);
+    return botao({
+      id: `via:m:${o}:${destino}:${m}`, emoji: MEIOS[m].emoji, desativado: !q.ok,
+      rotulo: q.ok ? `${MEIOS[m].nome} ・ ${q.minutos} min ・ ${q.custo ? ienes(q.custo) : "grátis"}` : `${MEIOS[m].nome} ・ não vai`,
+    });
+  });
+  return cartao(cor, [
+    tituloComIcone(await a.icone("🧭"), "🧭", `${nomeDaCidade(aqui)} → ${nomeDaCidade(destino)}`, `Distância: ${DISTANCIA[distancia(aqui, destino)!]}`, "brilho"),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    texto(o === "b" ? "-# Trem e ônibus vão sozinhos; o táxi pode levar até 3 passageiros." : "-# Moto leva 1 passageiro, carro 4; a bicicleta só vai a cidades perto."),
+    linha(...botoes),
+    linha(botao({ id: o === "b" ? `via:b:${aqui}` : "via:v", rotulo: "Outro destino", emoji: "↩️" })),
+  ], { anexos: a.lista, efemera: true, modulo: "menu" });
+}
+
+/** Botões de pagar (e partir) da viagem: carteira, conta, passe (trem) ou grátis. */
+function botoesDePagar(u: string, meio: Meio, custo: number, id: (p: Pagamento) => string) {
+  if (!custo) return [botao({ id: id("carteira"), rotulo: "Partir", emoji: MEIOS[meio].emoji, estilo: ButtonStyle.Success })];
+  return [
+    botao({ id: id("carteira"), rotulo: `Pagar ${ienes(custo)} com a carteira`, emoji: "💴", estilo: ButtonStyle.Success }),
+    botao({ id: id("banco"), rotulo: "Com a conta", emoji: "🏦", estilo: ButtonStyle.Success }),
+    ...(meio === "trem" && temPasse(u) ? [botao({ id: id("passe"), rotulo: "Usar Passe de trem", emoji: "🎫", estilo: ButtonStyle.Primary })] : []),
+  ];
+}
+
+async function telaConfirmar(u: string, o: Origem, destino: ChaveCidade, meio: Meio, cor: number, recado?: Recado): Promise<Payload> {
+  const a = anexos();
+  const q = cotar(localDe(u).cidade, destino, meio);
+  if (!q.ok) return telaMeios(u, o, destino, cor, { tipo: "erro", frase: q.erro });
+  const t = MEIOS[meio];
+  return cartao(cor, [
+    tituloComIcone(await a.icone(t.emoji), t.emoji, `${t.nome} para ${nomeDaCidade(destino)}`, `${q.minutos} minutos de viagem ・ ${q.custo ? ienes(q.custo) : "grátis"}`, "brilho"),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    texto([
+      `🕐 Você chega em **${q.minutos} min** (tempo real). Durante a viagem, **nenhuma cidade aparece**.`,
+      t.publico ? "-# A passagem vai para o caixa da Estação." : q.custo ? "-# O combustível volta para a reserva do MiBank." : "-# Pedalando: não custa nada.",
+      t.passageiros ? `-# 👥 Quer levar alguém? Chame até ${t.passageiros} pessoa(s): o convite sai neste canal.` : null,
+    ].filter(Boolean).join("\n")),
+    linha(...botoesDePagar(u, meio, q.custo, (p) => `via:p:${o}:${destino}:${meio}:${p}`)),
+    linha(
+      ...(t.passageiros ? [botao({ id: `via:c:${o}:${destino}:${meio}`, rotulo: "Levar passageiros", emoji: "👥" })] : []),
+      botao({ id: `via:dest:${o}:${destino}`, rotulo: "Voltar", emoji: "↩️" }),
+    ),
+  ], { anexos: a.lista, efemera: true, modulo: "menu" });
+}
+
+async function telaPartiu(chega: number, destino: ChaveCidade, meio: Meio, cor: number, juntos: number): Promise<Payload> {
+  const a = anexos();
+  return cartao(cor, [
+    tituloComIcone(await a.icone(MEIOS[meio].emoji), MEIOS[meio].emoji, `Boa viagem!`, `${MEIOS[meio].nome} para ${nomeDaCidade(destino)}`, "brilho",
+      `-# Chega <t:${Math.ceil(chega / 1000)}:R>${juntos ? ` ・ com ${juntos} passageiro(s)` : ""}`),
+    texto("🗺️ Enquanto viaja, nenhuma cidade aparece. Ao chegar, a categoria de lá aparece sozinha."),
+  ], { anexos: a.lista, efemera: true, modulo: "menu" });
+}
+
+// ---------------- Carona (convite no canal) ----------------
+
+function cartaoDaCarona(id: string, c: Carona, fim?: string): Payload {
+  const t = MEIOS[c.meio];
+  const p = cartao("personagens", [
+    texto([
+      `## ${t.emoji} Carona para ${nomeDaCidade(c.destino)}`,
+      `**${nome(c.motorista)}** vai de ${t.nome.toLowerCase()} e chamou: ${c.convidados.map((x) => `<@${x}>`).join(" ")}`,
+      `-# Embarcou: ${c.embarcados.length ? c.embarcados.map(nome).join(", ") : "ninguém ainda"} ・ ${fim ?? `vale até <t:${Math.ceil(c.expira / 1000)}:t>`}`,
+    ].join("\n")),
+    linha(botao({ id: `via:e:${id}`, rotulo: "Embarcar", emoji: "✅", estilo: ButtonStyle.Success, desativado: !!fim })),
+  ], { modulo: "social" });
+  return { ...p, allowedMentions: { users: fim ? [] : c.convidados } };
+}
+
+async function telaCarona(id: string, c: Carona, cor: number, recado?: Recado): Promise<Payload> {
+  const a = anexos();
+  const q = cotar(localDe(c.motorista).cidade, c.destino, c.meio);
+  return cartao(cor, [
+    tituloComIcone(await a.icone("👥"), "👥", "Convite enviado", `${MEIOS[c.meio].nome} para ${nomeDaCidade(c.destino)}`, "brilho",
+      `-# Embarcou: ${c.embarcados.length ? c.embarcados.map(nome).join(", ") : "ninguém ainda"} ・ quem não embarcar fica`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    linha(...botoesDePagar(c.motorista, c.meio, q.ok ? q.custo : 0, (p) => `via:go:${id}:${p}`)),
+    linha(botao({ id: `via:x:${id}`, rotulo: "Cancelar a carona", emoji: "✖️", estilo: ButtonStyle.Danger })),
+  ], { anexos: a.lista, efemera: true, modulo: "menu" });
+}
+
+async function editarConvite(guild: Guild | null, id: string, c: Carona, fim?: string) {
+  const canal = guild ? await guild.channels.fetch(c.canal).catch(() => null) : null;
+  const msg = canal?.isTextBased() ? await canal.messages.fetch(c.mensagem).catch(() => null) : null;
+  await msg?.edit(edicao(cartaoDaCarona(id, c, fim), { trocarAnexos: false })).catch(() => {});
+}
+
+// ---------------- Cliques ----------------
+
+/** Trata `via:*` e `viaform:*`. Devolve true se era nosso. */
+export async function tratarViagem(i: Interaction): Promise<boolean> {
+  const id = "customId" in i ? i.customId : "";
+  if (!id.startsWith("via:") && !id.startsWith("viaform:")) return false;
+  if (!(i.isButton() || i.isStringSelectMenu() || i.isModalSubmit())) return false;
+  const u = i.user.id;
+  const erro = (frase: string) => i.reply(cartao("aviso", [aviso("info", frase)], { efemera: true }));
+  if (!FICHAS.pegar(u)) return void (await erro("Você ainda não tem ficha aprovada.")), true;
+  const [prefixo, acao = "", a1 = "", a2 = "", a3 = "", a4 = ""] = id.split(":");
+
+  // Embarcar: no convite público do canal.
+  if (acao === "e" && i.isButton()) {
+    const c = CARONAS.pegar(a1);
+    if (!c || Date.now() > c.expira) return void (await erro("Esse convite já acabou.")), true;
+    if (!c.convidados.includes(u)) return void (await erro("Esse convite não é para você.")), true;
+    const lu = localDe(u);
+    if (lu.viagem || lu.cidade !== localDe(c.motorista).cidade) return void (await erro("Para embarcar, esteja na mesma cidade e parado(a).")), true;
+    const nova = CARONAS.gravar(a1, { ...c, embarcados: [...new Set([...c.embarcados, u])] });
+    return void (await i.update(edicao(cartaoDaCarona(a1, nova), { trocarAnexos: false }))), true;
+  }
+  // Passageiros: o formulário abre sem adiar.
+  if (acao === "c" && i.isButton()) {
+    const t = MEIOS[a3 as Meio];
+    return void (await i.showModal(new ModalBuilder().setCustomId(`viaform:c:${a1}:${a2}:${a3}`).setTitle("Levar passageiros").addLabelComponents(
+      new LabelBuilder().setLabel(`Quem você chama (até ${t?.passageiros ?? 1})`).setUserSelectMenuComponent(new UserSelectMenuBuilder().setCustomId("quem").setMinValues(1).setMaxValues(t?.passageiros || 1)),
+    ))), true;
+  }
+
+  const publico = "message" in i && i.message && !i.message.flags.has(MessageFlags.Ephemeral);
+  if (publico || acao === "v") await i.deferReply({ flags: MessageFlags.Ephemeral });
+  else await (i as MessageComponentInteraction | ModalSubmitInteraction).deferUpdate();
+  const cor = await corDoUsuario(i.guild, u);
+  const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));
+  const l = localDe(u);
+  if (l.viagem && acao !== "x") return void (await mostrar(cartao(cor, [aviso("info", `Você já está viajando: ${ondeEsta(u)}.`)], { efemera: true }))), true;
+
+  if (prefixo === "viaform" && i.isModalSubmit() && acao === "c") {
+    const o = a1 as Origem;
+    const destino = a2 as ChaveCidade;
+    const meio = a3 as Meio;
+    const convidados = [...(i.fields.getSelectedUsers("quem")?.keys() ?? [])].filter((x) => x !== u).slice(0, MEIOS[meio].passageiros);
+    if (!convidados.length || !i.channel?.isSendable()) return void (await mostrar(await telaConfirmar(u, o, destino, meio, cor, { tipo: "erro", frase: "Escolha alguém (e use num canal onde o bot fala)." }))), true;
+    const cid = randomUUID().slice(0, 8);
+    const c: Carona = { motorista: u, destino, meio, convidados, embarcados: [], canal: i.channel.id, mensagem: "", expira: Date.now() + CARONA_VALE_MS };
+    const msg = await i.channel.send(cartaoDaCarona(cid, c));
+    const salva = CARONAS.gravar(cid, { ...c, mensagem: msg.id });
+    return void (await mostrar(await telaCarona(cid, salva, cor))), true;
+  }
+
+  switch (acao) {
+    case "b": {
+      const cidade = a1 as ChaveCidade;
+      if (l.cidade !== cidade) return void (await mostrar(cartao(cor, [aviso("bloqueio", `Essa bilheteria é de **${nomeDaCidade(cidade)}**, e você está em **${nomeDaCidade(l.cidade)}**.`)], { efemera: true }))), true;
+      return void (await mostrar(await telaDestino(u, "b", cor))), true;
+    }
+    case "v": {
+      if (!veiculosDe(u).length) return void (await mostrar(cartao(cor, [aviso("info", "Você não tem veículo. 🚲 Bicicleta no Shopping Hoshizora; 🏍️ moto e 🚗 carro na Minato Motors. Sem veículo, viaje pela bilheteria de uma estação.")], { efemera: true }))), true;
+      return void (await mostrar(await telaDestino(u, "v", cor))), true;
+    }
+    case "dest": {
+      const destino = (i.isStringSelectMenu() ? i.values[0] : a2) as ChaveCidade;
+      return void (await mostrar(await telaMeios(u, a1 as Origem, destino, cor))), true;
+    }
+    case "m": return void (await mostrar(await telaConfirmar(u, a1 as Origem, a2 as ChaveCidade, a3 as Meio, cor))), true;
+    case "p": {
+      const r = partir(u, a2 as ChaveCidade, a3 as Meio, a4 as Pagamento);
+      if (!r.ok) return void (await mostrar(await telaConfirmar(u, a1 as Origem, a2 as ChaveCidade, a3 as Meio, cor, { tipo: "erro", frase: r.erro }))), true;
+      if (i.guild) await sincronizarLocalizacao(i.guild, r.viajantes).catch(() => 0);
+      return void (await mostrar(await telaPartiu(r.chega, a2 as ChaveCidade, a3 as Meio, cor, 0))), true;
+    }
+    case "go": {
+      const c = CARONAS.pegar(a1);
+      if (!c || c.motorista !== u) return void (await mostrar(await telaDestino(u, "v", cor, { tipo: "erro", frase: "Essa carona já acabou." }))), true;
+      const r = partir(u, c.destino, c.meio, a2 as Pagamento, c.embarcados);
+      if (!r.ok) return void (await mostrar(await telaCarona(a1, c, cor, { tipo: "erro", frase: r.erro }))), true;
+      CARONAS.apagar(a1);
+      await editarConvite(i.guild, a1, c, "partiu! 🚗💨");
+      if (i.guild) await sincronizarLocalizacao(i.guild, r.viajantes).catch(() => 0);
+      return void (await mostrar(await telaPartiu(r.chega, c.destino, c.meio, cor, r.viajantes.length - 1))), true;
+    }
+    case "x": {
+      const c = CARONAS.pegar(a1);
+      if (c && c.motorista === u) {
+        CARONAS.apagar(a1);
+        await editarConvite(i.guild, a1, c, "cancelada");
+      }
+      return void (await mostrar(cartao(cor, [aviso("info", "Carona cancelada.")], { efemera: true }))), true;
+    }
+  }
+  return true;
+}
+
+/** Botão da bilheteria (vai no cartão fixado dos canais de transporte). */
+export const botaoDaBilheteria = (cidade: ChaveCidade) => botao({ id: `via:b:${cidade}`, rotulo: "Comprar passagem", emoji: "🎫", estilo: ButtonStyle.Primary });
+/** Botão de viajar com o próprio veículo (perfil e MidaraMap). */
+export const botaoDoVeiculo = () => botao({ id: "via:v", rotulo: "Viajar", emoji: "🚗" });

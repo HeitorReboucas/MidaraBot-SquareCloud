@@ -9,7 +9,7 @@
 //      formulários admempform:<ação>:<alvo>[:<cargo>]
 
 import { LabelBuilder, StringSelectMenuBuilder, type Interaction, type ModalSubmitInteraction } from "discord.js";
-import { EMPRESAS, empresaPorId, type Empresa } from "../../data/empresas.ts";
+import { EMPRESAS, empresaPorId, gruposDeEmpresas, type Empresa } from "../../data/empresas.ts";
 import { SemSaldo, mover, saldoDe } from "../../sistemas/economia.ts";
 import { CONFIG, EMPREGOS, ENTREVISTAS, PENDENTES, cargosDe, contratar, desligar, empregados, empregoDe, pagoNoMes, resultadoDoPonto } from "../../sistemas/empregos.ts";
 import { PARTIDAS, RESULTADOS, type Nivel } from "../../sistemas/minigames/motor.ts";
@@ -26,9 +26,8 @@ const efemera = (tipo: TipoAviso, frase: string) => cartao(tipo === "erro" ? "er
 const nome = (u: string) => FICHAS.pegar(u)?.nome ?? `<@${u}>`;
 
 /** Duas listas (públicas e comércios): o Discord aceita até 25 opções por menu. */
-const menuDeEmpresas = (padrao?: string) => (["publica", "comercio"] as const).map((tipo) =>
-  menu(`admemp:empresa:${tipo}`, tipo === "publica" ? "🏛️ Empresas públicas" : "🏪 Comércios e lojas",
-    EMPRESAS.filter((e) => e.tipo === tipo).map((e) => ({ valor: e.id, rotulo: e.nome, emoji: e.emoji, padrao: e.id === padrao }))));
+const menuDeEmpresas = (padrao?: string) => gruposDeEmpresas().map((g) =>
+  menu(`admemp:empresa:${g.id}`, g.rotulo, g.lista.map((e) => ({ valor: e.id, rotulo: e.nome, emoji: e.emoji, padrao: e.id === padrao }))));
 
 async function painelInicial(): Promise<Payload> {
   const a = anexos();
@@ -141,8 +140,7 @@ export async function tratarAdminEmpresas(i: Interaction): Promise<boolean> {
   } else if (acao === "contratar") {
     await i.showModal(formularioDeAdmin(`admempform:contratar:${alvo}`, `Contratar ${nome(alvo)}`.slice(0, 45), [
       // Duas listas (25 opções no máximo por menu): escolha a empresa em UMA delas.
-      seletor("empresa_publica", "Empresa pública (ou deixe em branco)", EMPRESAS.filter((x) => x.tipo === "publica").map((x) => ({ valor: x.id, rotulo: x.nome, emoji: x.emoji })), false),
-      seletor("empresa_comercio", "Comércio (ou deixe em branco)", EMPRESAS.filter((x) => x.tipo === "comercio").map((x) => ({ valor: x.id, rotulo: x.nome, emoji: x.emoji })), false),
+      ...gruposDeEmpresas().map((g) => seletor(`empresa_${g.id}`, `${g.rotulo.replace(/^\S+ /, "")} (ou em branco)`.slice(0, 45), g.lista.map((x) => ({ valor: x.id, rotulo: x.nome, emoji: x.emoji })), false)),
       seletor("cargo", "Cargo", [0, 1, 2].map((n) => ({ valor: String(n), rotulo: ["1. Inicial", "2. Efetivo", "3. Chefe"][n]! }))),
     ]));
   } else if (acao === "cargopessoa") {
@@ -220,8 +218,8 @@ async function formulario(i: ModalSubmitInteraction<"cached">, acao: string, alv
   const descrever = (u: string) => { const emp = empregoDe(u); const x = emp && empresaPorId(emp.empresa); return emp && x ? `${x.nome} (${cargosDe(x)[emp.cargo].nome})` : "sem emprego"; };
   const antes = descrever(alvo);
   if (acao === "contratar") {
-    const escolhidas = [...i.fields.getStringSelectValues("empresa_publica"), ...i.fields.getStringSelectValues("empresa_comercio")];
-    if (escolhidas.length !== 1) return void (await tela(await painelDaPessoa(alvo, { tipo: "erro", frase: "Escolha UMA empresa (pública ou comércio)." })));
+    const escolhidas = gruposDeEmpresas().flatMap((g) => i.fields.getStringSelectValues(`empresa_${g.id}`));
+    if (escolhidas.length !== 1) return void (await tela(await painelDaPessoa(alvo, { tipo: "erro", frase: "Escolha UMA empresa (em uma das listas)." })));
     const empresa = escolhidas[0]!;
     const cargo = Number(i.fields.getStringSelectValues("cargo")[0]) as 0 | 1 | 2;
     desligar(alvo);

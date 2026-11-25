@@ -730,12 +730,35 @@ const jornal: Jogo<{ linhas: { texto: string; erro: boolean }[] }> = {
   julgar: (d, r) => fim(mesmoConjunto(respostaDe(r, "erradas"), d.linhas.flatMap((l, n) => (l.erro ? [String(n)] : [])))),
 };
 
+// ---------------- 🚗 Minato Motors: Diagnóstico (menu) ----------------
+
+const DEFEITOS: [string, string][] = [
+  ["Rangido alto toda vez que freia", "Pastilha de freio"], ["O motor esquenta no trânsito", "Radiador"],
+  ["Não dá partida e as luzes estão fracas", "Bateria"], ["O carro puxa para um lado sozinho", "Alinhamento"],
+  ["A marcha arranha ao trocar", "Embreagem"], ["A luz do óleo acendeu no painel", "Óleo do motor"],
+  ["O pneu murcha toda semana", "Pneu furado"], ["Fumaça escura saindo do escapamento", "Filtro de ar"],
+];
+const concessionaria: Jogo<{ defeito: number; cliente: string; opcoes: string[] }> = {
+  nome: "Diagnóstico",
+  instrucao: "Ouça a reclamação do cliente e diga **qual peça** está com problema.",
+  sortear(sorte) {
+    const defeito = Math.floor(sorte() * DEFEITOS.length);
+    const outras = embaralhar(DEFEITOS.map(([, p]) => p).filter((p) => p !== DEFEITOS[defeito]![1]), sorte).slice(0, 4);
+    return { defeito, cliente: escolher(NOMES, sorte), opcoes: embaralhar([DEFEITOS[defeito]![1], ...outras], sorte) };
+  },
+  corpo: (d) => ({ filhos: [
+    texto(`🔧 **${d.cliente.split(" ")[1]}:** "${DEFEITOS[d.defeito]![0]}. O que será?"`),
+    menu("mg:s", "🔩 Qual peça?", d.opcoes.map((o) => ({ valor: o, rotulo: o, emoji: "🔧" }))),
+  ] }),
+  julgar: (d, r) => fim(umaDe(r, "s") === DEFEITOS[d.defeito]![1]),
+};
+
 export const JOGOS: Record<string, Jogo> = {
   prefeitura, hospital, delegacia, banco, escola, universidade, konbini, cafeteria,
   salao, casa_de_cha: casaDeCha, livraria, ramen, hotel, padaria, sushi, academia,
   // Lojas (etapa 3): as grandes com jogo próprio, as pequenas nos moldes.
   farmacia, shopping, mercado, estacao, floricultura, chocolateria, doceria, confeitaria,
   bubble_tea: bubbleTea, lanchonete, izakaya, restaurante, pet_shop: petShop, brinquedos,
-  jornal,
+  jornal, concessionaria,
 };
 registrarJogos(JOGOS);

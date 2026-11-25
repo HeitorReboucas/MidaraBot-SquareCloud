@@ -71,6 +71,8 @@ export interface ItemDoCatalogo {
   afinidade?: number;
   /** Abrir sorteia um item do catálogo (caixa misteriosa). */
   sorteia?: boolean;
+  /** Veículo próprio (viagem): fica no patrimônio, não ocupa espaço na mochila. */
+  veiculo?: "bicicleta" | "moto" | "carro";
   /** Bolsa: aumenta o espaço da mochila nisto (só a MAIOR conta; a bolsa não ocupa espaço). */
   espaco?: number;
   /** Bebida alcoólica: as lojas só vendem para personagem com 20 anos ou mais (lei japonesa). */
@@ -136,7 +138,11 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("bolsa", "Bolsa", "👜", "especiais", "comum", "Espaço da mochila +4 (só a maior bolsa conta)", { espaco: 4, preco: 300 }),
   item("mochila_escolar", "Mochila escolar", "👝", "especiais", "incomum", "Espaço da mochila +8 (só a maior bolsa conta)", { espaco: 8, preco: 900 }),
   item("mala_de_viagem", "Mala de viagem", "🧳", "especiais", "raro", "Espaço da mochila +12 (só a maior bolsa conta)", { espaco: 12, preco: 2500 }),
-  item("passe_de_trem", "Passe de trem", "🎫", "especiais", "comum", "Uma viagem de trem entre cidades (gasta 1; quando a viagem chegar)", { preco: 300 }),
+  // Veículos (viagem, 25/11/2026): viajar sem passagem; moto e carro levam passageiros e gastam combustível.
+  item("bicicleta", "Bicicleta", "🚲", "especiais", "comum", "Viaja de graça entre cidades perto (25 min)", { veiculo: "bicicleta", preco: 1500 }),
+  item("moto", "Moto", "🏍️", "especiais", "raro", "Viaja para qualquer cidade e leva 1 passageiro (gasta combustível)", { veiculo: "moto", preco: 18000 }),
+  item("carro", "Carro", "🚗", "especiais", "lendario", "Viaja para qualquer cidade e leva 4 passageiros (gasta combustível)", { veiculo: "carro", preco: 60000 }),
+  item("passe_de_trem", "Passe de trem", "🎫", "especiais", "comum", "Uma viagem de trem para qualquer cidade (gasta 1)", { preco: 300 }),
   item("racao", "Ração", "🦴", "especiais", "comum", "Alimenta o animal de estimação (quando os pets chegarem)", { preco: 150 }),
   item("caixa_misteriosa", "Caixa misteriosa", "🪅", "especiais", "raro", "Abrir: sorteia um item do catálogo (em breve)", { sorteia: true }),
 ];

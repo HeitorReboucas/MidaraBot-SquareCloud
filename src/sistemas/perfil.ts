@@ -4,6 +4,8 @@
 //
 // ID do botão: perfil:mochila:<usuário dono da ficha>
 
+import { ondeEsta, veiculosDe } from "./viagem.ts";
+import { botaoDoVeiculo } from "./viagem-telas.ts";
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
 import { cidadePorChave } from "../data/cidades.ts";
 import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
@@ -55,13 +57,14 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     rodape("Barras: atributo atual / potencial (o máximo que ele alcança)", "fofo", f.usuario),
     divisoria(),
     // Fome e sede (src/sistemas/necessidades.ts): comer e beber pela mochila.
-    texto(textoDasNecessidades(necessidadesDe(f.usuario))),
+    texto(`${ondeEsta(f.usuario)}\n${textoDasNecessidades(necessidadesDe(f.usuario))}`),
     divisoria(),
     texto(blocoDoNivel(f)),
     divisoria(),
     linha(
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
       // Banco, trabalho e lojas ficam só no /celular (MidaraPay, MidaraJobs, MidaraMarket): pedido do dono, 25/11/2026.
+      ...(dono && veiculosDe(f.usuario).length ? [botaoDoVeiculo()] : []),
       ...(dono && pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
     ),
   ], { anexos: [arquivo], efemera: true, modulo: "perfil" });

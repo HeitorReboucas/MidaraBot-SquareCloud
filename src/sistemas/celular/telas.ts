@@ -37,6 +37,8 @@ import { FICHAS, caminhoDaImagem } from "../ficha/dados.ts";
 import { ienes, retratoDe } from "../mochila.ts";
 import { telaDoTrabalho } from "../trabalho.ts";
 import { MINIMO_DO_TURNO, empregoDe } from "../empregos.ts";
+import { localDe, ondeEsta, veiculosDe } from "../viagem.ts";
+import { botaoDoVeiculo } from "../viagem-telas.ts";
 import { hojeEmBrasilia } from "../aniversarios.ts";
 import { necessidadesDe, textoDasNecessidades } from "../necessidades.ts";
 import { saldoDe } from "../economia.ts";
@@ -90,6 +92,7 @@ export async function telaInicial(u: string, cor: number, recado?: Recado): Prom
   const rede = ["", "📶 MidaraNet 3G", "📶 MidaraNet 4G", "📶 MidaraNet 5G"][tier];
   const widgets = [
     `${["", "📱", "📲", "📳"][tier]} **${TIERS[tier]}** ・ ${rede} ・ 🕐 ${hora}`,
+    ondeEsta(u),
     `🔔 ${avisos.length ? avisos.join(" ・ ") : "Nada novo por aqui"}`,
     tier >= 2 ? `💴 Carteira **${ienes(carteira)}** ・ 🏦 Conta **${ienes(conta)}**` : `💴 Carteira **${ienes(carteira)}**`,
     tier >= 2 ? turno : null,
@@ -149,14 +152,15 @@ async function telaMapa(u: string, cor: number, chave?: string): Promise<Payload
     return `${l.emoji} ${canais[k] ? `<#${canais[k]}>` : l.titulo}${marca}`;
   }) ?? [];
   // Escola aparece no mapa pela cidade onde fica.
-  const pino = r && "local" in r ? CIDADES.find((c) => c.nome === r.local)?.chave ?? null : (r?.chave ?? null);
+  // Sem cidade escolhida, o mapa marca onde o personagem está.
+  const pino = r && "local" in r ? CIDADES.find((c) => c.nome === r.local)?.chave ?? null : (r?.chave ?? (localDe(u).viagem ? null : localDe(u).cidade));
   const png = await desenharMapa(cor, fmtData().hora, CIDADES.map((c) => ({ chave: c.chave, nome: c.nome })), pino,
     r ? `${r.nome} ・ ${r.lugares.length} lugares` : `${CIDADES.length} cidades e ${ESCOLAS.length} escolas`);
   return cartao(cor, [
     imagem("attachment://app.png", "MidaraMap"),
-    texto(r ? `**${r.nome}** ・ ${r.jp}\n${linhas.join("\n")}` : "Escolha uma cidade ou escola: aparecem os lugares, as 🛒 lojas e as 🏢 empresas de cada uma."),
+    texto(r ? `**${r.nome}** ・ ${r.jp}\n${linhas.join("\n")}` : `${ondeEsta(u)}\nEscolha uma cidade ou escola: aparecem os lugares, as 🛒 lojas e as 🏢 empresas de cada uma.\n-# Viajar: 🎫 bilheteria das estações, ou 🚗 com o seu veículo.`),
     menu("cel:map", "🗺️ Escolha a cidade", REGIOES.map((x) => ({ valor: x.chave, rotulo: x.nome, padrao: x.chave === chave }))),
-    linha(inicio()),
+    linha(...(veiculosDe(u).length ? [botaoDoVeiculo()] : []), inicio()),
   ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
 }
 

@@ -11,6 +11,8 @@ import { prateleira, TAXA_DO_APP } from "../sistemas/lojas.ts";
 import { ienes } from "../sistemas/mochila.ts";
 import { ButtonStyle } from "discord.js";
 import { botao, linha } from "../ui/container.ts";
+import { MEIOS, MEIOS_PUBLICOS, TERMINAIS } from "../sistemas/viagem.ts";
+import { botaoDaBilheteria } from "../sistemas/viagem-telas.ts";
 import type { Payload } from "../ui/container.ts";
 import type { Ctx } from "./tipos.ts";
 
@@ -46,6 +48,8 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
 
   // Lugar com loja (economia, etapa 3): o balcão vai neste cartão fixado, com o botão 🛒 Comprar (pedido do dono).
   const loja = EMPRESAS.find((e) => e.canal === `${cidade.chave}_${l.slug}` && lojaDa(e.id));
+  // Canal de transporte (viagem): a bilheteria vai neste cartão fixado.
+  const terminal = TERMINAIS[`${cidade.chave}_${l.slug}`];
   const itens = loja ? prateleira(loja.id).map((p) => `${p.item.emoji} **${p.item.nome}** ・ ${ienes(p.preco)}`) : [];
   return cartao(cidade.chave, [
     cabeca,
@@ -58,8 +62,12 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     loja ? secao("🛒", `Balcão: ${loja.nome}`, itens, "Estoque limitado: volta um pouco todo dia e muito a cada turno de quem trabalha aqui") : null,
     loja ? texto(`-# 📱 De longe? Com celular tier II ou mais: /celular → 🛒 MidaraMarket (entrega +${TAXA_DO_APP * 100}%).`) : null,
     rodape(`📍 ${cidade.nome} ・ ${l.titulo}`, humor, l.slug),
+    terminal ? divisoria() : null,
+    terminal ? secao("🎫", "Bilheteria", MEIOS_PUBLICOS.map((m) => `${MEIOS[m].emoji} **${MEIOS[m].nome}**: ${MEIOS[m].minutos.perto} a ${MEIOS[m].minutos.muito ?? MEIOS[m].minutos.longe} min`),
+      "Viagem para outra cidade: a categoria de lá aparece quando você chegar") : null,
     loja ? linha(botao({ id: `loja:v:${loja.id}:b`, rotulo: "Comprar", emoji: "🛒", estilo: ButtonStyle.Primary })) : null,
-  ], { anexos: [ic.arquivo], modulo: loja ? "colecao" : null });
+    terminal ? linha(botaoDaBilheteria(terminal)) : null,
+  ], { anexos: [ic.arquivo], modulo: loja ? "colecao" : terminal ? "menu" : null });
 }
 
 /** O lugar de um canal de RP ("<cidade>_<slug>"), com a cidade ou escola dele. */

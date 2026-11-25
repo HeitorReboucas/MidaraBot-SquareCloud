@@ -22,7 +22,7 @@ import { MOCHILAS, ienes } from "./mochila.ts";
 /** `investimento:<usuário>`: o dinheiro aplicado no MidaraPay (src/sistemas/investimentos.ts). */
 export type Conta = `carteira:${string}` | `banco:${string}` | `empresa:${string}` | `investimento:${string}` | "mibank";
 export type TipoDeLancamento = "emissao" | "deposito" | "saque" | "transferencia" | "presente" | "troca" | "admin" | "devolucao" | "salario" | "repasse" | "caixa" | "compra" | "fornecedor"
-  | "aplicacao" | "rendimento" | "resgate" | "multa";
+  | "aplicacao" | "rendimento" | "resgate" | "multa" | "passagem" | "combustivel";
 
 export interface Lancamento {
   /** null: emissão (dinheiro novo, só nos dois momentos da regra). */

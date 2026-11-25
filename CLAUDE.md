@@ -45,8 +45,17 @@ Já funcionam (24/11/2026):
   aviso no 🚨・denúncias da staff, um caso aberto por pessoa. Precisa do bot ligado (`npm start`).
 - **Sugestões em fórum**, com tags de status e post-tutorial fixado e trancado.
 - **Cargos e cores**: pela Integração nativa (`npm run comunidade`), sem bot.
-- **Localização** (cargo por cidade/escola que libera ver a categoria): estrutura pronta, falta o
-  sistema de viagem.
+- **Localização e viagem** (`src/sistemas/viagem.ts` regras, `viagem-telas.ts` telas, 25/11/2026, decidido com o dono):
+  cada personagem está numa cidade (sem registro = Hanazono) e **só vê a categoria dela** (o bot troca o cargo `loc_`;
+  a escola segue a cidade: Hanazono → Escola Técnica, Tokyo → Universidade). Distância: perto (mesma região), longe
+  (Kanto ↔ Kansai), muito longe (↔ Sapporo). Tabela aprovada: trem 10/20/35 min M¥ 40/300/600 (Passe de trem vale
+  qualquer trecho), ônibus 15/35/60 M¥ 25/180/350, táxi 8/25 M¥ 400/4.000 (não vai a Sapporo), bicicleta 25 min grátis
+  (só perto), moto e carro 8/22/45 com combustível 30/90/180 e 50/150/300. **Públicos só na bilheteria** (cartão fixado
+  dos canais de transporte; a passagem vai para o caixa da Estação); **veículo próprio** pelo /perfil ou /celular →
+  MidaraMap (combustível → reserva). Moto leva 1, carro 4, táxi 3: convite no canal com "✅ Embarcar". A viagem demora
+  minutos reais (em trânsito, nenhuma cidade aparece; a rotina de 30 s faz chegar). Estações novas em Hanazono e
+  Yokohama; **🚗 Minato Motors** (Yokohama, empresa com minigame Diagnóstico) vende moto e carro; a bicicleta é no
+  Shopping. Veículo não ocupa a mochila. `/admin viagem pessoa`: levar para outra cidade ou cancelar a viagem.
 - **Ficha** (`src/sistemas/ficha/`, 25/11/2026, molde do Umamusume): painel só de botões no
   📝・criação-de-fichas → tópico privado por capítulos (identidade, gênero: Masculino/Feminino/Hermafrodita, origem OC/outra obra, aparência,
   personalidade e história, cidade, 🎲 raça, idade pela raça, 🎲 atributos), staff analisa no
@@ -176,7 +185,7 @@ Já funcionam (24/11/2026):
   padrão (barra do app no topo, 🏠 Início embaixo).
 - **Próxima etapa da economia:** empréstimos.
 
-Ainda descritos, não desenvolvidos: viagem, voz temporária, logs de moderação.
+Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
 
 ### Especificação do Midara (PDF "Sistemas Fundamentais", 25/11/2026)
 

@@ -11,7 +11,7 @@ import {
   type StringSelectMenuInteraction,
 } from "discord.js";
 import { lerEstado } from "../data/estado.ts";
-import { EMPRESAS, empresaPorId, type Empresa } from "../data/empresas.ts";
+import { EMPRESAS, empresaPorId, gruposDeEmpresas, type Empresa } from "../data/empresas.ts";
 import { ATRIBUTOS } from "../data/racas.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
@@ -68,7 +68,7 @@ async function telaJobs(u: string, recado?: Recado): Promise<Payload> {
 
 async function telaVagas(u: string): Promise<Payload> {
   const a = anexos();
-  const opcoes = (tipo: Empresa["tipo"]) => EMPRESAS.filter((e) => e.tipo === tipo).map((e) => {
+  const opcoes = (lista: Empresa[]) => lista.map((e) => {
     const ok = podeContratar(u, e).ok;
     const at = ATRIBUTOS.find((x) => x.chave === e.atributo)!;
     return {
@@ -79,9 +79,8 @@ async function telaVagas(u: string): Promise<Payload> {
   return cartao("personagens", [
     tituloComIcone(await a.icone("📋"), "📋", "Vagas abertas", `${EMPRESAS.length} empresas na cidade`, "brilho", "-# Escolha uma para ver o cartaz: salário, vagas e requisitos"),
     divisoria(),
-    // Duas listas: o Discord aceita até 25 opções por menu (são 6 públicas e 24 comércios).
-    menu("trab:empresa:publica", "🏛️ Empresas públicas", opcoes("publica")),
-    menu("trab:empresa:comercio", "🏪 Comércios e lojas", opcoes("comercio")),
+    // Em grupos de até 25 (o teto de um menu do Discord).
+    ...gruposDeEmpresas().map((g) => menu(`trab:empresa:${g.id}`, g.rotulo, opcoes(g.lista))),
     linha(botao({ id: "trab:jobs", rotulo: "Voltar", emoji: "↩️" })),
   ], { anexos: a.lista, efemera: true, modulo: "sistema" });
 }

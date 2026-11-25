@@ -54,7 +54,7 @@ export const EMOJIS: Record<string, readonly string[]> = {
   comida: ["🍜"],
   doces_e_cafe: ["☕"],
   loja: ["🛍️"],
-  transporte: ["🚉", "🚇", "🚦", "🚌", "🚲", "🚕"],
+  transporte: ["🚉", "🚇", "🚦", "🚌", "🚲", "🚕", "🚗", "🏍️"],
   rua: ["🌆", "🌃", "🏙️", "🌙", "🏯", "🏮"],
   vida_noturna: ["🍸", "🎶", "🎵", "🍻", "🍶"],
   lazer: ["🎡"],

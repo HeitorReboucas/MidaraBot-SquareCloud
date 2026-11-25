@@ -107,7 +107,23 @@ export const EMPRESAS: readonly Empresa[] = [
   empresa("pet_shop", "Pet Shop Nekomimi", "🐾", "comercio", "sapporo_pet-shop-nekomimi", "social", "Ração, banho e tosa e muito carinho.", ["Atendente", "Tosador(a)", "Gerente"]),
   // O jornal (pedido do dono, 25/11/2026: jornalista é emprego): quem trabalha aqui escreve no MidaraNews pelo celular.
   empresa("jornal", "Midara Shimbun", "📰", "comercio", "tokyo_redação-midara-shimbun", "mental", "Pautas, entrevistas e a manchete de amanhã.", ["Repórter", "Editor(a)", "Editor(a)-chefe"]),
+  // Viagem (pedido do dono, 25/11/2026): vende moto e carro (a bicicleta é no Shopping).
+  empresa("concessionaria", "Minato Motors", "🚗", "comercio", "yokohama_minato-motors", "destreza", "Motos, carros e test-drive na orla.", ["Vendedor(a)", "Mecânico(a)", "Gerente"]),
   empresa("brinquedos", "Brinquedos Kuma", "🧸", "comercio", "osaka_brinquedos-kuma", "social", "Prateleiras coloridas e ursos de todos os tamanhos.", ["Repositor(a)", "Vendedor(a)", "Gerente"]),
 ];
 
 export const empresaPorId = (id: string | null | undefined) => EMPRESAS.find((e) => e.id === id) ?? null;
+
+/**
+ * As empresas em grupos de até 25 (o teto de opções de um menu do Discord): as públicas e os comércios, que
+ * passam de 25 e viram "Comércios e lojas (1/2)", "(2/2)". Toda tela que lista empresas num menu usa isto.
+ */
+export function gruposDeEmpresas(): { id: string; rotulo: string; lista: Empresa[] }[] {
+  const grupos: { id: string; rotulo: string; lista: Empresa[] }[] = [];
+  for (const [tipo, nome] of [["publica", "🏛️ Empresas públicas"], ["comercio", "🏪 Comércios e lojas"]] as const) {
+    const todas = EMPRESAS.filter((e) => e.tipo === tipo);
+    const partes = Math.ceil(todas.length / 25);
+    for (let n = 0; n < partes; n++) grupos.push({ id: `${tipo}${n}`, rotulo: partes > 1 ? `${nome} (${n + 1}/${partes})` : nome, lista: todas.slice(n * 25, (n + 1) * 25) });
+  }
+  return grupos;
+}
