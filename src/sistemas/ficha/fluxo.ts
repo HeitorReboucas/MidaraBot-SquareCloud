@@ -30,7 +30,7 @@ import { ehEquipe } from "../equipe.ts";
 import { aplicarPotencial, aprovar, devolverCargos, enviarParaStaff, novaTela, pedirAjustes, recusar, topicoDe } from "./analise.ts";
 import { FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, chaveFinal, donoDe, salvarImagem } from "./dados.ts";
 import {
-  ETAPAS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, ehParte, etapaFeita, limparPartes, partesMudadas, proximaEtapa,
+  ETAPAS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, ehParte, etapaFeita, generoPorChave, limparPartes, partesMudadas, proximaEtapa,
   validarIdade, validarTexto, type Etapa, type Ficha, type Rascunho,
 } from "./regras.ts";
 import { boasVindasDoTopico, telaDasRacas, telaDoTopico, telaMinhaFicha, telaRolando } from "./telas.ts";
@@ -204,6 +204,8 @@ async function tratarBotao(i: ButtonInteraction<"cached">, acao: string, arg?: s
   switch (acao) {
     case "form":
       if (!ehEtapa(arg)) return;
+      // Etapas de menu não têm formulário: "Refazer" apaga a escolha e mostra o menu de novo.
+      if (arg === "genero" || arg === "cidade") return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...limparPartes(r, [arg]), confirmar: undefined }));
       return void (await i.showModal(formulario(arg, r)));
     case "continuar":
       return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...r, confirmar: undefined }));
@@ -345,6 +347,11 @@ async function tratarMenu(i: StringSelectMenuInteraction<"cached">, acao: string
   if (r.status === "pendente") return mostrar(i, r);
   const valor = i.values[0] ?? "";
 
+  if (acao === "genero") {
+    const g = generoPorChave(valor);
+    if (!g) return;
+    return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...r, genero: g.chave, confirmar: "genero" }));
+  }
   if (acao === "cidade") {
     if (!CIDADES.some((c) => c.chave === valor)) return;
     return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...r, cidade: valor as ChaveCidade, confirmar: "cidade" }));

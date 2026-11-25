@@ -96,7 +96,7 @@ test("textos têm mínimo e máximo", () => {
 // ---------------- Etapas e partes ----------------
 
 const completo: DadosDoPersonagem = {
-  nome: "Hana Sato", origem: "obra", personagem: "Frieren", obra: "Sousou no Frieren", chavePersonagem: "frieren",
+  nome: "Hana Sato", genero: "feminino", origem: "obra", personagem: "Frieren", obra: "Sousou no Frieren", chavePersonagem: "frieren",
   aparencia: "nao-existe.png", personalidade: "p".repeat(900), historia: "h".repeat(1800), cidade: "tokyo", raca: "elfo", idade: 320,
   atributos: { corpo: 2, destreza: 4, mental: 4, social: 3 }, potencial: { corpo: 4, destreza: 9, mental: 10, social: 5 },
 };
@@ -145,7 +145,7 @@ test("toda tela da ficha é um container dentro dos limites (com textos no máxi
   const racas = await conferir("raças", telaDasRacas());
   assert.equal(comImagemADireita(racas), RACAS.length + 1, "cada raça e o título com ícone grande");
   // Um campo de cada etapa: tirando ele, a tela mostra aquela etapa.
-  const campoDa = { nome: "nome", origem: "origem", aparencia: "aparencia", textos: "personalidade", cidade: "cidade", raca: "raca", idade: "idade", atributos: "atributos" } as const;
+  const campoDa = { nome: "nome", genero: "genero", origem: "origem", aparencia: "aparencia", textos: "personalidade", cidade: "cidade", raca: "raca", idade: "idade", atributos: "atributos" } as const;
   for (const e of ETAPAS) {
     const conf = await conferir(`confirmar ${e}`, telaDoTopico(rascunho({ confirmar: e })));
     assert.ok(comImagemADireita(conf) >= 1, `confirmar ${e}: cabeçalho sem imagem à direita`);
@@ -214,4 +214,15 @@ test("potencial: 2 rolagens e o jogador escolhe uma", async () => {
   assert.deepEqual(botoes(duas), ["ficha:escolher:0", "ficha:escolher:1"], "2ª: escolher entre as duas, sem rolar de novo");
   // Escolheu: o capítulo fecha.
   assert.notEqual(proximaEtapa({ ...sem, potencial: p2 }), "atributos");
+});
+
+test("gênero: só os três valem, vem logo depois do nome e falta em ficha antiga", async () => {
+  const { GENEROS, etapaFeita } = await import("../src/sistemas/ficha/regras.ts");
+  assert.deepEqual(GENEROS.map((g) => g.nome), ["Masculino", "Feminino", "Hermafrodita"]);
+  assert.equal(ETAPAS.indexOf("genero"), ETAPAS.indexOf("nome") + 1);
+  assert.ok(etapaFeita({ genero: "hermafrodita" }, "genero"));
+  assert.equal(etapaFeita({ genero: "outro" as never }, "genero"), false);
+  // Ficha de antes da escolha: o gênero é a etapa que falta.
+  const { genero: _g, ...antiga } = completo;
+  assert.equal(proximaEtapa(antiga), "genero");
 });

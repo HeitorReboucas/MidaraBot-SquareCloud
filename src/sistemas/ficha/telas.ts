@@ -22,7 +22,7 @@ import { galhos, kaomoji, lista, ornar } from "../../ui/enfeites.ts";
 import { anexos, type Anexos } from "../../ui/icone.ts";
 import { anexoDaImagem, IMAGEM_MAX_MB, type Uso } from "./dados.ts";
 import {
-  ETAPAS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, etapaFeita, proximaEtapa,
+  ETAPAS, GENEROS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, etapaFeita, generoPorChave, proximaEtapa,
   type DadosDoPersonagem, type Etapa, type Ficha, type Parte, type Rascunho,
 } from "./regras.ts";
 
@@ -31,7 +31,7 @@ const citar = (t: string) => `> ${t.split("\n").join("\n> ")}`;
 
 /** Emoji de cada capítulo (o banner é `ficha_<etapa>`, em src/data/banners.ts). */
 const EMOJI_DA_ETAPA: Record<Etapa, string> = {
-  raca: "🧬", atributos: "📊", nome: "🌸", idade: "🎂", origem: "🎭", aparencia: "🖼️", textos: "💭", cidade: "🏙️",
+  raca: "🧬", atributos: "📊", nome: "🌸", genero: "🚻", idade: "🎂", origem: "🎭", aparencia: "🖼️", textos: "💭", cidade: "🏙️",
 };
 
 /** Retrato para o canto do cabeçalho: a aparência; sem ela, o ícone da raça. */
@@ -128,7 +128,8 @@ export async function blocosDaFicha(d: Partial<DadosDoPersonagem>, a: Anexos, { 
   const raca = racaPorChave(d.raca);
   const cidade = d.cidade ? cidadePorChave(d.cidade) : null;
   const img = a.incluir(anexoDaImagem(d.aparencia));
-  const sub = [raca?.nome, d.idade !== undefined && `${d.idade} anos`, cidade && `${cidade.emoji} ${cidade.nome}`].filter(Boolean).join(" ・ ");
+  const genero = generoPorChave(d.genero);
+  const sub = [raca?.nome, genero?.nome, d.idade !== undefined && `${d.idade} anos`, cidade && `${cidade.emoji} ${cidade.nome}`].filter(Boolean).join(" ・ ");
   return [
     texto([`## ${ornar(d.nome ?? "Sem nome", "fita")}`, sub && `-# ${sub}`, fatos([{ rotulo: "Origem", valor: origemEmTexto(d) }]).data.content].filter(Boolean).join("\n")),
     img ? imagem(img, d.nome ?? "aparência") : null,
@@ -191,6 +192,7 @@ function pergunta(r: Rascunho, etapa: Etapa): string {
     case "raca": return "Qual será a sua raça?";
     case "atributos": return "Até onde você pode chegar?";
     case "nome": return `Como seu ${raca ? raca.nome.toLowerCase() : "personagem"} se chama?`;
+    case "genero": return `Qual é o gênero de ${nome}?`;
     case "idade": return `Quantos anos ${nome} tem?`;
     case "origem": return "De quem é essa aparência?";
     case "aparencia": return `Como ${nome} é?`;
@@ -292,6 +294,12 @@ function corpoDaEtapa(r: Rascunho, etapa: Etapa): Filho[] {
         divisoria(),
         linha(botao({ id: "ficha:form:textos", rotulo: "Escrever", emoji: "✍️", estilo: ButtonStyle.Primary })),
       ];
+    case "genero":
+      return [
+        texto("Escolha o gênero do personagem."),
+        divisoria(),
+        menu("ficha:genero", "Escolha o gênero", GENEROS.map((g) => ({ valor: g.chave, rotulo: g.nome, emoji: g.emoji }))),
+      ];
     case "cidade":
       return [
         texto("É lá que a história começa; as outras cidades você visita viajando."),
@@ -315,6 +323,10 @@ function respostaDaEtapa(r: Rascunho, etapa: Etapa, a: Anexos): Filho[] {
       return [texto(`${atributosEmTexto(r, racaPorChave(r.raca))}\n-# atual / máximo. Os atributos sobem evoluindo, até o máximo.`)];
     case "nome":
       return [fatos([{ rotulo: "Nome", valor: r.nome ?? "—" }])];
+    case "genero": {
+      const g = generoPorChave(r.genero);
+      return [fatos([{ rotulo: "Gênero", valor: g ? `${g.emoji} ${g.nome}` : "—" }])];
+    }
     case "idade":
       return [fatos([{ rotulo: "Idade", valor: `${r.idade} anos` }])];
     case "origem":
@@ -441,6 +453,7 @@ export interface InfoDaAnalise {
 function valorDaParte(d: Partial<DadosDoPersonagem>, p: Parte): unknown {
   switch (p) {
     case "nome": return d.nome;
+    case "genero": return d.genero;
     case "aparencia": return [d.aparencia, d.origem, d.personagem, d.obra];
     case "personalidade": return d.personalidade;
     case "historia": return d.historia;

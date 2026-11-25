@@ -48,7 +48,7 @@ Já funcionam (24/11/2026):
 - **Localização** (cargo por cidade/escola que libera ver a categoria): estrutura pronta, falta o
   sistema de viagem.
 - **Ficha** (`src/sistemas/ficha/`, 25/11/2026, molde do Umamusume): painel só de botões no
-  📝・criação-de-fichas → tópico privado por capítulos (identidade, origem OC/outra obra, aparência,
+  📝・criação-de-fichas → tópico privado por capítulos (identidade, gênero: Masculino/Feminino/Hermafrodita, origem OC/outra obra, aparência,
   personalidade e história, cidade, 🎲 raça, idade pela raça, 🎲 atributos), staff analisa no
   📥・análise-de-fichas (aprovar, pedir ajustes por parte com motivo, recusar), edição de ficha
   aprovada, 🎭・aparências-em-uso com inatividade de 14 dias. Tópico parado há 2 h some e "Criar" retoma

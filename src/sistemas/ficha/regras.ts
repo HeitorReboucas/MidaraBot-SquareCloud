@@ -6,9 +6,20 @@ import { racaPorChave, type Atributos, type ChaveRaca } from "../../data/racas.t
 
 export type Origem = "oc" | "obra";
 
+/** Gênero do personagem (pedido do dono, 25/11/2026). */
+export type Genero = "masculino" | "feminino" | "hermafrodita";
+export const GENEROS: readonly { chave: Genero; nome: string; emoji: string }[] = [
+  { chave: "masculino", nome: "Masculino", emoji: "♂️" },
+  { chave: "feminino", nome: "Feminino", emoji: "♀️" },
+  { chave: "hermafrodita", nome: "Hermafrodita", emoji: "🌗" },
+];
+export const generoPorChave = (g: string | null | undefined) => GENEROS.find((x) => x.chave === g) ?? null;
+
 /** O que forma o personagem (ficha aprovada, rascunho e edição usam os mesmos campos). */
 export interface DadosDoPersonagem {
   nome: string;
+  /** Ausente só em ficha aprovada antes de existir a escolha (a pessoa escolhe pela edição). */
+  genero?: Genero;
   origem: Origem;
   /** Só com origem "obra". */
   personagem?: string;
@@ -86,13 +97,15 @@ export interface AparenciaEmUso {
 
 // A raça vem primeiro: idade, aparência e o resto dependem dela (pedido do dono, 25/11/2026).
 // A origem (OC ou outra obra) vem DEPOIS da imagem: primeiro a arte, depois "de quem é?" (dono, 25/11/2026).
-export const ETAPAS = ["raca", "atributos", "nome", "idade", "aparencia", "origem", "textos", "cidade"] as const;
+// O gênero vem logo depois do nome: é identidade (pedido do dono, 25/11/2026).
+export const ETAPAS = ["raca", "atributos", "nome", "genero", "idade", "aparencia", "origem", "textos", "cidade"] as const;
 export type Etapa = (typeof ETAPAS)[number];
 
 /** Etapa já respondida? */
 export function etapaFeita(r: Partial<DadosDoPersonagem>, etapa: Etapa): boolean {
   switch (etapa) {
     case "nome": return !!r.nome;
+    case "genero": return !!generoPorChave(r.genero);
     case "origem": return r.origem === "oc" || (r.origem === "obra" && !!r.personagem && !!r.chavePersonagem);
     case "aparencia": return !!r.aparencia;
     case "textos": return !!r.personalidade && !!r.historia;
@@ -112,11 +125,12 @@ export function proximaEtapa(r: Partial<DadosDoPersonagem>): Etapa | null {
 
 // Aparência e origem são UMA parte (pedido do dono, 25/11/2026): trocar a imagem pode trocar o
 // personagem, e trocar de personagem exige outra imagem. Na criação seguem dois capítulos seguidos.
-export const PARTES = ["nome", "idade", "aparencia", "personalidade", "historia", "cidade"] as const;
+export const PARTES = ["nome", "genero", "idade", "aparencia", "personalidade", "historia", "cidade"] as const;
 export type Parte = (typeof PARTES)[number];
 
 export const ROTULO_DA_PARTE: Record<Parte, { nome: string; emoji: string }> = {
   nome: { nome: "Nome", emoji: "🌸" },
+  genero: { nome: "Gênero", emoji: "🚻" },
   aparencia: { nome: "Aparência e origem", emoji: "🖼️" },
   personalidade: { nome: "Personalidade", emoji: "💭" },
   historia: { nome: "História", emoji: "📜" },
@@ -125,13 +139,15 @@ export const ROTULO_DA_PARTE: Record<Parte, { nome: string; emoji: string }> = {
 };
 
 /** O que a pessoa pode mudar sozinha numa ficha aprovada (passa pela staff). */
-export const PARTES_EDITAVEIS: readonly Parte[] = ["nome", "aparencia", "personalidade", "historia"];
+// Gênero entra: quem tinha ficha antes da escolha existir escolhe por aqui.
+export const PARTES_EDITAVEIS: readonly Parte[] = ["nome", "genero", "aparencia", "personalidade", "historia"];
 
 export const ehParte = (p: string): p is Parte => (PARTES as readonly string[]).includes(p);
 
 /** Campos que cada parte apaga quando precisa ser refeita. */
 const CAMPOS_DA_PARTE: Record<Parte, (keyof DadosDoPersonagem)[]> = {
   nome: ["nome"],
+  genero: ["genero"],
   aparencia: ["aparencia", "origem", "personagem", "obra", "chavePersonagem"],
   personalidade: ["personalidade"],
   historia: ["historia"],
