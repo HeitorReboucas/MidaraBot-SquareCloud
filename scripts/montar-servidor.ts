@@ -257,6 +257,7 @@ try {
   };
 
   const desmarcarAMao: string[] = [];
+  const semRestricao: string[] = [];
 
   if (!soMensagens) {
     for (const cat of CATEGORIAS) {
@@ -296,12 +297,14 @@ try {
           ch = null;
         }
 
-        // +18 só no RP (pedido do dono). O Discord NÃO deixa bot tirar a restrição de
-        // idade (erro 50307): o canal fica como está e o dono desmarca à mão.
+        // +18 só no RP (pedido do dono). O Discord NÃO deixa bot mudar a restrição de idade
+        // de canal que já existe, nem para tirar nem para pôr (erro 50307): o canal fica como
+        // está. Se a staff mudou à mão, é de propósito; só avisamos no fim.
         let nsfw = perfil === "rp";
-        if (ch && "nsfw" in ch && ch.nsfw && !nsfw) {
-          desmarcarAMao.push(def.nome);
-          nsfw = true;
+        if (ch && "nsfw" in ch && ch.nsfw !== nsfw) {
+          if (ch.nsfw) desmarcarAMao.push(def.nome);
+          else semRestricao.push(def.nome);
+          nsfw = ch.nsfw;
         }
 
         const dados = {
@@ -349,6 +352,9 @@ try {
     console.log("Canais na ordem.");
     if (desmarcarAMao.length) {
       console.log(`  ! ${desmarcarAMao.length} canal(is): desmarque "restrito por idade" à mão (o bot não consegue):\n    ${desmarcarAMao.join("\n    ")}`);
+    }
+    if (semRestricao.length) {
+      console.log(`  · ${semRestricao.length} canal(is) de RP sem "restrito por idade" no servidor (a staff mudou; deixei como está):\n    ${semRestricao.join("\n    ")}`);
     }
     if (apagados.length) {
       console.log(`  · ${apagados.length} apagado(s) no servidor, NÃO recriado(s) (tire de src/data/ se não volta mais):\n    ${apagados.join("\n    ")}`);
