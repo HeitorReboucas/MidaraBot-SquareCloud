@@ -69,7 +69,7 @@ export async function telaBanco(usuario: string, recado?: Recado): Promise<Paylo
       botao({ id: "banco:ranking", rotulo: "Ranking", emoji: "🏆" }),
     ),
     chave ? null : linha(botao({ id: "banco:chave", rotulo: "Escolher minha chave", emoji: "🔑", estilo: ButtonStyle.Primary })),
-  ], { banner: "banco", anexos: a.lista, efemera: true });
+  ], { banner: "banco", anexos: a.lista, efemera: true, modulo: "banco" });
 }
 
 // ---------------- Ranking ----------------
@@ -107,7 +107,7 @@ async function telaRanking(usuario: string): Promise<Payload> {
     rodape("O dinheiro só muda de mãos: nada nasce nem some", "fofo", usuario),
     divisoria(),
     linha(botao({ id: "banco:voltar", rotulo: "Voltar", emoji: "↩️" })),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "banco" });
 }
 
 /** Uma linha do extrato, vista pela conta `c`. */
@@ -147,7 +147,7 @@ async function telaExtrato(usuario: string, pagina: number): Promise<Payload> {
       botao({ id: `banco:extrato:${e.pagina + 1}`, rotulo: "Mais antigos", emoji: "▶️", desativado: e.pagina >= e.paginas - 1 }),
       botao({ id: "banco:voltar", rotulo: "Voltar", emoji: "↩️" }),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "banco" });
 }
 
 async function telaConfirmarTransferencia(de: string, para: string, chave: string, valor: number): Promise<Payload> {
@@ -164,7 +164,7 @@ async function telaConfirmarTransferencia(de: string, para: string, chave: strin
       botao({ id: `banco:enviar:${ordem}`, rotulo: "Transferir", emoji: "✅", estilo: ButtonStyle.Success }),
       botao({ id: "banco:voltar", rotulo: "Cancelar", emoji: "↩️" }),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "banco" });
 }
 
 async function telaConfirmarChave(chave: string): Promise<Payload> {
@@ -178,7 +178,7 @@ async function telaConfirmarChave(chave: string): Promise<Payload> {
       botao({ id: `banco:confirmarchave:${chave}`, rotulo: "Confirmar", emoji: "✅", estilo: ButtonStyle.Success }),
       botao({ id: "banco:voltar", rotulo: "Cancelar", emoji: "↩️" }),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "banco" });
 }
 
 const formulario = (acao: string, titulo: string, campos: ReturnType<typeof campoDeTexto>[]) =>
@@ -193,7 +193,7 @@ export async function tratarBanco(i: Interaction): Promise<boolean> {
   if (!i.isRepliable()) return true;
   const u = i.user.id;
   if (!FICHAS.pegar(u)) {
-    await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada: a conta é do personagem.")], { efemera: true }));
+    await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada: a conta é do personagem.")], { efemera: true, modulo: "banco" }));
     return true;
   }
   if (i.isButton()) await clique(i, id.split(":").slice(1));

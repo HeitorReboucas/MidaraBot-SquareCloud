@@ -27,7 +27,7 @@ import {
   type BaseMessageOptions,
   type ComponentEmojiResolvable,
 } from "discord.js";
-import { ORNAMENTOS, kaomoji, pegar, type Humor, type Ornamento } from "./enfeites.ts";
+import { CABECALHOS, DIVISORIAS_MIDARA, MOLDURAS_MIDARA, ORNAMENTOS, RECUO, escolher, kaomoji, pegar, type Humor, type Ornamento } from "./enfeites.ts";
 import { emTexto, emojiDoBot } from "../data/emojis.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -177,18 +177,18 @@ export function rodape(frase: string, humor: Humor = "feliz", chave: unknown = f
 
 export type TipoAviso = "sucesso" | "aviso" | "erro" | "bloqueio" | "info";
 
-const AVISO: Record<TipoAviso, [icone: string, humor: Humor]> = {
-  sucesso: ["✅", "feliz"],
-  aviso: ["⚠️", "aviso"],
-  erro: ["❌", "triste"],
-  bloqueio: ["🔒", "aviso"],
-  info: ["💌", "fofo"],
+const AVISO: Record<TipoAviso, [icone: string, humor: Humor, rotulo: string]> = {
+  sucesso: ["✅", "feliz", "♡ SUCESSO ♡"],
+  aviso: ["⚠️", "aviso", "୨୧ ATENÇÃO ୨୧"],
+  erro: ["❌", "triste", "✧ ERRO ✧"],
+  bloqueio: ["🔒", "aviso", "꒰ა BLOQUEADO ໒꒱"],
+  info: ["💌", "fofo", "✦ AVISO ✦"],
 };
 
-/** Faixa de estado: sempre ícone + TEXTO (nunca só cor) + kaomoji do humor. */
+/** Mensagem de estado (identidade MIDARA): ícone + RÓTULO + frase + kaomoji do humor (nunca só cor). */
 export function aviso(tipo: TipoAviso, frase: string): TextDisplayBuilder {
-  const [ic, humor] = AVISO[tipo] ?? AVISO.info;
-  return texto(`${ic} ${frase} ${kaomoji(humor, frase)}`);
+  const [ic, humor, rotulo] = AVISO[tipo] ?? AVISO.info;
+  return texto(`${ic} **${rotulo}**\n${frase} ${kaomoji(humor, frase)}`);
 }
 
 // ---------------- Divisórias ----------------
@@ -351,6 +351,52 @@ function comEmojisProprios(td: TextDisplayBuilder): TextDisplayBuilder {
   return novo === atual ? td : texto(novo);
 }
 
+/** Texto novo com o mesmo "cru" do original (o Unicode do texto cru não vira emoji próprio). */
+function comConteudo(td: TextDisplayBuilder, conteudo: string): TextDisplayBuilder {
+  const novo = texto(conteudo);
+  if (CRUS.has(td)) CRUS.add(novo);
+  return novo;
+}
+
+/**
+ * Identidade MIDARA (CLAUDE.md, seção 7), em TODA mensagem: a linha do Discord vira divisória ornamental, a
+ * moldura abre depois do banner (com o cabeçalho do módulo) e fecha antes dos botões. Tudo junto do texto
+ * vizinho quando dá, para não gastar componente. A escolha é estável pela cor (mesmo sistema = mesmo enfeite).
+ */
+function identidade(cor: Cor, filhos: readonly Filho[], modulo?: Modulo | null): Filho[] {
+  const chave = String(cor);
+  const div = escolher(DIVISORIAS_MIDARA, `div:${chave}`);
+  const m = escolher(MOLDURAS_MIDARA, `mol:${chave}`);
+  const topo = modulo ? `${m.topo}\n${RECUO}${RECUO}${CABECALHOS[modulo]}` : m.topo;
+  // Os enfeites não podem estourar o teto de caracteres: perto dele, a linha do Discord fica e, se
+  // ainda assim não couber, a moldura também sai (tela cheia continua funcionando).
+  const vivos = filhos.filter(Boolean);
+  const linhas = vivos.filter((f) => f instanceof SeparatorBuilder && f.data.divider !== false).length;
+  const base_ = medirV2([montarContainer(0, vivos)]).caracteres;
+  const cabeMoldura = base_ + topo.length + m.base.length + 2 <= LIMITES_V2.caracteres;
+  const cabeDivisoria = cabeMoldura && base_ + topo.length + m.base.length + 2 + linhas * div.length <= LIMITES_V2.caracteres;
+  if (!cabeMoldura) return vivos;
+  const lista: Filho[] = vivos.map((f) =>
+    cabeDivisoria && f instanceof SeparatorBuilder && f.data.divider !== false ? texto(div) : f);
+  // Topo: depois das imagens do começo (banner).
+  let i = 0;
+  while (lista[i] instanceof MediaGalleryBuilder) i++;
+  const primeiro = lista[i];
+  if (primeiro instanceof TextDisplayBuilder) lista[i] = comConteudo(primeiro, `${topo}\n${primeiro.data.content ?? ""}`);
+  else if (primeiro instanceof SectionBuilder && primeiro.components[0] instanceof TextDisplayBuilder) {
+    const t = primeiro.components[0];
+    t.setContent(`${topo}\n${t.data.content ?? ""}`);
+  } else lista.splice(i, 0, texto(topo));
+  // Base: antes dos botões e menus do fim.
+  let j = lista.length;
+  while (j > 0 && lista[j - 1] instanceof ActionRowBuilder) j--;
+  const antes = lista[j - 1];
+  if (antes instanceof TextDisplayBuilder && antes.data.content === div) lista[j - 1] = texto(m.base); // divisória + base: fica só a base
+  else if (antes instanceof TextDisplayBuilder) lista[j - 1] = comConteudo(antes, `${antes.data.content ?? ""}\n${m.base}`);
+  else lista.splice(j, 0, texto(m.base));
+  return lista;
+}
+
 function montarContainer(cor: Cor, filhos: readonly Filho[]): ContainerBuilder {
   const c = new ContainerBuilder().setAccentColor(typeof cor === "number" ? cor : COR[cor]);
   for (const f of filhos) {
@@ -376,11 +422,11 @@ function montarContainer(cor: Cor, filhos: readonly Filho[]): ContainerBuilder {
 export function cartao(
   cor: Cor,
   filhos: readonly Filho[],
-  { banner, anexos = [], efemera = false }: OpcoesCartao = {},
+  { banner, anexos = [], efemera = false, modulo }: OpcoesCartao = {},
 ): Payload {
   const capa = banner ? bannerDe(banner) : null;
   // Para manter o Unicode num texto só (ex.: a lista de cores), use `cru(texto(...))`.
-  const container = montarContainer(cor, capa ? [capa.componente, ...filhos] : filhos);
+  const container = montarContainer(cor, identidade(cor, capa ? [capa.componente, ...filhos] : filhos, modulo ?? (banner ? MODULO_DO_BANNER[banner] : null)));
   const files = [...(capa ? [capa.arquivo] : []), ...anexos];
   return {
     components: [container],
@@ -390,9 +436,21 @@ export function cartao(
   };
 }
 
+/** Módulo da tela: dá o cabeçalho da identidade (CABECALHOS em enfeites.ts). */
+export type Modulo = keyof typeof CABECALHOS;
+/** Cabeçalho que cada banner já indica (quem usa banner não precisa passar o módulo). */
+const MODULO_DO_BANNER: Record<string, Modulo> = {
+  banco: "banco", trabalho: "sistema", lojas: "colecao", dar: "social", trocar: "social", pontos: "perfil",
+  fichas: "ficha", ficha_resumo: "ficha", ficha_edicao: "ficha", ficha_enviada: "ficha", ficha_aprovada: "ficha", aparencias: "ficha",
+  suporte: "sistema", aniversarios: "social", niveis: "perfil", cargos: "menu", cores: "menu", sugestoes: "social",
+  boas_vindas: "midara", regras: "midara", guia: "menu", anuncios: "midara",
+};
+
 export interface OpcoesCartao {
   /** id do banner em assets/banners/ (capa no topo). */
   banner?: string | null;
+  /** Módulo da tela (cabeçalho da identidade); sem ele, vale o do banner. */
+  modulo?: Modulo | null;
   anexos?: AttachmentBuilder[];
   efemera?: boolean;
 }

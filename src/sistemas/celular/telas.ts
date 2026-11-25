@@ -47,7 +47,7 @@ export async function telaInicial(u: string, cor: number, recado?: Recado): Prom
   if (!tier) {
     return cartao("aviso", [
       aviso("info", "Você não tem celular. Compre um no balcão do 🛍️ Shopping Hoshizora (o básico custa M¥ 450)."),
-    ], { efemera: true });
+    ], { efemera: true, modulo: "celular" });
   }
   const notif = notificacoes(u);
   const { hora, data } = fmtData();
@@ -99,7 +99,7 @@ async function telaMapa(u: string, cor: number, chave?: string): Promise<Payload
     divisoria(),
     menu("cel:map", "🗺️ Escolha a cidade", REGIOES.map((x) => ({ valor: x.chave, rotulo: x.nome, padrao: x.chave === chave }))),
     linha(inicio()),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "celular" });
 }
 
 // ---------------- MidaraNews ----------------
@@ -124,7 +124,7 @@ async function telaNews(u: string, cor: number, pagina: number): Promise<Payload
       botao({ id: `cel:news:${p + 1}`, rotulo: "Mais antigas", emoji: "▶️", desativado: p >= paginas - 1 }),
       inicio(),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "celular" });
 }
 
 // ---------------- MidaraGram ----------------
@@ -155,7 +155,7 @@ async function telaGram(u: string, cor: number, pagina: number, guild: string, r
       botao({ id: `cel:gram:feed:${pg + 1}`, rotulo: "Mais antigos", emoji: "▶️", desativado: pg >= paginas - 1 }),
       inicio(),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "celular" });
 }
 
 /** O post no canal 📸・midaragram. Ao atualizar (curtidas/comentários), mande só `components`. */
@@ -218,7 +218,7 @@ async function telaComentarios(id: string, p: Post): Promise<Payload> {
     texto(`## 💬 Comentários\n-# Post de ${nomeDe(p.autor)} ・ ${p.comentarios.length} no total`),
     divisoria(),
     texto(linhas.join("\n") || "-# Nenhum comentário ainda."),
-  ], { efemera: true });
+  ], { efemera: true, modulo: "celular" });
 }
 
 // ---------------- MidaraChat ----------------
@@ -240,7 +240,7 @@ async function telaChat(u: string, cor: number, recado?: Recado): Promise<Payloa
     divisoria(),
     lista.length ? menu("cel:chat:abrir", "💬 Abrir conversa", lista.map(([id, c]) => ({ valor: para(id), rotulo: nomeDe(outroDa(c, u)), emoji: c.total - (c.lida[u] ?? 0) > 0 ? "🔴" : "💬" }))) : null,
     linha(botao({ id: "cel:chat:nova", rotulo: "Nova conversa", emoji: "✉️", estilo: ButtonStyle.Primary }), inicio()),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "celular" });
 }
 
 async function telaConversa(u: string, cor: number, id: string, recado?: Recado): Promise<Payload> {
@@ -265,7 +265,7 @@ async function telaConversa(u: string, cor: number, id: string, recado?: Recado)
       botao({ id: "cel:chat", rotulo: "Conversas", emoji: "↩️" }),
       inicio(),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "celular" });
 }
 
 const campoDaMensagem = () => new LabelBuilder().setLabel("Mensagem")
@@ -299,7 +299,7 @@ async function telaMatch(u: string, cor: number, recado?: Recado): Promise<Paylo
         "-# Um app de RP: tudo com o consentimento dos dois jogadores.",
       ].join("\n")),
       linha(botao({ id: "cel:match:bio", rotulo: "Criar meu perfil", emoji: "✏️", estilo: ButtonStyle.Primary }), inicio()),
-    ], { anexos: a.lista, efemera: true });
+    ], { anexos: a.lista, efemera: true, modulo: "celular" });
   }
   const matches = matchesDe(u);
   return cartao(cor, [
@@ -315,7 +315,7 @@ async function telaMatch(u: string, cor: number, recado?: Recado): Promise<Paylo
       botao({ id: "cel:match:pausa", rotulo: p.ativo ? "Pausar perfil" : "Voltar a aparecer", emoji: p.ativo ? "⏸️" : "▶️" }),
       inicio(),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "celular" });
 }
 
 async function telaPerfilDoMatch(u: string, cor: number, recado?: Recado): Promise<Payload> {
@@ -335,7 +335,7 @@ async function telaPerfilDoMatch(u: string, cor: number, recado?: Recado): Promi
       botao({ id: `cel:match:nao:${outro}`, rotulo: "Passar", emoji: "✖️" }),
       botao({ id: "cel:match", rotulo: "Voltar", emoji: "↩️" }),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "celular" });
 }
 
 // ---------------- Abrir um app ----------------
@@ -361,7 +361,7 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
   if (!id.startsWith("cel:") && !id.startsWith("celform:")) return false;
   if (!(i.isButton() || i.isStringSelectMenu() || i.isModalSubmit())) return false;
   const u = i.user.id;
-  const erro = (frase: string) => i.reply(cartao("aviso", [aviso("info", frase)], { efemera: true }));
+  const erro = (frase: string) => i.reply(cartao("aviso", [aviso("info", frase)], { efemera: true, modulo: "celular" }));
   if (!FICHAS.pegar(u)) return void (await erro("Você ainda não tem ficha aprovada.")), true;
   if (!tierDe(u)) return void (await erro("Você não tem celular. Compre um no balcão do 🛍️ Shopping Hoshizora.")), true;
   const partes = id.split(":");

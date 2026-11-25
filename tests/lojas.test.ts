@@ -12,7 +12,7 @@ const { EMPRESAS, empresaPorId } = await import("../src/data/empresas.ts");
 const { itemPorId } = await import("../src/data/itens.ts");
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { MOCHILAS, mochilaDe, MAX_TIPOS } = await import("../src/sistemas/mochila.ts");
-const { painelDaLoja } = await import("../src/sistemas/compras.ts");
+const { cartaoDoLugar, lugarDoCanal } = await import("../src/mensagens/lugares.ts");
 const { medirV2, foraDosLimitesV2 } = await import("../src/ui/container.ts");
 
 const bate = () => assert.equal(E.auditoria().diferenca, 0, "a auditoria tem que bater");
@@ -126,9 +126,15 @@ test("reposição: paga 40% ao fornecedor, limitada ao caixa; o turno repõe; a 
   bate();
 });
 
-test("painel do balcão de toda loja cabe nos limites do Discord", async () => {
+test("o cartão fixado de todo lugar com loja tem os itens e o botão Comprar, dentro dos limites", async () => {
   for (const l of LOJAS) {
-    const p = await painelDaLoja(empresaPorId(l.empresa)!);
+    const e = empresaPorId(l.empresa)!;
+    const lugar = lugarDoCanal(e.canal);
+    assert.ok(lugar, `${e.id}: o canal é um lugar de RP`);
+    const p = await cartaoDoLugar(lugar.cidade, lugar.lugar);
     assert.deepEqual(foraDosLimitesV2(medirV2(p.components)), [], l.empresa);
+    const json = JSON.stringify(p.components[0]!.toJSON());
+    assert.ok(json.includes(`loja:v:${e.id}:b`), `${e.id}: botão Comprar`);
+    assert.ok(json.includes(itemPorId(l.itens[0]!.id)!.nome), `${e.id}: itens`);
   }
 });

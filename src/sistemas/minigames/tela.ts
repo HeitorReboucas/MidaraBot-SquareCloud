@@ -21,7 +21,7 @@ export async function telaDoMinigame(p: Partida, cor: number, recado?: Recado): 
     texto(`📋 ${jogo.instrucao}\n⏱️ O tempo acaba <t:${Math.ceil(p.prazo / 1000)}:R>`),
     divisoria(),
     ...filhos,
-  ], { anexos: anexos ?? [], efemera: true });
+  ], { anexos: anexos ?? [], efemera: true, modulo: "sistema" });
 }
 
 /** Uma linha sobre a vantagem do atributo-chave (aparece antes da entrevista). */

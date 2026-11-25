@@ -53,7 +53,7 @@ async function painelDaLoja(e: Empresa, recado?: Recado): Promise<Payload> {
     menu(`admloja:item:${e.id}`, "✏️ Editar um item (preço, estoque)", itens.map((p) => ({ valor: p.id, rotulo: p.item.nome, emoji: p.item.emoji }))),
     linha(
       botao({ id: `admloja:repor:${e.id}`, rotulo: "Repor tudo (pago pelo caixa)", emoji: "📦" }),
-      botao({ id: `admloja:painel:${e.id}`, rotulo: "Atualizar o painel do canal", emoji: "📌" }),
+      botao({ id: `admloja:painel:${e.id}`, rotulo: "Atualizar o cartão do canal", emoji: "📌" }),
     ),
     menuDeLojas(e.id),
   ], { anexos: a.lista, efemera: true });
@@ -91,8 +91,8 @@ export async function tratarAdminLojas(i: Interaction): Promise<boolean> {
   if (acao === "repor") return void (await i.showModal(formularioDeAdmin(`admlojaform:repor:${e.id}`, `Repor ${e.nome}`.slice(0, 45)))), true;
   if (acao === "painel") {
     await i.deferUpdate();
-    const ok = await atualizarPainelDaLoja(i.guild, e.id).then(() => true, () => false);
-    await i.editReply(edicao(await painelDaLoja(e, ok ? { tipo: "sucesso", frase: "Painel do canal atualizado." } : { tipo: "erro", frase: "Não consegui postar no canal (permissão?)." })));
+    const ok = await atualizarPainelDaLoja(i.guild, e.id).catch(() => false);
+    await i.editReply(edicao(await painelDaLoja(e, ok ? { tipo: "sucesso", frase: "Cartão do canal atualizado (itens e preços)." } : { tipo: "erro", frase: "Não achei o cartão fixado do canal: rode o npm run montar." })));
   }
   return true;
 }

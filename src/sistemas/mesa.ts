@@ -221,7 +221,7 @@ export async function telaMinhaOferta(id: string, m: Mesa, quem: string, recado?
       : aviso("info", paraPor.length ? `Sua oferta já tem ${MAX_NA_LISTA} coisas diferentes.` : "Não sobrou nada na mochila para pôr."),
     minha.length ? menu(`mesaed:tirar:${id}`, "➖ Tirar da mesa", opcoesParaTirar(quem, minha)) : null,
     linha(botao({ id: `mesaed:fechar:${id}`, rotulo: "Fechar", emoji: "↩️" })),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "social" });
 }
 
 /** No lugar da mesa quando ela fecha sem troca (cancelada ou vencida). */
@@ -289,7 +289,7 @@ export async function tratarMesa(i: Interaction): Promise<boolean> {
     return true;
   }
   if (i.isButton() && prefixo === "mesa") await botaoDaMesa(i, partes[0]!, id, m);
-  else if (prefixo === "mesaed" && i.isButton()) await i.update(edicao(cartao("aviso", [aviso("info", "Oferta guardada. Ela continua na mesa do canal.")], { efemera: true })));
+  else if (prefixo === "mesaed" && i.isButton()) await i.update(edicao(cartao("aviso", [aviso("info", "Oferta guardada. Ela continua na mesa do canal.")], { efemera: true, modulo: "social" })));
   else if (prefixo === "mesaed" && i.isStringSelectMenu()) await menuDaOferta(i, partes[0]!, id, m);
   else if (prefixo === "mesaform" && i.isModalSubmit()) await quantidadeDaOferta(i, id, partes.slice(1).join(":"));
   return true;

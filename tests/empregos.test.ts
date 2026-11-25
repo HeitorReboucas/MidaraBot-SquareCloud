@@ -168,3 +168,10 @@ test("crachá e cartaz saem como PNG 1200x560", async () => {
     assert.deepEqual([m.format, m.width, m.height], ["png", 1200, 560]);
   }
 });
+
+test("menus de empresas cabem no Discord: até 25 opções por menu (públicas e comércios separados)", async () => {
+  const { menu } = await import("../src/ui/container.ts");
+  const opcoes = (n: number) => Array.from({ length: n }, (_, k) => ({ valor: `v${k}`, rotulo: `Opção ${k}` }));
+  assert.throws(() => menu("x", "x", opcoes(26)), "menu com 26 opções nem chega a ser montado (a tela quebra)");
+  for (const tipo of ["publica", "comercio"] as const) assert.ok(EMPRESAS.filter((e) => e.tipo === tipo).length <= 25, tipo);
+});

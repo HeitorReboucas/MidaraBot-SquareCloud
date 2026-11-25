@@ -1,6 +1,6 @@
 // Telas das LOJAS (economia, etapa 3). As regras ficam em lojas.ts.
-//   - PAINEL fixado no canal de cada loja (o balcão): itens e preços + 🛒 Comprar. O bot posta/atualiza
-//     ao ligar (garantirPaineisDasLojas) e quando a equipe muda um preço.
+//   - BALCÃO: o cartão do lugar fixado no canal (src/mensagens/lugares.ts) mostra itens e preços + 🛒 Comprar.
+//     O bot atualiza os preços ao ligar (garantirPaineisDasLojas) e quando a equipe muda um preço.
 //   - App MIDARAMARKET (/perfil → 🛒 Lojas): escolhe a loja e compra de longe (tier II+, conta, +10%).
 //   - Telas efêmeras: a loja → o item (quantidade, de onde paga) → confirmar (valor por extenso).
 //
@@ -9,12 +9,13 @@
 //      loja:q:<empresa>:<via>:<item> (formulário da quantidade → lojaform:q:...)
 //      loja:p:<empresa>:<via>:<item>:<qtd>:<c|b> (confirmar) | loja:c:... (comprar)
 
-import { ButtonStyle, MessageFlags, MessageType, type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction } from "discord.js";
+import { ButtonStyle, MessageFlags, type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction } from "discord.js";
 import { colecao } from "../data/banco.ts";
 import { empresaPorId, type Empresa } from "../data/empresas.ts";
 import { lerEstado } from "../data/estado.ts";
 import { itemPorId } from "../data/itens.ts";
 import { LOJAS, lojaDa } from "../data/lojas.ts";
+import { cartaoDoLugar, lugarDoCanal } from "../mensagens/lugares.ts";
 import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Cor, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
 import { saldoDe } from "./economia.ts";
@@ -34,46 +35,35 @@ const canalDa = (e: Empresa) => lerEstado().canais[e.canal];
 const mencao = (e: Empresa) => (canalDa(e) ? `<#${canalDa(e)}>` : e.nome);
 const saldos = (u: string) => `-# 💴 Carteira **${ienes(saldoDe(`carteira:${u}`))}** ・ 🏦 Conta **${ienes(saldoDe(`banco:${u}`))}**`;
 
-// ---------------- Painel fixado no canal (o balcão) ----------------
+// ---------------- O balcão: o cartão do lugar, já fixado no canal ----------------
+// Pedido do dono (25/11/2026): o botão 🛒 Comprar e os itens vão no CARTÃO DO LUGAR que o montar-servidor
+// fixou no canal (src/mensagens/lugares.ts), não numa mensagem à parte.
 
-export async function painelDaLoja(e: Empresa): Promise<Payload> {
-  const a = anexos();
-  const linhas = prateleira(e.id).map((p) => `${p.item.emoji} **${p.item.nome}** ・ ${ienes(p.preco)}\n-# ${p.item.efeito}`);
-  return cartao(corDa(e), [
-    tituloComIcone(await a.icone(e.emoji), e.emoji, e.nome, "Balcão da loja", "brilho", `-# ${e.resumo}`),
-    divisoria(),
-    texto(linhas.join("\n")),
-    divisoria(),
-    texto(`-# 📦 O estoque é limitado: volta um pouco todo dia e muito a cada turno de quem trabalha aqui.\n-# 📱 De longe? Com celular tier II ou mais, use **🛒 Lojas** no /perfil (entrega +${TAXA_DO_APP * 100}%).`),
-    linha(botao({ id: `loja:v:${e.id}:b`, rotulo: "Comprar", emoji: "🛒", estilo: ButtonStyle.Primary })),
-  ], { anexos: a.lista });
-}
+/** Onde ficavam os painéis à parte da primeira versão (id = empresa): o bot apaga ao ligar. */
+const PAINEIS_ANTIGOS = colecao<{ canal: string; mensagem: string }>("paineis-lojas");
 
-/** Onde ficou o painel de cada loja (id = empresa). */
-const PAINEIS = colecao<{ canal: string; mensagem: string }>("paineis-lojas");
-
-/** Atualiza o painel da loja; se não existir (ou sumiu), posta e fixa. */
-export async function atualizarPainelDaLoja(guild: Guild, empresa: string): Promise<void> {
+/** Edita o cartão do lugar da loja (preços em dia). Devolve se conseguiu. */
+export async function atualizarPainelDaLoja(guild: Guild, empresa: string): Promise<boolean> {
   const e = empresaPorId(empresa);
   const canalId = e && canalDa(e);
-  if (!e || !canalId || !lojaDa(empresa)) return;
+  const lugar = e && lugarDoCanal(e.canal);
+  const msgId = e && lerEstado().mensagens[e.canal]?.at(-1); // o cartão do lugar é a última fixa do canal
+  if (!e || !canalId || !lugar || !msgId || !lojaDa(empresa)) return false;
   const canal = await guild.channels.fetch(canalId).catch(() => null);
-  if (!canal?.isTextBased()) return;
-  const payload = await painelDaLoja(e);
-  const salvo = PAINEIS.pegar(empresa);
-  const antiga = salvo?.canal === canalId ? await canal.messages.fetch(salvo.mensagem).catch(() => null) : null;
-  if (antiga) return void (await antiga.edit(edicao(payload)));
-  const nova = await canal.send(payload);
-  await nova.pin().catch(() => {}); // canal de RP: a conversa empurra a mensagem (regra 3)
-  // Apaga o aviso "fixou uma mensagem" que o próprio bot gerou (como o montar-servidor faz).
-  const recentes = await canal.messages.fetch({ limit: 5 }).catch(() => null);
-  for (const r of recentes?.values() ?? []) if (r.type === MessageType.ChannelPinnedMessage && r.author.id === guild.client.user.id) await r.delete().catch(() => {});
-  PAINEIS.gravar(empresa, { canal: canalId, mensagem: nova.id });
+  const msg = canal?.isTextBased() ? await canal.messages.fetch(msgId).catch(() => null) : null;
+  if (!msg) return false;
+  await msg.edit(edicao(await cartaoDoLugar(lugar.cidade, lugar.lugar)));
+  return true;
 }
 
-/** Ao ligar: todas as lojas com o painel no lugar e em dia. */
+/** Ao ligar: apaga os painéis à parte da primeira versão e põe os preços em dia nos cartões. */
 export async function garantirPaineisDasLojas(guild: Guild): Promise<void> {
-  for (const l of LOJAS) await atualizarPainelDaLoja(guild, l.empresa).catch((err) => console.error(`Painel da loja ${l.empresa}:`, err));
+  for (const [empresa, p] of PAINEIS_ANTIGOS.todos()) {
+    const canal = await guild.channels.fetch(p.canal).catch(() => null);
+    if (canal?.isTextBased()) await canal.messages.delete(p.mensagem).catch(() => {});
+    PAINEIS_ANTIGOS.apagar(empresa);
+  }
+  for (const l of LOJAS) await atualizarPainelDaLoja(guild, l.empresa).catch((err) => console.error(`Cartão da loja ${l.empresa}:`, err));
 }
 
 // ---------------- App MidaraMarket ----------------
@@ -94,7 +84,7 @@ export async function telaApp(u: string, recado?: Recado): Promise<Payload> {
       : `📵 O MidaraMarket é um app de **celular tier II ou III**.\n-# Sem ele, compre no balcão: o painel fica fixado no canal de cada loja.`),
     rodape("Tudo o que a cidade vende, na palma da mão", "comida", u),
     pode ? menu("loja:menu", "🏬 Escolha a loja", opcoes) : null,
-  ], { banner: "lojas", anexos: a.lista, efemera: true });
+  ], { banner: "lojas", anexos: a.lista, efemera: true, modulo: "colecao" });
 }
 
 // ---------------- A loja, o item e a confirmação ----------------
@@ -114,7 +104,7 @@ async function telaLoja(u: string, e: Empresa, via: Via, recado?: Recado): Promi
       descricao: (p.estoque ? `${p.estoque} em estoque ・ ${p.item.efeito}` : "Esgotado").slice(0, 100),
     }))),
     via === "app" ? linha(botao({ id: "loja:app", rotulo: "Outras lojas", emoji: "↩️" })) : null,
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "colecao" });
 }
 
 async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number, recado?: Recado): Promise<Payload> {
@@ -149,7 +139,7 @@ async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number
       ? linha(pagar_("banco", "Pagar com a conta", "🏦"))
       : linha(pagar_("carteira", "Pagar com a carteira", "💴"), pagar_("banco", "Pagar com a conta", "🏦")),
     linha(botao({ id: `loja:v:${e.id}:${LETRA[via]}`, rotulo: "Voltar", emoji: "↩️" })),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "colecao" });
 }
 
 async function telaConfirmar(u: string, e: Empresa, via: Via, id: string, qtd: number, pg: Pagamento): Promise<Payload> {
@@ -170,7 +160,7 @@ async function telaConfirmar(u: string, e: Empresa, via: Via, id: string, qtd: n
       botao({ id: `loja:c:${sufixo}`, rotulo: "Confirmar compra", emoji: "✅", estilo: ButtonStyle.Success }),
       botao({ id: `loja:i:${e.id}:${LETRA[via]}:${id}:${qtd}`, rotulo: "Voltar", emoji: "↩️" }),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "colecao" });
 }
 
 // ---------------- Cliques ----------------
@@ -185,7 +175,7 @@ export async function tratarLoja(i: Interaction): Promise<boolean> {
   if (!(i.isButton() || i.isStringSelectMenu() || i.isModalSubmit())) return false;
   const u = i.user.id;
   if (!FICHAS.pegar(u)) {
-    await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true }));
+    await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true, modulo: "colecao" }));
     return true;
   }
   const [prefixo, acao = "", emp = "", v = "", item = "", n = "", pg = ""] = id.split(":");

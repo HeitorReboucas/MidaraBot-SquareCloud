@@ -4,7 +4,13 @@ import { SectionBuilder, ThumbnailBuilder } from "discord.js";
 import { cartao, divisoria, rodape, secao, texto } from "../ui/container.ts";
 import { DIVISORIAS, ORNAMENTOS, escolher, galhos, kaomoji, lista } from "../ui/enfeites.ts";
 import { iconeAnexo } from "../ui/icone.ts";
-import type { Lugar, Regiao } from "../data/cidades.ts";
+import { CIDADES, ESCOLAS, type Lugar, type Regiao } from "../data/cidades.ts";
+import { EMPRESAS } from "../data/empresas.ts";
+import { lojaDa } from "../data/lojas.ts";
+import { prateleira, TAXA_DO_APP } from "../sistemas/lojas.ts";
+import { ienes } from "../sistemas/mochila.ts";
+import { ButtonStyle } from "discord.js";
+import { botao, linha } from "../ui/container.ts";
 import type { Payload } from "../ui/container.ts";
 import type { Ctx } from "./tipos.ts";
 
@@ -38,6 +44,9 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     )
     .setThumbnailAccessory(new ThumbnailBuilder().setURL(ic.url).setDescription(l.titulo));
 
+  // Lugar com loja (economia, etapa 3): o balcão vai neste cartão fixado, com o botão 🛒 Comprar (pedido do dono).
+  const loja = EMPRESAS.find((e) => e.canal === `${cidade.chave}_${l.slug}` && lojaDa(e.id));
+  const itens = loja ? prateleira(loja.id).map((p) => `${p.item.emoji} **${p.item.nome}** ・ ${ienes(p.preco)}`) : [];
   return cartao(cidade.chave, [
     cabeca,
     divisoria(),
@@ -45,6 +54,19 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     divisoria(),
     secao("💭", "Ideias de cena", lista(l.ganchos, marcador)),
     l.vinte ? texto("🍶 **Somente personagens com 20 anos ou mais** consomem bebida alcoólica aqui (lei japonesa).") : null,
+    loja ? divisoria() : null,
+    loja ? secao("🛒", `Balcão: ${loja.nome}`, itens, "Estoque limitado: volta um pouco todo dia e muito a cada turno de quem trabalha aqui") : null,
+    loja ? texto(`-# 📱 De longe? Com celular tier II ou mais: /celular → 🛒 MidaraMarket (entrega +${TAXA_DO_APP * 100}%).`) : null,
     rodape(`📍 ${cidade.nome} ・ ${l.titulo}`, humor, l.slug),
-  ], { anexos: [ic.arquivo] });
+    loja ? linha(botao({ id: `loja:v:${loja.id}:b`, rotulo: "Comprar", emoji: "🛒", estilo: ButtonStyle.Primary })) : null,
+  ], { anexos: [ic.arquivo], modulo: loja ? "colecao" : null });
+}
+
+/** O lugar de um canal de RP ("<cidade>_<slug>"), com a cidade ou escola dele. */
+export function lugarDoCanal(chave: string): { cidade: Regiao; lugar: Lugar } | null {
+  for (const cidade of [...CIDADES, ...ESCOLAS]) {
+    const lugar = cidade.lugares.find((l) => `${cidade.chave}_${l.slug}` === chave);
+    if (lugar) return { cidade, lugar };
+  }
+  return null;
 }

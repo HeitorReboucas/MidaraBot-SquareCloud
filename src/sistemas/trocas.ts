@@ -40,7 +40,7 @@ export const VALIDADE_MS = 10 * 60 * 1000;
 export const BILHETE_MAX = 200;
 
 export const efemera = (tipo: "erro" | "info" | "bloqueio", frase: string) =>
-  cartao(tipo === "erro" ? "erro" : "aviso", [aviso(tipo, frase)], { efemera: true });
+  cartao(tipo === "erro" ? "erro" : "aviso", [aviso(tipo, frase)], { efemera: true, modulo: "social" });
 
 export const nomeDoPersonagem = (usuario: string) => FICHAS.pegar(usuario)?.nome ?? "essa pessoa";
 

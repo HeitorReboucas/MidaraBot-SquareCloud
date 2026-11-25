@@ -209,6 +209,145 @@ Em qualquer raça: corpo, aparência e jeito de adulto, idade mínima 18 e máxi
 (`src/data/racas.ts`). Texto de regra fala em **maioridade**, não em "18 anos" (a idade depende da
 raça). Pedido do dono (25/11/2026).
 
+### 7. Identidade visual: ୨୧ MIDARA ୨୧ (documento do dono, 25/11/2026)
+
+Estética **kawaii, delicada e ornamentada**, inspirada em comunidades antigas do Amino, fóruns japoneses e
+interfaces de RPG: molduras, divisórias, flores, corações, estrelas, laços e símbolos decorativos, com **bastante
+ASCII/Unicode**, organizada, elegante e reconhecível. Paleta: rosa, branco, pastel e tons suaves. Deve passar a
+sensação de uma interface de RPG social japonês (fantasia moderna + kawaii + comunidades clássicas da internet):
+delicado, romântico e levemente misterioso. Consistente entre sistemas, mas cada módulo pode ter os seus símbolos
+e títulos.
+
+**Como isso vira código** (o kit aplica sozinho; não reinvente por tela):
+- `src/ui/enfeites.ts` guarda os enfeites (molduras, divisórias, cabeçalhos por módulo, kaomojis, rodapés).
+- `cartao()` (`src/ui/container.ts`) põe a **moldura** (topo depois do banner, base antes dos botões) e o
+  **cabeçalho do módulo** (`{ modulo: "banco" }` → `✧ FINANCIAL RECORD ✧`); `divisoria()` vira **divisória
+  ornamental** de texto; `aviso()` sai como mensagem de estado (♡ SUCESSO ♡, ✧ ERRO ✧, ୨୧ ATENÇÃO ୨୧...).
+- Limites que continuam valendo (tests/enfeites.test.ts): nada de caractere de markdown solto; nada que o Discord
+  troque por emoji colorido (o coração de enfeite é sempre o vazado ♡, **nunca ♥**); divisória e moldura com no
+  máximo 26 caracteres (no celular quebra perto de 30).
+
+Referência do dono:
+
+1. Molduras
+```
+╭────────────────────────────╮        ╭・୨୧・────────────・୨୧・╮
+│                            │        │                            │
+╰────────────────────────────╯        ╰・୨୧・────────────・୨୧・╯
+
+╔═══════ ೋღ♡ღೋ ═══════╗                ╭─────── ୨୧ ───────╮
+║                            ║        │                  │
+╚═══════ ೋღ♡ღೋ ═══════╝                ╰─────── ୨୧ ───────╯
+
+꒰ঌ ─────────────── ໒꒱                  ୨୧ ───────────────── ୨୧
+```
+
+2. Cabeçalhos
+```
+✧ M I D A R A ✧        ୨୧ CHARACTER ARCHIVE ୨୧     ♡ PERSONAL PROFILE ♡
+✦ SYSTEM INTERFACE ✦   ❀ MIDARA COLLECTION ❀       ₊˚⊹ MAIN MENU ⊹˚₊
+⋆｡‧˚ʚ DIGITAL WORLD ɞ˚‧｡⋆    ꒰ა MAGIC ARCHIVE ໒꒱     ♡ PERSONAL BELONGINGS ♡
+✧ FINANCIAL RECORD ✧   ୨୧ SOCIAL CONNECTION ୨୧
+```
+
+3. Divisórias
+```
+────────────── ♡ ──────────────      ୨୧・────────────────・୨୧      ⋆｡‧˚ʚ♡ɞ˚‧｡⋆
+ೋღ♡ღೋ────────ೋღ♡ღೋ                  ⊹ ࣪ ˖ ─────────── ⊹ ࣪ ˖        ─────── ✧ ───────
+♡・・・・・・・・・・・・♡                  ✧･ﾟ: *✧･ﾟ:* *:･ﾟ✧*:･ﾟ✧     ꒰ঌ ─────── ♡ ─────── ໒꒱
+୨୧ ──────── ✦ ──────── ୨୧            ₊˚⊹──────────────⊹˚₊          ❀ ─────────────── ❀
+━━━━━━━━ ♡ ━━━━━━━━
+```
+
+4. Símbolos decorativos
+```
+♡ ღ ୨୧ ʚɞ ꒰ა ໒꒱ ・ ✧ ✦ ☆ ★ ⋆ ⊹ ࣪ ˖ ・ ❀ ✿ ❁ ⚘ ❃ ・ ♧ ♡ ♢ ♤ ・ ༺ ༻ ༄ ༅ ・ ୭ ˚. ᵎᵎ ・ ₊˚⊹♡ ・ ｡ﾟ･ ･ﾟ｡ ・ ੈ✩‧₊˚ ・ ˚ ༘♡ ⋆｡˚
+```
+
+5. Kaomojis
+```
+(｡•̀ᴗ-)✧  (˶ᵔ ᵕ ᵔ˶)  (´｡• ᵕ •｡`)  (๑˃ᴗ˂)ﻭ  (｡•́︿•̀｡)  (╥﹏╥)  (¬‿¬)  (⁄ ⁄•⁄ω⁄•⁄ ⁄)
+(づ｡◕‿‿◕｡)づ  (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧  ૮₍ ˶ᵔ ᵕ ᵔ˶ ₎ა  ૮꒰ ˶• ༝ •˶꒱ა  ꒰ᐢ. .ᐢ꒱  (ง'̀-'́)ง  (｡•̀ᴗ•́｡)
+```
+
+6. Menus
+```
+╭─────── ୨୧ MENU ୨୧ ───────╮            ╔═══════ ೋღ♡ღೋ ═══════╗
+       ✧ O QUE DESEJA FAZER? ✧                    ✧ MAIN MENU ✧
+       [01] ♡ Personagem                   ୨୧ Perfil
+       [02] ✦ Inventário                   ୨୧ Status
+       [03] ❀ Mercado                      ୨୧ Inventário
+       [04] ୨୧ Patrimônio                  ୨୧ Habilidades
+       [05] ☆ MidaraHub                    ୨୧ Configurações
+       [06] ✧ Poderes                 ╚═══════ ೋღ♡ღೋ ═══════╝
+────────────── ♡ ──────────────
+       Selecione uma opção.
+╰──────────────────────────────╯
+```
+
+7. Status e atributos
+```
+╭────── ୨୧ STATUS ୨୧ ──────╮
+       ✦ CHARACTER STATUS ✦
+       Nível: 05
+       Experiência: 340 / 500
+────────────── ♡ ──────────────
+       CORPO       [██████░░░░] 06
+       DESTREZA    [████████░░] 08
+       MENTAL      [███████░░░] 07
+       SOCIAL      [█████████░] 09
+────────────── ♡ ──────────────
+       Energia: 80 / 100
+       Fome: 25 / 100
+╰──────────────────────────────╯
+```
+
+8. Inventário
+```
+╭────── ୨୧ INVENTORY ୨୧ ──────╮
+       ♡ PERSONAL BELONGINGS ♡
+       Carteira: ¥ 2.500
+       Espaço: 04 / 20
+────────────── ♡ ──────────────
+[01] 📱 Celular
+[02] 🎀 Laço Rosa x2
+[03] 🍙 Onigiri x3
+[04] 🧴 Perfume x1
+────────────── ♡ ──────────────
+       ✧ Seus pertences pessoais ✧
+╰──────────────────────────────╯
+```
+
+9. Poderes e habilidades
+```
+╭───── ୨୧ MAGIC ARCHIVE ୨୧ ─────╮
+       ✧ GRIMOIRE SYSTEM ✧
+       Afinidade: Natureza
+       Energia: 80 / 100
+────────────── ♡ ──────────────
+[01] ✿ Florescer          Tipo: Suporte
+[02] ✧ Jardim Ilusório    Tipo: Ilusão
+[03] ♡ Barreira Natural   Tipo: Defesa
+────────────── ♡ ──────────────
+       Domínio Mágico: 12%
+╰────────────────────────────────╯
+```
+
+10. Mensagens de estado
+```
+╭─────── ♡ SUCCESS ♡ ───────╮   ╭─────── ✧ ERROR ✧ ───────╮   ╭────── ୨୧ WARNING ୨୧ ──────╮   ╭─────── ✧ LOADING ✧ ───────╮
+       ✧ Ação concluída! ✧        Não foi possível concluir.       Atenção! Verifique os dados.        Processando...
+       (˶ᵔ ᵕ ᵔ˶)                   (｡•́︿•̀｡)                         (¬‿¬)                              ⋆｡‧˚ʚ♡ɞ˚‧｡⋆
+╰───────────────────────────╯   ╰─────────────────────────╯   ╰───────────────────────────╯   ╰───────────────────────────╯
+```
+
+11. Rodapés
+```
+♡ Obrigado por visitar Midara! ♡      ୨୧・あなたの物語が始まる場所・୨୧      ⋆｡‧˚ʚ Até a próxima! ɞ˚‧｡⋆
+✧ MIDARA SYSTEM • 2026 ✧              ₊˚⊹ Made with love ♡                ─────── ୨୧ ───────
+♡ あなたの物語を紡ごう ♡
+```
+
 ## Skills do projeto
 
 - `container-discord`: como toda tela/mensagem do bot deve ficar (hierarquia, enfeites Amino,

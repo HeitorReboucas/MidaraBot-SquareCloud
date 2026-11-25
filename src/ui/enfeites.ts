@@ -49,7 +49,21 @@ export const DIVISORIAS = {
   brilho: "✧･ﾟ: ✧･ﾟ: ♡ :ﾟ･✧ :ﾟ･✧",
   lua: "☾ ⋆ ｡ ﾟ ✩ ﾟ ｡ ⋆ ☽",
   noite: "⋆｡ﾟ✩｡⋆｡ ﾟ☾ ﾟ｡⋆｡✩ﾟ｡⋆",
+  // Identidade MIDARA (documento do dono, 25/11/2026): as que o cartao() usa no lugar da linha do Discord.
+  midara: "────── ♡ ──────",
+  midara_fita: "୨୧・──────────・୨୧",
+  midara_ghea: "ೋღ♡ღೋ──────ೋღ♡ღೋ",
+  midara_estrela: "─────── ✧ ───────",
+  midara_pontos: "♡・・・・・・・・・・♡",
+  midara_nuvem: "꒰ঌ ───── ♡ ───── ໒꒱",
+  midara_laco: "୨୧ ────── ✦ ────── ୨୧",
+  midara_brilho: "₊˚⊹────────⊹˚₊",
+  midara_flor: "❀ ───────────── ❀",
+  midara_grossa: "━━━━━━ ♡ ━━━━━━",
 };
+
+/** As divisórias da identidade MIDARA (uma por mensagem, escolhida pela cor do contexto). */
+export const DIVISORIAS_MIDARA = Object.entries(DIVISORIAS).filter(([k]) => k.startsWith("midara")).map(([, v]) => v);
 
 // ---------------- Molduras de cabeçalho (topo / base) ----------------
 // Usadas em mensagem FIXA de canal (boas-vindas, regras, portas de sistema).
@@ -64,7 +78,41 @@ export const MOLDURAS = {
   sakura: { topo: "╭┈┈┈┈ ❀ ┈┈┈┈╮", base: "╰┈┈┈┈ ❀ ┈┈┈┈╯" },
   memoria: { topo: "──────୨୧──────", base: "──────୨୧──────" },
   noite: { topo: "╭─ ⋆｡ﾟ☾ ﾟ｡⋆ ─╮", base: "╰─ ⋆｡ﾟ✩ ﾟ｡⋆ ─╯" },
+  // Identidade MIDARA: o cartao() põe uma destas em volta de toda mensagem.
+  midara_fita: { topo: "╭・୨୧・──────────・୨୧・╮", base: "╰・୨୧・──────────・୨୧・╯" },
+  midara_coracao: { topo: "╔════ ೋღ♡ღೋ ════╗", base: "╚════ ೋღ♡ღೋ ════╝" },
+  midara_laco: { topo: "╭─────── ୨୧ ───────╮", base: "╰─────── ୨୧ ───────╯" },
+  midara_nuvem: { topo: "꒰ঌ ──────────── ໒꒱", base: "꒰ঌ ──────────── ໒꒱" },
+  midara_reta: { topo: "୨୧ ─────────────── ୨୧", base: "୨୧ ─────────────── ୨୧" },
 };
+
+/** As molduras da identidade MIDARA (uma por mensagem, pela cor do contexto). */
+export const MOLDURAS_MIDARA = Object.entries(MOLDURAS).filter(([k]) => k.startsWith("midara")).map(([, v]) => v);
+
+/** Cabeçalho de cada módulo (identidade MIDARA): vai logo abaixo do topo da moldura. */
+export const CABECALHOS = {
+  midara: "✧ M I D A R A ✧",
+  ficha: "୨୧ CHARACTER ARCHIVE ୨୧",
+  perfil: "♡ PERSONAL PROFILE ♡",
+  sistema: "✦ SYSTEM INTERFACE ✦",
+  colecao: "❀ MIDARA COLLECTION ❀",
+  menu: "₊˚⊹ MAIN MENU ⊹˚₊",
+  celular: "⋆｡‧˚ʚ DIGITAL WORLD ɞ˚‧｡⋆",
+  magia: "꒰ა MAGIC ARCHIVE ໒꒱",
+  mochila: "♡ PERSONAL BELONGINGS ♡",
+  banco: "✧ FINANCIAL RECORD ✧",
+  social: "୨୧ SOCIAL CONNECTION ୨୧",
+};
+
+/** Rodapés da identidade MIDARA. */
+export const RODAPES = [
+  "♡ Obrigado por visitar Midara! ♡",
+  "୨୧・あなたの物語が始まる場所・୨୧",
+  "⋆｡‧˚ʚ Até a próxima! ɞ˚‧｡⋆",
+  "✧ MIDARA SYSTEM ・ 2026 ✧",
+  "₊˚⊹ Made with love ♡",
+  "♡ あなたの物語を紡ごう ♡",
+];
 
 // ---------------- Marcadores de lista ----------------
 // No lugar do "- " do markdown (que vira bolinha cinza e quebra a estética).
@@ -84,8 +132,8 @@ export const MARCADORES = {
 // ---------------- Kaomojis por humor ----------------
 
 export const KAOMOJIS = {
-  feliz: ["(˶ᵔ ᵕ ᵔ˶)", "(◕ᴗ◕✿)", "(｡•̀ᴗ-)✧", "ヾ(＾∇＾)", "(⁎˃ᴗ˂⁎)"],
-  fofo: ["(˶˃ ᵕ ˂˶)", "ʕ•ᴥ•ʔ", "(ᵔᴥᵔ)", "(っ˘ω˘ς )", "₍ᐢ. .ᐢ₎"],
+  feliz: ["(˶ᵔ ᵕ ᵔ˶)", "(◕ᴗ◕✿)", "(｡•̀ᴗ-)✧", "ヾ(＾∇＾)", "(⁎˃ᴗ˂⁎)", "(๑˃ᴗ˂)ﻭ"],
+  fofo: ["(˶˃ ᵕ ˂˶)", "ʕ•ᴥ•ʔ", "(ᵔᴥᵔ)", "(っ˘ω˘ς )", "₍ᐢ. .ᐢ₎", "૮₍ ˶ᵔ ᵕ ᵔ˶ ₎ა", "૮꒰ ˶• ༝ •˶꒱ა", "꒰ᐢ. .ᐢ꒱"],
   amor: ["(づ｡◕‿‿◕｡)づ", "(♡˙︶˙♡)", "(˘︶˘).｡.:♡", "(ɔˆ ³(ˆ⌣ˆc)", "♡(ӦｖӦ｡)"],
   animado: ["٩(◕‿◕)۶", "ヽ(°〇°)ﾉ", "(ﾉ◕ヮ◕)ﾉ", "o(≧▽≦)o"],
   timido: ["(⁄ ⁄•⁄ω⁄•⁄ ⁄)", "(〃▽〃)", "(,,˃﹏˂,,)", "(//ω//)"],
@@ -93,8 +141,8 @@ export const KAOMOJIS = {
   comida: ["(っ˘ڡ˘ς)", "( ˘▽˘)っ旦", "ଘ(੭ˊᵕˋ)੭"],
   tchau: ["(｡•ᴗ•｡)ﾉ", "( ´ ▽ ｀ )ﾉ", "(っ◔◡◔)っ ♡"],
   triste: ["(｡•́︿•̀｡)", "(╥﹏╥)", "(っ- ‸ – ς)"],
-  aviso: ["(・・;)", "(⊙ˍ⊙)", "(ーー;)"],
-  ok: ["( •̀ ω •́ )✧", "(｀・ω・´)ゞ", "(๑•̀ㅂ•́)و✧"],
+  aviso: ["(・・;)", "(⊙ˍ⊙)", "(ーー;)", "(¬‿¬)"],
+  ok: ["( •̀ ω •́ )✧", "(｀・ω・´)ゞ", "(๑•̀ㅂ•́)و✧", "(｡•̀ᴗ•́｡)", "(ง'̀-'́)ง"],
   gato: ["ฅ^•ﻌ•^ฅ", "(=^･ω･^=)", "ฅ(^◕ᴥ◕^)ฅ"],
   coelho: ["(˶ᵔ ᵕ ᵔ˶)", "⊂(・﹏・⊂)", "૮ ˶ᵔ ᵕ ᵔ˶ ა"],
   urso: ["ʕ•ᴥ•ʔ", "ʕっ•ᴥ•ʔっ", "ʕ ˵• ₒ •˵ ʔ"],

@@ -381,7 +381,7 @@ export async function telaMochila(
           : `-# Nada aqui ainda ${kaomoji("timido", f.usuario)} Itens chegam por eventos e cenas, ou de outros jogadores.`,
       ].filter(Boolean).join("\n\n")),
       ...fim(...comer),
-    ], { anexos: a.lista, efemera: true });
+    ], { anexos: a.lista, efemera: true, modulo: "mochila" });
   }
 
   const lista = daVista(m, vista);
@@ -413,7 +413,7 @@ export async function telaMochila(
       botao({ id: `${nav}:${vista}:${p + 1}`, rotulo: "Próxima", emoji: "▶️", desativado: p >= paginas - 1 }),
     ) : null,
     ...fim(),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "mochila" });
 }
 
 const sinal = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
@@ -463,7 +463,7 @@ export async function telaItem(
       botao({ id: `${nav}:${vista}:${pagina}`, rotulo: "Voltar", emoji: "↩️" }),
     ),
     ...extras,
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "mochila" });
 }
 
 export type Navegacao = { vista: VistaDaMochila; pagina: number; item?: string };
@@ -482,7 +482,7 @@ export function lerNavegacao(i: ButtonInteraction | StringSelectMenuInteraction,
   return base;
 }
 
-const efemera = (tipo: "erro" | "info", frase: string) => cartao(tipo === "erro" ? "erro" : "aviso", [aviso(tipo, frase)], { efemera: true });
+const efemera = (tipo: "erro" | "info", frase: string) => cartao(tipo === "erro" ? "erro" : "aviso", [aviso(tipo, frase)], { efemera: true, modulo: "mochila" });
 
 // ---------------- Consumir (comer, beber, tomar remédio) ----------------
 // Pela ficha do item (🍽️ Consumir) ou pelo botão da visão geral (menu dos consumíveis). Gasta 1 e
@@ -498,7 +498,7 @@ async function telaConsumir(f: Ficha, m: Mochila, cor: number): Promise<Payload>
       valor: x.nome, rotulo: `${x.nome} (×${x.qtd})`.slice(0, 100), emoji: x.emoji, descricao: itemPorId(x.id)?.efeito.slice(0, 100),
     }))),
     linha(botao({ id: "mochila:voltar", rotulo: "Voltar", emoji: "↩️" })),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "mochila" });
 }
 
 type Consumido = { ok: true; c: ItemDoCatalogo; mochila: Mochila; sobrou: number; frase: string } | { ok: false; erro: string };
@@ -546,7 +546,7 @@ async function telaConfirmarDescarte(item: Item, qtd: number, cor: number): Prom
       botao({ id: `mochila:descartar-ok:${qtd}:${item.nome}`, rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger }),
       botao({ id: `mochila:item:${item.nome}`, rotulo: "Cancelar", emoji: "↩️" }),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "mochila" });
 }
 
 /** Formulário de UMA quantidade (campo "qtd"). Serve no descarte, no /dar, no /trocar e no painel da equipe. */

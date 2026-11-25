@@ -51,7 +51,7 @@ export async function telaMontagem(de: string, m: Montagem, recado?: Recado): Pr
       botao({ id: "mont:bilhete", rotulo: m.bilhete ? "Mudar bilhete" : "Bilhete", emoji: "✍️" }),
       botao({ id: "mont:cancelar", rotulo: "Cancelar", emoji: "↩️" }),
     ),
-  ], { banner: "dar", anexos: a.lista, efemera: true });
+  ], { banner: "dar", anexos: a.lista, efemera: true, modulo: "social" });
 }
 
 /** O comando: confere a pessoa, começa uma montagem do zero e mostra a tela. */
@@ -64,7 +64,7 @@ export async function abrirMontagem(de: string, alvo: User): Promise<Payload> {
 }
 
 const fim = (tipo: "sucesso" | "info", frase: string): Payload =>
-  cartao(tipo === "sucesso" ? "sucesso" : "aviso", [aviso(tipo, frase)], { efemera: true });
+  cartao(tipo === "sucesso" ? "sucesso" : "aviso", [aviso(tipo, frase)], { efemera: true, modulo: "social" });
 
 function formularioDoBilhete(atual?: string): ModalBuilder {
   const campo = new TextInputBuilder().setCustomId("bilhete").setStyle(TextInputStyle.Paragraph).setRequired(false)

@@ -63,12 +63,12 @@ async function telaJobs(u: string, recado?: Recado): Promise<Payload> {
     divisoria(),
     !celular ? texto("-# O MidaraJobs é um app: com um 📱 celular na mochila, as vagas aparecem aqui.") : null,
     linha(botao({ id: "trab:vagas", rotulo: "Ver vagas", emoji: "📋", estilo: ButtonStyle.Primary, desativado: !celular })),
-  ], { banner: "trabalho", anexos: a.lista, efemera: true });
+  ], { banner: "trabalho", anexos: a.lista, efemera: true, modulo: "sistema" });
 }
 
 async function telaVagas(u: string): Promise<Payload> {
   const a = anexos();
-  const opcoes = EMPRESAS.map((e) => {
+  const opcoes = (tipo: Empresa["tipo"]) => EMPRESAS.filter((e) => e.tipo === tipo).map((e) => {
     const ok = podeContratar(u, e).ok;
     const at = ATRIBUTOS.find((x) => x.chave === e.atributo)!;
     return {
@@ -79,9 +79,11 @@ async function telaVagas(u: string): Promise<Payload> {
   return cartao("personagens", [
     tituloComIcone(await a.icone("📋"), "📋", "Vagas abertas", `${EMPRESAS.length} empresas na cidade`, "brilho", "-# Escolha uma para ver o cartaz: salário, vagas e requisitos"),
     divisoria(),
-    menu("trab:empresa", "🏢 Escolha a empresa", opcoes),
+    // Duas listas: o Discord aceita até 25 opções por menu (são 6 públicas e 24 comércios).
+    menu("trab:empresa:publica", "🏛️ Empresas públicas", opcoes("publica")),
+    menu("trab:empresa:comercio", "🏪 Comércios e lojas", opcoes("comercio")),
     linha(botao({ id: "trab:jobs", rotulo: "Voltar", emoji: "↩️" })),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "sistema" });
 }
 
 async function telaVaga(u: string, e: Empresa, cor: number): Promise<Payload> {
@@ -124,7 +126,7 @@ async function telaConfirmar(u: string, e: Empresa): Promise<Payload> {
       botao({ id: `trab:contratar:${e.id}`, rotulo: "Começar a entrevista", emoji: "🎤", estilo: ButtonStyle.Success, desativado: feita }),
       botao({ id: `trab:vaga:${e.id}`, rotulo: "Voltar", emoji: "↩️" }),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "sistema" });
 }
 
 // ---------------- Com emprego: o crachá ----------------
@@ -186,7 +188,7 @@ async function telaDemissao(u: string): Promise<Payload> {
       botao({ id: "trab:demitir", rotulo: "Pedir demissão", emoji: "🚪", estilo: ButtonStyle.Danger }),
       botao({ id: "trab:jobs", rotulo: "Cancelar", emoji: "↩️" }),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "sistema" });
 }
 
 // ---------------- Cliques ----------------
@@ -199,7 +201,7 @@ export async function tratarTrabalho(i: Interaction): Promise<boolean> {
   if (!id.startsWith("trab:") || !(i.isButton() || i.isStringSelectMenu())) return false;
   const u = i.user.id;
   if (!FICHAS.pegar(u)) {
-    await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true }));
+    await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true, modulo: "sistema" }));
     return true;
   }
   // As telas com imagem levam um instante: confirma o clique antes (limite de 3 s).

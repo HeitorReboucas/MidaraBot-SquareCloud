@@ -64,13 +64,13 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
       ...(dono ? [botao({ id: "banco:abrir", rotulo: "Banco", emoji: "🏦" }), botao({ id: "trab:abrir", rotulo: "Trabalho", emoji: "💼" }), botao({ id: "loja:abrir", rotulo: "Lojas", emoji: "🛒" })] : []),
       ...(dono && pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
     ),
-  ], { anexos: [arquivo], efemera: true });
+  ], { anexos: [arquivo], efemera: true, modulo: "perfil" });
 }
 
 export const semFicha = (usuario: string, proprio: boolean): Payload =>
   cartao("aviso", [aviso("info", proprio
     ? `Você ainda não tem ficha aprovada ${kaomoji("timido", usuario)} Crie a sua no painel de fichas.`
-    : `<@${usuario}> ainda não tem ficha aprovada.`)], { efemera: true });
+    : `<@${usuario}> ainda não tem ficha aprovada.`)], { efemera: true, modulo: "perfil" });
 
 /** Tela do perfil de `usuario` (ou o aviso de que não tem ficha). `cor`: a do cargo de cor do dono (corDoMembro). */
 export async function perfilDe(usuario: string, quemVe: string, cor: number = COR.personagens): Promise<Payload> {

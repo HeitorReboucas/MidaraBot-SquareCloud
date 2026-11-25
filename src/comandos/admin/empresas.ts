@@ -25,15 +25,17 @@ type Recado = { tipo: TipoAviso; frase: string };
 const efemera = (tipo: TipoAviso, frase: string) => cartao(tipo === "erro" ? "erro" : "staff", [aviso(tipo, frase)], { efemera: true });
 const nome = (u: string) => FICHAS.pegar(u)?.nome ?? `<@${u}>`;
 
-const menuDeEmpresas = (padrao?: string) =>
-  menu("admemp:empresa", "🏢 Escolha a empresa", EMPRESAS.map((e) => ({ valor: e.id, rotulo: e.nome, emoji: e.emoji, padrao: e.id === padrao })));
+/** Duas listas (públicas e comércios): o Discord aceita até 25 opções por menu. */
+const menuDeEmpresas = (padrao?: string) => (["publica", "comercio"] as const).map((tipo) =>
+  menu(`admemp:empresa:${tipo}`, tipo === "publica" ? "🏛️ Empresas públicas" : "🏪 Comércios e lojas",
+    EMPRESAS.filter((e) => e.tipo === tipo).map((e) => ({ valor: e.id, rotulo: e.nome, emoji: e.emoji, padrao: e.id === padrao }))));
 
 async function painelInicial(): Promise<Payload> {
   const a = anexos();
   return cartao("staff", [
     tituloComIcone(await a.icone("🏢"), "🏢", "Empresas da cidade", "Painel da equipe", "brilho", `-# ${EMPRESAS.length} empresas ・ ${EMPREGOS.todos().length} pessoa(s) empregada(s)`),
     divisoria(),
-    menuDeEmpresas(),
+    ...menuDeEmpresas(),
   ], { anexos: a.lista, efemera: true });
 }
 
@@ -60,7 +62,7 @@ async function painelDaEmpresa(e: Empresa, recado?: Recado): Promise<Payload> {
       botao({ id: `admemp:reforcar:${e.id}`, rotulo: "Reforçar caixa", emoji: "⬇️" }),
       botao({ id: `admemp:recolher:${e.id}`, rotulo: "Recolher caixa", emoji: "⬆️" }),
     ),
-    menuDeEmpresas(e.id),
+    ...menuDeEmpresas(e.id),
   ], { anexos: a.lista, efemera: true });
 }
 
@@ -96,8 +98,9 @@ async function painelDaPessoa(u: string, recado?: Recado): Promise<Payload> {
   ], { anexos: a.lista, efemera: true });
 }
 
-const seletor = (id: string, rotulo: string, opcoes: { valor: string; rotulo: string; emoji?: string; padrao?: boolean }[]) =>
-  new LabelBuilder().setLabel(rotulo).setStringSelectMenuComponent(new StringSelectMenuBuilder().setCustomId(id).setMinValues(1).setMaxValues(1).addOptions(opcoesDeMenu(opcoes)));
+const seletor = (id: string, rotulo: string, opcoes: { valor: string; rotulo: string; emoji?: string; padrao?: boolean }[], obrigatorio = true) =>
+  new LabelBuilder().setLabel(rotulo).setStringSelectMenuComponent(new StringSelectMenuBuilder().setCustomId(id)
+    .setMinValues(obrigatorio ? 1 : 0).setMaxValues(1).setRequired(obrigatorio).addOptions(opcoesDeMenu(opcoes)));
 const cargosComoOpcoes = (e: Empresa, atual?: number) => cargosDe(e).map((c, n) => ({ valor: String(n), rotulo: `${n + 1}. ${c.nome}`, padrao: n === atual }));
 
 /** Trata `admemp:*` e `admempform:*`. Só a equipe. Devolve true se era nosso. */
@@ -137,7 +140,9 @@ export async function tratarAdminEmpresas(i: Interaction): Promise<boolean> {
     ]));
   } else if (acao === "contratar") {
     await i.showModal(formularioDeAdmin(`admempform:contratar:${alvo}`, `Contratar ${nome(alvo)}`.slice(0, 45), [
-      seletor("empresa", "Empresa", EMPRESAS.map((x) => ({ valor: x.id, rotulo: x.nome, emoji: x.emoji }))),
+      // Duas listas (25 opções no máximo por menu): escolha a empresa em UMA delas.
+      seletor("empresa_publica", "Empresa pública (ou deixe em branco)", EMPRESAS.filter((x) => x.tipo === "publica").map((x) => ({ valor: x.id, rotulo: x.nome, emoji: x.emoji })), false),
+      seletor("empresa_comercio", "Comércio (ou deixe em branco)", EMPRESAS.filter((x) => x.tipo === "comercio").map((x) => ({ valor: x.id, rotulo: x.nome, emoji: x.emoji })), false),
       seletor("cargo", "Cargo", [0, 1, 2].map((n) => ({ valor: String(n), rotulo: ["1. Inicial", "2. Efetivo", "3. Chefe"][n]! }))),
     ]));
   } else if (acao === "cargopessoa") {
@@ -215,7 +220,9 @@ async function formulario(i: ModalSubmitInteraction<"cached">, acao: string, alv
   const descrever = (u: string) => { const emp = empregoDe(u); const x = emp && empresaPorId(emp.empresa); return emp && x ? `${x.nome} (${cargosDe(x)[emp.cargo].nome})` : "sem emprego"; };
   const antes = descrever(alvo);
   if (acao === "contratar") {
-    const empresa = i.fields.getStringSelectValues("empresa")[0] ?? "";
+    const escolhidas = [...i.fields.getStringSelectValues("empresa_publica"), ...i.fields.getStringSelectValues("empresa_comercio")];
+    if (escolhidas.length !== 1) return void (await tela(await painelDaPessoa(alvo, { tipo: "erro", frase: "Escolha UMA empresa (pública ou comércio)." })));
+    const empresa = escolhidas[0]!;
     const cargo = Number(i.fields.getStringSelectValues("cargo")[0]) as 0 | 1 | 2;
     desligar(alvo);
     const r = contratar(alvo, empresa, { cargo, forcar: true });

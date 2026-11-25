@@ -54,7 +54,7 @@ export async function telaPontos(f: Ficha, recado?: { tipo: TipoAviso; frase: st
     !livres
       ? aviso("info", `Sem ponto livre agora. O próximo vem no nível ${(Math.floor(nivelDe(p.xp).nivel / NIVEIS_POR_PONTO) + 1) * NIVEIS_POR_PONTO}.`)
       : opcoes.length ? menu("nivel:attr", "✨ Escolha o atributo", opcoes) : aviso("info", "Todos os atributos já estão no potencial."),
-  ], { banner: "pontos", anexos: a.lista, efemera: true });
+  ], { banner: "pontos", anexos: a.lista, efemera: true, modulo: "perfil" });
 }
 
 async function telaConfirmar(f: Ficha, atributo: ChaveAtributo): Promise<Payload> {
@@ -70,7 +70,7 @@ async function telaConfirmar(f: Ficha, atributo: ChaveAtributo): Promise<Payload
       botao({ id: `nivel:ok:${atributo}`, rotulo: "Confirmar", emoji: "✅", estilo: ButtonStyle.Success }),
       botao({ id: "nivel:pontos", rotulo: "Voltar", emoji: "↩️" }),
     ),
-  ], { anexos: a.lista, efemera: true });
+  ], { anexos: a.lista, efemera: true, modulo: "perfil" });
 }
 
 /** Trata `nivel:*`. Sempre na ficha de QUEM CLICOU. Devolve true se era nosso. */
@@ -79,7 +79,7 @@ export async function tratarPontos(i: Interaction): Promise<boolean> {
   if (!id.startsWith("nivel:") || !(i.isButton() || i.isStringSelectMenu())) return false;
   const f = FICHAS.pegar(i.user.id);
   if (!f) {
-    await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true }));
+    await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true, modulo: "perfil" }));
     return true;
   }
   // Do /perfil abre uma tela nova; o Voltar da confirmação troca a tela no lugar.

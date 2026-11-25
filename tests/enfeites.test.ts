@@ -2,7 +2,7 @@
 // e as linhas precisam caber no celular (skill container-discord).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ARTES, CHUVAS, DIVISORIAS, KAOMOJIS, MARCADORES, MOLDURAS, ORNAMENTOS, fancy, moldura } from "../src/ui/enfeites.ts";
+import { ARTES, CABECALHOS, CHUVAS, DIVISORIAS, KAOMOJIS, MARCADORES, MOLDURAS, ORNAMENTOS, RODAPES, fancy, moldura } from "../src/ui/enfeites.ts";
 
 const MARKDOWN = /[*_~`|\\<>[\]#]/;
 // Caracteres que o Discord pode desenhar como emoji colorido.
@@ -16,6 +16,8 @@ const todos = [
   ...Object.values(KAOMOJIS).flat(),
   ...CHUVAS,
   ...Object.values(ARTES).flat(),
+  ...Object.values(CABECALHOS),
+  ...RODAPES,
 ];
 
 test("nenhum enfeite tem caractere de markdown", () => {
