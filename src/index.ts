@@ -25,21 +25,15 @@ import { tratarBotaoDeTicket } from "./sistemas/tickets.ts";
 import { aviso, cartao } from "./ui/container.ts";
 import { ARQUIVO_ESTADO } from "./data/estado.ts";
 import { ARQUIVO_BANCO } from "./data/banco.ts";
+import { AMBIENTE_REAL, ehOutroBot } from "./sistemas/instancia.ts";
 
 // UMA cópia só: duas ligadas respondem o mesmo clique (tela velha + "Unknown interaction")
 // e brigam pelo banco. dados/bot.pid guarda o processo que está no ar.
 const ARQUIVO_PID = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "dados", "bot.pid");
-const vivo = (pid: number) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
+// O número salvo pode ser de um programa qualquer depois de um reinício (Square Cloud): ver instancia.ts.
 if (existsSync(ARQUIVO_PID)) {
   const outro = Number(readFileSync(ARQUIVO_PID, "utf8"));
-  if (outro && outro !== process.pid && vivo(outro)) {
+  if (ehOutroBot(outro, AMBIENTE_REAL)) {
     console.error(`O bot já está ligado (processo ${outro}). Desligue aquele antes de ligar outro.`);
     process.exit(1);
   }
