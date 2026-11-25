@@ -16,7 +16,7 @@ import { foraDosLimitesV2, medirV2, type Payload } from "../src/ui/container.ts"
 test("chances das raças somam 100% e batem com o combinado", () => {
   assert.equal(RACAS.reduce((s, r) => s + r.chance, 0), 100);
   const chance = Object.fromEntries(RACAS.map((r) => [r.chave, r.chance]));
-  assert.deepEqual(chance, { humano: 80, elfo: 7.5, feerico: 7.5, anjo: 2.5, demonio: 2.5 });
+  assert.deepEqual(chance, { humano: 80, elfo: 5, feerico: 5, demi_humano: 5, anjo: 2.5, demonio: 2.5 });
 });
 
 test("toda raça é maior de idade e tem atributos iniciais válidos", () => {
@@ -43,7 +43,8 @@ test("sorteio da raça segue as chances", () => {
   assert.equal(sortearRaca(() => 0).chave, "humano");
   assert.equal(sortearRaca(() => 0.799).chave, "humano");
   assert.equal(sortearRaca(() => 0.81).chave, "elfo");
-  assert.equal(sortearRaca(() => 0.9).chave, "feerico");
+  assert.equal(sortearRaca(() => 0.86).chave, "feerico");
+  assert.equal(sortearRaca(() => 0.92).chave, "demi_humano");
   assert.equal(sortearRaca(() => 0.96).chave, "anjo");
   assert.equal(sortearRaca(() => 0.9999).chave, "demonio");
 });

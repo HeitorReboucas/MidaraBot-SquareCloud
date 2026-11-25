@@ -12,7 +12,7 @@
 //   demônio são os verdadeiros (não envelhecem); meio-anjo/meio-demônio virão como híbridos.
 // - Raças extraordinárias e híbridos não saem na criação (evolução, linhagem, hospital).
 
-export type ChaveRaca = "humano" | "elfo" | "feerico" | "anjo" | "demonio";
+export type ChaveRaca = "humano" | "elfo" | "feerico" | "demi_humano" | "anjo" | "demonio";
 export type ChaveAtributo = "corpo" | "destreza" | "mental" | "social";
 
 export interface Atributo {
@@ -62,17 +62,25 @@ export const RACAS: readonly Raca[] = [
     destaque: "Equilibrado em tudo e ganha +10% de XP",
   },
   {
-    chave: "elfo", nome: "Elfo", emoji: "🧝", chance: 7.5,
+    chave: "elfo", nome: "Elfo", emoji: "🧝", chance: 5,
     inicial: { corpo: 2, destreza: 4, mental: 4, social: 3 },
     idade: [18, 500], viveAte: 750,
     destaque: "Ágil e inteligente, mas frágil",
     nota: "Para os elfos, quem tem menos de 100 anos ainda é jovem.",
   },
   {
-    chave: "feerico", nome: "Feérico", emoji: "🧚", chance: 7.5,
+    chave: "feerico", nome: "Feérico", emoji: "🧚", chance: 5,
     inicial: { corpo: 1, destreza: 4, mental: 3, social: 4 },
     idade: [18, 200], viveAte: 300,
     destaque: "Carismático e veloz, muito frágil",
+  },
+  {
+    // Demi-humano (pedido do dono, 25/11/2026): humano com traços de animal (orelhas, cauda), sem pelo.
+    chave: "demi_humano", nome: "Demi-humano", emoji: "🐾", chance: 5,
+    inicial: { corpo: 4, destreza: 4, mental: 2, social: 3 },
+    idade: [18, 80], viveAte: 120,
+    destaque: "Sentidos aguçados e corpo ágil, mente impulsiva",
+    nota: "Humano com traços de animal (orelhas, cauda), sem pelo pelo corpo.",
   },
   {
     chave: "anjo", nome: "Anjo", emoji: "😇", chance: 2.5,

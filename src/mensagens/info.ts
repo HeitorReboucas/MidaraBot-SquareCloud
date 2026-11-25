@@ -49,7 +49,7 @@ export const INFO: Record<string, Fixa> = {
       divisoria(),
       secao("🎭", "Roleplay", [
         regra(8, "Ficha antes da cena", `Para escrever nas cidades, sua ficha precisa estar aprovada (${ctx.r("ficha_aprovada")}).`),
-        regra(9, "Slice of life", "O foco é o cotidiano no Japão moderno. Além dos humanos, existem elfos, feéricos, anjos e demônios; poderes e combate só pelos sistemas do servidor."),
+        regra(9, "Slice of life", "O foco é o cotidiano no Japão moderno. Além dos humanos, existem elfos, feéricos, demi-humanos, anjos e demônios; poderes e combate só pelos sistemas do servidor."),
         regra(10, "Respeite o outro jogador", "Não controle ações ou sentimentos do personagem alheio (godmodding) nem use o que seu personagem não saberia (metagaming)."),
         regra(11, "Maioridade dos personagens", "Todo personagem é **maior de idade**, em qualquer raça: corpo, aparência e jeito de adulto, com a idade dentro da faixa da raça. Não existe personagem menor de idade. Bebida alcoólica só com 20+ (lei japonesa)."),
         regra(12, "Consentimento", "Cenas adultas ou com temas pesados (luto, doença, brigas sérias) só com o consentimento de todos na cena. Avise antes e pare se alguém pedir."),

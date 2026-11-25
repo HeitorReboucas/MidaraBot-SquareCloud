@@ -151,6 +151,7 @@ export const EMOJIS: Record<string, readonly string[]> = {
   feerico: ["🧚"],
   anjo: ["😇"],
   demonio: ["😈"],
+  demi_humano: ["🐾"],
   corpo: ["💪"],
   destreza: ["🏃"],
   mental: ["🧠"],
