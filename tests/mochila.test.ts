@@ -137,3 +137,75 @@ test("aceitar duas vezes a mesma proposta só passa uma vez", async () => {
   assert.equal(concluirOferta("p3").ok, false);
   assert.equal(MOCHILAS.pegar("x")!.dinheiro, 410);
 });
+
+// ---------------- Catálogo e mochila com categorias (25/11/2026) ----------------
+
+test("catálogo: IDs únicos e válidos, toda categoria com itens", async () => {
+  const { ITENS, CATEGORIAS_DE_ITEM } = await import("../src/data/itens.ts");
+  const ids = ITENS.map((x) => x.id);
+  assert.equal(new Set(ids).size, ids.length, "ID repetido no catálogo");
+  for (const x of ITENS) {
+    assert.match(x.id, /^[a-z0-9_]+$/, `ID inválido: ${x.id}`);
+    assert.ok(x.nome.length <= 40, `nome longo: ${x.nome}`);
+    assert.ok(!(await import("../src/sistemas/mochila.ts")).pareceDinheiro(x.nome), `item com nome de dinheiro: ${x.nome}`);
+  }
+  for (const c of CATEGORIAS_DE_ITEM) assert.ok(ITENS.some((x) => x.categoria === c.chave), `categoria vazia: ${c.nome}`);
+  // Celulares: um de cada tier.
+  assert.deepEqual(ITENS.filter((x) => x.tier).map((x) => x.tier).sort(), [1, 2, 3]);
+});
+
+test("a equipe só dá item que existe no catálogo, pelo ID", async () => {
+  const { darDoCatalogo, categoriaDoItem } = await import("../src/sistemas/mochila.ts");
+  const r = darDoCatalogo({ itens: [] }, "onigiri", 3);
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.deepEqual(r.item, { id: "onigiri", nome: "Onigiri", emoji: "🍙", qtd: 3 });
+  assert.equal(categoriaDoItem(r.item), "alimentos");
+  assert.equal(darDoCatalogo({ itens: [] }, "espada_lendaria_inventada", 1).ok, false, "ID que não existe não cria item");
+  // Item antigo (sem ID) fica em "Outros".
+  assert.equal(categoriaDoItem({ nome: "Poção", emoji: "🧪", qtd: 1 }), "outros");
+});
+
+test("passar item para outro jogador mantém o ID do catálogo", async () => {
+  const { darDoCatalogo, transferir } = await import("../src/sistemas/mochila.ts");
+  const de = darDoCatalogo({ itens: [] }, "celular_basico", 1);
+  assert.ok(de.ok);
+  if (!de.ok) return;
+  const t = transferir(de.mochila, { itens: [] }, { tipo: "item", nome: "Celular básico", qtd: 1 });
+  assert.ok(t.ok);
+  if (t.ok) assert.equal(t.para.itens[0]?.id, "celular_basico");
+});
+
+test("tela da mochila: categorias, páginas e limites do Discord", async () => {
+  const { MessageFlags } = await import("discord.js");
+  const { foraDosLimitesV2, medirV2 } = await import("../src/ui/container.ts");
+  const { ITENS } = await import("../src/data/itens.ts");
+  const { telaMochila, POR_PAGINA } = await import("../src/sistemas/mochila.ts");
+  const ficha = { usuario: "1", nome: "Hana" } as Parameters<typeof telaMochila>[0];
+  const cheia = { itens: [...ITENS.map((x) => ({ id: x.id, nome: x.nome, emoji: x.emoji, qtd: 99 })), { nome: "Poção antiga", emoji: "🧪", qtd: 1 }], dinheiro: 1500 };
+  const json = (p: { components: { toJSON(): unknown }[] }) => JSON.stringify(p.components[0]!.toJSON());
+  for (const vista of ["todas", "roupas", "eletronicos", "alimentos", "outros"] as const) {
+    for (const pagina of [0, 1, 99]) {
+      const p = await telaMochila(ficha, cheia, { dono: true, vista, pagina });
+      assert.ok(p.flags & MessageFlags.IsComponentsV2);
+      assert.deepEqual(foraDosLimitesV2(medirV2(p.components)), [], `${vista}/${pagina}`);
+    }
+  }
+  const todas = json(await telaMochila(ficha, cheia, { dono: true }));
+  assert.ok(todas.includes("mochila:cat:1"), "menu de categorias");
+  assert.ok(todas.includes("Outros (1)"), "item antigo aparece em Outros");
+  assert.ok(ITENS.length > POR_PAGINA && todas.includes(`1/${Math.ceil((ITENS.length + 1) / POR_PAGINA)}`), "paginação");
+  const vazia = json(await telaMochila(ficha, { itens: [] }, { dono: true }));
+  assert.ok(!vazia.includes("mochila:descartar"), "sem itens, sem botão de descartar");
+});
+
+test("emoji de categoria não é o de nenhum item (senão o item vira a arte da categoria)", async () => {
+  const { ITENS, CATEGORIAS_DE_ITEM } = await import("../src/data/itens.ts");
+  const { arteDoEmoji } = await import("../src/data/emojis.ts");
+  const deItem = new Set(ITENS.map((x) => x.emoji.replace(/️/g, "")));
+  for (const c of CATEGORIAS_DE_ITEM) {
+    assert.ok(!deItem.has(c.emoji.replace(/️/g, "")), `${c.nome} usa o emoji de um item`);
+    assert.ok(arteDoEmoji(c.emoji), `${c.nome} sem arte própria`);
+  }
+  assert.ok(arteDoEmoji("🎒"), "inventário sem arte própria");
+});

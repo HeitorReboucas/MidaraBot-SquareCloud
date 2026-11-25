@@ -68,6 +68,13 @@ Já funcionam (24/11/2026):
   propõe confirma, o outro aceita, tudo numa transação. **Dinheiro (Mi-Yens, M¥) é campo próprio, não item: é
   IMPOSSÍVEL criar ou sumir com ele** (pedido do dono). Só muda de mão por `transferir`/`trocar`; nenhum item
   pode ter nome de dinheiro; não se descarta. Todos começam com M¥ 0: a origem fica para a economia.
+- **Catálogo de itens** (`src/data/itens.ts`, 25/11/2026): todo item tem **ID fixo** e categoria (roupas,
+  acessórios, eletrônicos, alimentos, móveis, especiais). A equipe **só dá item que existe no catálogo, pelo
+  ID** (`/admin mochila dar` com autocompletar): **ninguém cria item pelo comando** (pedido do dono). Item novo
+  entra na lista do catálogo. A mochila mostra uma categoria por vez (menu + páginas), cada categoria com emoji
+  próprio (`rp_<categoria>`); item antigo sem ID cai em "Outros". Efeitos (Social, fome, casa, tier do
+  celular) estão descritos e passam a valer quando os sistemas deles chegarem.
+- O `/perfil` sai na **cor do cargo de cor** de quem é dono da ficha (fundo, moldura, barras e texto).
 
 Ainda descritos, não desenvolvidos: viagem, níveis, voz temporária, logs.
 Casas, hotel e semelhantes continuam canais de texto (não virar fórum, pedido do dono).

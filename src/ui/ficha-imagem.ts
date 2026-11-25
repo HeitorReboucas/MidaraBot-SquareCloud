@@ -22,7 +22,7 @@ export interface DadosDaImagem {
   foto: string | null;
   emojiSemFoto: string;
   atributos: readonly LinhaDeAtributo[];
-  /** Cor do cartão (a mesma do container). */
+  /** Cor do cartão: a do cargo de cor da pessoa (o fundo, a moldura e as barras saem dela). */
   cor: number;
 }
 
@@ -46,9 +46,9 @@ function fundo(cor: string): string {
   ].join("");
   return `<svg width="${L}" height="${A}" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="${t.gradiente[0]}"/><stop offset="0.55" stop-color="${t.gradiente[1]}"/><stop offset="1" stop-color="${t.gradiente[2]}"/>
+      <stop offset="0" stop-color="${tom(cor, 0.86)}"/><stop offset="0.55" stop-color="${tom(cor, 0.95)}"/><stop offset="1" stop-color="${tom(cor, 0.8)}"/>
     </linearGradient>
-    <pattern id="po" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3" fill="${t.po}" opacity="${t.poOpac}"/></pattern></defs>
+    <pattern id="po" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3" fill="${tom(cor, 0.55)}" opacity="${t.poOpac}"/></pattern></defs>
     <rect width="${L}" height="${A}" rx="34" fill="url(#g)"/>
     <rect width="${L}" height="${A}" rx="34" fill="url(#po)"/>
     <rect x="${M}" y="${M}" width="${L - 2 * M}" height="${A - 2 * M}" rx="28" fill="#FFFFFF" opacity="0.72"/>
@@ -87,11 +87,21 @@ function barras(cor: string, linhas: readonly LinhaDeAtributo[], y0: number, pas
   }).join("");
 }
 
+/** Brilho percebido de 0 (preto) a 1 (branco). */
+function luz(cor: string): number {
+  const n = parseInt(cor.slice(1), 16);
+  return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+}
+
 export async function desenharFicha(d: DadosDaImagem): Promise<Buffer> {
-  const cor = hex(d.cor);
-  const escuro = t.titulo;
+  // Cor clara demais (branco, amarelo manteiga) some no fundo claro: escurece para as barras.
+  const base = hex(d.cor);
+  const cor = luz(base) > 0.78 ? tom(base, -0.38) : base;
+  // Texto num tom bem escuro da própria cor (unissex: não fica vinho em toda cor).
+  const escuro = tom(cor, -0.62);
+  const suave = tom(cor, -0.4);
   const largura = 1070 - DIR; // até antes da sakura do canto
-  const [nome, sub] = await Promise.all([caber(d.nome, 60, largura, escuro), caber(d.sub, 28, largura, t.suave)]);
+  const [nome, sub] = await Promise.all([caber(d.nome, 60, largura, escuro), caber(d.sub, 28, largura, suave)]);
   const y0 = 92 + nome.h + sub.h; // primeira linha de atributo
   const passo = Math.min(88, Math.floor((A - M - 40 - y0) / Math.max(1, d.atributos.length)));
 
@@ -105,7 +115,7 @@ export async function desenharFicha(d: DadosDaImagem): Promise<Buffer> {
     const y = y0 + i * passo;
     const [rotulo, valor, icone] = await Promise.all([
       texto(at.nome, 30, escuro),
-      texto(`${at.atual} / ${at.maximo}`, 26, t.suave),
+      texto(`${at.atual} / ${at.maximo}`, 26, suave),
       pngDoEmoji(at.emoji, 44).catch(() => null),
     ]);
     if (icone) camadas.push({ input: icone, left: DIR, top: y + 18 }); // no meio do rótulo + barra

@@ -3,7 +3,10 @@
 import type { ChatInputCommandInteraction } from "discord.js";
 import { aviso, cartao } from "../../ui/container.ts";
 import { FICHAS } from "../../sistemas/ficha/dados.ts";
-import { MAX_QTD, MOCHILAS, NOME_MAX, adicionar, mochilaDe, remover, telaMochila } from "../../sistemas/mochila.ts";
+import { MAX_QTD, MOCHILAS, darDoCatalogo, mochilaDe, remover, telaMochila } from "../../sistemas/mochila.ts";
+import { ITENS, categoriaPorChave } from "../../data/itens.ts";
+
+const normal = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 import type { Ficha } from "../../sistemas/ficha/regras.ts";
 import type { Grupo } from "../tipos.ts";
 
@@ -23,17 +26,25 @@ export const GRUPO_MOCHILA: Grupo = {
   descricao: "Itens da mochila dos personagens",
   subcomandos: [
     {
+      // Só itens que JÁ EXISTEM no catálogo (src/data/itens.ts), pelo ID: a equipe não cria item
+      // pelo comando (pedido do dono, 25/11/2026).
       nome: "dar",
-      descricao: "Põe um item na mochila de alguém (junta com o que já tem o mesmo nome)",
+      descricao: "Põe um item do catálogo na mochila de alguém (pelo ID)",
       opcoes: (s) => s
         .addUserOption((o) => o.setName("usuario").setDescription("Dono do personagem").setRequired(true))
-        .addStringOption((o) => o.setName("item").setDescription("Nome do item").setRequired(true).setMaxLength(NOME_MAX))
-        .addIntegerOption((o) => o.setName("quantidade").setDescription("Quantos (padrão: 1)").setMinValue(1).setMaxValue(MAX_QTD))
-        .addStringOption((o) => o.setName("emoji").setDescription("Emoji do item (padrão: 📦)").setMaxLength(64)),
+        .addStringOption((o) => o.setName("item").setDescription("ID do item do catálogo (digite para buscar)").setRequired(true).setAutocomplete(true))
+        .addIntegerOption((o) => o.setName("quantidade").setDescription("Quantos (padrão: 1)").setMinValue(1).setMaxValue(MAX_QTD)),
+      async autocompletar(i) {
+        const digitado = normal(String(i.options.getFocused()));
+        await i.respond(ITENS
+          .filter((x) => !digitado || x.id.includes(digitado) || normal(x.nome).includes(digitado) || x.categoria.includes(digitado))
+          .slice(0, 25)
+          .map((x) => ({ name: `${x.emoji} ${x.nome} · ${categoriaPorChave(x.categoria)?.nome ?? x.categoria} · ${x.id}`.slice(0, 100), value: x.id })));
+      },
       async executar(i) {
         const f = await fichaDaOpcao(i);
         if (!f) return;
-        const r = adicionar(mochilaDe(f.usuario), i.options.getString("item", true), i.options.getInteger("quantidade") ?? 1, i.options.getString("emoji"));
+        const r = darDoCatalogo(mochilaDe(f.usuario), i.options.getString("item", true).trim(), i.options.getInteger("quantidade") ?? 1);
         if (!r.ok) return void (await resposta(i, "erro", r.erro));
         MOCHILAS.gravar(f.usuario, r.mochila);
         console.log(`[admin] ${i.user.tag} deu ${r.item.nome} para ${f.nome} (${f.usuario}): agora ${r.item.qtd}`);
@@ -74,7 +85,7 @@ export const GRUPO_MOCHILA: Grupo = {
       async executar(i) {
         const f = await fichaDaOpcao(i);
         if (!f) return;
-        await i.reply(telaMochila(f, mochilaDe(f.usuario)));
+        await i.reply(await telaMochila(f, mochilaDe(f.usuario)));
       },
     },
   ],

@@ -15,12 +15,17 @@ import {
   type ButtonInteraction, type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction,
 } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, type Payload } from "../ui/container.ts";
-import { kaomoji, ornar } from "../ui/enfeites.ts";
+import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Payload } from "../ui/container.ts";
+import { anexos } from "../ui/icone.ts";
+import { kaomoji } from "../ui/enfeites.ts";
 import { FICHAS } from "./ficha/dados.ts";
+import { ehEquipe } from "./equipe.ts";
+import { CATEGORIAS_DE_ITEM, RARIDADES, categoriaPorChave, itemPorId, type ChaveCategoria } from "../data/itens.ts";
 import type { Ficha } from "./ficha/regras.ts";
 
 export interface Item {
+  /** ID do catálogo (src/data/itens.ts). Itens antigos, de antes do catálogo, não têm: vão em "Outros". */
+  id?: string;
   nome: string;
   emoji: string;
   qtd: number;
@@ -36,6 +41,8 @@ export interface Mochila {
 export const MOCHILAS = colecao<Mochila>("mochilas");
 
 export const EMOJI_PADRAO = "📦";
+/** Emoji do inventário (rp_mochila). */
+export const EMOJI_MOCHILA = "🎒";
 export const EMOJI_DINHEIRO = "💴";
 /** Tipos de item diferentes por mochila (a lista cabe num container com folga). */
 export const MAX_TIPOS = 40;
@@ -61,7 +68,7 @@ export type Resultado = { ok: true; mochila: Mochila; item: Item } | { ok: false
 const qtdValida = (q: number) => Number.isInteger(q) && q >= 1;
 
 /** Põe `qtd` do item (junta com o que já tem o mesmo nome). Não muda a mochila recebida. */
-export function adicionar(m: Mochila, nomeBruto: string, qtd: number, emoji?: string | null): Resultado {
+export function adicionar(m: Mochila, nomeBruto: string, qtd: number, emoji?: string | null, id?: string): Resultado {
   const nome = nomeBruto.trim().replace(/\s+/g, " ");
   if (nome.length < 1 || nome.length > NOME_MAX) return { ok: false, erro: `O nome do item precisa ter de 1 a **${NOME_MAX}** caracteres.` };
   if (pareceDinheiro(nome)) return { ok: false, erro: "Mi-Yens (dinheiro) não é item: não pode ser criado, só passa de um jogador para outro." };
@@ -70,7 +77,8 @@ export function adicionar(m: Mochila, nomeBruto: string, qtd: number, emoji?: st
   if (!ja && m.itens.length >= MAX_TIPOS) return { ok: false, erro: `A mochila já tem **${MAX_TIPOS}** tipos de item. Tire algum antes.` };
   const total = (ja?.qtd ?? 0) + qtd;
   if (total > MAX_QTD) return { ok: false, erro: `Passaria de **${MAX_QTD}** unidades de ${ja?.nome ?? nome}.` };
-  const item: Item = { nome: ja?.nome ?? nome, emoji: emoji?.trim() || ja?.emoji || EMOJI_PADRAO, qtd: total };
+  const idFinal = ja?.id ?? id;
+  const item: Item = { ...(idFinal ? { id: idFinal } : {}), nome: ja?.nome ?? nome, emoji: emoji?.trim() || ja?.emoji || EMOJI_PADRAO, qtd: total };
   const itens = ja ? m.itens.map((x) => (x === ja ? item : x)) : [...m.itens, item];
   return { ok: true, mochila: { ...m, itens }, item };
 }
@@ -107,7 +115,7 @@ export function transferir(de: Mochila, para: Mochila, c: Coisa): Passagem {
   const saiu = remover(de, c.nome, c.qtd);
   if (!saiu.ok) return saiu;
   const original = acharItem(de, c.nome)!;
-  const entrou = adicionar(para, original.nome, c.qtd, original.emoji);
+  const entrou = adicionar(para, original.nome, c.qtd, original.emoji, original.id);
   if (!entrou.ok) return { ok: false, erro: `A mochila de quem recebe não aceita: ${entrou.erro}` };
   return { ok: true, de: saiu.mochila, para: entrou.mochila };
 }
@@ -123,26 +131,93 @@ export function trocar(a: Mochila, b: Mochila, daA: Coisa, daB: Coisa): { ok: tr
 
 export const mochilaDe = (usuario: string): Mochila => MOCHILAS.pegar(usuario) ?? { itens: [] };
 
+/**
+ * Dá um item do CATÁLOGO pelo ID (a única forma de a equipe pôr item na mochila: ninguém cria
+ * item novo pelo comando). Nome e emoji vêm do catálogo.
+ */
+export function darDoCatalogo(m: Mochila, id: string, qtd: number): Resultado {
+  const c = itemPorId(id);
+  if (!c) return { ok: false, erro: `Não existe item com o ID **${id}**. Escolha um da lista (o catálogo fica em src/data/itens.ts).` };
+  return adicionar(m, c.nome, qtd, c.emoji, c.id);
+}
+
+/** Categoria do item na mochila ("outros": item antigo, sem ID do catálogo). */
+export const categoriaDoItem = (x: Item): ChaveCategoria | "outros" => itemPorId(x.id)?.categoria ?? "outros";
+
 // ---------------- Tela ----------------
+// Mochila com CATEGORIAS em páginas (pedido do dono, 25/11/2026): um menu escolhe a categoria
+// (Todas, Roupas, Acessórios...) e ◀ ▶ passam a página. Cada categoria tem o emoji próprio dela.
+// IDs: mochila:cat:<dono> (menu) | mochila:pag:<dono>:<categoria>:<página>
+
+export type VistaDaMochila = ChaveCategoria | "todas" | "outros";
+export const POR_PAGINA = 8;
 
 const ordenados = (m: Mochila) => [...m.itens].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+const daVista = (m: Mochila, v: VistaDaMochila) => ordenados(m).filter((x) => v === "todas" || categoriaDoItem(x) === v);
 
-/** Tela da mochila (efêmera). `dono`: quem está vendo é o dono (aparece o botão Descartar). */
-export function telaMochila(f: Ficha, m: Mochila, { dono = false, recado }: { dono?: boolean; recado?: { tipo: "sucesso" | "erro"; frase: string } } = {}): Payload {
-  const itens = ordenados(m);
-  const total = itens.reduce((s, x) => s + x.qtd, 0);
+export interface OpcoesDaMochila {
+  /** Quem está vendo é o dono (aparece o botão Descartar). */
+  dono?: boolean;
+  recado?: { tipo: "sucesso" | "erro"; frase: string };
+  vista?: VistaDaMochila;
+  /** Página, começando em 0 (fora do intervalo cai na última). */
+  pagina?: number;
+}
+
+const linhaDoItem = (x: Item) => {
+  const c = itemPorId(x.id);
+  return c
+    ? `${x.emoji} **${x.nome}** × ${x.qtd} ${RARIDADES[c.raridade].marca}\n-# ${c.efeito}`
+    : `${x.emoji} **${x.nome}** × ${x.qtd}`;
+};
+
+/** Título da categoria aberta (vazio em "Todas"). */
+function cabecaDaVista(v: VistaDaMochila): string {
+  const cat = categoriaPorChave(v);
+  if (cat) return `**${cat.emoji} ${cat.nome}**\n-# ${cat.resumo}\n`;
+  if (v === "outros") return `**${EMOJI_PADRAO} Outros**\n-# Itens de antes do catálogo.\n`;
+  return "";
+}
+
+/** Tela da mochila (efêmera). */
+export async function telaMochila(f: Ficha, m: Mochila, { dono = false, recado, vista = "todas", pagina = 0 }: OpcoesDaMochila = {}): Promise<Payload> {
+  const a = anexos();
+  const todos = ordenados(m);
+  const total = todos.reduce((s, x) => s + x.qtd, 0);
+  const itens = daVista(m, vista);
+  const paginas = Math.max(1, Math.ceil(itens.length / POR_PAGINA));
+  const p = Math.min(Math.max(0, pagina), paginas - 1);
+  const daPagina = itens.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA);
+  const cat = categoriaPorChave(vista);
+  const temOutros = todos.some((x) => categoriaDoItem(x) === "outros");
+  const contar = (v: VistaDaMochila) => daVista(m, v).length;
+
+  const opcoes = [
+    { valor: "todas", rotulo: `Todas (${todos.length})`, emoji: EMOJI_MOCHILA, padrao: vista === "todas" },
+    ...CATEGORIAS_DE_ITEM.map((c) => ({ valor: c.chave, rotulo: `${c.nome} (${contar(c.chave)})`, emoji: c.emoji, descricao: c.resumo, padrao: vista === c.chave })),
+    ...(temOutros ? [{ valor: "outros", rotulo: `Outros (${contar("outros")})`, emoji: EMOJI_PADRAO, descricao: "Itens de antes do catálogo", padrao: vista === "outros" }] : []),
+  ];
+  const vazio = vista === "todas"
+    ? `Nada aqui ainda ${kaomoji("timido", f.usuario)} Itens chegam por eventos e cenas, ou de outros jogadores.`
+    : `Nenhum item de **${cat?.nome ?? "Outros"}** por enquanto.`;
+
   return cartao("personagens", [
-    texto(`## ${ornar(`🎒 Mochila de ${f.nome}`, "fita")}\n-# ${itens.length ? `${itens.length} tipo(s) de item ・ ${total} no total` : "nenhum item por enquanto"}`),
+    tituloComIcone(await a.icone(EMOJI_MOCHILA), EMOJI_MOCHILA, `Mochila de ${f.nome}`,
+      todos.length ? `${todos.length} tipo(s) de item ・ ${total} no total` : "nenhum item por enquanto", "fita",
+      `${EMOJI_DINHEIRO} **${MOEDA}:** ${ienes(dinheiroDe(m))}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
-    texto(`${EMOJI_DINHEIRO} **${MOEDA}:** ${ienes(dinheiroDe(m))}`),
-    itens.length
-      ? texto(itens.map((x) => `${x.emoji} **${x.nome}** × ${x.qtd}`).join("\n"))
-      : aviso("info", `Nada aqui ainda ${kaomoji("timido", f.usuario)} Itens chegam por eventos e cenas, ou de outros jogadores.`),
-    rodape(`Jogado por <@${f.usuario}>`, "fofo", `mochila-${f.usuario}`),
-    dono && itens.length ? divisoria() : null,
-    dono && itens.length ? linha(botao({ id: "mochila:descartar", rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger })) : null,
-  ], { efemera: true });
+    menu(`mochila:cat:${f.usuario}`, "Escolha a categoria", opcoes),
+    texto(cabecaDaVista(vista) + (daPagina.length ? daPagina.map(linhaDoItem).join("\n") : vazio)),
+    paginas > 1 ? linha(
+      botao({ id: `mochila:pag:${f.usuario}:${vista}:${p - 1}`, rotulo: "Anterior", emoji: "◀️", desativado: p === 0 }),
+      botao({ id: `mochila:pag:${f.usuario}:${vista}:x`, rotulo: `${p + 1}/${paginas}`, desativado: true }),
+      botao({ id: `mochila:pag:${f.usuario}:${vista}:${p + 1}`, rotulo: "Próxima", emoji: "▶️", desativado: p >= paginas - 1 }),
+    ) : null,
+    divisoria(),
+    rodape(`Jogado por <@${f.usuario}> ・ efeitos valem quando os sistemas deles chegarem`, "fofo", `mochila-${f.usuario}`),
+    dono && todos.length ? linha(botao({ id: "mochila:descartar", rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger })) : null,
+  ], { anexos: a.lista, efemera: true });
 }
 
 // ---------------- Descartar (botão na mochila, com confirmação) ----------------
@@ -182,11 +257,27 @@ function formularioDeQuantidade(item: Item): ModalBuilder {
 
 /** Botões, menu e formulário da mochila. Devolve true se era nosso. Sempre na mochila de QUEM CLICOU. */
 export async function tratarMochila(i: Interaction): Promise<boolean> {
-  if (i.isButton() && i.customId.startsWith("mochila:")) await botaoDaMochila(i);
+  if (i.isButton() && i.customId.startsWith("mochila:pag:")) await navegar(i, i.customId.split(":")[2] ?? "", i.customId.split(":")[3] ?? "todas", Number(i.customId.split(":")[4]));
+  else if (i.isStringSelectMenu() && i.customId.startsWith("mochila:cat:")) await navegar(i, i.customId.split(":")[2] ?? "", i.values[0] ?? "todas", 0);
+  else if (i.isButton() && i.customId.startsWith("mochila:")) await botaoDaMochila(i);
   else if (i.isStringSelectMenu() && i.customId === "mochila:descartar-item") await itemEscolhido(i);
   else if (i.isModalSubmit() && i.customId.startsWith("mochilaform:descartar:")) await quantidadeEnviada(i);
   else return false;
   return true;
+}
+
+const VISTAS: readonly string[] = ["todas", "outros", ...CATEGORIAS_DE_ITEM.map((c) => c.chave)];
+
+/** Troca de categoria (menu) ou de página (◀ ▶). Só o dono da mochila ou a equipe navegam. */
+async function navegar(i: ButtonInteraction | StringSelectMenuInteraction, dono: string, vista: string, pagina: number) {
+  if (dono !== i.user.id && !(i.inCachedGuild() && ehEquipe(i.member))) {
+    return void (await i.reply(efemera("info", "Essa mochila não é sua. Use /perfil para ver a sua.")));
+  }
+  const f = FICHAS.pegar(dono);
+  if (!f) return void (await i.reply(efemera("info", "Essa ficha não existe mais.")));
+  await i.deferUpdate(); // a tela leva o ícone: confirma o clique antes (limite de 3 s do Discord)
+  const v = (VISTAS.includes(vista) ? vista : "todas") as VistaDaMochila;
+  await i.editReply(edicao(await telaMochila(f, mochilaDe(dono), { dono: dono === i.user.id, vista: v, pagina: Number.isFinite(pagina) ? pagina : 0 })));
 }
 
 async function botaoDaMochila(i: ButtonInteraction) {
@@ -194,9 +285,9 @@ async function botaoDaMochila(i: ButtonInteraction) {
   if (!f) return void (await i.reply(efemera("info", "Você ainda não tem ficha aprovada.")));
   const m = mochilaDe(i.user.id);
   const [, acao, ...resto] = i.customId.split(":");
-  if (acao === "voltar") return void (await i.update(edicao(telaMochila(f, m, { dono: true }))));
+  if (acao === "voltar") return void (await i.update(edicao(await telaMochila(f, m, { dono: true }))));
   if (acao === "descartar") {
-    if (!m.itens.length) return void (await i.update(edicao(telaMochila(f, m, { dono: true }))));
+    if (!m.itens.length) return void (await i.update(edicao(await telaMochila(f, m, { dono: true }))));
     return void (await i.update(edicao(telaEscolherDescarte(m))));
   }
   if (acao === "descartar-ok") {
@@ -209,9 +300,9 @@ async function botaoDaMochila(i: ButtonInteraction) {
       if (res.ok) MOCHILAS.gravar(i.user.id, res.mochila);
       return res;
     });
-    if (!r.ok) return void (await i.update(edicao(telaMochila(f, mochilaDe(i.user.id), { dono: true, recado: { tipo: "erro", frase: r.erro } }))));
+    if (!r.ok) return void (await i.update(edicao(await telaMochila(f, mochilaDe(i.user.id), { dono: true, recado: { tipo: "erro", frase: r.erro } }))));
     console.log(`[mochila] ${i.user.tag} descartou ${qtd}× ${r.item.nome}`);
-    await i.update(edicao(telaMochila(f, r.mochila, { dono: true, recado: { tipo: "sucesso", frase: `${r.item.emoji} ${r.item.nome} × ${qtd} descartado.` } })));
+    await i.update(edicao(await telaMochila(f, r.mochila, { dono: true, recado: { tipo: "sucesso", frase: `${r.item.emoji} ${r.item.nome} × ${qtd} descartado.` } })));
   }
 }
 

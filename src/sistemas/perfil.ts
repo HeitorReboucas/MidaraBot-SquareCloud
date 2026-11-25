@@ -3,7 +3,9 @@
 //
 // ID do botão: perfil:mochila:<usuário dono da ficha>
 
-import { AttachmentBuilder, ButtonStyle, type Interaction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, type GuildMember, type Interaction } from "discord.js";
+import { CORES } from "../data/cargos.ts";
+import { lerEstado } from "../data/estado.ts";
 import { cidadePorChave } from "../data/cidades.ts";
 import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
 import { aviso, botao, cartao, COR, divisoria, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
@@ -13,8 +15,18 @@ import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
 import { mochilaDe, telaMochila } from "./mochila.ts";
 
-/** A imagem da ficha (PNG). */
-export function imagemDaFicha(f: Ficha): Promise<Buffer> {
+/**
+ * Cor do cargo de COR da pessoa (as 24 cores de nome, src/data/cargos.ts), para tingir a imagem
+ * do perfil (pedido do dono, 25/11/2026). Sem cargo de cor: o rosa dos personagens.
+ */
+export function corDoMembro(membro: GuildMember | null | undefined): number {
+  if (!membro) return COR.personagens;
+  const ids = lerEstado().cargos;
+  return CORES.find((c) => ids[c.chave] && membro.roles.cache.has(ids[c.chave]!))?.hex ?? COR.personagens;
+}
+
+/** A imagem da ficha (PNG), na cor do cargo de cor do dono. */
+export function imagemDaFicha(f: Ficha, cor: number = COR.personagens): Promise<Buffer> {
   const raca = racaPorChave(f.raca);
   const cidade = cidadePorChave(f.cidade);
   return desenharFicha({
@@ -23,12 +35,12 @@ export function imagemDaFicha(f: Ficha): Promise<Buffer> {
     foto: caminhoDaImagem(f.aparencia),
     emojiSemFoto: raca?.emoji ?? "🌸",
     atributos: ATRIBUTOS.map((at) => ({ nome: at.nome, emoji: at.emoji, atual: f.atributos[at.chave], maximo: f.potencial[at.chave] })),
-    cor: COR.personagens,
+    cor,
   });
 }
 
-export async function telaPerfil(f: Ficha): Promise<Payload> {
-  const arquivo = new AttachmentBuilder(await imagemDaFicha(f), { name: "perfil.png" });
+export async function telaPerfil(f: Ficha, cor: number = COR.personagens): Promise<Payload> {
+  const arquivo = new AttachmentBuilder(await imagemDaFicha(f, cor), { name: "perfil.png" });
   const cidade = cidadePorChave(f.cidade);
   return cartao("personagens", [
     texto(`## ${ornar(f.nome, "fita")}\n-# ${cidade.emoji} mora em ${cidade.nome} ・ <@${f.usuario}>`),
@@ -50,6 +62,6 @@ export async function tratarPerfil(i: Interaction): Promise<boolean> {
   const [, acao, dono] = i.customId.split(":");
   if (acao !== "mochila" || !dono) return true;
   const f = FICHAS.pegar(dono);
-  await i.reply(f ? telaMochila(f, mochilaDe(dono), { dono: dono === i.user.id }) : semFicha(dono, dono === i.user.id));
+  await i.reply(f ? await telaMochila(f, mochilaDe(dono), { dono: dono === i.user.id }) : semFicha(dono, dono === i.user.id));
   return true;
 }
