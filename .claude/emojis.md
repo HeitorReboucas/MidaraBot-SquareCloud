@@ -24,8 +24,13 @@ identity is PINK, in the old "Amino" aesthetic: kawaii stickers, sakura petals, 
 - Must stay readable when shrunk to 32 pixels (and ideally 20).
 - Transparent background (PNG with alpha): no color, gradient, shadow, glow, floor, frame or checkerboard behind it.
 - No text, no letters, no numbers, no watermark.
-- Motifs (use at least one, small, without hiding the object): a tiny sakura petal, a small ribbon bow, a sparkle, a
-  tiny heart.
+- Motifs are OPTIONAL: at most one tiny sakura petal, small bow or sparkle, and only if it does not hide the object.
+- Hearts ONLY when the heart is the subject (love, like, gift, chocolate, dating). NEVER turn a part of the object
+  into a heart (no heart lens, heart keyhole, heart pin, heart check mark, heart screen, heart-shaped palette).
+
+### Coração só onde é o assunto (regra do dono, 25/11/2026)
+Coração entra em amor, curtida, presente, chocolate, namoro. Nunca no lugar de uma peça do objeto (lente da
+câmera, fechadura, pino do mapa, check do sucesso, tela do videogame). Os antigos foram refeitos no lote 20.
 
 ### Rosa só onde faz sentido (regra do dono, 25/11/2026)
 O rosa é da IDENTIDADE (sakura, laço, coração, banners, símbolos do servidor). Objeto com cor de verdade usa
