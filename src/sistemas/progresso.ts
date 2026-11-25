@@ -155,17 +155,19 @@ export async function cargosDaFichaNova(guild: Guild, usuario: string): Promise<
 
 /**
  * Mensagem nova: se for RP de quem tem ficha, soma o XP (numa gravação só) e, se o nível mudou,
- * acerta os cargos. Silencioso: o nível aparece no /perfil.
+ * acerta os cargos. Silencioso: o nível aparece no /perfil. Devolve o canal e quantos caracteres
+ * valeram (o turno de trabalho soma os mesmos, src/sistemas/empregos.ts), ou null.
  */
-export async function registrarRP(m: Message): Promise<void> {
-  if (m.author.bot || !m.inGuild() || !m.member) return;
+export async function registrarRP(m: Message): Promise<{ canal: string; contados: number } | null> {
+  if (m.author.bot || !m.inGuild() || !m.member) return null;
   const canal = m.channel.isThread() ? m.channel.parentId : m.channelId;
-  if (!canal || !canaisDeRP().has(canal)) return;
-  if (!FICHAS.pegar(m.author.id)) return;
+  if (!canal || !canaisDeRP().has(canal)) return null;
+  if (!FICHAS.pegar(m.author.id)) return null;
   const antes = progressoDe(m.author.id);
-  const { xp } = ganhoDaMensagem(textoUtil(m.content).length, m.createdTimestamp, antes.ultima);
-  if (!xp) return;
+  const { xp, contados } = ganhoDaMensagem(textoUtil(m.content).length, m.createdTimestamp, antes.ultima);
+  if (!xp) return null;
   const depois = PROGRESSO.gravar(m.author.id, { ...antes, xp: antes.xp + xp, ultima: m.createdTimestamp });
   const [n0, n1] = [nivelDe(antes.xp).nivel, nivelDe(depois.xp).nivel];
   if (n1 !== n0 || antes.xp === 0) await sincronizarCargosDoNivel(m.member, n1);
+  return { canal, contados };
 }

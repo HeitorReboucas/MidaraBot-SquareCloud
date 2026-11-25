@@ -15,6 +15,7 @@ import { comandosEmJson, tratarComando } from "./comandos/index.ts";
 import { rodarAniversarios, tratarAniversario } from "./sistemas/aniversarios.ts";
 import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } from "./sistemas/ficha/aparencias.ts";
 import { registrarRP } from "./sistemas/progresso.ts";
+import { abrirEmpresas, contarNoTurno, rotinaDosEmpregos } from "./sistemas/empregos.ts";
 import { prepararEconomia } from "./sistemas/economia.ts";
 import { fecharTopicosParados, migrarFichasSemPotencial } from "./sistemas/ficha/analise.ts";
 import { consertarTelas, tratarFicha } from "./sistemas/ficha/fluxo.ts";
@@ -25,6 +26,8 @@ import { tratarMontagem } from "./sistemas/montagem.ts";
 import { tratarMesa } from "./sistemas/mesa.ts";
 import { tratarPontos } from "./sistemas/pontos.ts";
 import { tratarBanco } from "./sistemas/banco.ts";
+import { tratarTrabalho } from "./sistemas/trabalho.ts";
+import { tratarAdminEmpresas } from "./comandos/admin/empresas.ts";
 import { tratarAdminBanco } from "./comandos/admin/banco.ts";
 import { tratarAdminProgresso } from "./comandos/admin/progresso.ts";
 import { tratarEditorDeFicha } from "./comandos/admin/ficha-editor.ts";
@@ -90,9 +93,15 @@ client.once(Events.ClientReady, async (c) => {
   try {
     const e = prepararEconomia();
     if (e.ligou || e.creditados) console.log(`Economia: ${e.ligou ? "reserva inicial emitida; " : ""}${e.creditados} personagem(ns) creditado(s).`);
+    const abertas = abrirEmpresas();
+    if (abertas) console.log(`Economia: ${abertas} empresa(s) abriram o caixa.`);
   } catch (e) {
     console.error("Economia:", e);
   }
+  // Empregos: turnos de 3 h, inatividade, repasse do dia 1 e salários pendentes.
+  const rodarEmpregos = () => rotinaDosEmpregos(Date.now(), c).catch((e) => console.error("Empregos:", e));
+  await rodarEmpregos();
+  setInterval(rodarEmpregos, DEZ_MINUTOS);
   // Tela presa num quadro de animação (bot reiniciou no meio) volta a ter os botões.
   await consertarTelas(guild).catch((e) => console.error("Consertar telas:", e));
   await atualizarListaDeAparencias(guild).catch((e) => console.error("Lista de aparências:", e));
@@ -104,7 +113,9 @@ client.once(Events.ClientReady, async (c) => {
 
 client.on(Events.MessageCreate, (m) => {
   registrarMensagem(m).catch((e) => console.error("Atividade:", e));
-  registrarRP(m).catch((e) => console.error("XP:", e));
+  registrarRP(m)
+    .then((r) => r && contarNoTurno(m.author.id, r.canal, r.contados))
+    .catch((e) => console.error("XP:", e));
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
@@ -118,6 +129,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarMesa(interaction)) return;
     if (await tratarPontos(interaction)) return;
     if (await tratarBanco(interaction)) return;
+    if (await tratarTrabalho(interaction)) return;
+    if (await tratarAdminEmpresas(interaction)) return;
     if (await tratarAdminBanco(interaction)) return;
     if (await tratarAdminProgresso(interaction)) return;
     if (await tratarEditorDeFicha(interaction)) return;

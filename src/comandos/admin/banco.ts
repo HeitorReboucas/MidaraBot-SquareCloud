@@ -27,10 +27,11 @@ async function telaAuditoria(): Promise<Payload> {
       `**Na reserva do MiBank:** ${ienes(au.reserva)}`,
       `**Nas contas dos jogadores:** ${ienes(au.contas)}`,
       `**Em mãos (carteiras):** ${ienes(au.carteiras)}`,
+      `**Nos caixas das empresas:** ${ienes(au.caixas)}`,
       `**Lançamentos no livro-razão:** ${LANCAMENTOS.todos().length.toLocaleString("pt-BR")}`,
     ].join("\n")),
     aviso(bate ? "sucesso" : "erro", bate
-      ? "Bate: emitido = reserva + contas + carteiras."
+      ? "Bate: emitido = reserva + contas + carteiras + caixas."
       : `NÃO bate: diferença de ${ienes(Math.abs(au.diferenca))} (${au.diferenca > 0 ? "sumiu dinheiro" : "apareceu dinheiro"}). Avise quem cuida do bot.`),
     rodape("Emissão só acontece ao ligar a economia e a cada personagem novo (+2.000)", "ok", "auditoria"),
   ], { anexos: a.lista, efemera: true });

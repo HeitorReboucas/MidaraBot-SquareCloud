@@ -38,6 +38,8 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   // ---- Personagens e eventos ----
   fichas: { rotulo: "Personagens", titulo: "Criação de Fichas", jp: "キャラ", resumo: "Dê vida a quem vai morar na cidade.", cor: "personagens", emoji: "📝" },
   aparencias: { rotulo: "Personagens", titulo: "Aparências em Uso", jp: "外見", resumo: "Cada personagem de outra obra tem um dono só.", cor: "personagens", emoji: "🎭" },
+  // Economia: o MidaraJobs (/perfil → 💼 Trabalho), 25/11/2026.
+  trabalho: { rotulo: "MidaraJobs", titulo: "Trabalho", jp: "仕事", resumo: "Vagas, crachá e o ponto do dia.", cor: "personagens", emoji: "💼" },
   // Economia: o painel do banco (/perfil → 🏦 Banco), 25/11/2026. Estilo cartão (é um cartão de banco).
   banco: { rotulo: "Banco central", titulo: "MiBank", jp: "銀行", resumo: "Sua conta, sua chave e o extrato.", cor: "personagens", emoji: "🏦" },
   // Progressão: a tela de distribuir pontos de atributo (/perfil → Distribuir pontos), 25/11/2026.
@@ -111,7 +113,7 @@ function estiloDe(id: string, b: DefinicaoDeBanner): Partial<DefinicaoDeBanner> 
   // Revelação da raça: é o capítulo 1 da ficha, então também é página do livro (pedido do dono, 25/11/2026).
   if (id.startsWith("raca_")) return { estilo: "livro", pagina: [1, 9] };
   if (id === "cores") return { estilo: "scrapbook", amostras: CORES.filter((_, k) => k % 3 === 0).map((c) => `#${c.hex.toString(16).padStart(6, "0")}`) };
-  if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada", "dar", "trocar", "pontos"].includes(id)) return { estilo: "scrapbook" };
+  if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada", "dar", "trocar", "pontos", "trabalho"].includes(id)) return { estilo: "scrapbook" };
   if (id === "suporte" || id === "banco") return { estilo: "cartao" };
   if (b.cor === "eventos") return { estilo: "cartaz" };
   if (["regras", "guia", "anuncios", "staff"].includes(id)) return { estilo: "minimalista", tema: undefined };

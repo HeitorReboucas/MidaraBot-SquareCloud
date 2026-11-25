@@ -61,7 +61,7 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     divisoria(),
     linha(
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
-      ...(dono ? [botao({ id: "banco:abrir", rotulo: "Banco", emoji: "🏦" })] : []),
+      ...(dono ? [botao({ id: "banco:abrir", rotulo: "Banco", emoji: "🏦" }), botao({ id: "trab:abrir", rotulo: "Trabalho", emoji: "💼" })] : []),
       ...(dono && pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
     ),
   ], { anexos: [arquivo], efemera: true });

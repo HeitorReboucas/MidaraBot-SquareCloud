@@ -114,9 +114,18 @@ Já funcionam (24/11/2026):
   /perfil: depositar, sacar, transferir pela **chave** (escolhida pelo jogador, 3-20, **não troca nunca**;
   confirmação mostra o personagem e o valor por extenso; ordem de uso único), extrato de 10 em 10. Tudo grátis.
   Salário e empréstimo caem na conta; compra escolhe carteira ou conta; /dar e mesa usam a carteira.
-  `/admin banco auditoria|ver` (a equipe só VÊ: decisão do dono). **Próximas etapas:** empresas e empregos
-  públicos (caixa, vagas, orçamento, salários, contratar/demitir/promover, repasse mensal por trabalhador),
-  lojas (70% estabelecimento / 30% MiBank) e empréstimos sobre a renda.
+  `/admin banco auditoria|ver` (a equipe só VÊ: decisão do dono).
+- **Economia, etapa 2: empregos** (`src/data/empresas.ts`, `src/sistemas/empregos.ts`, `trabalho.ts`, 25/11/2026). 16
+  empresas (6 públicas, 10 comércios), cada uma num lugar de RP, com **caixa** no livro-razão (`empresa:<id>`; ao abrir,
+  3 turnos de cada vaga saem da reserva) e 3 cargos (inicial/efetivo/chefe; vagas 3/2/1; salário por turno 170/250/360
+  públicas, 150/220/320 comércios). Contratar: **requisitos obrigatórios** (atributo-chave e nível), vaga, orçamento e
+  **celular** na mochila (MidaraJobs é um app). **Turno** = bater ponto + RP no canal da empresa (300 caracteres úteis,
+  regras do XP), fecha sozinho em 3 h, 1 por dia; paga na conta; caixa vazio deixa **pendente**. Promoção automática
+  (turnos + requisitos + vaga); XP profissional (10/turno). 14 dias sem turno: desligado (DM no 12º). Dia 1: repasse
+  do MiBank = o que cada empresa pagou no mês anterior. Telas pelo botão 💼 do /perfil, com **imagens** (crachá e
+  cartaz da vaga, `src/ui/trabalho-imagem.ts`). `/admin empresas painel|pessoa`: tudo (cargos, caixa, contratar,
+  promover, desligar). Estudante fica para a fase de estudos.
+- **Próximas etapas da economia:** lojas (70% estabelecimento / 30% MiBank; aí entra o celular à venda) e empréstimos.
 
 Ainda descritos, não desenvolvidos: viagem, voz temporária, logs de moderação.
 

@@ -4,7 +4,7 @@
 //   carteira:<usuário>  dinheiro em mãos (campo `dinheiro` da mochila; /dar e mesa de troca usam este)
 //   banco:<usuário>     conta no MiBank (salários e empréstimos caem aqui, quando existirem)
 //   mibank              a RESERVA do banco central
-//   (empresa:<id>       os caixas das empresas, na etapa 2)
+//   empresa:<id>       o CAIXA de cada empresa (etapa 2: paga os salários; src/sistemas/empregos.ts)
 //
 // Dinheiro só NASCE por EMISSÃO, e só em dois momentos (regra do dono):
 //   - uma vez, ao ligar a economia: 200.000 M¥ para a reserva (as "100 fichas fantasmas");
@@ -14,11 +14,12 @@
 
 import { randomUUID } from "node:crypto";
 import { colecao, transacao } from "../data/banco.ts";
+import { empresaPorId } from "../data/empresas.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, ienes } from "./mochila.ts";
 
-export type Conta = `carteira:${string}` | `banco:${string}` | "mibank";
-export type TipoDeLancamento = "emissao" | "deposito" | "saque" | "transferencia" | "presente" | "troca" | "admin" | "devolucao";
+export type Conta = `carteira:${string}` | `banco:${string}` | `empresa:${string}` | "mibank";
+export type TipoDeLancamento = "emissao" | "deposito" | "saque" | "transferencia" | "presente" | "troca" | "admin" | "devolucao" | "salario" | "repasse" | "caixa";
 
 export interface Lancamento {
   /** null: emissão (dinheiro novo, só nos dois momentos da regra). */
@@ -44,6 +45,8 @@ export const CONTAS = colecao<ContaBancaria>("contas");
 export const LANCAMENTOS = colecao<Lancamento>("lancamentos");
 /** Coleção "economia": "reserva" (saldo do MiBank) e "estado" (total emitido). */
 const ECONOMIA = colecao<{ saldo?: number; emitido?: number; ligada?: boolean }>("economia");
+/** Coleção "caixas": o caixa de cada empresa (id = id da empresa). */
+export const CAIXAS = colecao<{ saldo: number }>("caixas");
 
 export const EMISSAO_INICIAL = 200_000;
 export const POR_PERSONAGEM = { carteira: 500, reserva: 1_500 } as const;
@@ -54,6 +57,7 @@ const contaDe = (u: string): ContaBancaria => CONTAS.pegar(u) ?? { saldo: 0 };
 
 export function saldoDe(c: Conta): number {
   if (c === "mibank") return ECONOMIA.pegar("reserva")?.saldo ?? 0;
+  if (c.startsWith("empresa:")) return CAIXAS.pegar(c.slice(8))?.saldo ?? 0;
   const [tipo, u] = c.split(":") as ["carteira" | "banco", string];
   return tipo === "carteira" ? (MOCHILAS.pegar(u)?.dinheiro ?? 0) : contaDe(u).saldo;
 }
@@ -61,6 +65,7 @@ export function saldoDe(c: Conta): number {
 function gravarSaldo(c: Conta, saldo: number): void {
   if (!Number.isInteger(saldo) || saldo < 0) throw new Error(`Saldo inválido em ${c}: ${saldo}`);
   if (c === "mibank") return void ECONOMIA.gravar("reserva", { saldo });
+  if (c.startsWith("empresa:")) return void CAIXAS.gravar(c.slice(8), { saldo });
   const [tipo, u] = c.split(":") as ["carteira" | "banco", string];
   if (tipo === "carteira") MOCHILAS.gravar(u, { ...(MOCHILAS.pegar(u) ?? { itens: [] }), dinheiro: saldo });
   else CONTAS.gravar(u, { ...contaDe(u), saldo });
@@ -187,7 +192,8 @@ export interface Auditoria {
   carteiras: number;
   contas: number;
   reserva: number;
-  /** emitido − (carteiras + contas + reserva). Tem que ser 0. */
+  caixas: number;
+  /** emitido − (carteiras + contas + reserva + caixas). Tem que ser 0. */
   diferenca: number;
 }
 
@@ -195,14 +201,16 @@ export function auditoria(): Auditoria {
   const carteiras = MOCHILAS.todos().reduce((s, [, m]) => s + (m.dinheiro ?? 0), 0);
   const contas = CONTAS.todos().reduce((s, [, c]) => s + c.saldo, 0);
   const reserva = saldoDe("mibank");
+  const caixas = CAIXAS.todos().reduce((s, [, c]) => s + c.saldo, 0);
   const emitido = ECONOMIA.pegar("estado")?.emitido ?? 0;
-  return { emitido, carteiras, contas, reserva, diferenca: emitido - (carteiras + contas + reserva) };
+  return { emitido, carteiras, contas, reserva, caixas, diferenca: emitido - (carteiras + contas + reserva + caixas) };
 }
 
 /** Nome para mostrar uma conta (o personagem, ou o MiBank). */
 export function nomeDaConta(c: Conta | null): string {
   if (!c) return "Emissão";
   if (c === "mibank") return "MiBank (reserva)";
+  if (c.startsWith("empresa:")) return `caixa de ${empresaPorId(c.slice(8))?.nome ?? c.slice(8)}`;
   const [tipo, u] = c.split(":") as ["carteira" | "banco", string];
   return `${FICHAS.pegar(u)?.nome ?? `<@${u}>`} (${tipo === "carteira" ? "em mãos" : "conta"})`;
 }

@@ -13,6 +13,7 @@ import type { Grupo } from "../tipos.ts";
 import { editorDeFicha } from "./ficha-editor.ts";
 import { registrar } from "../../sistemas/registro.ts";
 import { devolverAoMiBank } from "../../sistemas/economia.ts";
+import { desligar } from "../../sistemas/empregos.ts";
 import { ienes } from "../../sistemas/mochila.ts";
 
 const resposta = (i: ChatInputCommandInteraction, tipo: "sucesso" | "erro" | "info" | "aviso", frase: string) =>
@@ -108,6 +109,7 @@ export const GRUPO_FICHA: Grupo = {
         const edicao = RASCUNHOS.pegar(u.id);
         if (edicao) RASCUNHOS.apagar(u.id);
         const devolvido = devolverAoMiBank(u.id);
+        desligar(u.id); // a vaga volta a abrir
         FICHAS.apagar(u.id);
         apagarImagemSemUso(f.aparencia);
         if (edicao) apagarImagemSemUso(edicao.aparencia);
