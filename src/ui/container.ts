@@ -382,6 +382,11 @@ function identidade(cor: Cor, filhos: readonly Filho[], modulo?: Modulo | null):
   let i = 0;
   while (lista[i] instanceof MediaGalleryBuilder) i++;
   const primeiro = lista[i];
+  // A mensagem já abre com moldura própria (ex.: boas-vindas): só complementa com o cabeçalho, sem moldura dupla.
+  if (primeiro instanceof TextDisplayBuilder && /^[╭╔┏︵]/.test(primeiro.data.content ?? "")) {
+    if (modulo) lista[i] = comConteudo(primeiro, `${RECUO}${RECUO}${CABECALHOS[modulo]}\n${primeiro.data.content ?? ""}`);
+    return lista;
+  }
   if (primeiro instanceof TextDisplayBuilder) lista[i] = comConteudo(primeiro, `${topo}\n${primeiro.data.content ?? ""}`);
   else if (primeiro instanceof SectionBuilder && primeiro.components[0] instanceof TextDisplayBuilder) {
     const t = primeiro.components[0];
