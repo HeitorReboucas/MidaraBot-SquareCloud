@@ -150,12 +150,13 @@ export const CATEGORIAS: Categoria[] = [
     canal("aniversarios", "🎂", "aniversários", "Deixe seu dia e mês de aniversário ♡", { perfil: "aberto", lento: 60 }),
   ]),
   categoria("personagens", "💌", "PERSONAGENS", "人物", "aberto", [
-    canal("fichas", "📝", "criação-de-fichas", "Poste a ficha do seu personagem. 📌 Modelo e regras nos fixados.", { lento: 60 }),
-    canal("aprovacao", "✅", "aprovação-de-fichas", "A equipe responde as fichas aqui.", { perfil: "leitura" }),
+    // Ficha por botões (src/sistemas/ficha/): o membro não posta aqui, só no tópico privado dele.
+    canal("fichas", "📝", "criação-de-fichas", "Crie seu personagem pelos botões do painel: abre um tópico privado só seu.", { perfil: "ticket" }),
+    canal("aprovacao", "✅", "aprovação-de-fichas", "Os novos moradores aprovados pela equipe.", { perfil: "leitura" }),
     canal("arquivo", "🗂️", "arquivo-de-personagens", "Galeria oficial dos moradores da cidade.", { perfil: "leitura" }),
-    canal("relacoes", "💞", "relações", "Amizades, romances, rivalidades e famílias entre personagens. 📌 Modelo nos fixados."),
+    canal("aparencias", "🎭", "aparências-em-uso", "Personagens de outras obras e quem usa cada um. Atualizado sozinho pelo bot.", { perfil: "leitura" }),
+    // 💞・relações e 🤝・busca-por-parceiros foram apagados pelo dono em 25/11/2026: não recriar.
     canal("busca_rp", "🔎", "busca-por-rp", "Procurando cena agora? Anuncie aqui. 📌 Modelo nos fixados.", { lento: 120 }),
-    canal("busca_parceiros", "🤝", "busca-por-parceiros", "Procurando parceria para uma história longa? Anuncie aqui. 📌 Modelo nos fixados.", { lento: 300 }),
   ]),
   categoria("eventos", "🎆", "EVENTOS", "祭り", "leitura", [
     canal("calendario", "📅", "calendário", "As datas especiais do ano japonês na cidade."),
@@ -191,6 +192,7 @@ export const CATEGORIAS: Categoria[] = [
     canal("staff_chat", "💬", "chat-da-equipe", "Conversa da equipe."),
     canal("staff_moderacao", "🛡️", "moderação", "Registro de punições e casos em andamento."),
     canal("staff_denuncias", "🚨", "denúncias", "Avisos de ticket novo (denúncias e suporte) e como tratar."),
+    canal("staff_fichas", "📥", "análise-de-fichas", "Fichas novas e edições para aprovar, pedir ajustes ou recusar."),
     canal("staff_logs", "📋", "logs", "Registros automáticos (em breve)."),
     canal("staff_planejamento", "🗓️", "planejamento", "Ideias e planejamento de eventos e mudanças."),
     canal("staff_relatorios", "📊", "relatórios", "Relatórios semanais da equipe."),

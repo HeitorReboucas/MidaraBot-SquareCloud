@@ -21,6 +21,7 @@ import {
   SeparatorBuilder,
   SeparatorSpacingSize,
   TextDisplayBuilder,
+  StringSelectMenuBuilder,
   ThumbnailBuilder,
   type APIMessageTopLevelComponent,
   type BaseMessageOptions,
@@ -72,6 +73,7 @@ export type Filho =
   | SectionBuilder
   | MediaGalleryBuilder
   | ActionRowBuilder<ButtonBuilder>
+  | ActionRowBuilder<StringSelectMenuBuilder>
   | null
   | undefined
   | false;
@@ -130,8 +132,35 @@ export function secaoComIcone(
   const cab = detalhe ? `**${nome}**\n-# ${detalhe}` : `**${nome}**`;
   const linhas = Array.isArray(corpo) ? corpo.join("\n") : corpo;
   return new SectionBuilder()
-    .addTextDisplayComponents(texto(linhas ? `${cab}\n${linhas}` : cab))
+    .addTextDisplayComponents(texto(emTexto(linhas ? `${cab}\n${linhas}` : cab)))
     .setThumbnailAccessory(new ThumbnailBuilder().setURL(urlIcone).setDescription(descricao));
+}
+
+/**
+ * TÍTULO (nível 1) com IMAGEM GRANDE à direita: o cabeçalho padrão de tela e de cartão
+ * (molde do Umamusume). A imagem é o assunto da tela: o retrato do personagem, o ícone
+ * da raça, da cidade ou do sistema. O emoji NÃO vai no título (a imagem já é o ícone).
+ * `extra`: linhas logo abaixo do título (progresso, uma frase curta). Custa 3 componentes.
+ * Sem imagem (url null), cai no `titulo` comum com o emoji.
+ */
+export function tituloComIcone(
+  url: string | null,
+  emoji: string,
+  nome: string,
+  sub?: string | null,
+  ornamento: Ornamento | null = "sakura",
+  extra?: string | null,
+): TextDisplayBuilder | SectionBuilder {
+  if (!url) {
+    const t = titulo(emoji, nome, sub, ornamento);
+    return extra ? texto(`${t.data.content}\n${extra}`) : t;
+  }
+  const par = ornamento ? pegar(ORNAMENTOS, ornamento) ?? ORNAMENTOS.sakura : null;
+  const cab = `## ${par ? `${par[0]} ${nome} ${par[1]}` : nome}`;
+  const corpo = [cab, sub && `-# ${sub}`, extra].filter(Boolean).join("\n");
+  return new SectionBuilder()
+    .addTextDisplayComponents(texto(emTexto(corpo)))
+    .setThumbnailAccessory(new ThumbnailBuilder().setURL(url).setDescription(nome));
 }
 
 /** Fatos curtos numa linha: `**Cidade:** Tokyo • **Horário:** 24h`. */
@@ -233,6 +262,42 @@ export function linha(...componentes: ButtonBuilder[]): ActionRowBuilder<ButtonB
   return new ActionRowBuilder<ButtonBuilder>().addComponents(...componentes);
 }
 
+export interface OpcaoMenu {
+  valor: string;
+  rotulo: string;
+  descricao?: string;
+  emoji?: string;
+  padrao?: boolean;
+}
+
+/** Opções do menu no formato do discord.js (serve no container e no formulário). */
+export function opcoesDeMenu(opcoes: readonly OpcaoMenu[]) {
+  return opcoes.map((o) => ({
+    value: o.valor,
+    label: o.rotulo,
+    ...(o.descricao ? { description: o.descricao } : {}),
+    ...(o.emoji ? { emoji: emojiDoBot(o.emoji) } : {}),
+    ...(o.padrao ? { default: true } : {}),
+  }));
+}
+
+/** Menu de seleção numa linha própria (vai no fim do container, como os botões). */
+export function menu(
+  id: string,
+  espera: string,
+  opcoes: readonly OpcaoMenu[],
+  { min = 1, max = 1, desativado = false } = {},
+): ActionRowBuilder<StringSelectMenuBuilder> {
+  const m = new StringSelectMenuBuilder()
+    .setCustomId(id)
+    .setPlaceholder(espera)
+    .setMinValues(min)
+    .setMaxValues(Math.min(max, opcoes.length))
+    .setDisabled(desativado)
+    .addOptions(opcoesDeMenu(opcoes));
+  return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(m);
+}
+
 // ---------------- Imagem ----------------
 
 /** Imagem solta dentro do container (ex.: a cartela de cores). Mande o anexo junto. */
@@ -294,7 +359,7 @@ function montarContainer(cor: Cor, filhos: readonly Filho[]): ContainerBuilder {
     else if (f instanceof SeparatorBuilder) c.addSeparatorComponents(f);
     else if (f instanceof SectionBuilder) c.addSectionComponents(f);
     else if (f instanceof MediaGalleryBuilder) c.addMediaGalleryComponents(f);
-    else if (f instanceof ActionRowBuilder) c.addActionRowComponents(f);
+    else if (f instanceof ActionRowBuilder) c.addActionRowComponents(f.toJSON());
     else throw new Error(`filho de container desconhecido: ${(f as object)?.constructor?.name}`);
   }
   return c;

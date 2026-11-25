@@ -1,0 +1,180 @@
+// Ficha: raças, sorteio, chave do personagem de outra obra, validações e telas.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { MessageFlags } from "discord.js";
+import { ATRIBUTOS, ATRIBUTO_MAX, ATRIBUTO_MIN, IDADE_MINIMA, RACAS, racaPorChave, rolarAtributos, sortearRaca } from "../src/data/racas.ts";
+import {
+  ETAPAS, chavePersonagem, limparPartes, parecidos, partesMudadas, proximaEtapa, validarIdade, validarTexto,
+  type DadosDoPersonagem, type Ficha, type Rascunho,
+} from "../src/sistemas/ficha/regras.ts";
+import {
+  anuncioDeAprovacao, avisoDeDecisao, boasVindasDoTopico, cartaoDaAnalise, cartaoDoArquivo, dmDeInatividade, listaDeAparencias, painelDaFicha,
+  telaDasRacas, telaDoTopico, telaMinhaFicha, telaRolando,
+} from "../src/sistemas/ficha/telas.ts";
+import { foraDosLimitesV2, medirV2, type Payload } from "../src/ui/container.ts";
+
+test("chances das raças somam 100% e batem com o combinado", () => {
+  assert.equal(RACAS.reduce((s, r) => s + r.chance, 0), 100);
+  const chance = Object.fromEntries(RACAS.map((r) => [r.chave, r.chance]));
+  assert.deepEqual(chance, { humano: 80, elfo: 7.5, feerico: 7.5, anjo: 2.5, demonio: 2.5 });
+});
+
+test("toda raça é maior de idade e tem faixas válidas", () => {
+  for (const r of RACAS) {
+    assert.equal(r.idade[0], IDADE_MINIMA, `${r.nome}: idade mínima`);
+    assert.ok(r.idade[1] > r.idade[0]);
+    for (const a of ATRIBUTOS) {
+      const [min, max] = r.atributos[a.chave];
+      assert.ok(min >= ATRIBUTO_MIN && max <= ATRIBUTO_MAX && min <= max, `${r.nome}/${a.nome}`);
+    }
+  }
+  // Só o humano é equilibrado.
+  const humano = racaPorChave("humano")!;
+  assert.ok(ATRIBUTOS.every((a) => humano.atributos[a.chave].join() === "2,6"));
+});
+
+test("sorteio da raça segue as chances", () => {
+  assert.equal(sortearRaca(() => 0).chave, "humano");
+  assert.equal(sortearRaca(() => 0.799).chave, "humano");
+  assert.equal(sortearRaca(() => 0.81).chave, "elfo");
+  assert.equal(sortearRaca(() => 0.9).chave, "feerico");
+  assert.equal(sortearRaca(() => 0.96).chave, "anjo");
+  assert.equal(sortearRaca(() => 0.9999).chave, "demonio");
+});
+
+test("atributos rolados ficam dentro da faixa da raça", () => {
+  for (const r of RACAS) {
+    for (const s of [0, 0.5, 0.9999]) {
+      const at = rolarAtributos(r, () => s);
+      for (const a of ATRIBUTOS) {
+        const [min, max] = r.atributos[a.chave];
+        assert.ok(at[a.chave] >= min && at[a.chave] <= max, `${r.nome}/${a.nome}=${at[a.chave]}`);
+      }
+    }
+  }
+});
+
+test("idade depende da raça", () => {
+  assert.equal(validarIdade("17", "humano").ok, false);
+  assert.deepEqual(validarIdade("18 anos", "humano"), { ok: true, valor: 18 });
+  assert.equal(validarIdade("61", "humano").ok, false);
+  assert.deepEqual(validarIdade("300", "elfo"), { ok: true, valor: 300 });
+  assert.equal(validarIdade("1001", "anjo").ok, false);
+  assert.equal(validarIdade("20", undefined).ok, false);
+});
+
+test("chave do personagem: conta o personagem, não a versão", () => {
+  assert.equal(chavePersonagem("Goku"), "goku");
+  assert.equal(chavePersonagem("Goku (Super)"), "goku");
+  assert.equal(chavePersonagem("Goku Clássico"), "goku");
+  assert.equal(chavePersonagem("  GOKU jovem "), "goku");
+  assert.equal(chavePersonagem("Satoru Gojō"), "satoru gojo");
+  // Nome que é só "palavra de versão" não some.
+  assert.equal(chavePersonagem("Super"), "super");
+});
+
+test("nomes parecidos viram aviso para a staff", () => {
+  assert.ok(parecidos("goku", "son goku"));
+  assert.ok(parecidos("naruto", "naruto uzumaki"));
+  assert.ok(parecidos("frieren", "frierem"));
+  assert.ok(!parecidos("makima", "maki"));
+  assert.ok(!parecidos("goku", "gohan"));
+});
+
+test("textos têm mínimo e máximo", () => {
+  assert.equal(validarTexto("nome", "Nome", "A").ok, false);
+  assert.deepEqual(validarTexto("nome", "Nome", "  Hana   Sato "), { ok: true, valor: "Hana Sato" });
+  assert.equal(validarTexto("historia", "História", "x".repeat(1801)).ok, false);
+});
+
+// ---------------- Etapas e partes ----------------
+
+const completo: DadosDoPersonagem = {
+  nome: "Hana Sato", origem: "obra", personagem: "Frieren", obra: "Sousou no Frieren", chavePersonagem: "frieren",
+  aparencia: "nao-existe.png", personalidade: "p".repeat(900), historia: "h".repeat(1800), cidade: "tokyo", raca: "elfo", idade: 320,
+  atributos: { corpo: 2, destreza: 7, mental: 8, social: 3 },
+};
+const rascunho = (extra: Partial<Rascunho> = {}): Rascunho => ({ usuario: "1", tipo: "criacao", status: "preenchendo", criadoEm: "2026-11-25", ...completo, ...extra });
+const ficha: Ficha = { ...completo, usuario: "1", aprovadaEm: "2026-11-25", aprovadaPor: "2" };
+
+test("a próxima etapa é a primeira que falta", () => {
+  // A raça vem primeiro: o resto depende dela.
+  assert.equal(proximaEtapa({}), "raca");
+  assert.equal(proximaEtapa({ raca: "elfo" }), "atributos");
+  assert.equal(proximaEtapa(completo), null);
+  assert.equal(proximaEtapa(limparPartes(completo, ["historia"])), "textos");
+  assert.equal(proximaEtapa({ ...completo, origem: "obra", personagem: undefined }), "origem");
+  assert.equal(proximaEtapa({ ...completo, origem: "oc", personagem: undefined }), null);
+});
+
+test("pedir ajuste apaga só as partes marcadas; a rolagem fica", () => {
+  const r = limparPartes(completo, ["nome", "aparencia"]);
+  assert.equal(r.nome, undefined);
+  assert.equal(r.aparencia, undefined);
+  assert.equal(r.raca, "elfo");
+  assert.deepEqual(r.atributos, completo.atributos);
+  assert.deepEqual(partesMudadas(completo, { ...completo, historia: "outra" }), ["historia"]);
+});
+
+// ---------------- Telas ----------------
+
+async function conferir(nome: string, pp: Payload | Promise<Payload>) {
+  const q = (await pp) as Payload & { content?: unknown; embeds?: unknown };
+  assert.ok(q.flags & MessageFlags.IsComponentsV2, `${nome}: sem flag V2`);
+  assert.equal(q.content, undefined, `${nome}: tem content`);
+  assert.equal(q.embeds, undefined, `${nome}: tem embeds`);
+  assert.equal(q.components.length, 1, `${nome}: deve ser UM container`);
+  assert.deepEqual(foraDosLimitesV2(medirV2(q.components)), [], nome);
+  return q;
+}
+
+/** Quantas seções com imagem à direita (cabeçalho com ícone/retrato) a tela tem. */
+const comImagemADireita = (p: Payload) =>
+  (p.components[0]!.toJSON().components as { type: number; accessory?: { type: number } }[]).filter((c) => c.type === 9 && c.accessory?.type === 11).length;
+
+const ctx = { c: () => "<#1>", r: () => "<@&1>" };
+
+test("toda tela da ficha é um container dentro dos limites (com textos no máximo)", async () => {
+  await conferir("painel", painelDaFicha(ctx));
+  const racas = await conferir("raças", telaDasRacas());
+  assert.equal(comImagemADireita(racas), RACAS.length + 1, "cada raça e o título com ícone grande");
+  // Um campo de cada etapa: tirando ele, a tela mostra aquela etapa.
+  const campoDa = { nome: "nome", origem: "origem", aparencia: "aparencia", textos: "personalidade", cidade: "cidade", raca: "raca", idade: "idade", atributos: "atributos" } as const;
+  for (const e of ETAPAS) {
+    const conf = await conferir(`confirmar ${e}`, telaDoTopico(rascunho({ confirmar: e })));
+    assert.ok(comImagemADireita(conf) >= 1, `confirmar ${e}: cabeçalho sem imagem à direita`);
+    assert.ok(conf.files?.some((a) => a.name?.startsWith("banner-")), `confirmar ${e}: sem banner`);
+    const sem = rascunho({ [campoDa[e]]: undefined });
+    assert.equal(proximaEtapa(sem), e);
+    const tela = await conferir(`falta ${e}`, telaDoTopico(sem, "Um erro qualquer para caber junto."));
+    assert.ok(tela.files?.some((a) => a.name === `banner-ficha_${e}.webp`), `capítulo ${e} sem o banner dele`);
+  }
+  // A revelação da raça usa o banner da raça sorteada.
+  const revela = await telaDoTopico(rascunho({ confirmar: "raca" }));
+  assert.ok(revela.files?.some((a) => a.name === "banner-raca_elfo.webp"));
+  await conferir("resumo", telaDoTopico(rascunho({ pendencias: ["historia", "aparencia"], motivo: "m".repeat(900) })));
+  await conferir("edição", telaDoTopico(rascunho({ tipo: "edicao" })));
+  await conferir("pendente", telaDoTopico(rascunho({ status: "pendente" })));
+  await conferir("rolando", telaRolando(rascunho(), "raca", 2, 5));
+  await conferir("boas-vindas", boasVindasDoTopico("1", "criacao"));
+  const minha = await conferir("minha ficha", telaMinhaFicha({ ...ficha, aparenciaLiberada: true }));
+  assert.ok(comImagemADireita(minha) >= 1, "ficha sem o ícone da raça à direita");
+  await conferir("arquivo", cartaoDoArquivo(ficha));
+  const parecido = { usuario: "3", personagem: "Frierem", obra: "Frieren", chave: "frierem", pendente: false };
+  await conferir("staff nova", cartaoDaAnalise(rascunho({ status: "pendente" }), { parecidos: [parecido, parecido] }));
+  await conferir("staff edição", cartaoDaAnalise(rascunho({ status: "pendente", tipo: "edicao", historia: "outra ".repeat(300) }), { antes: ficha, parecidos: [] }));
+  await conferir("staff decidida", cartaoDaAnalise(rascunho(), { parecidos: [], decisao: { tipo: "ajustes", por: "2", partes: ["historia"], motivo: "m".repeat(900) } }));
+  for (const d of [{ tipo: "aprovada", por: "2" }, { tipo: "recusada", por: "2", motivo: "m".repeat(900) }, { tipo: "ajustes", por: "2", partes: ["nome"], motivo: "x" }] as const) {
+    await conferir(`decisão ${d.tipo}`, avisoDeDecisao(rascunho(), d as never));
+  }
+  await conferir("anúncio", anuncioDeAprovacao(ficha));
+  for (const t of ["aviso", "liberada", "devolvida", "perdida"] as const) await conferir(`dm ${t}`, dmDeInatividade(t, "Frieren", 12));
+});
+
+test("lista de aparências quebra em várias mensagens quando cresce", async () => {
+  const muitos = Array.from({ length: 300 }, (_, i) => ({ usuario: `${100000000000000000n + BigInt(i)}`, personagem: `Personagem ${i}`, obra: `Obra ${i % 40}`, chave: `p${i}`, pendente: false }));
+  const paginas = await listaDeAparencias(muitos);
+  assert.ok(paginas.length > 1);
+  for (const [i, p] of paginas.entries()) await conferir(`lista ${i}`, p);
+  await conferir("lista vazia", (await listaDeAparencias([]))[0]!);
+});

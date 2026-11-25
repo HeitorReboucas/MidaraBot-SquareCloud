@@ -37,6 +37,27 @@ export const BANNERS: Record<string, DefinicaoDeBanner> = {
 
   // ---- Personagens e eventos ----
   fichas: { rotulo: "Personagens", titulo: "Criação de Fichas", jp: "キャラ", resumo: "Dê vida a quem vai morar na cidade.", cor: "personagens", emoji: "📝" },
+
+  // ---- Ficha: um banner por capítulo (como o livro da ficha do Umamusume) e os momentos ----
+  // A ordem e o "Capítulo N de 8" seguem ETAPAS (src/sistemas/ficha/regras.ts).
+  ficha_raca: { rotulo: "Capítulo 1 de 8", titulo: "Raça", jp: "種族", resumo: "Sorteada uma vez só. Quem será você?", cor: "personagens", emoji: "🧬" },
+  ficha_atributos: { rotulo: "Capítulo 2 de 8", titulo: "Atributos", jp: "能力", resumo: "Corpo, destreza, mente e carisma.", cor: "personagens", emoji: "📊" },
+  ficha_nome: { rotulo: "Capítulo 3 de 8", titulo: "Nome", jp: "名前", resumo: "Como o seu personagem se chama?", cor: "personagens", emoji: "🌸" },
+  ficha_idade: { rotulo: "Capítulo 4 de 8", titulo: "Idade", jp: "年齢", resumo: "Cada raça tem a sua faixa.", cor: "personagens", emoji: "🎂" },
+  ficha_origem: { rotulo: "Capítulo 5 de 8", titulo: "Origem", jp: "出身", resumo: "Original ou de outra obra?", cor: "personagens", emoji: "🎭" },
+  ficha_aparencia: { rotulo: "Capítulo 6 de 8", titulo: "Aparência", jp: "外見", resumo: "A arte do seu personagem.", cor: "personagens", emoji: "🖼️" },
+  ficha_textos: { rotulo: "Capítulo 7 de 8", titulo: "História", jp: "物語", resumo: "O jeito dele e o caminho até a cidade.", cor: "personagens", emoji: "💭" },
+  ficha_cidade: { rotulo: "Capítulo 8 de 8", titulo: "Cidade", jp: "街", resumo: "Onde a sua história começa.", cor: "personagens", emoji: "🏙️" },
+  ficha_resumo: { rotulo: "Fim da ficha", titulo: "Epílogo", jp: "まとめ", resumo: "Confira tudo e envie para a equipe.", cor: "personagens", emoji: "📜" },
+  ficha_edicao: { rotulo: "Personagens", titulo: "Editar Ficha", jp: "編集", resumo: "A ficha atual vale até a equipe aprovar.", cor: "personagens", emoji: "✏️" },
+  ficha_enviada: { rotulo: "Quase lá", titulo: "Em Análise", jp: "審査中", resumo: "A equipe responde aqui no seu tópico.", cor: "personagens", emoji: "📨" },
+  ficha_aprovada: { rotulo: "Bem-vindo(a)", titulo: "Ficha Aprovada", jp: "合格", resumo: "Um novo morador chegou na cidade!", cor: "sucesso", emoji: "🎉" },
+  // Revelação da raça (momento): o banner da raça que saiu no sorteio.
+  raca_humano: { rotulo: "Sua raça é", titulo: "Humano", jp: "人間", resumo: "Equilibrado em tudo, e aprende mais rápido.", cor: "personagens", emoji: "🧑" },
+  raca_elfo: { rotulo: "Sua raça é", titulo: "Elfo", jp: "エルフ", resumo: "Ágil e inteligente, mas frágil.", cor: "personagens", emoji: "🧝" },
+  raca_feerico: { rotulo: "Sua raça é", titulo: "Feérico", jp: "妖精", resumo: "Carismático e veloz, muito frágil.", cor: "personagens", emoji: "🧚" },
+  raca_anjo: { rotulo: "Sua raça é", titulo: "Anjo", jp: "天使", resumo: "Mente e presença acima de todos.", cor: "personagens", emoji: "😇" },
+  raca_demonio: { rotulo: "Sua raça é", titulo: "Demônio", jp: "悪魔", resumo: "Força bruta, mente inquieta.", cor: "personagens", emoji: "😈", tema: "noite" },
   calendario: { rotulo: "Eventos", titulo: "Calendário", jp: "カレンダー", resumo: "Festivais e datas especiais do ano japonês.", cor: "eventos", emoji: "📅" },
 
   // ---- Staff ----

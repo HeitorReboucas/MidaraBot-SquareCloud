@@ -67,8 +67,8 @@ export const PERGUNTAS: Pergunta[] = [
     tipo: "botoes",
     opcoes: secao("vida_rp").filter((c) => c.chave !== "ficha_aprovada").map((c) => ({
       ...opcao(c, ({
-        estudante: "Escola Técnica Hanazono (18+)",
-        universitario: "Universidade Seiran (18+)",
+        estudante: "Escola Técnica Hanazono",
+        universitario: "Universidade Seiran",
         trabalhador: "Café, loja, hotel, escritório...",
         morador: "Vive a vida na cidade",
         visitante: "Só de passagem, ou ainda não sei",
@@ -108,8 +108,8 @@ export const TRIAGEM = {
     "Respeito acima de tudo: sem ofensas, assédio, preconceito ou discurso de ódio.",
     "Sem spam, flood ou divulgação sem autorização da equipe.",
     "Nada de conteúdo ilegal, golpes ou links suspeitos, inclusive por DM.",
-    "O RP é slice of life no Japão moderno: sem poderes, magia ou combate.",
-    "Todo personagem tem 18 anos ou mais; ninguém interpreta criança ou adolescente.",
+    "O RP é slice of life no Japão moderno; poderes e combate só pelos sistemas do servidor.",
+    "Todo personagem é maior de idade, em qualquer raça; ninguém interpreta criança ou adolescente.",
     "Cenas adultas só com o consentimento de todos na cena.",
     "Li as regras completas no canal de regras.",
   ],
@@ -123,10 +123,10 @@ export const GUIA: {
 } = {
   boasVindas: `Que bom que você chegou ♡ ${MARCA.nome} é uma cidade japonesa feita de pequenos momentos. Leia as regras, crie seu personagem e escolha onde a sua história começa!`,
   tarefas: [
-    { canal: "regras", acao: "ver", titulo: "Leia as regras", descricao: "Os combinados da cidade (servidor +18).", emoji: "📜" },
+    { canal: "regras", acao: "ver", titulo: "Leia as regras", descricao: "Os combinados da cidade.", emoji: "📜" },
     { canal: "guia", acao: "ver", titulo: "Conheça as cidades", descricao: "Mapa das cidades, escolas e primeiros passos.", emoji: "🗺️" },
     { canal: "apresentacoes", acao: "falar", titulo: "Apresente-se", descricao: "Conte um pouco sobre você.", emoji: "💐" },
-    { canal: "fichas", acao: "falar", titulo: "Crie seu personagem", descricao: "Poste a ficha usando o modelo fixado.", emoji: "📝" },
+    { canal: "fichas", acao: "ver", titulo: "Crie seu personagem", descricao: "Pelos botões do painel, num tópico só seu.", emoji: "📝" },
     { canal: "chat_geral", acao: "falar", titulo: "Diga oi!", descricao: "Puxe assunto no chat geral.", emoji: "💬" },
   ],
   recursos: [

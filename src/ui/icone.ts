@@ -71,3 +71,39 @@ export async function iconeAnexo(emoji: string, tamanho = 160): Promise<IconeAne
   const png = await pngDoEmoji(emoji, tamanho);
   return { url: `attachment://${nome}`, arquivo: new AttachmentBuilder(png, { name: nome }) };
 }
+
+/**
+ * Junta os anexos de uma tela (ícones e imagens) sem repetir nome:
+ *   const a = anexos();
+ *   const url = await a.icone("🧝");          // null se o emoji não tiver arte
+ *   cartao(cor, [tituloComIcone(url, ...)], { anexos: a.lista })
+ */
+export interface Anexos {
+  icone(emoji: string): Promise<string | null>;
+  /** Anexo pronto (ex.: a aparência); devolve a url `attachment://` ou null. */
+  incluir(a: { arquivo: AttachmentBuilder; url: string } | null | undefined): string | null;
+  readonly lista: AttachmentBuilder[];
+}
+
+export function anexos(): Anexos {
+  const porNome = new Map<string, AttachmentBuilder>();
+  return {
+    async icone(emoji) {
+      try {
+        const ic = await iconeAnexo(emoji);
+        porNome.set(ic.arquivo.name ?? ic.url, ic.arquivo);
+        return ic.url;
+      } catch {
+        return null;
+      }
+    },
+    incluir(a) {
+      if (!a) return null;
+      porNome.set(a.arquivo.name ?? a.url, a.arquivo);
+      return a.url;
+    },
+    get lista() {
+      return [...porNome.values()];
+    },
+  };
+}

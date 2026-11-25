@@ -52,6 +52,24 @@ export const STAFF: Record<string, Fixa> = {
       secao("📝", "Modelo", modelo(["Denunciante:", "Denunciado(a):", "O que aconteceu:", "Provas:", "Quem está cuidando:"])),
     ]),
 
+  staff_fichas: (ctx) =>
+    cartao("staff", [
+      titulo("📥", "Análise de Fichas", "Fichas novas e edições chegam aqui", "fita"),
+      secao("🔍", "Fluxo", galhos([
+        `O jogador cria a ficha pelos botões de ${ctx.c("fichas")} e envia; o cartão chega aqui marcando ${ctx.r("moderator")}`,
+        "**Aprovar**: dá o cargo e a cidade, arquiva a ficha e anuncia em " + ctx.c("aprovacao"),
+        "**Pedir ajustes**: marque **uma ou mais partes** e escreva o que mudar; o jogador refaz só elas",
+        "**Recusar**: escreva o motivo; raça e atributos sorteados continuam os mesmos",
+      ])),
+      divisoria(),
+      secao("👀", "Confira sempre", lista([
+        "Aparência **adulta** em qualquer raça e idade (o cartão lembra nas raças longevas)",
+        "Arte, nunca foto de pessoa real",
+        "**Possível repetido**: se for o mesmo personagem, use **/admin aparencia juntar**",
+      ], "fita")),
+      texto("-# Outras ferramentas: **/admin ficha** (ver, pendentes, apagar, apagar-rolagem) e **/admin aparencia** (liberar, juntar)."),
+    ]),
+
   staff_logs: () =>
     cartao("staff", [
       titulo("📋", "Logs", "Registros automáticos (em breve)", "fita"),

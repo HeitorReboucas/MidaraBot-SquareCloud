@@ -11,6 +11,7 @@
     "montar:seco": "node --env-file=.env scripts/montar-servidor.ts --seco",
     "test": "node --test \"tests/**/*.test.ts\"",
     "comunidade": "node --env-file=.env scripts/comunidade.ts",
+    "comandos": "node --env-file=.env scripts/registrar-comandos.ts",
     "start": "node --env-file=.env src/index.ts",
     "checar": "tsc"
   },

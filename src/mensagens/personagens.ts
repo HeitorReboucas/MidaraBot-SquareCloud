@@ -2,66 +2,37 @@
 import type { Fixa } from "./tipos.ts";
 import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.ts";
 import { DIVISORIAS, galhos, kaomoji, lista } from "../ui/enfeites.ts";
-
-const MODELO_FICHA = [
-  "```",
-  "╭─── ✿ FICHA ✿ ───╮",
-  "Nome (sobrenome + nome):",
-  "Idade:",
-  "Pronomes:",
-  "Aniversário (dia/mês):",
-  "Cidade onde mora:",
-  "Ocupação: (estudante / universitário / trabalho)",
-  "Aparência: (link de arte ou descrição)",
-  "Personalidade:",
-  "História:",
-  "Gosta de:",
-  "Não gosta de:",
-  "Curiosidades:",
-  "╰─────────────────╯",
-  "```",
-].join("\n");
+import { painelDaFicha } from "../sistemas/ficha/telas.ts";
+import { DIAS_LIBERA } from "../sistemas/ficha/aparencias.ts";
 
 const modelo = (linhas: string[]) => ["```", ...linhas, "```"].join("\n");
 
 export const PERSONAGENS: Record<string, Fixa> = {
-  fichas: (ctx) =>
-    cartao("personagens", [
-      texto(`-# Todo morador da cidade começa aqui. ${kaomoji("animado", "fichas")}`),
-      divisoria(),
-      secao("📏", "Antes de escrever", lista([
-        "**Japão moderno e cotidiano**: sem poderes, magia ou fantasia",
-        "Todo personagem tem **18 anos ou mais**, com aparência e jeito de adulto",
-        "Aparência com **arte** (desenho, anime, ilustração), nunca foto de pessoa real",
-        "Até **2 personagens** por pessoa no começo",
-        "Personagem original: inspirar-se pode, copiar personagem de obra não",
-      ], "flor")),
-      divisoria(),
-      secao("📝", "Modelo", `Copie, preencha e poste neste canal:\n${MODELO_FICHA}`),
-      divisoria(),
-      secao("⏳", "Depois de postar", galhos([
-        `A equipe responde em ${ctx.c("aprovacao")} em até **48 h**`,
-        `Aprovada: você ganha ${ctx.r("ficha_aprovada")} e as cidades se abrem`,
-        `A ficha vai para o ${ctx.c("arquivo")}`,
-      ])),
-      rodape("Mal podemos esperar para conhecer seu personagem", "amor", "fichas-fim"),
-    ], { banner: "fichas" }),
+  // A ficha já funciona (src/sistemas/ficha/): o painel tem os botões.
+  fichas: (ctx) => painelDaFicha(ctx),
 
   aprovacao: (ctx) =>
     cartao("personagens", [
-      titulo("✅", "Aprovação de Fichas", "Onde a equipe responde cada ficha", "fita"),
+      titulo("✅", "Aprovação de Fichas", "Os novos moradores da cidade", "fita"),
       secao("🔍", "Como funciona", galhos([
-        `A equipe lê as fichas de ${ctx.c("fichas")} por ordem de chegada`,
-        "Responde aqui marcando você, em até 48 h",
-        "Se precisar de ajuste, explica o quê: é só editar e avisar",
+        `A ficha é criada pelos botões de ${ctx.c("fichas")}, num tópico privado`,
+        "A equipe analisa e responde **dentro do tópico** de cada um",
+        "Ajustes e recusas ficam só entre você e a equipe",
+        "Aprovou: o novo morador aparece **aqui**, e a ficha vai para o " + ctx.c("arquivo"),
       ])),
-      divisoria(),
-      secao("🏷️", "Respostas possíveis", lista([
-        "✅ **Aprovada** — bem-vindo(a) à cidade!",
-        "✏️ **Ajustes** — falta pouco, veja o que mudar",
-        "❌ **Recusada** — fora das regras; a equipe explica o motivo",
-      ], "fita")),
       rodape("Paciência: cada ficha é lida com carinho", "fofo", "aprovacao"),
+    ]),
+
+  aparencias: (ctx) =>
+    cartao("personagens", [
+      titulo("🎭", "Aparências em Uso", "Personagens de outras obras", "estrela"),
+      secao("📏", "Como funciona", lista([
+        "Cada personagem de outra obra tem **um dono só**",
+        "Conta o **personagem**, não a obra: Goku do clássico e do Super são o mesmo",
+        `Quem fica **${DIAS_LIBERA} dias** sem mandar mensagem no servidor perde a aparência; ela volta sozinha se ninguém tiver pegado`,
+        `Para trocar de personagem, use **Editar ficha** em ${ctx.c("fichas")}`,
+      ], "flor")),
+      rodape("A lista abaixo é atualizada sozinha pelo bot", "ok", "aparencias"),
     ]),
 
   arquivo: () =>
@@ -69,21 +40,6 @@ export const PERSONAGENS: Record<string, Fixa> = {
       titulo("🗂️", "Arquivo de Personagens", "A galeria oficial dos moradores", "estrela"),
       texto("Cada ficha aprovada é arquivada aqui pela equipe, para todo mundo conhecer quem mora na cidade antes de puxar uma cena."),
       rodape("Quem será seu próximo vizinho?", "feliz", "arquivo"),
-    ]),
-
-  relacoes: () =>
-    cartao("personagens", [
-      titulo("💞", "Relações", "Os laços entre personagens", "coracao"),
-      texto(`Registre amizades, romances, rivalidades e famílias para todo mundo saber quem é quem:\n${modelo([
-        "💞 Relação",
-        "Personagens:",
-        "Tipo: amizade / romance / rivalidade / família / colegas",
-        "Como se conheceram:",
-        "Como estão agora:",
-      ])}`),
-      divisoria(),
-      secao("💭", "Combinados", lista(["Combine com a outra pessoa **antes** de postar", "Romance segue a regra 12 das regras"], "coracao")),
-      rodape("Toda grande história começa com um encontro", "amor", "relacoes"),
     ]),
 
   busca_rp: (ctx) =>
@@ -99,19 +55,6 @@ export const PERSONAGENS: Record<string, Fixa> = {
       texto(`-# Quem tiver ${ctx.r("ping_busca_rp")} pode ser marcado(a). Uma busca a cada 2 minutos. ${kaomoji("ok", "busca")}`),
     ]),
 
-  busca_parceiros: () =>
-    cartao("personagens", [
-      titulo("🤝", "Busca por Parceiros", "Para histórias longas", "fita"),
-      texto(modelo([
-        "🤝 Procuro parceria",
-        "Meu personagem:",
-        "Ideia de história:",
-        "Tipo de relação: (amizade, romance, rivais...)",
-        "Frequência: (todo dia, fins de semana...)",
-        "Limites: (o que não quero na história)",
-      ])),
-      rodape("Responda por DM ou marque a pessoa aqui", "fofo", "parceiros"),
-    ]),
 };
 
 export const EVENTOS: Record<string, Fixa> = {

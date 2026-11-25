@@ -1,0 +1,536 @@
+// Telas da ficha: tudo que o sistema mostra, sempre em container (CLAUDE.md, regra 1),
+// no padrão da skill container-discord (molde do Umamusume):
+//   - capítulo com BANNER próprio no topo; revelação da raça e aprovação com banner de momento;
+//   - cabeçalho com IMAGEM GRANDE à direita: o retrato do personagem (quando já tem aparência)
+//     ou o ícone da raça/assunto (`tituloComIcone`);
+//   - divisória entre os blocos e antes dos botões.
+// Só monta aparência a partir de dados prontos; quem decide é o fluxo (fluxo.ts).
+//
+// IDs dos botões:  ficha:<ação>[:arg]            (painel e tópico do jogador)
+//                  ficha:staff:<ação>:<usuário>  (cartão da staff)
+// IDs de formulário: fichaform:<etapa>  e  fichaform:staff:<ação>:<usuário>
+
+import { ButtonStyle } from "discord.js";
+import { CIDADES, cidadePorChave } from "../../data/cidades.ts";
+import { ATRIBUTOS, ATRIBUTO_MAX, RACAS, chanceEmTexto, faixaDeIdade, racaPorChave, type Raca } from "../../data/racas.ts";
+import type { Ctx } from "../../mensagens/tipos.ts";
+import {
+  aviso, barra, botao, cartao, divisoria, fatos, imagem, linha, menu, progresso, rodape, secao, secaoComIcone, texto, tituloComIcone,
+  type Filho, type Payload,
+} from "../../ui/container.ts";
+import { galhos, kaomoji, lista } from "../../ui/enfeites.ts";
+import { anexos, type Anexos } from "../../ui/icone.ts";
+import { anexoDaImagem, IMAGEM_MAX_MB, type Uso } from "./dados.ts";
+import {
+  ETAPAS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, etapaFeita, proximaEtapa,
+  type DadosDoPersonagem, type Etapa, type Ficha, type Parte, type Rascunho,
+} from "./regras.ts";
+
+const cortar = (t: string, max: number) => (t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t);
+const citar = (t: string) => `> ${t.split("\n").join("\n> ")}`;
+
+/** Emoji de cada capítulo (o banner é `ficha_<etapa>`, em src/data/banners.ts). */
+const EMOJI_DA_ETAPA: Record<Etapa, string> = {
+  raca: "🧬", atributos: "📊", nome: "🌸", idade: "🎂", origem: "🎭", aparencia: "🖼️", textos: "💭", cidade: "🏙️",
+};
+
+/** Retrato para o canto do cabeçalho: a aparência; sem ela, o ícone da raça. */
+async function retrato(a: Anexos, d: Partial<DadosDoPersonagem>): Promise<string | null> {
+  const img = a.incluir(anexoDaImagem(d.aparencia, "retrato"));
+  if (img) return img;
+  const raca = racaPorChave(d.raca);
+  return raca ? a.icone(raca.emoji) : null;
+}
+
+const nomeOu = (d: Partial<DadosDoPersonagem>, outro: string) => (d.nome ? `**${d.nome}**` : outro);
+
+// ---------------- Painel fixo do 📝・criação-de-fichas ----------------
+
+export function painelDaFicha(ctx: Ctx): Payload {
+  return cartao("personagens", [
+    texto(`-# Todo morador da cidade começa aqui. ${kaomoji("animado", "fichas")}`),
+    divisoria(),
+    secao("📏", "Antes de começar", lista([
+      "Aparência com **arte** (desenho, anime, ilustração), nunca foto de pessoa real",
+      "**Um personagem** por pessoa",
+      `Personagem de outra obra: veja quem já usa em ${ctx.c("aparencias")}`,
+    ], "flor")),
+    divisoria(),
+    secao("📚", "Como funciona", galhos([
+      "Clique em **Criar personagem**: abre um **tópico privado** só seu",
+      "Primeiro o 🎲 sorteio da **raça** e dos **atributos**, uma vez só",
+      "Depois os capítulos, pelos **botões** e **formulários**",
+      `A equipe analisa e responde no seu tópico; aprovada, sai em ${ctx.c("aprovacao")}`,
+    ])),
+    divisoria(),
+    secao("🧬", "Raças", lista(RACAS.map((r) => `${r.emoji} **${r.nome}** ${chanceEmTexto(r)} — ${r.destaque}`), "fita")),
+    rodape("Mal podemos esperar para conhecer seu personagem", "amor", "fichas-fim"),
+    divisoria(),
+    linha(
+      botao({ id: "ficha:criar", rotulo: "Criar personagem", emoji: "✨", estilo: ButtonStyle.Primary }),
+      botao({ id: "ficha:editar", rotulo: "Editar ficha", emoji: "✏️" }),
+      botao({ id: "ficha:minha", rotulo: "Minha ficha", emoji: "📋" }),
+      botao({ id: "ficha:racas", rotulo: "Raças e atributos", emoji: "🧬" }),
+    ),
+  ], { banner: "fichas" });
+}
+
+/** Tabela das raças (efêmera, botão do painel): cada raça com o ícone grande dela. */
+export async function telaDasRacas(): Promise<Payload> {
+  const a = anexos();
+  const filhos: Filho[] = [
+    tituloComIcone(await a.icone("🧬"), "🧬", "Raças e atributos", "Sorteadas na criação, uma vez só", "fita"),
+    texto(lista(ATRIBUTOS.map((at) => `${at.emoji} **${at.nome}** — ${at.resumo}`), "coracao") +
+      `\n-# Atributos de 1 a ${ATRIBUTO_MAX}; o teto sobe com o nível. Combate: d20 + atributo.`),
+  ];
+  for (const r of RACAS) {
+    const url = await a.icone(r.emoji);
+    const corpo = [
+      ATRIBUTOS.map((at) => `${at.emoji} ${r.atributos[at.chave][0]}–${r.atributos[at.chave][1]}`).join("  "),
+      `🎂 ${faixaDeIdade(r)}${r.nota ? ` ・ ${r.nota}` : ""}`,
+    ];
+    filhos.push(divisoria(), url
+      ? secaoComIcone(url, `${r.nome} ・ ${chanceEmTexto(r)}`, corpo, r.destaque)
+      : secao(r.emoji, `${r.nome} ・ ${chanceEmTexto(r)}`, corpo, r.destaque));
+  }
+  return cartao("personagens", filhos, { anexos: a.lista, efemera: true });
+}
+
+// ---------------- Ficha (perfil, arquivo, análise, resumo) ----------------
+
+export function origemEmTexto(d: Partial<DadosDoPersonagem>): string {
+  if (d.origem === "oc") return "Personagem original (OC)";
+  if (d.origem === "obra") return `${d.personagem ?? "?"}${d.obra ? ` (${d.obra})` : ""}`;
+  return "—";
+}
+
+export function atributosEmTexto(d: Partial<DadosDoPersonagem>, raca: Raca | null): string {
+  return ATRIBUTOS.map((at) => {
+    const v = d.atributos?.[at.chave];
+    const faixa = raca ? ` (${raca.atributos[at.chave][0]}–${raca.atributos[at.chave][1]})` : "";
+    return v === undefined
+      ? `${at.emoji} **${at.nome}** ・ ?${faixa}`
+      : `${at.emoji} **${at.nome}** ${barra(v / ATRIBUTO_MAX)} **${v}**`;
+  }).join("\n");
+}
+
+/**
+ * Os blocos da ficha: cabeçalho com o ícone da raça à direita, a aparência grande e uma
+ * divisória entre cada assunto. Os anexos entram em `a`.
+ */
+export async function blocosDaFicha(d: Partial<DadosDoPersonagem>, a: Anexos, { curto = false } = {}): Promise<Filho[]> {
+  const raca = racaPorChave(d.raca);
+  const cidade = d.cidade ? cidadePorChave(d.cidade) : null;
+  const img = a.incluir(anexoDaImagem(d.aparencia));
+  const icone = raca ? await a.icone(raca.emoji) : null;
+  const sub = [raca?.nome, d.idade !== undefined && `${d.idade} anos`, cidade && `${cidade.emoji} ${cidade.nome}`].filter(Boolean).join(" ・ ");
+  return [
+    tituloComIcone(icone, raca?.emoji ?? "🌸", d.nome ?? "Sem nome", sub || null, "fita", fatos([{ rotulo: "Origem", valor: origemEmTexto(d) }]).data.content),
+    img ? imagem(img, d.nome ?? "aparência") : null,
+    divisoria(),
+    secao("📊", "Atributos", atributosEmTexto(d, null)),
+    divisoria(),
+    secao("💭", "Personalidade", d.personalidade ? (curto ? cortar(d.personalidade, 400) : d.personalidade) : "—"),
+    divisoria(),
+    secao("📜", "História", d.historia ? (curto ? cortar(d.historia, 700) : d.historia) : "—"),
+  ];
+}
+
+/** "Minha ficha" (efêmera). */
+export async function telaMinhaFicha(f: Ficha): Promise<Payload> {
+  const a = anexos();
+  const blocos = await blocosDaFicha(f, a);
+  return cartao("personagens", [
+    ...blocos,
+    f.aparenciaLiberada && divisoria(),
+    f.aparenciaLiberada && aviso("aviso", "Sua aparência foi liberada por inatividade. Use **Editar ficha** para escolher outra (ou volte a falar no servidor: se ninguém pegou, ela volta)."),
+  ], { anexos: a.lista, efemera: true });
+}
+
+/** Cartão no 🗂️・arquivo-de-personagens. */
+export async function cartaoDoArquivo(f: Ficha): Promise<Payload> {
+  const a = anexos();
+  const blocos = await blocosDaFicha(f, a, { curto: true });
+  return cartao("personagens", [...blocos, divisoria(), rodape(`Jogado por <@${f.usuario}>`, "amor", f.usuario)], { anexos: a.lista });
+}
+
+// ---------------- Tela do tópico (a mesma mensagem, editada a cada passo) ----------------
+
+/** O título de cada capítulo é uma pergunta (como no Umamusume). */
+function pergunta(r: Rascunho, etapa: Etapa): string {
+  const raca = racaPorChave(r.raca);
+  const nome = r.nome ?? "seu personagem";
+  switch (etapa) {
+    case "raca": return "Qual será a sua raça?";
+    case "atributos": return "Quanto vale cada atributo?";
+    case "nome": return `Como seu ${raca ? raca.nome.toLowerCase() : "personagem"} se chama?`;
+    case "idade": return `Quantos anos ${nome} tem?`;
+    case "origem": return `De onde vem a aparência de ${nome}?`;
+    case "aparencia": return `Como ${nome} é?`;
+    case "textos": return `Quem é ${nome}?`;
+    case "cidade": return `Onde ${nome} mora?`;
+  }
+}
+
+function linhasDoTopo(r: Rascunho): string {
+  if (r.tipo === "edicao") return "-# Edição: a ficha atual continua valendo até a equipe aprovar.";
+  const feitas = ETAPAS.filter((e) => etapaFeita(r, e)).length;
+  return `-# ${progresso(feitas, ETAPAS.length)}`;
+}
+
+/** Ajustes pedidos pela staff (aparecem enquanto a pessoa refaz). */
+function blocoDePendencias(r: Rascunho): Filho[] {
+  if (!r.pendencias?.length) return [];
+  return [
+    divisoria(),
+    texto(`✏️ **A equipe pediu ajustes em:** ${r.pendencias.map((p) => ROTULO_DA_PARTE[p].nome).join(", ")}${r.motivo ? `\n${citar(r.motivo)}` : ""}`),
+  ];
+}
+
+function corpoDaEtapa(r: Rascunho, etapa: Etapa): Filho[] {
+  const raca = racaPorChave(r.raca);
+  switch (etapa) {
+    case "raca":
+      return [
+        texto(lista(RACAS.map((x) => `${x.emoji} **${x.nome}** ${chanceEmTexto(x)} — ${x.destaque}`), "fita") +
+          "\n-# O sorteio acontece **uma vez só**: nem recomeçar a ficha refaz."),
+        divisoria(),
+        linha(botao({ id: "ficha:rolar:raca", rotulo: "Rolar raça", emoji: "🎲", estilo: ButtonStyle.Primary })),
+      ];
+    case "atributos":
+      return [
+        texto(`Cada atributo é rolado dentro da faixa de **${raca?.nome ?? "sua raça"}**:\n${atributosEmTexto({}, raca)}\n-# Uma vez só. Depois eles sobem com o nível.`),
+        divisoria(),
+        linha(botao({ id: "ficha:rolar:atributos", rotulo: "Rolar atributos", emoji: "🎲", estilo: ButtonStyle.Primary })),
+      ];
+    case "nome":
+      return [
+        texto(`Sobrenome e nome, como no Japão, se quiser.\n-# Até ${LIMITES.nome[1]} caracteres.`),
+        divisoria(),
+        linha(botao({ id: "ficha:form:nome", rotulo: "Escolher nome", emoji: "📝", estilo: ButtonStyle.Primary })),
+      ];
+    case "idade":
+      return [
+        texto(`Para **${raca?.nome ?? "a sua raça"}**, a idade vai de **${raca ? faixaDeIdade(raca) : "?"}**.` +
+          `${raca?.nota ? `\n-# ${raca.nota}` : ""}\n-# Em qualquer idade, a aparência continua de adulto.`),
+        divisoria(),
+        linha(botao({ id: "ficha:form:idade", rotulo: "Escolher idade", emoji: "🎂", estilo: ButtonStyle.Primary })),
+      ];
+    case "origem":
+      return [
+        texto(lista([
+          "**Original (OC)**: criado por você",
+          "**De outra obra**: um personagem de anime, jogo, mangá... Cada um tem **um dono só**, e a aparência é liberada depois de **2 semanas** sem falar no servidor",
+        ], "flor") + "\n-# Goku do clássico e Goku do Super contam como o mesmo personagem."),
+        divisoria(),
+        linha(
+          botao({ id: "ficha:origem:oc", rotulo: "Original (OC)", emoji: "✨", estilo: ButtonStyle.Primary }),
+          botao({ id: "ficha:form:origem", rotulo: "De outra obra", emoji: "📺" }),
+        ),
+      ];
+    case "aparencia":
+      return [
+        texto(`Envie uma **arte** do personagem: desenho, anime, ilustração. **Nunca foto de pessoa real.**` +
+          `${raca ? `\nA arte precisa combinar com a raça: ${raca.emoji} **${raca.nome}**.` : ""}\n-# PNG, JPG, WEBP ou GIF, até ${IMAGEM_MAX_MB} MB.`),
+        divisoria(),
+        linha(botao({ id: "ficha:form:aparencia", rotulo: "Enviar imagem", emoji: "🖼️", estilo: ButtonStyle.Primary })),
+      ];
+    case "textos":
+      return [
+        texto(`Conte o **jeito** do seu personagem e a **história** dele até chegar na cidade.\n-# Personalidade até ${LIMITES.personalidade[1]} caracteres, história até ${LIMITES.historia[1]}.`),
+        divisoria(),
+        linha(botao({ id: "ficha:form:textos", rotulo: "Escrever", emoji: "✍️", estilo: ButtonStyle.Primary })),
+      ];
+    case "cidade":
+      return [
+        texto("É lá que a história começa; as outras cidades você visita viajando."),
+        divisoria(),
+        menu("ficha:cidade", "Escolha a cidade", CIDADES.map((c) => ({ valor: c.chave, rotulo: c.nome, emoji: c.emoji, descricao: cortar(c.lema, 100) }))),
+      ];
+  }
+}
+
+/** O que foi respondido na etapa (para Continuar / Refazer). */
+function respostaDaEtapa(r: Rascunho, etapa: Etapa, a: Anexos): Filho[] {
+  switch (etapa) {
+    case "raca": {
+      const raca = racaPorChave(r.raca);
+      return [texto(raca ? `${raca.destaque}.${raca.nota ? `\n-# ${raca.nota}` : ""}\n🎂 Idade possível: **${faixaDeIdade(raca)}**` : "—")];
+    }
+    case "atributos":
+      return [texto(atributosEmTexto(r, null))];
+    case "nome":
+      return [fatos([{ rotulo: "Nome", valor: r.nome ?? "—" }])];
+    case "idade":
+      return [fatos([{ rotulo: "Idade", valor: `${r.idade} anos` }])];
+    case "origem":
+      return [fatos([{ rotulo: "Origem", valor: origemEmTexto(r) }])];
+    case "aparencia": {
+      const img = a.incluir(anexoDaImagem(r.aparencia));
+      return [img ? imagem(img, "aparência") : null];
+    }
+    case "textos":
+      return [secao("💭", "Personalidade", cortar(r.personalidade ?? "", 500)), divisoria(), secao("📜", "História", cortar(r.historia ?? "", 900))];
+    case "cidade": {
+      const c = r.cidade ? cidadePorChave(r.cidade) : null;
+      return [texto(c ? `${c.emoji} **${c.nome}** ${c.jp}\n-# ${c.lema}` : "—")];
+    }
+  }
+}
+
+const SO_CONTINUAR: Etapa[] = ["raca", "atributos"];
+
+/** A tela do tópico no estado atual do rascunho. `erro`: aviso curto em cima dos botões. */
+export async function telaDoTopico(r: Rascunho, erro?: string): Promise<Payload> {
+  const a = anexos();
+  const alerta: Filho[] = erro ? [divisoria(), aviso("erro", erro)] : [];
+
+  if (r.status === "pendente") {
+    return cartao("personagens", [
+      tituloComIcone(await retrato(a, r), "📨", r.nome ?? "Ficha enviada", "A equipe vai analisar e responder aqui", "fita"),
+      divisoria(),
+      aviso("info", r.tipo === "edicao" ? "Sua edição está com a equipe. A ficha atual continua valendo." : "Sua ficha está com a equipe. Você recebe a resposta neste tópico."),
+    ], { banner: "ficha_enviada", anexos: a.lista });
+  }
+
+  if (r.confirmar && ETAPAS.includes(r.confirmar)) {
+    const etapa = r.confirmar;
+    const raca = racaPorChave(r.raca);
+    // Revelação da raça: banner da raça que saiu (momento); o resto, o banner do capítulo.
+    const banner = etapa === "raca" && raca ? `raca_${raca.chave}` : `ficha_${etapa}`;
+    const nomeDoTitulo = etapa === "raca" && raca ? `Você é ${raca.nome}!` : etapa === "atributos" ? "Seus atributos" : "Ficou assim?";
+    const sub = SO_CONTINUAR.includes(etapa) ? "Sorteado, não se refaz" : "Continue, ou refaça se quiser mudar";
+    return cartao("personagens", [
+      tituloComIcone(await retrato(a, r), "✅", nomeDoTitulo, sub, "coracao", linhasDoTopo(r)),
+      divisoria(),
+      ...respostaDaEtapa(r, etapa, a),
+      ...alerta,
+      divisoria(),
+      linha(
+        botao({ id: "ficha:continuar", rotulo: "Continuar", emoji: "✅", estilo: ButtonStyle.Success }),
+        ...(SO_CONTINUAR.includes(etapa) ? [] : [botao({ id: `ficha:form:${etapa}`, rotulo: "Refazer", emoji: "✏️" })]),
+      ),
+    ], { banner, anexos: a.lista });
+  }
+
+  const etapa = proximaEtapa(r);
+  if (etapa) {
+    return cartao("personagens", [
+      tituloComIcone(await retrato(a, r), EMOJI_DA_ETAPA[etapa], pergunta(r, etapa), null, "sakura", linhasDoTopo(r)),
+      ...blocoDePendencias(r),
+      divisoria(),
+      ...corpoDaEtapa(r, etapa),
+      ...alerta,
+    ], { banner: `ficha_${etapa}`, anexos: a.lista });
+  }
+
+  // Resumo (epílogo): a ficha inteira, o menu para mudar uma parte e o envio.
+  const editaveis = r.tipo === "edicao" ? PARTES_EDITAVEIS : PARTES;
+  return cartao("personagens", [
+    ...(await blocosDaFicha(r, a, { curto: true })),
+    ...blocoDePendencias(r),
+    ...alerta,
+    divisoria(),
+    texto(`-# ${r.tipo === "edicao" ? "Raça, atributos, idade e cidade não se editam por aqui." : "Raça e atributos não se refazem."} Para mudar outra parte, use o menu.`),
+    menu("ficha:mudar", "Mudar uma parte...", editaveis.map((p) => ({ valor: p, rotulo: ROTULO_DA_PARTE[p].nome, emoji: ROTULO_DA_PARTE[p].emoji }))),
+    linha(
+      botao({ id: "ficha:enviar", rotulo: r.tipo === "edicao" ? "Enviar edição" : "Enviar para a equipe", emoji: "📨", estilo: ButtonStyle.Success }),
+      ...(r.tipo === "edicao" ? [botao({ id: "ficha:cancelar", rotulo: "Cancelar edição", emoji: "🗑️", estilo: ButtonStyle.Danger })] : []),
+    ),
+  ], { banner: r.tipo === "edicao" ? "ficha_edicao" : "ficha_resumo", anexos: a.lista });
+}
+
+/** Quadro da roleta (animação do sorteio). Sem banner: cada quadro é uma edição rápida. */
+export async function telaRolando(r: Rascunho, oQue: "raca" | "atributos", passo: number, total: number): Promise<Payload> {
+  const a = anexos();
+  const raca = RACAS[passo % RACAS.length]!;
+  const quadro = oQue === "raca" ? `${raca.emoji} **${raca.nome}**` : ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"][passo % 6]!;
+  // Na raça, o ícone grande gira entre as raças; nos atributos, é o dado.
+  const icone = await a.icone(oQue === "raca" ? raca.emoji : "🎲");
+  return cartao("personagens", [
+    tituloComIcone(icone, "🎲", "Sorteando...", oQue === "raca" ? "A sua raça" : `Os atributos de ${r.nome ?? "seu personagem"}`, "brilho", `-# ${progresso(passo, total)}`),
+    divisoria(),
+    texto(`## ${quadro}`),
+  ], { anexos: a.lista });
+}
+
+/** Primeira mensagem do tópico (acima da tela). */
+export async function boasVindasDoTopico(usuario: string, tipo: Rascunho["tipo"]): Promise<Payload> {
+  const a = anexos();
+  return cartao("personagens", [
+    tituloComIcone(await a.icone(tipo === "edicao" ? "✏️" : "📝"), "📝", tipo === "edicao" ? "Editar ficha" : "Criação de ficha", "Tópico só seu (e da equipe)", "fita",
+      tipo === "edicao"
+        ? `Olá, <@${usuario}>! Aqui você muda partes da sua ficha. A equipe confere antes de valer ${kaomoji("fofo", usuario)}`
+        : `Olá, <@${usuario}>! Vamos criar seu personagem, **um capítulo por vez** ${kaomoji("animado", usuario)}`),
+    divisoria(),
+    texto("-# Responda pelos botões da mensagem abaixo. Pode parar e voltar quando quiser: o progresso fica salvo."),
+  ], { anexos: a.lista });
+}
+
+// ---------------- Staff ----------------
+
+export type DecisaoDaStaff =
+  | { tipo: "aprovada"; por: string }
+  | { tipo: "ajustes"; por: string; partes: Parte[]; motivo: string }
+  | { tipo: "recusada"; por: string; motivo: string };
+
+export interface InfoDaAnalise {
+  /** Ficha aprovada atual (na edição): mostra antes → depois. */
+  antes?: Ficha | null;
+  /** Personagens de nome parecido já em uso. */
+  parecidos: Uso[];
+  decisao?: DecisaoDaStaff;
+}
+
+function valorDaParte(d: Partial<DadosDoPersonagem>, p: Parte): unknown {
+  switch (p) {
+    case "nome": return d.nome;
+    case "origem": return [d.origem, d.personagem, d.obra];
+    case "aparencia": return d.aparencia;
+    case "personalidade": return d.personalidade;
+    case "historia": return d.historia;
+    case "cidade": return d.cidade;
+    case "idade": return d.idade;
+  }
+}
+
+/** Cartão no 📥・análise-de-fichas. */
+export async function cartaoDaAnalise(r: Rascunho, info: InfoDaAnalise): Promise<Payload> {
+  const a = anexos();
+  const edicao = r.tipo === "edicao";
+  const raca = racaPorChave(r.raca);
+  const avisos: string[] = [];
+  if (raca && raca.chave !== "humano") avisos.push(`${raca.emoji} ${raca.nome} de **${r.idade} anos**: confira se a aparência é **adulta**`);
+  for (const u of info.parecidos) avisos.push(`Possível repetido: **${u.personagem}**${u.obra ? ` (${u.obra})` : ""} de <@${u.usuario}>${u.pendente ? " (em análise)" : ""}`);
+  const mudou = edicao && info.antes
+    ? PARTES.filter((p) => JSON.stringify(valorDaParte(info.antes!, p)) !== JSON.stringify(valorDaParte(r, p)))
+    : [];
+
+  const decisao = info.decisao;
+  const cor = !decisao ? "staff" : decisao.tipo === "aprovada" ? "sucesso" : decisao.tipo === "recusada" ? "erro" : "aviso";
+  // Decidido: a ficha encolhe para caber o motivo (teto de 4.000 caracteres).
+  const blocos = await blocosDaFicha(r, a, { curto: edicao || !!decisao });
+  const antesImg = edicao && info.antes && info.antes.aparencia !== r.aparencia ? a.incluir(anexoDaImagem(info.antes.aparencia, "antes")) : null;
+  const blocoAntes: Filho[] = antesImg ? [divisoria(), texto("-# Aparência antes:"), imagem(antesImg, "aparência antes")] : [];
+
+  const fim: Filho[] = !decisao
+    ? [
+        divisoria(),
+        linha(
+          botao({ id: `ficha:staff:aprovar:${r.usuario}`, rotulo: "Aprovar", emoji: "✅", estilo: ButtonStyle.Success }),
+          botao({ id: `ficha:staff:ajustes:${r.usuario}`, rotulo: "Pedir ajustes", emoji: "✏️", estilo: ButtonStyle.Primary }),
+          botao({ id: `ficha:staff:recusar:${r.usuario}`, rotulo: "Recusar", emoji: "❌", estilo: ButtonStyle.Danger }),
+        ),
+      ]
+    : [divisoria(), texto(
+        decisao.tipo === "aprovada" ? `✅ **Aprovada** por <@${decisao.por}>`
+          : decisao.tipo === "recusada" ? `❌ **Recusada** por <@${decisao.por}>\n${citar(decisao.motivo)}`
+          : `✏️ **Ajustes pedidos** por <@${decisao.por}>: ${decisao.partes.map((p) => ROTULO_DA_PARTE[p].nome).join(", ")}\n${citar(decisao.motivo)}`,
+      )];
+
+  return cartao(cor, [
+    texto(`${edicao ? "✏️ **Edição de ficha**" : "📥 **Ficha nova**"} de <@${r.usuario}>` +
+      (edicao ? `\n${mudou.length ? `**Mudou:** ${mudou.map((p) => ROTULO_DA_PARTE[p].nome).join(", ")}` : "-# Nada mudou."}` : "")),
+    avisos.length > 0 && texto(lista(avisos, "fita")),
+    divisoria(),
+    ...blocos,
+    ...blocoAntes,
+    ...fim,
+  ], { anexos: a.lista });
+}
+
+/** Resposta da staff dentro do tópico do jogador. */
+export async function avisoDeDecisao(r: Rascunho, d: DecisaoDaStaff): Promise<Payload> {
+  const a = anexos();
+  const edicao = r.tipo === "edicao";
+  const foto = await retrato(a, r);
+  if (d.tipo === "aprovada") {
+    return cartao("sucesso", [
+      tituloComIcone(foto, "🎉", edicao ? "Edição aprovada!" : `Bem-vindo(a), ${r.nome ?? "morador"}!`, null, "coracao",
+        edicao ? "As mudanças já valem na sua ficha." : `As portas da sua cidade estão abertas ${kaomoji("animado", r.usuario)}`),
+      divisoria(),
+      texto("-# Este tópico vai ser arquivado. Para ver a ficha, use **Minha ficha** no painel."),
+    ], { banner: edicao ? null : "ficha_aprovada", anexos: a.lista });
+  }
+  if (d.tipo === "recusada") {
+    return cartao("erro", [
+      tituloComIcone(foto, "❌", edicao ? "Edição recusada" : "Ficha recusada", null, null),
+      divisoria(),
+      texto(`**Motivo:**\n${citar(d.motivo)}`),
+      divisoria(),
+      texto(edicao ? "-# Sua ficha continua como estava." : "-# Você pode criar outra pelo painel. Raça e atributos continuam os mesmos."),
+    ], { anexos: a.lista });
+  }
+  return cartao("aviso", [
+    tituloComIcone(foto, "✏️", "A equipe pediu ajustes", null, null),
+    divisoria(),
+    texto(`**Partes:** ${d.partes.map((p) => `${ROTULO_DA_PARTE[p].emoji} ${ROTULO_DA_PARTE[p].nome}`).join(", ")}\n**O que mudar:**\n${citar(d.motivo)}`),
+    divisoria(),
+    texto("-# Refaça só essas partes na tela abaixo e envie de novo."),
+  ], { anexos: a.lista });
+}
+
+/** Anúncio no ✅・aprovação-de-fichas (só aprovações são públicas): o retrato do novo morador. */
+export async function anuncioDeAprovacao(f: Ficha): Promise<Payload> {
+  const a = anexos();
+  const raca = racaPorChave(f.raca);
+  const cidade = cidadePorChave(f.cidade);
+  return cartao("sucesso", [
+    tituloComIcone(await retrato(a, f), "✅", `${f.nome} chegou em ${cidade.nome}!`, `${raca?.emoji ?? ""} ${raca?.nome ?? ""} ・ ${f.idade} anos`, "coracao",
+      `Deem as boas-vindas a <@${f.usuario}> ${kaomoji("animado", f.usuario)}`),
+  ], { anexos: a.lista });
+}
+
+// ---------------- Aparências em uso ----------------
+
+/** Lista do 🎭・aparências-em-uso, agrupada por obra; quebra em várias mensagens se crescer. */
+export async function listaDeAparencias(us: Uso[]): Promise<Payload[]> {
+  const aprovados = us.filter((u) => !u.pendente);
+  const a = anexos();
+  const cabeca = tituloComIcone(await a.icone("🎭"), "🎭", "Aparências em uso",
+    aprovados.length ? `${aprovados.length} personagens ・ atualizada sozinha pelo bot` : "Atualizada sozinha pelo bot", "estrela");
+  if (!aprovados.length) {
+    return [cartao("personagens", [cabeca, divisoria(), texto("Ninguém usa personagem de outra obra ainda.")], { anexos: a.lista })];
+  }
+  const porObra = new Map<string, Uso[]>();
+  for (const u of aprovados) {
+    const obra = u.obra.trim() || "Outras";
+    porObra.set(obra, [...(porObra.get(obra) ?? []), u]);
+  }
+  const blocos = [...porObra.entries()]
+    .sort(([x], [y]) => x.localeCompare(y, "pt-BR"))
+    .map(([obra, lst]) => `**📺 ${obra}**\n${lista(lst.sort((x, y) => x.personagem.localeCompare(y.personagem, "pt-BR")).map((u) => `${u.personagem} ・ <@${u.usuario}>`), "coracao")}`);
+  // Até ~3.500 caracteres por mensagem (o teto é 4.000).
+  const paginas: string[][] = [[]];
+  let tamanho = 0;
+  for (const b of blocos) {
+    if (tamanho + b.length > 3500 && paginas.at(-1)!.length) {
+      paginas.push([]);
+      tamanho = 0;
+    }
+    paginas.at(-1)!.push(b);
+    tamanho += b.length;
+  }
+  return paginas.map((p, i) => cartao("personagens", [
+    i === 0 && cabeca,
+    i === 0 && divisoria(),
+    texto(p.join("\n\n")),
+  ], { anexos: i === 0 ? a.lista : [] }));
+}
+
+/** DM de inatividade. */
+export async function dmDeInatividade(tipo: "aviso" | "liberada" | "devolvida" | "perdida", personagem: string, dias: number): Promise<Payload> {
+  const frases = {
+    aviso: `Faz **${dias} dias** que você não fala no servidor. Daqui a 2 dias, a aparência de **${personagem}** fica livre para outra pessoa. Uma mensagem qualquer no servidor já resolve.`,
+    liberada: `Depois de **${dias} dias** sem falar no servidor, a aparência de **${personagem}** foi liberada. Se você voltar e ninguém tiver pegado, ela volta para você sozinha.`,
+    devolvida: `Que bom te ver de volta! A aparência de **${personagem}** voltou para você.`,
+    perdida: `Que bom te ver de volta! A aparência de **${personagem}** foi pega por outra pessoa enquanto você estava fora. Use **Editar ficha** no painel para escolher outra.`,
+  };
+  const a = anexos();
+  const tipoAviso = tipo === "devolvida" ? "sucesso" : tipo === "aviso" ? "aviso" : "info";
+  return cartao("personagens", [
+    tituloComIcone(await a.icone("🎭"), "🎭", "Sua aparência", personagem, null),
+    divisoria(),
+    aviso(tipoAviso, frases[tipo]),
+  ], { anexos: a.lista });
+}

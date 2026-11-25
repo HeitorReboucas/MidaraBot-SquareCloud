@@ -14,7 +14,10 @@ rosa com estética Amino (ASCII, Unicode, kaomojis, divisórias ornamentais).
 - `npm run checar` (tsc, modo `strict`) tem que passar sem erro antes de commit, junto com `npm test`.
 - Os tipos de dados ficam junto dos dados: `Lugar`/`Cidade`/`Escola` em `cidades.ts`, `Canal`/`Categoria`
   em `estrutura.ts`, `Cargo` em `cargos.ts`, `Estado` (dados/estado.json) em `estado.ts`, `Ctx`/`Fixa`
-  das mensagens em `mensagens/tipos.ts`, `Payload`/`Filho`/`Cor` em `ui/container.ts`.
+  das mensagens em `mensagens/tipos.ts`, `Payload`/`Filho`/`Cor` em `ui/container.ts`, `Raca` em
+  `data/racas.ts`, `Ficha`/`Rascunho` em `sistemas/ficha/regras.ts`, `Comando`/`Grupo` em `comandos/tipos.ts`.
+- Banco: SQLite do próprio Node (`node:sqlite`) em `dados/midara.db`, pelo `colecao<T>()` de
+  `src/data/banco.ts`. Nada de pacote de banco externo.
 - Projeto convertido de JavaScript em 24/11/2026, a pedido do dono.
 
 ## Regras do projeto
@@ -44,19 +47,46 @@ Já funcionam (24/11/2026):
 - **Cargos e cores**: pela Integração nativa (`npm run comunidade`), sem bot.
 - **Localização** (cargo por cidade/escola que libera ver a categoria): estrutura pronta, falta o
   sistema de viagem.
+- **Ficha** (`src/sistemas/ficha/`, 25/11/2026, molde do Umamusume): painel só de botões no
+  📝・criação-de-fichas → tópico privado por capítulos (identidade, origem OC/outra obra, aparência,
+  personalidade e história, cidade, 🎲 raça, idade pela raça, 🎲 atributos), staff analisa no
+  📥・análise-de-fichas (aprovar, pedir ajustes por parte com motivo, recusar), edição de ficha
+  aprovada, 🎭・aparências-em-uso com inatividade de 14 dias. Raças, chances e faixas em
+  `src/data/racas.ts` (decididas com o dono; não mexer sem pedir). Dom/poderes ficam para o sistema
+  de poderes.
 
 Ainda descritos, não desenvolvidos: viagem, níveis, aniversários, voz temporária, logs.
 Casas, hotel e semelhantes continuam canais de texto (não virar fórum, pedido do dono).
 
 ### 3. Mensagem do bot em canal onde membros escrevem fica fixada
 
-Canais de RP, comunidade e fichas: a conversa empurra a mensagem do bot para cima, então ela vai
+Canais de RP e comunidade: a conversa empurra a mensagem do bot para cima, então ela vai
 **fixada** e a descrição do canal avisa "📌 … nos fixados". Pedido do dono (24/11/2026).
 
 ### 4. Escolas têm categoria própria
 
 Escola Técnica Hanazono (18+, em Hanazono) e Universidade Seiran (18+, em Tokyo) são categorias
 separadas das cidades (`ESCOLAS` em `src/data/cidades.ts`). Pedido do dono (24/11/2026).
+
+### 5. Comandos: poucos, e tudo é subcomando
+
+Membro comum usa **botões, menus e formulários**, não comando. Comando de barra é para a equipe (ou
+quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido do dono, 25/11/2026):
+
+- Poucos comandos raiz (hoje só `/admin`). **Sistema novo = grupo novo** dentro do raiz que já existe:
+  `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`). Nunca comando raiz novo
+  para um sistema.
+- Cada grupo num arquivo: `src/comandos/admin/<sistema>.ts` exporta um `Grupo` (`comandos/tipos.ts`),
+  e entra na lista de `src/comandos/admin/index.ts`. O tipo `Comando` só aceita grupos.
+- `/admin` só aparece para quem tem "Gerenciar mensagens" e confere o cargo da equipe ao usar.
+- Mudou comando, grupo ou opção: `npm run comandos` (registra no servidor, na hora). O teste
+  `tests/comandos.test.ts` confere o formato.
+
+### 6. Personagem é sempre maior de idade
+
+Em qualquer raça: corpo, aparência e jeito de adulto, idade mínima 18 e máxima pela raça
+(`src/data/racas.ts`). Texto de regra fala em **maioridade**, não em "18 anos" (a idade depende da
+raça). Pedido do dono (25/11/2026).
 
 ## Skills do projeto
 

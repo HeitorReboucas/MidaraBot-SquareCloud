@@ -1,0 +1,102 @@
+// /admin ficha <ação>: a equipe cuida das fichas.
+
+import { MessageFlags, type ChatInputCommandInteraction } from "discord.js";
+import { lerEstado } from "../../data/estado.ts";
+import { racaPorChave } from "../../data/racas.ts";
+import { aviso, cartao } from "../../ui/container.ts";
+import { lista } from "../../ui/enfeites.ts";
+import { atualizarListaDeAparencias } from "../../sistemas/ficha/aparencias.ts";
+import { APARENCIAS, FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso } from "../../sistemas/ficha/dados.ts";
+import { reabrirTela } from "../../sistemas/ficha/fluxo.ts";
+import { telaMinhaFicha } from "../../sistemas/ficha/telas.ts";
+import type { Grupo } from "../tipos.ts";
+
+const resposta = (i: ChatInputCommandInteraction, tipo: "sucesso" | "erro" | "info" | "aviso", frase: string) =>
+  i.reply(cartao(tipo === "erro" ? "erro" : tipo === "sucesso" ? "sucesso" : "staff", [aviso(tipo, frase)], { efemera: true }));
+
+export const GRUPO_FICHA: Grupo = {
+  nome: "ficha",
+  descricao: "Fichas de personagem",
+  subcomandos: [
+    {
+      nome: "ver",
+      descricao: "Mostra a ficha aprovada de alguém",
+      opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("Dono da ficha").setRequired(true)),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true);
+        const f = FICHAS.pegar(u.id);
+        if (!f) {
+          const r = RASCUNHOS.pegar(u.id);
+          return void (await resposta(i, "info", r ? `<@${u.id}> ainda não tem ficha aprovada (${r.status === "pendente" ? "em análise" : "preenchendo"} em <#${r.topico}>).` : `<@${u.id}> não tem ficha.`));
+        }
+        await i.reply(await telaMinhaFicha(f));
+      },
+    },
+    {
+      nome: "pendentes",
+      descricao: "Fichas e edições esperando a equipe ou em andamento",
+      async executar(i) {
+        const todos = RASCUNHOS.todos().map(([, r]) => r);
+        const linhaDe = (r: (typeof todos)[number]) =>
+          `<@${r.usuario}> ・ ${r.tipo === "edicao" ? "edição" : "ficha nova"}${r.topico ? ` ・ <#${r.topico}>` : ""}`;
+        const pendentes = todos.filter((r) => r.status === "pendente");
+        const andamento = todos.filter((r) => r.status === "preenchendo");
+        await i.reply(cartao("staff", [
+          aviso("info", `**${pendentes.length}** esperando análise ・ **${andamento.length}** sendo preenchidas`),
+          pendentes.length > 0 && aviso("aviso", `Esperando a equipe:\n${lista(pendentes.slice(0, 25).map(linhaDe), "fita")}`),
+          andamento.length > 0 && aviso("info", `Em andamento:\n${lista(andamento.slice(0, 25).map(linhaDe), "fita")}`),
+        ], { efemera: true }));
+      },
+    },
+    {
+      nome: "apagar",
+      descricao: "Apaga a ficha aprovada (tira o cargo e libera a aparência)",
+      opcoes: (s) => s
+        .addUserOption((o) => o.setName("usuario").setDescription("Dono da ficha").setRequired(true))
+        .addStringOption((o) => o.setName("motivo").setDescription("Fica no registro da resposta").setRequired(true).setMaxLength(300)),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true);
+        const f = FICHAS.pegar(u.id);
+        if (!f) return void (await resposta(i, "erro", `<@${u.id}> não tem ficha aprovada.`));
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        for (const [chave, a] of APARENCIAS.todos()) if (a.usuario === u.id) APARENCIAS.apagar(chave);
+        const edicao = RASCUNHOS.pegar(u.id);
+        if (edicao) RASCUNHOS.apagar(u.id);
+        FICHAS.apagar(u.id);
+        apagarImagemSemUso(f.aparencia);
+        if (edicao) apagarImagemSemUso(edicao.aparencia);
+        const estado = lerEstado();
+        const membro = await i.guild.members.fetch(u.id).catch(() => null);
+        if (membro && estado.cargos.ficha_aprovada) await membro.roles.remove(estado.cargos.ficha_aprovada).catch(() => {});
+        const arquivo = estado.canais.arquivo ? await i.guild.channels.fetch(estado.canais.arquivo).catch(() => null) : null;
+        if (f.arquivoMsg && arquivo?.isTextBased()) await arquivo.messages.delete(f.arquivoMsg).catch(() => {});
+        await atualizarListaDeAparencias(i.guild).catch(() => {});
+        console.log(`[admin] ${i.user.tag} apagou a ficha de ${u.tag}: ${i.options.getString("motivo", true)}`);
+        await i.editReply(cartao("sucesso", [aviso("sucesso", `Ficha de **${f.nome}** (<@${u.id}>) apagada. A raça e os atributos rolados continuam guardados.`)]));
+      },
+    },
+    {
+      nome: "apagar-rolagem",
+      descricao: "Deixa a pessoa sortear raça e atributos de novo (só antes de aprovar)",
+      opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("Quem vai rolar de novo").setRequired(true)),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true);
+        if (FICHAS.pegar(u.id)) return void (await resposta(i, "erro", "Essa pessoa já tem ficha aprovada: a raça dela não muda por aqui."));
+        const antes = ROLAGENS.pegar(u.id);
+        if (!antes) return void (await resposta(i, "info", `<@${u.id}> ainda não rolou nada.`));
+        ROLAGENS.apagar(u.id);
+        const r = RASCUNHOS.pegar(u.id);
+        if (r) {
+          const novo = { ...r, confirmar: undefined };
+          delete novo.raca;
+          delete novo.atributos;
+          delete novo.idade;
+          RASCUNHOS.gravar(u.id, novo);
+          if (r.status === "preenchendo") await reabrirTela(i.guild, u.id).catch(() => {});
+        }
+        const raca = racaPorChave(antes.raca);
+        await resposta(i, "sucesso", `Rolagem de <@${u.id}> apagada (era ${raca?.emoji ?? ""} ${raca?.nome ?? antes.raca}). Ela pode sortear de novo.`);
+      },
+    },
+  ],
+};

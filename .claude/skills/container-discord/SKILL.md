@@ -11,14 +11,14 @@ nunca embed.
 
 Esta skill diz **como a mensagem deve ficar**. O código mora em:
 
-- `src/ui/container.ts`: `cartao`, `titulo`, `secao`, `cabecalho`, `secaoComIcone`, `fatos`,
+- `src/ui/container.ts`: `cartao`, `titulo`, `tituloComIcone`, `secao`, `cabecalho`, `secaoComIcone`, `menu`, `fatos`,
   `rodape`, `aviso`, `divisoria`, `respiro`, `barra`/`progresso`/`progressoPct`, `botao`,
   `botaoLink`, `linha`, `bannerDe`, `edicao`, `medirV2`/`foraDosLimitesV2`, e a paleta `COR`.
 - `src/ui/enfeites.ts`: `ORNAMENTOS`, `DIVISORIAS`, `MOLDURAS`, `MARCADORES`, `KAOMOJIS`, `CHUVAS`,
   `ARTES` e as funções `moldura`, `lista`, `galhos`, `ornar`, `divisoria`, `kaomoji`, `fancy`,
   `escolher`.
-- `src/ui/icone.ts`: `iconeAnexo(emoji)` — a arte grande de um emoji Unicode (Twemoji) para o
-  ícone à direita.
+- `src/ui/icone.ts`: `anexos()` (junta os ícones e imagens de uma tela) e `iconeAnexo(emoji)` — a
+  arte grande de um emoji (a própria do servidor ou o Twemoji) para a imagem à direita.
 
 ## 1. Hierarquia: quatro níveis, nada fora deles
 
@@ -88,9 +88,12 @@ cartao("info", [
 
 ## 3. Divisória: quando dividir
 
-- **Com linha** (`divisoria()`): entre **assuntos diferentes**.
+- **Com linha** (`divisoria()`): entre **todo bloco de assunto** (cabeçalho | conteúdo | aviso |
+  botões). Na dúvida, divida: tela sem linha vira parede de texto. Cada bloco da ficha (atributos,
+  personalidade, história) tem a sua.
+- **Antes da linha de botões ou do menu: divisória** (o bloco de ações fica separado do conteúdo).
 - **Sem divisória**: dentro do mesmo assunto — junte as linhas no **mesmo** TextDisplay.
-- **Respiro** (`respiro()`): antes da linha final de botões, quando o bloco acima é texto corrido.
+- **Respiro** (`respiro()`): só onde uma linha pesaria (ex.: entre duas linhas de botões seguidas).
 - Nunca duas divisórias seguidas, nunca divisória como primeiro ou último filho.
 - **Teto do Discord: 40 componentes na mensagem** (contando o container e tudo aninhado, cada botão
   inclusive) e **4.000 caracteres** de texto somados. Não existe teto de filhos por container; "10
@@ -107,18 +110,31 @@ A barra lateral diz **de onde** a mensagem é. `COR` tem: `info`, `comunidade`, 
 - Só o **resultado** troca a cor (`sucesso` concluído, `erro` falhou, `aviso` recusa neutra).
 - Tudo fica na família rosa; cidade nova ou sistema novo ganha cor em `COR` com comentário.
 
-## 5. Ícone grande à direita
+## 5. Imagem grande à direita: o cabeçalho padrão
 
-```js
-const ic = await iconeAnexo("☕");
-cartao("tokyo", [secaoComIcone(ic.url, "Cafeteria Sakura", corpo, "カフェ・さくら")], { anexos: [ic.arquivo] })
+Emoji no texto sai **pequeno**. O que dá destaque é a imagem à direita (thumbnail) de uma seção.
+**Todo cabeçalho de tela ou cartão leva a imagem do assunto à direita** (molde do Umamusume, que o
+dono aprovou em 25/11/2026): `tituloComIcone(url, emoji, nome, sub, ornamento, extra)`.
+
+```ts
+const a = anexos();                                   // ui/icone.ts: junta ícones e imagens sem repetir
+cartao("personagens", [
+  tituloComIcone(await a.icone("🧝"), "🧝", "Você é Elfo!", "Sorteado, não se refaz", "coracao", "-# ▰▰▱▱ 2/8"),
+  divisoria(),
+  secaoComIcone(await a.icone("☕"), "Cafeteria Sakura", corpo, "カフェ・さくら"),   // item com destaque
+], { banner: "ficha_raca", anexos: a.lista })
 ```
 
-- A arte é o Twemoji do emoji Unicode (nítido em qualquer tamanho). **Mande o anexo junto**, senão
-  a imagem não aparece.
-- Use para dar destaque: cartão de lugar de RP, categoria de um menu, o item principal de uma tela.
-  Não use em toda seção (vira ruído) nem em seção que precisa de botão ao lado (acessório é um só).
-- Custa **3 componentes**.
+- **Que imagem:** a mais pessoal que existir. Personagem com aparência → o **retrato** dele
+  (`anexoDaImagem`); senão o ícone da raça, da cidade, do lugar ou do sistema. A arte do ícone é a
+  própria do servidor (`assets/emojis/rp_*.png`, skill `pedir-emoji`) e, sem ela, o Twemoji.
+- Com imagem, o emoji **sai do título** (a imagem já é o ícone). Sem arte, `tituloComIcone` cai no
+  título comum com o emoji: a tela nunca quebra.
+- Lista de itens que têm cada um o seu ícone (raças, lugares, cartas): cada item é uma
+  `secaoComIcone`, com divisória entre eles.
+- **Mande o anexo junto** (`anexos: a.lista`), senão a imagem não aparece. Tela com ícone é `async`.
+- Seção com imagem não pode ter botão ao lado (o acessório é um só). Custa **3 componentes**.
+- Só fica sem imagem: aviso curto, erro, confirmação de uma linha.
 
 ## 6. Banner de capa
 
@@ -126,7 +142,10 @@ Skill `banner-discord`. Resumo para a tela:
 
 - **Portas** (mensagem principal de um sistema, de uma cidade, boas-vindas, regras, guia, anúncio de
   evento) e **momentos** (ficha aprovada, subiu de nível, aniversário) ganham banner.
-- **Sem banner**: painel que muda a cada clique, aviso curto, resposta efêmera, log.
+- **Fluxo em etapas** (ficha, e o que vier igual): **cada etapa tem o banner dela** ("Capítulo 3 de
+  8"), e os momentos (revelação de sorteio, aprovação) têm banner próprio, como o livro da ficha do
+  Umamusume. Banner novo entra em `src/data/banners.ts` e sai com `npm run banners -- <ids>`.
+- **Sem banner**: aviso curto, resposta efêmera simples, log, quadro de animação (edição rápida).
 - `cartao(cor, filhos, { banner: "id" })` anexa `assets/banners/<id>.webp`; se o arquivo não
   existe, a mensagem sai sem capa e não quebra.
 - Com banner, o título que só repete o banner sai; o subtítulo vira a primeira linha `-#`.
@@ -150,8 +169,11 @@ acabar nem vazia depois de começar. Use em XP de nível, metas de evento, etapa
 
 ## 8. Botões e selects
 
-- Linha de botões no **fim** do container. Uma ação principal (`Primary`/`Success`) por tela;
-  destrutiva `Danger`; o resto `Secondary`. Emoji no botão sempre que houver.
+- Linha de botões no **fim** do container, **depois de uma divisória**. Uma ação principal
+  (`Primary`/`Success`) por tela; destrutiva `Danger`; o resto `Secondary`. Emoji no botão sempre
+  que houver.
+- Título de etapa que pede algo é uma **pergunta** ("Como seu elfo se chama?", "Onde Hana mora?"),
+  com o nome do personagem quando já existe.
 - Botão desativado diz o motivo em `-#` acima da linha.
 
 ## 9. Roteiro para criar ou melhorar uma mensagem
@@ -163,3 +185,21 @@ acabar nem vazia depois de começar. Use em XP de nível, metas de evento, etapa
 5. Enfeites só de `enfeites.ts`, escolhidos por chave estável.
 6. Se cresce com conteúdo, meça com `medirV2`.
 7. `npm test`.
+
+## 10. Padrão de qualidade: confira antes de dar a tela por pronta
+
+Referência visual: as telas do bot do Umamusume (`../umamusume-bot/src/ui/`), aprovadas pelo dono.
+
+- [ ] Cabeçalho com **imagem grande à direita** (retrato, ícone da raça/lugar/sistema), não só emoji
+      no título (seção 5).
+- [ ] **Banner** se for porta, etapa de fluxo ou momento (seção 6).
+- [ ] **Divisória** entre cada bloco e antes dos botões/menu (seção 3).
+- [ ] Imagem do personagem **grande** (galeria) onde ela é o assunto; retrato pequeno no canto
+      quando é só identificação.
+- [ ] Um título por container: um cartão dentro de outra tela (ex.: a ficha no resumo) não ganha
+      um segundo título por cima.
+- [ ] Título de etapa como pergunta; números importantes em **negrito**; detalhe em `-#`.
+- [ ] Dentro dos limites com o texto no **máximo** (teste com `medirV2` usando o maior texto
+      possível, não o exemplo curto).
+- [ ] Teste que confere banner e imagem à direita, quando a tela é de um sistema (ver
+      `tests/ficha.test.ts`), para o padrão não se perder depois.
