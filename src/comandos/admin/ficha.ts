@@ -26,10 +26,11 @@ export const GRUPO_FICHA: Grupo = {
     {
       nome: "reiniciar",
       descricao: "Zera a criação de ficha (rascunho, tópico e rolagem) para começar do zero",
+      // O Discord exige as opções obrigatórias ANTES das opcionais (senão recusa o /admin inteiro).
       opcoes: (s) => s
+        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o registro da equipe (📋 logs)").setRequired(true).setMinLength(5).setMaxLength(300))
         .addUserOption((o) => o.setName("usuario").setDescription("De quem (sem nada: você)"))
-        .addBooleanOption((o) => o.setName("manter-rolagem").setDescription("Manter raça e potencial já sorteados (padrão: não, sorteia de novo)"))
-        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o registro da equipe (📋 logs)").setRequired(true).setMinLength(5).setMaxLength(300)),
+        .addBooleanOption((o) => o.setName("manter-rolagem").setDescription("Manter raça e potencial já sorteados (padrão: não, sorteia de novo)")),
       async executar(i) {
         const u = i.options.getUser("usuario") ?? i.user;
         const manterRolagem = i.options.getBoolean("manter-rolagem") ?? false;

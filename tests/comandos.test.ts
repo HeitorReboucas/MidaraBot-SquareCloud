@@ -28,6 +28,18 @@ test("todo comando é /raiz grupo subcomando e monta sem erro", async () => {
   for (const nome of ["perfil", "dar", "trocar"]) assert.deepEqual(json.find((c) => c.name === nome)!.options?.map((o) => o.name), ["usuario"], `/${nome}`);
 });
 
+test("opções obrigatórias vêm antes das opcionais (senão o Discord recusa TODOS os comandos)", async () => {
+  const { comandosEmJson } = await import("../src/comandos/index.ts");
+  type Op = { name: string; type: number; required?: boolean; options?: Op[] };
+  const conferir = (caminho: string, ops: Op[] = []) => {
+    const folhas = ops.filter((o) => o.type !== 1 && o.type !== 2);
+    const primeiraOpcional = folhas.findIndex((o) => !o.required);
+    if (primeiraOpcional >= 0) assert.ok(folhas.slice(primeiraOpcional).every((o) => !o.required), `${caminho}: obrigatória depois de opcional`);
+    for (const o of ops) if (o.type === 1 || o.type === 2) conferir(`${caminho} ${o.name}`, o.options);
+  };
+  for (const c of comandosEmJson() as unknown as Op[]) conferir(`/${c.name}`, c.options);
+});
+
 test("banco guarda, lista e apaga documentos", async () => {
   const { colecao } = await import("../src/data/banco.ts");
   const c = colecao<{ n: number }>("teste");
