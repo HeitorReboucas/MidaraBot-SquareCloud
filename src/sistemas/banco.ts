@@ -1,4 +1,4 @@
-// PAINEL DO BANCO (MiBank) do jogador: botão 🏦 Banco no /perfil (pedido do dono, sem comando novo).
+// PAINEL DO BANCO (MiBank) do jogador: /celular → 💳 MidaraPay (só no celular, pedido do dono).
 // Saldo da conta e da carteira, depositar, sacar, transferir pela CHAVE (confirmação mostra o
 // personagem dono da chave e o valor por extenso), escolher a chave (uma vez: não troca nunca) e o
 // extrato de 10 em 10. Tudo grátis por enquanto (decisão do dono). O dinheiro só muda de lugar por

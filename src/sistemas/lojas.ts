@@ -1,7 +1,7 @@
 // LOJAS (economia, etapa 3; decidido com o dono em 25/11/2026). As regras; as telas ficam em compras.ts.
 //
 //   - Compra no BALCÃO (painel fixado no canal da loja): paga com carteira ou conta, à escolha.
-//   - Compra pelo APP MidaraMarket (/perfil → 🛒): só com celular tier II ou III, só pela conta, e com
+//   - Compra pelo APP MidaraMarket (/celular → 🛒): só com celular tier II ou III, só pela conta, e com
 //     +10% de ENTREGA (vai para a reserva do MiBank).
 //   - O preço vai 70% para o CAIXA da loja e 30% para a RESERVA do MiBank. Nada nasce nem some.
 //   - ESTOQUE limitado por item. Repor custa ao caixa da loja 40% do preço (o fornecedor, pago à

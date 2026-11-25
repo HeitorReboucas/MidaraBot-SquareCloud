@@ -315,10 +315,10 @@ export async function rotinaDosEmpregos(agora = Date.now(), client?: Client): Pr
     const e = empresaPorId(emp.empresa);
     if (dias >= DIAS_PARA_DESLIGAR) {
       desligar(u);
-      await dm(client, u, `Você foi desligado(a) de **${e?.nome ?? emp.empresa}** por ${DIAS_PARA_DESLIGAR} dias sem turno. A vaga voltou a abrir; procure outra no MidaraJobs (/perfil → 💼 Trabalho).`);
+      await dm(client, u, `Você foi desligado(a) de **${e?.nome ?? emp.empresa}** por ${DIAS_PARA_DESLIGAR} dias sem turno. A vaga voltou a abrir; procure outra no MidaraJobs (/celular → 💼).`);
     } else if (dias >= DIAS_PARA_AVISO && !emp.avisado) {
       EMPREGOS.gravar(u, { ...emp, avisado: true });
-      await dm(client, u, `Faz ${DIAS_PARA_AVISO} dias sem turno em **${e?.nome ?? emp.empresa}**. Em ${DIAS_PARA_DESLIGAR - DIAS_PARA_AVISO} dias você é desligado(a): bata o ponto pelo /perfil → 💼 Trabalho.`);
+      await dm(client, u, `Faz ${DIAS_PARA_AVISO} dias sem turno em **${e?.nome ?? emp.empresa}**. Em ${DIAS_PARA_DESLIGAR - DIAS_PARA_AVISO} dias você é desligado(a): bata o ponto pelo /celular → 💼 MidaraJobs.`);
     }
   }
   abandonadas(agora); // minigame largado: o turno fica com o "mal" com que abriu

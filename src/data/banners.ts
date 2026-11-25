@@ -38,13 +38,13 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   // ---- Personagens e eventos ----
   fichas: { rotulo: "Personagens", titulo: "Criação de Fichas", jp: "キャラ", resumo: "Dê vida a quem vai morar na cidade.", cor: "personagens", emoji: "📝" },
   aparencias: { rotulo: "Personagens", titulo: "Aparências em Uso", jp: "外見", resumo: "Cada personagem de outra obra tem um dono só.", cor: "personagens", emoji: "🎭" },
-  // Economia: o MidaraJobs (/perfil → 💼 Trabalho), 25/11/2026.
+  // Economia: o MidaraJobs (/celular → 💼), 25/11/2026.
   trabalho: { rotulo: "MidaraJobs", titulo: "Trabalho", jp: "仕事", resumo: "Vagas, crachá e o ponto do dia.", cor: "personagens", emoji: "💼" },
-  // Economia: o painel do banco (/perfil → 🏦 Banco), 25/11/2026. Estilo cartão (é um cartão de banco).
+  // Economia: o painel do banco (/celular → 💳 MidaraPay), 25/11/2026. Estilo cartão (é um cartão de banco).
   banco: { rotulo: "Banco central", titulo: "MiBank", jp: "銀行", resumo: "Sua conta, sua chave e o extrato.", cor: "personagens", emoji: "🏦" },
   // Progressão: a tela de distribuir pontos de atributo (/perfil → Distribuir pontos), 25/11/2026.
   pontos: { rotulo: "Progressão", titulo: "Pontos de Atributo", jp: "能力", resumo: "A cada 5 níveis, um passo além.", cor: "personagens", emoji: "✨" },
-  // Economia, etapa 3: as lojas (balcão no canal e o app MidaraMarket pelo /perfil → 🛒), 25/11/2026.
+  // Economia, etapa 3: as lojas (balcão no canal e o app MidaraMarket pelo /celular → 🛒), 25/11/2026.
   lojas: { rotulo: "MidaraMarket", titulo: "Lojas", jp: "お店", resumo: "Compre no balcão ou receba em casa.", cor: "personagens", emoji: "🛒" },
   // Mochila: presentes (/dar) e a mesa de troca (/trocar), 25/11/2026.
   dar: { rotulo: "Mochila", titulo: "Presente", jp: "贈り物", resumo: "Um carinho da sua mochila para alguém.", cor: "personagens", emoji: "🎊" },

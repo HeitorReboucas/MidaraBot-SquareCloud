@@ -61,7 +61,7 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     divisoria(),
     linha(
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
-      ...(dono ? [botao({ id: "banco:abrir", rotulo: "Banco", emoji: "🏦" }), botao({ id: "trab:abrir", rotulo: "Trabalho", emoji: "💼" }), botao({ id: "loja:abrir", rotulo: "Lojas", emoji: "🛒" })] : []),
+      // Banco, trabalho e lojas ficam só no /celular (MidaraPay, MidaraJobs, MidaraMarket): pedido do dono, 25/11/2026.
       ...(dono && pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
     ),
   ], { anexos: [arquivo], efemera: true, modulo: "perfil" });

@@ -1,10 +1,10 @@
 // Telas das LOJAS (economia, etapa 3). As regras ficam em lojas.ts.
 //   - BALCÃO: o cartão do lugar fixado no canal (src/mensagens/lugares.ts) mostra itens e preços + 🛒 Comprar.
 //     O bot atualiza os preços ao ligar (garantirPaineisDasLojas) e quando a equipe muda um preço.
-//   - App MIDARAMARKET (/perfil → 🛒 Lojas): escolhe a loja e compra de longe (tier II+, conta, +10%).
+//   - App MIDARAMARKET (/celular → 🛒): escolhe a loja e compra de longe (tier II+, conta, +10%).
 //   - Telas efêmeras: a loja → o item (quantidade, de onde paga) → confirmar (valor por extenso).
 //
-// IDs: loja:abrir (botão do /perfil: tela nova) | loja:app | loja:menu (menu de lojas do app) | loja:v:<empresa>:<b|a> (a loja)
+// IDs: loja:abrir (tela nova) | loja:app | loja:menu (menu de lojas do app) | loja:v:<empresa>:<b|a> (a loja)
 //      loja:s:<empresa>:<via> (menu do item) | loja:i:<empresa>:<via>:<item>:<qtd> (o item)
 //      loja:q:<empresa>:<via>:<item> (formulário da quantidade → lojaform:q:...)
 //      loja:p:<empresa>:<via>:<item>:<qtd>:<c|b> (confirmar) | loja:c:... (comprar)

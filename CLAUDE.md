@@ -110,8 +110,8 @@ Já funcionam (24/11/2026):
   etapa 2) e toda mudança é um **lançamento** no livro-razão (coleção "lancamentos"); a única função que move
   dinheiro é `mover` (o /dar e a mesa lançam por `lancar`). **Emissão só em dois momentos:** 500.000 M¥ na reserva (era 200.000; quem ligou antes recebeu a diferença uma vez)
   ao ligar a economia (uma vez) e +2.000 por personagem novo (500 na carteira, 1.500 na reserva; fichas já
-  aprovadas receberam retroativo). Ficha apagada devolve carteira e conta à reserva. Banco pelo botão 🏦 do
-  /perfil: depositar, sacar, transferir pela **chave** (escolhida pelo jogador, 3-20, **não troca nunca**;
+  aprovadas receberam retroativo). Ficha apagada devolve carteira e conta à reserva. Banco pelo **/celular → 💳 MidaraPay** (saiu do
+  /perfil, pedido do dono): depositar, sacar, transferir pela **chave** (escolhida pelo jogador, 3-20, **não troca nunca**;
   confirmação mostra o personagem e o valor por extenso; ordem de uso único), extrato de 10 em 10. Tudo grátis.
   Salário e empréstimo caem na conta; compra escolhe carteira ou conta; /dar e mesa usam a carteira.
   `/admin banco auditoria|ver` (a equipe só VÊ: decisão do dono).
@@ -124,7 +124,7 @@ Já funcionam (24/11/2026):
   **celular** na mochila (MidaraJobs é um app). **Turno** = bater ponto + RP no canal da empresa (300 caracteres úteis,
   regras do XP), fecha sozinho em 3 h, 1 por dia; paga na conta; caixa vazio deixa **pendente**. Promoção automática
   (turnos + requisitos + vaga); XP profissional (10/turno). 14 dias sem turno: desligado (DM no 12º). Dia 1: repasse
-  do MiBank = o que cada empresa pagou no mês anterior. Telas pelo botão 💼 do /perfil, com **imagens** (crachá e
+  do MiBank = o que cada empresa pagou no mês anterior. Telas pelo **/celular → 💼 MidaraJobs** (saiu do /perfil), com **imagens** (crachá e
   cartaz da vaga, `src/ui/trabalho-imagem.ts`). `/admin empresas painel|pessoa`: tudo (cargos, caixa, contratar,
   promover, desligar). Estudante fica para a fase de estudos.
 - **Minigames do trabalho** (`src/sistemas/minigames/`, 25/11/2026, pedido do dono): um jogo por empresa (30, cada um com
@@ -140,7 +140,7 @@ Já funcionam (24/11/2026):
   Shopping, Mercado, Estação, Floricultura, Chocolateria, Doceria, Confeitaria, Bubble tea, Lanchonete, Izakaya, Restaurante,
   Pet shop, Brinquedos), com emprego e minigame (as 4 grandes com jogo próprio; as pequenas reusam os MOLDES de jogos.ts com o
   conteúdo delas). **Balcão**: painel fixado no canal da loja (o bot posta/atualiza ao ligar), paga com carteira ou conta.
-  **App MidaraMarket** (/perfil → 🛒 Lojas): só celular tier II+, só conta, +10% de entrega (para a reserva). Preço: 70% caixa
+  **App MidaraMarket** (/celular → 🛒): só celular tier II+, só conta, +10% de entrega (para a reserva). Preço: 70% caixa
   da loja, 30% reserva; cada loja cobra 85-130% do preço base do item (sorteado com semente; celular básico FIXO em 450 para
   caber nos 500 iniciais). **Estoque limitado**: +20% por dia sozinho, +50% por turno de funcionário; repor custa ao caixa
   40% do preço (fornecedor = reserva). Álcool só 20+. Compra é tudo ou nada (transação). `/admin lojas painel`: preço,

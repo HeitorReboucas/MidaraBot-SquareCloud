@@ -1,4 +1,4 @@
-// Telas do 💼 TRABALHO (MidaraJobs), pelo botão do /perfil (só o dono). Imagens próprias
+// Telas do 💼 TRABALHO (MidaraJobs), pelo /celular → 💼 (só no celular, pedido do dono). Imagens próprias
 // (src/ui/trabalho-imagem.ts): o CRACHÁ de quem trabalha e o CARTAZ de cada vaga, na cor do cargo de
 // cor do jogador. As regras ficam em src/sistemas/empregos.ts.
 //
@@ -55,7 +55,7 @@ async function telaJobs(u: string, recado?: Recado): Promise<Payload> {
       "**Como funciona**",
       "🎤 Para entrar, passe na **entrevista**: o minigame da empresa (1 tentativa por dia em cada uma)",
       `🕐 **Bata o ponto** (o minigame mexe no salário: de −20% a +30%) e faça RP no lugar do trabalho: com **${MINIMO_DO_TURNO}** caracteres, o turno vale`,
-      "💴 O salário cai na sua **conta** do MiBank (🏦 no /perfil)",
+      "💴 O salário cai na sua **conta** do MiBank (/celular → 💳 MidaraPay)",
       "📈 Juntando turnos e cumprindo os requisitos, a **promoção** vem sozinha",
       "-# Um emprego por vez ・ 1 turno por dia ・ 14 dias sem turno e a vaga volta a abrir",
     ].join("\n")),
