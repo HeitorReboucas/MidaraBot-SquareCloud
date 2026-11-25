@@ -45,7 +45,7 @@ identity is PINK, in the old "Amino" aesthetic: kawaii stickers, sakura petals, 
 - Emojis dos cargos de cor (🍓 🍊 🩵 🖤...): ficam Unicode, por decisão do dono (24/11/2026).
 - Nome de canal, categoria e cargo: só aceitam Unicode (limite do Discord).
 
-## Ordem dos lotes (combinada em 24/11/2026: 41 emojis no total)
+## Ordem dos lotes (combinada em 24/11/2026; lotes 5 a 8 somados em 25/11/2026)
 1. Medalhões dos 21 banners (`emoji` em `src/data/banners.ts`).
 2. 12 ícones por TIPO de lugar (`comida`, `doces_e_cafe`, `loja`, `transporte`, `rua`, `vida_noturna`, `lazer`,
    `natureza`, `moradia`, `servicos`, `estudo`, `esporte` em `EMOJIS`). Um ícone vale para todos os lugares
@@ -53,6 +53,11 @@ identity is PINK, in the old "Amino" aesthetic: kawaii stickers, sakura petals, 
 3. Kit mínimo de texto (8): `sucesso`, `erro`, `aviso`, `ideias`, `ambiente`, `local`, `brilho`, `carta`.
 4. Lote 4 (12, texto): `ferramenta` 🛠️🤖, `sino` 🔔, `sirene` 🚨, `parceria` 🤝, `lupa` 🔍🔎👀, `conversa` 💬🫖🌀,
    `coracao` 💗💞, `coroa` 👑💎🏅, `cadeado` 🔒, `festa` 🎉😹, `teatro` 🎭, `camera` 📸.
+5. Lote 5 (3, texto): `criar_sala` ➕, `maioridade` 🔞, `relatorio` 📊.
+6. Lote 6 (12, texto): `etiqueta` 🏷️, `balanca` ⚖️, `ampulheta` ⏳, `outono` 🍁🍂, `broto` 🌱, `robo` 🤖, `bule` 🫖,
+   `memes` 😹, `borboleta` 🦋, `novidade` 🆕, `espiral` 🌀, `diamante` 💎.
+7. Lote 7 (16, lugares de lazer e serviços) e lote 8 (18, comida, doces e lojas): um ícone por lugar, pedido
+   pelo dono em 25/11/2026 (desfaz em parte o "um por tipo").
 
 ## Para fazer depois, se quisermos (anotado em 24/11/2026)
 Estes genéricos do texto NÃO têm arte própria: hoje usam a de um emoji parecido que já existe
@@ -62,26 +67,15 @@ emoji emprestado, crie a chave nova em `EMOJIS` e peça o desenho.
 | genérico | onde aparece | hoje usa |
 |---|---|---|
 | 🗾 | guia (seção "As cidades") | `mapa` |
-| 🏷️ | sugestões, aprovação de fichas | `ticket` |
 | ⭐ | recomendações | `estrela` |
 | 📂 🗂️ ✏️ ✍️ 📏 | suporte, arquivo, aprovação, fichas, eventos especiais | `ficha` |
-| 🗓️ ⏳ | planejamento, criação de fichas | `calendario` |
-| ⚖️ | regras (punições), moderação | `escudo` |
+| 🗓️ | planejamento | `calendario` |
 | 🍶 | bar, clube, izakaya (aviso 20+) | `vida_noturna` |
-| 🎵 | comunidade (canal Música) | `vida_noturna` |
-| 🌱 🍁 🍂 | níveis, calendário, eventos sazonais | `natureza` |
-| ➕ | voz "Criar Sala" | `moradia` |
-| 📊 | relatórios | `estudo` |
 | 👍 | sugestões | `sucesso` |
-| 🔞 | boas-vindas, regras | `aviso` |
-| 🆕 🦋 | atualizações, níveis | `brilho` |
 | 📩 | cargos (DM) | `carta` |
-| 🤖 | sugestões (tag Bot) | `ferramenta` (lote 4) |
 | 🔎 👀 | busca por RP, memes | `lupa` (lote 4) |
-| 🫖 🌀 | chat geral, conversas, off-topic | `conversa` (lote 4) |
 | 💞 | relações | `coracao` (lote 4) |
-| 💎 🏅 | níveis, chat da equipe | `coroa` (lote 4) |
-| 😹 | memes | `festa` (lote 4) |
+| 🏅 | níveis | `coroa` (lote 4) |
 
 Fora isso, o texto não tem mais emoji genérico (só as bolinhas de cor, que ficam Unicode).
 

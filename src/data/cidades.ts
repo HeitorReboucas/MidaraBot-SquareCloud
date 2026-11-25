@@ -445,8 +445,8 @@ export const ESCOLAS: Escola[] = [
     tema: "sakura",
     local: "Hanazono",
     rotulo: "Escola Técnica",
-    lema: "Cursos, clubes, festivais e o uniforme de sempre. Só 18+.",
-    identidade: "A escola técnica de Hanazono, com vista para o mar: cursos de artes, música, culinária, enfermagem e esporte para **adultos (18+)**. Tem uniforme próprio (blazer com o laço da escola), clubes depois da aula e um festival cultural que a cidade inteira visita.",
+    lema: "Cursos, clubes, festivais e o uniforme de sempre.",
+    identidade: "A escola técnica de Hanazono, com vista para o mar: cursos de artes, música, culinária, enfermagem e esporte. Tem uniforme próprio (blazer com o laço da escola), clubes depois da aula e um festival cultural que a cidade inteira visita.",
     lugares: [
       lugar("🏫", "portão-da-escola", "Portão da Escola", "校門",
         "A entrada do colégio, com cerejeiras e os armários de sapato.",
@@ -520,7 +520,7 @@ export const ESCOLAS: Escola[] = [
     local: "Tokyo",
     rotulo: "Faculdade",
     lema: "Aulas, clubes, dormitório e a liberdade de ser adulto.",
-    identidade: "Uma universidade em Tokyo com campus arborizado e prédios de tijolinho. Só **universitários (18+)**: aulas que começam às 9h e terminam quando o clube deixa.",
+    identidade: "Uma universidade em Tokyo com campus arborizado e prédios de tijolinho. Aulas que começam às 9h e terminam quando o clube deixa.",
     lugares: [
       lugar("🎓", "campus-central", "Campus Central", "キャンパス",
         "Prédios de tijolinho, caminhos de ginkgo e o relógio da torre.",

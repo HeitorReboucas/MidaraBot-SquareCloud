@@ -46,5 +46,8 @@ test("todo lugar de RP tem ícone próprio mapeado (banner ou tipo de lugar)", a
   // Cada Unicode aponta para UM nome só.
   const vistos = Object.values(EMOJIS).flat().map((e) => e.replace(/\ufe0f/g, ""));
   assert.equal(new Set(vistos).size, vistos.length, "emoji repetido em dois nomes do mapa");
-  assert.equal(Object.keys(EMOJIS).length, 53);
+  // Toda chave do mapa tem a arte no disco (assets/emojis/rp_<nome>.png).
+  const { arteDoEmoji } = await import("../src/data/emojis.ts");
+  const semArte = Object.entries(EMOJIS).filter(([, lista]) => !arteDoEmoji(lista[0]!)).map(([nome]) => nome);
+  assert.deepEqual(semArte, [], "chave do mapa sem rp_<nome>.png");
 });
