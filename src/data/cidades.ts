@@ -119,6 +119,11 @@ export const CIDADES: Cidade[] = [
         "Liquidificadores barulhentos, bolinhas de tapioca de morango e um mural de polaroids de clientes.",
         ["Inventar a combinação mais estranha do cardápio", "Dividir um copo gigante com alguém", "Trabalhar no balcão no horário de pico"]),
       // O jornal da cidade (pedido do dono, 25/11/2026: jornalista é EMPREGO): quem trabalha aqui escreve no MidaraNews.
+      // Veículos de LUXO (pedido do dono, 25/11/2026): helicóptero e jato particular, que chegam na hora.
+      lugar("🛫", "hangar-haneda", "Hangar Haneda", "羽田ハンガー",
+        "O hangar particular perto do aeroporto: helicópteros, jatos e muito dinheiro envolvido.",
+        "Aeronaves brilhando sob as luzes, tapete vermelho até a escada do jato e o barulho distante das turbinas.",
+        ["Fechar a compra de um jato", "Decolar para um fim de semana em Sapporo", "Conhecer alguém muito rico no lounge"]),
       lugar("📢", "redação-midara-shimbun", "Redação do Midara Shimbun", "みだら新聞編集部",
         "O jornal da cidade: pautas, entrevistas e a manchete de amanhã.",
         "Mesas cheias de papel, telefones tocando, um mural de fotos com barbante vermelho e café requentado na copa.",
@@ -255,6 +260,11 @@ export const CIDADES: Cidade[] = [
         "O bairro retrô de entretenimento, sob a torre iluminada.",
         "Lanternas vermelhas, barracas de kushikatsu, letreiros antigos e senhores jogando shogi na calçada.",
         ["Comer kushikatsu sem mergulhar duas vezes no molho", "Desafiar um senhor no shogi", "Um passeio noturno sem destino"]),
+      // Veículos (pedido do dono, 25/11/2026): a loja das motos.
+      lugar("🛠️", "moto-kaze", "Moto Kaze", "モト・カゼ",
+        "A loja de motos de Osaka: scooters, motos urbanas e esportivas, com oficina.",
+        "Capacetes coloridos na parede, cheiro de graxa e um mecânico que conhece cada ronco de motor pelo som.",
+        ["Escolher a primeira moto", "Fazer um test-drive pela Midosuji", "Levar a moto para revisar o freio"]),
       lugar("🍻", "izakaya-tanuki", "Izakaya Tanuki", "居酒屋たぬき",
         "Lanternas vermelhas, espetinhos na brasa e cerveja gelada.",
         "Uma estátua de tanuki de chapéu guarda a porta; lá dentro, colegas de trabalho brindam alto até tarde.",
@@ -292,7 +302,7 @@ export const CIDADES: Cidade[] = [
         "Estação moderna à beira da baía: trem, ônibus e táxi para todo o Japão.",
         "Escadas rolantes compridas, vidro por todo lado e a roda-gigante aparecendo na saída.",
         ["Chegar na cidade pela primeira vez", "Perder-se nas saídas da estação", "Encontrar alguém conhecido no trem"]),
-      lugar("🚗", "minato-motors", "Minato Motors", "みなとモータース",
+      lugar("🛠️", "minato-motors", "Minato Motors", "みなとモータース",
         "A concessionária da orla: motos, carros e test-drive com vista para o mar.",
         "Carros brilhando no showroom, cheiro de pneu novo e uma oficina nos fundos com o rádio sempre ligado.",
         ["Fazer um test-drive pela orla", "Negociar o preço com o vendedor", "Levar o carro para a revisão"]),

@@ -54,8 +54,13 @@ Já funcionam (24/11/2026):
   dos canais de transporte; a passagem vai para o caixa da Estação); **veículo próprio** pelo /perfil ou /celular →
   MidaraMap (combustível → reserva). Moto leva 1, carro 4, táxi 3: convite no canal com "✅ Embarcar". A viagem demora
   minutos reais (em trânsito, nenhuma cidade aparece; a rotina de 30 s faz chegar). Estações novas em Hanazono e
-  Yokohama; **🚗 Minato Motors** (Yokohama, empresa com minigame Diagnóstico) vende moto e carro; a bicicleta é no
-  Shopping. Veículo não ocupa a mochila. `/admin viagem pessoa`: levar para outra cidade ou cancelar a viagem.
+  Yokohama. **Modelos** (pedido do dono, `MODELOS` em `viagem.ts`): cada um muda velocidade (× tempo), consumo (×
+  combustível) e lugares. 🏍️ **Moto Kaze** (Osaka): scooter 6 mil (não vai a Sapporo), moto urbana 15 mil, esportiva 35
+  mil. 🚗 **Minato Motors** (Yokohama): compacto 40 mil (3 lugares), sedã 70 mil (4), minivan 90 mil (6), esportivo de luxo
+  250 mil (1, o mais rápido). 🛫 **Hangar Haneda** (Tokyo): helicóptero 800 mil (3) e jato 2 milhões (8), que **chegam na
+  hora** e pagam **manutenção semanal** da conta (3 mil / 8 mil; sem saldo, ficam parados até pagar). As três são empresas
+  com minigame (Diagnóstico de carro e de moto; Checklist de voo). Banner por categoria: motos, carros, luxo. A bicicleta
+  é no Shopping. Veículo não ocupa a mochila. Arte dos 9 modelos pendente (`docs/pedidos-emoji/lote-16-veiculos.md`). `/admin viagem pessoa`: levar para outra cidade ou cancelar a viagem.
 - **Ficha** (`src/sistemas/ficha/`, 25/11/2026, molde do Umamusume): painel só de botões no
   📝・criação-de-fichas → tópico privado por capítulos (identidade, gênero: Masculino/Feminino/Hermafrodita, origem OC/outra obra, aparência,
   personalidade e história, cidade, 🎲 raça, idade pela raça, 🎲 atributos), staff analisa no

@@ -46,6 +46,10 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   pontos: { rotulo: "Progressão", titulo: "Pontos de Atributo", jp: "能力", resumo: "A cada 5 níveis, um passo além.", cor: "personagens", emoji: "✨" },
   // Economia, etapa 3: as lojas (balcão no canal e o app MidaraMarket pelo /celular → 🛒), 25/11/2026.
   lojas: { rotulo: "MidaraMarket", titulo: "Lojas", jp: "お店", resumo: "Compre no balcão ou receba em casa.", cor: "personagens", emoji: "🛒" },
+  // Veículos (pedido do dono, 25/11/2026): um banner por categoria, nas telas de viagem e nas concessionárias.
+  motos: { rotulo: "Moto Kaze", titulo: "Motos", jp: "バイク", resumo: "Vento no rosto, de scooter a esportiva.", cor: "personagens", emoji: "🏍️" },
+  carros: { rotulo: "Minato Motors", titulo: "Carros", jp: "車", resumo: "Do compacto ao esportivo de luxo.", cor: "personagens", emoji: "🚗" },
+  luxo: { rotulo: "Hangar Haneda", titulo: "Luxo", jp: "ラグジュアリー", resumo: "Helicóptero e jato: chega na hora.", cor: "personagens", emoji: "🚁" },
   // Mochila: presentes (/dar) e a mesa de troca (/trocar), 25/11/2026.
   dar: { rotulo: "Mochila", titulo: "Presente", jp: "贈り物", resumo: "Um carinho da sua mochila para alguém.", cor: "personagens", emoji: "🎊" },
   trocar: { rotulo: "Mochila", titulo: "Mesa de Troca", jp: "交換", resumo: "Montem juntos, confiram e troquem.", cor: "personagens", emoji: "🤝" },
@@ -115,7 +119,7 @@ function estiloDe(id: string, b: DefinicaoDeBanner): Partial<DefinicaoDeBanner> 
   // Revelação da raça: é o capítulo 1 da ficha, então também é página do livro (pedido do dono, 25/11/2026).
   if (id.startsWith("raca_")) return { estilo: "livro", pagina: [1, 9] };
   if (id === "cores") return { estilo: "scrapbook", amostras: CORES.filter((_, k) => k % 3 === 0).map((c) => `#${c.hex.toString(16).padStart(6, "0")}`) };
-  if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada", "dar", "trocar", "pontos", "trabalho", "lojas"].includes(id)) return { estilo: "scrapbook" };
+  if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada", "dar", "trocar", "pontos", "trabalho", "lojas", "motos", "carros", "luxo"].includes(id)) return { estilo: "scrapbook" };
   if (id === "suporte" || id === "banco") return { estilo: "cartao" };
   if (b.cor === "eventos") return { estilo: "cartaz" };
   if (["regras", "guia", "anuncios", "staff"].includes(id)) return { estilo: "minimalista", tema: undefined };

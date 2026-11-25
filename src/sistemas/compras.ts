@@ -30,6 +30,9 @@ const LETRA: Record<Via, string> = { balcao: "b", app: "a" };
 const PAGA: Record<string, Pagamento> = { c: "carteira", b: "banco" };
 const LETRA_PAGA: Record<Pagamento, string> = { carteira: "c", banco: "b" };
 
+/** Banner das concessionárias (pedido do dono: um por categoria de veículo). */
+const BANNER_DA_LOJA: Record<string, string> = { motokaze: "motos", concessionaria: "carros", hangar: "luxo" };
+
 /** A cor da cidade da loja (o canal é "<cidade>_<lugar>"). */
 const corDa = (e: Empresa) => e.canal.split("_")[0] as Cor;
 const canalDa = (e: Empresa) => lerEstado().canais[e.canal];
@@ -106,7 +109,7 @@ async function telaLoja(u: string, e: Empresa, via: Via, recado?: Recado): Promi
       descricao: (p.estoque ? `${p.estoque} em estoque ・ ${p.item.efeito}` : "Esgotado").slice(0, 100),
     }))),
     via === "app" ? linha(botao({ id: "loja:app", rotulo: "Outras lojas", emoji: "↩️" })) : null,
-  ], { anexos: a.lista, efemera: true, modulo: "colecao" });
+  ], { anexos: a.lista, efemera: true, modulo: "colecao", banner: BANNER_DA_LOJA[e.id] ?? null });
 }
 
 async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number, recado?: Recado): Promise<Payload> {
@@ -141,7 +144,7 @@ async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number
       ? linha(pagar_("banco", "Pagar com a conta", "🏦"))
       : linha(pagar_("carteira", "Pagar com a carteira", "💴"), pagar_("banco", "Pagar com a conta", "🏦")),
     linha(botao({ id: `loja:v:${e.id}:${LETRA[via]}`, rotulo: "Voltar", emoji: "↩️" })),
-  ], { anexos: a.lista, efemera: true, modulo: "colecao" });
+  ], { anexos: a.lista, efemera: true, modulo: "colecao", banner: BANNER_DA_LOJA[e.id] ?? null });
 }
 
 async function telaConfirmar(u: string, e: Empresa, via: Via, id: string, qtd: number, pg: Pagamento): Promise<Payload> {

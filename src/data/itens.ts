@@ -71,8 +71,8 @@ export interface ItemDoCatalogo {
   afinidade?: number;
   /** Abrir sorteia um item do catálogo (caixa misteriosa). */
   sorteia?: boolean;
-  /** Veículo próprio (viagem): fica no patrimônio, não ocupa espaço na mochila. */
-  veiculo?: "bicicleta" | "moto" | "carro";
+  /** Veículo próprio (viagem): o MODELO (src/sistemas/viagem.ts, MODELOS). Fica no patrimônio, não ocupa a mochila. */
+  veiculo?: string;
   /** Bolsa: aumenta o espaço da mochila nisto (só a MAIOR conta; a bolsa não ocupa espaço). */
   espaco?: number;
   /** Bebida alcoólica: as lojas só vendem para personagem com 20 anos ou mais (lei japonesa). */
@@ -139,9 +139,17 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("mochila_escolar", "Mochila escolar", "👝", "especiais", "incomum", "Espaço da mochila +8 (só a maior bolsa conta)", { espaco: 8, preco: 900 }),
   item("mala_de_viagem", "Mala de viagem", "🧳", "especiais", "raro", "Espaço da mochila +12 (só a maior bolsa conta)", { espaco: 12, preco: 2500 }),
   // Veículos (viagem, 25/11/2026): viajar sem passagem; moto e carro levam passageiros e gastam combustível.
+  // Os modelos (pedido do dono): velocidade, consumo e lugares em src/sistemas/viagem.ts (MODELOS).
   item("bicicleta", "Bicicleta", "🚲", "especiais", "comum", "Viaja de graça entre cidades perto (25 min)", { veiculo: "bicicleta", preco: 1500 }),
-  item("moto", "Moto", "🏍️", "especiais", "raro", "Viaja para qualquer cidade e leva 1 passageiro (gasta combustível)", { veiculo: "moto", preco: 18000 }),
-  item("carro", "Carro", "🚗", "especiais", "lendario", "Viaja para qualquer cidade e leva 4 passageiros (gasta combustível)", { veiculo: "carro", preco: 60000 }),
+  item("scooter", "Scooter", "🛵", "especiais", "incomum", "Moto econômica: mais lenta, gasta pouco, leva 1; não vai a Sapporo", { veiculo: "scooter", preco: 6000 }),
+  item("moto", "Moto urbana", "🏍️", "especiais", "raro", "Moto para qualquer cidade: leva 1, velocidade e consumo normais", { veiculo: "moto", preco: 15000 }),
+  item("moto_esportiva", "Moto esportiva", "🏁", "especiais", "raro", "A mais rápida das motos (−30% no tempo), gasta mais, leva 1", { veiculo: "moto_esportiva", preco: 35000 }),
+  item("carro_compacto", "Carro compacto", "🚙", "especiais", "raro", "Carro econômico: leva 3, um pouco mais lento, gasta menos", { veiculo: "carro_compacto", preco: 40000 }),
+  item("carro", "Sedã", "🚗", "especiais", "raro", "Carro para qualquer cidade: leva 4, velocidade e consumo normais", { veiculo: "carro", preco: 70000 }),
+  item("minivan", "Minivan", "🚐", "especiais", "raro", "Leva 6 passageiros; mais lenta e gasta mais", { veiculo: "minivan", preco: 90000 }),
+  item("esportivo_luxo", "Esportivo de luxo", "🏎️", "especiais", "lendario", "O mais rápido da estrada (−40% no tempo), gasta o dobro, leva 1", { veiculo: "esportivo_luxo", preco: 250000 }),
+  item("helicoptero", "Helicóptero", "🚁", "especiais", "lendario", "Chega NA HORA em qualquer cidade, leva 3; manutenção de M¥ 3.000 por semana", { veiculo: "helicoptero", preco: 800000 }),
+  item("jato", "Jato particular", "🛩️", "especiais", "lendario", "Chega NA HORA em qualquer cidade, leva 8; manutenção de M¥ 8.000 por semana", { veiculo: "jato", preco: 2000000 }),
   item("passe_de_trem", "Passe de trem", "🎫", "especiais", "comum", "Uma viagem de trem para qualquer cidade (gasta 1)", { preco: 300 }),
   item("racao", "Ração", "🦴", "especiais", "comum", "Alimenta o animal de estimação (quando os pets chegarem)", { preco: 150 }),
   item("caixa_misteriosa", "Caixa misteriosa", "🪅", "especiais", "raro", "Abrir: sorteia um item do catálogo (em breve)", { sorteia: true }),

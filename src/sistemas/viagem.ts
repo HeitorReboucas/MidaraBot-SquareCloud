@@ -17,25 +17,71 @@ import { CIDADES, ESCOLAS, type ChaveCidade } from "../data/cidades.ts";
 import { lerEstado } from "../data/estado.ts";
 import { itemPorId } from "../data/itens.ts";
 import { SemSaldo, mover } from "./economia.ts";
+import { hojeEmBrasilia } from "./aniversarios.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, mochilaDe, remover } from "./mochila.ts";
 
 export type Distancia = "perto" | "longe" | "muito";
-export type Meio = "trem" | "onibus" | "taxi" | "bicicleta" | "moto" | "carro";
+/** Transporte público ("trem", "onibus", "taxi") ou o MODELO de um veículo próprio (o ID do item). */
+export type Meio = string;
 type PorDistancia = Record<Distancia, number | null>;
-export interface Transporte { nome: string; emoji: string; publico: boolean; minutos: PorDistancia; custo: PorDistancia; passageiros: number; veiculo?: "bicicleta" | "moto" | "carro" }
+export type Classe = "bicicleta" | "moto" | "carro" | "aeronave";
+export interface Transporte {
+  nome: string; emoji: string; publico: boolean; minutos: PorDistancia; custo: PorDistancia; passageiros: number;
+  classe?: Classe; instantaneo?: boolean; manutencao?: number;
+}
 
-/** A tabela aprovada pelo dono (minutos e M¥ por distância; null = não vai). */
-export const MEIOS: Record<Meio, Transporte> = {
+/** A tabela aprovada pelo dono para o transporte público (minutos e M¥ por distância; null = não vai). */
+const PUBLICOS: Record<string, Transporte> = {
   trem: { nome: "Trem/metrô", emoji: "🚇", publico: true, minutos: { perto: 10, longe: 20, muito: 35 }, custo: { perto: 40, longe: 300, muito: 600 }, passageiros: 0 },
   onibus: { nome: "Ônibus", emoji: "🚌", publico: true, minutos: { perto: 15, longe: 35, muito: 60 }, custo: { perto: 25, longe: 180, muito: 350 }, passageiros: 0 },
   taxi: { nome: "Táxi", emoji: "🚕", publico: true, minutos: { perto: 8, longe: 25, muito: null }, custo: { perto: 400, longe: 4000, muito: null }, passageiros: 3 },
-  bicicleta: { nome: "Bicicleta", emoji: "🚲", publico: false, minutos: { perto: 25, longe: null, muito: null }, custo: { perto: 0, longe: null, muito: null }, passageiros: 0, veiculo: "bicicleta" },
-  moto: { nome: "Moto", emoji: "🏍️", publico: false, minutos: { perto: 8, longe: 22, muito: 45 }, custo: { perto: 30, longe: 90, muito: 180 }, passageiros: 1, veiculo: "moto" },
-  carro: { nome: "Carro", emoji: "🚗", publico: false, minutos: { perto: 8, longe: 22, muito: 45 }, custo: { perto: 50, longe: 150, muito: 300 }, passageiros: 4, veiculo: "carro" },
 };
-export const MEIOS_PUBLICOS: Meio[] = ["trem", "onibus", "taxi"];
-export const MEIOS_PROPRIOS: Meio[] = ["bicicleta", "moto", "carro"];
+
+/** Base de cada classe de veículo próprio (o modelo multiplica pela velocidade e pelo consumo). */
+const BASE: Record<Classe, { minutos: PorDistancia; custo: PorDistancia }> = {
+  bicicleta: { minutos: { perto: 25, longe: null, muito: null }, custo: { perto: 0, longe: null, muito: null } },
+  moto: { minutos: { perto: 8, longe: 22, muito: 45 }, custo: { perto: 30, longe: 90, muito: 180 } },
+  carro: { minutos: { perto: 8, longe: 22, muito: 45 }, custo: { perto: 50, longe: 150, muito: 300 } },
+  aeronave: { minutos: { perto: 0, longe: 0, muito: 0 }, custo: { perto: 0, longe: 0, muito: 0 } },
+};
+
+/**
+ * Os MODELOS (pedido do dono, 25/11/2026): cada um muda a velocidade (× no tempo), o consumo (× no
+ * combustível), os lugares e o alcance. Aeronave chega NA HORA e paga MANUTENÇÃO toda semana.
+ * O ID é o mesmo do item no catálogo ("moto" e "carro" ficaram como Moto urbana e Sedã).
+ */
+export interface Modelo { nome: string; emoji: string; classe: Classe; velocidade: number; consumo: number; passageiros: number; alcance?: Distancia; manutencao?: number }
+export const MODELOS: Record<string, Modelo> = {
+  bicicleta: { nome: "Bicicleta", emoji: "🚲", classe: "bicicleta", velocidade: 1, consumo: 0, passageiros: 0 },
+  scooter: { nome: "Scooter", emoji: "🛵", classe: "moto", velocidade: 1.25, consumo: 0.6, passageiros: 1, alcance: "longe" },
+  moto: { nome: "Moto urbana", emoji: "🏍️", classe: "moto", velocidade: 1, consumo: 1, passageiros: 1 },
+  moto_esportiva: { nome: "Moto esportiva", emoji: "🏁", classe: "moto", velocidade: 0.7, consumo: 1.5, passageiros: 1 },
+  carro_compacto: { nome: "Carro compacto", emoji: "🚙", classe: "carro", velocidade: 1.1, consumo: 0.8, passageiros: 3 },
+  carro: { nome: "Sedã", emoji: "🚗", classe: "carro", velocidade: 1, consumo: 1, passageiros: 4 },
+  minivan: { nome: "Minivan", emoji: "🚐", classe: "carro", velocidade: 1.15, consumo: 1.3, passageiros: 6 },
+  esportivo_luxo: { nome: "Esportivo de luxo", emoji: "🏎️", classe: "carro", velocidade: 0.6, consumo: 2, passageiros: 1 },
+  helicoptero: { nome: "Helicóptero", emoji: "🚁", classe: "aeronave", velocidade: 0, consumo: 0, passageiros: 3, manutencao: 3000 },
+  jato: { nome: "Jato particular", emoji: "🛩️", classe: "aeronave", velocidade: 0, consumo: 0, passageiros: 8, manutencao: 8000 },
+};
+
+const ORDEM: Distancia[] = ["perto", "longe", "muito"];
+function transporteDo(m: Modelo): Transporte {
+  const b = BASE[m.classe];
+  const vai = (d: Distancia) => !m.alcance || ORDEM.indexOf(d) <= ORDEM.indexOf(m.alcance);
+  const por = (x: PorDistancia, f: number, arred: number): PorDistancia => Object.fromEntries(ORDEM.map((d) =>
+    [d, x[d] === null || !vai(d) ? null : Math.round((x[d]! * f) / arred) * arred])) as PorDistancia;
+  return {
+    nome: m.nome, emoji: m.emoji, publico: false, passageiros: m.passageiros, classe: m.classe,
+    minutos: por(b.minutos, m.velocidade || 1, 1), custo: por(b.custo, m.consumo, 5),
+    instantaneo: m.classe === "aeronave", ...(m.manutencao ? { manutencao: m.manutencao } : {}),
+  };
+}
+
+/** Tudo o que leva gente: o público e cada modelo de veículo. */
+export const MEIOS: Record<string, Transporte> = { ...PUBLICOS, ...Object.fromEntries(Object.entries(MODELOS).map(([k, m]) => [k, transporteDo(m)])) };
+export const MEIOS_PUBLICOS: Meio[] = Object.keys(PUBLICOS);
+export const MEIOS_PROPRIOS: Meio[] = Object.keys(MODELOS);
 
 const REGIAO: Record<ChaveCidade, "kanto" | "kansai" | "hokkaido"> = { hanazono: "kanto", tokyo: "kanto", yokohama: "kanto", kyoto: "kansai", osaka: "kansai", sapporo: "hokkaido" };
 export function distancia(a: ChaveCidade, b: ChaveCidade): Distancia | null {
@@ -64,8 +110,8 @@ export function ondeEsta(u: string): string {
   return l.viagem ? `${MEIOS[l.viagem.meio].emoji} Indo para **${nomeDaCidade(l.viagem.destino)}** (chega <t:${Math.ceil(l.viagem.chega / 1000)}:R>)` : `📍 Em **${nomeDaCidade(l.cidade)}**`;
 }
 
-/** Veículos próprios na mochila. */
-export const veiculosDe = (u: string): Meio[] => MEIOS_PROPRIOS.filter((m) => mochilaDe(u).itens.some((x) => itemPorId(x.id)?.veiculo === MEIOS[m].veiculo));
+/** Os modelos de veículo que a pessoa tem (na mochila; veículo não ocupa espaço). */
+export const veiculosDe = (u: string): Meio[] => MEIOS_PROPRIOS.filter((m) => mochilaDe(u).itens.some((x) => itemPorId(x.id)?.veiculo === m));
 export const temPasse = (u: string) => mochilaDe(u).itens.some((x) => x.id === "passe_de_trem");
 
 export type Cotacao = { ok: true; distancia: Distancia; minutos: number; custo: number } | { ok: false; erro: string };
@@ -73,6 +119,7 @@ export function cotar(origem: ChaveCidade, destino: ChaveCidade, meio: Meio): Co
   const d = distancia(origem, destino);
   if (!d) return { ok: false, erro: "Você já está nessa cidade." };
   const t = MEIOS[meio];
+  if (!t) return { ok: false, erro: "Esse transporte não existe." };
   const minutos = t.minutos[d];
   const custo = t.custo[d];
   if (minutos === null || custo === null) return { ok: false, erro: `${t.nome} não vai tão longe (${d === "muito" ? "Sapporo" : "outra região"}).` };
@@ -94,7 +141,9 @@ export function partir(u: string, destino: ChaveCidade, meio: Meio, pagamento: P
   if (l.viagem) return { ok: false, erro: "Você já está viajando." };
   const c = cotar(l.cidade, destino, meio);
   if (!c.ok) return c;
-  if (t.veiculo && !veiculosDe(u).includes(meio)) return { ok: false, erro: `Você não tem ${t.nome.toLowerCase()}.` };
+  if (!t) return { ok: false, erro: "Esse transporte não existe." };
+  if (!t.publico && !veiculosDe(u).includes(meio)) return { ok: false, erro: `Você não tem ${t.nome.toLowerCase()}.` };
+  if (t.manutencao && parado(u, meio)) return { ok: false, erro: `${t.nome} está parado: pague a manutenção da semana (${t.manutencao.toLocaleString("pt-BR")} M¥).` };
   const extras = [...new Set(passageiros)].filter((p) => p !== u);
   if (extras.length > t.passageiros) return { ok: false, erro: `${t.nome} leva no máximo ${t.passageiros} passageiro(s).` };
   for (const p of extras) {
@@ -114,7 +163,8 @@ export function partir(u: string, destino: ChaveCidade, meio: Meio, pagamento: P
         else mover(`${pagamento}:${u}`, "mibank", c.custo, "combustivel", `Combustível (${desc})`);
       }
       const chega = agora + c.minutos * 60 * 1000;
-      for (const v of [u, ...extras]) LOCAIS.gravar(v, { cidade: localDe(v).cidade, viagem: { destino, meio, saiu: agora, chega } });
+      // Aeronave: chega na hora (sem trânsito).
+      for (const v of [u, ...extras]) LOCAIS.gravar(v, t.instantaneo ? { cidade: destino } : { cidade: localDe(v).cidade, viagem: { destino, meio, saiu: agora, chega } });
       return { ok: true as const, chega, viajantes: [u, ...extras], custo: pagamento === "passe" ? 0 : c.custo };
     });
   } catch (e) {
@@ -136,6 +186,57 @@ export function chegadas(agora = Date.now()): string[] {
 
 /** A equipe muda alguém de cidade (ou cancela a viagem): chega na hora. */
 export const definirCidade = (u: string, cidade: ChaveCidade) => LOCAIS.gravar(u, { cidade });
+
+// ---------------- Manutenção semanal das aeronaves (pedido do dono) ----------------
+// Toda semana (segunda, Brasília) sai da CONTA do dono para a reserva. Sem saldo, a aeronave fica PARADA até
+// pagar (botão na tela de viajar). A semana da compra é de graça.
+
+export const MANUTENCOES = colecao<{ semana: string; parado: boolean }>("manutencoes");
+const DIA_MS = 24 * 60 * 60 * 1000;
+export function semanaDe(agora = Date.now()): string {
+  const d = hojeEmBrasilia(new Date(agora));
+  return String(Math.floor((Math.floor(Date.UTC(d.ano, d.mes - 1, d.dia) / DIA_MS) + 3) / 7));
+}
+export const parado = (u: string, modelo: string) => MANUTENCOES.pegar(`${u}:${modelo}`)?.parado ?? false;
+
+/** Cobra a semana de quem tem aeronave (uma vez por semana). Devolve quantas ficaram paradas. */
+export function cobrarManutencoes(agora = Date.now()): number {
+  const semana = semanaDe(agora);
+  let paradas = 0;
+  for (const [u, m] of MOCHILAS.todos()) {
+    for (const x of m.itens) {
+      const modelo = x.id ? MODELOS[x.id] : undefined;
+      if (!modelo?.manutencao) continue;
+      const id = `${u}:${x.id}`;
+      const reg = MANUTENCOES.pegar(id);
+      if (!reg) { MANUTENCOES.gravar(id, { semana, parado: false }); continue; }
+      if (reg.semana === semana) continue;
+      try {
+        mover(`banco:${u}`, "mibank", modelo.manutencao, "manutencao", `Manutenção da semana: ${modelo.nome}`);
+        MANUTENCOES.gravar(id, { semana, parado: false });
+      } catch (e) {
+        if (!(e instanceof SemSaldo)) throw e;
+        MANUTENCOES.gravar(id, { semana, parado: true });
+        paradas++;
+      }
+    }
+  }
+  return paradas;
+}
+
+/** Paga a manutenção atrasada e libera a aeronave. */
+export function pagarManutencao(u: string, modelo: string, agora = Date.now()): { ok: true } | { ok: false; erro: string } {
+  const m = MODELOS[modelo];
+  if (!m?.manutencao || !parado(u, modelo)) return { ok: false, erro: "Não há manutenção pendente." };
+  try {
+    mover(`banco:${u}`, "mibank", m.manutencao, "manutencao", `Manutenção atrasada: ${m.nome}`);
+  } catch (e) {
+    if (e instanceof SemSaldo) return { ok: false, erro: `Saldo insuficiente na conta (a manutenção é ${m.manutencao.toLocaleString("pt-BR")} M¥).` };
+    throw e;
+  }
+  MANUTENCOES.gravar(`${u}:${modelo}`, { semana: semanaDe(agora), parado: false });
+  return { ok: true };
+}
 
 // ---------------- Cargos de localização ----------------
 

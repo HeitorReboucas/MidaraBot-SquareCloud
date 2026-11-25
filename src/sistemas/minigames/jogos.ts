@@ -369,32 +369,39 @@ const salao: Jogo<{ corte: Corte; cabelo: string; pele: string; roupa: string }>
   julgar: (d, r) => fim(umaDe(r, "s") === d.corte),
 };
 
-// ---------------- 🍵 Casa de chá: Cerimônia (passos embaralhados, na ordem) ----------------
+// ---------------- Molde: passos na ordem (Casa de chá, Hangar) ----------------
 
-const PASSOS: [string, string][] = [
-  ["🧺", "Purificar os utensílios"], ["♨️", "Aquecer a tigela"], ["🍵", "Pôr o matchá"],
-  ["💧", "Despejar a água quente"], ["🌀", "Bater com o chasen"], ["🙇", "Girar a tigela e servir"],
-];
-const casaDeCha: Jogo<{ passos: number[]; botoes: number[]; feitos: number }> = {
-  nome: "Cerimônia",
-  instrucao: "Faça os passos da cerimônia **na ordem certa**: do preparo até servir.",
-  sortear(sorte) {
-    const fora = embaralhar([0, 1, 2, 3, 4, 5], sorte).slice(0, 2);
-    const passos = [0, 1, 2, 3, 4, 5].filter((n) => !fora.includes(n));
-    return { passos, botoes: embaralhar(passos, sorte), feitos: 0 };
-  },
-  corpo(d) {
-    const feitos = d.passos.slice(0, d.feitos);
-    return { filhos: [
-      texto(`🍃 **Cerimônia:** ${feitos.length ? feitos.map((n) => PASSOS[n]![0]).join(" → ") : "-# nenhum passo ainda"}`),
-      linha(...d.botoes.map((n) => botao({ id: `mg:b:${n}`, rotulo: PASSOS[n]![1], emoji: PASSOS[n]![0], desativado: feitos.includes(n) }))),
-    ] };
-  },
-  julgar(d, r) {
-    if (Number(umaDe(r, "b")) !== d.passos[d.feitos]) return fim(false);
-    return d.feitos + 1 >= d.passos.length ? fim(true) : passo({ ...d, feitos: d.feitos + 1 });
-  },
-};
+/** Passos embaralhados (4 dos 6, na ordem certa entre si): clicar na ordem. */
+function naOrdem(o: { nome: string; instrucao: string; titulo: string; passos: [string, string][] }): Jogo<{ passos: number[]; botoes: number[]; feitos: number }> {
+  return {
+    nome: o.nome,
+    instrucao: o.instrucao,
+    sortear(sorte) {
+      const todos = o.passos.map((_, n) => n);
+      const fora = embaralhar(todos, sorte).slice(0, o.passos.length - 4);
+      const passos = todos.filter((n) => !fora.includes(n));
+      return { passos, botoes: embaralhar(passos, sorte), feitos: 0 };
+    },
+    corpo(d) {
+      const feitos = d.passos.slice(0, d.feitos);
+      return { filhos: [
+        texto(`${o.titulo} ${feitos.length ? feitos.map((n) => o.passos[n]![0]).join(" → ") : "-# nenhum passo ainda"}`),
+        linha(...d.botoes.map((n) => botao({ id: `mg:b:${n}`, rotulo: o.passos[n]![1], emoji: o.passos[n]![0], desativado: feitos.includes(n) }))),
+      ] };
+    },
+    julgar(d, r) {
+      if (Number(umaDe(r, "b")) !== d.passos[d.feitos]) return fim(false);
+      return d.feitos + 1 >= d.passos.length ? fim(true) : passo({ ...d, feitos: d.feitos + 1 });
+    },
+  };
+}
+
+// ---------------- 🍵 Casa de chá: Cerimônia ----------------
+
+const casaDeCha = naOrdem({
+  nome: "Cerimônia", instrucao: "Faça os passos da cerimônia **na ordem certa**: do preparo até servir.", titulo: "🍃 **Cerimônia:**",
+  passos: [["🧺", "Purificar os utensílios"], ["♨️", "Aquecer a tigela"], ["🍵", "Pôr o matchá"], ["💧", "Despejar a água quente"], ["🌀", "Bater com o chasen"], ["🙇", "Girar a tigela e servir"]],
+});
 
 // ---------------- 📚 Livraria: Estante certa (3 livros, 4 estantes coloridas) ----------------
 
@@ -730,28 +737,46 @@ const jornal: Jogo<{ linhas: { texto: string; erro: boolean }[] }> = {
   julgar: (d, r) => fim(mesmoConjunto(respostaDe(r, "erradas"), d.linhas.flatMap((l, n) => (l.erro ? [String(n)] : [])))),
 };
 
-// ---------------- 🚗 Minato Motors: Diagnóstico (menu) ----------------
+// ---------------- Molde: Diagnóstico (Minato Motors, Moto Kaze) ----------------
 
-const DEFEITOS: [string, string][] = [
+function diagnostico(defeitos: [string, string][], veiculo: string): Jogo<{ defeito: number; cliente: string; opcoes: string[] }> {
+  return {
+    nome: "Diagnóstico",
+    instrucao: `Ouça a reclamação do cliente e diga **qual peça** ${veiculo} está com problema.`,
+    sortear(sorte) {
+      const defeito = Math.floor(sorte() * defeitos.length);
+      const outras = embaralhar(defeitos.map(([, p]) => p).filter((p) => p !== defeitos[defeito]![1]), sorte).slice(0, 4);
+      return { defeito, cliente: escolher(NOMES, sorte), opcoes: embaralhar([defeitos[defeito]![1], ...outras], sorte) };
+    },
+    corpo: (d) => ({ filhos: [
+      texto(`🔧 **${d.cliente.split(" ")[1]}:** "${defeitos[d.defeito]![0]}. O que será?"`),
+      menu("mg:s", "🔩 Qual peça?", d.opcoes.map((o) => ({ valor: o, rotulo: o, emoji: "🔧" }))),
+    ] }),
+    julgar: (d, r) => fim(umaDe(r, "s") === defeitos[d.defeito]![1]),
+  };
+}
+
+// ---------------- 🚗 Minato Motors e 🏍️ Moto Kaze: Diagnóstico ----------------
+
+const concessionaria = diagnostico([
   ["Rangido alto toda vez que freia", "Pastilha de freio"], ["O motor esquenta no trânsito", "Radiador"],
   ["Não dá partida e as luzes estão fracas", "Bateria"], ["O carro puxa para um lado sozinho", "Alinhamento"],
   ["A marcha arranha ao trocar", "Embreagem"], ["A luz do óleo acendeu no painel", "Óleo do motor"],
   ["O pneu murcha toda semana", "Pneu furado"], ["Fumaça escura saindo do escapamento", "Filtro de ar"],
-];
-const concessionaria: Jogo<{ defeito: number; cliente: string; opcoes: string[] }> = {
-  nome: "Diagnóstico",
-  instrucao: "Ouça a reclamação do cliente e diga **qual peça** está com problema.",
-  sortear(sorte) {
-    const defeito = Math.floor(sorte() * DEFEITOS.length);
-    const outras = embaralhar(DEFEITOS.map(([, p]) => p).filter((p) => p !== DEFEITOS[defeito]![1]), sorte).slice(0, 4);
-    return { defeito, cliente: escolher(NOMES, sorte), opcoes: embaralhar([DEFEITOS[defeito]![1], ...outras], sorte) };
-  },
-  corpo: (d) => ({ filhos: [
-    texto(`🔧 **${d.cliente.split(" ")[1]}:** "${DEFEITOS[d.defeito]![0]}. O que será?"`),
-    menu("mg:s", "🔩 Qual peça?", d.opcoes.map((o) => ({ valor: o, rotulo: o, emoji: "🔧" }))),
-  ] }),
-  julgar: (d, r) => fim(umaDe(r, "s") === DEFEITOS[d.defeito]![1]),
-};
+], "do carro");
+const motokaze = diagnostico([
+  ["A corrente faz barulho e pula", "Corrente"], ["A moto morre no semáforo", "Vela de ignição"],
+  ["O freio da frente está esponjoso", "Fluido de freio"], ["A moto vibra muito acima de 60 km/h", "Balanceamento da roda"],
+  ["O farol pisca sozinho", "Fiação do farol"], ["Demora para pegar de manhã", "Bateria"],
+  ["Cheiro de gasolina perto do tanque", "Mangueira de combustível"], ["A embreagem escorrega na subida", "Cabo da embreagem"],
+], "da moto");
+
+// ---------------- 🛫 Hangar Haneda: Checklist de voo ----------------
+
+const hangar = naOrdem({
+  nome: "Checklist de voo", instrucao: "Faça o checklist **na ordem certa**: do plano de voo até a decolagem.", titulo: "🛫 **Checklist:**",
+  passos: [["🧾", "Conferir o plano de voo"], ["🔍", "Inspeção externa"], ["⛽", "Conferir o combustível"], ["🧍", "Embarcar os passageiros"], ["📻", "Falar com a torre"], ["🛫", "Decolar"]],
+});
 
 export const JOGOS: Record<string, Jogo> = {
   prefeitura, hospital, delegacia, banco, escola, universidade, konbini, cafeteria,
@@ -759,6 +784,6 @@ export const JOGOS: Record<string, Jogo> = {
   // Lojas (etapa 3): as grandes com jogo próprio, as pequenas nos moldes.
   farmacia, shopping, mercado, estacao, floricultura, chocolateria, doceria, confeitaria,
   bubble_tea: bubbleTea, lanchonete, izakaya, restaurante, pet_shop: petShop, brinquedos,
-  jornal, concessionaria,
+  jornal, concessionaria, motokaze, hangar,
 };
 registrarJogos(JOGOS);

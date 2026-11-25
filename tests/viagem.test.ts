@@ -72,3 +72,33 @@ test("carro: combustível vai para a reserva, leva passageiros da mesma cidade; 
   assert.equal(V.partir("a", "kyoto", "moto", "carteira", [], t0 + 23 * 60_000).ok, false, "a não tem moto");
   bate();
 });
+
+test("modelos: velocidade, consumo, lugares e alcance mudam a viagem", () => {
+  const q = (m: string) => V.cotar("tokyo", "osaka", m) as { ok: true; minutos: number; custo: number };
+  assert.deepEqual([q("carro").minutos, q("carro").custo], [22, 150], "Sedã: a base");
+  assert.ok(q("esportivo_luxo").minutos < q("carro").minutos && q("esportivo_luxo").custo > q("carro").custo, "esportivo: mais rápido, gasta mais");
+  assert.ok(q("carro_compacto").custo < q("carro").custo, "compacto gasta menos");
+  assert.equal(V.MEIOS.minivan!.passageiros, 6);
+  assert.equal(V.cotar("tokyo", "sapporo", "scooter").ok, false, "scooter não vai a Sapporo");
+  assert.ok(q("moto_esportiva").minutos < q("moto").minutos);
+});
+
+test("aeronave: chega na hora, leva passageiros, e a manutenção semanal deixa parada sem saldo", () => {
+  ficha("rico");
+  dar("rico", "helicoptero");
+  E.creditarPersonagem("rico");
+  V.definirCidade("rico", "tokyo");
+  const r = V.partir("rico", "sapporo", "helicoptero", "carteira", [], t0);
+  assert.ok(r.ok);
+  assert.equal(V.localDe("rico").cidade, "sapporo", "chegou na hora");
+  assert.equal(V.localDe("rico").viagem, undefined);
+  // Semana da compra é de graça; na seguinte cobra da conta (sem saldo: parado).
+  assert.equal(V.cobrarManutencoes(t0), 0);
+  assert.equal(V.cobrarManutencoes(t0 + 8 * 24 * 60 * 60_000), 1);
+  assert.ok(V.parado("rico", "helicoptero"));
+  assert.match((V.partir("rico", "tokyo", "helicoptero", "carteira", [], t0 + 8 * 24 * 60 * 60_000) as { erro: string }).erro, /parado/);
+  E.mover("mibank", "banco:rico", 3000, "admin", "teste");
+  assert.ok(V.pagarManutencao("rico", "helicoptero").ok);
+  assert.equal(V.parado("rico", "helicoptero"), false);
+  bate();
+});

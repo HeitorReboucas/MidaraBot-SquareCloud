@@ -31,6 +31,7 @@ import { RESULTADOS, abandonadas, type Nivel } from "./minigames/motor.ts";
 import { publicarNoticia } from "./celular/dados.ts";
 import { reporPorTurno, reposicaoDiaria } from "./lojas.ts";
 import { renderInvestimentos } from "./investimentos.ts";
+import { cobrarManutencoes } from "./viagem.ts";
 import { mochilaDe } from "./mochila.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
 
@@ -325,6 +326,7 @@ export async function rotinaDosEmpregos(agora = Date.now(), client?: Client): Pr
   abandonadas(agora); // minigame largado: o turno fica com o "mal" com que abriu
   reposicaoDiaria(agora);
   renderInvestimentos(agora); // investimentos do MidaraPay: 0,1% ao dia, pagos pela reserva
+  cobrarManutencoes(agora); // aeronaves: manutenção da semana (sem saldo, fica parada)
   repasseDoMes(agora);
   pagarPendentes(agora);
 }

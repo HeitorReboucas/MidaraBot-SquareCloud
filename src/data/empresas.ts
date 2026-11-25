@@ -108,7 +108,9 @@ export const EMPRESAS: readonly Empresa[] = [
   // O jornal (pedido do dono, 25/11/2026: jornalista é emprego): quem trabalha aqui escreve no MidaraNews pelo celular.
   empresa("jornal", "Midara Shimbun", "📰", "comercio", "tokyo_redação-midara-shimbun", "mental", "Pautas, entrevistas e a manchete de amanhã.", ["Repórter", "Editor(a)", "Editor(a)-chefe"]),
   // Viagem (pedido do dono, 25/11/2026): vende moto e carro (a bicicleta é no Shopping).
-  empresa("concessionaria", "Minato Motors", "🚗", "comercio", "yokohama_minato-motors", "destreza", "Motos, carros e test-drive na orla.", ["Vendedor(a)", "Mecânico(a)", "Gerente"]),
+  empresa("concessionaria", "Minato Motors", "🚗", "comercio", "yokohama_minato-motors", "destreza", "Carros, do compacto ao esportivo de luxo.", ["Vendedor(a)", "Mecânico(a)", "Gerente"]),
+  empresa("motokaze", "Moto Kaze", "🏍️", "comercio", "osaka_moto-kaze", "destreza", "Scooters, motos urbanas e esportivas.", ["Vendedor(a)", "Mecânico(a)", "Gerente"]),
+  empresa("hangar", "Hangar Haneda", "🛫", "comercio", "tokyo_hangar-haneda", "mental", "Helicópteros, jatos e clientes milionários.", ["Atendente de pista", "Mecânico(a) de aeronaves", "Chefe do hangar"]),
   empresa("brinquedos", "Brinquedos Kuma", "🧸", "comercio", "osaka_brinquedos-kuma", "social", "Prateleiras coloridas e ursos de todos os tamanhos.", ["Repositor(a)", "Vendedor(a)", "Gerente"]),
 ];
 

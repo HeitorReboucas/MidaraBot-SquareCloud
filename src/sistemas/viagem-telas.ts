@@ -22,9 +22,14 @@ import { corDoUsuario } from "./cor-pessoal.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { ienes } from "./mochila.ts";
 import {
-  MEIOS, MEIOS_PUBLICOS, cotar, distancia, localDe, nomeDaCidade, ondeEsta, partir, sincronizarLocalizacao, temPasse, veiculosDe,
+  MEIOS, MEIOS_PUBLICOS, cotar, distancia, localDe, nomeDaCidade, ondeEsta, pagarManutencao, parado, partir, sincronizarLocalizacao, temPasse, veiculosDe,
   type Meio, type Pagamento,
 } from "./viagem.ts";
+
+/** O banner da categoria do veículo (pedido do dono): motos, carros e luxo. */
+const bannerDo = (m: Meio) => ({ moto: "motos", carro: "carros", aeronave: "luxo" } as Record<string, string>)[MEIOS[m]?.classe ?? ""] ?? null;
+/** Tempo para mostrar: aeronave chega na hora. */
+const tempo = (m: Meio, minutos: number) => (MEIOS[m]?.instantaneo ? "chega na hora" : `${minutos} min`);
 
 type Recado = { tipo: TipoAviso; frase: string };
 type Origem = "b" | "v";
@@ -63,17 +68,21 @@ async function telaMeios(u: string, o: Origem, destino: ChaveCidade, cor: number
   const aqui = localDe(u).cidade;
   const botoes = meiosDa(u, o).map((m) => {
     const q = cotar(aqui, destino, m);
+    if (MEIOS[m]!.manutencao && parado(u, m)) {
+      return botao({ id: `via:pm:${o}:${destino}:${m}`, emoji: "💸", rotulo: `${MEIOS[m]!.nome} parado ・ pagar ${ienes(MEIOS[m]!.manutencao!)}`, estilo: ButtonStyle.Danger });
+    }
     return botao({
-      id: `via:m:${o}:${destino}:${m}`, emoji: MEIOS[m].emoji, desativado: !q.ok,
-      rotulo: q.ok ? `${MEIOS[m].nome} ・ ${q.minutos} min ・ ${q.custo ? ienes(q.custo) : "grátis"}` : `${MEIOS[m].nome} ・ não vai`,
+      id: `via:m:${o}:${destino}:${m}`, emoji: MEIOS[m]!.emoji, desativado: !q.ok,
+      rotulo: q.ok ? `${MEIOS[m]!.nome} ・ ${tempo(m, q.minutos)} ・ ${q.custo ? ienes(q.custo) : "sem combustível"}`.slice(0, 80) : `${MEIOS[m]!.nome} ・ não vai`,
     });
   });
+  const linhas = Array.from({ length: Math.ceil(botoes.length / 5) }, (_, n) => linha(...botoes.slice(n * 5, n * 5 + 5)));
   return cartao(cor, [
     tituloComIcone(await a.icone("🧭"), "🧭", `${nomeDaCidade(aqui)} → ${nomeDaCidade(destino)}`, `Distância: ${DISTANCIA[distancia(aqui, destino)!]}`, "brilho"),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
-    texto(o === "b" ? "-# Trem e ônibus vão sozinhos; o táxi pode levar até 3 passageiros." : "-# Moto leva 1 passageiro, carro 4; a bicicleta só vai a cidades perto."),
-    linha(...botoes),
+    texto(o === "b" ? "-# Trem e ônibus vão sozinhos; o táxi pode levar até 3 passageiros." : `-# Cada modelo tem velocidade, consumo e lugares próprios: ${meiosDa(u, o).map((m) => `${MEIOS[m]!.emoji} ${MEIOS[m]!.passageiros} lugar(es)`).join(" ・ ")}`.slice(0, 300)),
+    ...linhas,
     linha(botao({ id: o === "b" ? `via:b:${aqui}` : "via:v", rotulo: "Outro destino", emoji: "↩️" })),
   ], { anexos: a.lista, efemera: true, modulo: "menu" });
 }
@@ -94,12 +103,12 @@ async function telaConfirmar(u: string, o: Origem, destino: ChaveCidade, meio: M
   if (!q.ok) return telaMeios(u, o, destino, cor, { tipo: "erro", frase: q.erro });
   const t = MEIOS[meio];
   return cartao(cor, [
-    tituloComIcone(await a.icone(t.emoji), t.emoji, `${t.nome} para ${nomeDaCidade(destino)}`, `${q.minutos} minutos de viagem ・ ${q.custo ? ienes(q.custo) : "grátis"}`, "brilho"),
+    tituloComIcone(await a.icone(t.emoji), t.emoji, `${t.nome} para ${nomeDaCidade(destino)}`, `${t.instantaneo ? "Chega na hora" : `${q.minutos} minutos de viagem`} ・ ${q.custo ? ienes(q.custo) : "sem custo por viagem"}`, "brilho"),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto([
-      `🕐 Você chega em **${q.minutos} min** (tempo real). Durante a viagem, **nenhuma cidade aparece**.`,
-      t.publico ? "-# A passagem vai para o caixa da Estação." : q.custo ? "-# O combustível volta para a reserva do MiBank." : "-# Pedalando: não custa nada.",
+      t.instantaneo ? "✈️ **Chega na hora**: a cidade de destino aparece assim que você decola." : `🕐 Você chega em **${q.minutos} min** (tempo real). Durante a viagem, **nenhuma cidade aparece**.`,
+      t.publico ? "-# A passagem vai para o caixa da Estação." : t.manutencao ? `-# Sem combustível por viagem: a manutenção de ${ienes(t.manutencao)} sai da conta toda semana.` : q.custo ? "-# O combustível volta para a reserva do MiBank." : "-# Pedalando: não custa nada.",
       t.passageiros ? `-# 👥 Quer levar alguém? Chame até ${t.passageiros} pessoa(s): o convite sai neste canal.` : null,
     ].filter(Boolean).join("\n")),
     linha(...botoesDePagar(u, meio, q.custo, (p) => `via:p:${o}:${destino}:${meio}:${p}`)),
@@ -107,16 +116,16 @@ async function telaConfirmar(u: string, o: Origem, destino: ChaveCidade, meio: M
       ...(t.passageiros ? [botao({ id: `via:c:${o}:${destino}:${meio}`, rotulo: "Levar passageiros", emoji: "👥" })] : []),
       botao({ id: `via:dest:${o}:${destino}`, rotulo: "Voltar", emoji: "↩️" }),
     ),
-  ], { anexos: a.lista, efemera: true, modulo: "menu" });
+  ], { anexos: a.lista, efemera: true, modulo: "menu", banner: bannerDo(meio) });
 }
 
 async function telaPartiu(chega: number, destino: ChaveCidade, meio: Meio, cor: number, juntos: number): Promise<Payload> {
   const a = anexos();
   return cartao(cor, [
-    tituloComIcone(await a.icone(MEIOS[meio].emoji), MEIOS[meio].emoji, `Boa viagem!`, `${MEIOS[meio].nome} para ${nomeDaCidade(destino)}`, "brilho",
-      `-# Chega <t:${Math.ceil(chega / 1000)}:R>${juntos ? ` ・ com ${juntos} passageiro(s)` : ""}`),
-    texto("🗺️ Enquanto viaja, nenhuma cidade aparece. Ao chegar, a categoria de lá aparece sozinha."),
-  ], { anexos: a.lista, efemera: true, modulo: "menu" });
+    tituloComIcone(await a.icone(MEIOS[meio]!.emoji), MEIOS[meio]!.emoji, MEIOS[meio]!.instantaneo ? "Pousou!" : "Boa viagem!", `${MEIOS[meio]!.nome} para ${nomeDaCidade(destino)}`, "brilho",
+      `-# ${MEIOS[meio]!.instantaneo ? "Já chegou" : `Chega <t:${Math.ceil(chega / 1000)}:R>`}${juntos ? ` ・ com ${juntos} passageiro(s)` : ""}`),
+    texto(MEIOS[meio]!.instantaneo ? `🗺️ Você já está em **${nomeDaCidade(destino)}**: a categoria de lá já apareceu.` : "🗺️ Enquanto viaja, nenhuma cidade aparece. Ao chegar, a categoria de lá aparece sozinha."),
+  ], { anexos: a.lista, efemera: true, modulo: "menu", banner: bannerDo(meio) });
 }
 
 // ---------------- Carona (convite no canal) ----------------
@@ -219,6 +228,10 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
       return void (await mostrar(await telaMeios(u, a1 as Origem, destino, cor))), true;
     }
     case "m": return void (await mostrar(await telaConfirmar(u, a1 as Origem, a2 as ChaveCidade, a3 as Meio, cor))), true;
+    case "pm": {
+      const r = pagarManutencao(u, a3);
+      return void (await mostrar(await telaMeios(u, a1 as Origem, a2 as ChaveCidade, cor, r.ok ? { tipo: "sucesso", frase: "Manutenção paga: pode voar." } : { tipo: "erro", frase: r.erro }))), true;
+    }
     case "p": {
       const r = partir(u, a2 as ChaveCidade, a3 as Meio, a4 as Pagamento);
       if (!r.ok) return void (await mostrar(await telaConfirmar(u, a1 as Origem, a2 as ChaveCidade, a3 as Meio, cor, { tipo: "erro", frase: r.erro }))), true;

@@ -54,7 +54,7 @@ export const EMOJIS: Record<string, readonly string[]> = {
   comida: ["🍜"],
   doces_e_cafe: ["☕"],
   loja: ["🛍️"],
-  transporte: ["🚉", "🚇", "🚦", "🚌", "🚲", "🚕", "🚗", "🏍️"],
+  transporte: ["🚉", "🚇", "🚦", "🚌", "🚲", "🚕", "🛫"],
   rua: ["🌆", "🌃", "🏙️", "🌙", "🏯", "🏮"],
   vida_noturna: ["🍸", "🎶", "🎵", "🍻", "🍶"],
   lazer: ["🎡"],
@@ -77,6 +77,7 @@ export const EMOJIS: Record<string, readonly string[]> = {
   // Lote 4 (24/11/2026): os 12 que faltavam no texto das mensagens. Os outros
   // genéricos do texto foram somados acima a emojis próprios que já existiam
   // (lista dos que podem ganhar arte própria depois: .claude/emojis.md).
+  // Oficina: também o ícone das concessionárias (Minato Motors e Moto Kaze).
   ferramenta: ["🛠️"],
   sino: ["🔔"],
   sirene: ["🚨"],
