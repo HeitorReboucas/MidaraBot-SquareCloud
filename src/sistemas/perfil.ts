@@ -36,7 +36,7 @@ export async function telaPerfil(f: Ficha): Promise<Payload> {
     rodape("Barras: atributo atual / potencial (o máximo que ele alcança)", "fofo", f.usuario),
     divisoria(),
     linha(botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary })),
-  ], { anexos: [arquivo] });
+  ], { anexos: [arquivo], efemera: true });
 }
 
 export const semFicha = (usuario: string, proprio: boolean): Payload =>
