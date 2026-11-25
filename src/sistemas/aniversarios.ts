@@ -1,0 +1,291 @@
+// ANIVERSÁRIOS (pedido do dono, 25/11/2026): o 🎂・aniversários é só de botões, como o suporte
+// e a criação de ficha. A pessoa marca DIA e MÊS (o ano não: privacidade) e, à meia-noite de
+// Brasília, a cidade comemora no canal: cartão com a foto e o cargo 🎂 Aniversariante por 24 h.
+// Todo dia 1º sai a lista dos aniversariantes do mês. É o aniversário da PESSOA, não do personagem.
+//
+// Proteção: uma comemoração por pessoa por ano (trocar a data não dá parabéns de novo).
+// Toda mensagem é container (CLAUDE.md, regra 1).
+
+import {
+  ButtonStyle,
+  LabelBuilder,
+  ModalBuilder,
+  StringSelectMenuBuilder,
+  TextInputBuilder,
+  TextInputStyle,
+  type ButtonInteraction,
+  type Client,
+  type Guild,
+  type Interaction,
+  type ModalSubmitInteraction,
+} from "discord.js";
+import { colecao } from "../data/banco.ts";
+import { lerEstado } from "../data/estado.ts";
+import type { Ctx } from "../mensagens/tipos.ts";
+import { aviso, botao, cartao, divisoria, linha, opcoesDeMenu, rodape, secao, texto, tituloComIcone, type Filho, type Payload } from "../ui/container.ts";
+import { DIVISORIAS, galhos, kaomoji, lista } from "../ui/enfeites.ts";
+import { anexos } from "../ui/icone.ts";
+
+// ---------------- Dados ----------------
+
+export interface Aniversario {
+  dia: number;
+  /** 1 a 12. */
+  mes: number;
+  marcadoEm: string;
+  /** Ano da última comemoração (uma por ano). */
+  comemoradoEm?: number;
+}
+
+const ANIVERSARIOS = colecao<Aniversario>("aniversarios");
+/** "dia": último dia (AAAA-MM-DD, Brasília) já processado; "cargo": quem está com o cargo hoje. */
+const CONTROLE = colecao<{ dia: string; comCargo: string[] }>("aniversarios-controle");
+
+export const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"] as const;
+const DIAS_NO_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+export const FUSO = "America/Sao_Paulo";
+
+// ---------------- Regras puras ----------------
+
+export type Validacao<T> = { ok: true; valor: T } | { ok: false; erro: string };
+
+export function validarData(diaTexto: string, mes: number): Validacao<{ dia: number; mes: number }> {
+  const dia = Number(diaTexto.trim());
+  if (!(mes >= 1 && mes <= 12)) return { ok: false, erro: "Escolha o mês." };
+  if (!Number.isInteger(dia) || dia < 1 || dia > DIAS_NO_MES[mes - 1]!) {
+    return { ok: false, erro: `**${MESES[mes - 1]}** vai de 1 a ${DIAS_NO_MES[mes - 1]}. Confira o dia.` };
+  }
+  return { ok: true, valor: { dia, mes } };
+}
+
+/** Hoje em Brasília: { ano, mes, dia, chave: "AAAA-MM-DD" }. */
+export function hojeEmBrasilia(agora = new Date()) {
+  const chave = new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" }).format(agora);
+  const [ano, mes, dia] = chave.split("-").map(Number) as [number, number, number];
+  return { ano, mes, dia, chave };
+}
+
+const bissexto = (ano: number) => (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
+
+/** Faz aniversário neste dia? 29/02 comemora no 28/02 quando o ano não é bissexto. */
+export function fazAniversario(a: { dia: number; mes: number }, hoje: { ano: number; mes: number; dia: number }): boolean {
+  if (a.mes === 2 && a.dia === 29 && !bissexto(hoje.ano)) return hoje.mes === 2 && hoje.dia === 28;
+  return a.mes === hoje.mes && a.dia === hoje.dia;
+}
+
+/** Dias até o próximo aniversário (0 = hoje). */
+export function diasAte(a: { dia: number; mes: number }, hoje: { ano: number; mes: number; dia: number }): number {
+  const base = Date.UTC(hoje.ano, hoje.mes - 1, hoje.dia);
+  for (let n = 0; n <= 366; n++) {
+    const d = new Date(base + n * 86_400_000);
+    if (fazAniversario(a, { ano: d.getUTCFullYear(), mes: d.getUTCMonth() + 1, dia: d.getUTCDate() })) return n;
+  }
+  return 366;
+}
+
+export const dataEmTexto = (a: { dia: number; mes: number }) => `${a.dia} de ${MESES[a.mes - 1]}`;
+
+// ---------------- Telas ----------------
+
+/** Painel fixo do 🎂・aniversários (montar-servidor). */
+export function painelDeAniversarios(ctx: Ctx): Payload {
+  return cartao("central", [
+    texto(`-# Ninguém faz aniversário sozinho por aqui ${kaomoji("amor", "aniv")}`),
+    divisoria(),
+    secao("🎂", "Como funciona", galhos([
+      "Clique em **Marcar meu aniversário** e escolha o **dia e o mês** (o ano não)",
+      "À **meia-noite** (horário de Brasília) a cidade te parabeniza aqui",
+      `Você ganha ${ctx.r("aniversariante")} por **24 horas**`,
+      "Todo dia **1º** sai a lista dos aniversariantes do mês",
+    ])),
+    texto(`${DIVISORIAS.brilho}\n-# É o **seu** aniversário, não o do personagem. Uma comemoração por ano.`),
+    divisoria(),
+    linha(
+      botao({ id: "aniv:marcar", rotulo: "Marcar meu aniversário", emoji: "🎂", estilo: ButtonStyle.Primary }),
+      botao({ id: "aniv:proximos", rotulo: "Próximos aniversários", emoji: "📅" }),
+      botao({ id: "aniv:tirar", rotulo: "Tirar o meu", emoji: "🗑️" }),
+    ),
+  ], { banner: "aniversarios" });
+}
+
+async function telaEfemera(emoji: string, titulo: string, sub: string | null, filhos: Filho[], cor: "central" | "sucesso" | "aviso" = "central"): Promise<Payload> {
+  const a = anexos();
+  return cartao(cor, [tituloComIcone(await a.icone(emoji), emoji, titulo, sub, "brilho"), divisoria(), ...filhos], { anexos: a.lista, efemera: true });
+}
+
+/** Lista dos próximos (efêmera). */
+export async function telaProximos(todos: [string, Aniversario][], usuario: string, agora = new Date()): Promise<Payload> {
+  const hoje = hojeEmBrasilia(agora);
+  const ordem = todos.map(([id, a]) => ({ id, a, n: diasAte(a, hoje) })).sort((x, y) => x.n - y.n).slice(0, 15);
+  const meu = todos.find(([id]) => id === usuario)?.[1];
+  const linhas = ordem.map(({ id, a, n }) => `**${dataEmTexto(a)}** ・ <@${id}>${n === 0 ? " 🎉 **hoje!**" : n === 1 ? " ・ amanhã" : ` ・ em ${n} dias`}`);
+  return telaEfemera("📅", "Próximos aniversários", `${todos.length} marcados na cidade`, [
+    texto(linhas.length ? lista(linhas, "coracao") : "Ninguém marcou o aniversário ainda. Seja o primeiro!"),
+    divisoria(),
+    texto(meu ? `-# O seu: **${dataEmTexto(meu)}**.` : "-# Você ainda não marcou o seu: use **Marcar meu aniversário**."),
+  ]);
+}
+
+/** Cartão de parabéns no canal: banner, a foto da pessoa à direita e a marcação. */
+export function cartaoDeParabens(usuario: string, nome: string, avatar: string | null): Payload {
+  return cartao("central", [
+    tituloComIcone(avatar, "🎂", `Feliz aniversário, ${nome}!`, "Hoje a cidade inteira comemora com você", "coracao",
+      `<@${usuario}> ganhou um dia só dele(a) ${kaomoji("animado", usuario)}`),
+    divisoria(),
+    texto(lista(["Mande os parabéns no chat geral ou na DM ♡", "Bolo, velas e um pedido: hoje vale tudo"], "coracao")),
+    rodape("Que o novo ano seja cheio de pequenos momentos bons", "amor", usuario),
+  ], { banner: "aniversarios" });
+}
+
+/** Lista do mês (todo dia 1º). */
+export async function cartaoDoMes(mes: number, doMes: [string, Aniversario][]): Promise<Payload> {
+  const linhas = doMes.sort(([, a], [, b]) => a.dia - b.dia).map(([id, a]) => `**${a.dia}** ・ <@${id}>`);
+  const mostrar = linhas.slice(0, 80);
+  const an = anexos();
+  return cartao("central", [
+    tituloComIcone(await an.icone("📅"), "📅", `Aniversariantes de ${MESES[mes - 1]}`, `${linhas.length} na cidade este mês`, "brilho"),
+    divisoria(),
+    texto(mostrar.length ? lista(mostrar, "coracao") + (linhas.length > mostrar.length ? `\n-# e mais ${linhas.length - mostrar.length}` : "") : "Ninguém marcou aniversário neste mês. Ainda dá tempo!"),
+    rodape("Marque o seu pelos botões do painel", "fofo", `mes-${mes}`),
+  ], { anexos: an.lista });
+}
+
+// ---------------- Botões e formulário ----------------
+
+const efemera = (tipo: "sucesso" | "aviso" | "erro" | "info", frase: string) => cartao("aviso", [aviso(tipo, frase)], { efemera: true });
+
+function formulario(atual: Aniversario | null): ModalBuilder {
+  const mes = new StringSelectMenuBuilder()
+    .setCustomId("mes")
+    .setPlaceholder("Escolha o mês")
+    .setMinValues(1)
+    .setMaxValues(1)
+    .addOptions(opcoesDeMenu(MESES.map((m, i) => ({ valor: String(i + 1), rotulo: m[0]!.toUpperCase() + m.slice(1), padrao: atual?.mes === i + 1 }))));
+  const dia = new TextInputBuilder().setCustomId("dia").setStyle(TextInputStyle.Short).setMinLength(1).setMaxLength(2).setRequired(true).setPlaceholder("Ex.: 25");
+  if (atual) dia.setValue(String(atual.dia));
+  return new ModalBuilder()
+    .setCustomId("anivform")
+    .setTitle("Meu aniversário")
+    .addLabelComponents(
+      new LabelBuilder().setLabel("Mês").setStringSelectMenuComponent(mes),
+      new LabelBuilder().setLabel("Dia").setDescription("Só o número. O ano não precisa.").setTextInputComponent(dia),
+    );
+}
+
+/** Trata `aniv:*` e o formulário `anivform`. Devolve true se era deste sistema. */
+export async function tratarAniversario(i: Interaction): Promise<boolean> {
+  if (i.isButton() && i.customId.startsWith("aniv:")) {
+    await cliqueNoBotao(i as ButtonInteraction, i.customId.split(":")[1]!);
+    return true;
+  }
+  if (i.isModalSubmit() && i.customId === "anivform") {
+    await formularioEnviado(i);
+    return true;
+  }
+  return false;
+}
+
+async function cliqueNoBotao(i: ButtonInteraction, acao: string) {
+  const meu = ANIVERSARIOS.pegar(i.user.id);
+  if (acao === "marcar") return void (await i.showModal(formulario(meu)));
+  if (acao === "proximos") return void (await i.reply(await telaProximos(ANIVERSARIOS.todos(), i.user.id)));
+  if (acao === "tirar") {
+    if (!meu) return void (await i.reply(efemera("info", "Você não tinha aniversário marcado.")));
+    // Guarda o ano da comemoração em outra chave: tirar e marcar de novo não dá parabéns duas vezes.
+    ANIVERSARIOS.apagar(i.user.id);
+    if (meu.comemoradoEm) ANOS.gravar(i.user.id, { ano: meu.comemoradoEm });
+    return void (await i.reply(efemera("sucesso", "Pronto, tirei o seu aniversário da lista.")));
+  }
+}
+
+/** Ano da última comemoração de quem tirou o aniversário (para não comemorar duas vezes). */
+const ANOS = colecao<{ ano: number }>("aniversarios-anos");
+
+async function formularioEnviado(i: ModalSubmitInteraction) {
+  const mes = Number(i.fields.getStringSelectValues("mes")[0]);
+  const v = validarData(i.fields.getTextInputValue("dia"), mes);
+  if (!v.ok) return void (await i.reply(efemera("erro", v.erro)));
+  const antes = ANIVERSARIOS.pegar(i.user.id);
+  const comemoradoEm = antes?.comemoradoEm ?? ANOS.pegar(i.user.id)?.ano;
+  const novo: Aniversario = { ...v.valor, marcadoEm: new Date().toISOString(), ...(comemoradoEm ? { comemoradoEm } : {}) };
+  ANIVERSARIOS.gravar(i.user.id, novo);
+  const hoje = hojeEmBrasilia();
+  const ehHoje = fazAniversario(novo, hoje) && comemoradoEm !== hoje.ano;
+  await i.reply(await telaEfemera("🎂", "Anotado!", dataEmTexto(novo), [
+    aviso("sucesso", ehHoje
+      ? "É **hoje**! Parabéns, a cidade já vai comemorar com você."
+      : `À meia-noite do dia **${dataEmTexto(novo)}** (horário de Brasília), a cidade comemora com você.`),
+  ], "sucesso"));
+  // Marcou no próprio dia: comemora agora (uma vez por ano, então não tem como abusar).
+  if (ehHoje && i.guild) await comemorar(i.guild, i.user.id, hoje.ano).catch((e) => console.error("Aniversário:", e));
+}
+
+// ---------------- Rotina (meia-noite de Brasília e dia 1º) ----------------
+
+async function canalDeAniversarios(guild: Guild) {
+  const id = lerEstado().canais.aniversarios;
+  const c = id ? await guild.channels.fetch(id).catch(() => null) : null;
+  return c?.isSendable() ? c : null;
+}
+
+/** Parabéns + cargo de 24 h para uma pessoa. */
+async function comemorar(guild: Guild, usuario: string, ano: number): Promise<boolean> {
+  const a = ANIVERSARIOS.pegar(usuario);
+  if (!a || a.comemoradoEm === ano) return false;
+  const membro = await guild.members.fetch(usuario).catch(() => null);
+  if (!membro) return false; // saiu do servidor: fica marcado para quando voltar
+  ANIVERSARIOS.gravar(usuario, { ...a, comemoradoEm: ano });
+  const cargo = lerEstado().cargos.aniversariante;
+  if (cargo) {
+    await membro.roles.add(cargo).catch((e) => console.error("Cargo de aniversariante:", e));
+    const ctl = CONTROLE.pegar("estado") ?? { dia: hojeEmBrasilia().chave, comCargo: [] };
+    if (!ctl.comCargo.includes(usuario)) CONTROLE.gravar("estado", { ...ctl, comCargo: [...ctl.comCargo, usuario] });
+  }
+  const canal = await canalDeAniversarios(guild);
+  await canal?.send({ ...cartaoDeParabens(usuario, membro.displayName, membro.displayAvatarURL({ extension: "png", size: 256 })), allowedMentions: { users: [usuario] } });
+  return true;
+}
+
+/**
+ * Roda ao ligar e de 10 em 10 minutos. Na virada do dia (Brasília): tira o cargo de ontem,
+ * comemora quem faz aniversário hoje e, no dia 1º, posta a lista do mês. Bot desligado à
+ * meia-noite? Comemora quando voltar, no mesmo dia.
+ */
+export async function rodarAniversarios(client: Client): Promise<void> {
+  const guildId = process.env.DISCORD_GUILD_ID;
+  const guild = guildId ? await client.guilds.fetch(guildId).catch(() => null) : null;
+  if (!guild) return;
+  const hoje = hojeEmBrasilia();
+  const ctl = CONTROLE.pegar("estado");
+  if (ctl?.dia === hoje.chave) return;
+
+  // Virou o dia: o cargo de ontem sai.
+  const cargo = lerEstado().cargos.aniversariante;
+  for (const id of ctl?.comCargo ?? []) {
+    const m = cargo ? await guild.members.fetch(id).catch(() => null) : null;
+    if (m && cargo) await m.roles.remove(cargo).catch(() => {});
+  }
+  CONTROLE.gravar("estado", { dia: hoje.chave, comCargo: [] });
+
+  for (const [id, a] of ANIVERSARIOS.todos()) {
+    if (fazAniversario(a, hoje)) await comemorar(guild, id, hoje.ano).catch((e) => console.error("Aniversário:", e));
+  }
+  if (hoje.dia === 1) {
+    const canal = await canalDeAniversarios(guild);
+    const doMes = ANIVERSARIOS.todos().filter(([, a]) => a.mes === hoje.mes);
+    await canal?.send(await cartaoDoMes(hoje.mes, doMes)).catch((e) => console.error("Lista do mês:", e));
+  }
+}
+
+// ---------------- /admin aniversario ----------------
+
+/** Para a equipe: tira o aniversário de alguém (ex.: data falsa). */
+export function removerAniversario(usuario: string): Aniversario | null {
+  const a = ANIVERSARIOS.pegar(usuario);
+  if (a) {
+    ANIVERSARIOS.apagar(usuario);
+    if (a.comemoradoEm) ANOS.gravar(usuario, { ano: a.comemoradoEm });
+  }
+  return a;
+}
+

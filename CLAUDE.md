@@ -57,7 +57,11 @@ Já funcionam (24/11/2026):
   `src/data/racas.ts` (decididas com o dono; não mexer sem pedir). Dom/poderes ficam para o sistema
   de poderes.
 
-Ainda descritos, não desenvolvidos: viagem, níveis, aniversários, voz temporária, logs.
+- **Aniversários** (`src/sistemas/aniversarios.ts`, 25/11/2026): canal só de botões (marcar dia e mês,
+  próximos, tirar), parabéns à meia-noite de Brasília com o cargo 🎂 Aniversariante por 24 h, lista do
+  mês no dia 1º, uma comemoração por pessoa por ano.
+
+Ainda descritos, não desenvolvidos: viagem, níveis, voz temporária, logs.
 Casas, hotel e semelhantes continuam canais de texto (não virar fórum, pedido do dono).
 
 ### 3. Mensagem do bot em canal onde membros escrevem fica fixada

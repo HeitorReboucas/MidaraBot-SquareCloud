@@ -6,6 +6,7 @@ import { DIVISORIAS, galhos, kaomoji, lista } from "../ui/enfeites.ts";
 import { CORES, SECOES_DE_CARGOS, hexTexto } from "../data/cargos.ts";
 import { MARCA } from "../data/marca.ts";
 import { emojiDoBot } from "../data/emojis.ts";
+import { painelDeAniversarios } from "../sistemas/aniversarios.ts";
 import { painelDeTickets } from "../sistemas/tickets.ts";
 
 const status = (frase: string) => texto(`🛠️ **Em construção** ・ ${frase} ${kaomoji("timido", frase)}`);
@@ -119,18 +120,6 @@ export const CENTRAL: Record<string, Fixa> = {
     tagsDoPost: ["Tutorial"],
   }),
 
-  aniversarios: (ctx) =>
-    cartao("central", [
-      status("os parabéns automáticos chegam em breve."),
-      divisoria(),
-      secao("🎂", "Como vai funcionar", galhos([
-        "Você registra o dia e o mês com **/aniversario** (o ano não)",
-        "À meia-noite (horário de Brasília) o bot te parabeniza aqui",
-        `Você ganha ${ctx.r("aniversariante")} por 24 horas`,
-        "Todo dia 1º sai a lista dos aniversariantes do mês",
-      ])),
-      divisoria(),
-      secao("💭", "Enquanto isso", "Deixe aqui seu **dia e mês** de aniversário, que a equipe anota ♡"),
-      texto(`${DIVISORIAS.brilho}\n-# Ninguém faz aniversário sozinho por aqui ${kaomoji("amor", "aniv")}`),
-    ], { banner: "aniversarios" }),
+  // Aniversários já funcionam (src/sistemas/aniversarios.ts): o painel tem os botões.
+  aniversarios: (ctx) => painelDeAniversarios(ctx),
 };

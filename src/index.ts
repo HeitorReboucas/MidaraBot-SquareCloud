@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client, Events, GatewayIntentBits } from "discord.js";
 import { tratarComando } from "./comandos/index.ts";
+import { rodarAniversarios, tratarAniversario } from "./sistemas/aniversarios.ts";
 import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } from "./sistemas/ficha/aparencias.ts";
 import { fecharTopicosParados } from "./sistemas/ficha/analise.ts";
 import { tratarFicha } from "./sistemas/ficha/fluxo.ts";
@@ -55,6 +56,10 @@ const DEZ_MINUTOS = 10 * 60 * 1000;
 
 client.once(Events.ClientReady, async (c) => {
   console.log(`Bot online como ${c.user.tag}`);
+  // Aniversários: na virada do dia (Brasília) comemora; confere de 10 em 10 min.
+  const rodarAniv = () => rodarAniversarios(c).catch((e) => console.error("Aniversários:", e));
+  await rodarAniv();
+  setInterval(rodarAniv, 10 * 60 * 1000);
   const rodarInatividade = () => verificarInatividade(c).catch((e) => console.error("Inatividade:", e));
   await rodarInatividade();
   setInterval(rodarInatividade, UMA_HORA);
@@ -75,6 +80,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
   try {
     if (await tratarComando(interaction)) return;
     if (await tratarFicha(interaction)) return;
+    if (await tratarAniversario(interaction)) return;
     if (interaction.isButton() && (await tratarBotaoDeTicket(interaction))) return;
   } catch (err) {
     console.error("Erro ao tratar interação:", err);

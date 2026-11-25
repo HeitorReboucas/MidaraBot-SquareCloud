@@ -147,7 +147,8 @@ export const CATEGORIAS: Categoria[] = [
         { nome: "Tutorial", emoji: "📌", equipe: true },
       ],
     }),
-    canal("aniversarios", "🎂", "aniversários", "Deixe seu dia e mês de aniversário ♡", { perfil: "aberto", lento: 60 }),
+    // Só botões (pedido do dono, 25/11/2026): marca o dia pelo painel; o bot comemora aqui.
+    canal("aniversarios", "🎂", "aniversários", "Marque seu aniversário pelos botões. No dia, a cidade comemora com você ♡", { perfil: "leitura" }),
   ]),
   categoria("personagens", "💌", "PERSONAGENS", "人物", "aberto", [
     // Ficha por botões (src/sistemas/ficha/): o membro não posta aqui, só no tópico privado dele.
