@@ -1,5 +1,5 @@
 // dados/estado.json: os ids que o montar-servidor criou no Discord, por chave
-// (as chaves de cargos.ts e estrutura.ts). Não versionado.
+// (as chaves de cargos.ts e estrutura.ts). Versionado: a Square Cloud sobe com ele.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";

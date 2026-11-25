@@ -1,6 +1,8 @@
 # Fora do envio para a Square Cloud (os segredos vão nas variáveis de ambiente do painel).
 .env
-dados/
+# dados/estado.json SOBE (ids do servidor, sem segredo); o resto de dados/ fica lá.
+dados/*
+!dados/estado.json
 tests/
 docs/
 .claude/

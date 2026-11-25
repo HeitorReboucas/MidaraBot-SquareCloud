@@ -1,0 +1,653 @@
+{
+  "cargos": {
+    "div_administracao": "1574714018302525490",
+    "owner": "1574714019821002833",
+    "admin": "1574714021695979562",
+    "manager": "1574714026137620560",
+    "moderator": "1574714027202973707",
+    "helper": "1574714028595478540",
+    "div_comunidade": "1574714030592102403",
+    "membro": "1574714032353714207",
+    "novato": "1574714034085691393",
+    "veterano": "1574714035356704808",
+    "vip": "1574714037114118174",
+    "booster": "1574714038309359766",
+    "aniversariante": "1574714039765041172",
+    "div_identidade": "1574714040960155688",
+    "ela": "1574714042235363359",
+    "ele": "1574714043300708532",
+    "elu": "1574714051781722142",
+    "qualquer_pronome": "1574714053472030802",
+    "div_personalidade": "1574714054772129802",
+    "gamer": "1574714055963312139",
+    "artista": "1574714057380859924",
+    "music_lover": "1574714058504933438",
+    "reader": "1574714059855499274",
+    "writer": "1574714061290217613",
+    "foodie": "1574714062460166195",
+    "cinefilo": "1574714063731302440",
+    "otaku": "1574714065102704652",
+    "div_vida_rp": "1574714067434602516",
+    "ficha_aprovada": "1574714068999209031",
+    "estudante": "1574714070131679242",
+    "universitario": "1574714071658270742",
+    "trabalhador": "1574714073327861882",
+    "morador": "1574714075080826921",
+    "visitante": "1574714077006274612",
+    "div_localizacao": "1574723787608424499",
+    "loc_tokyo": "1574723789475020890",
+    "loc_kyoto": "1574723790695563304",
+    "loc_osaka": "1574723792448782346",
+    "loc_yokohama": "1574723793287381014",
+    "loc_sapporo": "1574723794814107728",
+    "loc_hanazono": "1574723795833589772",
+    "loc_colegio": "1574723797444067408",
+    "loc_universidade": "1574723811247525960",
+    "div_notificacoes": "1574714078293659678",
+    "ping_anuncios": "1574714080122380350",
+    "ping_eventos": "1574714081728798762",
+    "ping_busca_rp": "1574714083163512944",
+    "ping_atualizacoes": "1574714084182458475",
+    "div_mensagens": "1574714085759516754",
+    "dm_aberta": "1574714086837460996",
+    "dm_fechada": "1574714088326570055",
+    "dm_pergunte": "1574714089572139129",
+    "div_cores": "1574714090897674291",
+    "cor_baby_pink": "1574714091988062281",
+    "cor_sakura_pink": "1574714093498138685",
+    "cor_pastel_pink": "1574714094957760634",
+    "cor_rose_pink": "1574714095930708010",
+    "cor_hot_pink": "1574714097713553538",
+    "cor_magenta": "1574714099219300392",
+    "cor_rose_gold": "1574714100544573540",
+    "cor_red": "1574721422377615450",
+    "cor_orange": "1574721423619006544",
+    "cor_peach": "1574714112498335837",
+    "cor_butter_yellow": "1574714111067951165",
+    "cor_yellow": "1574721428119363634",
+    "cor_mint_green": "1574714109000286219",
+    "cor_green": "1574721430678147105",
+    "cor_turquoise": "1574721431856488448",
+    "cor_baby_blue": "1574714107712770119",
+    "cor_blue": "1574721434494828584",
+    "cor_lavender": "1574714105212960889",
+    "cor_lilac": "1574714106475323463",
+    "cor_purple": "1574721438559113297",
+    "cor_brown": "1574721439863677050",
+    "cor_white": "1574714114284986480",
+    "cor_gray": "1574714115828617357",
+    "cor_black": "1574714117128855664"
+  },
+  "categorias": {
+    "info": "1574714808312533042",
+    "comunidade": "1574714817401331845",
+    "central": "1574714835046768681",
+    "personagens": "1574714849462849587",
+    "eventos": "1574714861537984542",
+    "hanazono": "1574714873152151602",
+    "colegio": "1574716684311330847",
+    "tokyo": "1574714909613363212",
+    "universidade": "1574716742285131881",
+    "kyoto": "1574714941741473792",
+    "osaka": "1574714972531851414",
+    "yokohama": "1574715013619384481",
+    "sapporo": "1574715039095459871",
+    "voz": "1574715075259007036",
+    "staff": "1574715097434296350"
+  },
+  "canais": {
+    "boas_vindas": "1574747291464769619",
+    "regras": "1574747297416347678",
+    "guia": "1574747303120478248",
+    "anuncios": "1574747309701333102",
+    "atualizacoes": "1574747315074236549",
+    "chat_geral": "1574747321982259241",
+    "apresentacoes": "1574747327409954988",
+    "memes": "1574747333822914620",
+    "fotos": "1574747339254538291",
+    "conversas": "1574747354563748000",
+    "off_topic": "1574747360532238456",
+    "recomendacoes": "1574747366769172573",
+    "suporte": "1574973538748596235",
+    "cargos": "1574747377514840064",
+    "cores": "1574747383663689820",
+    "niveis": "1574747388562636952",
+    "sugestoes": "1574747394002788383",
+    "aniversarios": "1574747402202775624",
+    "fichas": "1574747409324576869",
+    "aprovacao": "1574747414366130196",
+    "staff_fichas": "1574989238985040024",
+    "aparencias": "1574989052254617652",
+    "busca_rp": "1574747430748954664",
+    "calendario": "1574747452144357376",
+    "festivais": "1574747457307283576",
+    "eventos_escolares": "1574747462361682011",
+    "eventos_sazonais": "1574747467834982500",
+    "eventos_especiais": "1574747472796983478",
+    "hanazono_parque-das-cerejeiras": "1574714876230766642",
+    "hanazono_ruas-residenciais": "1574714877853831228",
+    "hanazono_apartamentos-hanazono": "1574714879095611412",
+    "hanazono_casas-de-hanazono": "1574714880647237652",
+    "hanazono_konbini-24h": "1574714882538868778",
+    "hanazono_lavanderia-bolhas": "1574714884334293102",
+    "hanazono_farmácia-hanazono": "1574714885563219990",
+    "hanazono_prefeitura-de-hanazono": "1574714886963859527",
+    "hanazono_praia-de-hanazono": "1574714888704761978",
+    "colegio_portão-da-escola": "1574716685443923969",
+    "colegio_sala-de-aula": "1574714890700984353",
+    "colegio_corredores": "1574716694180536339",
+    "colegio_pátio-escolar": "1574714892836020285",
+    "colegio_terraço-da-escola": "1574714894446624798",
+    "colegio_biblioteca-escolar": "1574714897323786270",
+    "colegio_laboratório-de-ciências": "1574714899072946266",
+    "colegio_sala-de-artes": "1574714900977295424",
+    "colegio_sala-de-música": "1574714903049015396",
+    "colegio_quadra-coberta": "1574714904718614698",
+    "colegio_campo-esportivo": "1574714906106658849",
+    "colegio_refeitório": "1574714908241563678",
+    "colegio_enfermaria": "1574716712706908200",
+    "colegio_conselho-estudantil": "1574716714300604449",
+    "colegio_piscina-da-escola": "1574716718461489292",
+    "tokyo_estação-de-shibuya": "1574714911202873354",
+    "tokyo_cruzamento-de-shibuya": "1574714912868016140",
+    "tokyo_metrô-de-tóquio": "1574714914633810050",
+    "tokyo_shopping-hoshizora": "1574714916433297458",
+    "tokyo_boutique-harajuku": "1574714918077333534",
+    "tokyo_cosméticos-miyu": "1574714920119836746",
+    "tokyo_salão-bijou": "1574714922699456582",
+    "tokyo_games-de-akihabara": "1574714924435898408",
+    "tokyo_cafeteria-sakura": "1574714925853573240",
+    "tokyo_bubble-tea-momo": "1574714927472709652",
+    "tokyo_karaokê-utahime": "1574714929062084608",
+    "tokyo_cinema-starlight": "1574714930761039973",
+    "tokyo_ruas-de-shinjuku": "1574714935445815306",
+    "tokyo_bar-midnight-rose": "1574714937153167392",
+    "tokyo_clube-neon-heart": "1574714939480871003",
+    "universidade_campus-central": "1574714933243813978",
+    "universidade_auditório": "1574716745304776724",
+    "universidade_salas-de-aula": "1574716747129430097",
+    "universidade_biblioteca-central": "1574716748916334702",
+    "universidade_laboratórios": "1574716751000772678",
+    "universidade_bandejão": "1574716753555095584",
+    "universidade_café-do-campus": "1574716755472023552",
+    "universidade_sala-dos-clubes": "1574716756973322344",
+    "universidade_ginásio-poliesportivo": "1574716758399393792",
+    "universidade_gramado-central": "1574716759913791498",
+    "universidade_dormitório-estudantil": "1574716761440395347",
+    "kyoto_terminal-de-ônibus": "1574714952479150210",
+    "kyoto_ruas-de-gion": "1574714954072723467",
+    "kyoto_santuário-inari": "1574714955515822184",
+    "kyoto_jardim-de-sakura": "1574714958145396796",
+    "kyoto_bosque-de-bambu": "1574714960142143579",
+    "kyoto_casa-de-chá-uji": "1574714961761017886",
+    "kyoto_doceria-tsukimi": "1574714963736531007",
+    "kyoto_mercado-nishiki": "1574714965384892532",
+    "kyoto_livraria-kotonoha": "1574714967628972102",
+    "kyoto_ciclovia-do-rio-kamo": "1574714969130278932",
+    "kyoto_casas-machiya": "1574714970770382880",
+    "osaka_estação-de-umeda": "1574714973823967394",
+    "osaka_avenida-midosuji": "1574714975342035014",
+    "osaka_rua-de-dotonbori": "1574714980127875133",
+    "osaka_ramen-kuidaore": "1574714981864308757",
+    "osaka_lanchonete-yume": "1574714989166727168",
+    "osaka_restaurante-familiar-okan": "1574714991028731904",
+    "osaka_fliperama-game-center": "1574714993469820978",
+    "osaka_boliche-strike": "1574715000411398144",
+    "osaka_parque-yumeland": "1574715001783189524",
+    "osaka_brinquedos-kuma": "1574715003435614319",
+    "osaka_distrito-shinsekai": "1574715004802834432",
+    "osaka_izakaya-tanuki": "1574715006438604890",
+    "osaka_beco-hōzenji": "1574715007986311238",
+    "osaka_delegacia-de-namba": "1574715009685266452",
+    "osaka_ponto-de-táxi": "1574715011396542556",
+    "yokohama_ponte-da-baía": "1574715015771197521",
+    "yokohama_orla-minato-mirai": "1574715017352323217",
+    "yokohama_rua-motomachi": "1574715019537555476",
+    "yokohama_hotel-lumière": "1574715021794218107",
+    "yokohama_recepção-lumière": "1574715023702491156",
+    "yokohama_quartos-lumière": "1574715025002864672",
+    "yokohama_aquário-umi-no-hoshi": "1574715027863117926",
+    "yokohama_padaria-croissant-de-lune": "1574715030044418150",
+    "yokohama_confeitaria-ribbon": "1574715031612956672",
+    "yokohama_floricultura-hanakotoba": "1574715032967843892",
+    "yokohama_banco-mitsuboshi": "1574715035635290133",
+    "yokohama_hospital-minato": "1574715037338181652",
+    "sapporo_estação-de-sapporo": "1574715041268371497",
+    "sapporo_parque-odori": "1574715043554009230",
+    "sapporo_pista-de-patinação": "1574715048738422784",
+    "sapporo_onsen-jōzankei": "1574715050722332704",
+    "sapporo_sushi-bar-otaru": "1574715052408180798",
+    "sapporo_chocolateria-shirayuki": "1574715060872548395",
+    "sapporo_pet-shop-nekomimi": "1574715063502114876",
+    "sapporo_zoológico-maruyama": "1574715066010570863",
+    "sapporo_lago-shikotsu": "1574715067633508456",
+    "sapporo_academia-polaris": "1574715071018565723",
+    "sapporo_mirante-moiwa": "1574715073698730055",
+    "voz_lounge": "1574747622055481486",
+    "voz_karaoke": "1574747626052657173",
+    "voz_jogatina": "1574747630376976554",
+    "voz_rp": "1574747635087052861",
+    "voz_cinema": "1574747641051488386",
+    "voz_criar": "1574747649632895007",
+    "voz_afk": "1574747653559025766",
+    "staff_chat": "1574715103327289476",
+    "staff_moderacao": "1574747664573141054",
+    "staff_denuncias": "1574747670440837204",
+    "staff_logs": "1574747675990163537",
+    "staff_planejamento": "1574747681207615530",
+    "staff_relatorios": "1574747685796446308",
+    "staff_reuniao": "1574747690183696424"
+  },
+  "mensagens": {
+    "boas_vindas": [
+      "1574747702082670604"
+    ],
+    "regras": [
+      "1574747705303896164"
+    ],
+    "guia": [
+      "1574747708349087744"
+    ],
+    "anuncios": [
+      "1574747710723203172"
+    ],
+    "atualizacoes": [
+      "1574747712983924767"
+    ],
+    "chat_geral": [
+      "1574747714506457109"
+    ],
+    "apresentacoes": [
+      "1574747719711588356"
+    ],
+    "memes": [
+      "1574747724975439884"
+    ],
+    "fotos": [
+      "1574747730373386272"
+    ],
+    "conversas": [
+      "1574747739227693090"
+    ],
+    "off_topic": [
+      "1574747747402383431"
+    ],
+    "recomendacoes": [
+      "1574747752649203754"
+    ],
+    "suporte": [
+      "1574973836712218745"
+    ],
+    "cargos": [
+      "1574747761524478016"
+    ],
+    "cores": [
+      "1574747769023893677"
+    ],
+    "niveis": [
+      "1574747771406385215"
+    ],
+    "sugestoes": [
+      "1574747773633302589"
+    ],
+    "aniversarios": [
+      "1574747780617080896"
+    ],
+    "fichas": [
+      "1574747787957112842"
+    ],
+    "aprovacao": [
+      "1574747802242908282"
+    ],
+    "staff_fichas": [
+      "1574989841014329357"
+    ],
+    "aparencias": [
+      "1574989343498436714"
+    ],
+    "busca_rp": [
+      "1574747811315187805"
+    ],
+    "calendario": [
+      "1574747824388833281"
+    ],
+    "festivais": [
+      "1574747827551207456"
+    ],
+    "eventos_escolares": [
+      "1574747829065351179"
+    ],
+    "eventos_sazonais": [
+      "1574747831699505285"
+    ],
+    "eventos_especiais": [
+      "1574747833201070093"
+    ],
+    "hanazono_parque-das-cerejeiras": [
+      "1574715612993818664",
+      "1574715615636234250"
+    ],
+    "hanazono_ruas-residenciais": [
+      "1574715617498505299"
+    ],
+    "hanazono_apartamentos-hanazono": [
+      "1574715620111417424"
+    ],
+    "hanazono_casas-de-hanazono": [
+      "1574715622133203005"
+    ],
+    "hanazono_konbini-24h": [
+      "1574715624838668309"
+    ],
+    "hanazono_lavanderia-bolhas": [
+      "1574715628093313065"
+    ],
+    "hanazono_farmácia-hanazono": [
+      "1574715630903361597"
+    ],
+    "hanazono_prefeitura-de-hanazono": [
+      "1574715633315356762"
+    ],
+    "hanazono_praia-de-hanazono": [
+      "1574715635873751090"
+    ],
+    "colegio_portão-da-escola": [
+      "1574717125078032394",
+      "1574717127946928249"
+    ],
+    "colegio_sala-de-aula": [
+      "1574715638159511645"
+    ],
+    "colegio_corredores": [
+      "1574717147500912810"
+    ],
+    "colegio_pátio-escolar": [
+      "1574715641313890314"
+    ],
+    "colegio_terraço-da-escola": [
+      "1574715644811677726"
+    ],
+    "colegio_biblioteca-escolar": [
+      "1574715648318247003"
+    ],
+    "colegio_laboratório-de-ciências": [
+      "1574715655524192307"
+    ],
+    "colegio_sala-de-artes": [
+      "1574715661769511015"
+    ],
+    "colegio_sala-de-música": [
+      "1574715664248217721"
+    ],
+    "colegio_quadra-coberta": [
+      "1574715666450223114"
+    ],
+    "colegio_campo-esportivo": [
+      "1574715668631257263"
+    ],
+    "colegio_refeitório": [
+      "1574715671617470464"
+    ],
+    "colegio_enfermaria": [
+      "1574717230342606888"
+    ],
+    "colegio_conselho-estudantil": [
+      "1574717238802391171"
+    ],
+    "colegio_piscina-da-escola": [
+      "1574717245215608942"
+    ],
+    "tokyo_estação-de-shibuya": [
+      "1574715675140816966",
+      "1574715685232181268"
+    ],
+    "tokyo_cruzamento-de-shibuya": [
+      "1574715688650678334"
+    ],
+    "tokyo_metrô-de-tóquio": [
+      "1574715691716706337"
+    ],
+    "tokyo_shopping-hoshizora": [
+      "1574715693713199105"
+    ],
+    "tokyo_boutique-harajuku": [
+      "1574715695952822282"
+    ],
+    "tokyo_cosméticos-miyu": [
+      "1574715698385657866"
+    ],
+    "tokyo_salão-bijou": [
+      "1574715701363474452"
+    ],
+    "tokyo_games-de-akihabara": [
+      "1574715703569813515"
+    ],
+    "tokyo_cafeteria-sakura": [
+      "1574715706673598464"
+    ],
+    "tokyo_bubble-tea-momo": [
+      "1574715708951240767"
+    ],
+    "tokyo_karaokê-utahime": [
+      "1574715712394498070"
+    ],
+    "tokyo_cinema-starlight": [
+      "1574715714877788162"
+    ],
+    "tokyo_ruas-de-shinjuku": [
+      "1574715733445841029"
+    ],
+    "tokyo_bar-midnight-rose": [
+      "1574715737992462416"
+    ],
+    "tokyo_clube-neon-heart": [
+      "1574715740400128060"
+    ],
+    "universidade_campus-central": [
+      "1574715718627237988",
+      "1574717383522918482"
+    ],
+    "universidade_auditório": [
+      "1574717392326754334"
+    ],
+    "universidade_salas-de-aula": [
+      "1574717397531623444"
+    ],
+    "universidade_biblioteca-central": [
+      "1574717402984226908"
+    ],
+    "universidade_laboratórios": [
+      "1574717409049448521"
+    ],
+    "universidade_bandejão": [
+      "1574717417924595742"
+    ],
+    "universidade_café-do-campus": [
+      "1574717424106733748"
+    ],
+    "universidade_sala-dos-clubes": [
+      "1574717431530917888"
+    ],
+    "universidade_ginásio-poliesportivo": [
+      "1574717440473169981"
+    ],
+    "universidade_gramado-central": [
+      "1574717455606091876"
+    ],
+    "universidade_dormitório-estudantil": [
+      "1574717463130546267"
+    ],
+    "kyoto_terminal-de-ônibus": [
+      "1574715743289872426",
+      "1574715746561298622"
+    ],
+    "kyoto_ruas-de-gion": [
+      "1574715749488922635"
+    ],
+    "kyoto_santuário-inari": [
+      "1574715757512630316"
+    ],
+    "kyoto_jardim-de-sakura": [
+      "1574715760780120095"
+    ],
+    "kyoto_bosque-de-bambu": [
+      "1574715763556749373"
+    ],
+    "kyoto_casa-de-chá-uji": [
+      "1574715780996665404"
+    ],
+    "kyoto_doceria-tsukimi": [
+      "1574715783437615124"
+    ],
+    "kyoto_mercado-nishiki": [
+      "1574715788802392064"
+    ],
+    "kyoto_livraria-kotonoha": [
+      "1574715791797125293"
+    ],
+    "kyoto_ciclovia-do-rio-kamo": [
+      "1574715794292613201"
+    ],
+    "kyoto_casas-machiya": [
+      "1574715796746412172"
+    ],
+    "osaka_estação-de-umeda": [
+      "1574715799162069012",
+      "1574715801364205599"
+    ],
+    "osaka_avenida-midosuji": [
+      "1574715803176145019"
+    ],
+    "osaka_rua-de-dotonbori": [
+      "1574715806468546701"
+    ],
+    "osaka_ramen-kuidaore": [
+      "1574715810453266432"
+    ],
+    "osaka_lanchonete-yume": [
+      "1574715812667850813"
+    ],
+    "osaka_restaurante-familiar-okan": [
+      "1574715814609813506"
+    ],
+    "osaka_fliperama-game-center": [
+      "1574715817185247322"
+    ],
+    "osaka_boliche-strike": [
+      "1574715819789652009"
+    ],
+    "osaka_parque-yumeland": [
+      "1574715822541377636"
+    ],
+    "osaka_brinquedos-kuma": [
+      "1574715825573732404"
+    ],
+    "osaka_distrito-shinsekai": [
+      "1574715827947704330"
+    ],
+    "osaka_izakaya-tanuki": [
+      "1574715833047842948"
+    ],
+    "osaka_beco-hōzenji": [
+      "1574715836185317448"
+    ],
+    "osaka_delegacia-de-namba": [
+      "1574715838290858055"
+    ],
+    "osaka_ponto-de-táxi": [
+      "1574715840723427348"
+    ],
+    "yokohama_ponte-da-baía": [
+      "1574715844523458734",
+      "1574715856808574997"
+    ],
+    "yokohama_orla-minato-mirai": [
+      "1574715859119640617"
+    ],
+    "yokohama_rua-motomachi": [
+      "1574715873292460053"
+    ],
+    "yokohama_hotel-lumière": [
+      "1574715875335077919"
+    ],
+    "yokohama_recepção-lumière": [
+      "1574715879235518588"
+    ],
+    "yokohama_quartos-lumière": [
+      "1574715883257860106"
+    ],
+    "yokohama_aquário-umi-no-hoshi": [
+      "1574715885552144394"
+    ],
+    "yokohama_padaria-croissant-de-lune": [
+      "1574715888379236413"
+    ],
+    "yokohama_confeitaria-ribbon": [
+      "1574715890581250161"
+    ],
+    "yokohama_floricultura-hanakotoba": [
+      "1574715893399683103"
+    ],
+    "yokohama_banco-mitsuboshi": [
+      "1574715895777992796"
+    ],
+    "yokohama_hospital-minato": [
+      "1574715898101637120"
+    ],
+    "sapporo_estação-de-sapporo": [
+      "1574715901570453504",
+      "1574715905777209384"
+    ],
+    "sapporo_parque-odori": [
+      "1574715908893708308"
+    ],
+    "sapporo_pista-de-patinação": [
+      "1574715911666016327"
+    ],
+    "sapporo_onsen-jōzankei": [
+      "1574715914178527373"
+    ],
+    "sapporo_sushi-bar-otaru": [
+      "1574715916539666502"
+    ],
+    "sapporo_chocolateria-shirayuki": [
+      "1574715918976819262"
+    ],
+    "sapporo_pet-shop-nekomimi": [
+      "1574715923711926303"
+    ],
+    "sapporo_zoológico-maruyama": [
+      "1574715926819905566"
+    ],
+    "sapporo_lago-shikotsu": [
+      "1574715929126772808"
+    ],
+    "sapporo_academia-polaris": [
+      "1574715932746588160"
+    ],
+    "sapporo_mirante-moiwa": [
+      "1574715936559337502"
+    ],
+    "voz_criar": [
+      "1574748257668571248"
+    ],
+    "staff_chat": [
+      "1574715940355178576"
+    ],
+    "staff_moderacao": [
+      "1574748261129126021"
+    ],
+    "staff_denuncias": [
+      "1574748262391353418"
+    ],
+    "staff_logs": [
+      "1574748264216006719"
+    ],
+    "staff_planejamento": [
+      "1574748265260519457"
+    ],
+    "staff_relatorios": [
+      "1574748267131043982"
+    ]
+  }
+}
