@@ -1,0 +1,89 @@
+// STAFF (oculto) e VOZ.
+import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.js";
+import { galhos, kaomoji, lista } from "../ui/enfeites.js";
+import { SECOES_DE_CARGOS } from "../data/cargos.js";
+
+const modelo = (linhas) => ["```", ...linhas, "```"].join("\n");
+
+export const STAFF = {
+  staff_chat: (ctx) => {
+    const adm = SECOES_DE_CARGOS.find((s) => s.chave === "administracao").cargos;
+    return cartao("staff", [
+      texto(`-# Bastidores. Nada daqui sai desta categoria. ${kaomoji("ok", "staff")}`),
+      divisoria(),
+      secao("👑", "Hierarquia", adm.map((c) => `${ctx.r(c.chave)}\n-# ${c.descricao}`).join("\n")),
+      divisoria(),
+      secao("🤝", "Combinados da equipe", lista([
+        "Toda punição é registrada em 🛡️ moderação",
+        "Na dúvida, pergunte aqui antes de agir",
+        "Nunca discuta caso de moderação em canal público",
+        "Ninguém da equipe tem permissão de administrador além do Owner",
+      ], "fita")),
+      rodape("Obrigado por cuidar da cidade", "amor", "staff-fim"),
+    ], { banner: "staff" });
+  },
+
+  staff_moderacao: () =>
+    cartao("staff", [
+      titulo("🛡️", "Moderação", "Registro de punições", "fita"),
+      secao("⚖️", "Escada", galhos([
+        "Aviso (registrado aqui)",
+        "Silenciamento: 1 h → 24 h",
+        "Expulsão",
+        "Banimento",
+      ]), "Assédio, conteúdo com menores e ameaças: banimento direto."),
+      divisoria(),
+      secao("📝", "Registro", modelo(["Membro: (@ e ID)", "Regra quebrada: (número)", "Prova: (link/print)", "Punição:", "Responsável:"])),
+    ]),
+
+  staff_denuncias: (ctx) =>
+    cartao("staff", [
+      titulo("🚨", "Denúncias e tickets", "Os avisos de ticket novo chegam aqui", "fita"),
+      secao("🔍", "Fluxo", galhos([
+        `Membro abre ticket em ${ctx.c("suporte")}: vira um **tópico privado** (só ele e a equipe)`,
+        `O aviso chega aqui marcando ${ctx.r("moderator")}`,
+        "Quem pegar o caso responde **neste aviso** para ninguém repetir",
+        "Ouça os dois lados e junte provas dentro do tópico",
+        "Resolveu? **Encerrar (equipe)** no tópico: ele tranca, arquiva e o aviso daqui fica verde",
+        "Decisão e punição vão para 🛡️ moderação",
+      ])),
+      divisoria(),
+      secao("📝", "Modelo", modelo(["Denunciante:", "Denunciado(a):", "O que aconteceu:", "Provas:", "Quem está cuidando:"])),
+    ]),
+
+  staff_logs: () =>
+    cartao("staff", [
+      titulo("📋", "Logs", "Registros automáticos (em breve)", "fita"),
+      secao("🛠️", "O que vai aparecer aqui", lista([
+        "Mensagens apagadas e editadas",
+        "Entradas e saídas de membros",
+        "Cargos dados e tirados",
+        "Punições aplicadas (silenciar, expulsar, banir)",
+        "Tickets fechados, com a cópia da conversa",
+      ], "fita"), "Cada registro vai sair num cartão pequeno, com a cor do tipo de evento."),
+    ]),
+
+  staff_planejamento: () =>
+    cartao("staff", [
+      titulo("🗓️", "Planejamento", "Ideias de eventos e mudanças", "fita"),
+      texto(modelo(["🗓️ Evento:", "Data e horário:", "Cidade/canais:", "Responsáveis:", "O que precisa: (cargos, canais, prêmios)", "Anúncio pronto? sim / não"])),
+    ]),
+
+  staff_relatorios: () =>
+    cartao("staff", [
+      titulo("📊", "Relatórios", "Um por semana", "fita"),
+      texto(modelo(["📊 Semana de __/__ a __/__", "Fichas aprovadas:", "Punições:", "Eventos:", "Problemas:", "Ideias:"])),
+    ]),
+
+  voz_criar: () =>
+    cartao("voz", [
+      titulo("➕", "Criar Sala", "Canais de voz temporários (em breve)", "nuvem"),
+      secao("✨", "Como vai funcionar", galhos([
+        "Entre neste canal de voz",
+        "O bot cria uma sala só sua e te move para ela",
+        "Você pode renomear, pôr limite de pessoas ou trancar",
+        "Quando todo mundo sair, a sala some sozinha",
+      ])),
+      rodape("Sua salinha particular", "fofo", "voz-criar"),
+    ]),
+};

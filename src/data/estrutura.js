@@ -1,0 +1,132 @@
+// Estrutura completa do servidor: categorias (cidades e categorias sociais) e
+// canais, na ordem em que aparecem. `scripts/montar-servidor.js` cria/atualiza
+// tudo a partir daqui (idempotente).
+//
+// Perfis de permissão (o que @everyone pode em cada canal):
+//   leitura  - lê e reage; só a equipe escreve (informações, eventos, painéis)
+//   aberto   - lê e escreve (comunidade)
+//   rp       - lê; só quem tem 📜 Ficha Aprovada (e a equipe) escreve (cidades)
+//   oculto   - não vê; só a equipe (staff)
+//   voz      - entra e fala
+//
+// +18: só os canais de RP (perfil rp: cidades e escolas) são restritos por idade.
+
+import { CORES } from "./cargos.js";
+import { CIDADES, ESCOLAS } from "./cidades.js";
+
+/** Cidades e escolas: todas viram categoria de RP com o mesmo formato. */
+export const REGIOES = [...CIDADES, ...ESCOLAS];
+
+/**
+ * Chaves de canal que mudaram de lugar (a escola saiu de Hanazono e a
+ * universidade de Tokyo). O montar-servidor renomeia no dados/estado.json, e o
+ * canal antigo é MOVIDO para a categoria nova em vez de duplicado.
+ */
+export const MIGRACOES = {
+  "hanazono_colégio-hanazono": "colegio_sala-de-aula",
+  "hanazono_pátio-escolar": "colegio_pátio-escolar",
+  "hanazono_terraço-da-escola": "colegio_terraço-da-escola",
+  "hanazono_biblioteca-escolar": "colegio_biblioteca-escolar",
+  "hanazono_laboratório-de-ciências": "colegio_laboratório-de-ciências",
+  "hanazono_sala-de-artes": "colegio_sala-de-artes",
+  "hanazono_sala-de-música": "colegio_sala-de-música",
+  "hanazono_quadra-coberta": "colegio_quadra-coberta",
+  "hanazono_campo-esportivo": "colegio_campo-esportivo",
+  "hanazono_refeitório": "colegio_refeitório",
+  "tokyo_universidade-seiran": "universidade_campus-central",
+};
+
+const canal = (chave, emoji, slug, topico, extra = {}) => ({ chave, emoji, slug, nome: `${emoji}・${slug}`, topico, ...extra });
+const voz = (chave, emoji, nome, extra = {}) => ({ chave, emoji, nome: `${emoji}・${nome}`, tipo: "voz", ...extra });
+const categoria = (chave, emoji, nome, jp, perfil, canais, extra = {}) => ({
+  chave, nome: `${emoji} ╭・${nome} ${jp}・╮`, perfil, canais, ...extra,
+});
+
+export const CATEGORIAS = [
+  categoria("info", "🌸", "INFORMAÇÕES", "案内", "leitura", [
+    canal("boas_vindas", "🌸", "boas-vindas", "Bem-vindo(a) à cidade! Comece por aqui ♡"),
+    canal("regras", "📜", "regras", "Os combinados da cidade. Leia antes de tudo. Servidor +18."),
+    canal("guia", "🗺️", "guia-do-servidor", "Mapa das cidades, primeiros passos e como tudo funciona."),
+    canal("anuncios", "📢", "anúncios", "Avisos importantes da equipe."),
+    canal("atualizacoes", "🆕", "atualizações", "Novidades e mudanças no servidor, versão por versão."),
+  ]),
+  categoria("comunidade", "🎀", "COMUNIDADE", "広場", "aberto", [
+    canal("chat_geral", "💬", "chat-geral", "Conversa livre entre membros, fora do personagem."),
+    canal("apresentacoes", "💐", "apresentações", "Conte um pouco sobre você (a pessoa, não o personagem). 📌 Modelo nos fixados."),
+    canal("memes", "😹", "memes", "Memes e risadas. Nada ofensivo ou NSFW.", { lento: 5 }),
+    canal("fotos", "📸", "fotos", "Fotos do seu dia: comida, pets, céu, setup."),
+    // 🎵・música foi apagado pelo dono em 24/11/2026: não recriar.
+    canal("conversas", "🫖", "conversas", "Conversas mais calmas e longas, com chá e paciência."),
+    canal("off_topic", "🌀", "off-topic", "Qualquer assunto que não cabe nos outros canais."),
+    canal("recomendacoes", "⭐", "recomendações", "Animes, mangás, doramas, livros e jogos que você recomenda. 📌 Formato nos fixados."),
+  ]),
+  categoria("central", "🧸", "CENTRAL", "窓口", "leitura", [
+    // Tickets: o membro não posta no canal, só dentro do tópico privado dele (src/sistemas/tickets.js).
+    // Denúncia é um dos botões do painel do suporte (o dono preferiu assim, 24/11/2026).
+    canal("suporte", "🎫", "suporte", "Abra um ticket privado com a equipe: denúncia, ficha, parceria ou dúvida.", { perfil: "ticket" }),
+    canal("cargos", "🎀", "cargos", "Pronomes, gostos, vida no RP, notificações e DM: escolha em Canais e Cargos (menu do servidor)."),
+    canal("cores", "🎨", "cores", `${CORES.length} cores para o seu nome: escolha em Canais e Cargos (uma por vez).`),
+    canal("niveis", "🌟", "níveis", "Como funciona o XP da comunidade (em breve)."),
+    // Fórum (pedido do dono, 24/11/2026): um post por sugestão, tags de status, post-tutorial fixado e trancado.
+    canal("sugestoes", "💡", "sugestões", "Um post por sugestão: título curto, explique o porquê e escolha uma tag. Leia o post fixado antes de postar.", {
+      tipo: "forum", perfil: "forum", lento: 300, reacao: "👍",
+      tags: [
+        { nome: "Nova", emoji: "💡" }, { nome: "Em análise", emoji: "🔍", equipe: true }, { nome: "Aprovada", emoji: "✅", equipe: true },
+        { nome: "Em andamento", emoji: "🛠️", equipe: true }, { nome: "Recusada", emoji: "❌", equipe: true },
+        { nome: "RP", emoji: "🎭" }, { nome: "Servidor", emoji: "🏙️" }, { nome: "Eventos", emoji: "🎆" }, { nome: "Bot", emoji: "🤖" },
+        { nome: "Tutorial", emoji: "📌", equipe: true },
+      ],
+    }),
+    canal("aniversarios", "🎂", "aniversários", "Deixe seu dia e mês de aniversário ♡", { perfil: "aberto", lento: 60 }),
+  ]),
+  categoria("personagens", "💌", "PERSONAGENS", "人物", "aberto", [
+    canal("fichas", "📝", "criação-de-fichas", "Poste a ficha do seu personagem. 📌 Modelo e regras nos fixados.", { lento: 60 }),
+    canal("aprovacao", "✅", "aprovação-de-fichas", "A equipe responde as fichas aqui.", { perfil: "leitura" }),
+    canal("arquivo", "🗂️", "arquivo-de-personagens", "Galeria oficial dos moradores da cidade.", { perfil: "leitura" }),
+    canal("relacoes", "💞", "relações", "Amizades, romances, rivalidades e famílias entre personagens. 📌 Modelo nos fixados."),
+    canal("busca_rp", "🔎", "busca-por-rp", "Procurando cena agora? Anuncie aqui. 📌 Modelo nos fixados.", { lento: 120 }),
+    canal("busca_parceiros", "🤝", "busca-por-parceiros", "Procurando parceria para uma história longa? Anuncie aqui. 📌 Modelo nos fixados.", { lento: 300 }),
+  ]),
+  categoria("eventos", "🎆", "EVENTOS", "祭り", "leitura", [
+    canal("calendario", "📅", "calendário", "As datas especiais do ano japonês na cidade."),
+    canal("festivais", "🏮", "festivais", "Matsuri, fogos de artifício e barraquinhas."),
+    canal("eventos_escolares", "🏫", "eventos-escolares", "Festival cultural, esportivo, provas e formatura da Escola Técnica Hanazono."),
+    canal("eventos_sazonais", "🍂", "eventos-sazonais", "A cidade muda a cada estação."),
+    canal("eventos_especiais", "✨", "eventos-especiais", "Eventos únicos, concursos e surpresas."),
+  ]),
+  // Cidades e escolas: Hanazono (cidade natal) e o colégio dela primeiro; a
+  // universidade logo depois de Tokyo, onde fica. Escola tem categoria própria.
+  ...["hanazono", "colegio", "tokyo", "universidade", "kyoto", "osaka", "yokohama", "sapporo"].map((chave) => {
+    const c = REGIOES.find((x) => x.chave === chave);
+    const escola = ESCOLAS.includes(c);
+    return categoria(
+      c.chave, escola ? c.emoji : "🌸", c.curto ?? c.nome.toUpperCase(), c.jp, "rp",
+      c.lugares.map((l, i) =>
+        // A descrição do canal fica sempre visível no topo; o cartão completo vai fixado.
+        canal(`${c.chave}_${l.slug}`, l.emoji, l.slug, `${l.emoji} ${l.titulo} (${l.jp}) ・ ${l.topico} ・ 📌 ambientação e ideias de cena nos fixados`, { lugar: l, porta: i === 0 }),
+      ),
+      { cidade: c },
+    );
+  }),
+  categoria("voz", "🎧", "CANAIS DE VOZ", "声", "voz", [
+    voz("voz_lounge", "🎧", "Lounge Sakura"),
+    voz("voz_karaoke", "🎤", "Karaokê ao Vivo"),
+    voz("voz_jogatina", "🎮", "Jogatina"),
+    voz("voz_rp", "📖", "RP por Voz"),
+    voz("voz_cinema", "🎬", "Cineminha"),
+    voz("voz_criar", "➕", "Criar Sala"),
+    voz("voz_afk", "💤", "AFK"),
+  ]),
+  categoria("staff", "🛡️", "STAFF", "運営", "oculto", [
+    canal("staff_chat", "💬", "chat-da-equipe", "Conversa da equipe."),
+    canal("staff_moderacao", "🛡️", "moderação", "Registro de punições e casos em andamento."),
+    canal("staff_denuncias", "🚨", "denúncias", "Avisos de ticket novo (denúncias e suporte) e como tratar."),
+    canal("staff_logs", "📋", "logs", "Registros automáticos (em breve)."),
+    canal("staff_planejamento", "🗓️", "planejamento", "Ideias e planejamento de eventos e mudanças."),
+    canal("staff_relatorios", "📊", "relatórios", "Relatórios semanais da equipe."),
+    voz("staff_reuniao", "🔊", "Reunião da Equipe"),
+  ]),
+];
+
+/** Todos os canais com a categoria de cada um. */
+export const TODOS_OS_CANAIS = CATEGORIAS.flatMap((cat) => cat.canais.map((c) => ({ ...c, categoria: cat })));

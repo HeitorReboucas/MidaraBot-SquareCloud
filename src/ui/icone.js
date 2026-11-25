@@ -1,0 +1,65 @@
+// Arte grande de um emoji Unicode (🌸, ☕, 🏫...) a partir do Twemoji em SVG
+// (pacote @twemoji/svg, CC-BY 4.0 — crédito em assets/CREDITOS.md).
+//
+// O servidor usa emoji Unicode em tudo (nome de canal, cargo, título), então o
+// "ícone grande" de banner e de seção com thumbnail sai daqui, nítido em
+// qualquer tamanho, sem baixar nada em tempo de execução.
+
+import { readFileSync, existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import sharp from "sharp";
+import { AttachmentBuilder } from "discord.js";
+import { arteDoEmoji } from "../data/emojis.js";
+
+const require = createRequire(import.meta.url);
+const PASTA_TWEMOJI = path.dirname(require.resolve("@twemoji/svg/package.json"));
+
+/** Nome do arquivo Twemoji de um emoji: "⛩️" -> "26e9", "🏳️‍🌈" -> "1f3f3-fe0f-200d-1f308". */
+export function codigoTwemoji(emoji) {
+  // Convenção do Twemoji: o seletor de variação FE0F só fica no nome quando a
+  // sequência tem ZWJ (200D).
+  const bruto = emoji.includes("‍") ? emoji : emoji.replace(/️/g, "");
+  return [...bruto].map((c) => c.codePointAt(0).toString(16)).join("-");
+}
+
+/** Existe arte para este emoji? */
+export function temArte(emoji) {
+  return existsSync(path.join(PASTA_TWEMOJI, `${codigoTwemoji(emoji)}.svg`));
+}
+
+const cache = new Map();
+
+/**
+ * PNG quadrado do emoji, com fundo transparente. Usa a arte PRÓPRIA do projeto
+ * (assets/emojis/rp_<nome>.png, skill pedir-emoji) quando existe; senão, o
+ * Twemoji. Lança se não houver nenhuma das duas.
+ */
+export async function pngDoEmoji(emoji, tamanho = 160) {
+  const chave = `${emoji}@${tamanho}`;
+  if (cache.has(chave)) return cache.get(chave);
+  const propria = arteDoEmoji(emoji);
+  const twemoji = path.join(PASTA_TWEMOJI, `${codigoTwemoji(emoji)}.svg`);
+  if (!propria && !existsSync(twemoji)) throw new Error(`sem arte para ${emoji} (${codigoTwemoji(emoji)})`);
+  const entrada = propria
+    ? sharp(readFileSync(propria))
+    : // O viewBox do Twemoji é 36x36: densidade proporcional para o SVG já nascer no tamanho.
+      sharp(readFileSync(twemoji), { density: Math.max(72, (72 * tamanho) / 36) });
+  const png = await entrada
+    .resize(tamanho, tamanho, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toBuffer();
+  cache.set(chave, png);
+  return png;
+}
+
+/**
+ * Ícone do emoji como ANEXO da mensagem, para `secaoComIcone`:
+ *   const ic = await iconeAnexo("☕");
+ *   cartao("tokyo", [secaoComIcone(ic.url, "Cafeteria Sakura", corpo)], { anexos: [ic.arquivo] })
+ */
+export async function iconeAnexo(emoji, tamanho = 160) {
+  const nome = `icone-${codigoTwemoji(emoji)}.png`;
+  const png = await pngDoEmoji(emoji, tamanho);
+  return { url: `attachment://${nome}`, arquivo: new AttachmentBuilder(png, { name: nome }) };
+}

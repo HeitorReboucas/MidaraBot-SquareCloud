@@ -1,0 +1,140 @@
+// Emojis PRÓPRIOS do bot (emojis do APLICATIVO, não do servidor) — skill pedir-emoji.
+//
+// O código continua escrevendo o emoji Unicode (🌸, ☕, 📜...). Quando um deles
+// ganha arte própria em assets/emojis/rp_<nome>.png:
+//   - banners e ícones grandes passam a usar a arte (src/ui/icone.js) — rode
+//     `npm run banners` para redesenhar;
+//   - depois de `npm run emojis -- executar`, o texto das mensagens pode trocar
+//     o Unicode pelo `<:rp_nome:id>` com `emTexto(...)`.
+// Sem arte ou sem id, fica o Unicode: nada quebra.
+//
+// ⚠️ Nome de CANAL, CATEGORIA e CARGO só aceita emoji Unicode: emoji próprio não
+// entra lá (limite do Discord), só em mensagens, botões e imagens.
+//
+// Os emojis dos cargos de COR (🍓 🍊 🩵 🖤...) ficam Unicode de propósito
+// (decisão do dono, 24/11/2026): não entram em nenhum lote de emoji próprio.
+//
+//   nome (sem "rp_") -> emojis Unicode que ele substitui
+
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+export const PASTA_EMOJIS = path.join(RAIZ, "assets", "emojis");
+export const ARQUIVO_IDS = path.join(RAIZ, "src", "data", "emojis-ids.json");
+
+export const EMOJIS = {
+  // Medalhões dos banners (os primeiros a ganhar arte própria).
+  sakura: ["🌸"],
+  pergaminho: ["📜"],
+  mapa: ["🗺️", "🗾"],
+  megafone: ["📢"],
+  ticket: ["🎫", "🏷️"],
+  laco: ["🎀"],
+  paleta: ["🎨"],
+  estrela: ["🌟", "⭐"],
+  ideia: ["💡"],
+  bolo: ["🎂"],
+  ficha: ["📝", "📂", "🗂️", "✏️", "✍️", "📏"],
+  calendario: ["📅", "🗓️", "⏳"],
+  escudo: ["🛡️", "⚖️"],
+  torre_tokyo: ["🗼"],
+  torii: ["⛩️"],
+  polvo: ["🐙"],
+  ponte: ["🌉"],
+  boneco_de_neve: ["⛄"],
+  tulipa: ["🌷"],
+  escola: ["🏫"],
+  capelo: ["🎓"],
+
+  // Ícones grandes dos lugares: UM por TIPO de lugar, não um por lugar (decisão
+  // do dono, 24/11/2026: 12 em vez de 78). Lugar cujo emoji já é de banner
+  // (⛩️ santuário, 🌸 parque...) usa a arte do banner.
+  comida: ["🍱", "🍛", "🍜", "🍔", "🍢", "🍣"],
+  doces_e_cafe: ["☕", "🧋", "🍵", "🍡", "🥐", "🍰", "🍫"],
+  loja: ["🛍️", "👗", "💄", "🎮", "🧸", "💐", "🐈", "🏪"],
+  transporte: ["🚉", "🚇", "🚦", "🚌", "🚲", "🚕"],
+  rua: ["🌆", "🌃", "🏙️", "🌙", "🏯", "🏮"],
+  vida_noturna: ["🍸", "🎶", "🍻", "🍶"],
+  lazer: ["🎤", "🎬", "🕹️", "🎳", "🎡", "🎆", "🐠", "🦒", "⛸️"],
+  natureza: ["🌳", "🏞️", "🏖️", "🌌", "🌤️", "♨️", "🌱", "🍁", "🍂"],
+  moradia: ["🏠", "🏡", "🏨", "🛎️", "🛏️", "➕"],
+  servicos: ["🏢", "💊", "🩹", "🏦", "🚓", "🧺", "💇", "🏥", "📋"],
+  estudo: ["📖", "📚", "🚪", "🧪", "🎼", "🔬", "🏛️", "🎸", "📊"],
+  esporte: ["🏀", "⚽", "🏊", "🏟️", "🏋️"],
+
+  // Kit mínimo do TEXTO das mensagens (os que mais se repetem). O resto do texto fica Unicode.
+  sucesso: ["✅", "👍"],
+  erro: ["❌"],
+  aviso: ["⚠️", "🔞"],
+  ideias: ["💭"],
+  ambiente: ["🎐"],
+  local: ["📍"],
+  brilho: ["✨", "🆕", "🦋"],
+  carta: ["💌", "📩"],
+
+  // Lote 4 (24/11/2026): os 12 que faltavam no texto das mensagens. Os outros
+  // genéricos do texto foram somados acima a emojis próprios que já existiam
+  // (lista dos que podem ganhar arte própria depois: .claude/emojis.md).
+  ferramenta: ["🛠️", "🤖"],
+  sino: ["🔔"],
+  sirene: ["🚨"],
+  parceria: ["🤝"],
+  lupa: ["🔍", "🔎", "👀"],
+  conversa: ["💬", "🫖", "🌀"],
+  coracao: ["💗", "💞"],
+  coroa: ["👑", "💎", "🏅"],
+  cadeado: ["🔒"],
+  festa: ["🎉", "😹"],
+  teatro: ["🎭"],
+  camera: ["📸"],
+};
+
+const semVariacao = (e) => e.replace(/️/g, "");
+
+// Unicode (sem FE0F) -> nome
+const PELO_UNICODE = new Map(
+  Object.entries(EMOJIS).flatMap(([nome, lista]) => lista.map((u) => [semVariacao(u), nome])),
+);
+
+/** Nome do emoji próprio que substitui este Unicode, ou null. */
+export function nomeDoEmoji(unicode) {
+  return PELO_UNICODE.get(semVariacao(unicode)) ?? null;
+}
+
+/** Caminho da arte própria (PNG) deste Unicode, se ela existir. */
+export function arteDoEmoji(unicode) {
+  const nome = nomeDoEmoji(unicode);
+  if (!nome) return null;
+  const arquivo = path.join(PASTA_EMOJIS, `rp_${nome}.png`);
+  return existsSync(arquivo) ? arquivo : null;
+}
+
+let ids = null;
+function carregarIds() {
+  if (ids) return ids;
+  try {
+    ids = existsSync(ARQUIVO_IDS) ? JSON.parse(readFileSync(ARQUIVO_IDS, "utf8")) : {};
+  } catch {
+    ids = {};
+  }
+  return ids;
+}
+
+/** `<:rp_nome:id>` do emoji próprio deste Unicode, ou o próprio Unicode. */
+export function emojiDoBot(unicode) {
+  const nome = nomeDoEmoji(unicode);
+  const id = nome ? carregarIds()[`rp_${nome}`]?.id : null;
+  return id ? `<:rp_${nome}:${id}>` : unicode;
+}
+
+/** Troca, num texto, todo Unicode que tem emoji próprio enviado pelo `<:rp_nome:id>`. */
+export function emTexto(texto) {
+  let saida = texto;
+  for (const [u] of PELO_UNICODE) {
+    const bot = emojiDoBot(u);
+    if (bot !== u) saida = saida.replaceAll(new RegExp(`${u}\\ufe0f?`, "gu"), bot);
+  }
+  return saida;
+}

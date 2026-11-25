@@ -1,0 +1,133 @@
+// CENTRAL: os sistemas. Por pedido do dono (CLAUDE.md, regra 2), por enquanto
+// cada canal só EXPLICA como o sistema vai funcionar. Portas: com banner.
+import { cartao, divisoria, imagemDeAsset, progresso, rodape, secao, texto } from "../ui/container.js";
+import { DIVISORIAS, galhos, kaomoji, lista } from "../ui/enfeites.js";
+import { CORES, SECOES_DE_CARGOS, hexTexto } from "../data/cargos.js";
+import { MARCA } from "../data/marca.js";
+import { painelDeTickets } from "../sistemas/tickets.js";
+
+const status = (frase) => texto(`🛠️ **Em construção** ・ ${frase} ${kaomoji("timido", frase)}`);
+// Cargos e cores já funcionam pela Integração nativa do Discord (scripts/comunidade.js).
+const JA_FUNCIONA = texto(`✅ **Já funciona!** Escolha em **Canais e Cargos**, no menu do servidor ${kaomoji("animado", "ja-funciona")}`);
+
+export const CENTRAL = {
+  // Tickets já funcionam (src/sistemas/tickets.js): o painel tem os botões de abrir.
+  suporte: (ctx) => painelDeTickets(ctx),
+
+  cargos: (ctx) => {
+    const secoes = SECOES_DE_CARGOS.filter((s) => s.autoatribuivel && s.chave !== "cores");
+    const nomeDe = {
+      identidade: "Identidade", personalidade: "Personalidade", vida_rp: "Vida no RP",
+      notificacoes: "Notificações", mensagens: "Mensagens Diretas",
+    };
+    const regraDe = {
+      identidade: "Quantos quiser.",
+      personalidade: "Quantos quiser.",
+      vida_rp: `O que o seu personagem faz. ${ctx.r("ficha_aprovada")} é dado pela equipe.`,
+      notificacoes: "Só é marcado(a) no que escolher.",
+      mensagens: "Escolha um: diz se aceita DM.",
+    };
+    return cartao("central", [
+      JA_FUNCIONA,
+      divisoria(),
+      ...secoes.map((s) => secao(s.emoji, nomeDe[s.chave],
+        s.cargos.map((c) => ctx.r(c.chave)).join(" ・ "), regraDe[s.chave])),
+      divisoria(),
+      secao("🎀", "Como escolher", galhos([
+        "Clique no **nome do servidor** (topo da lista de canais)",
+        "Abra **Canais e Cargos** e responda às perguntas",
+        "Cada resposta dá um cargo; desmarque para tirar",
+        `A cor do nome também está lá (mais em ${ctx.c("cores")})`,
+      ])),
+      rodape("Seu perfil, do seu jeitinho", "feliz", "cargos"),
+    ], { banner: "cargos" });
+  },
+
+  cores: (ctx) => {
+    const paleta = imagemDeAsset("paleta", `Cartela das ${CORES.length} cores de nome`);
+    const linhas = CORES.map((c) => `${c.emoji} ${ctx.r(c.chave)} ・ \`${hexTexto(c.hex)}\``);
+    const metade = Math.ceil(linhas.length / 2);
+    return cartao("central", [
+      JA_FUNCIONA,
+      paleta?.componente,
+      divisoria(),
+      secao("🎨", "A paleta", linhas.slice(0, metade).join("\n")),
+      texto(linhas.slice(metade).join("\n")),
+      divisoria(),
+      secao("✨", "Como escolher", galhos([
+        "Clique no **nome do servidor** → **Canais e Cargos**",
+        "Na pergunta **Escolha a cor do seu nome**, toque na cor",
+        "Escolheu outra? A anterior sai sozinha: **uma cor por vez**",
+        "Para ficar sem cor, é só desmarcar",
+      ]), "A cor da equipe aparece por cima da sua enquanto você tiver um cargo da equipe."),
+      rodape("Qual combina com você?", "amor", "cores"),
+    ], { banner: "cores", anexos: paleta ? [paleta.arquivo] : [], unicode: true });
+  },
+
+  niveis: (ctx) =>
+    cartao("central", [
+      status("o XP começa a contar em breve."),
+      divisoria(),
+      secao("🌟", "Como vai funcionar", galhos([
+        "Mensagens nas **cidades** e na **comunidade** dão XP",
+        "No máximo uma vez por minuto (spam não sobe nível)",
+        "Cenas de RP valem um pouco mais que conversa solta",
+        "O comando **/perfil** mostra seu cartão com a barra de XP",
+      ])),
+      texto(`-# Exemplo: **Nível 7** ・ ${progresso(620, 1000)} XP`),
+      divisoria(),
+      secao("🏅", "Títulos", lista([
+        "**Nv. 1** 🌱 Recém-chegado(a)",
+        `**Nv. 5** 🌷 Morador(a) ・ ${ctx.r("novato")} sai`,
+        "**Nv. 10** 🌸 Rosto Conhecido",
+        `**Nv. 20** 🦋 Veterano(a) ・ ganha ${ctx.r("veterano")}`,
+        "**Nv. 35** 💎 Lenda da Cidade",
+        `**Nv. 50** 👑 Patrimônio de ${MARCA.nome}`,
+      ], "estrela")),
+      rodape("Cada cena vivida conta", "animado", "niveis"),
+    ], { banner: "niveis" }),
+
+  // Fórum: esta mensagem vira o POST-TUTORIAL (fixado e trancado para membros).
+  sugestoes: () => ({
+    ...cartao("central", [
+      texto(`Este canal é um **fórum**: cada sugestão é um **post** com a própria conversa ${kaomoji("animado", "forum")}`),
+      divisoria(),
+      secao("📝", "Como sugerir", galhos([
+        "Clique em **Novo post** no topo do canal",
+        "**Título** curto que resume a ideia",
+        "No texto, explique a ideia e **por que** ela melhora a cidade",
+        "Escolha as **tags** do assunto: 🎭 RP, 🏙️ Servidor, 🎆 Eventos ou 🤖 Bot",
+        "Publique: um post por sugestão, um a cada 5 minutos",
+      ])),
+      divisoria(),
+      secao("💬", "Como participar", lista([
+        "Abra o post de alguém para **conversar** sobre a ideia",
+        "Reaja com 👍 no post se você **apoia**",
+        "Antes de postar, **procure** se a ideia já existe (lupa no topo)",
+      ], "coracao")),
+      divisoria(),
+      secao("🏷️", "Status (a equipe marca)", lista([
+        "💡 **Nova** → 🔍 **Em análise** → ✅ **Aprovada** → 🛠️ **Em andamento**",
+        "❌ **Recusada**: a equipe explica o motivo dentro do post",
+      ], "fita")),
+      rodape("Este post é só de leitura. Toda ideia é bem-vinda", "ok", "sugestoes"),
+    ], { banner: "sugestoes" }),
+    nomeDoPost: "📌 Como usar o fórum de sugestões",
+    tagsDoPost: ["Tutorial"],
+  }),
+
+  aniversarios: (ctx) =>
+    cartao("central", [
+      status("os parabéns automáticos chegam em breve."),
+      divisoria(),
+      secao("🎂", "Como vai funcionar", galhos([
+        "Você registra o dia e o mês com **/aniversario** (o ano não)",
+        "À meia-noite (horário de Brasília) o bot te parabeniza aqui",
+        `Você ganha ${ctx.r("aniversariante")} por 24 horas`,
+        "Todo dia 1º sai a lista dos aniversariantes do mês",
+      ])),
+      divisoria(),
+      secao("💭", "Enquanto isso", "Deixe aqui seu **dia e mês** de aniversário, que a equipe anota ♡"),
+      texto(`${DIVISORIAS.brilho}\n-# Ninguém faz aniversário sozinho por aqui ${kaomoji("amor", "aniv")}`),
+    ], { banner: "aniversarios" }),
+};

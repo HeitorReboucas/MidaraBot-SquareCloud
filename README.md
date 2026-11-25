@@ -1,0 +1,39 @@
+# Midara Bot ・ servidor de RP no Japão moderno
+
+Bot (Node.js + discord.js v14) que monta e decora um servidor de Roleplay **slice of life** no Japão moderno:
+categorias são **cidades**, canais são **lugares físicos**, e a identidade visual é **rosa, estilo Amino**
+(ASCII, kaomojis, molduras, divisórias, banners kawaii). Servidor **+18**.
+
+## Comandos
+
+| comando | o que faz |
+|---|---|
+| `npm start` | liga o bot (precisa ficar ligado para os tickets responderem) |
+| `npm run montar:seco` | monta e mede todas as mensagens sem falar com o Discord |
+| `npm run montar` | liga o bot e cria/atualiza cargos, categorias, canais, permissões e mensagens fixas |
+| `npm run montar -- --mensagens` | só edita as mensagens fixas |
+| `npm run comunidade` | ativa a Comunidade, a triagem de regras, as perguntas de entrada (cargos e cor) e a tela de boas-vindas |
+| `npm run banners` | redesenha os banners em `assets/banners/` (`-- id1 id2` para só alguns) |
+| `npm run emojis` | plano de envio dos emojis próprios (`-- executar` para enviar) |
+| `npm test` | regras dos enfeites e da mensagem em container |
+
+`.env`: `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID`.
+
+## Onde está cada coisa
+
+- `src/data/cidades.js` — as 6 cidades e os 84 lugares de RP (descrição, ambientação, ideias de cena).
+- `src/data/estrutura.js` — todas as categorias e canais, com perfil de permissão.
+- `src/data/cargos.js` — cargos, divisórias, permissões da equipe e as 24 cores de nome.
+- `src/mensagens/` — o conteúdo de cada mensagem fixa.
+- `src/ui/` — kit de container, enfeites Amino, banner, ícones e cartela de cores.
+- `dados/estado.json` — ids criados no servidor (não versionado).
+
+## Regras do projeto
+
+Ver `CLAUDE.md`: toda mensagem do bot é **container**; os sistemas (tickets, níveis, etc.) por enquanto só são
+**descritos** nos canais.
+
+## Skills
+
+`.claude/skills/`: `container-discord` (como toda mensagem deve ficar), `banner-discord` (capas) e
+`pedir-emoji` (emojis próprios para substituir os genéricos dos banners; perfil em `.claude/emojis.md`).

@@ -1,0 +1,4 @@
+Fonte: M PLUS Rounded 1c (ExtraBold)
+Licença: SIL Open Font License 1.1 (uso livre, inclusive em projetos publicados)
+Origem: https://github.com/google/fonts/tree/main/ofl/mplusrounded1c
+Usada para desenhar os textos do painel do /acoes (src/services/treino/painel-imagem.ts).

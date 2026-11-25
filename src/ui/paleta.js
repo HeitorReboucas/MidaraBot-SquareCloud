@@ -1,0 +1,75 @@
+// Cartela visual das cores de nome (painel de cores): 16 amostras com nome e
+// HEX, no mesmo fundo pastel dos banners. Vai como imagem no container do #cores.
+
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+import { hexTexto } from "../data/cargos.js";
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const FONTE = { arquivo: path.join(RAIZ, "assets", "fontes", "MPLUSRounded1c-ExtraBold.ttf"), nome: "M PLUS Rounded 1c ExtraBold" };
+
+const L = 1200;
+const COLUNAS = 4;
+const CARTAO_L = 262;
+const CARTAO_A = 96;
+const GAP = 18;
+const TOPO = 40;
+
+const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
+const escapar = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+async function texto(t, tam, cor) {
+  const { data, info } = await sharp({
+    text: { text: `<span foreground="${cor}">${escapar(t)}</span>`, font: `${FONTE.nome} ${tam}`, fontfile: FONTE.arquivo, rgba: true, dpi: 72 },
+  }).png().toBuffer({ resolveWithObject: true });
+  return { input: data, w: info.width, h: info.height };
+}
+
+/** @param {{ nome: string, hex: number }[]} cores */
+export async function desenharPaleta(cores) {
+  const linhas = Math.ceil(cores.length / COLUNAS);
+  const A = TOPO * 2 + linhas * CARTAO_A + (linhas - 1) * GAP;
+  const largura = COLUNAS * CARTAO_L + (COLUNAS - 1) * GAP;
+  const x0 = Math.round((L - largura) / 2);
+
+  const cartoes = cores.map((c, i) => {
+    const x = x0 + (i % COLUNAS) * (CARTAO_L + GAP);
+    const y = TOPO + Math.floor(i / COLUNAS) * (CARTAO_A + GAP);
+    return `<g>
+      <rect x="${x}" y="${y}" width="${CARTAO_L}" height="${CARTAO_A}" rx="24" fill="#FFFFFF" opacity="0.92"/>
+      <rect x="${x + 6}" y="${y + 6}" width="${CARTAO_L - 12}" height="${CARTAO_A - 12}" rx="19" fill="none" stroke="#F7A1C4" stroke-width="2" stroke-dasharray="6 5"/>
+      <circle cx="${x + 50}" cy="${y + CARTAO_A / 2}" r="29" fill="${hex(c.hex)}" stroke="#6E1D47" stroke-opacity="0.18" stroke-width="3"/>
+      <circle cx="${x + 41}" cy="${y + CARTAO_A / 2 - 10}" r="7" fill="#FFFFFF" opacity="0.55"/>
+    </g>`;
+  });
+
+  const fundo = Buffer.from(`<svg width="${L}" height="${A}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#FFF3F8"/><stop offset="0.5" stop-color="#FFD9EA"/><stop offset="1" stop-color="#F4DDFF"/>
+      </linearGradient>
+      <pattern id="po" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+        <circle cx="7" cy="7" r="2.6" fill="#FFFFFF" opacity="0.6"/><circle cx="22" cy="22" r="2.6" fill="#FFFFFF" opacity="0.6"/>
+      </pattern>
+    </defs>
+    <rect x="5" y="5" width="${L - 10}" height="${A - 10}" rx="34" fill="url(#g)"/>
+    <rect x="5" y="5" width="${L - 10}" height="${A - 10}" rx="34" fill="url(#po)"/>
+    ${cartoes.join("\n")}
+    <rect x="5" y="5" width="${L - 10}" height="${A - 10}" rx="34" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+  </svg>`);
+
+  const camadas = [];
+  for (const [i, c] of cores.entries()) {
+    const x = x0 + (i % COLUNAS) * (CARTAO_L + GAP);
+    const y = TOPO + Math.floor(i / COLUNAS) * (CARTAO_A + GAP);
+    let nome = await texto(c.nome, 26, "#6E1D47");
+    const livre = CARTAO_L - 94 - 16;
+    if (nome.w > livre) nome = await texto(c.nome, Math.floor((26 * livre) / nome.w), "#6E1D47");
+    const codigo = await texto(hexTexto(c.hex), 20, "#94557A");
+    const bloco = nome.h + 4 + codigo.h;
+    const ty = y + Math.round((CARTAO_A - bloco) / 2);
+    camadas.push({ input: nome.input, left: x + 94, top: ty }, { input: codigo.input, left: x + 94, top: ty + nome.h + 4 });
+  }
+  return sharp(fundo).composite(camadas).webp({ quality: 92 }).toBuffer();
+}
