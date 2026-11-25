@@ -18,15 +18,15 @@ const ficha = (u: string, nome: string) => FICHAS.gravar(u, {
 });
 const bate = () => assert.equal(E.auditoria().diferenca, 0, "a auditoria tem que bater");
 
-test("emissão: 500.000 na reserva uma vez, e 2.000 por personagem (retroativo uma vez)", () => {
+test("emissão: 10.000.000 na reserva uma vez, e 2.000 por personagem (retroativo uma vez)", () => {
   ficha("u1", "Hana");
   ficha("u2", "Ren");
   const r = E.prepararEconomia();
   assert.deepEqual(r, { ligou: true, creditados: 2 });
   assert.deepEqual(E.prepararEconomia(), { ligou: false, creditados: 0 }, "rodar de novo não emite nada");
-  assert.equal(E.saldoDe("mibank"), 500_000 + 2 * 1_500);
+  assert.equal(E.saldoDe("mibank"), 10_000_000 + 2 * 1_500);
   assert.equal(E.saldoDe("carteira:u1"), 500);
-  assert.equal(E.auditoria().emitido, 504_000);
+  assert.equal(E.auditoria().emitido, 10_004_000);
   assert.equal(E.creditarPersonagem("u1"), false, "o mesmo personagem não recebe duas vezes");
   assert.equal(E.creditarPersonagem("sem-ficha"), false);
   bate();
@@ -96,10 +96,10 @@ test("ficha apagada: carteira e conta voltam à reserva; o próximo personagem r
   bate();
 });
 
-test("tela do banco é um container dentro dos limites, com o banner", async () => {
+test("tela do banco (MidaraPay) é um container dentro dos limites, com a tela do celular", async () => {
   MOCHILAS.gravar("u2", { ...(MOCHILAS.pegar("u2") ?? { itens: [] }) });
   const t = await telaBanco("u2");
   assert.ok(t.flags & MessageFlags.IsComponentsV2);
   assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);
-  assert.ok(t.files?.some((f) => f.name === "banner-banco.webp"));
+  assert.ok(t.files?.some((f) => f.name === "app.png"));
 });

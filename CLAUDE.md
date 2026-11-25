@@ -126,7 +126,7 @@ Já funcionam (24/11/2026):
 - **Economia fechada, etapa 1: banco** (`src/sistemas/economia.ts`, `banco.ts`, 25/11/2026, plano do dono). Todo Mi-Yen
   está em um lugar (carteira = `dinheiro` da mochila, conta no MiBank, reserva do MiBank; caixas de empresa na
   etapa 2) e toda mudança é um **lançamento** no livro-razão (coleção "lancamentos"); a única função que move
-  dinheiro é `mover` (o /dar e a mesa lançam por `lancar`). **Emissão só em dois momentos:** 500.000 M¥ na reserva (era 200.000; quem ligou antes recebeu a diferença uma vez)
+  dinheiro é `mover` (o /dar e a mesa lançam por `lancar`). **Emissão só em dois momentos:** 10.000.000 M¥ na reserva (era 200.000, depois 500.000; quem ligou antes recebe a diferença uma vez)
   ao ligar a economia (uma vez) e +2.000 por personagem novo (500 na carteira, 1.500 na reserva; fichas já
   aprovadas receberam retroativo). Ficha apagada devolve carteira e conta à reserva. Banco pelo **/celular → 💳 MidaraPay** (saiu do
   /perfil, pedido do dono): depositar, sacar, transferir pela **chave** (escolhida pelo jogador, 3-20, **não troca nunca**;
@@ -168,7 +168,7 @@ Já funcionam (24/11/2026):
   botão 📈 no MidaraPay. O aplicado vai para a conta `investimento:<usuário>` do livro-razão (a auditoria conta). Rende
   **0,1% ao dia**, uma vez por dia, **pago pela reserva** (reserva vazia: não rende). Prazo de **7 dias** desde a última
   aplicação; antes dele, só resgate total, perdendo o rendimento e com **2% de multa** (os dois voltam à reserva). Teto
-  pelo celular: básico M¥ 5.000, intermediário 15.000, top 30.000. Ficha apagada devolve o investimento à reserva.
+  pelo celular: básico M¥ 20.000, intermediário 60.000, top 120.000 (subiu a pedido do dono). Ficha apagada devolve o investimento à reserva.
 - **Ranking do MiBank** (pedido do dono, 25/11/2026): botão 🏆 no banco: top 10 personagens por carteira + conta (com valor)
   e o dinheiro do servidor (jogadores, caixas das empresas, reserva).
 - **Celular e os apps do MidaraHub** (`src/sistemas/celular/`, imagem em `src/ui/celular-imagem.ts`, 25/11/2026, decidido com
@@ -176,17 +176,19 @@ Já funcionam (24/11/2026):
   notificação, cadeado no que o tier não libera) e um menu de apps. Tiers: I = Gram, Chat, News, Map, Pay (banco), Jobs ・
   II = + Market ・ III = + Match. Notificação só no celular (NADA de DM). **MidaraGram**: foto + legenda pelo formulário (upload),
   o post vai para o canal 📸・midaragram (curtir/comentar pelos botões, avisa o autor). **MidaraChat**: conversa entre
-  personagens (últimas 100 guardadas), bloqueio, anti-spam de 2 s. **MidaraMatch**: perfil com bio, curtir/passar, match só
+  personagens (últimas 100 guardadas), bloqueio, anti-spam de 2 s; cada personagem tem um **número** (090-XXXX-XXXX) e uma
+  agenda de até 25 **contatos**: a PRIMEIRA mensagem só vai para quem está nos seus contatos (pedido do dono; match e "Tenho
+  interesse" salvam sozinhos; quem recebeu responde sem salvar). **MidaraMatch**: perfil com bio, curtir/passar, match só
   quando os dois curtem (abre conversa no Chat). **MidaraNews**: equipe publica (`/admin celular painel`) e o bot publica
   sozinho (promoções e aniversários). **MidaraMap**: cidades e lugares com 🛒 lojas e 🏢 empresas. `/admin celular painel`:
   publicar/apagar notícia, apagar post do Gram, tirar do Match (com motivo e registro); a equipe NÃO lê o Chat.
   **Categoria 📱 MIDARAHUB** (pedido do dono, 25/11/2026; só quem TEM CELULAR vê: o bot dá e tira o cargo 📱 Celular
   sozinho, `src/sistemas/celular/cargo.ts`, perfil de canal "celular"): 📸・midaragram, 📰・midaranews (toda notícia vira post; a rotina
   posta as automáticas; **jornalista é EMPREGO**, pedido do dono: quem trabalha no **📰 Midara Shimbun** (empresa da
-  📢・redação-midara-shimbun, em Tokyo, minigame Revisão) escreve pelo app; a equipe também) e 🛍️・midaramarket (**classificados**: até 3
+  📢・redação-midara-shimbun, em Tokyo, minigame Revisão) escreve pelo app, com **imagem opcional** na matéria (`dados/news/`); a equipe também) e 🛍️・midaramarket (**classificados**: até 3
   anúncios ativos por pessoa, pelo Market tier II; "💬 Tenho interesse" abre o MidaraChat com quem anunciou; a troca é
-  pelo /dar e /trocar). **Visual misto** (decisão do dono): Gram, Map, Match e News são telas de celular em imagem
-  (`src/ui/apps-imagem.ts`; miniaturas do Gram em `dados/gram/`); Chat, Pay, Jobs e Market em container com o esqueleto
+  pelo /dar e /trocar). **Visual misto** (decisão do dono): Gram, Map, Match, News e **Pay** (o cartão do MiBank, refeito a pedido do dono) são telas de celular em imagem
+  (`src/ui/apps-imagem.ts`; miniaturas do Gram em `dados/gram/`); Chat, Jobs e Market em container com o esqueleto
   padrão (barra do app no topo, 🏠 Início embaixo).
 - **Próxima etapa da economia:** empréstimos.
 

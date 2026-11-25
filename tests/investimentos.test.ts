@@ -20,8 +20,8 @@ E.mover("mibank", "banco:a", 20_000, "admin", "teste: dinheiro na conta");
 test("teto pelo celular e aplicação da conta", () => {
   assert.match((I.aplicar("a", 100, t0) as { erro: string }).erro, /celular/);
   MOCHILAS.gravar("a", { ...MOCHILAS.pegar("a")!, itens: [{ id: "celular_basico", nome: "Celular básico", emoji: "📱", qtd: 1 }] });
-  assert.equal(I.tetoDe("a"), 5_000);
-  assert.match((I.aplicar("a", 6_000, t0) as { erro: string }).erro, /teto/);
+  assert.equal(I.tetoDe("a"), 20_000);
+  assert.match((I.aplicar("a", 20_001, t0) as { erro: string }).erro, /teto/);
   assert.ok(I.aplicar("a", 5_000, t0).ok);
   assert.equal(E.saldoDe("investimento:a"), 5_000);
   assert.equal(E.saldoDaConta("a"), 15_000);

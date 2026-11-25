@@ -32,6 +32,18 @@ test("tiers: I tem o social e o trabalho; Market no II; Match só no III", () =>
   celular("c", "celular_intermediario");
 });
 
+test("MidaraChat: número único, e a primeira mensagem só para quem está nos contatos", () => {
+  const na = C.numeroDe("a"), nb = C.numeroDe("b");
+  assert.match(na, /^090-\d{4}-\d{4}$/);
+  assert.notEqual(na, nb);
+  assert.equal(C.numeroDe("a"), na, "o número não muda");
+  assert.equal(C.mandarMensagem("a", "b", "oi!").ok, false, "sem o contato, não manda");
+  assert.equal(C.adicionarPorNumero("a", "090-0000-000x").ok, false);
+  assert.equal(C.adicionarPorNumero("a", na).ok, false, "o próprio número");
+  assert.deepEqual(C.adicionarPorNumero("a", nb.replace(/-/g, " ")), { ok: true, contato: "b" });
+  assert.equal(C.adicionarPorNumero("a", nb).ok, false, "já salvo");
+});
+
 test("MidaraChat: não lidas, quem escreve já leu, abrir zera; bloqueio impede os dois", () => {
   const r = C.mandarMensagem("a", "b", "oi!");
   assert.ok(r.ok);
@@ -47,10 +59,11 @@ test("MidaraChat: não lidas, quem escreve já leu, abrir zera; bloqueio impede 
   assert.equal(C.mandarMensagem("a", "b", "oi?").ok, false, "bloqueado: o outro não manda");
   assert.equal(C.mandarMensagem("b", "a", "oi?").ok, false, "nem quem bloqueou (até desbloquear)");
   assert.equal(C.alternarBloqueio((r as { conversa: string }).conversa, "b"), false);
-  assert.ok(C.mandarMensagem("b", "a", "voltei").ok);
+  assert.ok(C.mandarMensagem("b", "a", "voltei").ok, "quem recebeu responde sem salvar o contato");
 });
 
 test("MidaraChat: guarda as últimas 100, mas conta todas", () => {
+  C.salvarContato("c", "b");
   for (let n = 0; n < 120; n++) C.mandarMensagem("c", "b", `msg ${n}`, 1000 + n);
   const c = C.CONVERSAS.pegar(C.idDaConversa("b", "c"))!;
   assert.equal(c.msgs.length, C.GUARDADAS);

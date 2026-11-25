@@ -226,3 +226,59 @@ export async function desenharMapa(cor: number, hora: string, cidades: CidadeNoM
   m.pecas.push({ input: leg.input, left: x + 6, top: y + a - 50 });
   return fecharTela(m, extra.join(""));
 }
+
+// ---------------- 💳 MidaraPay: o cartão do MiBank ----------------
+
+export interface MovimentoNaTela { descricao: string; valor: string; entrou: boolean }
+export interface PayNaTela { nome: string; conta: string; carteira: string; investido: string; chave: string | null; movimentos: MovimentoNaTela[] }
+export async function desenharPay(cor: number, hora: string, p: PayNaTela): Promise<Buffer> {
+  const m = await telaDeApp(cor, hora, { nome: "MidaraPay", emoji: "💳" }, "MiBank ・ o banco da cidade");
+  const { x, l } = AREA;
+  let y = AREA.y;
+  const claro = "#FFFFFF";
+  // O cartão.
+  const extra = [
+    `<defs><linearGradient id="cartao" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${tom(m.cor, -0.15)}"/><stop offset="1" stop-color="${tom(m.cor, -0.5)}"/></linearGradient></defs>`,
+    `<rect x="${x}" y="${y}" width="${l}" height="250" rx="28" fill="url(#cartao)"/>`,
+    `<circle cx="${x + l - 40}" cy="${y + 30}" r="90" fill="#FFFFFF" opacity="0.08"/>`,
+    `<rect x="${x + 28}" y="${y + 74}" width="54" height="40" rx="8" fill="#F4D58D"/><rect x="${x + 28}" y="${y + 92}" width="54" height="3" fill="#C9A24E"/>`,
+    sakura(x + l - 44, y + 44, 18, 0, tom(m.cor, 0.6), "#FFFFFF"),
+  ];
+  const marca = await texto("MiBank", 30, claro, 1);
+  m.pecas.push({ input: marca.input, left: x + 28, top: y + 22 });
+  const rot = await texto("SALDO NA CONTA", 16, tom(m.cor, 0.7), 2);
+  m.pecas.push({ input: rot.input, left: x + 28, top: y + 130 });
+  const saldo = await caber(p.conta, 44, l - 56, claro);
+  m.pecas.push({ input: saldo.input, left: x + 28, top: y + 152 });
+  const dono = await caber(`${semEmoji(p.nome).toUpperCase()}  ・  ${p.chave ? `CHAVE ${p.chave}` : "SEM CHAVE"}`, 18, l - 56, tom(m.cor, 0.8), 1);
+  m.pecas.push({ input: dono.input, left: x + 28, top: y + 214 });
+  y += 270;
+  // Carteira e investido.
+  const meia = (l - 16) / 2;
+  for (const [i, [nome, valor]] of [["CARTEIRA", p.carteira], ["INVESTIDO", p.investido]].entries()) {
+    const bx = x + i * (meia + 16);
+    extra.push(`<rect x="${bx}" y="${y}" width="${meia}" height="96" rx="20" fill="#FFFFFF" opacity="0.92"/>`);
+    const t = await texto(nome, 15, tom(m.cor, -0.35), 2);
+    m.pecas.push({ input: t.input, left: Math.round(bx + 18), top: y + 16 });
+    const v = await caber(valor, 28, meia - 36, m.escuro);
+    m.pecas.push({ input: v.input, left: Math.round(bx + 18), top: y + 44 });
+  }
+  y += 116;
+  // Últimas movimentações.
+  extra.push(`<rect x="${x}" y="${y}" width="${l}" height="${AREA.y + AREA.a - y}" rx="20" fill="#FFFFFF" opacity="0.92"/>`);
+  const tit = await texto("ÚLTIMAS MOVIMENTAÇÕES", 16, tom(m.cor, -0.35), 2);
+  m.pecas.push({ input: tit.input, left: x + 18, top: y + 16 });
+  y += 50;
+  if (!p.movimentos.length) {
+    const nada = await texto("Nada por aqui ainda.", 20, "#8A7A86");
+    m.pecas.push({ input: nada.input, left: x + 18, top: y });
+  }
+  for (const mv of p.movimentos.slice(0, 8)) {
+    const v = await texto(`${mv.entrou ? "+" : "−"} ${mv.valor}`, 20, mv.entrou ? "#3F8F5A" : "#B5475F");
+    const d = await caber(semEmoji(mv.descricao), 19, l - 52 - v.w, "#4A3B47");
+    m.pecas.push({ input: d.input, left: x + 18, top: y }, { input: v.input, left: x + l - 18 - v.w, top: y });
+    y += 40;
+    extra.push(`<rect x="${x + 18}" y="${y - 10}" width="${l - 36}" height="1" fill="${m.escuro}" opacity="0.12"/>`);
+  }
+  return fecharTela(m, extra.join(""));
+}

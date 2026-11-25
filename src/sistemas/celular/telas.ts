@@ -8,12 +8,13 @@
 //      cel:anuncio (classificados) | cel:anuncio:novo | cel:anuncio:fim (menu) | cel:anuncio:quero:<anúncio> (no canal)
 //      cel:gram:<feed:<página>|publicar|curtir:<post>|comentar:<post>|ver:<post>>
 //      cel:chat | cel:chat:abrir (menu) | cel:chat:c:<conversa> | cel:chat:nova | cel:chat:resp:<conversa> | cel:chat:bloq:<conversa>
+//      cel:chat:agenda | cel:chat:add | cel:chat:tirar (menu)
 //      cel:match | cel:match:<ver|bio|pausa> | cel:match:<sim|nao>:<pessoa> | cel:match:abrir (menu dos matches)
 //      formulários celform:<gram|comentar:<post>|nova|resp:<conversa>|bio|noticia|anuncio>
 // A conversa "a:b" vai nos IDs como "a-b" (o ":" separa as partes do ID).
 
 import {
-  AttachmentBuilder, ButtonStyle, FileUploadBuilder, LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder,
+  AttachmentBuilder, ButtonStyle, FileUploadBuilder, LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder,
   type ContainerBuilder, type Guild, type GuildMember, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
 } from "discord.js";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -45,7 +46,7 @@ import { saldoDe } from "../economia.ts";
 import {
   ANUNCIOS, APPS, CONVERSAS, MATCH, MAX_ANUNCIOS_ATIVOS, MAX_BIO, MAX_COMENTARIO, MAX_LEGENDA, MAX_MENSAGEM, NOTICIAS, POSTS, TIERS, alternarBloqueio,
   alternarCurtida, anunciosAtivos, anunciosDe, appPorId, comentar, conversasDe, decidir, lerConversa, mandarMensagem, marcarNewsLido, matchesDe, nomeDe,
-  noticiasRecentes, noticiasSemPost, notificacoes, outroDa, podeUsar, postsRecentes, proximoPerfil, publicarNoticia, salvarBio, tierDe, zerarAvisos,
+  noticiasRecentes, noticiasSemPost, notificacoes, MAX_CONTATOS, adicionarPorNumero, contatosDe, numeroDe, salvarContato, temContato, tirarContato, outroDa, podeUsar, postsRecentes, proximoPerfil, publicarNoticia, salvarBio, tierDe, zerarAvisos,
   idDaConversa, type Anuncio, type App, type Noticia, type Post,
 } from "./dados.ts";
 
@@ -56,6 +57,26 @@ const miniatura = (post: string) => {
   return existsSync(f) ? f : null;
 };
 const telaPng = (png: Buffer) => [new AttachmentBuilder(png, { name: "app.png" })];
+
+/** Fotos das matérias do MidaraNews: dados/news/<notícia>.<ext>. */
+const PASTA_NEWS = path.resolve(PASTA_GRAM, "..", "news");
+/** A foto da matéria como anexo + componente (null se não tem ou o arquivo sumiu). */
+function fotoDaNoticia(n: Noticia) {
+  const f = n.foto && path.join(PASTA_NEWS, n.foto);
+  if (!f || !existsSync(f)) return null;
+  const nome = `materia${path.extname(f)}`;
+  return { arquivo: new AttachmentBuilder(f, { name: nome }), componente: imagem(`attachment://${nome}`, n.titulo) };
+}
+
+/** Baixa a imagem de um formulário (até 8 MB). */
+async function baixarImagem(arquivo: { url: string; size: number; name: string; contentType: string | null } | undefined): Promise<{ erro: string } | { dados: Buffer; ext: string }> {
+  if (!arquivo || !arquivo.contentType?.startsWith("image/")) return { erro: "Mande uma imagem (PNG, JPG, GIF ou WEBP)." };
+  if (arquivo.size > 8 * 1024 * 1024) return { erro: "A imagem passa de 8 MB." };
+  const resp = await fetch(arquivo.url).catch(() => null);
+  if (!resp?.ok) return { erro: "Não consegui baixar a imagem. Tente de novo." };
+  const ext = (arquivo.name.split(".").pop() ?? "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+  return { dados: Buffer.from(await resp.arrayBuffer()), ext };
+}
 
 type Recado = { tipo: TipoAviso; frase: string };
 const para = (id: string) => id.replace(":", "-");
@@ -177,19 +198,21 @@ async function telaNews(u: string, cor: number, pagina: number, escreve: boolean
   const p = Math.min(Math.max(0, pagina), Math.max(0, todas.length - 1));
   marcarNewsLido(u);
   const n = todas[p]?.[1] ?? null;
+  const foto = n && fotoDaNoticia(n);
   const png = await desenharNews(cor, fmtData().hora, n && { titulo: n.titulo, texto: n.texto, assinatura: assinatura(n), quando: quando(n.em) },
     todas.slice(p + 1, p + 4).map(([, x]) => x.titulo), todas.length ? `${p + 1}/${todas.length}` : "vazio");
   return cartao(cor, [
     imagem("attachment://app.png", "MidaraNews"),
     recado ? aviso(recado.tipo, recado.frase) : null,
     n ? texto(`### ${n.titulo}\n${n.texto}\n-# ${assinatura(n)} ・ <t:${Math.floor(n.em / 1000)}:R>`) : texto("-# Nenhuma notícia ainda."),
+    foto?.componente ?? null,
     linha(
       botao({ id: `cel:news:${p - 1}`, rotulo: "Mais nova", emoji: "◀️", desativado: p === 0 }),
       botao({ id: `cel:news:${p + 1}`, rotulo: "Mais antiga", emoji: "▶️", desativado: p >= todas.length - 1 }),
       ...(escreve ? [botao({ id: "cel:news:escrever", rotulo: "Escrever matéria", emoji: "🖋️", estilo: ButtonStyle.Primary })] : []),
       inicio(),
     ),
-  ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
+  ], { anexos: [...telaPng(png), ...(foto ? [foto.arquivo] : [])], efemera: true, modulo: "celular" });
 }
 
 /** A notícia no canal 📰・midaranews. */
@@ -199,7 +222,8 @@ export async function cartaoDaNoticia(n: Noticia): Promise<Payload> {
   return cartao("personagens", [
     tituloComIcone(url, "📰", n.titulo, `${assinatura(n)} ・ <t:${Math.floor(n.em / 1000)}:f>`, "brilho"),
     texto(n.texto),
-  ], { anexos: a.lista, modulo: "social" });
+    fotoDaNoticia(n)?.componente ?? null,
+  ], { anexos: [...a.lista, ...(fotoDaNoticia(n) ? [fotoDaNoticia(n)!.arquivo] : [])], modulo: "social" });
 }
 
 /** Posta no canal as notícias que ainda não foram (as do jornal, da equipe e as automáticas). */
@@ -278,17 +302,13 @@ async function publicarNoGram(i: ModalSubmitInteraction, cor: number): Promise<R
   const canalId = lerEstado().canais.midaragram;
   const canal = canalId ? await i.guild.channels.fetch(canalId).catch(() => null) : null;
   if (!canal?.isTextBased()) return { tipo: "erro", frase: "O canal do MidaraGram ainda não existe. Avise a equipe." };
-  const arquivo = i.fields.getUploadedFiles("foto")?.first();
-  if (!arquivo || !arquivo.contentType?.startsWith("image/")) return { tipo: "erro", frase: "Mande uma imagem (PNG, JPG, GIF ou WEBP)." };
-  if (arquivo.size > 8 * 1024 * 1024) return { tipo: "erro", frase: "A imagem passa de 8 MB." };
-  const resp = await fetch(arquivo.url).catch(() => null);
-  if (!resp?.ok) return { tipo: "erro", frase: "Não consegui baixar a imagem. Tente de novo." };
-  const ext = (arquivo.name.split(".").pop() ?? "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-  const nomeDaFoto = `foto.${ext}`;
+  const baixada = await baixarImagem(i.fields.getUploadedFiles("foto")?.first());
+  if ("erro" in baixada) return { tipo: "erro", frase: baixada.erro };
+  const nomeDaFoto = `foto.${baixada.ext}`;
   const id = `${Date.now().toString(36)}${i.user.id.slice(-4)}`;
   const post: Post = { autor: i.user.id, legenda: i.fields.getTextInputValue("legenda").trim().slice(0, MAX_LEGENDA), foto: nomeDaFoto, canal: canal.id, mensagem: "", curtidas: [], comentarios: [], em: Date.now() };
   const payload = await cartaoDoPost(id, post, cor);
-  const foto = Buffer.from(await resp.arrayBuffer());
+  const foto = baixada.dados;
   const msg = await canal.send({ ...payload, files: [...(payload.files ?? []), new AttachmentBuilder(foto, { name: nomeDaFoto })] });
   POSTS.gravar(id, { ...post, mensagem: msg.id });
   // Miniatura para a grade do app (falhar aqui não desfaz o post).
@@ -328,13 +348,39 @@ async function telaChat(u: string, cor: number, recado?: Recado): Promise<Payloa
   });
   return cartao(cor, [
     barraDoApp(u, app),
-    await cabecaDoApp(a, app, "Suas conversas", "-# Só vocês dois veem a conversa. Ninguém é marcado."),
+    await cabecaDoApp(a, app, "Suas conversas", `📞 Seu número: **${numeroDe(u)}**\n-# Só vocês dois veem a conversa. Para falar com alguém pela primeira vez, salve o número dela nos 📇 Contatos.`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(linhas.join("\n") || "-# Nenhuma conversa ainda: comece uma!"),
     divisoria(),
     lista.length ? menu("cel:chat:abrir", "💬 Abrir conversa", lista.map(([id, c]) => ({ valor: para(id), rotulo: nomeDe(outroDa(c, u)), emoji: c.total - (c.lida[u] ?? 0) > 0 ? "🔴" : "💬" }))) : null,
-    linha(botao({ id: "cel:chat:nova", rotulo: "Nova conversa", emoji: "✉️", estilo: ButtonStyle.Primary }), inicio()),
+    linha(
+      botao({ id: "cel:chat:nova", rotulo: "Nova conversa", emoji: "✉️", estilo: ButtonStyle.Primary, desativado: !contatosDe(u).length }),
+      botao({ id: "cel:chat:agenda", rotulo: `Contatos (${contatosDe(u).length})`, emoji: "📇" }),
+      inicio(),
+    ),
+  ], { anexos: a.lista, efemera: true, modulo: "celular" });
+}
+
+/** A agenda: nome e número de cada contato; salvar pelo número, tirar pelo menu. */
+async function telaContatos(u: string, cor: number, recado?: Recado): Promise<Payload> {
+  const a = anexos();
+  const app = appPorId("chat")!;
+  const lista = contatosDe(u);
+  return cartao(cor, [
+    barraDoApp(u, app),
+    await cabecaDoApp(a, app, "📇 Contatos", `📞 Seu número: **${numeroDe(u)}**\n-# Passe o seu número em RP para quem quiser falar com você.`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    texto(lista.map((c) => `📇 **${nomeDe(c)}** ・ ${numeroDe(c)}`).join("\n") || "-# Nenhum contato ainda: salve um número."),
+    texto(`-# ${lista.length}/${MAX_CONTATOS} contatos`),
+    divisoria(),
+    lista.length ? menu("cel:chat:tirar", "🗑️ Tirar dos contatos", lista.map((c) => ({ valor: c, rotulo: nomeDe(c), descricao: numeroDe(c), emoji: "📇" }))) : null,
+    linha(
+      botao({ id: "cel:chat:add", rotulo: "Salvar número", emoji: "➕", estilo: ButtonStyle.Primary, desativado: lista.length >= MAX_CONTATOS }),
+      botao({ id: "cel:chat", rotulo: "Conversas", emoji: "↩️" }),
+      inicio(),
+    ),
   ], { anexos: a.lista, efemera: true, modulo: "celular" });
 }
 
@@ -349,7 +395,7 @@ async function telaConversa(u: string, cor: number, id: string, recado?: Recado)
   const eu = c.bloqueou.includes(u);
   return cartao(cor, [
     barraDoApp(u, appPorId("chat")!),
-    tituloComIcone(await retratoDe(a, outro, "💬"), "💬", nomeDe(outro), "MidaraChat", "brilho", eu ? "-# 🚫 Você bloqueou esta conversa" : c.bloqueou.length ? "-# 🚫 Não dá para mandar mensagem aqui" : null),
+    tituloComIcone(await retratoDe(a, outro, "💬"), "💬", nomeDe(outro), `MidaraChat ・ ${temContato(u, outro) ? "📇" : "📞"} ${numeroDe(outro)}`, "brilho", eu ? "-# 🚫 Você bloqueou esta conversa" : c.bloqueou.length ? "-# 🚫 Não dá para mandar mensagem aqui" : null),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(msgs.join("\n") || "-# Nenhuma mensagem."),
@@ -497,7 +543,7 @@ export async function encerrarAnuncio(guild: Guild, id: string): Promise<Anuncio
 
 async function abrirApp(u: string, cor: number, app: App, guild: Guild | null, escreve: boolean): Promise<Payload> {
   switch (app.id) {
-    case "pay": return noCelular(await telaBanco(u), u, app);
+    case "pay": return telaBanco(u, undefined, cor);
     case "jobs": return noCelular(await telaDoTrabalho(u, cor), u, app);
     case "market": return noCelular(await telaMarket(u), u, app);
     case "map": return telaMapa(u, cor);
@@ -531,9 +577,18 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
       ))), true;
     }
     if (a1 === "chat" && a2 === "nova") {
+      const lista = contatosDe(u);
+      if (!lista.length) return void (await erro("Salve um número nos 📇 Contatos primeiro.")), true;
       return void (await i.showModal(new ModalBuilder().setCustomId("celform:nova").setTitle("Nova conversa").addLabelComponents(
-        new LabelBuilder().setLabel("Para quem").setUserSelectMenuComponent(new UserSelectMenuBuilder().setCustomId("para").setMinValues(1).setMaxValues(1)),
+        new LabelBuilder().setLabel("Para quem").setStringSelectMenuComponent(new StringSelectMenuBuilder().setCustomId("para").setMinValues(1).setMaxValues(1)
+          .addOptions(lista.map((c) => ({ label: nomeDe(c).slice(0, 100), value: c, description: numeroDe(c), emoji: "📇" })))),
         campoDaMensagem(),
+      ))), true;
+    }
+    if (a1 === "chat" && a2 === "add") {
+      return void (await i.showModal(new ModalBuilder().setCustomId("celform:contato").setTitle("Salvar contato").addLabelComponents(
+        new LabelBuilder().setLabel("Número").setDescription("Ex.: 090-1234-5678").setTextInputComponent(
+          new TextInputBuilder().setCustomId("numero").setStyle(TextInputStyle.Short).setRequired(true).setMinLength(11).setMaxLength(16).setPlaceholder("090-0000-0000")),
       ))), true;
     }
     if (a1 === "chat" && a2 === "resp") return void (await i.showModal(new ModalBuilder().setCustomId(`celform:resp:${a3}`).setTitle("Responder").addLabelComponents(campoDaMensagem()))), true;
@@ -548,6 +603,8 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
       return void (await i.showModal(new ModalBuilder().setCustomId("celform:noticia").setTitle("Matéria do MidaraNews").addLabelComponents(
         new LabelBuilder().setLabel("Manchete").setTextInputComponent(new TextInputBuilder().setCustomId("titulo").setStyle(TextInputStyle.Short).setRequired(true).setMinLength(5).setMaxLength(100)),
         new LabelBuilder().setLabel("Texto").setTextInputComponent(new TextInputBuilder().setCustomId("texto").setStyle(TextInputStyle.Paragraph).setRequired(true).setMinLength(20).setMaxLength(1000)),
+        new LabelBuilder().setLabel("Imagem (opcional)").setDescription("A foto da matéria (até 8 MB)")
+          .setFileUploadComponent(new FileUploadBuilder().setCustomId("foto").setRequired(false).setMinValues(0).setMaxValues(1)),
       ))), true;
     }
     if (a1 === "anuncio" && a2 === "novo") {
@@ -562,6 +619,7 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
       const an = ANUNCIOS.pegar(a3);
       if (!an?.ativo) return void (await erro("Esse anúncio já foi encerrado.")), true;
       if (an.autor === u) return void (await erro("Esse anúncio é seu.")), true;
+      salvarContato(u, an.autor);
       const r = mandarMensagem(u, an.autor, `Oi! Tenho interesse no seu anúncio "${an.titulo}" (MidaraMarket).`);
       return void (await i.reply(cartao("aviso", [aviso(r.ok ? "sucesso" : "erro", r.ok ? `Mensagem enviada para **${nomeDe(an.autor)}** no MidaraChat: /celular → 💬.` : r.erro)], { efemera: true, modulo: "celular" }))), true;
     }
@@ -594,9 +652,9 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
     if (!i.isModalSubmit()) return true;
     if (a1 === "gram") return void (await mostrar(await telaGram(u, cor, 0, i.guildId ?? "", await publicarNoGram(i, cor)))), true;
     if (a1 === "nova") {
-      const alvo = i.fields.getSelectedUsers("para")?.first();
+      const alvo = i.fields.getStringSelectValues("para")[0];
       if (rapidoDemais(u)) return void (await mostrar(await telaChat(u, cor, { tipo: "aviso", frase: "Calma! Espere um instante entre as mensagens." }))), true;
-      const r = alvo ? mandarMensagem(u, alvo.id, i.fields.getTextInputValue("texto")) : ({ ok: false, erro: "Escolha alguém." } as const);
+      const r = alvo ? mandarMensagem(u, alvo, i.fields.getTextInputValue("texto")) : ({ ok: false, erro: "Escolha alguém." } as const);
       return void (await mostrar(r.ok ? await telaConversa(u, cor, r.conversa) : await telaChat(u, cor, { tipo: "erro", frase: r.erro }))), true;
     }
     if (a1 === "resp") {
@@ -607,9 +665,21 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
       const r = mandarMensagem(u, outroDa(c, u), i.fields.getTextInputValue("texto"));
       return void (await mostrar(await telaConversa(u, cor, conv, r.ok ? undefined : { tipo: "erro", frase: r.erro }))), true;
     }
+    if (a1 === "contato") {
+      const r = adicionarPorNumero(u, i.fields.getTextInputValue("numero"));
+      return void (await mostrar(await telaContatos(u, cor, r.ok ? { tipo: "sucesso", frase: `**${nomeDe(r.contato)}** salvo(a) nos contatos!` } : { tipo: "erro", frase: r.erro }))), true;
+    }
     if (a1 === "noticia") {
       if (!escreve) return void (await mostrar(await telaNews(u, cor, 0, false, { tipo: "bloqueio", frase: SO_JORNALISTA }))), true;
-      publicarNoticia({ titulo: i.fields.getTextInputValue("titulo").trim(), texto: i.fields.getTextInputValue("texto").trim(), tipo: "jornal", autor: u });
+      const enviado = i.fields.getUploadedFiles("foto")?.first();
+      const baixada = enviado ? await baixarImagem(enviado) : null;
+      if (baixada && "erro" in baixada) return void (await mostrar(await telaNews(u, cor, 0, true, { tipo: "erro", frase: `${baixada.erro} A matéria não foi publicada.` }))), true;
+      const nova = publicarNoticia({ titulo: i.fields.getTextInputValue("titulo").trim(), texto: i.fields.getTextInputValue("texto").trim(), tipo: "jornal", autor: u });
+      if (baixada) {
+        mkdirSync(PASTA_NEWS, { recursive: true });
+        writeFileSync(path.join(PASTA_NEWS, `${nova}.${baixada.ext}`), baixada.dados);
+        NOTICIAS.gravar(nova, { ...NOTICIAS.pegar(nova)!, foto: `${nova}.${baixada.ext}` });
+      }
       if (i.guild) await postarNoticiasPendentes(i.guild).catch((e) => console.error("MidaraNews:", e));
       return void (await mostrar(await telaNews(u, cor, 0, true, { tipo: "sucesso", frase: "Matéria publicada no jornal e no canal 📰・midaranews!" }))), true;
     }
@@ -646,6 +716,11 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
   if (a1 === "chat") {
     if (a2 === "abrir" && i.isStringSelectMenu()) return void (await mostrar(await telaConversa(u, cor, de(i.values[0] ?? "")))), true;
     if (a2 === "c") return void (await mostrar(await telaConversa(u, cor, de(a3)))), true;
+    if (a2 === "agenda") return void (await mostrar(await telaContatos(u, cor))), true;
+    if (a2 === "tirar" && i.isStringSelectMenu()) {
+      tirarContato(u, i.values[0] ?? "");
+      return void (await mostrar(await telaContatos(u, cor, { tipo: "info", frase: `**${nomeDe(i.values[0] ?? "")}** saiu dos contatos (a conversa continua).` }))), true;
+    }
     if (a2 === "bloq") {
       const ficou = alternarBloqueio(de(a3), u);
       return void (await mostrar(await telaConversa(u, cor, de(a3), { tipo: "info", frase: ficou ? "Conversa bloqueada: ninguém manda mensagem nela." : "Conversa desbloqueada." }))), true;

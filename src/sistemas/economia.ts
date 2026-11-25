@@ -7,7 +7,7 @@
 //   empresa:<id>       o CAIXA de cada empresa (etapa 2: paga os salários; src/sistemas/empregos.ts)
 //
 // Dinheiro só NASCE por EMISSÃO, e só em dois momentos (regra do dono):
-//   - uma vez, ao ligar a economia: 500.000 M¥ para a reserva (era 200.000; o dono subiu em 25/11/2026,
+//   - uma vez, ao ligar a economia: 10.000.000 M¥ para a reserva (era 200.000, depois 500.000; o dono subiu em 25/11/2026,
 //     e quem ligou com o valor antigo recebe a diferença uma vez, como emissão no livro-razão);
 //   - a cada personagem novo (ficha aprovada): +2.000 M¥ = 500 na carteira do jogador + 1.500 na reserva.
 // Nada some: ficha apagada devolve carteira e conta para a reserva. A AUDITORIA confere que
@@ -55,7 +55,7 @@ export interface Investimento { saldo: number; principal: number; desde: number;
 export const INVESTIMENTOS = colecao<Investimento>("investimentos");
 export const investimentoDe = (u: string): Investimento => INVESTIMENTOS.pegar(u) ?? { saldo: 0, principal: 0, desde: 0, rendido: 0 };
 
-export const EMISSAO_INICIAL = 500_000;
+export const EMISSAO_INICIAL = 10_000_000;
 /** O que a reserva inicial era antes (economias ligadas sem o campo `inicial`). */
 const EMISSAO_INICIAL_ANTIGA = 200_000;
 export const POR_PERSONAGEM = { carteira: 500, reserva: 1_500 } as const;

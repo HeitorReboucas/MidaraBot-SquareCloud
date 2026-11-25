@@ -8,7 +8,7 @@
 //   - MidaraGram: cada post vai para o canal 📸・midaragram (curtir e comentar pelos botões).
 //   - MidaraNews: a equipe publica (/admin celular) e o bot publica sozinho (promoções, aniversários).
 
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { colecao, transacao } from "../../data/banco.ts";
 import { itemPorId } from "../../data/itens.ts";
 import { FICHAS } from "../ficha/dados.ts";
@@ -69,7 +69,8 @@ export function notificacoes(u: string): Partial<Record<IdDoApp, number>> {
 // ---------------- MidaraNews ----------------
 
 /** "jornal": matéria de quem tem o cargo 📰 Jornalista. `mensagem`: o post no canal 📰・midaranews (vazio = falta postar). */
-export interface Noticia { titulo: string; texto: string; tipo: "equipe" | "auto" | "jornal"; autor?: string; em: number; canal?: string; mensagem?: string }
+/** `foto`: arquivo em dados/news/ (matéria com imagem, pelo formulário). */
+export interface Noticia { titulo: string; texto: string; tipo: "equipe" | "auto" | "jornal"; autor?: string; em: number; canal?: string; mensagem?: string; foto?: string }
 export const NOTICIAS = colecao<Noticia>("noticias");
 
 export function publicarNoticia(n: Omit<Noticia, "em">, agora = Date.now()): string {
@@ -114,6 +115,47 @@ function juntar(c: Conversa, m: Mensagem): Conversa {
   return { ...c, msgs: [...c.msgs, m].slice(-GUARDADAS), total, em: m.em, lida: m.de === "midara" ? c.lida : { ...c.lida, [m.de]: total } };
 }
 
+// Número e contatos (pedido do dono, 25/11/2026): cada personagem tem um número; para mandar a PRIMEIRA
+// mensagem a alguém, é preciso ter o número dele nos contatos. Conversa que já existe segue normal.
+export const NUMEROS = colecao<{ numero: string }>("numeros");
+export const CONTATOS = colecao<{ lista: string[] }>("contatos");
+/** Um menu do Discord mostra até 25. */
+export const MAX_CONTATOS = 25;
+const digitos = (s: string) => s.replace(/\D/g, "");
+
+/** O número do personagem (090-XXXX-XXXX, celular no Japão). Nasce na primeira vez que é pedido. */
+export function numeroDe(u: string): string {
+  const ja = NUMEROS.pegar(u)?.numero;
+  if (ja) return ja;
+  return transacao(() => {
+    const usados = new Set(NUMEROS.todos().map(([, n]) => n.numero));
+    let n: string;
+    do n = `090-${String(randomInt(0, 10_000)).padStart(4, "0")}-${String(randomInt(0, 10_000)).padStart(4, "0")}`; while (usados.has(n));
+    NUMEROS.gravar(u, { numero: n });
+    return n;
+  });
+}
+export const donoDoNumero = (numero: string) => NUMEROS.todos().find(([, n]) => digitos(n.numero) === digitos(numero))?.[0] ?? null;
+export const contatosDe = (u: string) => CONTATOS.pegar(u)?.lista ?? [];
+export const temContato = (u: string, outro: string) => contatosDe(u).includes(outro);
+/** Salva sem perguntar (match, "Tenho interesse" do anúncio). Lotado: não salva. */
+export function salvarContato(u: string, outro: string): boolean {
+  const lista = contatosDe(u);
+  if (lista.includes(outro)) return true;
+  if (u === outro || lista.length >= MAX_CONTATOS) return false;
+  CONTATOS.gravar(u, { lista: [...lista, outro] });
+  return true;
+}
+export function adicionarPorNumero(u: string, numero: string): { ok: true; contato: string } | { ok: false; erro: string } {
+  const outro = donoDoNumero(numero);
+  if (!digitos(numero) || !outro || !FICHAS.pegar(outro)) return { ok: false, erro: "Esse número não existe." };
+  if (outro === u) return { ok: false, erro: "Esse é o seu número." };
+  if (temContato(u, outro)) return { ok: false, erro: `${nomeDe(outro)} já está nos seus contatos.` };
+  if (!salvarContato(u, outro)) return { ok: false, erro: `A agenda cabe ${MAX_CONTATOS} contatos: tire alguém antes.` };
+  return { ok: true, contato: outro };
+}
+export const tirarContato = (u: string, outro: string) => CONTATOS.gravar(u, { lista: contatosDe(u).filter((x) => x !== outro) });
+
 export type Envio = { ok: true; conversa: string } | { ok: false; erro: string };
 
 /** Uma pessoa manda mensagem para outra. Respeita o bloqueio (de qualquer um dos dois). */
@@ -124,7 +166,9 @@ export function mandarMensagem(de: string, para: string, texto: string, agora = 
   if (!FICHAS.pegar(de) || !FICHAS.pegar(para)) return { ok: false, erro: "Essa pessoa não tem personagem." };
   const id = idDaConversa(de, para);
   return transacao(() => {
-    const c = CONVERSAS.pegar(id) ?? nova(de, para, agora);
+    const existe = CONVERSAS.pegar(id);
+    if (!existe && !temContato(de, para)) return { ok: false as const, erro: "Para mandar a primeira mensagem, salve o número dessa pessoa nos 📇 Contatos." };
+    const c = existe ?? nova(de, para, agora);
     if (c.bloqueou.length) return { ok: false as const, erro: c.bloqueou.includes(de) ? "Você bloqueou essa conversa: desbloqueie para mandar." : "Não dá para mandar mensagem para essa pessoa." };
     CONVERSAS.gravar(id, juntar(c, { de, texto: limpo, em: agora }));
     return { ok: true as const, conversa: id };
@@ -219,6 +263,8 @@ export function decidir(u: string, outro: string, curtir: boolean, agora = Date.
     if (!eu || u === outro) return { match: false };
     MATCH.gravar(u, curtir ? { ...eu, curtiu: [...new Set([...eu.curtiu, outro])] } : { ...eu, passou: [...new Set([...eu.passou, outro])] });
     if (!curtir || !ehMatch(u, outro)) return { match: false };
+    salvarContato(u, outro);
+    salvarContato(outro, u);
     avisoNaConversa(u, outro, `💞 ${nomeDe(u)} e ${nomeDe(outro)} deram match no MidaraMatch! Digam oi ♡`, agora);
     avisar(outro, "match");
     return { match: true };

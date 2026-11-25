@@ -84,7 +84,6 @@
     "comunidade": "1574714817401331845",
     "central": "1574714835046768681",
     "personagens": "1574714849462849587",
-    "eventos": "1574714861537984542",
     "hanazono": "1574714873152151602",
     "colegio": "1574716684311330847",
     "tokyo": "1574714909613363212",
@@ -121,11 +120,6 @@
     "staff_fichas": "1574989238985040024",
     "aparencias": "1574989052254617652",
     "busca_rp": "1574747430748954664",
-    "calendario": "1574747452144357376",
-    "festivais": "1574747457307283576",
-    "eventos_escolares": "1574747462361682011",
-    "eventos_sazonais": "1574747467834982500",
-    "eventos_especiais": "1574747472796983478",
     "hanazono_parque-das-cerejeiras": "1574714876230766642",
     "hanazono_ruas-residenciais": "1574714877853831228",
     "hanazono_apartamentos-hanazono": "1574714879095611412",
@@ -319,21 +313,6 @@
     ],
     "busca_rp": [
       "1574747811315187805"
-    ],
-    "calendario": [
-      "1574747824388833281"
-    ],
-    "festivais": [
-      "1574747827551207456"
-    ],
-    "eventos_escolares": [
-      "1574747829065351179"
-    ],
-    "eventos_sazonais": [
-      "1574747831699505285"
-    ],
-    "eventos_especiais": [
-      "1574747833201070093"
     ],
     "hanazono_parque-das-cerejeiras": [
       "1574715612993818664",
