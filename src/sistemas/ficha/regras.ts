@@ -105,13 +105,14 @@ export function proximaEtapa(r: Partial<DadosDoPersonagem>): Etapa | null {
 
 // ---------------- Partes (correção pela staff e edição) ----------------
 
-export const PARTES = ["nome", "idade", "origem", "aparencia", "personalidade", "historia", "cidade"] as const;
+// Aparência e origem são UMA parte (pedido do dono, 25/11/2026): trocar a imagem pode trocar o
+// personagem, e trocar de personagem exige outra imagem. Na criação seguem dois capítulos seguidos.
+export const PARTES = ["nome", "idade", "aparencia", "personalidade", "historia", "cidade"] as const;
 export type Parte = (typeof PARTES)[number];
 
 export const ROTULO_DA_PARTE: Record<Parte, { nome: string; emoji: string }> = {
   nome: { nome: "Nome", emoji: "🌸" },
-  origem: { nome: "Origem (OC ou outra obra)", emoji: "🎭" },
-  aparencia: { nome: "Aparência", emoji: "🖼️" },
+  aparencia: { nome: "Aparência e origem", emoji: "🖼️" },
   personalidade: { nome: "Personalidade", emoji: "💭" },
   historia: { nome: "História", emoji: "📜" },
   cidade: { nome: "Cidade", emoji: "🏙️" },
@@ -119,15 +120,14 @@ export const ROTULO_DA_PARTE: Record<Parte, { nome: string; emoji: string }> = {
 };
 
 /** O que a pessoa pode mudar sozinha numa ficha aprovada (passa pela staff). */
-export const PARTES_EDITAVEIS: readonly Parte[] = ["nome", "origem", "aparencia", "personalidade", "historia"];
+export const PARTES_EDITAVEIS: readonly Parte[] = ["nome", "aparencia", "personalidade", "historia"];
 
 export const ehParte = (p: string): p is Parte => (PARTES as readonly string[]).includes(p);
 
 /** Campos que cada parte apaga quando precisa ser refeita. */
 const CAMPOS_DA_PARTE: Record<Parte, (keyof DadosDoPersonagem)[]> = {
   nome: ["nome"],
-  origem: ["origem", "personagem", "obra", "chavePersonagem"],
-  aparencia: ["aparencia"],
+  aparencia: ["aparencia", "origem", "personagem", "obra", "chavePersonagem"],
   personalidade: ["personalidade"],
   historia: ["historia"],
   cidade: ["cidade"],

@@ -210,7 +210,7 @@ function blocoDePendencias(r: Rascunho): Filho[] {
   if (!r.pendencias?.length) return [];
   return [
     divisoria(),
-    texto(`✏️ **A equipe pediu ajustes em:** ${r.pendencias.map((p) => ROTULO_DA_PARTE[p].nome).join(", ")}${r.motivo ? `\n${citar(r.motivo)}` : ""}`),
+    texto(`✏️ **A equipe pediu ajustes em:** ${r.pendencias.map((p) => ROTULO_DA_PARTE[p]?.nome ?? p).join(", ")}${r.motivo ? `\n${citar(r.motivo)}` : ""}`),
   ];
 }
 
@@ -417,8 +417,7 @@ export interface InfoDaAnalise {
 function valorDaParte(d: Partial<DadosDoPersonagem>, p: Parte): unknown {
   switch (p) {
     case "nome": return d.nome;
-    case "origem": return [d.origem, d.personagem, d.obra];
-    case "aparencia": return d.aparencia;
+    case "aparencia": return [d.aparencia, d.origem, d.personagem, d.obra];
     case "personalidade": return d.personalidade;
     case "historia": return d.historia;
     case "cidade": return d.cidade;

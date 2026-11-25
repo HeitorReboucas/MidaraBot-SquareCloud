@@ -163,7 +163,7 @@ async function botaoDoPainel(i: ButtonInteraction<"cached">, acao: string): Prom
     if (r) return abrirTopico(i, r);
     const { usuario: _u, aprovadaEm: _a, aprovadaPor: _p, arquivoMsg: _m, aparenciaLiberada, perdidaAvisada: _d, ...dados } = ficha;
     // Aparência liberada por inatividade: a pessoa precisa escolher de novo.
-    const base = aparenciaLiberada ? limparPartes(dados, ["origem"]) : dados;
+    const base = aparenciaLiberada ? limparPartes(dados, ["aparencia"]) : dados;
     return abrirTopico(i, RASCUNHOS.gravar(i.user.id, { ...base, usuario: i.user.id, tipo: "edicao", status: "preenchendo", criadoEm: new Date().toISOString() }));
   }
 }

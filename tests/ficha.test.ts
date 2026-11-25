@@ -187,3 +187,16 @@ test("aparência em uso: um cartão por personagem, com a imagem à direita", as
   const semFicha = await conferir("cartão sem ficha", cartaoDeAparencia({ ...uso, obra: "", desde: "?" }, null, 14));
   assert.equal(comImagemADireita(semFicha), 1, "sem retrato, o ícone 🎭 grande");
 });
+
+test("aparência e origem são uma parte só: refazer uma refaz as duas", () => {
+  const r = limparPartes(completo, ["aparencia"]);
+  assert.equal(r.aparencia, undefined);
+  assert.equal(r.origem, undefined);
+  assert.equal(r.personagem, undefined);
+  assert.equal(r.chavePersonagem, undefined);
+  // Primeiro a imagem, depois "de quem é?".
+  assert.equal(proximaEtapa(r), "aparencia");
+  assert.equal(proximaEtapa({ ...r, aparencia: "x.png" }), "origem");
+  // Trocar só de personagem também conta como mudança dessa parte.
+  assert.deepEqual(partesMudadas(completo, { ...completo, personagem: "Fern", chavePersonagem: "fern" }), ["aparencia"]);
+});
