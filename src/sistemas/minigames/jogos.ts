@@ -1,4 +1,4 @@
-// Os 16 MINIGAMES do trabalho, um por empresa (aprovados pelo dono em 25/11/2026). Cada um usa um
+// Os MINIGAMES do trabalho, um por empresa (os 16 primeiros e os das lojas, aprovados pelo dono em 25/11/2026). Cada um usa um
 // recurso diferente do Discord: imagem gerada, menu, spoiler, formulário com texto, caixas de marcar,
 // escolha única, sequência de botões, vários menus, timestamp ao vivo...
 // O motor (rodadas, tempo, margem de erro, placar) fica em motor.ts.
@@ -236,62 +236,110 @@ const universidade: Jogo<{ p: number; opcoes: string[] }> = {
   julgar: (d, r) => fim(umaDe(r, "resposta") === PERGUNTAS[d.p]![1]),
 };
 
-// ---------------- 🏪 Konbini: Repor prateleira (decorar a ordem e repetir nos botões) ----------------
+// ---------------- MOLDES reaproveitados (pedido do dono: lojas pequenas reusam a mecânica, com o conteúdo delas) ----------------
 
-const PRATELEIRA: [string, string][] = [["🍙", "Onigiri"], ["🥤", "Refri"], ["🍫", "Chocolate"], ["🍜", "Lámen"], ["🧃", "Suco"], ["🍞", "Pão"], ["🥛", "Leite"], ["🍬", "Bala"], ["🍪", "Biscoito"], ["🍱", "Bentô"]];
+/** Decorar a ordem do pedido, ela some, repor na mesma ordem (Konbini, Pet shop, Brinquedos). */
 interface Reposicao { ordem: number[]; botoes: number[]; vendo: boolean; feitos: number }
-const konbini: Jogo<Reposicao> = {
-  nome: "Repor prateleira",
-  instrucao: "Decore a ordem do pedido. Depois ela some: reponha na mesma ordem.",
-  sortear(sorte) {
-    const todos = embaralhar(PRATELEIRA.map((_, n) => n), sorte);
-    const ordem = todos.slice(0, 4);
-    return { ordem, botoes: embaralhar([...ordem, ...todos.slice(4, 6)], sorte), vendo: true, feitos: 0 };
-  },
-  corpo(d) {
-    if (d.vendo) {
+function reporPrateleira(produtos: [string, string][], pedido = "Pedido de reposição"): Jogo<Reposicao> {
+  return {
+    nome: "Repor prateleira",
+    instrucao: "Decore a ordem do pedido. Depois ela some: reponha na mesma ordem.",
+    sortear(sorte) {
+      const todos = embaralhar(produtos.map((_, n) => n), sorte);
+      const ordem = todos.slice(0, 4);
+      return { ordem, botoes: embaralhar([...ordem, ...todos.slice(4, 6)], sorte), vendo: true, feitos: 0 };
+    },
+    corpo(d) {
+      if (d.vendo) {
+        return { filhos: [
+          texto(`📦 **${pedido}**\n# ${d.ordem.map((n) => produtos[n]![0]).join(" → ")}`),
+          linha(botao({ id: "mg:b:pronto", rotulo: "Decorei! Repor", emoji: "🧠", estilo: ButtonStyle.Primary })),
+        ] };
+      }
+      const prateleira = d.ordem.map((_, n) => (n < d.feitos ? produtos[d.ordem[n]!]![0] : "▫️")).join(" ");
       return { filhos: [
-        texto(`📦 **Pedido de reposição**\n# ${d.ordem.map((n) => PRATELEIRA[n]![0]).join(" → ")}`),
-        linha(botao({ id: "mg:b:pronto", rotulo: "Decorei! Repor", emoji: "🧠", estilo: ButtonStyle.Primary })),
+        texto(`🗄️ **Prateleira:** ${prateleira}`),
+        ...grade(d.botoes.map((n) => botao({ id: `mg:b:${n}`, rotulo: produtos[n]![1], emoji: produtos[n]![0] }))),
       ] };
-    }
-    const prateleira = d.ordem.map((_, n) => (n < d.feitos ? PRATELEIRA[d.ordem[n]!]![0] : "▫️")).join(" ");
-    return { filhos: [
-      texto(`🗄️ **Prateleira:** ${prateleira}`),
-      ...grade(d.botoes.map((n) => botao({ id: `mg:b:${n}`, rotulo: PRATELEIRA[n]![1], emoji: PRATELEIRA[n]![0] }))),
-    ] };
-  },
-  julgar(d, r) {
-    const v = umaDe(r, "b");
-    if (d.vendo) return v === "pronto" ? passo({ ...d, vendo: false }) : passo(d);
-    if (Number(v) !== d.ordem[d.feitos]) return fim(false);
-    return d.feitos + 1 >= d.ordem.length ? fim(true) : passo({ ...d, feitos: d.feitos + 1 });
-  },
-};
+    },
+    julgar(d, r) {
+      const v = umaDe(r, "b");
+      if (d.vendo) return v === "pronto" ? passo({ ...d, vendo: false }) : passo(d);
+      if (Number(v) !== d.ordem[d.feitos]) return fim(false);
+      return d.feitos + 1 >= d.ordem.length ? fim(true) : passo({ ...d, feitos: d.feitos + 1 });
+    },
+  };
+}
 
-// ---------------- ☕ Cafeteria: Pedido do cliente (3 menus + Servir) ----------------
+/** Três menus e um botão: montar o pedido do cliente (Cafeteria, Floricultura, Confeitaria, Bubble tea). */
+interface Escolha { chave: string; espera: string; opcoes: string[] }
+interface Pedido { pedido: Record<string, string>; cliente: string }
+function pedidoDoCliente(o: { instrucao: string; escolhas: Escolha[]; fala: (p: Record<string, string>) => string; servir: [string, string] }): Jogo<Pedido> {
+  return {
+    nome: "Pedido do cliente",
+    instrucao: o.instrucao,
+    sortear: (sorte) => ({ pedido: Object.fromEntries(o.escolhas.map((e) => [e.chave, escolher(e.opcoes, sorte)])), cliente: escolher(NOMES, sorte) }),
+    corpo(d, ctx) {
+      const pronto = o.escolhas.every((e) => ctx.escolhas[e.chave]);
+      return { filhos: [
+        texto(`💬 **${d.cliente.split(" ")[1]}:** "${o.fala(d.pedido)}"`),
+        ...o.escolhas.map((e) => menu(`mg:m:${e.chave}`, e.espera, e.opcoes.map((x) => ({ valor: x, rotulo: x, padrao: ctx.escolhas[e.chave] === x })))),
+        linha(botao({ id: "mg:ok", rotulo: o.servir[0], emoji: o.servir[1], estilo: ButtonStyle.Success, desativado: !pronto })),
+      ] };
+    },
+    julgar: (d, r) => fim(o.escolhas.every((e) => umaDe(r, e.chave) === d.pedido[e.chave])),
+  };
+}
 
-const BASES = ["Latte", "Cappuccino", "Mocha", "Americano", "Matcha latte"];
-const CALDAS = ["Caramelo", "Chocolate", "Baunilha", "Avelã", "Sem calda"];
-const TAMANHOS = ["Pequeno", "Médio", "Grande"];
-const cafeteria: Jogo<{ base: string; calda: string; tamanho: string; cliente: string }> = {
-  nome: "Pedido do cliente",
+/** Contagem ao vivo e um botão na hora certa (Padaria, Chocolateria, Doceria). */
+/** Folga para mais ou para menos ao tirar do forno. */
+export const FOLGA_DO_FORNO_MS = 2000;
+function noPonto(o: { nome: string; instrucao: string; itens: string[]; onde: string; botao: [string, string] }): Jogo<{ espera: number; pao: string }> {
+  return {
+    nome: o.nome,
+    instrucao: o.instrucao,
+    sortear: (sorte) => ({ espera: entre(6, 12, sorte), pao: escolher(o.itens, sorte) }),
+    corpo: (d, ctx) => ({ filhos: [
+      texto(`🔥 **${d.pao}** ${o.onde}!\n## Fica no ponto <t:${Math.round((ctx.inicio + d.espera * 1000) / 1000)}:R>`),
+      linha(botao({ id: "mg:b:tirar", rotulo: o.botao[0], emoji: o.botao[1], estilo: ButtonStyle.Danger })),
+    ] }),
+    julgar: (d, _r, agora, ctx) => fim(Math.abs(agora - (ctx.inicio + d.espera * 1000)) <= FOLGA_DO_FORNO_MS),
+  };
+}
+
+/** Ler o ticket e marcar exatamente o que vai (Ramen, Lanchonete, Izakaya, Restaurante). */
+function ticketDoPedido(o: { nome: string; instrucao: string; bases: string[]; opcoes: string[]; botao: [string, string]; formulario: string; rotulo: string }): Jogo<{ caldo: string; itens: string[]; numero: number }> {
+  return {
+    nome: o.nome,
+    instrucao: o.instrucao,
+    sortear: (sorte) => ({ caldo: escolher(o.bases, sorte), itens: embaralhar(o.opcoes, sorte).slice(0, entre(3, 4, sorte)), numero: entre(1, 199, sorte) }),
+    corpo: (d) => ({ filhos: [
+      texto(["```", `╔═ TICKET Nº ${String(d.numero).padStart(3, "0")} ═╗`, `  ${d.caldo}`, ...d.itens.map((x) => `  + ${x}`), "╚══════════════════╝", "```"].join("\n")),
+      abrir(o.botao[0], o.botao[1]),
+    ] }),
+    formulario: () => formulario(o.formulario, new LabelBuilder().setLabel(o.rotulo).setDescription("Marque o que o ticket pede")
+      .setCheckboxGroupComponent(new CheckboxGroupBuilder().setCustomId("itens").setMinValues(1).setMaxValues(o.opcoes.length)
+        .setOptions(o.opcoes.map((c) => ({ label: c, value: c }))))),
+    julgar: (d, r) => fim(mesmoConjunto(respostaDe(r, "itens"), d.itens)),
+  };
+}
+
+// ---------------- 🏪 Konbini: Repor prateleira ----------------
+
+const konbini = reporPrateleira([["🍙", "Onigiri"], ["🥤", "Refri"], ["🍫", "Chocolate"], ["🍜", "Lámen"], ["🧃", "Suco"], ["🍞", "Pão"], ["🥛", "Leite"], ["🍬", "Bala"], ["🍪", "Biscoito"], ["🍱", "Bentô"]]);
+
+// ---------------- ☕ Cafeteria: Pedido do cliente ----------------
+
+const cafeteria = pedidoDoCliente({
   instrucao: "Monte o café do jeito que o cliente pediu e sirva.",
-  sortear: (sorte) => ({ base: escolher(BASES, sorte), calda: escolher(CALDAS, sorte), tamanho: escolher(TAMANHOS, sorte), cliente: escolher(NOMES, sorte) }),
-  corpo(d, ctx) {
-    const pronto = ["base", "calda", "tamanho"].every((k) => ctx.escolhas[k]);
-    const calda = d.calda === "Sem calda" ? "**sem calda** nenhuma" : `com calda de **${d.calda.toLowerCase()}**`;
-    const op = (lista: string[], chave: string) => lista.map((x) => ({ valor: x, rotulo: x, padrao: ctx.escolhas[chave] === x }));
-    return { filhos: [
-      texto(`💬 **${d.cliente.split(" ")[1]}:** "Oi! Me vê um **${d.base.toLowerCase()}** **${d.tamanho.toLowerCase()}**, ${calda}, por favor!"`),
-      menu("mg:m:base", "☕ Bebida", op(BASES, "base")),
-      menu("mg:m:calda", "🍯 Calda", op(CALDAS, "calda")),
-      menu("mg:m:tamanho", "🥤 Tamanho", op(TAMANHOS, "tamanho")),
-      linha(botao({ id: "mg:ok", rotulo: "Servir", emoji: "☕", estilo: ButtonStyle.Success, desativado: !pronto })),
-    ] };
-  },
-  julgar: (d, r) => fim(umaDe(r, "base") === d.base && umaDe(r, "calda") === d.calda && umaDe(r, "tamanho") === d.tamanho),
-};
+  escolhas: [
+    { chave: "base", espera: "☕ Bebida", opcoes: ["Latte", "Cappuccino", "Mocha", "Americano", "Matcha latte"] },
+    { chave: "calda", espera: "🍯 Calda", opcoes: ["Caramelo", "Chocolate", "Baunilha", "Avelã", "Sem calda"] },
+    { chave: "tamanho", espera: "🥤 Tamanho", opcoes: ["Pequeno", "Médio", "Grande"] },
+  ],
+  fala: (p) => `Oi! Me vê um **${p.base!.toLowerCase()}** **${p.tamanho!.toLowerCase()}**, ${p.calda === "Sem calda" ? "**sem calda** nenhuma" : `com calda de **${p.calda!.toLowerCase()}**`}, por favor!`,
+  servir: ["Servir", "☕"],
+});
 
 // ---------------- 💇 Salão: O corte pedido (imagem de referência + menu) ----------------
 
@@ -376,23 +424,14 @@ const livraria: Jogo<{ livros: number[]; feitos: number }> = {
   },
 };
 
-// ---------------- 🍜 Ramen: Tigela do ticket (formulário com caixas de marcar) ----------------
+// ---------------- 🍜 Ramen: Tigela do ticket ----------------
 
-const CALDOS = ["Shoyu", "Missô", "Tonkotsu", "Shio"];
-const COBERTURAS = ["Chashu", "Ovo marinado", "Nori", "Cebolinha", "Menma", "Milho", "Manteiga", "Kamaboko", "Broto de feijão"];
-const ramen: Jogo<{ caldo: string; itens: string[]; numero: number }> = {
-  nome: "Tigela do ticket",
-  instrucao: "Leia o ticket e monte a tigela com **exatamente** essas coberturas.",
-  sortear: (sorte) => ({ caldo: escolher(CALDOS, sorte), itens: embaralhar(COBERTURAS, sorte).slice(0, entre(3, 4, sorte)), numero: entre(1, 199, sorte) }),
-  corpo: (d) => ({ filhos: [
-    texto(["```", `╔═ TICKET Nº ${String(d.numero).padStart(3, "0")} ═╗`, `  ${d.caldo}`, ...d.itens.map((x) => `  + ${x}`), "╚══════════════════╝", "```"].join("\n")),
-    abrir("Montar a tigela", "🍜"),
-  ] }),
-  formulario: () => formulario("Montar a tigela", new LabelBuilder().setLabel("Coberturas").setDescription("Marque o que vai na tigela")
-    .setCheckboxGroupComponent(new CheckboxGroupBuilder().setCustomId("itens").setMinValues(1).setMaxValues(COBERTURAS.length)
-      .setOptions(COBERTURAS.map((c) => ({ label: c, value: c }))))),
-  julgar: (d, r) => fim(mesmoConjunto(respostaDe(r, "itens"), d.itens)),
-};
+const ramen = ticketDoPedido({
+  nome: "Tigela do ticket", instrucao: "Leia o ticket e monte a tigela com **exatamente** essas coberturas.",
+  bases: ["Shoyu", "Missô", "Tonkotsu", "Shio"],
+  opcoes: ["Chashu", "Ovo marinado", "Nori", "Cebolinha", "Menma", "Milho", "Manteiga", "Kamaboko", "Broto de feijão"],
+  botao: ["Montar a tigela", "🍜"], formulario: "Montar a tigela", rotulo: "Coberturas",
+});
 
 // ---------------- 🏨 Hotel: Check-in (formulário com texto exato + menu de quarto) ----------------
 
@@ -424,20 +463,12 @@ const hotel: Jogo<{ reservas: [string, string][]; hospede: number; extras: strin
   },
 };
 
-// ---------------- 🥐 Padaria: Ponto do forno (contagem ao vivo + botão na hora certa) ----------------
+// ---------------- 🥐 Padaria: Ponto do forno ----------------
 
-/** Folga para mais ou para menos ao tirar do forno. */
-export const FOLGA_DO_FORNO_MS = 2000;
-const padaria: Jogo<{ espera: number; pao: string }> = {
-  nome: "Ponto do forno",
-  instrucao: "Tire do forno **quando o relógio chegar a zero** (nem antes, nem muito depois).",
-  sortear: (sorte) => ({ espera: entre(6, 12, sorte), pao: escolher(["🥐 Croissant", "🍞 Pão de forma", "🥖 Baguete", "🥯 Bagel", "🍰 Bolo de morango"], sorte) }),
-  corpo: (d, ctx) => ({ filhos: [
-    texto(`🔥 **${d.pao}** no forno!\n## Fica no ponto <t:${Math.round((ctx.inicio + d.espera * 1000) / 1000)}:R>`),
-    linha(botao({ id: "mg:b:tirar", rotulo: "Tirar do forno", emoji: "🧤", estilo: ButtonStyle.Danger })),
-  ] }),
-  julgar: (d, _r, agora, ctx) => fim(Math.abs(agora - (ctx.inicio + d.espera * 1000)) <= FOLGA_DO_FORNO_MS),
-};
+const padaria = noPonto({
+  nome: "Ponto do forno", instrucao: "Tire do forno **quando o relógio chegar a zero** (nem antes, nem muito depois).",
+  itens: ["🥐 Croissant", "🍞 Pão de forma", "🥖 Baguete", "🥯 Bagel", "🍰 Bolo de morango"], onde: "no forno", botao: ["Tirar do forno", "🧤"],
+});
 
 // ---------------- 🍣 Sushi: Corte preciso (sequência de setas) ----------------
 
@@ -480,8 +511,198 @@ const academia: Jogo<{ objetivo: number; certos: string[]; opcoes: string[]; alu
   julgar: (d, r) => fim(mesmoConjunto(respostaDe(r, "s"), d.certos)),
 };
 
+// ================ LOJAS (economia, etapa 3) ================
+
+// ---------------- 💊 Farmácia: Receita certa (formulário com menu + conta) ----------------
+
+const REMEDIOS = ["Paracetamol 750 mg", "Ibuprofeno 400 mg", "Amoxicilina 500 mg", "Loratadina 10 mg", "Omeprazol 20 mg", "Dipirona 1 g"];
+interface Receita { remedio: string; dose: number; intervalo: number; dias: number; paciente: string; opcoes: string[] }
+export const comprimidosDa = (r: Pick<Receita, "dose" | "intervalo" | "dias">) => r.dose * (24 / r.intervalo) * r.dias;
+const farmacia: Jogo<Receita> = {
+  nome: "Receita certa",
+  instrucao: "Separe o **remédio da receita** e **quantos comprimidos** dão o tratamento inteiro.",
+  sortear(sorte) {
+    const opcoes = embaralhar(REMEDIOS, sorte).slice(0, 5);
+    return { remedio: escolher(opcoes, sorte), dose: entre(1, 2, sorte), intervalo: escolher([6, 8, 12, 24], sorte), dias: escolher([3, 5, 7, 10], sorte), paciente: escolher(NOMES, sorte), opcoes };
+  },
+  corpo: (d) => ({ filhos: [
+    texto(["```", "℞  RECEITA MÉDICA", `Paciente: ${d.paciente}`, "", d.remedio, `Tomar ${d.dose} comprimido(s) de ${d.intervalo} em ${d.intervalo} horas`, `por ${d.dias} dias.`, "", "        Dr(a). Sato ・ Hospital Minato", "```"].join("\n")),
+    abrir("Separar o remédio", "💊"),
+  ] }),
+  formulario: (d) => formulario("Balcão da farmácia",
+    new LabelBuilder().setLabel("Remédio").setStringSelectMenuComponent(new StringSelectMenuBuilder().setCustomId("remedio").setPlaceholder("Qual caixa?")
+      .addOptions(opcoesDeMenu(d.opcoes.map((x) => ({ valor: x, rotulo: x, emoji: "💊" }))))),
+    new LabelBuilder().setLabel("Quantos comprimidos?").setDescription("O tratamento inteiro, só o número")
+      .setTextInputComponent(new TextInputBuilder().setCustomId("total").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(4)),
+  ),
+  julgar: (d, r) => fim(umaDe(r, "remedio") === d.remedio && Number(umaDe(r, "total").replace(/\D/g, "")) === comprimidosDa(d)),
+};
+
+// ---------------- 🛍️ Shopping: Vitrine (fichas técnicas + escolha pelo orçamento) ----------------
+
+type Necessidade = "camera" | "bateria" | "memoria";
+interface Aparelho { nome: string; camera: number; bateria: number; memoria: number; preco: number }
+const NECESSIDADES: Record<Necessidade, string> = { camera: "a **melhor câmera**", bateria: "a **bateria que mais dura**", memoria: "o **maior espaço**" };
+const shopping: Jogo<{ aparelhos: Aparelho[]; orcamento: number; precisa: Necessidade; certo: number }> = {
+  nome: "Vitrine",
+  instrucao: "Indique o celular que **cabe no orçamento** e é o melhor **no que o cliente precisa**.",
+  sortear(sorte) {
+    for (;;) {
+      const nomes = embaralhar(["Kumo X", "Hoshi Lite", "Sakura Pro", "Neko Mini", "Tsuki Max", "Ame S", "Kaze 5"], sorte);
+      const aparelhos = nomes.slice(0, 3).map((nome) => ({
+        nome, camera: escolher([12, 24, 48, 64, 108], sorte), bateria: entre(12, 40, sorte), memoria: escolher([64, 128, 256, 512], sorte), preco: entre(20, 90, sorte) * 100,
+      }));
+      const precos = aparelhos.map((a) => a.preco).sort((a, b) => a - b);
+      const orcamento = precos[1]! + entre(0, Math.max(0, (precos[2]! - precos[1]!) / 100 - 1), sorte) * 100;
+      const precisa = escolher(["camera", "bateria", "memoria"] as const, sorte);
+      const cabem = aparelhos.map((a, n) => [a, n] as const).filter(([a]) => a.preco <= orcamento);
+      const melhor = Math.max(...cabem.map(([a]) => a[precisa]));
+      const empatados = cabem.filter(([a]) => a[precisa] === melhor);
+      if (cabem.length >= 2 && cabem.length < 3 && empatados.length === 1) return { aparelhos, orcamento, precisa, certo: empatados[0]![1] };
+    }
+  },
+  corpo(d) {
+    const letras = ["A", "B", "C"];
+    return { filhos: [
+      texto(`🛍️ **Cliente:** "Tenho até **${m(d.orcamento)}** e quero ${NECESSIDADES[d.precisa]}."`),
+      texto(d.aparelhos.map((a, n) => `**${letras[n]} ・ ${a.nome}** ・ ${m(a.preco)}\n-# 📷 ${a.camera} MP ・ 🔋 ${a.bateria} h ・ 💾 ${a.memoria} GB`).join("\n")),
+      linha(...letras.map((l, n) => botao({ id: `mg:b:${n}`, rotulo: `Celular ${l}`, emoji: "📱" }))),
+    ] };
+  },
+  julgar: (d, r) => fim(umaDe(r, "b") === String(d.certo)),
+};
+
+// ---------------- 🥬 Mercado: Balança (botões de peso até o exato) ----------------
+
+const GRAOS = ["cogumelos shiitake", "tofu firme", "salmão fresco", "camarão", "nabo daikon", "gengibre", "morangos", "edamame"];
+const pesoEmTexto = (g: number) => (g >= 1000 ? `${(g / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} kg` : `${g} g`);
+const mercado: Jogo<{ produto: string; alvo: number; peso: number }> = {
+  nome: "Balança",
+  instrucao: "Ponha na balança o **peso exato** do pedido e feche o pacote.",
+  sortear: (sorte) => ({ produto: escolher(GRAOS, sorte), alvo: 50 * entre(6, 39, sorte), peso: 0 }),
+  corpo: (d) => ({ filhos: [
+    texto(`🧺 **Cliente:** "Me vê **${pesoEmTexto(d.alvo)}** de **${d.produto}**, por favor."`),
+    texto(`## ⚖️ ${pesoEmTexto(d.peso)}`),
+    linha(
+      botao({ id: "mg:b:500", rotulo: "+500 g", emoji: "⬆️" }),
+      botao({ id: "mg:b:100", rotulo: "+100 g", emoji: "🔼" }),
+      botao({ id: "mg:b:50", rotulo: "+50 g", emoji: "➕" }),
+      botao({ id: "mg:b:-50", rotulo: "−50 g", emoji: "➖", desativado: d.peso <= 0 }),
+    ),
+    linha(botao({ id: "mg:b:fechar", rotulo: "Fechar o pacote", emoji: "✅", estilo: ButtonStyle.Success })),
+  ] }),
+  julgar(d, r) {
+    const v = umaDe(r, "b");
+    if (v === "fechar") return fim(d.peso === d.alvo);
+    const passo_ = Number(v);
+    return Number.isFinite(passo_) ? passo({ ...d, peso: Math.min(5000, Math.max(0, d.peso + passo_)) }) : passo(d);
+  },
+};
+
+// ---------------- 🚉 Estação: Bilheteria (mapa colorido em ANSI + 2 menus) ----------------
+
+const LINHAS_DE_TREM = [
+  { nome: "Yamanote", ansi: 32, emoji: "🟢" },
+  { nome: "Ginza", ansi: 33, emoji: "🟡" },
+  { nome: "Marunouchi", ansi: 31, emoji: "🔴" },
+  { nome: "Hanzomon", ansi: 35, emoji: "🟣" },
+];
+const ESTACOES = ["Harajuku", "Yoyogi", "Shinjuku", "Ikebukuro", "Ueno", "Akihabara", "Shinagawa", "Ebisu", "Meguro", "Omotesando", "Ginza", "Asakusa",
+  "Roppongi", "Akasaka", "Nihonbashi", "Ochanomizu", "Kanda", "Gotanda", "Oshiage", "Kudanshita", "Nagatacho", "Hamamatsucho", "Tamachi", "Korakuen"];
+interface Mapa { trilhos: string[][][]; destino: string; linha: number; plataforma: number }
+const estacao: Jogo<Mapa> = {
+  nome: "Bilheteria",
+  instrucao: "Ache o destino no mapa e venda o bilhete da **linha** e da **plataforma** certas.",
+  sortear(sorte) {
+    const nomes = embaralhar(ESTACOES, sorte);
+    const trilhos = LINHAS_DE_TREM.map((_, l) => [0, 1].map((p) => nomes.slice(l * 4 + p * 2, l * 4 + p * 2 + 2)));
+    const linha_ = entre(0, 3, sorte);
+    const plataforma = entre(0, 1, sorte);
+    return { trilhos, destino: escolher(trilhos[linha_]![plataforma]!, sorte), linha: linha_, plataforma };
+  },
+  corpo(d, ctx) {
+    const mapa = LINHAS_DE_TREM.map((l, n) => [
+      `\u001b[1;${l.ansi}m■ Linha ${l.nome}\u001b[0m`,
+      ...d.trilhos[n]!.map((t, p) => `  Plat. ${p + 1}: Shibuya → ${t.join(" → ")}`),
+    ].join("\n")).join("\n");
+    const pronto = ctx.escolhas.linha && ctx.escolhas.plataforma;
+    return { filhos: [
+      texto(`🗺️ **Mapa da estação**\n\`\`\`ansi\n${mapa}\n\`\`\``),
+      texto(`🎫 **Passageiro:** "Um bilhete para **${d.destino}**, por favor!"`),
+      menu("mg:m:linha", "🚆 Linha", LINHAS_DE_TREM.map((l, n) => ({ valor: String(n), rotulo: `Linha ${l.nome}`, emoji: l.emoji, padrao: ctx.escolhas.linha === String(n) }))),
+      menu("mg:m:plataforma", "🚏 Plataforma", [0, 1].map((p) => ({ valor: String(p), rotulo: `Plataforma ${p + 1}`, padrao: ctx.escolhas.plataforma === String(p) }))),
+      linha(botao({ id: "mg:ok", rotulo: "Emitir bilhete", emoji: "🎫", estilo: ButtonStyle.Success, desativado: !pronto })),
+    ] };
+  },
+  julgar: (d, r) => fim(umaDe(r, "linha") === String(d.linha) && umaDe(r, "plataforma") === String(d.plataforma)),
+};
+
+// ---------------- Lojas pequenas: os moldes com o conteúdo de cada uma ----------------
+
+const floricultura = pedidoDoCliente({
+  instrucao: "Monte o buquê do jeito que o cliente pediu.",
+  escolhas: [
+    { chave: "flor", espera: "💐 Flor", opcoes: ["Rosas", "Lírios", "Girassóis", "Tulipas", "Margaridas"] },
+    { chave: "cor", espera: "🎨 Cor", opcoes: ["Vermelho", "Branco", "Rosa", "Amarelo", "Lilás"] },
+    { chave: "embrulho", espera: "🎀 Embrulho", opcoes: ["Papel kraft", "Celofane", "Caixa", "Laço de cetim"] },
+  ],
+  fala: (p) => `Quero um buquê de **${p.flor!.toLowerCase()}** na cor **${p.cor!.toLowerCase()}**, embrulhado em **${p.embrulho!.toLowerCase()}**. É para alguém especial!`,
+  servir: ["Entregar o buquê", "💐"],
+});
+const confeitaria = pedidoDoCliente({
+  instrucao: "Anote a encomenda do bolo direitinho.",
+  escolhas: [
+    { chave: "massa", espera: "🍰 Massa", opcoes: ["Pão de ló", "Chocolate", "Baunilha", "Red velvet", "Matchá"] },
+    { chave: "cobertura", espera: "🍓 Cobertura", opcoes: ["Chantilly", "Ganache", "Morango", "Glacê", "Frutas vermelhas"] },
+    { chave: "tamanho", espera: "📏 Tamanho", opcoes: ["Pequeno", "Médio", "Grande"] },
+  ],
+  fala: (p) => `Encomenda para sábado: bolo **${p.tamanho!.toLowerCase()}**, massa de **${p.massa!.toLowerCase()}** e cobertura de **${p.cobertura!.toLowerCase()}**.`,
+  servir: ["Anotar a encomenda", "📝"],
+});
+const bubbleTea = pedidoDoCliente({
+  instrucao: "Prepare o bubble tea do pedido.",
+  escolhas: [
+    { chave: "cha", espera: "🍵 Chá", opcoes: ["Preto", "Verde", "Oolong", "Jasmim", "Matchá"] },
+    { chave: "sabor", espera: "🍑 Sabor", opcoes: ["Taro", "Morango", "Manga", "Maracujá", "Caramelo"] },
+    { chave: "perolas", espera: "⚫ Pérolas", opcoes: ["Tapioca", "Popping de morango", "Gelatina de coco", "Sem pérolas"] },
+  ],
+  fala: (p) => `Um de chá **${p.cha!.toLowerCase()}** sabor **${p.sabor!.toLowerCase()}**, ${p.perolas === "Sem pérolas" ? "**sem pérolas**" : `com **${p.perolas!.toLowerCase()}**`}!`,
+  servir: ["Selar o copo", "🧋"],
+});
+const chocolateria = noPonto({
+  nome: "Temperagem", instrucao: "Tire do mármore **quando o relógio chegar a zero**: nem antes, nem muito depois.",
+  itens: ["🍫 Barra ao leite", "🍫 Trufa de avelã", "🍫 Bombom de licor", "🍫 Chocolate branco"], onde: "no mármore", botao: ["Tirar do mármore", "🥄"],
+});
+const doceria = noPonto({
+  nome: "Vapor no ponto", instrucao: "Tire do vapor **quando o relógio chegar a zero**: nem antes, nem muito depois.",
+  itens: ["🍡 Dango", "🥮 Mochi", "🍙 Daifuku", "🍥 Manju"], onde: "no vapor", botao: ["Tirar do vapor", "🧤"],
+});
+const lanchonete = ticketDoPedido({
+  nome: "Lanche do ticket", instrucao: "Leia o ticket e monte o lanche com **exatamente** esses ingredientes.",
+  bases: ["X-burger", "Cheeseburger duplo", "Frango crocante", "Burger vegano"],
+  opcoes: ["Alface", "Tomate", "Queijo", "Bacon", "Picles", "Cebola", "Ovo", "Molho especial", "Cogumelo"],
+  botao: ["Montar o lanche", "🍔"], formulario: "Montar o lanche", rotulo: "Ingredientes",
+});
+const izakaya = ticketDoPedido({
+  nome: "Pedido da mesa", instrucao: "Leia o pedido e leve à mesa **exatamente** esses pratos.",
+  bases: ["Mesa 1", "Mesa 3", "Mesa 5", "Balcão"],
+  opcoes: ["Karaage", "Edamame", "Yakitori", "Gyoza", "Takoyaki", "Sashimi", "Agedashi tofu", "Sake", "Cerveja"],
+  botao: ["Servir a mesa", "🏮"], formulario: "Servir a mesa", rotulo: "Pratos",
+});
+const restaurante = ticketDoPedido({
+  nome: "Bandeja completa", instrucao: "Leia o ticket e monte a bandeja com **exatamente** esses acompanhamentos.",
+  bases: ["Peixe grelhado", "Tonkatsu", "Frango teriyaki", "Porco ao gengibre"],
+  opcoes: ["Arroz", "Missoshiru", "Tsukemono", "Salada", "Ovo cozido", "Tofu", "Natto", "Chá"],
+  botao: ["Montar a bandeja", "🍱"], formulario: "Montar a bandeja", rotulo: "Acompanhamentos",
+});
+const petShop = reporPrateleira([["🦴", "Ração"], ["🐟", "Petisco"], ["🧶", "Novelo"], ["🎾", "Bolinha"], ["🪮", "Escova"], ["🛏️", "Caminha"], ["🦮", "Coleira"], ["🥫", "Patê"], ["🐹", "Feno"], ["🧴", "Xampu"]]);
+const brinquedos = reporPrateleira([["🧸", "Urso"], ["🪀", "Ioiô"], ["🧩", "Quebra-cabeça"], ["🪁", "Pipa"], ["🎲", "Dados"], ["🚂", "Trenzinho"], ["🪆", "Matrioska"], ["🤖", "Robô"], ["🎨", "Tintas"], ["🎈", "Balão"]]);
+
 export const JOGOS: Record<string, Jogo> = {
   prefeitura, hospital, delegacia, banco, escola, universidade, konbini, cafeteria,
   salao, casa_de_cha: casaDeCha, livraria, ramen, hotel, padaria, sushi, academia,
+  // Lojas (etapa 3): as grandes com jogo próprio, as pequenas nos moldes.
+  farmacia, shopping, mercado, estacao, floricultura, chocolateria, doceria, confeitaria,
+  bubble_tea: bubbleTea, lanchonete, izakaya, restaurante, pet_shop: petShop, brinquedos,
 };
 registrarJogos(JOGOS);

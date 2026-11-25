@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 
 process.env.MIDARA_BANCO = ":memory:";
 const M = await import("../src/sistemas/minigames/motor.ts");
-const { JOGOS, respostaDe, mesmoConjunto, normalizar, FOLGA_DO_FORNO_MS } = await import("../src/sistemas/minigames/jogos.ts");
+const JOGOS_MOD = await import("../src/sistemas/minigames/jogos.ts");
+const { JOGOS, respostaDe, mesmoConjunto, normalizar, FOLGA_DO_FORNO_MS } = JOGOS_MOD;
 const { EMPRESAS } = await import("../src/data/empresas.ts");
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { telaDoMinigame } = await import("../src/sistemas/minigames/tela.ts");
@@ -18,7 +19,7 @@ const ficha = (u: string, mental: number) => FICHAS.gravar(u, {
 const ctx = (inicio = 0) => ({ rodada: 0, inicio, prazo: inicio + 30_000, escolhas: {} });
 const botao = (valor: string) => ({ tipo: "botao" as const, valor });
 
-test("todas as 16 empresas têm jogo, e toda tela cabe nos limites do Discord", async () => {
+test("toda empresa (as 16 e as lojas) tem jogo, e toda tela cabe nos limites do Discord", async () => {
   assert.deepEqual(Object.keys(JOGOS).sort(), EMPRESAS.map((e) => e.id).sort());
   for (const e of EMPRESAS) {
     ficha(`t-${e.id}`, 5);
@@ -120,7 +121,9 @@ test("jogos de resposta: banco, escola, hotel, academia, cafeteria, delegacia, p
   assert.deepEqual(JOGOS.academia!.julgar(a, { tipo: "menu", valores: { s: a.opcoes } }, 0, ctx()), { fim: true, certo: false });
 
   const c = JOGOS.cafeteria!.sortear(Math.random);
-  assert.deepEqual(JOGOS.cafeteria!.julgar(c, { tipo: "menu", valores: { base: [c.base], calda: [c.calda], tamanho: [c.tamanho] } }, 0, ctx()), { fim: true, certo: true });
+  const pedido = Object.fromEntries(Object.entries(c.pedido as Record<string, string>).map(([k, v]) => [k, [v]]));
+  assert.deepEqual(JOGOS.cafeteria!.julgar(c, { tipo: "menu", valores: pedido }, 0, ctx()), { fim: true, certo: true });
+  assert.deepEqual(JOGOS.cafeteria!.julgar(c, { tipo: "menu", valores: { ...pedido, tamanho: ["Gigante"] } }, 0, ctx()), { fim: true, certo: false });
 
   const d = JOGOS.delegacia!.sortear(Math.random);
   assert.equal(new Set(d.suspeitos.map(String)).size, 4, "4 suspeitos diferentes");
@@ -130,4 +133,34 @@ test("jogos de resposta: banco, escola, hotel, academia, cafeteria, delegacia, p
   const alvo = p.espera * 1000;
   assert.deepEqual(JOGOS.padaria!.julgar(p, botao("tirar"), alvo + FOLGA_DO_FORNO_MS - 1, ctx()), { fim: true, certo: true });
   assert.deepEqual(JOGOS.padaria!.julgar(p, botao("tirar"), alvo - FOLGA_DO_FORNO_MS - 1, ctx()), { fim: true, certo: false }, "cedo demais");
+});
+
+test("jogos das lojas: farmácia, vitrine, balança e bilheteria", () => {
+  const { comprimidosDa } = JOGOS_MOD;
+  assert.equal(comprimidosDa({ dose: 2, intervalo: 8, dias: 3 }), 18);
+  const f = JOGOS.farmacia!.sortear(Math.random);
+  assert.deepEqual(JOGOS.farmacia!.julgar(f, { tipo: "form", campos: { remedio: [f.remedio], total: String(comprimidosDa(f)) } }, 0, ctx()), { fim: true, certo: true });
+  assert.deepEqual(JOGOS.farmacia!.julgar(f, { tipo: "form", campos: { remedio: [f.remedio], total: String(comprimidosDa(f) + 1) } }, 0, ctx()), { fim: true, certo: false });
+
+  for (let n = 0; n < 50; n++) {
+    const v = JOGOS.shopping!.sortear(Math.random);
+    const cabem = v.aparelhos.filter((a: { preco: number }) => a.preco <= v.orcamento);
+    assert.equal(cabem.length, 2, "dois cabem no orçamento, um não");
+    const certo = v.aparelhos[v.certo];
+    assert.ok(certo.preco <= v.orcamento && cabem.every((a: Record<string, number>) => a === certo || a[v.precisa] < certo[v.precisa]), "só um é o melhor");
+  }
+
+  const b = JOGOS.mercado!.sortear(Math.random);
+  let d = b;
+  for (const passo of [500, 500, 500, 100, 50, -50]) d = (JOGOS.mercado!.julgar(d, botao(String(passo)), 0, ctx()) as { dados: typeof b }).dados;
+  assert.equal(d.peso, 1600);
+  assert.deepEqual(JOGOS.mercado!.julgar({ ...d, alvo: 1600 }, botao("fechar"), 0, ctx()), { fim: true, certo: true });
+  assert.deepEqual(JOGOS.mercado!.julgar({ ...d, alvo: 1650 }, botao("fechar"), 0, ctx()), { fim: true, certo: false });
+
+  const e = JOGOS.estacao!.sortear(Math.random);
+  assert.equal(new Set(e.trilhos.flat(2)).size, 16, "estações sem repetir");
+  assert.ok(e.trilhos[e.linha][e.plataforma].includes(e.destino));
+  const certa = { tipo: "menu" as const, valores: { linha: [String(e.linha)], plataforma: [String(e.plataforma)] } };
+  assert.deepEqual(JOGOS.estacao!.julgar(e, certa, 0, ctx()), { fim: true, certo: true });
+  assert.deepEqual(JOGOS.estacao!.julgar(e, { ...certa, valores: { ...certa.valores, plataforma: [String(1 - e.plataforma)] } }, 0, ctx()), { fim: true, certo: false });
 });

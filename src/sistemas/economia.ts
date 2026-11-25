@@ -20,7 +20,7 @@ import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, ienes } from "./mochila.ts";
 
 export type Conta = `carteira:${string}` | `banco:${string}` | `empresa:${string}` | "mibank";
-export type TipoDeLancamento = "emissao" | "deposito" | "saque" | "transferencia" | "presente" | "troca" | "admin" | "devolucao" | "salario" | "repasse" | "caixa";
+export type TipoDeLancamento = "emissao" | "deposito" | "saque" | "transferencia" | "presente" | "troca" | "admin" | "devolucao" | "salario" | "repasse" | "caixa" | "compra" | "fornecedor";
 
 export interface Lancamento {
   /** null: emissão (dinheiro novo, só nos dois momentos da regra). */

@@ -9,10 +9,11 @@ import { GRUPO_MOCHILA } from "./mochila.ts";
 import { GRUPO_PROGRESSO } from "./progresso.ts";
 import { GRUPO_BANCO } from "./banco.ts";
 import { GRUPO_EMPRESAS } from "./empresas.ts";
+import { GRUPO_LOJAS } from "./lojas.ts";
 
 export const ADMIN: Comando = {
   nome: "admin",
   descricao: "Ferramentas da equipe",
   soEquipe: true,
-  grupos: [GRUPO_FICHA, GRUPO_MOCHILA, GRUPO_APARENCIA, GRUPO_ANIVERSARIO, GRUPO_PROGRESSO, GRUPO_BANCO, GRUPO_EMPRESAS],
+  grupos: [GRUPO_FICHA, GRUPO_MOCHILA, GRUPO_APARENCIA, GRUPO_ANIVERSARIO, GRUPO_PROGRESSO, GRUPO_BANCO, GRUPO_EMPRESAS, GRUPO_LOJAS],
 };

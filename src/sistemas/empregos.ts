@@ -28,6 +28,7 @@ import { hojeEmBrasilia } from "./aniversarios.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { RESULTADOS, abandonadas, type Nivel } from "./minigames/motor.ts";
+import { reporPorTurno, reposicaoDiaria } from "./lojas.ts";
 import { mochilaDe } from "./mochila.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
 
@@ -228,6 +229,7 @@ export function encerrarTurno(u: string, agora = Date.now()): FimDoTurno {
     const salario = Math.round(base * (1 + (turno.nivel ? RESULTADOS[turno.nivel].bonus : 0)));
     const pago = pagarSalario(u, e.id, salario, agora);
     CARREIRAS.gravar(u, { xp: (CARREIRAS.pegar(u)?.xp ?? 0) + XP_PROFISSIONAL_POR_TURNO });
+    reporPorTurno(e.id); // loja: o turno repõe o estoque (pago pelo caixa ao fornecedor)
     let novo: Emprego = { ...sem, turnos: emp.turnos + 1, ultimoTurno: agora, diaDoTurno: hojeEmBrasilia(new Date(agora)).chave, avisado: false };
     const promovido = tentarPromover(u, novo);
     if (promovido) novo = promovido;
@@ -315,6 +317,7 @@ export async function rotinaDosEmpregos(agora = Date.now(), client?: Client): Pr
     }
   }
   abandonadas(agora); // minigame largado: o turno fica com o "mal" com que abriu
+  reposicaoDiaria(agora);
   repasseDoMes(agora);
   pagarPendentes(agora);
 }

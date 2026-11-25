@@ -27,7 +27,9 @@ import { tratarMesa } from "./sistemas/mesa.ts";
 import { tratarPontos } from "./sistemas/pontos.ts";
 import { tratarBanco } from "./sistemas/banco.ts";
 import { tratarTrabalho } from "./sistemas/trabalho.ts";
+import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
 import { tratarAdminEmpresas } from "./comandos/admin/empresas.ts";
+import { tratarAdminLojas } from "./comandos/admin/lojas.ts";
 import { tratarAdminBanco } from "./comandos/admin/banco.ts";
 import { tratarAdminProgresso } from "./comandos/admin/progresso.ts";
 import { tratarEditorDeFicha } from "./comandos/admin/ficha-editor.ts";
@@ -102,6 +104,8 @@ client.once(Events.ClientReady, async (c) => {
   const rodarEmpregos = () => rotinaDosEmpregos(Date.now(), c).catch((e) => console.error("Empregos:", e));
   await rodarEmpregos();
   setInterval(rodarEmpregos, DEZ_MINUTOS);
+  // Lojas: o painel fixado no canal de cada uma (posta se faltar, atualiza se já existir).
+  await garantirPaineisDasLojas(guild).catch((e) => console.error("Painéis das lojas:", e));
   // Tela presa num quadro de animação (bot reiniciou no meio) volta a ter os botões.
   await consertarTelas(guild).catch((e) => console.error("Consertar telas:", e));
   await atualizarListaDeAparencias(guild).catch((e) => console.error("Lista de aparências:", e));
@@ -130,7 +134,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarPontos(interaction)) return;
     if (await tratarBanco(interaction)) return;
     if (await tratarTrabalho(interaction)) return;
+    if (await tratarLoja(interaction)) return;
     if (await tratarAdminEmpresas(interaction)) return;
+    if (await tratarAdminLojas(interaction)) return;
     if (await tratarAdminBanco(interaction)) return;
     if (await tratarAdminProgresso(interaction)) return;
     if (await tratarEditorDeFicha(interaction)) return;

@@ -91,6 +91,21 @@ export const EMPRESAS: readonly Empresa[] = [
   empresa("padaria", "Padaria Croissant de Lune", "🥐", "comercio", "yokohama_padaria-croissant-de-lune", "destreza", "Forno às 4h e vitrine cheia às 7h.", ["Ajudante", "Padeiro(a)", "Mestre padeiro(a)"]),
   empresa("sushi", "Sushi Bar Otaru", "🍣", "comercio", "sapporo_sushi-bar-otaru", "destreza", "Peixe fresco, faca afiada e balcão de cedro.", ["Ajudante", "Sushiman", "Itamae-chefe"]),
   empresa("academia", "Academia Polaris", "🏋️", "comercio", "sapporo_academia-polaris", "corpo", "Treinos, fichas e incentivo no último set.", ["Recepcionista", "Instrutor(a)", "Treinador(a)-chefe"]),
+  // ---- Lojas (economia, etapa 3, 25/11/2026): lugares de RP que viraram comércio ----
+  empresa("farmacia", "Farmácia Hanazono", "💊", "comercio", "hanazono_farmácia-hanazono", "mental", "Receitas, remédios e conselho de quem entende.", ["Balconista", "Farmacêutico(a)", "Farmacêutico(a)-chefe"]),
+  empresa("shopping", "Shopping Hoshizora", "🛍️", "comercio", "tokyo_shopping-hoshizora", "social", "Vitrines, celulares novos e clientes indecisos.", ["Vendedor(a)", "Consultor(a)", "Gerente de loja"]),
+  empresa("mercado", "Mercado Nishiki", "🥬", "comercio", "kyoto_mercado-nishiki", "destreza", "Bancas, balança e o ingrediente mais fresco de Kyoto.", ["Feirante", "Comerciante", "Dono(a) da banca"]),
+  empresa("estacao", "Estação de Shibuya", "🚉", "comercio", "tokyo_estação-de-shibuya", "mental", "Bilheteria, plataformas e a hora do rush.", ["Bilheteiro(a)", "Agente de estação", "Chefe da estação"]),
+  empresa("floricultura", "Floricultura Hanakotoba", "💐", "comercio", "yokohama_floricultura-hanakotoba", "social", "Buquês com significado, flor por flor.", ["Ajudante", "Florista", "Mestre florista"]),
+  empresa("chocolateria", "Chocolateria Shirayuki", "🍫", "comercio", "sapporo_chocolateria-shirayuki", "destreza", "Chocolate temperado no mármore, à moda de Sapporo.", ["Ajudante", "Chocolatier", "Mestre chocolatier"]),
+  empresa("doceria", "Doceria Tsukimi", "🍡", "comercio", "kyoto_doceria-tsukimi", "destreza", "Doces tradicionais, vapor e paciência.", ["Ajudante", "Doceiro(a)", "Mestre doceiro(a)"]),
+  empresa("confeitaria", "Confeitaria Ribbon", "🎂", "comercio", "yokohama_confeitaria-ribbon", "destreza", "Bolos de encomenda e vitrine cor-de-rosa.", ["Ajudante", "Confeiteiro(a)", "Chef confeiteiro(a)"]),
+  empresa("bubble_tea", "Bubble Tea Momo", "🧋", "comercio", "tokyo_bubble-tea-momo", "social", "Fila na porta e pérolas de todos os sabores.", ["Atendente", "Preparador(a)", "Gerente"]),
+  empresa("lanchonete", "Lanchonete Yume", "🍔", "comercio", "osaka_lanchonete-yume", "destreza", "Chapa quente e lanche do jeito que o ticket manda.", ["Chapeiro(a)", "Cozinheiro(a)", "Gerente"]),
+  empresa("izakaya", "Izakaya Tanuki", "🏮", "comercio", "osaka_izakaya-tanuki", "social", "Petiscos, brindes e mesas cheias depois do expediente.", ["Garçom/Garçonete", "Cozinheiro(a)", "Dono(a)"]),
+  empresa("restaurante", "Restaurante Familiar Okan", "🍱", "comercio", "osaka_restaurante-familiar-okan", "destreza", "Comida de mãe, bandeja completa.", ["Ajudante", "Cozinheiro(a)", "Chef"]),
+  empresa("pet_shop", "Pet Shop Nekomimi", "🐾", "comercio", "sapporo_pet-shop-nekomimi", "social", "Ração, banho e tosa e muito carinho.", ["Atendente", "Tosador(a)", "Gerente"]),
+  empresa("brinquedos", "Brinquedos Kuma", "🧸", "comercio", "osaka_brinquedos-kuma", "social", "Prateleiras coloridas e ursos de todos os tamanhos.", ["Repositor(a)", "Vendedor(a)", "Gerente"]),
 ];
 
 export const empresaPorId = (id: string | null | undefined) => EMPRESAS.find((e) => e.id === id) ?? null;

@@ -115,8 +115,8 @@ Já funcionam (24/11/2026):
   confirmação mostra o personagem e o valor por extenso; ordem de uso único), extrato de 10 em 10. Tudo grátis.
   Salário e empréstimo caem na conta; compra escolhe carteira ou conta; /dar e mesa usam a carteira.
   `/admin banco auditoria|ver` (a equipe só VÊ: decisão do dono).
-- **Economia, etapa 2: empregos** (`src/data/empresas.ts`, `src/sistemas/empregos.ts`, `trabalho.ts`, 25/11/2026). 16
-  empresas (6 públicas, 10 comércios), cada uma num lugar de RP, com **caixa** no livro-razão (`empresa:<id>`; ao abrir,
+- **Economia, etapa 2: empregos** (`src/data/empresas.ts`, `src/sistemas/empregos.ts`, `trabalho.ts`, 25/11/2026). 30
+  empresas (6 públicas, 24 comércios, contando as 14 lojas da etapa 3), cada uma num lugar de RP, com **caixa** no livro-razão (`empresa:<id>`; ao abrir,
   3 turnos de até 3 vagas de cada cargo saem da reserva) e 3 cargos (inicial/efetivo/chefe) **sorteados por empresa** (semente do
   id, pedido do dono): salário numa faixa por cargo (público paga mais), vagas 10-20 / 5-15 / 1-5, e **requisitos derivados do
   salário** (paga mais, pede mais; o atributo do chefe vai até 9, acima do teto de algumas raças, de propósito). Faixas em
@@ -127,7 +127,7 @@ Já funcionam (24/11/2026):
   do MiBank = o que cada empresa pagou no mês anterior. Telas pelo botão 💼 do /perfil, com **imagens** (crachá e
   cartaz da vaga, `src/ui/trabalho-imagem.ts`). `/admin empresas painel|pessoa`: tudo (cargos, caixa, contratar,
   promover, desligar). Estudante fica para a fase de estudos.
-- **Minigames do trabalho** (`src/sistemas/minigames/`, 25/11/2026, pedido do dono): um jogo por empresa (16, cada um com
+- **Minigames do trabalho** (`src/sistemas/minigames/`, 25/11/2026, pedido do dono): um jogo por empresa (30, cada um com
   um recurso do Discord: imagem gerada, menu, spoiler, formulário com texto/caixas/escolha única, sequência de botões,
   vários menus, contagem `<t:R>`). 3 rodadas com tempo; o **atributo-chave ajuda**: 15 s + 2 s por ponto e margem de erro
   (6+ perdoa 1, 9+ perdoa 2). Placar: 3 acertos Excelente (+30%), 2 Bom (+10%), 1 Raspando (0%), 0 Mal (−20%).
@@ -135,7 +135,18 @@ Já funcionam (24/11/2026):
   **Entrar é DIFÍCIL** (pedido do dono): inicial pede atributo 4-6 e nível 8-15, efetivo 5-8/16-26/20-45 turnos, chefe 6-9/28-40/60-100, e
   ainda a **entrevista** = o minigame da empresa, precisa de Bom+, 1 tentativa por empresa por dia. Quem já trabalhava
   continua. `/admin empresas pessoa`: liberar entrevistas (cancela o jogo) e definir o ponto do turno.
-- **Próximas etapas da economia:** lojas (70% estabelecimento / 30% MiBank; aí entra o celular à venda) e empréstimos.
+- **Economia, etapa 3: lojas** (`src/data/lojas.ts`, `src/sistemas/lojas.ts` regras, `compras.ts` telas, 25/11/2026, proposta
+  aprovada pelo dono). 22 lojas: 8 empresas que já existiam passam a vender e 14 lugares de RP viraram empresas (Farmácia,
+  Shopping, Mercado, Estação, Floricultura, Chocolateria, Doceria, Confeitaria, Bubble tea, Lanchonete, Izakaya, Restaurante,
+  Pet shop, Brinquedos), com emprego e minigame (as 4 grandes com jogo próprio; as pequenas reusam os MOLDES de jogos.ts com o
+  conteúdo delas). **Balcão**: painel fixado no canal da loja (o bot posta/atualiza ao ligar), paga com carteira ou conta.
+  **App MidaraMarket** (/perfil → 🛒 Lojas): só celular tier II+, só conta, +10% de entrega (para a reserva). Preço: 70% caixa
+  da loja, 30% reserva; cada loja cobra 85-130% do preço base do item (sorteado com semente; celular básico FIXO em 450 para
+  caber nos 500 iniciais). **Estoque limitado**: +20% por dia sozinho, +50% por turno de funcionário; repor custa ao caixa
+  40% do preço (fornecedor = reserva). Álcool só 20+. Compra é tudo ou nada (transação). `/admin lojas painel`: preço,
+  estoque, máximo, repor e painel do canal, com motivo e registro. 7 itens novos estão com emoji Unicode aguardando arte
+  (pedido pronto em `docs/pedidos-emoji/lote-14-lojas.md`).
+- **Próxima etapa da economia:** empréstimos.
 
 Ainda descritos, não desenvolvidos: viagem, voz temporária, logs de moderação.
 

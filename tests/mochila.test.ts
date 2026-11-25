@@ -313,7 +313,12 @@ test("emoji de categoria não é o de nenhum item (senão o item vira a arte da 
 test("todo item do catálogo tem arte própria (nada de emoji genérico na mochila)", async () => {
   const { ITENS } = await import("../src/data/itens.ts");
   const { arteDoEmoji } = await import("../src/data/emojis.ts");
-  const sem = ITENS.filter((x) => !arteDoEmoji(x.emoji)).map((x) => `${x.emoji} ${x.nome}`);
+  // Itens das lojas sem arte ainda (o Codex não estava no PC; decisão do dono: sair com o Unicode por ora).
+  // O pedido está pronto em docs/pedidos-emoji/lote-14-lojas.md; quando a arte chegar, tire daqui.
+  const AGUARDANDO_ARTE = ["mochi", "pao_de_melao", "karaage", "shake_de_proteina", "cerveja", "rosa", "caixa_de_bombons"];
+  const sem = ITENS.filter((x) => !arteDoEmoji(x.emoji) && !AGUARDANDO_ARTE.includes(x.id)).map((x) => `${x.emoji} ${x.nome}`);
   assert.deepEqual(sem, [], "itens sem arte própria");
+  const chegou = AGUARDANDO_ARTE.filter((id) => ITENS.some((x) => x.id === id && arteDoEmoji(x.emoji)));
+  assert.deepEqual(chegou, [], "a arte chegou: tire da lista AGUARDANDO_ARTE");
   for (const e of ["🍽️", "↩️", "◀️", "▶️", "💴", "📦", "🎒"]) assert.ok(arteDoEmoji(e), `${e} sem arte própria`);
 });

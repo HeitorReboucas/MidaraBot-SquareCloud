@@ -71,6 +71,11 @@ export interface ItemDoCatalogo {
   afinidade?: number;
   /** Abrir sorteia um item do catálogo (caixa misteriosa). */
   sorteia?: boolean;
+  /** Bebida alcoólica: as lojas só vendem para personagem com 20 anos ou mais (lei japonesa). */
+  alcool?: boolean;
+  // ---- Loja (economia, etapa 3) ----
+  /** Preço BASE (M¥). Cada loja cobra de 85% a 130% dele (src/data/lojas.ts). Sem preço: não se vende. */
+  preco?: number;
 }
 
 const item = (id: string, nome: string, emoji: string, categoria: ChaveCategoria, raridade: Raridade, efeito: string, mecanica: Partial<ItemDoCatalogo> = {}): ItemDoCatalogo =>
@@ -78,36 +83,55 @@ const item = (id: string, nome: string, emoji: string, categoria: ChaveCategoria
 
 export const ITENS: readonly ItemDoCatalogo[] = [
   // ---- Comida (fome) ----
-  item("ingredientes", "Ingredientes", "🥕", "comida", "comum", "Fome +5 crus (no fogão, viram refeição: quando a casa chegar)", { fome: 5 }),
-  item("onigiri", "Onigiri", "🍙", "comida", "comum", "Fome +20", { fome: 20 }),
-  item("ramen_instantaneo", "Ramen instantâneo", "🍥", "comida", "comum", "Fome +35, Sede −10 (salgado)", { fome: 35, sede: -10 }),
-  item("bento", "Bentô", "🍱", "comida", "incomum", "Fome +60", { fome: 60 }),
+  item("ingredientes", "Ingredientes", "🥕", "comida", "comum", "Fome +5 crus (no fogão, viram refeição: quando a casa chegar)", { fome: 5, preco: 100 }),
+  item("onigiri", "Onigiri", "🍙", "comida", "comum", "Fome +20", { fome: 20, preco: 60 }),
+  item("ramen_instantaneo", "Ramen instantâneo", "🍥", "comida", "comum", "Fome +35, Sede −10 (salgado)", { fome: 35, sede: -10, preco: 70 }),
+  item("bento", "Bentô", "🍱", "comida", "incomum", "Fome +60", { fome: 60, preco: 220 }),
+  item("mochi", "Mochi", "🥮", "comida", "comum", "Fome +15", { fome: 15, preco: 80 }),
+  item("dango", "Dango", "🍡", "comida", "comum", "Fome +15", { fome: 15, preco: 90 }),
+  item("croissant", "Croissant", "🥐", "comida", "comum", "Fome +20", { fome: 20, preco: 90 }),
+  item("pao_de_melao", "Pão de melão", "🍞", "comida", "comum", "Fome +20", { fome: 20, preco: 80 }),
+  item("takoyaki", "Takoyaki", "🐙", "comida", "comum", "Fome +25", { fome: 25, preco: 150 }),
+  item("karaage", "Karaage", "🍗", "comida", "comum", "Fome +30", { fome: 30, preco: 160 }),
+  item("hamburguer", "Hambúrguer", "🍔", "comida", "incomum", "Fome +45, Sede −5", { fome: 45, sede: -5, preco: 200 }),
+  item("tigela_de_ramen", "Tigela de ramen", "🍜", "comida", "incomum", "Fome +55, Sede +5 (caldo quente)", { fome: 55, sede: 5, preco: 280 }),
+  item("teishoku", "Teishoku", "🍛", "comida", "incomum", "Fome +70 (refeição completa)", { fome: 70, preco: 320 }),
+  item("combinado_de_sushi", "Combinado de sushi", "🍣", "comida", "incomum", "Fome +65", { fome: 65, preco: 380 }),
+  item("bolo_de_morango", "Bolo de morango", "🍰", "comida", "incomum", "Fome +25; de presente, afinidade +8 (quando os relacionamentos chegarem)", { fome: 25, afinidade: 8, preco: 260 }),
 
   // ---- Bebidas (sede) ----
-  item("agua", "Água", "💧", "bebidas", "comum", "Sede +40", { sede: 40 }),
-  item("suco_de_caixinha", "Suco de caixinha", "🧃", "bebidas", "comum", "Sede +25, Fome +5", { sede: 25, fome: 5 }),
-  item("cha_verde", "Chá verde", "🍵", "bebidas", "comum", "Sede +20", { sede: 20 }),
-  item("cafe", "Café", "🧉", "bebidas", "comum", "Sede +15, tira o Cansaço por 4 h (quando o sono chegar)", { sede: 15, semCansacoHoras: 4 }),
-  item("energetico", "Energético", "⚡", "bebidas", "incomum", "Sede +10, tira o Cansaço por 8 h (quando o sono chegar)", { sede: 10, semCansacoHoras: 8 }),
+  item("agua", "Água", "💧", "bebidas", "comum", "Sede +40", { sede: 40, preco: 30 }),
+  item("suco_de_caixinha", "Suco de caixinha", "🧃", "bebidas", "comum", "Sede +25, Fome +5", { sede: 25, fome: 5, preco: 50 }),
+  item("cha_verde", "Chá verde", "🍵", "bebidas", "comum", "Sede +20", { sede: 20, preco: 60 }),
+  item("cafe", "Café", "🧉", "bebidas", "comum", "Sede +15, tira o Cansaço por 4 h (quando o sono chegar)", { sede: 15, semCansacoHoras: 4, preco: 80 }),
+  item("energetico", "Energético", "⚡", "bebidas", "incomum", "Sede +10, tira o Cansaço por 8 h (quando o sono chegar)", { sede: 10, semCansacoHoras: 8, preco: 150 }),
+  item("bubble_tea", "Bubble tea", "🧋", "bebidas", "comum", "Sede +30, Fome +5", { sede: 30, fome: 5, preco: 120 }),
+  item("shake_de_proteina", "Shake de proteína", "🥤", "bebidas", "comum", "Sede +25, Fome +15", { sede: 25, fome: 15, preco: 140 }),
+  item("cerveja", "Cerveja", "🍺", "bebidas", "comum", "Sede +20 (só 20 anos ou mais)", { sede: 20, alcool: true, preco: 120 }),
+  item("sake", "Sake", "🍶", "bebidas", "incomum", "Sede +10 (só 20 anos ou mais)", { sede: 10, alcool: true, preco: 180 }),
 
   // ---- Saúde ----
-  item("remedio", "Remédio", "💉", "saude", "incomum", "Cura a Doença (de fome ou sede zeradas por muito tempo)", { cura: "doenca" }),
-  item("kit_primeiros_socorros", "Kit de primeiros socorros", "⛑️", "saude", "raro", "Cura ferimento de combate (quando o combate chegar)", { cura: "ferimento" }),
+  item("remedio", "Remédio", "💉", "saude", "incomum", "Cura a Doença (de fome ou sede zeradas por muito tempo)", { cura: "doenca", preco: 350 }),
+  item("kit_primeiros_socorros", "Kit de primeiros socorros", "⛑️", "saude", "raro", "Cura ferimento de combate (quando o combate chegar)", { cura: "ferimento", preco: 900 }),
+  item("curativo", "Curativo", "🩹", "saude", "comum", "Cura ferimento leve de combate (quando o combate chegar)", { cura: "ferimento", preco: 120 }),
 
   // ---- Celulares (acesso aos sistemas) ----
-  item("celular_basico", "Celular básico", "📱", "celulares", "comum", "Tier 1: MidaraHub (rede social) e Midara-Link (mensagens)", { tier: 1 }),
-  item("celular_intermediario", "Celular intermediário", "📲", "celulares", "incomum", "Tier 2: tudo do tier 1 e os joguinhos", { tier: 2 }),
-  item("celular_top", "Celular top de linha", "📳", "celulares", "raro", "Tier 3: tudo do tier 2 e o Midara-Match", { tier: 3 }),
+  item("celular_basico", "Celular básico", "📱", "celulares", "comum", "Tier 1: MidaraHub (rede social) e Midara-Link (mensagens)", { tier: 1, preco: 450 }),
+  item("celular_intermediario", "Celular intermediário", "📲", "celulares", "incomum", "Tier 2: tudo do tier 1 e os joguinhos", { tier: 2, preco: 6000 }),
+  item("celular_top", "Celular top de linha", "📳", "celulares", "raro", "Tier 3: tudo do tier 2 e o Midara-Match", { tier: 3, preco: 18000 }),
 
   // ---- Presentes (afinidade) ----
-  item("carta", "Carta", "💌", "presentes", "comum", "Presente: afinidade +5 (quando os relacionamentos chegarem)", { afinidade: 5 }),
-  item("chocolate", "Chocolate", "🍫", "presentes", "comum", "Presente: afinidade +10 (quando os relacionamentos chegarem)", { afinidade: 10 }),
-  item("flores", "Buquê de flores", "💐", "presentes", "incomum", "Presente: afinidade +15 (quando os relacionamentos chegarem)", { afinidade: 15 }),
-  item("alianca", "Aliança", "💒", "presentes", "lendario", "Pedido de noivado ou casamento (afinidade alta; quando os relacionamentos chegarem)"),
+  item("carta", "Carta", "💌", "presentes", "comum", "Presente: afinidade +5 (quando os relacionamentos chegarem)", { afinidade: 5, preco: 40 }),
+  item("chocolate", "Chocolate", "🍫", "presentes", "comum", "Presente: afinidade +10 (quando os relacionamentos chegarem)", { afinidade: 10, preco: 100 }),
+  item("flores", "Buquê de flores", "💐", "presentes", "incomum", "Presente: afinidade +15 (quando os relacionamentos chegarem)", { afinidade: 15, preco: 400 }),
+  item("alianca", "Aliança", "💒", "presentes", "lendario", "Pedido de noivado ou casamento (afinidade alta; quando os relacionamentos chegarem)", { preco: 25000 }),
+  item("rosa", "Rosa", "🌹", "presentes", "comum", "Presente: afinidade +6 (quando os relacionamentos chegarem)", { afinidade: 6, preco: 120 }),
+  item("caixa_de_bombons", "Caixa de bombons", "🎁", "presentes", "incomum", "Presente: afinidade +18 (quando os relacionamentos chegarem)", { afinidade: 18, preco: 450 }),
+  item("pelucia", "Pelúcia", "🧸", "presentes", "incomum", "Presente: afinidade +20 (quando os relacionamentos chegarem)", { afinidade: 20, preco: 600 }),
 
   // ---- Especiais ----
-  item("passe_de_trem", "Passe de trem", "🎫", "especiais", "comum", "Uma viagem de trem entre cidades (gasta 1; quando a viagem chegar)"),
-  item("racao", "Ração", "🦴", "especiais", "comum", "Alimenta o animal de estimação (quando os pets chegarem)"),
+  item("passe_de_trem", "Passe de trem", "🎫", "especiais", "comum", "Uma viagem de trem entre cidades (gasta 1; quando a viagem chegar)", { preco: 300 }),
+  item("racao", "Ração", "🦴", "especiais", "comum", "Alimenta o animal de estimação (quando os pets chegarem)", { preco: 150 }),
   item("caixa_misteriosa", "Caixa misteriosa", "🪅", "especiais", "raro", "Abrir: sorteia um item do catálogo (em breve)", { sorteia: true }),
 ];
 
