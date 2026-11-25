@@ -43,6 +43,8 @@ export interface ExtrasCanal {
   porta?: boolean;
   /** Fixar a mensagem do canal mesmo sem membros escrevendo (o bot posta muita coisa embaixo). */
   fixar?: boolean;
+  /** A staff escolhe a categoria à mão: o montar cria aqui, mas depois não move nem reordena. */
+  categoriaLivre?: boolean;
 }
 
 export interface Canal extends ExtrasCanal {
@@ -151,6 +153,9 @@ export const CATEGORIAS: Categoria[] = [
     }),
     // Só botões (pedido do dono, 25/11/2026): marca o dia pelo painel; o bot comemora aqui.
     canal("aniversarios", "🎂", "aniversários", "Marque seu aniversário pelos botões. No dia, a cidade comemora com você ♡", { perfil: "leitura" }),
+    // Onde os membros usam os comandos de barra (/perfil, /ping...): pedido do dono, 25/11/2026.
+    // O dono pode mudar de categoria à mão (25/11/2026): categoriaLivre, o montar não traz de volta.
+    canal("comandos", "🤖", "comandos", "Use os comandos do bot aqui (digite /). 📌 Lista nos fixados.", { perfil: "aberto", categoriaLivre: true }),
   ]),
   categoria("personagens", "💌", "PERSONAGENS", "人物", "aberto", [
     // Ficha por botões (src/sistemas/ficha/): o membro não posta aqui, só no tópico privado dele.

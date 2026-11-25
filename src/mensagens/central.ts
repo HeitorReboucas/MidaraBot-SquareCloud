@@ -8,6 +8,8 @@ import { MARCA } from "../data/marca.ts";
 import { emojiDoBot } from "../data/emojis.ts";
 import { painelDeAniversarios } from "../sistemas/aniversarios.ts";
 import { painelDeTickets } from "../sistemas/tickets.ts";
+import { COMANDOS } from "../comandos/index.ts";
+import { tela } from "./tela.ts";
 
 const status = (frase: string) => texto(`🛠️ **Em construção** ・ ${frase} ${kaomoji("timido", frase)}`);
 // Cargos e cores já funcionam pela Integração nativa do Discord (scripts/comunidade.ts).
@@ -122,4 +124,22 @@ export const CENTRAL: Record<string, Fixa> = {
 
   // Aniversários já funcionam (src/sistemas/aniversarios.ts): o painel tem os botões.
   aniversarios: (ctx) => painelDeAniversarios(ctx),
+
+  // Comandos de barra dos membros (pedido do dono, 25/11/2026). A lista sai de src/comandos/:
+  // comando novo de membro aparece aqui sozinho no próximo `montar -- --mensagens`.
+  comandos: (ctx) => {
+    const deMembro = COMANDOS.filter((c) => !c.soEquipe);
+    // No formato dos canais da comunidade (como o Chat Geral), sem banner: pedido do dono.
+    return tela("central", ["🤖", "Comandos", "Os comandos do bot ficam aqui", "brilho"], [
+      texto("Digite **/** na caixa de mensagem e escolha um comando da lista."),
+      secao("⌨️", "Comandos do bot", lista(deMembro.map((c) => `**/${c.nome}** — ${c.descricao}`), "fita")),
+      divisoria(),
+      secao("💡", "Combinados do canal", lista([
+        "Use os comandos aqui, para não encher os outros chats",
+        "Resposta só para você aparece com *Só você pode ver esta mensagem*",
+        `Ficha, aniversário e suporte são por **botão**: ${ctx.c("fichas")}, ${ctx.c("aniversarios")} e ${ctx.c("suporte")}`,
+      ], "coracao")),
+      rodape("O bot está à disposição", "fofo", "comandos"),
+    ]);
+  },
 };

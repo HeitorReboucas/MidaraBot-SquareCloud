@@ -309,7 +309,8 @@ try {
 
         const dados = {
           name: def.nome,
-          parent: c.id,
+          // categoriaLivre: canal que já existe fica na categoria onde a staff o pôs.
+          parent: ch && def.categoriaLivre ? ch.parentId : c.id,
           nsfw,
           permissionOverwrites: permissoes(perfil, cat),
           ...(tipo === ChannelType.GuildText ? { topic: def.topico ?? null, rateLimitPerUser: def.lento ?? 0 } : {}),
@@ -346,7 +347,7 @@ try {
     // Discord recusa a chamada se mais de um canal trocar de `parent` de uma vez.
     const dentro = CATEGORIAS.flatMap((cat) => cat.canais.flatMap((def, i) => {
       const id = estado.canais[def.chave];
-      return id ? [{ channel: id, position: i }] : [];
+      return id && !def.categoriaLivre ? [{ channel: id, position: i }] : [];
     }));
     await guild.channels.setPositions(dentro);
     console.log("Canais na ordem.");
