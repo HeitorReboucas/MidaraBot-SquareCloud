@@ -1,25 +1,26 @@
-// CATÁLOGO de itens (pedido do dono, 25/11/2026). A equipe só DÁ itens que existem aqui, pelo ID
-// (/admin mochila dar): ninguém cria item pelo comando. Item novo = entra nesta lista (com ID único,
-// em minúsculas e sem acento) e vai no próximo deploy.
+// CATÁLOGO de itens (pedido do dono, 25/11/2026). Regra do dono: TODO item tem uma função que é uma
+// MECÂNICA com código (nada de item enfeite). A equipe só DÁ itens que existem aqui, pelo ID: ninguém
+// cria item pelo comando. Item novo = entra nesta lista (ID único, minúsculas, sem acento) com a
+// mecânica dele, e vai no próximo deploy.
 //
-// Categorias (cada uma com página própria na mochila e emoji próprio, rp_<categoria>):
-//   roupas e acessórios → bônus em Social (carisma) quando usados
-//   eletrônicos         → celulares em 3 tiers (cada um libera uma função a mais), e outros aparelhos
-//   alimentos           → enchem a fome e evitam o debuff de Fome/Inanição
-//   móveis              → funções na casa
-//   especiais           → funções e comandos especiais
-// Os EFEITOS ficam descritos aqui e passam a valer quando os sistemas deles existirem (Social em uso,
-// fome, moradia, celular). Por enquanto a mochila só mostra o efeito.
+// Categorias (cada uma com página própria na mochila e emoji próprio, rp_<arte>):
+//   comida e bebidas → FOME e SEDE (src/sistemas/necessidades.ts): já funcionam (botão Consumir)
+//   saúde            → curam Doença e ferimento
+//   celulares        → 3 tiers: cada um libera um sistema a mais (Hub/Link, joguinhos, Match)
+//   presentes        → sobem a afinidade com outro personagem (relacionamentos)
+//   especiais        → caixa misteriosa, ração do pet, passe de trem
+// Vestuário (Social), veículos (patrimônio) e móveis (casa) ficaram para os sistemas deles (dono, 25/11/2026).
+// Efeito de sistema que ainda não existe aparece descrito e liga quando o sistema chegar.
 
-export type ChaveCategoria = "roupas" | "acessorios" | "eletronicos" | "alimentos" | "moveis" | "especiais";
+export type ChaveCategoria = "comida" | "bebidas" | "saude" | "celulares" | "presentes" | "especiais";
 export type Raridade = "comum" | "incomum" | "raro" | "lendario";
 
 export interface CategoriaDeItem {
   chave: ChaveCategoria;
   nome: string;
   /**
-   * Unicode trocado pelo emoji próprio (rp_roupas, rp_acessorios...) em src/data/emojis.ts. Um que NENHUM
-   * item usa: o emoji próprio troca o Unicode em todo lugar (o 👕 da categoria viraria a camiseta).
+   * Unicode trocado pelo emoji próprio da categoria (src/data/emojis.ts). Um que NENHUM item usa: o
+   * emoji próprio troca o Unicode em todo lugar (o da categoria viraria a arte de um item).
    */
   emoji: string;
   /** O que essa categoria faz (aparece no topo da página dela). */
@@ -27,12 +28,12 @@ export interface CategoriaDeItem {
 }
 
 export const CATEGORIAS_DE_ITEM: readonly CategoriaDeItem[] = [
-  { chave: "roupas", nome: "Roupas", emoji: "👚", resumo: "Vestir dá bônus em Social (carisma)." },
-  { chave: "acessorios", nome: "Acessórios", emoji: "📿", resumo: "Usar dá bônus em Social (carisma)." },
-  { chave: "eletronicos", nome: "Eletrônicos", emoji: "🔌", resumo: "Celulares liberam o MidaraHub e mais funções, por tier." },
-  { chave: "alimentos", nome: "Alimentos", emoji: "🥢", resumo: "Enchem a fome e evitam o debuff de Fome ou Inanição." },
-  { chave: "moveis", nome: "Móveis", emoji: "🪞", resumo: "Dão funções novas à sua casa." },
-  { chave: "especiais", nome: "Especiais", emoji: "🔮", resumo: "Objetos raros com funções e comandos especiais." },
+  { chave: "comida", nome: "Comida", emoji: "🥢", resumo: "Enche a fome. Fome baixa dá debuff; zerada, Inanição." },
+  { chave: "bebidas", nome: "Bebidas", emoji: "🫗", resumo: "Mata a sede. Sede baixa dá debuff; zerada, Desidratação." },
+  { chave: "saude", nome: "Saúde", emoji: "🩺", resumo: "Cura Doença e ferimentos." },
+  { chave: "celulares", nome: "Celulares", emoji: "🔌", resumo: "Liberam o MidaraHub e mais funções, por tier." },
+  { chave: "presentes", nome: "Presentes", emoji: "🎊", resumo: "Dar a outro personagem sobe a afinidade de vocês." },
+  { chave: "especiais", nome: "Especiais", emoji: "🔮", resumo: "Itens com funções únicas." },
 ];
 
 export const RARIDADES: Record<Raridade, { nome: string; marca: string }> = {
@@ -49,77 +50,67 @@ export interface ItemDoCatalogo {
   emoji: string;
   categoria: ChaveCategoria;
   raridade: Raridade;
-  /** O que o item faz, em uma linha. */
+  /** O que o item faz, em uma linha (aparece na mochila). */
   efeito: string;
-  /** Bônus de Social ao usar (roupas e acessórios). */
-  social?: number;
-  /** Quanto enche a fome, de 0 a 100 (alimentos). */
+  // ---- Mecânica (o código usa estes campos) ----
+  /** Consumir muda a fome (−100 a 100). */
   fome?: number;
+  /** Consumir muda a sede (−100 a 100). */
+  sede?: number;
+  /** Consumir cura: Doença (necessidades) ou ferimento (combate, quando existir). */
+  cura?: "doenca" | "ferimento";
+  /** Consumir tira o Cansaço por estas horas (sono, quando existir). */
+  semCansacoHoras?: number;
   /** Tier do celular: 1 Hub + Link, 2 + joguinhos, 3 + Midara-Match. */
   tier?: 1 | 2 | 3;
+  /** Dar de presente sobe a afinidade nisto (relacionamentos, quando existir). */
+  afinidade?: number;
+  /** Abrir sorteia um item do catálogo (caixa misteriosa). */
+  sorteia?: boolean;
 }
 
-const item = (id: string, nome: string, emoji: string, categoria: ChaveCategoria, raridade: Raridade, efeito: string, extra: Partial<ItemDoCatalogo> = {}): ItemDoCatalogo =>
-  ({ id, nome, emoji, categoria, raridade, efeito, ...extra });
+const item = (id: string, nome: string, emoji: string, categoria: ChaveCategoria, raridade: Raridade, efeito: string, mecanica: Partial<ItemDoCatalogo> = {}): ItemDoCatalogo =>
+  ({ id, nome, emoji, categoria, raridade, efeito, ...mecanica });
 
 export const ITENS: readonly ItemDoCatalogo[] = [
-  // ---- Roupas (Social) ----
-  item("camiseta_basica", "Camiseta básica", "👕", "roupas", "comum", "+1 Social", { social: 1 }),
-  item("moletom", "Moletom com capuz", "🧥", "roupas", "comum", "+1 Social", { social: 1 }),
-  item("uniforme_escolar", "Uniforme escolar", "👔", "roupas", "comum", "+1 Social (na escola, +2)", { social: 1 }),
-  item("tenis_de_corrida", "Tênis de corrida", "👟", "roupas", "comum", "+1 Social", { social: 1 }),
-  item("vestido_de_festa", "Vestido de festa", "👗", "roupas", "incomum", "+2 Social", { social: 2 }),
-  item("terno_social", "Terno social", "🤵", "roupas", "incomum", "+2 Social", { social: 2 }),
-  item("yukata", "Yukata", "👘", "roupas", "incomum", "+2 Social (em festival, +3)", { social: 2 }),
-  item("jaqueta_de_couro", "Jaqueta de couro", "🧥", "roupas", "raro", "+3 Social", { social: 3 }),
+  // ---- Comida (fome) ----
+  item("ingredientes", "Ingredientes", "🥕", "comida", "comum", "Fome +5 crus (no fogão, viram refeição: quando a casa chegar)", { fome: 5 }),
+  item("onigiri", "Onigiri", "🍙", "comida", "comum", "Fome +20", { fome: 20 }),
+  item("ramen_instantaneo", "Ramen instantâneo", "🍜", "comida", "comum", "Fome +35, Sede −10 (salgado)", { fome: 35, sede: -10 }),
+  item("bento", "Bentô", "🍱", "comida", "incomum", "Fome +60", { fome: 60 }),
 
-  // ---- Acessórios (Social) ----
-  item("bone", "Boné", "🧢", "acessorios", "comum", "+1 Social", { social: 1 }),
-  item("cachecol", "Cachecol", "🧣", "acessorios", "comum", "+1 Social", { social: 1 }),
-  item("presilha_de_cabelo", "Presilha de cabelo", "🎀", "acessorios", "comum", "+1 Social", { social: 1 }),
-  item("oculos_de_sol", "Óculos de sol", "🕶️", "acessorios", "incomum", "+2 Social", { social: 2 }),
-  item("relogio_de_pulso", "Relógio de pulso", "⌚", "acessorios", "incomum", "+2 Social", { social: 2 }),
-  item("anel_de_prata", "Anel de prata", "💍", "acessorios", "raro", "+3 Social", { social: 3 }),
-  item("bolsa_de_grife", "Bolsa de grife", "👜", "acessorios", "raro", "+3 Social", { social: 3 }),
+  // ---- Bebidas (sede) ----
+  item("agua", "Água", "💧", "bebidas", "comum", "Sede +40", { sede: 40 }),
+  item("suco_de_caixinha", "Suco de caixinha", "🧃", "bebidas", "comum", "Sede +25, Fome +5", { sede: 25, fome: 5 }),
+  item("cha_verde", "Chá verde", "🍵", "bebidas", "comum", "Sede +20", { sede: 20 }),
+  item("cafe", "Café", "☕", "bebidas", "comum", "Sede +15, tira o Cansaço por 4 h (quando o sono chegar)", { sede: 15, semCansacoHoras: 4 }),
+  item("energetico", "Energético", "⚡", "bebidas", "incomum", "Sede +10, tira o Cansaço por 8 h (quando o sono chegar)", { sede: 10, semCansacoHoras: 8 }),
 
-  // ---- Eletrônicos (celulares por tier) ----
-  item("celular_basico", "Celular básico", "📱", "eletronicos", "comum", "Tier 1: MidaraHub (rede social) e Midara-Link (mensagens)", { tier: 1 }),
-  item("celular_intermediario", "Celular intermediário", "📱", "eletronicos", "incomum", "Tier 2: tudo do tier 1 e os joguinhos", { tier: 2 }),
-  item("celular_top", "Celular top de linha", "📱", "eletronicos", "raro", "Tier 3: tudo do tier 2 e o Midara-Match", { tier: 3 }),
-  item("fones_de_ouvido", "Fones de ouvido", "🎧", "eletronicos", "comum", "Ouvir música nas cenas"),
-  item("camera_fotografica", "Câmera fotográfica", "📷", "eletronicos", "incomum", "Fotos melhores no MidaraHub"),
-  item("console_portatil", "Console portátil", "🎮", "eletronicos", "incomum", "Joguinhos sem precisar do celular tier 2"),
-  item("notebook", "Notebook", "💻", "eletronicos", "raro", "Estudar e trabalhar de casa"),
+  // ---- Saúde ----
+  item("remedio", "Remédio", "💊", "saude", "incomum", "Cura a Doença (de fome ou sede zeradas por muito tempo)", { cura: "doenca" }),
+  item("kit_primeiros_socorros", "Kit de primeiros socorros", "🩹", "saude", "raro", "Cura ferimento de combate (quando o combate chegar)", { cura: "ferimento" }),
 
-  // ---- Alimentos (fome) ----
-  item("cha_verde", "Chá verde", "🍵", "alimentos", "comum", "Fome +5", { fome: 5 }),
-  item("suco_de_caixinha", "Suco de caixinha", "🧃", "alimentos", "comum", "Fome +5", { fome: 5 }),
-  item("dango", "Dango", "🍡", "alimentos", "comum", "Fome +10", { fome: 10 }),
-  item("pao_de_melao", "Pão de melão", "🍞", "alimentos", "comum", "Fome +15", { fome: 15 }),
-  item("onigiri", "Onigiri", "🍙", "alimentos", "comum", "Fome +20", { fome: 20 }),
-  item("ramen_instantaneo", "Ramen instantâneo", "🍜", "alimentos", "comum", "Fome +35", { fome: 35 }),
-  item("bento", "Bentô", "🍱", "alimentos", "incomum", "Fome +50", { fome: 50 }),
-  item("sushi_especial", "Sushi especial", "🍣", "alimentos", "raro", "Fome +70", { fome: 70 }),
+  // ---- Celulares (acesso aos sistemas) ----
+  item("celular_basico", "Celular básico", "📱", "celulares", "comum", "Tier 1: MidaraHub (rede social) e Midara-Link (mensagens)", { tier: 1 }),
+  item("celular_intermediario", "Celular intermediário", "📱", "celulares", "incomum", "Tier 2: tudo do tier 1 e os joguinhos", { tier: 2 }),
+  item("celular_top", "Celular top de linha", "📱", "celulares", "raro", "Tier 3: tudo do tier 2 e o Midara-Match", { tier: 3 }),
 
-  // ---- Móveis (casa) ----
-  item("planta_de_vaso", "Planta de vaso", "🪴", "moveis", "comum", "Decoração: deixa a casa mais aconchegante"),
-  item("luminaria", "Luminária", "💡", "moveis", "comum", "Decoração e cenas de noite"),
-  item("cama", "Cama", "🛏️", "moveis", "comum", "Descansar em casa (repõe o sono)"),
-  item("escrivaninha", "Escrivaninha", "🪑", "moveis", "incomum", "Estudar em casa"),
-  item("sofa", "Sofá", "🛋️", "moveis", "incomum", "Receber visitas na sala"),
-  item("televisao", "Televisão", "📺", "moveis", "incomum", "Assistir com quem estiver em casa"),
-  item("geladeira", "Geladeira", "🧊", "moveis", "raro", "Guardar comida em casa sem estragar"),
+  // ---- Presentes (afinidade) ----
+  item("carta", "Carta", "💌", "presentes", "comum", "Presente: afinidade +5 (quando os relacionamentos chegarem)", { afinidade: 5 }),
+  item("chocolate", "Chocolate", "🍫", "presentes", "comum", "Presente: afinidade +10 (quando os relacionamentos chegarem)", { afinidade: 10 }),
+  item("flores", "Buquê de flores", "💐", "presentes", "incomum", "Presente: afinidade +15 (quando os relacionamentos chegarem)", { afinidade: 15 }),
+  item("alianca", "Aliança", "💍", "presentes", "lendario", "Pedido de noivado ou casamento (afinidade alta; quando os relacionamentos chegarem)"),
 
-  // ---- Especiais (funções e comandos) ----
-  item("chave_de_casa", "Chave de casa", "🔑", "especiais", "incomum", "Abre a sua moradia e deixa convidar gente"),
-  item("passe_de_trem", "Passe de trem", "🎫", "especiais", "incomum", "Viagens de trem com desconto"),
-  item("diario", "Diário", "📔", "especiais", "comum", "Guardar memórias do personagem"),
-  item("omamori", "Omamori", "🧿", "especiais", "raro", "Amuleto de sorte do santuário"),
-  item("caixa_misteriosa", "Caixa misteriosa", "🎁", "especiais", "raro", "Abre e dá um item aleatório"),
-  item("bilhete_de_loteria", "Bilhete de loteria", "🎟️", "especiais", "lendario", "Concorre ao prêmio do sorteio da cidade"),
+  // ---- Especiais ----
+  item("passe_de_trem", "Passe de trem", "🎫", "especiais", "comum", "Uma viagem de trem entre cidades (gasta 1; quando a viagem chegar)"),
+  item("racao", "Ração", "🦴", "especiais", "comum", "Alimenta o animal de estimação (quando os pets chegarem)"),
+  item("caixa_misteriosa", "Caixa misteriosa", "🎁", "especiais", "raro", "Abrir: sorteia um item do catálogo (em breve)", { sorteia: true }),
 ];
 
 const POR_ID = new Map(ITENS.map((x) => [x.id, x]));
 
 export const itemPorId = (id: string | null | undefined): ItemDoCatalogo | null => (id ? POR_ID.get(id) ?? null : null);
 export const categoriaPorChave = (c: string | null | undefined): CategoriaDeItem | null => CATEGORIAS_DE_ITEM.find((x) => x.chave === c) ?? null;
+
+/** Dá para CONSUMIR agora (botão Consumir da mochila): muda fome/sede ou cura Doença. */
+export const consumivel = (x: ItemDoCatalogo) => x.fome !== undefined || x.sede !== undefined || x.cura === "doenca";

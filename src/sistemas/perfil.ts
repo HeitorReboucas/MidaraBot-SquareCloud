@@ -14,6 +14,7 @@ import { desenharFicha } from "../ui/ficha-imagem.ts";
 import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
 import { mochilaDe, telaMochila } from "./mochila.ts";
+import { necessidadesDe, textoDasNecessidades } from "./necessidades.ts";
 
 /**
  * Cor do cargo de COR da pessoa (as 24 cores de nome, src/data/cargos.ts), para tingir a imagem
@@ -46,6 +47,9 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens): Promi
     texto(`## ${ornar(f.nome, "fita")}\n-# ${cidade.emoji} mora em ${cidade.nome} ・ <@${f.usuario}>`),
     imagem("attachment://perfil.png", `Ficha de ${f.nome}`),
     rodape("Barras: atributo atual / potencial (o máximo que ele alcança)", "fofo", f.usuario),
+    divisoria(),
+    // Fome e sede (src/sistemas/necessidades.ts): comer e beber pela mochila.
+    texto(textoDasNecessidades(necessidadesDe(f.usuario))),
     divisoria(),
     linha(botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary })),
   ], { anexos: [arquivo], efemera: true });

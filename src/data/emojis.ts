@@ -160,6 +160,12 @@ export const EMOJIS: Record<string, readonly string[]> = {
   alimentos: ["🥢"],
   moveis: ["🪞"],
   especiais: ["🔮"],
+  // Lote 12: as categorias novas do catálogo (25/11/2026), o dinheiro (Mi-Yens) e "Outros".
+  bebidas: ["🫗"],
+  saude: ["🩺"],
+  presentes: ["🎊"],
+  dinheiro: ["💴"],
+  outros: ["📦"],
   corpo: ["💪"],
   destreza: ["🏃"],
   mental: ["🧠"],

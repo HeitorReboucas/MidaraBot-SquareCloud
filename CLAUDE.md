@@ -68,12 +68,18 @@ Já funcionam (24/11/2026):
   propõe confirma, o outro aceita, tudo numa transação. **Dinheiro (Mi-Yens, M¥) é campo próprio, não item: é
   IMPOSSÍVEL criar ou sumir com ele** (pedido do dono). Só muda de mão por `transferir`/`trocar`; nenhum item
   pode ter nome de dinheiro; não se descarta. Todos começam com M¥ 0: a origem fica para a economia.
-- **Catálogo de itens** (`src/data/itens.ts`, 25/11/2026): todo item tem **ID fixo** e categoria (roupas,
-  acessórios, eletrônicos, alimentos, móveis, especiais). A equipe **só dá item que existe no catálogo, pelo
-  ID** (painel `/admin mochila painel` → ➕ Dar item: categoria → item → quantos): **ninguém cria item pelo comando** (pedido do dono). Item novo
-  entra na lista do catálogo. A mochila mostra uma categoria por vez (menu + páginas), cada categoria com emoji
-  próprio (`rp_<categoria>`); item antigo sem ID cai em "Outros". Efeitos (Social, fome, casa, tier do
-  celular) estão descritos e passam a valer quando os sistemas deles chegarem.
+- **Catálogo de itens** (`src/data/itens.ts`, 25/11/2026). Regra do dono: **todo item tem uma função que é
+  mecânica com código** (nada de item enfeite). Categorias: comida, bebidas, saúde, celulares, presentes,
+  especiais. Vestuário (Social), veículos (patrimônio) e móveis (casa) ficam para os sistemas deles. Todo item
+  tem **ID fixo**; a equipe **só dá item do catálogo** (painel `/admin mochila painel` → ➕ Dar item: categoria
+  → item → quantos): **ninguém cria item pelo comando**. A mochila mostra uma categoria por vez (menu +
+  páginas), cada uma com emoji próprio; item antigo sem ID cai em "Outros". Efeito de sistema que ainda não
+  existe fica descrito e liga quando o sistema chegar.
+- **Fome e sede** (`src/sistemas/necessidades.ts`, 25/11/2026): de 0 a 100, caem com o tempo (fome zera em
+  50 h, sede em ~33 h), calculadas na hora (sem rotina). Abaixo de 25: debuff Fome/Sede; em 0:
+  Inanição/Desidratação; 24 h em 0: Doença (só Remédio cura). Comer e beber pelo botão **🍽️ Consumir** da
+  mochila (transação). Barras na mochila e no `/perfil`. `penalidade()` diz quanto os debuffs tiram das
+  rolagens, para quando rolagens/combate existirem.
 - O `/perfil` sai na **cor do cargo de cor** de quem é dono da ficha (fundo, moldura, barras e texto).
 
 Ainda descritos, não desenvolvidos: viagem, níveis, voz temporária, logs.

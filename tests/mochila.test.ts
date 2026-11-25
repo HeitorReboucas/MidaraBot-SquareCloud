@@ -160,7 +160,7 @@ test("a equipe só dá item que existe no catálogo, pelo ID", async () => {
   assert.ok(r.ok);
   if (!r.ok) return;
   assert.deepEqual(r.item, { id: "onigiri", nome: "Onigiri", emoji: "🍙", qtd: 3 });
-  assert.equal(categoriaDoItem(r.item), "alimentos");
+  assert.equal(categoriaDoItem(r.item), "comida");
   assert.equal(darDoCatalogo({ itens: [] }, "espada_lendaria_inventada", 1).ok, false, "ID que não existe não cria item");
   // Item antigo (sem ID) fica em "Outros".
   assert.equal(categoriaDoItem({ nome: "Poção", emoji: "🧪", qtd: 1 }), "outros");
@@ -184,7 +184,7 @@ test("tela da mochila: categorias, páginas e limites do Discord", async () => {
   const ficha = { usuario: "1", nome: "Hana" } as Parameters<typeof telaMochila>[0];
   const cheia = { itens: [...ITENS.map((x) => ({ id: x.id, nome: x.nome, emoji: x.emoji, qtd: 99 })), { nome: "Poção antiga", emoji: "🧪", qtd: 1 }], dinheiro: 1500 };
   const json = (p: { components: { toJSON(): unknown }[] }) => JSON.stringify(p.components[0]!.toJSON());
-  for (const vista of ["todas", "roupas", "eletronicos", "alimentos", "outros"] as const) {
+  for (const vista of ["todas", "comida", "bebidas", "celulares", "outros"] as const) {
     for (const pagina of [0, 1, 99]) {
       const p = await telaMochila(ficha, cheia, { dono: true, vista, pagina });
       assert.ok(p.flags & MessageFlags.IsComponentsV2);

@@ -17,7 +17,8 @@ import {
 import { colecao, transacao } from "../data/banco.ts";
 import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Filho, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos, iconeAnexo, type Anexos, type IconeAnexo } from "../ui/icone.ts";
-import { CATEGORIAS_DE_ITEM, RARIDADES, categoriaPorChave, itemPorId, type ChaveCategoria } from "../data/itens.ts";
+import { CATEGORIAS_DE_ITEM, RARIDADES, categoriaPorChave, consumivel, itemPorId, type ChaveCategoria } from "../data/itens.ts";
+import { NECESSIDADES, consumir, necessidadesDe, textoDasNecessidades } from "./necessidades.ts";
 import { ehEquipe } from "./equipe.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { racaPorChave } from "../data/racas.ts";
@@ -231,6 +232,8 @@ export function telaMochila(f: Ficha, m: Mochila, { dono = false, recado, extras
       `${EMOJI_DINHEIRO} **${MOEDA}:** ${ienes(dinheiroDe(m))}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
+    texto(textoDasNecessidades(necessidadesDe(f.usuario))),
+    divisoria(),
     menu(nav, "Escolha a categoria", opcoes),
     texto(cabecaDaVista(vista) + (daPagina.length ? daPagina.map(linhaDoItem).join("\n") : vazio)),
     paginas > 1 ? linha(
@@ -240,7 +243,10 @@ export function telaMochila(f: Ficha, m: Mochila, { dono = false, recado, extras
     ) : null,
     divisoria(),
     rodape(`Jogado por <@${f.usuario}> ・ efeitos valem quando os sistemas deles chegarem`, "fofo", `mochila-${f.usuario}`),
-    dono && todos.length ? linha(botao({ id: "mochila:descartar", rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger })) : null,
+    dono && todos.length ? linha(
+      ...(consumiveisDe(m).length ? [botao({ id: "mochila:consumir", rotulo: "Consumir", emoji: "🍽️", estilo: ButtonStyle.Success })] : []),
+      botao({ id: "mochila:descartar", rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger }),
+    ) : null,
     ...extras,
   ], { anexos: iconeDaMochila ? [iconeDaMochila.arquivo] : [], efemera: true });
 }
@@ -251,6 +257,54 @@ export function lerNavegacao(i: ButtonInteraction | StringSelectMenuInteraction,
   const [vista, pagina] = i.customId.slice(prefixo.length + 1).split(":");
   const n = Number(pagina);
   return { vista: vistaValida(vista), pagina: Number.isFinite(n) ? n : 0 };
+}
+
+// ---------------- Consumir (comer, beber, tomar remédio) ----------------
+// Botão 🍽️ Consumir da mochila → menu dos itens consumíveis → gasta 1 e aplica na fome/sede
+// (src/sistemas/necessidades.ts). Tudo numa transação: dois cliques não comem duas vezes.
+
+/** Itens da mochila que dá para consumir agora. */
+const consumiveisDe = (m: Mochila) => ordenados(m).filter((x) => { const c = itemPorId(x.id); return c ? consumivel(c) : false; });
+
+async function telaConsumir(f: Ficha, m: Mochila): Promise<Payload> {
+  const a = anexos();
+  const itens = consumiveisDe(m).slice(0, 25);
+  return cartao("personagens", [
+    tituloComIcone(await retratoDe(a, f.usuario, "🍽️"), "🍽️", "O que você vai consumir?", "Gasta 1 do item", "fita", textoDasNecessidades(necessidadesDe(f.usuario))),
+    divisoria(),
+    menu("mochila:consumir-item", "Escolha o que comer ou beber", itens.map((x) => ({
+      valor: x.nome, rotulo: `${x.nome} (×${x.qtd})`.slice(0, 100), emoji: x.emoji, descricao: itemPorId(x.id)?.efeito.slice(0, 100),
+    }))),
+    linha(botao({ id: "mochila:voltar", rotulo: "Voltar", emoji: "↩️" })),
+  ], { anexos: a.lista, efemera: true });
+}
+
+/** Gasta 1 do item e aplica nas necessidades. */
+async function consumirItem(i: StringSelectMenuInteraction) {
+  const f = FICHAS.pegar(i.user.id);
+  if (!f) return void (await i.reply(efemera("info", "Você ainda não tem ficha aprovada.")));
+  const agora = Date.now();
+  const r = transacao(() => {
+    const m = mochilaDe(i.user.id);
+    const item = acharItem(m, i.values[0] ?? "");
+    const c = itemPorId(item?.id);
+    if (!item || !c) return { ok: false as const, erro: "Esse item não está mais na sua mochila." };
+    const comeu = consumir(necessidadesDe(i.user.id, agora), c, agora);
+    if (!comeu.ok) return comeu;
+    const saiu = remover(m, item.nome, 1);
+    if (!saiu.ok) return saiu;
+    MOCHILAS.gravar(i.user.id, saiu.mochila);
+    NECESSIDADES.gravar(i.user.id, comeu.depois);
+    return { ok: true as const, c, mochila: saiu.mochila, antes: comeu.antes, depois: comeu.depois };
+  });
+  if (!r.ok) return void (await i.update(edicao(telaMochila(f, mochilaDe(i.user.id), { dono: true, recado: { tipo: "erro", frase: r.erro } }))));
+  const mudou = [
+    r.c.fome ? `Fome ${Math.floor(r.antes.fome)} → **${Math.floor(r.depois.fome)}**` : null,
+    r.c.sede ? `Sede ${Math.floor(r.antes.sede)} → **${Math.floor(r.depois.sede)}**` : null,
+    r.c.cura === "doenca" ? "**Doença curada**" : null,
+  ].filter(Boolean).join(" ・ ");
+  console.log(`[mochila] ${i.user.tag} consumiu ${r.c.id}`);
+  await i.update(edicao(telaMochila(f, r.mochila, { dono: true, recado: { tipo: "sucesso", frase: `${r.c.emoji} ${r.c.nome}: ${mudou}` } })));
 }
 
 // ---------------- Descartar (botão na mochila, com confirmação) ----------------
@@ -311,6 +365,7 @@ export async function tratarMochila(i: Interaction): Promise<boolean> {
   if ((i.isButton() || i.isStringSelectMenu()) && i.customId.startsWith("mochila:nav:")) await navegar(i);
   else if (i.isButton() && i.customId.startsWith("mochila:")) await botaoDaMochila(i);
   else if (i.isStringSelectMenu() && i.customId === "mochila:descartar-item") await itemEscolhido(i);
+  else if (i.isStringSelectMenu() && i.customId === "mochila:consumir-item") await consumirItem(i);
   else if (i.isModalSubmit() && i.customId.startsWith("mochilaform:descartar:")) await quantidadeEnviada(i);
   else return false;
   return true;
@@ -334,6 +389,10 @@ async function botaoDaMochila(i: ButtonInteraction) {
   const m = mochilaDe(i.user.id);
   const [, acao, ...resto] = i.customId.split(":");
   if (acao === "voltar") return void (await i.update(edicao(telaMochila(f, m, { dono: true }))));
+  if (acao === "consumir") {
+    if (!consumiveisDe(m).length) return void (await i.update(edicao(telaMochila(f, m, { dono: true }))));
+    return void (await i.update(edicao(await telaConsumir(f, m))));
+  }
   if (acao === "descartar") {
     if (!m.itens.length) return void (await i.update(edicao(telaMochila(f, m, { dono: true }))));
     return void (await i.update(edicao(await telaEscolherDescarte(m))));
