@@ -1,5 +1,8 @@
 node_modules/
 dist/
 .env
-dados/
+# dados/: banco, imagens e pid ficam fora; os ids do servidor (estado.json) vão junto
+# para a Square Cloud subir já sabendo os canais e cargos.
+dados/*
+!dados/estado.json
 assets/emojis/_bruto/

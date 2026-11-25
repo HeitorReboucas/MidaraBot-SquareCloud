@@ -35,8 +35,8 @@ npm test
 
 `squarecloud.app` já está na raiz (liga com `node src/index.ts`; Node 23.6+ roda `.ts` direto).
 - O token e os ids do `.env` vão nas **variáveis de ambiente** do painel (o `.env` não sobe).
-- `dados/` (banco das fichas, imagens e `estado.json`) não está no Git: suba a pasta pelo
-  gerenciador de arquivos da Square Cloud antes de ligar.
+- `dados/estado.json` (ids do servidor) está no Git e sobe junto. O banco das fichas e as imagens
+  (`dados/midara.db*`, `dados/imagens/`) não: suba pelo gerenciador de arquivos da Square Cloud.
 - Ligue o bot num lugar só: duas cópias respondem o mesmo clique.
 
 ## Onde está cada coisa
@@ -46,7 +46,7 @@ npm test
 - `src/data/cargos.ts` — cargos, divisórias, permissões da equipe e as 24 cores de nome.
 - `src/mensagens/` — o conteúdo de cada mensagem fixa.
 - `src/ui/` — kit de container, enfeites Amino, banner, ícones e cartela de cores.
-- `dados/estado.json` — ids criados no servidor (não versionado).
+- `dados/estado.json` — ids criados no servidor (versionado: o bot precisa dele para subir).
 
 ## Regras do projeto
 
