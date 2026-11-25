@@ -102,6 +102,7 @@ export const CABECALHOS = {
   mochila: "♡ PERSONAL BELONGINGS ♡",
   banco: "✧ FINANCIAL RECORD ✧",
   social: "୨୧ SOCIAL CONNECTION ୨୧",
+  viagem: "₊˚⊹ TRAVEL CENTER ⊹˚₊",
 };
 
 /** Rodapés da identidade MIDARA. */

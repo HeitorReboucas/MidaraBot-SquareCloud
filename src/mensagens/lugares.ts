@@ -61,13 +61,14 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     loja ? divisoria() : null,
     loja ? secao("🛒", `Balcão: ${loja.nome}`, itens, "Estoque limitado: volta um pouco todo dia e muito a cada turno de quem trabalha aqui") : null,
     loja ? texto(`-# 📱 De longe? Com celular tier II ou mais: /celular → 🛒 MidaraMarket (entrega +${TAXA_DO_APP * 100}%).`) : null,
-    rodape(`📍 ${cidade.nome} ・ ${l.titulo}`, humor, l.slug),
     terminal ? divisoria() : null,
-    terminal ? secao("🎫", "Bilheteria", MEIOS_PUBLICOS.map((m) => `${MEIOS[m].emoji} **${MEIOS[m].nome}**: ${MEIOS[m].minutos.perto} a ${MEIOS[m].minutos.muito ?? MEIOS[m].minutos.longe} min`),
+    terminal ? secao("🎫", "Bilheteria", MEIOS_PUBLICOS.map((m) => `${MEIOS[m]!.emoji} **${MEIOS[m]!.nome}**: ${MEIOS[m]!.minutos.perto} a ${MEIOS[m]!.minutos.muito ?? MEIOS[m]!.minutos.longe} min`),
       "Viagem para outra cidade: a categoria de lá aparece quando você chegar") : null,
+    // O rodapé fecha o cartão (depois do balcão e da bilheteria); os botões vêm por último.
+    rodape(`📍 ${cidade.nome} ・ ${l.titulo}`, humor, l.slug),
     loja ? linha(botao({ id: `loja:v:${loja.id}:b`, rotulo: "Comprar", emoji: "🛒", estilo: ButtonStyle.Primary })) : null,
     terminal ? linha(botaoDaBilheteria(terminal)) : null,
-  ], { anexos: [ic.arquivo], modulo: loja ? "colecao" : terminal ? "menu" : null });
+  ], { anexos: [ic.arquivo], modulo: loja ? "colecao" : terminal ? "viagem" : null });
 }
 
 /** O lugar de um canal de RP ("<cidade>_<slug>"), com a cidade ou escola dele. */

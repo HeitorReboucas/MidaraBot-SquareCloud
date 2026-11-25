@@ -60,7 +60,7 @@ async function telaDestino(u: string, o: Origem, cor: number, recado?: Recado): 
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     menu(`via:dest:${o}`, "🧭 Para onde?", opcoes),
-  ], { anexos: a.lista, efemera: true, modulo: "menu" });
+  ], { anexos: a.lista, efemera: true, modulo: "viagem" });
 }
 
 async function telaMeios(u: string, o: Origem, destino: ChaveCidade, cor: number, recado?: Recado): Promise<Payload> {
@@ -84,7 +84,7 @@ async function telaMeios(u: string, o: Origem, destino: ChaveCidade, cor: number
     texto(o === "b" ? "-# Trem e ônibus vão sozinhos; o táxi pode levar até 3 passageiros." : `-# Cada modelo tem velocidade, consumo e lugares próprios: ${meiosDa(u, o).map((m) => `${MEIOS[m]!.emoji} ${MEIOS[m]!.passageiros} lugar(es)`).join(" ・ ")}`.slice(0, 300)),
     ...linhas,
     linha(botao({ id: o === "b" ? `via:b:${aqui}` : "via:v", rotulo: "Outro destino", emoji: "↩️" })),
-  ], { anexos: a.lista, efemera: true, modulo: "menu" });
+  ], { anexos: a.lista, efemera: true, modulo: "viagem" });
 }
 
 /** Botões de pagar (e partir) da viagem: carteira, conta, passe (trem) ou grátis. */
@@ -116,7 +116,7 @@ async function telaConfirmar(u: string, o: Origem, destino: ChaveCidade, meio: M
       ...(t.passageiros ? [botao({ id: `via:c:${o}:${destino}:${meio}`, rotulo: "Levar passageiros", emoji: "👥" })] : []),
       botao({ id: `via:dest:${o}:${destino}`, rotulo: "Voltar", emoji: "↩️" }),
     ),
-  ], { anexos: a.lista, efemera: true, modulo: "menu", banner: bannerDo(meio) });
+  ], { anexos: a.lista, efemera: true, modulo: "viagem", banner: bannerDo(meio) });
 }
 
 async function telaPartiu(chega: number, destino: ChaveCidade, meio: Meio, cor: number, juntos: number): Promise<Payload> {
@@ -125,7 +125,7 @@ async function telaPartiu(chega: number, destino: ChaveCidade, meio: Meio, cor: 
     tituloComIcone(await a.icone(MEIOS[meio]!.emoji), MEIOS[meio]!.emoji, MEIOS[meio]!.instantaneo ? "Pousou!" : "Boa viagem!", `${MEIOS[meio]!.nome} para ${nomeDaCidade(destino)}`, "brilho",
       `-# ${MEIOS[meio]!.instantaneo ? "Já chegou" : `Chega <t:${Math.ceil(chega / 1000)}:R>`}${juntos ? ` ・ com ${juntos} passageiro(s)` : ""}`),
     texto(MEIOS[meio]!.instantaneo ? `🗺️ Você já está em **${nomeDaCidade(destino)}**: a categoria de lá já apareceu.` : "🗺️ Enquanto viaja, nenhuma cidade aparece. Ao chegar, a categoria de lá aparece sozinha."),
-  ], { anexos: a.lista, efemera: true, modulo: "menu", banner: bannerDo(meio) });
+  ], { anexos: a.lista, efemera: true, modulo: "viagem", banner: bannerDo(meio) });
 }
 
 // ---------------- Carona (convite no canal) ----------------
@@ -153,7 +153,7 @@ async function telaCarona(id: string, c: Carona, cor: number, recado?: Recado): 
     divisoria(),
     linha(...botoesDePagar(c.motorista, c.meio, q.ok ? q.custo : 0, (p) => `via:go:${id}:${p}`)),
     linha(botao({ id: `via:x:${id}`, rotulo: "Cancelar a carona", emoji: "✖️", estilo: ButtonStyle.Danger })),
-  ], { anexos: a.lista, efemera: true, modulo: "menu" });
+  ], { anexos: a.lista, efemera: true, modulo: "viagem" });
 }
 
 async function editarConvite(guild: Guild | null, id: string, c: Carona, fim?: string) {
