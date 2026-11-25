@@ -30,7 +30,7 @@ export function porPonto(usuario: string, atributo: ChaveAtributo): { ok: true; 
     if (pontosLivres(p) < 1) return { ok: false as const, erro: "Você não tem ponto livre agora." };
     if (f.atributos[atributo] >= f.potencial[atributo]) return { ok: false as const, erro: "Esse atributo já está no potencial." };
     const ficha = FICHAS.gravar(usuario, { ...f, atributos: { ...f.atributos, [atributo]: f.atributos[atributo] + 1 } });
-    PROGRESSO.gravar(usuario, { ...p, pontosGastos: p.pontosGastos + 1 });
+    PROGRESSO.gravar(usuario, { ...p, pontosGastos: p.pontosGastos + 1, distribuidos: { ...p.distribuidos, [atributo]: (p.distribuidos?.[atributo] ?? 0) + 1 } });
     return { ok: true as const, ficha };
   });
 }

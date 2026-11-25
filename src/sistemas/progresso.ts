@@ -16,6 +16,7 @@ import type { Guild, GuildMember, Message } from "discord.js";
 import { colecao } from "../data/banco.ts";
 import { lerEstado } from "../data/estado.ts";
 import { TODOS_OS_CANAIS } from "../data/estrutura.ts";
+import type { Atributos, ChaveAtributo } from "../data/racas.ts";
 import { FICHAS } from "./ficha/dados.ts";
 
 export interface Progresso {
@@ -25,6 +26,8 @@ export interface Progresso {
   ultima?: number;
   /** Pontos de atributo já postos. */
   pontosGastos: number;
+  /** Onde cada ponto foi (para a equipe poder desfazer). */
+  distribuidos?: Partial<Record<ChaveAtributo, number>>;
 }
 
 /** Coleção "progresso", id = id do usuário. */
@@ -81,6 +84,30 @@ export function nivelDe(xp: number): { nivel: number; noNivel: number; precisa: 
 }
 
 export const pontosDoNivel = (nivel: number) => Math.floor(nivel / NIVEIS_POR_PONTO);
+
+/** XP total no começo do nível `n` (para "definir nível"). */
+export const xpNoComecoDo = (n: number) => Array.from({ length: Math.max(0, Math.min(n, NIVEL_MAX) - 1) }, (_, i) => xpParaSubir(i + 1)).reduce((a, b) => a + b, 0);
+
+/**
+ * Devolve os pontos distribuídos: os atributos voltam e os pontos ficam livres de novo. Só os pontos
+ * registrados em `distribuidos` voltam (nunca abaixo do valor que a ficha tinha antes deles).
+ */
+export function desfazerPontos(atributos: Atributos, p: Progresso): { atributos: Atributos; progresso: Progresso } {
+  const volta = { ...atributos };
+  let devolvidos = 0;
+  for (const [chave, n] of Object.entries(p.distribuidos ?? {}) as [ChaveAtributo, number][]) {
+    volta[chave] = Math.max(1, volta[chave] - n);
+    devolvidos += n;
+  }
+  return { atributos: volta, progresso: { ...p, pontosGastos: Math.max(0, p.pontosGastos - devolvidos), distribuidos: {} } };
+}
+
+/** Novo XP total pela equipe. Se o nível novo der menos pontos do que os já usados, eles voltam. */
+export function comXp(atributos: Atributos, p: Progresso, xp: number): { atributos: Atributos; progresso: Progresso; devolveu: boolean } {
+  const novo = { ...p, xp: Math.max(0, Math.floor(xp)) };
+  if (novo.pontosGastos <= pontosDoNivel(nivelDe(novo.xp).nivel)) return { atributos, progresso: novo, devolveu: false };
+  return { ...desfazerPontos(atributos, novo), devolveu: true };
+}
 export const pontosLivres = (p: Progresso) => Math.max(0, pontosDoNivel(nivelDe(p.xp).nivel) - p.pontosGastos);
 
 /** Títulos prometidos no canal 🌟 Níveis. */

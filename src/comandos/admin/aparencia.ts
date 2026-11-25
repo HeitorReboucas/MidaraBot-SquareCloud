@@ -6,6 +6,7 @@ import { atualizarListaDeAparencias } from "../../sistemas/ficha/aparencias.ts";
 import { APARENCIAS, APELIDOS, FICHAS, chaveFinal } from "../../sistemas/ficha/dados.ts";
 import { chavePersonagem } from "../../sistemas/ficha/regras.ts";
 import type { Grupo } from "../tipos.ts";
+import { registrar } from "../../sistemas/registro.ts";
 
 /** Sugere os personagens em uso enquanto a equipe digita. */
 async function sugerirEmUso(i: AutocompleteInteraction<"cached">) {
@@ -43,6 +44,7 @@ export const GRUPO_APARENCIA: Grupo = {
         const dono = await i.client.users.fetch(a.usuario).catch(() => null);
         await dono?.send(cartao("personagens", [aviso("aviso", `A equipe liberou a aparência de **${a.personagem}**.\n> ${motivo}\nUse **Editar ficha** no painel de fichas para escolher outra.`)])).catch(() => {});
         await atualizarListaDeAparencias(i.guild).catch(() => {});
+        await registrar(i.guild, { quem: i.user.id, alvo: a.usuario, sistema: "Aparências", acao: "Liberar aparência", antes: `${a.personagem} (${a.obra}) em uso`, depois: "livre", motivo });
         await i.reply(efemera("sucesso", `**${a.personagem}** liberado. <@${a.usuario}> foi avisado(a)${dono ? "" : " (não consegui mandar DM)"}.`));
       },
     },
@@ -51,7 +53,8 @@ export const GRUPO_APARENCIA: Grupo = {
       descricao: "Diz que dois nomes são o mesmo personagem (ex.: Kakarotto = Goku)",
       opcoes: (s) => s
         .addStringOption((o) => o.setName("nome").setDescription("O outro nome, como as pessoas escrevem").setRequired(true).setMaxLength(60))
-        .addStringOption((o) => o.setName("principal").setDescription("O personagem principal (em uso ou não)").setRequired(true).setAutocomplete(true).setMaxLength(100)),
+        .addStringOption((o) => o.setName("principal").setDescription("O personagem principal (em uso ou não)").setRequired(true).setAutocomplete(true).setMaxLength(100))
+        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o registro da equipe (📋 logs)").setRequired(true).setMinLength(5).setMaxLength(300)),
       autocompletar: sugerirEmUso,
       async executar(i) {
         const nome = i.options.getString("nome", true);
@@ -72,6 +75,7 @@ export const GRUPO_APARENCIA: Grupo = {
           if (f) FICHAS.gravar(f.usuario, { ...f, chavePersonagem: principal });
           await atualizarListaDeAparencias(i.guild).catch(() => {});
         }
+        await registrar(i.guild, { quem: i.user.id, alvo: "-", sistema: "Aparências", acao: "Juntar nomes", antes: `${nome} separado`, depois: `${nome} = ${principal}`, motivo: i.options.getString("motivo", true) });
         await i.reply(efemera("sucesso", `Daqui em diante, **${nome}** conta como o mesmo personagem que \`${principal}\`.${extra}`));
       },
     },

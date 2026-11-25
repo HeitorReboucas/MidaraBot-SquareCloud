@@ -65,18 +65,21 @@ export const STAFF: Record<string, Fixa> = {
         "Arte, nunca foto de pessoa real",
         "**Possível repetido**: se for o mesmo personagem, use **/admin aparencia juntar**",
       ], "fita")),
-      texto("-# Outras ferramentas: **/admin ficha** (ver, pendentes, apagar, apagar-rolagem) e **/admin aparencia** (liberar, juntar)."),
+      texto("-# Outras ferramentas: **/admin ficha** (ver, editar, pendentes, reiniciar, apagar, apagar-rolagem), **/admin progresso painel**, **/admin mochila painel**, **/admin aparencia** (liberar, juntar) e **/admin aniversario** (definir, remover). Tudo com motivo, no 📋 logs."),
     ]),
 
   staff_logs: () =>
-    tela("staff", ["📋", "Logs", "Registros automáticos (em breve)", "fita"], [
-      secao("🛠️", "O que vai aparecer aqui", lista([
+    tela("staff", ["📋", "Logs", "Toda edição da equipe no jogo", "fita"], [
+      secao("✅", "Já aparece aqui", lista([
+        "Cada mudança feita pelo **/admin**: ficha, progressão, mochila, Mi-Yens, fome e sede, trocas, aparências e aniversários",
+        "Quem fez, de quem era o personagem, **antes → depois** e o **motivo** (sempre obrigatório)",
+      ], "coracao"), "Fica guardado também no banco do bot."),
+      divisoria(),
+      secao("🛠️", "Ainda vai aparecer", lista([
         "Mensagens apagadas e editadas",
         "Entradas e saídas de membros",
-        "Cargos dados e tirados",
         "Punições aplicadas (silenciar, expulsar, banir)",
-        "Tickets fechados, com a cópia da conversa",
-      ], "fita"), "Cada registro vai sair num cartão pequeno, com a cor do tipo de evento."),
+      ], "fita"), "Os de moderação vão sair separados dos do jogo."),
     ]),
 
   staff_planejamento: () =>

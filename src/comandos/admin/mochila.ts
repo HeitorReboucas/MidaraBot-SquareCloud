@@ -8,13 +8,25 @@
 //      admmoch:nav:<usuário>[:<vista>:<página>] e admmoch:nav:<usuário>:ver:<vista>:<página> (menu: abre o item)
 // A mochila sai na cor do cargo de cor do JOGADOR (é a mochila dele), as telas da equipe na cor da staff.
 //      formulários admmochform:dar:<usuário>:<id do item> e admmochform:tirar:<usuário>:<item>
+// Também (pedido do dono, 25/11/2026): 💴 mover Mi-Yens para outro jogador (nunca cria nem some),
+// 🍙 fome e sede, 💊 curar doença, 🍱 encher tudo e 📦 ver/cancelar presentes e mesas abertas.
+//      admmoch:<dinheiro|fome|curar|encher|trocas>:<usuário> | admmoch:<cancelaroferta|cancelarmesa>:<usuário>:<id>
+// TODA ação pede motivo e vai para o 📋・logs (src/sistemas/registro.ts).
 
-import { ButtonStyle, MessageFlags, type ButtonInteraction, type Guild, type Interaction, type ModalSubmitInteraction } from "discord.js";
+import {
+  ButtonStyle, LabelBuilder, MessageFlags, UserSelectMenuBuilder,
+  type ButtonInteraction, type Guild, type Interaction, type ModalSubmitInteraction,
+} from "discord.js";
+import { transacao } from "../../data/banco.ts";
+import { MESAS, mesaDe } from "../../sistemas/mesa.ts";
+import { MAXIMO, NECESSIDADES, necessidadesDe } from "../../sistemas/necessidades.ts";
+import { campoDeTexto, campoMotivo, formularioDeAdmin, motivoDe, registrar } from "../../sistemas/registro.ts";
+import { OFERTAS, VALIDADE_MS } from "../../sistemas/trocas.ts";
 import { corDoUsuario } from "../../sistemas/cor-pessoal.ts";
 import { ehEquipe } from "../../sistemas/equipe.ts";
 import { FICHAS } from "../../sistemas/ficha/dados.ts";
 import {
-  MAX_QTD, MOCHILAS, acharItem, darDoCatalogo, formularioDeQuantidade, lerNavegacao, mochilaDe, quantidadeDoFormulario, remover, retratoDe, telaItem, telaMochila,
+  MAX_QTD, MOCHILAS, MOEDA, acharItem, darDoCatalogo, dinheiroDe, ienes, transferir, formularioDeQuantidade, lerNavegacao, mochilaDe, quantidadeDoFormulario, remover, retratoDe, telaItem, telaMochila,
   type Navegacao,
 } from "../../sistemas/mochila.ts";
 import { CATEGORIAS_DE_ITEM, ITENS, categoriaPorChave, itemPorId } from "../../data/itens.ts";
@@ -57,6 +69,13 @@ async function painelDe(
         botao({ id: `admmoch:dar:${usuario}`, rotulo: "Dar item", emoji: "➕", estilo: ButtonStyle.Success }),
         botao({ id: `admmoch:tirar:${usuario}`, rotulo: "Tirar item", emoji: "➖", estilo: ButtonStyle.Danger, desativado: !m.itens.length }),
       ),
+      linha(
+        botao({ id: `admmoch:dinheiro:${usuario}`, rotulo: "Mover Mi-Yens", emoji: "💴", desativado: !dinheiroDe(m) }),
+        botao({ id: `admmoch:fome:${usuario}`, rotulo: "Fome e sede", emoji: "🍙" }),
+        botao({ id: `admmoch:curar:${usuario}`, rotulo: "Curar doença", emoji: "💊", desativado: !necessidadesDe(usuario).doente }),
+        botao({ id: `admmoch:encher:${usuario}`, rotulo: "Encher tudo", emoji: "🍱" }),
+        botao({ id: `admmoch:trocas:${usuario}`, rotulo: "Trocas abertas", emoji: "📦" }),
+      ),
     ],
   });
 }
@@ -94,6 +113,53 @@ async function telaTirarItem(usuario: string): Promise<Payload | null> {
   ], { anexos: a.lista, efemera: true });
 }
 
+/** Presentes (/dar) e a mesa de troca abertos de alguém, com cancelar. */
+async function telaTrocas(usuario: string): Promise<Payload> {
+  const a = anexos();
+  const agora = Date.now();
+  const ofertas = OFERTAS.todos().filter(([, o]) => (o.de === usuario || o.para === usuario) && agora - o.criada <= VALIDADE_MS).slice(0, 4);
+  const mesa = mesaDe(usuario);
+  const linhas = [
+    ...ofertas.map(([, o], n) => `🎁 **Presente ${n + 1}:** <@${o.de}> → <@${o.para}> ・ ${o.itens.length} coisa(s)`),
+    ...(mesa ? [`🤝 **Mesa de troca:** <@${mesa[1].a}> ⇄ <@${mesa[1].b}> ・ ${mesa[1].fase === "revisao" ? "na revisão" : "montando"}`] : []),
+  ];
+  const botoes = [
+    ...ofertas.map(([id], n) => botao({ id: `admmoch:cancelaroferta:${usuario}:${id}`, rotulo: `Cancelar presente ${n + 1}`, emoji: "✖️", estilo: ButtonStyle.Danger })),
+    ...(mesa ? [botao({ id: `admmoch:cancelarmesa:${usuario}:${mesa[0]}`, rotulo: "Cancelar mesa", emoji: "✖️", estilo: ButtonStyle.Danger })] : []),
+  ];
+  return cartao("staff", [
+    tituloComIcone(await retratoDe(a, usuario, "📦"), "📦", `Trocas abertas de ${FICHAS.pegar(usuario)?.nome ?? "essa pessoa"}`, `<@${usuario}>`, "brilho"),
+    divisoria(),
+    texto(linhas.length ? linhas.join("\n") : "Nada aberto agora."),
+    texto("-# Cancelar não muda nada nas mochilas: a proposta só deixa de valer."),
+    divisoria(),
+    botoes.length ? linha(...botoes) : null,
+    linha(botao({ id: `admmoch:voltar:${usuario}`, rotulo: "Voltar", emoji: "↩️" })),
+  ], { anexos: a.lista, efemera: true });
+}
+
+/** Formulários das ações da segunda linha (todas com motivo). */
+function formularioDaAcao(acao: string, usuario: string, extra: string) {
+  const id = `admmochform:${acao}:${usuario}${extra ? `:${extra}` : ""}`;
+  const n = necessidadesDe(usuario);
+  switch (acao) {
+    case "dinheiro": return formularioDeAdmin(id, `Mover ${MOEDA}`, [
+      new LabelBuilder().setLabel("Para quem").setDescription("O dinheiro sai desta mochila e vai para a dessa pessoa.")
+        .setUserSelectMenuComponent(new UserSelectMenuBuilder().setCustomId("destino").setMinValues(1).setMaxValues(1)),
+      campoDeTexto("valor", `Quanto (tem ${ienes(dinheiroDe(mochilaDe(usuario)))})`, { max: 12 }),
+    ]);
+    case "fome": return formularioDeAdmin(id, "Fome e sede", [
+      campoDeTexto("fome", `Fome (0 a ${MAXIMO})`, { max: 3, valor: String(Math.round(n.fome)) }),
+      campoDeTexto("sede", `Sede (0 a ${MAXIMO})`, { max: 3, valor: String(Math.round(n.sede)) }),
+    ]);
+    case "curar": return formularioDeAdmin(id, "Curar doença");
+    case "encher": return formularioDeAdmin(id, "Encher fome e sede");
+    case "cancelaroferta": return formularioDeAdmin(id, "Cancelar presente");
+    case "cancelarmesa": return formularioDeAdmin(id, "Cancelar mesa de troca");
+  }
+  return null;
+}
+
 /** Trata `admmoch:*` e `admmochform:*`. Só a equipe. Devolve true se era nosso. */
 export async function tratarPainelDeMochila(i: Interaction): Promise<boolean> {
   const id = "customId" in i ? i.customId : "";
@@ -113,20 +179,23 @@ export async function tratarPainelDeMochila(i: Interaction): Promise<boolean> {
   else if (i.isStringSelectMenu() && acao === "daritem") {
     const c = itemPorId(i.values[0]);
     if (!c) await i.update(edicao(await telaDarItem(usuario)));
-    else await i.showModal(formularioDeQuantidade(`admmochform:dar:${usuario}:${c.id}`, `Dar ${c.nome}`, { max: MAX_QTD, padrao: 1, ajuda: `${c.emoji} ${c.nome}: ${c.efeito}` }));
+    else await i.showModal(formularioDeQuantidade(`admmochform:dar:${usuario}:${c.id}`, `Dar ${c.nome}`, { max: MAX_QTD, padrao: 1, ajuda: `${c.emoji} ${c.nome}: ${c.efeito}` }).addLabelComponents(campoMotivo()));
   } else if (i.isStringSelectMenu() && acao === "item") {
     const item = acharItem(mochilaDe(usuario), i.values[0] ?? "");
     if (!item) await i.update(edicao(await painelDe(i.guild, usuario, { tipo: "erro", frase: "Esse item não está mais na mochila." })));
-    else await i.showModal(formularioDeQuantidade(`admmochform:tirar:${usuario}:${item.nome}`, `Tirar ${item.nome}`, { max: item.qtd, padrao: item.qtd, ajuda: `Tem ${item.qtd}.` }));
+    else await i.showModal(formularioDeQuantidade(`admmochform:tirar:${usuario}:${item.nome}`, `Tirar ${item.nome}`, { max: item.qtd, padrao: item.qtd, ajuda: `Tem ${item.qtd}.` }).addLabelComponents(campoMotivo()));
   } else if (i.isModalSubmit()) await formularioDoPainel(i, acao!, usuario, resto.join(":"));
   return true;
 }
 
 async function botaoDoPainel(i: ButtonInteraction, acao: string, usuario: string, nomeDoItem: string) {
+  const form = FICHAS.pegar(usuario) ? formularioDaAcao(acao, usuario, nomeDoItem) : null;
+  if (form) return void (await i.showModal(form));
+  if (acao === "trocas") return void (await i.update(edicao(await telaTrocas(usuario))));
   // Tirar este item (ficha do item): o formulário tem que ser a PRIMEIRA resposta ao clique.
   const item = acao === "tirarum" ? acharItem(mochilaDe(usuario), nomeDoItem) : undefined;
   if (item) {
-    return void (await i.showModal(formularioDeQuantidade(`admmochform:tirar:${usuario}:${item.nome}`, `Tirar ${item.nome}`, { max: item.qtd, padrao: item.qtd, ajuda: `Tem ${item.qtd}.` })));
+    return void (await i.showModal(formularioDeQuantidade(`admmochform:tirar:${usuario}:${item.nome}`, `Tirar ${item.nome}`, { max: item.qtd, padrao: item.qtd, ajuda: `Tem ${item.qtd}.` }).addLabelComponents(campoMotivo())));
   }
   await i.deferUpdate(); // a mochila leva o banner: confirma o clique antes (3 s)
   const mostrar = async (p: Promise<Payload | null>) => void (await i.editReply(edicao((await p) ?? (await painelDe(i.guild, usuario)))));
@@ -149,8 +218,51 @@ async function formularioDoPainel(i: ModalSubmitInteraction<"cached">, acao: str
     const r = darDoCatalogo(mochilaDe(usuario), nomeDoItem, qtd);
     if (!r.ok) return void (await tela(await painelDe(i.guild, usuario, { tipo: "erro", frase: r.erro })));
     MOCHILAS.gravar(usuario, r.mochila);
-    console.log(`[admin] ${i.user.tag} deu ${qtd}× ${r.item.nome} (${r.item.id}) para ${f.nome} (${usuario}): agora ${r.item.qtd}`);
+    await registrar(i.guild, { quem: i.user.id, alvo: usuario, sistema: "Mochila", acao: "Dar item", antes: `${r.item.nome} × ${r.item.qtd - qtd}`, depois: `${r.item.nome} × ${r.item.qtd}`, motivo: motivoDe(i) });
     return void (await tela(await painelDe(i.guild, usuario, { tipo: "sucesso", frase: `${r.item.emoji} ${r.item.nome}: agora tem ${r.item.qtd}.` })));
+  }
+  const ok = async (frase: string) => tela(await painelDe(i.guild, usuario, { tipo: "sucesso", frase }));
+  const erro = async (frase: string) => void (await tela(await painelDe(i.guild, usuario, { tipo: "erro", frase })));
+  const log = (acao: string, antes: string, depois: string, alvo = usuario) =>
+    registrar(i.guild, { quem: i.user.id, alvo, sistema: "Mochila", acao, antes, depois, motivo: motivoDe(i) });
+  const textoFomeSede = (u: string) => { const n = necessidadesDe(u); return `fome ${Math.round(n.fome)}, sede ${Math.round(n.sede)}${n.doente ? ", doente" : ""}`; };
+  if (acao === "dinheiro") {
+    const destino = i.fields.getSelectedUsers("destino", true).first();
+    const valor = Number(i.fields.getTextInputValue("valor").replace(/\./g, "").trim());
+    if (!destino || destino.id === usuario) return erro("Escolha outra pessoa para receber.");
+    if (!FICHAS.pegar(destino.id)) return erro(`<@${destino.id}> não tem ficha aprovada.`);
+    const r = transacao(() => {
+      const t = transferir(mochilaDe(usuario), mochilaDe(destino.id), { tipo: "dinheiro", valor });
+      if (t.ok) { MOCHILAS.gravar(usuario, t.de); MOCHILAS.gravar(destino.id, t.para); }
+      return t;
+    });
+    if (!r.ok) return erro(r.erro);
+    await log(`Mover ${MOEDA} para <@${destino.id}>`, ienes(dinheiroDe(mochilaDe(usuario)) + valor), ienes(dinheiroDe(mochilaDe(usuario))));
+    return void (await ok(`${ienes(valor)} foram para <@${destino.id}>.`));
+  }
+  if (acao === "fome" || acao === "curar" || acao === "encher") {
+    const antes = textoFomeSede(usuario);
+    const atual = necessidadesDe(usuario);
+    const agora = Date.now();
+    if (acao === "fome") {
+      const [fome, sede] = ["fome", "sede"].map((c) => Number(i.fields.getTextInputValue(c).trim()));
+      if (![fome, sede].every((v) => Number.isInteger(v) && v >= 0 && v <= MAXIMO)) return erro(`Fome e sede vão de 0 a ${MAXIMO}.`);
+      const { zeroDesde: _z, ...resto } = atual;
+      NECESSIDADES.gravar(usuario, { ...resto, fome: fome!, sede: sede!, em: agora, ...(fome === 0 || sede === 0 ? { zeroDesde: atual.zeroDesde ?? agora } : {}) });
+    } else if (acao === "curar") {
+      const { doente: _d, zeroDesde: _z, ...resto } = atual;
+      NECESSIDADES.gravar(usuario, { ...resto, em: agora });
+    } else NECESSIDADES.gravar(usuario, { fome: MAXIMO, sede: MAXIMO, em: agora });
+    const nomes: Record<string, string> = { fome: "Fome e sede", curar: "Curar doença", encher: "Encher tudo" };
+    await log(nomes[acao]!, antes, textoFomeSede(usuario));
+    return void (await ok(`${nomes[acao]}: feito.`));
+  }
+  if (acao === "cancelaroferta" || acao === "cancelarmesa") {
+    const colecao = acao === "cancelaroferta" ? OFERTAS : MESAS;
+    if (!colecao.pegar(nomeDoItem)) return erro("Isso já foi resolvido.");
+    colecao.apagar(nomeDoItem);
+    await log(acao === "cancelaroferta" ? "Cancelar presente" : "Cancelar mesa de troca", "aberto", "cancelado (nada mudou nas mochilas)");
+    return void (await ok("Cancelado. Nada mudou nas mochilas."));
   }
   if (acao === "tirar") {
     const item = acharItem(mochilaDe(usuario), nomeDoItem);
@@ -159,7 +271,7 @@ async function formularioDoPainel(i: ModalSubmitInteraction<"cached">, acao: str
     const r = remover(mochilaDe(usuario), item.nome, qtd);
     if (!r.ok) return void (await tela(await painelDe(i.guild, usuario, { tipo: "erro", frase: r.erro })));
     MOCHILAS.gravar(usuario, r.mochila);
-    console.log(`[admin] ${i.user.tag} tirou ${qtd}× ${r.item.nome} de ${f.nome} (${usuario}): sobrou ${r.item.qtd}`);
+    await registrar(i.guild, { quem: i.user.id, alvo: usuario, sistema: "Mochila", acao: "Tirar item", antes: `${r.item.nome} × ${r.item.qtd + qtd}`, depois: `${r.item.nome} × ${r.item.qtd}`, motivo: motivoDe(i) });
     await tela(await painelDe(i.guild, usuario, { tipo: "sucesso", frase: `${r.item.emoji} ${r.item.nome}: ${r.item.qtd ? `sobrou ${r.item.qtd}` : "saiu da mochila"}.` }));
   }
 }

@@ -10,6 +10,8 @@ import { APARENCIAS, FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso } from "../
 import { reabrirTela } from "../../sistemas/ficha/fluxo.ts";
 import { telaMinhaFicha } from "../../sistemas/ficha/telas.ts";
 import type { Grupo } from "../tipos.ts";
+import { editorDeFicha } from "./ficha-editor.ts";
+import { registrar } from "../../sistemas/registro.ts";
 
 const resposta = (i: ChatInputCommandInteraction, tipo: "sucesso" | "erro" | "info" | "aviso", frase: string) =>
   i.reply(cartao(tipo === "erro" ? "erro" : tipo === "sucesso" ? "sucesso" : "staff", [aviso(tipo, frase)], { efemera: true }));
@@ -23,7 +25,8 @@ export const GRUPO_FICHA: Grupo = {
       descricao: "Zera a criação de ficha (rascunho, tópico e rolagem) para começar do zero",
       opcoes: (s) => s
         .addUserOption((o) => o.setName("usuario").setDescription("De quem (sem nada: você)"))
-        .addBooleanOption((o) => o.setName("manter-rolagem").setDescription("Manter raça e potencial já sorteados (padrão: não, sorteia de novo)")),
+        .addBooleanOption((o) => o.setName("manter-rolagem").setDescription("Manter raça e potencial já sorteados (padrão: não, sorteia de novo)"))
+        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o registro da equipe (📋 logs)").setRequired(true).setMinLength(5).setMaxLength(300)),
       async executar(i) {
         const u = i.options.getUser("usuario") ?? i.user;
         const manterRolagem = i.options.getBoolean("manter-rolagem") ?? false;
@@ -43,6 +46,7 @@ export const GRUPO_FICHA: Grupo = {
         if (!manterRolagem) ROLAGENS.apagar(u.id);
         if (r?.status === "pendente") await atualizarListaDeAparencias(i.guild).catch(() => {});
         const feito = [r && "rascunho e tópico apagados", !manterRolagem && rolagem && "raça e potencial liberados para sortear de novo"].filter(Boolean).join("; ");
+        await registrar(i.guild, { quem: i.user.id, alvo: u.id, sistema: "Ficha", acao: "Reiniciar criação", antes: r ? `criação ${r.status}` : "sem criação", depois: feito, motivo: i.options.getString("motivo", true) });
         await i.editReply(cartao("sucesso", [aviso("sucesso", `Criação de <@${u.id}> reiniciada: ${feito}. É só clicar em **Criar personagem** no painel.`)]));
         // Some com o tópico velho DEPOIS de responder: o comando pode ter sido usado dentro dele.
         const topico = r?.topico ? await i.guild.channels.fetch(r.topico).catch(() => null) : null;
@@ -61,6 +65,14 @@ export const GRUPO_FICHA: Grupo = {
           return void (await resposta(i, "info", r ? `<@${u.id}> ainda não tem ficha aprovada (${r.status === "pendente" ? "em análise" : "preenchendo"} em <#${r.topico}>).` : `<@${u.id}> não tem ficha.`));
         }
         await i.reply(await telaMinhaFicha(f));
+      },
+    },
+    {
+      nome: "editar",
+      descricao: "Edita qualquer campo da ficha aprovada (menos raça e potencial), com motivo",
+      opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("Dono da ficha").setRequired(true)),
+      async executar(i) {
+        await i.reply(await editorDeFicha(i.options.getUser("usuario", true).id));
       },
     },
     {
@@ -102,14 +114,15 @@ export const GRUPO_FICHA: Grupo = {
         const arquivo = estado.canais.aprovacao ? await i.guild.channels.fetch(estado.canais.aprovacao).catch(() => null) : null;
         if (f.arquivoMsg && arquivo?.isTextBased()) await arquivo.messages.delete(f.arquivoMsg).catch(() => {});
         await atualizarListaDeAparencias(i.guild).catch(() => {});
-        console.log(`[admin] ${i.user.tag} apagou a ficha de ${u.tag}: ${i.options.getString("motivo", true)}`);
+        await registrar(i.guild, { quem: i.user.id, alvo: u.id, sistema: "Ficha", acao: "Apagar ficha", antes: `${f.nome} (aprovada)`, depois: "apagada", motivo: i.options.getString("motivo", true) });
         await i.editReply(cartao("sucesso", [aviso("sucesso", `Ficha de **${f.nome}** (<@${u.id}>) apagada. A raça e o potencial sorteados continuam guardados.`)]));
       },
     },
     {
       nome: "apagar-rolagem",
       descricao: "Deixa a pessoa sortear raça e potencial de novo (só antes de aprovar)",
-      opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("Quem vai rolar de novo").setRequired(true)),
+      opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("Quem vai rolar de novo").setRequired(true))
+        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o registro da equipe (📋 logs)").setRequired(true).setMinLength(5).setMaxLength(300)),
       async executar(i) {
         const u = i.options.getUser("usuario", true);
         if (FICHAS.pegar(u.id)) return void (await resposta(i, "erro", "Essa pessoa já tem ficha aprovada: a raça dela não muda por aqui."));
@@ -128,6 +141,7 @@ export const GRUPO_FICHA: Grupo = {
           if (r.status === "preenchendo") await reabrirTela(i.guild, u.id).catch(() => {});
         }
         const raca = racaPorChave(antes.raca);
+        await registrar(i.guild, { quem: i.user.id, alvo: u.id, sistema: "Ficha", acao: "Apagar rolagem", antes: `${raca?.nome ?? antes.raca}${antes.potencial ? " + potencial" : ""}`, depois: "sorteia de novo", motivo: i.options.getString("motivo", true) });
         await resposta(i, "sucesso", `Rolagem de <@${u.id}> apagada (era ${raca?.emoji ?? ""} ${raca?.nome ?? antes.raca}). Ela pode sortear de novo.`);
       },
     },

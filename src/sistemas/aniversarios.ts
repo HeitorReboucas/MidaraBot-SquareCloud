@@ -288,3 +288,11 @@ export function removerAniversario(usuario: string): Aniversario | null {
   return a;
 }
 
+
+/** A equipe define (ou corrige) a data de alguém. Guarda o ano da última comemoração: sem parabéns em dobro. */
+export function definirAniversario(usuario: string, dia: number, mes: number): { antes: Aniversario | null; depois: Aniversario } {
+  const antes = ANIVERSARIOS.pegar(usuario);
+  const comemoradoEm = antes?.comemoradoEm ?? ANOS.pegar(usuario)?.ano;
+  const depois = ANIVERSARIOS.gravar(usuario, { dia, mes, marcadoEm: new Date().toISOString(), ...(comemoradoEm ? { comemoradoEm } : {}) });
+  return { antes, depois };
+}

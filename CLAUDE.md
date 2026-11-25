@@ -98,7 +98,14 @@ Já funcionam (24/11/2026):
   (nunca acima do potencial). Títulos do canal 🌟 Níveis; Novato até o 4, Veterano do 20. Aviso de nível só no
   `/perfil`. Edição de ficha aprovada não desfaz pontos.
 
-Ainda descritos, não desenvolvidos: viagem, voz temporária, logs.
+- **Ferramentas da equipe + registro** (`src/sistemas/registro.ts`, 25/11/2026, pedido do dono): **todo sistema tem o
+  seu `/admin <sistema>` com edição completa**, e **toda ação de admin pede MOTIVO** e vira um cartão no 📋・logs
+  (quem, de quem, antes → depois, motivo; guardado na coleção "registros"). Hoje: `/admin ficha editar` (tudo menos
+  raça e potencial), `/admin progresso painel` (± XP, definir XP/nível, desfazer pontos, zerar), `/admin mochila
+  painel` (itens, mover Mi-Yens entre jogadores, fome/sede, curar, encher, ver/cancelar presentes e mesas),
+  `/admin aniversario definir|remover`, e os antigos de ficha/aparência também registram.
+
+Ainda descritos, não desenvolvidos: viagem, voz temporária, logs de moderação.
 
 ### Especificação do Midara (PDF "Sistemas Fundamentais", 25/11/2026)
 

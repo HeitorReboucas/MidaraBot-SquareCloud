@@ -203,7 +203,7 @@ export const CATEGORIAS: Categoria[] = [
     canal("staff_chat", "💬", "chat-da-equipe", "Conversa da equipe."),
     canal("staff_moderacao", "🛡️", "moderação", "Registro de punições e casos em andamento."),
     canal("staff_denuncias", "🚨", "denúncias", "Avisos de ticket novo (denúncias e suporte) e como tratar."),
-    canal("staff_logs", "📋", "logs", "Registros automáticos (em breve)."),
+    canal("staff_logs", "📋", "logs", "Toda edição da equipe no jogo: quem, de quem, antes → depois e motivo."),
     canal("staff_planejamento", "🗓️", "planejamento", "Ideias e planejamento de eventos e mudanças."),
     canal("staff_relatorios", "📊", "relatórios", "Relatórios semanais da equipe."),
     voz("staff_reuniao", "🔊", "Reunião da Equipe"),
