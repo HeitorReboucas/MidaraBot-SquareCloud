@@ -192,7 +192,7 @@ test("tela da mochila: categorias, páginas e limites do Discord", async () => {
     }
   }
   const todas = json(await telaMochila(ficha, cheia, { dono: true }));
-  assert.ok(todas.includes("mochila:cat:1"), "menu de categorias");
+  assert.ok(todas.includes("mochila:nav:1"), "menu de categorias");
   assert.ok(todas.includes("Outros (1)"), "item antigo aparece em Outros");
   assert.ok(ITENS.length > POR_PAGINA && todas.includes(`1/${Math.ceil((ITENS.length + 1) / POR_PAGINA)}`), "paginação");
   const vazia = json(await telaMochila(ficha, { itens: [] }, { dono: true }));

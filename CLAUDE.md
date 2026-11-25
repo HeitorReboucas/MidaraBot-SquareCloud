@@ -61,16 +61,16 @@ Já funcionam (24/11/2026):
   próximos, tirar), parabéns à meia-noite de Brasília com o cargo 🎂 Aniversariante por 24 h, lista do
   mês no dia 1º, uma comemoração por pessoa por ano.
 
-- **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026): `/perfil [usuário]`
+- **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026): `/perfil`
   mostra (só para quem usou) a ficha aprovada em **imagem** (`src/ui/ficha-imagem.ts`: aparência + barras atual/potencial) com o
-  botão 🎒 Mochila. Itens entram pela equipe (`/admin mochila dar|tirar|ver`); o jogador **descarta** pelo
+  botão 🎒 Mochila. Itens entram pela equipe (`/admin mochila painel`); o jogador **descarta** pelo
   botão da mochila e passa a outro jogador com **`/dar`** e **`/trocar`** (`src/sistemas/trocas.ts`): quem
   propõe confirma, o outro aceita, tudo numa transação. **Dinheiro (Mi-Yens, M¥) é campo próprio, não item: é
   IMPOSSÍVEL criar ou sumir com ele** (pedido do dono). Só muda de mão por `transferir`/`trocar`; nenhum item
   pode ter nome de dinheiro; não se descarta. Todos começam com M¥ 0: a origem fica para a economia.
 - **Catálogo de itens** (`src/data/itens.ts`, 25/11/2026): todo item tem **ID fixo** e categoria (roupas,
   acessórios, eletrônicos, alimentos, móveis, especiais). A equipe **só dá item que existe no catálogo, pelo
-  ID** (`/admin mochila dar` com autocompletar): **ninguém cria item pelo comando** (pedido do dono). Item novo
+  ID** (painel `/admin mochila painel` → ➕ Dar item: categoria → item → quantos): **ninguém cria item pelo comando** (pedido do dono). Item novo
   entra na lista do catálogo. A mochila mostra uma categoria por vez (menu + páginas), cada categoria com emoji
   próprio (`rp_<categoria>`); item antigo sem ID cai em "Outros". Efeitos (Social, fome, casa, tier do
   celular) estão descritos e passam a valer quando os sistemas deles chegarem.
@@ -93,6 +93,12 @@ separadas das cidades (`ESCOLAS` em `src/data/cidades.ts`). Pedido do dono (24/1
 
 Membro comum usa **botões, menus e formulários**, não comando. Comando de barra é para a equipe (ou
 quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido do dono, 25/11/2026):
+
+- **Comando recebe só as entradas NECESSÁRIAS e abre um container** (pedido do dono, 25/11/2026): em
+  geral só a pessoa (`usuario`). O resto (item, quantidade, escolhas, confirmação) é por menus, botões e
+  formulários no container, de forma intuitiva. Modelo: `/perfil [usuario]`, `/dar usuario`,
+  `/trocar usuario`, `/admin mochila painel usuario` (`src/sistemas/montagem.ts`). O teste de comandos
+  confere que os de membro só pedem `usuario`.
 
 - Poucos comandos raiz (hoje `/admin`, `/perfil`, `/dar`, `/trocar` e `/ping`). **Exceções** pedidas pelo dono
   (25/11/2026): `/perfil`, `/dar`, `/trocar` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:

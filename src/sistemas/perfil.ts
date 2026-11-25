@@ -56,6 +56,12 @@ export const semFicha = (usuario: string, proprio: boolean): Payload =>
     ? `Você ainda não tem ficha aprovada ${kaomoji("timido", usuario)} Crie a sua no painel de fichas.`
     : `<@${usuario}> ainda não tem ficha aprovada.`)], { efemera: true });
 
+/** Tela do perfil de `usuario` (ou o aviso de que não tem ficha). `cor`: a do cargo de cor do dono (corDoMembro). */
+export async function perfilDe(usuario: string, quemVe: string, cor: number = COR.personagens): Promise<Payload> {
+  const f = FICHAS.pegar(usuario);
+  return f ? telaPerfil(f, cor) : semFicha(usuario, usuario === quemVe);
+}
+
 /** Botões do perfil. Devolve true se era nosso. */
 export async function tratarPerfil(i: Interaction): Promise<boolean> {
   if (!i.isButton() || !i.customId.startsWith("perfil:")) return false;
