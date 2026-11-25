@@ -36,7 +36,10 @@ import { ehEquipe } from "../equipe.ts";
 import { FICHAS, caminhoDaImagem } from "../ficha/dados.ts";
 import { ienes, retratoDe } from "../mochila.ts";
 import { telaDoTrabalho } from "../trabalho.ts";
-import { empregoDe } from "../empregos.ts";
+import { MINIMO_DO_TURNO, empregoDe } from "../empregos.ts";
+import { hojeEmBrasilia } from "../aniversarios.ts";
+import { necessidadesDe, textoDasNecessidades } from "../necessidades.ts";
+import { saldoDe } from "../economia.ts";
 import {
   ANUNCIOS, APPS, CONVERSAS, MATCH, MAX_ANUNCIOS_ATIVOS, MAX_BIO, MAX_COMENTARIO, MAX_LEGENDA, MAX_MENSAGEM, NOTICIAS, POSTS, TIERS, alternarBloqueio,
   alternarCurtida, anunciosAtivos, anunciosDe, appPorId, comentar, conversasDe, decidir, lerConversa, mandarMensagem, marcarNewsLido, matchesDe, nomeDe,
@@ -72,18 +75,44 @@ export async function telaInicial(u: string, cor: number, recado?: Recado): Prom
   }
   const notif = notificacoes(u);
   const { hora, data } = fmtData();
+  const carteira = saldoDe(`carteira:${u}`);
+  const conta = saldoDe(`banco:${u}`);
+  const turno = textoDoTurno(u);
+  const avisos = ([["chat", "💬", "mensagem(ns)"], ["news", "📰", "notícia(s)"], ["gram", "📸", "no Gram"], ["match", "💘", "match(es)"]] as const)
+    .filter(([id]) => notif[id]).map(([id, e, t]) => `${e} ${notif[id]} ${t}`);
+  const total = Object.values(notif).reduce((s2, n) => s2 + (n ?? 0), 0);
   const png = await desenharTelaInicial({
-    nome: nomeDe(u), cor, hora, data, modelo: TIERS[tier],
+    nome: nomeDe(u), cor, hora, data, modelo: TIERS[tier], tier: tier as 1 | 2 | 3,
+    widget: [`Carteira ${ienes(carteira)} ・ Conta ${ienes(conta)}`, turno.replace(/^\S+ /, "").replace(/\*\*/g, ""), total ? `${total} notificação(ões) nova(s)` : "Nada novo por aqui"],
     apps: APPS.map((a) => ({ emoji: a.emoji, nome: a.nome, contador: notif[a.id] ?? 0, bloqueado: !podeUsar(u, a) })),
   });
+  // Os widgets mudam com o celular (pedido do dono): o básico mostra o essencial, o top mostra tudo.
+  const rede = ["", "📶 MidaraNet 3G", "📶 MidaraNet 4G", "📶 MidaraNet 5G"][tier];
+  const widgets = [
+    `${["", "📱", "📲", "📳"][tier]} **${TIERS[tier]}** ・ ${rede} ・ 🕐 ${hora}`,
+    `🔔 ${avisos.length ? avisos.join(" ・ ") : "Nada novo por aqui"}`,
+    tier >= 2 ? `💴 Carteira **${ienes(carteira)}** ・ 🏦 Conta **${ienes(conta)}**` : `💴 Carteira **${ienes(carteira)}**`,
+    tier >= 2 ? turno : null,
+  ].filter(Boolean).join("\n");
   return cartao(cor, [
     imagem("attachment://celular.png", `Celular de ${nomeDe(u)}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
+    texto(widgets),
+    tier >= 3 ? texto(textoDasNecessidades(necessidadesDe(u))) : null,
+    tier < 3 ? texto(`-# ${tier === 1 ? "📵 O Market e o Match pedem um celular melhor (Shopping Hoshizora)." : "📵 O Match é do celular top de linha (Shopping Hoshizora)."}`) : null,
     menu("cel:app", "📲 Abrir um app", APPS.map((a) => ({
       valor: a.id, rotulo: a.nome, emoji: a.emoji,
       descricao: (podeUsar(u, a) ? `${a.resumo}${notif[a.id] ? ` ・ ${notif[a.id]} nova(s)` : ""}` : `🔒 Precisa de ${TIERS[a.tier].toLowerCase()} ou melhor`).slice(0, 100),
     }))),
   ], { anexos: [new AttachmentBuilder(png, { name: "celular.png" })], efemera: true });
+}
+
+/** Como está o trabalho hoje (o widget da tela inicial). */
+function textoDoTurno(u: string): string {
+  const emp = empregoDe(u);
+  if (!emp) return "💼 Sem emprego ・ vagas no MidaraJobs";
+  if (emp.turno) return `💼 Turno aberto: **${emp.turno.caracteres}/${MINIMO_DO_TURNO}** caracteres de RP`;
+  return emp.diaDoTurno === hojeEmBrasilia().chave ? "💼 Turno de hoje feito ✓" : "💼 Pode bater o ponto hoje";
 }
 
 /** Cabeçalho comum dos apps: ícone grande, nome do app e uma linha. */

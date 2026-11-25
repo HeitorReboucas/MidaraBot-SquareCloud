@@ -376,7 +376,9 @@ function identidade(cor: Cor, filhos: readonly Filho[], modulo?: Modulo | null):
   const base_ = medirV2([montarContainer(0, vivos)]).caracteres;
   const cabeMoldura = base_ + topo.length + m.base.length + 2 <= LIMITES_V2.caracteres;
   const cabeDivisoria = cabeMoldura && base_ + topo.length + m.base.length + 2 + linhas * div.length <= LIMITES_V2.caracteres;
-  if (!cabeMoldura) return vivos;
+  // Sem texto nenhum (só imagem e botões), a moldura viraria uma caixinha vazia: não põe.
+  const temTexto = vivos.some((f) => f instanceof TextDisplayBuilder || f instanceof SectionBuilder);
+  if (!cabeMoldura || !temTexto) return vivos;
   const lista: Filho[] = vivos.map((f) =>
     cabeDivisoria && f instanceof SeparatorBuilder && f.data.divider !== false ? texto(div) : f);
   // Topo: depois das imagens do começo (banner).
