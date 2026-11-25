@@ -30,7 +30,7 @@ export const LOJAS: readonly Loja[] = [
   // Lojas novas
   l("farmacia", "remedio", "kit_primeiros_socorros", "curativo"),
   // Celular básico com preço FIXO de 450: cabe nos M¥ 500 iniciais (sem celular não há emprego).
-  l("shopping", ["celular_basico", 10, 450], ["celular_intermediario", 4], ["celular_top", 2], ["alianca", 1]),
+  l("shopping", ["celular_basico", 10, 450], ["celular_intermediario", 4], ["celular_top", 2], ["alianca", 1], "bolsa", "mochila_escolar", "mala_de_viagem"),
   l("mercado", "ingredientes"),
   l("estacao", "passe_de_trem"),
   l("floricultura", "flores", "rosa"),

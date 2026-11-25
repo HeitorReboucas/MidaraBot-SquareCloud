@@ -138,3 +138,27 @@ test("o cartão fixado de todo lugar com loja tem os itens e o botão Comprar, d
     assert.ok(json.includes(itemPorId(l.itens[0]!.id)!.nome), `${e.id}: itens`);
   }
 });
+
+test("espaço da mochila: 10 + 2 por Corpo, só a maior bolsa conta e não ocupa; cheio barra a compra", async () => {
+  const { capacidade, ocupado, semEspaco, extraDaBolsa } = await import("../src/sistemas/mochila.ts");
+  ficha("forte");
+  E.creditarPersonagem("forte");
+  assert.equal(capacidade("forte"), 10 + 2 * 3, "Corpo 3");
+  const bolsas = { itens: [{ id: "bolsa", nome: "Bolsa", emoji: "👜", qtd: 2 }, { id: "mala_de_viagem", nome: "Mala de viagem", emoji: "🧳", qtd: 1 }, { id: "onigiri", nome: "Onigiri", emoji: "🍙", qtd: 5 }] };
+  assert.equal(extraDaBolsa(bolsas), 12, "só a maior (a mala), não soma");
+  assert.equal(ocupado(bolsas), 5, "bolsa não ocupa espaço");
+  // Cheia: a compra não sai e nada muda.
+  MOCHILAS.gravar("forte", { ...MOCHILAS.pegar("forte")!, itens: [{ id: "agua", nome: "Água", emoji: "💧", qtd: 16 }] });
+  const carteira = E.saldoDe("carteira:forte");
+  assert.match((L.comprar("forte", "konbini", "onigiri", 1, "balcao", "carteira") as { erro: string }).erro, /não tem espaço/);
+  assert.equal(E.saldoDe("carteira:forte"), carteira);
+  // A bolsa cabe (não ocupa) e abre espaço.
+  assert.ok(L.comprar("forte", "shopping", "bolsa", 1, "balcao", "carteira").ok);
+  assert.equal(capacidade("forte"), 20);
+  assert.ok(L.comprar("forte", "konbini", "onigiri", 1, "balcao", "carteira").ok);
+  // Quem passou do limite pode tirar coisas (só não pode pegar mais).
+  const cheia = { itens: [{ id: "agua", nome: "Água", emoji: "💧", qtd: 30 }] };
+  assert.equal(semEspaco("forte", cheia, { itens: [{ id: "agua", nome: "Água", emoji: "💧", qtd: 25 }] }), null);
+  assert.ok(semEspaco("forte", cheia, { itens: [{ id: "agua", nome: "Água", emoji: "💧", qtd: 31 }] }));
+  bate();
+});

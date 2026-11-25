@@ -18,7 +18,7 @@ import { aviso, botao, cabecalho, cartao, divisoria, edicao, linha, rodape, text
 import { kaomoji } from "../ui/enfeites.ts";
 import { anexos } from "../ui/icone.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { MOCHILAS, mochilaDe, retratoDe, transferirVarias, type Coisa, type Mochila } from "./mochila.ts";
+import { MOCHILAS, mochilaDe, retratoDe, semEspaco, transferirVarias, type Coisa, type Mochila } from "./mochila.ts";
 import { listaEmTexto } from "./oferecer.ts";
 import { lancar } from "./economia.ts";
 
@@ -144,6 +144,8 @@ export function concluirOferta(id: string): { ok: true; oferta: Oferta } | { ok:
       OFERTAS.apagar(id);
       const r = transferirVarias(mochilaDe(o.de), mochilaDe(o.para), o.itens);
       if (!r.ok) throw new Desfeita(r.erro);
+      const cheia = semEspaco(o.para, mochilaDe(o.para), r.para);
+      if (cheia) throw new Desfeita(cheia);
       MOCHILAS.gravar(o.de, r.de);
       MOCHILAS.gravar(o.para, r.para);
       for (const c of o.itens) {

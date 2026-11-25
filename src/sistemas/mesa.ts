@@ -24,7 +24,7 @@ import { kaomoji, lista } from "../ui/enfeites.ts";
 import { anexos } from "../ui/icone.ts";
 import {
   EMOJI_DINHEIRO, MOCHILAS, MOEDA, acharItem, coisaEmTexto, formularioDeQuantidade, ienes, ienesPorExtenso, mochilaDe,
-  quantidadeDoFormulario, retratoDe, trocarVarias, type Coisa, type Recado,
+  quantidadeDoFormulario, retratoDe, semEspaco, trocarVarias, type Coisa, type Recado,
 } from "./mochila.ts";
 import { MAX_NA_LISTA, VALOR_DINHEIRO, disponivel, listaEmTexto, opcoesParaPor, opcoesParaTirar, porNaLista, tirarDaLista } from "./oferecer.ts";
 import { conferirJogadores, efemera, nomeDoPersonagem } from "./trocas.ts";
@@ -130,6 +130,8 @@ export function executarTroca(id: string): { ok: true; mesa: Mesa } | { ok: fals
       if (m.fase !== "revisao" || !osDoisConfirmaram(m)) throw new Desfeita("Os dois precisam confirmar na revisão.");
       const r = trocarVarias(mochilaDe(m.a), mochilaDe(m.b), ofertaDe(m, m.a), ofertaDe(m, m.b));
       if (!r.ok) throw new Desfeita(r.erro);
+      const cheia = semEspaco(m.a, mochilaDe(m.a), r.a) ?? semEspaco(m.b, mochilaDe(m.b), r.b);
+      if (cheia) throw new Desfeita(cheia);
       MOCHILAS.gravar(m.a, r.a);
       MOCHILAS.gravar(m.b, r.b);
       for (const [de, para] of [[m.a, m.b], [m.b, m.a]] as const) {

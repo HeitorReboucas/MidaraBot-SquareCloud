@@ -71,6 +71,8 @@ export interface ItemDoCatalogo {
   afinidade?: number;
   /** Abrir sorteia um item do catálogo (caixa misteriosa). */
   sorteia?: boolean;
+  /** Bolsa: aumenta o espaço da mochila nisto (só a MAIOR conta; a bolsa não ocupa espaço). */
+  espaco?: number;
   /** Bebida alcoólica: as lojas só vendem para personagem com 20 anos ou mais (lei japonesa). */
   alcool?: boolean;
   // ---- Loja (economia, etapa 3) ----
@@ -130,6 +132,10 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("pelucia", "Pelúcia", "🧸", "presentes", "incomum", "Presente: afinidade +20 (quando os relacionamentos chegarem)", { afinidade: 20, preco: 600 }),
 
   // ---- Especiais ----
+  // Bolsas (pedido do dono, 25/11/2026): aumentam o espaço da mochila, mas pouco; só a maior conta.
+  item("bolsa", "Bolsa", "👜", "especiais", "comum", "Espaço da mochila +4 (só a maior bolsa conta)", { espaco: 4, preco: 300 }),
+  item("mochila_escolar", "Mochila escolar", "👝", "especiais", "incomum", "Espaço da mochila +8 (só a maior bolsa conta)", { espaco: 8, preco: 900 }),
+  item("mala_de_viagem", "Mala de viagem", "🧳", "especiais", "raro", "Espaço da mochila +12 (só a maior bolsa conta)", { espaco: 12, preco: 2500 }),
   item("passe_de_trem", "Passe de trem", "🎫", "especiais", "comum", "Uma viagem de trem entre cidades (gasta 1; quando a viagem chegar)", { preco: 300 }),
   item("racao", "Ração", "🦴", "especiais", "comum", "Alimenta o animal de estimação (quando os pets chegarem)", { preco: 150 }),
   item("caixa_misteriosa", "Caixa misteriosa", "🪅", "especiais", "raro", "Abrir: sorteia um item do catálogo (em breve)", { sorteia: true }),

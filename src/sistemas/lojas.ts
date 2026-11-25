@@ -16,7 +16,7 @@ import { LOJAS, lojaDa, maximoPadrao, precoPadrao, type Loja } from "../data/loj
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { MOCHILAS, darDoCatalogo, mochilaDe } from "./mochila.ts";
+import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
 
 export const PARTE_DA_LOJA = 0.7;
 export const TAXA_DO_APP = 0.1;
@@ -97,8 +97,11 @@ export function comprar(u: string, empresa: string, id: string, qtd: number, via
       if (total - parteDaLoja > 0) mover(de, "mibank", total - parteDaLoja, "compra", `Compra (parte do MiBank): ${desc}`);
       if (entrega) mover(de, "mibank", entrega, "compra", `Entrega do MidaraMarket: ${desc}`);
       // A mochila é lida DEPOIS de pagar: a carteira mora nela.
-      const r = darDoCatalogo(mochilaDe(u), id, qtd);
+      const antes = mochilaDe(u);
+      const r = darDoCatalogo(antes, id, qtd);
       if (!r.ok) throw new Recusa(r.erro);
+      const cheia = semEspaco(u, antes, r.mochila);
+      if (cheia) throw new Recusa(cheia);
       MOCHILAS.gravar(u, r.mochila);
       gravarEstoque(empresa, id, tem - qtd);
       const mes = `${empresa}:${hojeEmBrasilia().chave.slice(0, 7)}`;

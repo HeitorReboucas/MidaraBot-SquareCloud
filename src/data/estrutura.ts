@@ -24,7 +24,8 @@ const CANAIS_DE_LOJA = new Set(EMPRESAS.filter((e) => lojaDa(e.id)).map((e) => e
 export const REGIOES: Regiao[] = [...CIDADES, ...ESCOLAS];
 
 /** O que @everyone pode no canal (ver o cabeçalho deste arquivo). */
-export type Perfil = "leitura" | "aberto" | "rp" | "oculto" | "voz" | "ticket" | "forum";
+/** "celular": como leitura, mas só quem tem o cargo 📱 Celular (dado pelo bot a quem tem celular) vê. */
+export type Perfil = "leitura" | "aberto" | "rp" | "oculto" | "voz" | "ticket" | "forum" | "celular";
 
 /** Tag de fórum. `equipe`: só a equipe pode aplicar. */
 export interface TagForum {
@@ -175,8 +176,9 @@ export const CATEGORIAS: Categoria[] = [
     // 💞・relações e 🤝・busca-por-parceiros foram apagados pelo dono em 25/11/2026: não recriar.
     canal("busca_rp", "🔎", "busca-por-rp", "Procurando cena agora? Anuncie aqui. 📌 Modelo nos fixados.", { lento: 120 }),
   ]),
-  // As redes do celular (pedido do dono, 25/11/2026): só o bot posta; o jogador publica pelo /celular.
-  categoria("midarahub", "📱", "MIDARAHUB", "スマホ", "leitura", [
+  // As redes do celular (pedido do dono, 25/11/2026): só o bot posta; o jogador publica pelo /celular. Só quem
+  // TEM CELULAR vê (cargo 📱 Celular, que o bot dá e tira sozinho: src/sistemas/celular/cargo.ts).
+  categoria("midarahub", "📱", "MIDARAHUB", "スマホ", "celular", [
     canal("midaragram", "📸", "midaragram", "As fotos dos personagens: publique pelo /celular → MidaraGram. Curta e comente pelos botões. 📌 Como funciona nos fixados.", { fixar: true }),
     canal("midaranews", "📰", "midaranews", "O jornal da cidade: notícias da equipe, dos jornalistas e do que acontece no mundo. 📌 Como funciona nos fixados.", { fixar: true }),
     canal("midaramarket", "🛍️", "midaramarket", "Classificados: anuncie pelo /celular → MidaraMarket e combine pelo MidaraChat. 📌 Como funciona nos fixados.", { fixar: true }),

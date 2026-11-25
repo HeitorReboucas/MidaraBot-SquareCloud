@@ -29,6 +29,7 @@ import { tratarBanco } from "./sistemas/banco.ts";
 import { tratarTrabalho } from "./sistemas/trabalho.ts";
 import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
 import { postarNoticiasPendentes, tratarCelular } from "./sistemas/celular/telas.ts";
+import { sincronizarCelulares } from "./sistemas/celular/cargo.ts";
 import { tratarAdminEmpresas } from "./comandos/admin/empresas.ts";
 import { tratarAdminLojas } from "./comandos/admin/lojas.ts";
 import { tratarAdminCelular } from "./comandos/admin/celular.ts";
@@ -112,6 +113,10 @@ client.once(Events.ClientReady, async (c) => {
   const rodarNews = () => postarNoticiasPendentes(guild).catch((e) => console.error("MidaraNews:", e));
   await rodarNews();
   setInterval(rodarNews, 60 * 1000);
+  // Cargo 📱 Celular (libera a MIDARAHUB): para quem tem celular na mochila, de 10 em 10 minutos.
+  const rodarCelulares = () => sincronizarCelulares(guild).catch((e) => console.error("Cargo do celular:", e));
+  await rodarCelulares();
+  setInterval(rodarCelulares, DEZ_MINUTOS);
   // Tela presa num quadro de animação (bot reiniciou no meio) volta a ter os botões.
   await consertarTelas(guild).catch((e) => console.error("Consertar telas:", e));
   await atualizarListaDeAparencias(guild).catch((e) => console.error("Lista de aparências:", e));

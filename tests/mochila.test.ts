@@ -315,7 +315,7 @@ test("todo item do catálogo tem arte própria (nada de emoji genérico na mochi
   const { arteDoEmoji } = await import("../src/data/emojis.ts");
   // Itens das lojas sem arte ainda (o Codex não estava no PC; decisão do dono: sair com o Unicode por ora).
   // O pedido está pronto em docs/pedidos-emoji/lote-14-lojas.md; quando a arte chegar, tire daqui.
-  const AGUARDANDO_ARTE = ["mochi", "pao_de_melao", "karaage", "shake_de_proteina", "cerveja", "rosa", "caixa_de_bombons"];
+  const AGUARDANDO_ARTE = ["mochi", "pao_de_melao", "karaage", "shake_de_proteina", "cerveja", "rosa", "caixa_de_bombons", "bolsa", "mochila_escolar", "mala_de_viagem"];
   const sem = ITENS.filter((x) => !arteDoEmoji(x.emoji) && !AGUARDANDO_ARTE.includes(x.id)).map((x) => `${x.emoji} ${x.nome}`);
   assert.deepEqual(sem, [], "itens sem arte própria");
   const chegou = AGUARDANDO_ARTE.filter((id) => ITENS.some((x) => x.id === id && arteDoEmoji(x.emoji)));

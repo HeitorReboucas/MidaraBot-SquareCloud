@@ -19,6 +19,7 @@ import { cartaoDoLugar, lugarDoCanal } from "../mensagens/lugares.ts";
 import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Cor, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
 import { saldoDe } from "./economia.ts";
+import { sincronizarCelulares } from "./celular/cargo.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { IDADE_PARA_ALCOOL, TAXA_DO_APP, TIER_DO_APP, comprar, conta, prateleira, tierDoCelular, type Pagamento, type Via } from "./lojas.ts";
 import { MAX_QTD, formularioDeQuantidade, ienes, ienesPorExtenso, quantidadeDoFormulario } from "./mochila.ts";
@@ -216,6 +217,8 @@ export async function tratarLoja(i: Interaction): Promise<boolean> {
       comprando.add(u);
       try {
         const r = comprar(u, e.id, item, Number(n) || 1, via, PAGA[pg] ?? "carteira");
+        // Comprou celular: já libera a 📱 MIDARAHUB (o cargo do celular).
+        if (r.ok && r.item.tier && i.guild) await sincronizarCelulares(i.guild, u).catch(() => 0);
         await mostrar(r.ok
           ? await telaLoja(u, e, via, { tipo: "sucesso", frase: `Comprou **${r.qtd}× ${r.item.nome}** por ${ienes(r.pago)}. Já está na sua 🎒 mochila!` })
           : await telaItem(u, e, via, item, Number(n) || 1, { tipo: "erro", frase: r.erro }));

@@ -77,6 +77,10 @@ Já funcionam (24/11/2026):
   → item → quantos): **ninguém cria item pelo comando**. A mochila mostra uma categoria por vez (menu +
   páginas), cada uma com emoji próprio; item antigo sem ID cai em "Outros". Efeito de sistema que ainda não
   existe fica descrito e liga quando o sistema chegar.
+- **Espaço da mochila** (pedido do dono, 25/11/2026): cada UNIDADE ocupa 1; espaço = **10 + 2 por Corpo** + a maior bolsa
+  (👜 Bolsa +4, Mochila escolar +8, 🧳 Mala de viagem +12; só a maior conta e bolsa não ocupa; vendidas no Shopping).
+  Encher além do espaço é bloqueado (comprar, /dar, /trocar, equipe dar item); quem já passou pode tirar coisas.
+  `semEspaco()` em `mochila.ts`. Arte das 3 bolsas pendente (`docs/pedidos-emoji/lote-15-bolsas.md`).
 - **Fome e sede** (`src/sistemas/necessidades.ts`, 25/11/2026): de 0 a 100. **A queda com o tempo está DESLIGADA**
   (`QUEDA_LIGADA = false`, pedido do dono): por enquanto só mudam comendo e bebendo. Ligada, caem com o tempo (fome zera em
   50 h, sede em ~33 h), calculadas na hora (sem rotina). Abaixo de 25: debuff Fome/Sede; em 0:
@@ -157,7 +161,8 @@ Já funcionam (24/11/2026):
   quando os dois curtem (abre conversa no Chat). **MidaraNews**: equipe publica (`/admin celular painel`) e o bot publica
   sozinho (promoções e aniversários). **MidaraMap**: cidades e lugares com 🛒 lojas e 🏢 empresas. `/admin celular painel`:
   publicar/apagar notícia, apagar post do Gram, tirar do Match (com motivo e registro); a equipe NÃO lê o Chat.
-  **Categoria 📱 MIDARAHUB** (pedido do dono, 25/11/2026): 📸・midaragram, 📰・midaranews (toda notícia vira post; a rotina
+  **Categoria 📱 MIDARAHUB** (pedido do dono, 25/11/2026; só quem TEM CELULAR vê: o bot dá e tira o cargo 📱 Celular
+  sozinho, `src/sistemas/celular/cargo.ts`, perfil de canal "celular"): 📸・midaragram, 📰・midaranews (toda notícia vira post; a rotina
   posta as automáticas; **jornalista é EMPREGO**, pedido do dono: quem trabalha no **📰 Midara Shimbun** (empresa da
   📢・redação-midara-shimbun, em Tokyo, minigame Revisão) escreve pelo app; a equipe também) e 🛍️・midaramarket (**classificados**: até 3
   anúncios ativos por pessoa, pelo Market tier II; "💬 Tenho interesse" abre o MidaraChat com quem anunciou; a troca é

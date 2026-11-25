@@ -7,6 +7,7 @@ import { aviso, cartao, edicao } from "../ui/container.ts";
 import { corDoUsuario } from "../sistemas/cor-pessoal.ts";
 import { FICHAS } from "../sistemas/ficha/dados.ts";
 import { telaInicial } from "../sistemas/celular/telas.ts";
+import { sincronizarCelulares } from "../sistemas/celular/cargo.ts";
 import type { ComandoSimples } from "./tipos.ts";
 
 export const CELULAR: ComandoSimples = {
@@ -20,6 +21,7 @@ export const CELULAR: ComandoSimples = {
     }
     // A tela inicial é uma imagem: confirma antes (limite de 3 s).
     await i.deferReply({ flags: MessageFlags.Ephemeral });
+    await sincronizarCelulares(i.guild, i.user.id).catch(() => 0); // o cargo 📱 que libera a MIDARAHUB
     await i.editReply(edicao(await telaInicial(i.user.id, await corDoUsuario(i.guild, i.user.id))));
   },
 };

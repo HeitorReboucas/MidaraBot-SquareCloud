@@ -62,6 +62,23 @@ const normal = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLower
 export const dinheiroDe = (m: Mochila) => m.dinheiro ?? 0;
 /** A moeda do servidor se chama Mi-Yens (M¥), pedido do dono (25/11/2026). */
 export const MOEDA = "Mi-Yens";
+
+// ---------------- Espaço (pedido do dono, 25/11/2026) ----------------
+// Cada UNIDADE ocupa 1 espaço (bolsa não ocupa). Espaço = 10 + 2 por ponto de Corpo + a maior bolsa.
+// Encher além do espaço é bloqueado (comprar, receber no /dar e no /trocar, a equipe dar item); quem já
+// passou do limite (ex.: deu a bolsa) pode continuar tirando coisas, só não pega mais.
+export const ESPACO_BASE = 10;
+export const ESPACO_POR_CORPO = 2;
+export const extraDaBolsa = (m: Mochila) => Math.max(0, ...m.itens.map((x) => itemPorId(x.id)?.espaco ?? 0));
+export const ocupado = (m: Mochila) => m.itens.reduce((s, x) => s + (itemPorId(x.id)?.espaco ? 0 : x.qtd), 0);
+export const capacidade = (u: string, m: Mochila = mochilaDe(u)) =>
+  ESPACO_BASE + ESPACO_POR_CORPO * (FICHAS.pegar(u)?.atributos?.corpo ?? 0) + extraDaBolsa(m);
+/** Erro se a mochila nova passar do espaço E tiver ficado mais cheia que antes. */
+export function semEspaco(u: string, antes: Mochila, depois: Mochila): string | null {
+  const usado = ocupado(depois);
+  const cap = capacidade(u, depois);
+  return usado > cap && usado > ocupado(antes) ? `A mochila de ${FICHAS.pegar(u)?.nome ?? "alguém"} não tem espaço: ficaria ${usado}/${cap}. 👜 Uma bolsa aumenta o espaço.` : null;
+}
 export const ienes = (n: number) => `M¥ ${n.toLocaleString("pt-BR")}`;
 
 /** Nome que imita dinheiro: proibido como item (senão a equipe "criaria" dinheiro sem querer). */
@@ -369,7 +386,7 @@ export async function telaMochila(
     return cartao(cor, [
       ...topo,
       tituloComIcone(await retratoDe(a, f.usuario, EMOJI_MOCHILA), v.emoji, v.nome, resumo, "fita",
-        `${EMOJI_DINHEIRO} **${MOEDA}:** ${ienes(dinheiroDe(m))}`),
+        `${EMOJI_DINHEIRO} **${MOEDA}:** ${ienes(dinheiroDe(m))}\n${EMOJI_MOCHILA} **Espaço:** ${progresso(ocupado(m), capacidade(f.usuario, m))}${extraDaBolsa(m) ? ` ・ 👜 +${extraDaBolsa(m)}` : ""}`),
       recado ? aviso(recado.tipo, recado.frase) : null,
       divisoria(),
       texto(textoDasNecessidades(necessidadesDe(f.usuario))),

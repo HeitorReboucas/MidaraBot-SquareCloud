@@ -26,7 +26,7 @@ import { corDoUsuario } from "../../sistemas/cor-pessoal.ts";
 import { ehEquipe } from "../../sistemas/equipe.ts";
 import { FICHAS } from "../../sistemas/ficha/dados.ts";
 import {
-  MAX_QTD, MOCHILAS, MOEDA, acharItem, darDoCatalogo, dinheiroDe, ienes, formularioDeQuantidade, lerNavegacao, mochilaDe, quantidadeDoFormulario, remover, retratoDe, telaItem, telaMochila,
+  MAX_QTD, MOCHILAS, MOEDA, acharItem, darDoCatalogo, dinheiroDe, ienes, formularioDeQuantidade, lerNavegacao, mochilaDe, quantidadeDoFormulario, remover, retratoDe, semEspaco, telaItem, telaMochila,
   type Navegacao,
 } from "../../sistemas/mochila.ts";
 import { CATEGORIAS_DE_ITEM, ITENS, categoriaPorChave, itemPorId } from "../../data/itens.ts";
@@ -217,6 +217,8 @@ async function formularioDoPainel(i: ModalSubmitInteraction<"cached">, acao: str
     if (!qtd) return void (await tela(await painelDe(i.guild, usuario, { tipo: "erro", frase: `Quantidade: um número de 1 a ${MAX_QTD}.` })));
     const r = darDoCatalogo(mochilaDe(usuario), nomeDoItem, qtd);
     if (!r.ok) return void (await tela(await painelDe(i.guild, usuario, { tipo: "erro", frase: r.erro })));
+    const cheia = semEspaco(usuario, mochilaDe(usuario), r.mochila);
+    if (cheia) return void (await tela(await painelDe(i.guild, usuario, { tipo: "erro", frase: cheia })));
     MOCHILAS.gravar(usuario, r.mochila);
     await registrar(i.guild, { quem: i.user.id, alvo: usuario, sistema: "Mochila", acao: "Dar item", antes: `${r.item.nome} × ${r.item.qtd - qtd}`, depois: `${r.item.nome} × ${r.item.qtd}`, motivo: motivoDe(i) });
     return void (await tela(await painelDe(i.guild, usuario, { tipo: "sucesso", frase: `${r.item.emoji} ${r.item.nome}: agora tem ${r.item.qtd}.` })));

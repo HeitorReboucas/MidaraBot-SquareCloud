@@ -229,6 +229,14 @@ try {
           ...staffEscreve, bot,
         ];
       }
+      case "celular": {
+        // Leitura, mas só para quem tem celular (o bot dá e tira o cargo 📱 Celular sozinho).
+        return [
+          { id: everyone, type: OverwriteType.Role, deny: [P.ViewChannel, ...ESCREVER] },
+          { id: exigirCargo("celular"), type: OverwriteType.Role, allow: [P.ViewChannel, P.ReadMessageHistory, P.AddReactions], deny: ESCREVER },
+          ...staffEscreve, bot,
+        ];
+      }
       case "oculto":
         return [
           { id: everyone, type: OverwriteType.Role, deny: [P.ViewChannel] },
