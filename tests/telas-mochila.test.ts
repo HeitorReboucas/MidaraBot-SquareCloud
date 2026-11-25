@@ -11,6 +11,7 @@ const { ITENS } = await import("../src/data/itens.ts");
 const { corDeDestaque, ehNeutra } = await import("../src/sistemas/cor-pessoal.ts");
 const { CORES } = await import("../src/data/cargos.ts");
 const { MONTAGENS, telaMontagem, abrirMontagem } = await import("../src/sistemas/montagem.ts");
+const { telaMesa, telaMinhaOferta } = await import("../src/sistemas/mesa.ts");
 const { abrirOferta } = await import("../src/sistemas/trocas.ts");
 const { foraDosLimitesV2, medirV2 } = await import("../src/ui/container.ts");
 import type { Ficha } from "../src/sistemas/ficha/regras.ts";
@@ -98,39 +99,58 @@ test("cor do banner: neutra vira rosa, clara demais escurece, as outras ficam", 
   assert.notEqual(corDeDestaque(0xfdf1a1), 0xfdf1a1, "Butter Yellow escurece");
 });
 
-test("/trocar: imagem à direita, dois menus e o botão só libera com tudo escolhido", async () => {
-  const vazia = conferir("troca vazia", await telaMontagem("1", { tipo: "troca", para: "2" }));
+test("/dar: banner, imagem à direita, menus e Confirmar só com algo no embrulho", async () => {
+  const vazia = conferir("presente vazio", await telaMontagem("1", { para: "2", itens: [] }));
   assert.equal(comImagemADireita(vazia), 1);
-  assert.ok(achar(vazia, "mont:da") && achar(vazia, "mont:pede"));
+  assert.ok(vazia.files?.some((a) => a.name === "banner-dar.webp"), "banner do dar");
+  assert.ok(achar(vazia, "mont:por") && !achar(vazia, "mont:tirar"));
   assert.equal(achar(vazia, "mont:confirmar")!.disabled, true);
-  const pronta = conferir("troca pronta", await telaMontagem("1", {
-    tipo: "troca", para: "2", da: { tipo: "dinheiro", valor: 500 }, pede: { tipo: "item", nome: cheia.itens[0]!.nome, qtd: 3 },
-  }));
-  assert.equal(achar(pronta, "mont:confirmar")!.disabled, false);
-  // /dar tem um menu só.
-  const dar = conferir("dar", await telaMontagem("1", { tipo: "dar", para: "2" }));
-  assert.ok(achar(dar, "mont:da") && !achar(dar, "mont:pede"));
+  // Embrulho no máximo: 10 coisas de nome comprido e bilhete do tamanho máximo.
+  const itens = cheia.itens.slice(0, 9).map((x) => ({ tipo: "item" as const, nome: x.nome, qtd: MAX_QTD }));
+  const cheio = conferir("presente cheio", await telaMontagem("1", { para: "2", itens: [...itens, { tipo: "dinheiro", valor: 9_999_999_999 }], bilhete: "b".repeat(200) }));
+  assert.equal(achar(cheio, "mont:confirmar")!.disabled, false);
+  assert.ok(achar(cheio, "mont:tirar"));
 });
 
 test("/dar: não abre para si mesmo, bot ou quem não tem ficha", async () => {
   const pessoa = (id: string, bot = false) => ({ id, bot }) as User;
   for (const [alvo, motivo] of [[pessoa("1"), "si mesmo"], [pessoa("9", true), "bot"], [pessoa("3"), "sem ficha"]] as const) {
-    const p = await abrirMontagem("1", "dar", alvo);
+    const p = await abrirMontagem("1", alvo);
     assert.equal(achar(p, "mont:confirmar"), undefined, motivo);
   }
   assert.equal(MONTAGENS.pegar("1"), null, "recusado não deixa montagem salva");
 });
 
-test("proposta no canal: imagem à direita, Aceitar/Recusar e só marca quem recebe", async () => {
-  // Mochilas comuns (as cheias recusariam: passaria do máximo por item, e está certo recusar).
+test("presente no canal: banner, imagem à direita, bilhete, Aceitar/Recusar e só marca quem recebe", async () => {
   FICHAS.gravar("5", ficha("5", "Mio"));
   FICHAS.gravar("6", ficha("6", "Ren"));
-  MOCHILAS.gravar("5", { itens: [], dinheiro: 100 });
-  MOCHILAS.gravar("6", { itens: [{ nome: "Bolinho", emoji: "🍡", qtd: 2 }] });
-  const r = await abrirOferta({ tipo: "troca", de: "5", para: "6", da: { tipo: "dinheiro", valor: 10 }, pede: { tipo: "item", nome: "Bolinho", qtd: 1 } });
+  MOCHILAS.gravar("5", { itens: [{ nome: "Bolinho", emoji: "🍡", qtd: 2 }], dinheiro: 100 });
+  MOCHILAS.gravar("6", { itens: [] });
+  const r = await abrirOferta({ de: "5", para: "6", itens: [{ tipo: "dinheiro", valor: 10 }, { tipo: "item", nome: "Bolinho", qtd: 1 }], bilhete: "Bom apetite" });
   assert.ok(r.ok);
-  const p = conferir("proposta", r.mensagem);
+  const p = conferir("presente", r.mensagem);
   assert.equal(comImagemADireita(p), 1);
+  assert.ok(p.files?.some((a) => a.name === "banner-dar.webp"));
   assert.ok(achar(p, `oferta:aceitar:${r.id}`) && achar(p, `oferta:recusar:${r.id}`));
   assert.deepEqual(p.allowedMentions, { users: ["6"] });
+});
+
+test("mesa de troca: banner, botões de cada fase e dentro dos limites com as duas ofertas no máximo", async () => {
+  const oferta = cheia.itens.slice(0, 9).map((x) => ({ tipo: "item" as const, nome: x.nome, qtd: MAX_QTD }));
+  const base = {
+    a: "1", b: "2", ofertas: { 1: [...oferta, { tipo: "dinheiro" as const, valor: 9_999_999_999 }], 2: [...oferta] },
+    prontos: [], confirmados: [], canal: "c", atualizada: Date.now(), aviso: "Hana Sato mudou a oferta: os ✅ foram desmarcados. Confiram de novo.",
+  };
+  const montando = conferir("mesa montando", await telaMesa("m1", { ...base, fase: "montando" }));
+  assert.ok(montando.files?.some((a) => a.name === "banner-trocar.webp"), "banner do trocar");
+  assert.equal(comImagemADireita(montando), 1);
+  assert.ok(achar(montando, "mesa:editar:m1") && achar(montando, "mesa:pronto:m1") && achar(montando, "mesa:cancelar:m1"));
+  const revisao = conferir("mesa revisão", await telaMesa("m1", { ...base, fase: "revisao", prontos: ["1", "2"] }));
+  assert.ok(achar(revisao, "mesa:confirmar:m1") && achar(revisao, "mesa:voltar:m1") && !achar(revisao, "mesa:pronto:m1"));
+  // Um lado vazio: a revisão alerta que alguém não recebe nada.
+  const desigual = await telaMesa("m1", { ...base, ofertas: { 1: [{ tipo: "dinheiro", valor: 10 }] }, fase: "revisao" });
+  assert.match(JSON.stringify(desigual.components[0]!.toJSON()), /não recebe nada/);
+  const minha = conferir("minha oferta", await telaMinhaOferta("m1", { ...base, fase: "montando" }, "1"));
+  assert.equal(comImagemADireita(minha), 1);
+  assert.ok(achar(minha, "mesaed:tirar:m1") && achar(minha, "mesaed:fechar:m1"));
 });

@@ -1,13 +1,13 @@
-// Dar e trocar entre jogadores: o NÚCLEO (proposta, aceite, transação). As telas de montar a
-// proposta (/dar e /trocar abrem um container com menus e botões) ficam em montagem.ts.
+// PRESENTES entre jogadores (/dar): o núcleo (proposta, aceite, transação). A tela de montar o
+// presente fica em montagem.ts; a troca de duas vias é a mesa (mesa.ts).
 //
 // Sempre com o OUTRO jogador no meio (pedido do dono, 25/11/2026):
-//   1. quem propõe monta e CONFIRMA na tela dele (só ele vê);
-//   2. o bot posta a proposta no canal marcando quem recebe, que ACEITA ou RECUSA
-//      (quem propôs pode cancelar enquanto ninguém aceitou);
+//   1. quem dá monta o presente (vários itens e Mi-Yens, e um bilhete) e CONFIRMA na tela dele;
+//   2. o bot posta o presente no canal marcando quem recebe, que ACEITA ou RECUSA
+//      (quem deu pode cancelar enquanto ninguém aceitou);
 //   3. no aceite, tudo acontece numa TRANSAÇÃO: a proposta é apagada e as duas mochilas gravadas
-//      juntas, conferindo de novo se cada um ainda tem o que prometeu. Dois cliques não duplicam
-//      nada, e o dinheiro só muda de mão (src/sistemas/mochila.ts).
+//      juntas, conferindo de novo se quem deu ainda tem tudo. Dois cliques não duplicam nada, e o
+//      dinheiro só muda de mão (src/sistemas/mochila.ts).
 //
 // IDs: oferta:<aceitar|recusar>:<id da proposta>
 
@@ -15,24 +15,20 @@ import { randomUUID } from "node:crypto";
 import { ButtonStyle, type ButtonInteraction, type Interaction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import { aviso, botao, cabecalho, cartao, divisoria, edicao, linha, rodape, texto, tituloComIcone, type Payload } from "../ui/container.ts";
-import { anexos } from "../ui/icone.ts";
 import { kaomoji } from "../ui/enfeites.ts";
+import { anexos } from "../ui/icone.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import {
-  MOCHILAS, acharItem, coisaEmTexto, mochilaDe, retratoDe, transferir, trocar,
-  type Coisa, type Mochila,
-} from "./mochila.ts";
+import { MOCHILAS, mochilaDe, retratoDe, transferirVarias, type Coisa, type Mochila } from "./mochila.ts";
+import { listaEmTexto } from "./oferecer.ts";
 
 export interface Oferta {
-  tipo: "dar" | "troca";
   de: string;
   para: string;
-  /** O que `de` entrega. */
-  da: Coisa;
-  /** O que `de` pede em troca (só na troca). */
-  pede?: Coisa;
-  /** aberta: esperando o outro aceitar. (rascunho: de versões antigas; não se aceita.) */
-  estado: "rascunho" | "aberta";
+  /** O que vai no presente (itens e Mi-Yens). */
+  itens: Coisa[];
+  /** Bilhete de quem dá (opcional). */
+  bilhete?: string;
+  estado: "aberta";
   criada: number;
 }
 
@@ -40,32 +36,19 @@ export interface Oferta {
 export const OFERTAS = colecao<Oferta>("ofertas");
 
 export const VALIDADE_MS = 10 * 60 * 1000;
-/** Valor do autocompletar que quer dizer "dinheiro" (nenhum item pode ter esse nome). */
-export const VALOR_DINHEIRO = "¥dinheiro";
+export const BILHETE_MAX = 200;
 
 export const efemera = (tipo: "erro" | "info" | "bloqueio", frase: string) =>
   cartao(tipo === "erro" ? "erro" : "aviso", [aviso(tipo, frase)], { efemera: true });
 
-/** Confere se dá para fazer (sem gravar nada): mesma conta do aceite. Devolve o erro, ou null. */
-export function simular(o: Pick<Oferta, "tipo" | "da" | "pede">, de: Mochila, para: Mochila): string | null {
-  const r = o.tipo === "troca" && o.pede ? trocar(de, para, o.da, o.pede) : transferir(de, para, o.da);
+export const nomeDoPersonagem = (usuario: string) => FICHAS.pegar(usuario)?.nome ?? "essa pessoa";
+
+/** Confere se dá para dar (sem gravar nada): mesma conta do aceite. Devolve o erro, ou null. */
+export function simular(itens: readonly Coisa[], de: Mochila, para: Mochila): string | null {
+  if (!itens.length) return "O presente está vazio.";
+  const r = transferirVarias(de, para, itens);
   return r.ok ? null : r.erro;
 }
-
-const emojiDe = (dono: string, c: Coisa) => (c.tipo === "item" ? acharItem(mochilaDe(dono), c.nome)?.emoji : undefined);
-export const textoDaCoisa = (dono: string, c: Coisa) => coisaEmTexto(c, emojiDe(dono, c));
-const nome = (usuario: string) => FICHAS.pegar(usuario)?.nome ?? "?";
-
-/** O que cada um entrega, em seções (quem entrega pelo nome do personagem). */
-const blocoDaOferta = (o: Oferta) => o.tipo === "troca" && o.pede
-  ? [`${cabecalho("📤", `${nome(o.de)} entrega`)}\n${textoDaCoisa(o.de, o.da)}`, `${cabecalho("📥", `${nome(o.para)} entrega`)}\n${textoDaCoisa(o.para, o.pede)}`].join("\n\n")
-  : `${cabecalho("🎁", "O presente")}\n${textoDaCoisa(o.de, o.da)}`;
-
-/** Uma linha só, para os avisos curtos. */
-const resumo = (o: Oferta) => {
-  const da = textoDaCoisa(o.de, o.da);
-  return o.tipo === "troca" && o.pede ? `${da}  ⇄  ${textoDaCoisa(o.para, o.pede)}` : da;
-};
 
 /** Quem pode receber/trocar com `de`. Devolve o erro, ou null. */
 export function conferirJogadores(de: string, para: string, paraEhBot: boolean): string | null {
@@ -76,38 +59,41 @@ export function conferirJogadores(de: string, para: string, paraEhBot: boolean):
   return null;
 }
 
-/** Abre a proposta (já confirmada por quem propôs) e devolve a mensagem para postar no canal. */
+/** O bilhete como citação, com a assinatura. */
+export const bilheteEmTexto = (bilhete: string, de: string) =>
+  `${cabecalho("💌", "Bilhete")}\n> ${bilhete.split("\n").join("\n> ")}\n-# — ${nomeDoPersonagem(de)}`;
+
+/** O conteúdo do presente (embrulho e bilhete). */
+const blocoDoPresente = (o: Pick<Oferta, "de" | "itens" | "bilhete">) =>
+  [`${cabecalho("🎁", "No embrulho")}\n${listaEmTexto(o.de, o.itens, "nada")}`, o.bilhete && bilheteEmTexto(o.bilhete, o.de)].filter(Boolean).join("\n\n");
+
+/** Abre o presente (já confirmado por quem dá) e devolve a mensagem para postar no canal. */
 export async function abrirOferta(o: Omit<Oferta, "estado" | "criada">): Promise<{ ok: true; id: string; mensagem: Payload } | { ok: false; erro: string }> {
-  const erro = conferirJogadores(o.de, o.para, false) ?? simular(o, mochilaDe(o.de), mochilaDe(o.para));
+  const erro = conferirJogadores(o.de, o.para, false) ?? simular(o.itens, mochilaDe(o.de), mochilaDe(o.para));
   if (erro) return { ok: false, erro };
   const id = randomUUID();
   const oferta: Oferta = { ...o, estado: "aberta", criada: Date.now() };
   OFERTAS.gravar(id, oferta);
-  return { ok: true, id, mensagem: await propostaNoCanal(id, oferta) };
+  return { ok: true, id, mensagem: await presenteNoCanal(id, oferta) };
 }
 
 // ---------------- Botões ----------------
 
-/** A proposta no canal: retrato do personagem de quem propõe, quem entrega o quê, Aceitar/Recusar. */
-async function propostaNoCanal(id: string, o: Oferta): Promise<Payload> {
+/** O presente no canal (momento: banner "dar"): retrato de quem dá, o embrulho, o bilhete, Aceitar/Recusar. */
+async function presenteNoCanal(id: string, o: Oferta): Promise<Payload> {
   const a = anexos();
-  const troca = o.tipo === "troca";
   const p = cartao("personagens", [
-    tituloComIcone(
-      await retratoDe(a, o.de, troca ? "🔄" : "🎁"), troca ? "🔄" : "🎁",
-      troca ? "Proposta de troca" : "Um presente para você!",
-      `${nome(o.de)} → ${nome(o.para)}`, troca ? "brilho" : "coracao",
-      `<@${o.para}>, <@${o.de}> ${troca ? "quer trocar com você" : "quer te dar um presente"} ${kaomoji(troca ? "animado" : "amor", id)}`,
-    ),
+    tituloComIcone(await retratoDe(a, o.de, "🎁"), "🎁", "Um presente para você!", `${nomeDoPersonagem(o.de)} → ${nomeDoPersonagem(o.para)}`, "coracao",
+      `<@${o.para}>, <@${o.de}> quer te dar um presente ${kaomoji("amor", id)}`),
     divisoria(),
-    texto(blocoDaOferta(o)),
-    rodape(`Só ${nome(o.para)} aceita ・ vale por ${VALIDADE_MS / 60000} minutos`, "fofo", id),
+    texto(blocoDoPresente(o)),
+    rodape(`Só ${nomeDoPersonagem(o.para)} aceita ・ vale por ${VALIDADE_MS / 60000} minutos`, "fofo", id),
     divisoria(),
     linha(
       botao({ id: `oferta:aceitar:${id}`, rotulo: "Aceitar", emoji: "✅", estilo: ButtonStyle.Success }),
       botao({ id: `oferta:recusar:${id}`, rotulo: "Recusar", emoji: "✖️", estilo: ButtonStyle.Danger }),
     ),
-  ], { anexos: a.lista });
+  ], { banner: "dar", anexos: a.lista });
   return { ...p, allowedMentions: { users: [o.para] } };
 }
 
@@ -120,13 +106,15 @@ export async function tratarOferta(i: Interaction): Promise<boolean> {
   if (!i.isButton() || !i.customId.startsWith("oferta:")) return false;
   const [, acao, id] = i.customId.split(":");
   const o = id ? OFERTAS.pegar(id) : null;
-  if (!id || !o) {
+  // Proposta de antes desta versão (um item só, sem lista): não vale mais.
+  if (!id || !o || !Array.isArray(o.itens)) {
+    if (id && o) OFERTAS.apagar(id);
     await i.reply(efemera("info", "Essa proposta já foi resolvida ou não existe mais."));
     return true;
   }
   if (Date.now() - o.criada > VALIDADE_MS) {
     OFERTAS.apagar(id);
-    await i.update(edicao(fim("aviso", `Essa proposta passou de **${VALIDADE_MS / 60000} minutos** e expirou. Nada mudou nas mochilas.`)));
+    await i.update(edicao(fim("aviso", `Esse presente passou de **${VALIDADE_MS / 60000} minutos** e expirou. Nada mudou nas mochilas.`)));
     return true;
   }
   if (acao === "aceitar") await aceitar(i, id, o);
@@ -135,10 +123,10 @@ export async function tratarOferta(i: Interaction): Promise<boolean> {
 }
 
 async function recusar(i: ButtonInteraction, id: string, o: Oferta) {
-  if (i.user.id !== o.para && i.user.id !== o.de) return void (await i.reply(efemera("bloqueio", "Essa proposta não é para você.")));
+  if (i.user.id !== o.para && i.user.id !== o.de) return void (await i.reply(efemera("bloqueio", "Esse presente não é para você.")));
   OFERTAS.apagar(id);
-  const quem = i.user.id === o.de ? `<@${o.de}> cancelou a proposta.` : `<@${o.para}> recusou.`;
-  await i.update(edicao(fim("aviso", `${quem} Nada mudou nas mochilas.\n-# ${resumo(o)}`)));
+  const quem = i.user.id === o.de ? `<@${o.de}> desistiu do presente.` : `<@${o.para}> recusou o presente.`;
+  await i.update(edicao(fim("aviso", `${quem} Nada mudou nas mochilas.`)));
 }
 
 class Desfeita extends Error {}
@@ -151,21 +139,12 @@ export function concluirOferta(id: string): { ok: true; oferta: Oferta } | { ok:
   try {
     const oferta = transacao(() => {
       const o = OFERTAS.pegar(id);
-      if (!o || o.estado !== "aberta") throw new Desfeita("Essa proposta já foi resolvida.");
+      if (!o || o.estado !== "aberta" || !Array.isArray(o.itens)) throw new Desfeita("Essa proposta já foi resolvida.");
       OFERTAS.apagar(id);
-      const de = mochilaDe(o.de);
-      const para = mochilaDe(o.para);
-      if (o.tipo === "troca" && o.pede) {
-        const r = trocar(de, para, o.da, o.pede);
-        if (!r.ok) throw new Desfeita(r.erro);
-        MOCHILAS.gravar(o.de, r.a);
-        MOCHILAS.gravar(o.para, r.b);
-      } else {
-        const r = transferir(de, para, o.da);
-        if (!r.ok) throw new Desfeita(r.erro);
-        MOCHILAS.gravar(o.de, r.de);
-        MOCHILAS.gravar(o.para, r.para);
-      }
+      const r = transferirVarias(mochilaDe(o.de), mochilaDe(o.para), o.itens);
+      if (!r.ok) throw new Desfeita(r.erro);
+      MOCHILAS.gravar(o.de, r.de);
+      MOCHILAS.gravar(o.para, r.para);
       return o;
     });
     return { ok: true, oferta };
@@ -178,23 +157,21 @@ export function concluirOferta(id: string): { ok: true; oferta: Oferta } | { ok:
 
 async function aceitar(i: ButtonInteraction, id: string, o: Oferta) {
   if (i.user.id !== o.para) {
-    return void (await i.reply(efemera("bloqueio", i.user.id === o.de ? "Quem aceita é a outra pessoa. Você pode cancelar com **Recusar**." : "Essa proposta não é para você.")));
+    return void (await i.reply(efemera("bloqueio", i.user.id === o.de ? "Quem aceita é a outra pessoa. Você pode desistir com **Recusar**." : "Esse presente não é para você.")));
   }
-  const bloco = blocoDaOferta(o); // antes de mexer nas mochilas (os emojis vêm delas)
+  const bloco = blocoDoPresente(o); // antes de mexer nas mochilas (os emojis vêm delas)
   const r = concluirOferta(id);
-  if (!r.ok) return void (await i.update(edicao(fim("erro", `Não deu para concluir: ${r.erro}\nNada mudou nas mochilas.`))));
-  console.log(`[trocas] ${o.tipo} de ${o.de} para ${o.para}: ${JSON.stringify(o.da)}${o.pede ? ` por ${JSON.stringify(o.pede)}` : ""}`);
+  if (!r.ok) return void (await i.update(edicao(fim("erro", `Não deu para entregar: ${r.erro}\nNada mudou nas mochilas.`))));
+  console.log(`[presentes] de ${o.de} para ${o.para}: ${JSON.stringify(o.itens)}`);
   const a = anexos();
-  const troca = o.tipo === "troca";
   await i.update(edicao({
     ...cartao("sucesso", [
-      tituloComIcone(await retratoDe(a, o.para, troca ? "🔄" : "🎁"), troca ? "🔄" : "🎁",
-        troca ? "Troca feita!" : "Presente entregue!", `${nome(o.de)} ${troca ? "⇄" : "→"} ${nome(o.para)}`, "coracao",
+      tituloComIcone(await retratoDe(a, o.para, "🎁"), "🎁", "Presente entregue!", `${nomeDoPersonagem(o.de)} → ${nomeDoPersonagem(o.para)}`, "coracao",
         `<@${o.de}> e <@${o.para}> ${kaomoji("animado", id)}`),
       divisoria(),
       texto(bloco),
       rodape("Confira com /perfil → 🎒 Mochila", "amor", id),
-    ], { anexos: a.lista }),
+    ], { banner: "dar", anexos: a.lista }),
     allowedMentions: { parse: [] },
   }));
 }

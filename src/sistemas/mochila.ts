@@ -137,6 +137,64 @@ export function trocar(a: Mochila, b: Mochila, daA: Coisa, daB: Coisa): { ok: tr
   return { ok: true, a: volta.para, b: volta.de };
 }
 
+/** Passa VÁRIAS coisas de uma vez: tudo ou nada (o presente com vários itens, um lado da mesa de troca). */
+export function transferirVarias(de: Mochila, para: Mochila, coisas: readonly Coisa[]): Passagem {
+  let atual: Passagem = { ok: true, de, para };
+  for (const c of coisas) {
+    atual = transferir(atual.de, atual.para, c);
+    if (!atual.ok) return atual;
+  }
+  return atual;
+}
+
+/** Mesa de troca: `a` entrega `daA` e `b` entrega `daB`, tudo ou nada. Listas vazias valem (presente de um lado só). */
+export function trocarVarias(a: Mochila, b: Mochila, daA: readonly Coisa[], daB: readonly Coisa[]): { ok: true; a: Mochila; b: Mochila } | { ok: false; erro: string } {
+  const ida = transferirVarias(a, b, daA);
+  if (!ida.ok) return ida;
+  const volta = transferirVarias(ida.para, ida.de, daB);
+  if (!volta.ok) return volta;
+  return { ok: true, a: volta.para, b: volta.de };
+}
+
+// Valores por extenso na revisão da troca: um zero a menos salta aos olhos ("M¥ 10.000 (dez mil)").
+// O RuneScape fez o mesmo depois de golpes com zeros perdidos na tela de confirmação.
+const UNIDADES = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+const DEZENAS = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+const CENTENAS = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+
+function ate999(n: number): string {
+  if (n === 100) return "cem";
+  const c = Math.floor(n / 100);
+  const resto = n % 100;
+  const d = resto < 20 ? UNIDADES[resto]! : [DEZENAS[Math.floor(resto / 10)], UNIDADES[resto % 10]].filter(Boolean).join(" e ");
+  return [CENTENAS[c], d].filter(Boolean).join(" e ");
+}
+
+/** Número inteiro por extenso, em português (até centenas de bilhões). */
+export function porExtenso(n: number): string {
+  if (!Number.isInteger(n) || n < 0) return String(n);
+  if (n === 0) return "zero";
+  const grupos: [number, string, string][] = [[1e9, "bilhão", "bilhões"], [1e6, "milhão", "milhões"], [1e3, "mil", "mil"], [1, "", ""]];
+  const partes: { texto: string; valor: number }[] = [];
+  let resto = n;
+  for (const [base, um, varios] of grupos) {
+    const q = Math.floor(resto / base);
+    resto %= base;
+    if (!q) continue;
+    const nome = base === 1 ? "" : q === 1 ? um : varios;
+    const numero = base === 1e3 && q === 1 ? "" : ate999(q); // "mil", não "um mil"
+    partes.push({ texto: [numero, nome].filter(Boolean).join(" "), valor: q });
+  }
+  // O último grupo entra com "e" quando é menor que 100 ou centena redonda ("mil e quinhentos", "dois mil e dez").
+  return partes.map((p, i) => {
+    if (i === 0) return p.texto;
+    const ultimo = i === partes.length - 1;
+    return `${ultimo && (p.valor < 100 || p.valor % 100 === 0) ? " e " : ", "}${p.texto}`;
+  }).join("");
+}
+
+export const ienesPorExtenso = (n: number) => `${ienes(n)} (${porExtenso(n)})`;
+
 /**
  * A mochila de alguém. Item do catálogo sai com o nome e o emoji ATUAIS do catálogo (o item guarda os de
  * quando foi dado: se o catálogo mudar, a mochila acompanha).

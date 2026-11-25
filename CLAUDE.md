@@ -64,8 +64,10 @@ Já funcionam (24/11/2026):
 - **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026): `/perfil`
   mostra (só para quem usou) a ficha aprovada em **imagem** (`src/ui/ficha-imagem.ts`: aparência + barras atual/potencial) com o
   botão 🎒 Mochila. Itens entram pela equipe (`/admin mochila painel`); o jogador **descarta** pelo
-  botão da mochila e passa a outro jogador com **`/dar`** e **`/trocar`** (`src/sistemas/trocas.ts`): quem
-  propõe confirma, o outro aceita, tudo numa transação. **Dinheiro (Mi-Yens, M¥) é campo próprio, não item: é
+  botão da mochila e passa a outro jogador com **`/dar`** (presente com vários itens, Mi-Yens e bilhete:
+  `montagem.ts` + `trocas.ts`; o outro aceita) e **`/trocar`** (**mesa de troca** ao vivo no canal, `mesa.ts`:
+  os dois montam, ✅ Pronto que qualquer mudança desmarca, revisão final com Mi-Yens por extenso, troca
+  numa transação). Tudo vira transação; o que é comum aos dois fica em `oferecer.ts`. **Dinheiro (Mi-Yens, M¥) é campo próprio, não item: é
   IMPOSSÍVEL criar ou sumir com ele** (pedido do dono). Só muda de mão por `transferir`/`trocar`; nenhum item
   pode ter nome de dinheiro; não se descarta. Todos começam com M¥ 0: a origem fica para a economia.
 - **Catálogo de itens** (`src/data/itens.ts`, 25/11/2026). Regra do dono: **todo item tem uma função que é
