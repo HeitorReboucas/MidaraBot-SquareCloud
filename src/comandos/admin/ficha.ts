@@ -19,6 +19,37 @@ export const GRUPO_FICHA: Grupo = {
   descricao: "Fichas de personagem",
   subcomandos: [
     {
+      nome: "reiniciar",
+      descricao: "Zera a criação de ficha (rascunho, tópico e rolagem) para começar do zero",
+      opcoes: (s) => s
+        .addUserOption((o) => o.setName("usuario").setDescription("De quem (sem nada: você)"))
+        .addBooleanOption((o) => o.setName("manter-rolagem").setDescription("Manter raça e atributos já sorteados (padrão: não, sorteia de novo)")),
+      async executar(i) {
+        const u = i.options.getUser("usuario") ?? i.user;
+        const manterRolagem = i.options.getBoolean("manter-rolagem") ?? false;
+        const r = RASCUNHOS.pegar(u.id);
+        const rolagem = ROLAGENS.pegar(u.id);
+        if (!r && (manterRolagem || !rolagem)) {
+          const temFicha = FICHAS.pegar(u.id);
+          return void (await resposta(i, "info", temFicha
+            ? `<@${u.id}> não tem criação em andamento, só a ficha aprovada. Para apagar essa, use **/admin ficha apagar**.`
+            : `<@${u.id}> não tem nada para reiniciar.`));
+        }
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        if (r) {
+          RASCUNHOS.apagar(u.id);
+          apagarImagemSemUso(r.aparencia);
+          // Some com o tópico velho: o próximo "Criar personagem" abre um limpo.
+          const topico = r.topico ? await i.guild.channels.fetch(r.topico).catch(() => null) : null;
+          if (topico?.isThread()) await topico.delete("Ficha reiniciada pela equipe").catch(() => {});
+        }
+        if (!manterRolagem) ROLAGENS.apagar(u.id);
+        if (r?.status === "pendente") await atualizarListaDeAparencias(i.guild).catch(() => {});
+        const feito = [r && "rascunho e tópico apagados", !manterRolagem && rolagem && "raça e atributos liberados para sortear de novo"].filter(Boolean).join("; ");
+        await i.editReply(cartao("sucesso", [aviso("sucesso", `Criação de <@${u.id}> reiniciada: ${feito}. É só clicar em **Criar personagem** no painel.`)]));
+      },
+    },
+    {
       nome: "ver",
       descricao: "Mostra a ficha aprovada de alguém",
       opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("Dono da ficha").setRequired(true)),
