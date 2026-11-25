@@ -27,6 +27,12 @@ identity is PINK, in the old "Amino" aesthetic: kawaii stickers, sakura petals, 
 - Motifs (use at least one, small, without hiding the object): a tiny sakura petal, a small ribbon bow, a sparkle, a
   tiny heart.
 
+### Rosa só onde faz sentido (regra do dono, 25/11/2026)
+O rosa é da IDENTIDADE (sakura, laço, coração, banners, símbolos do servidor). Objeto com cor de verdade usa
+a cor de verdade: câmera grafite, farmácia branca e azul, hospital branco, mapa de papel, casa bege com
+telhado escuro. Nada de pintar de rosa o que não é rosa. Os antigos rosa sem motivo foram repintados no
+lote 19 (mesmo desenho, paleta natural).
+
 ### Itens de inventário (regra do dono, 25/11/2026)
 Item de inventário NÃO precisa ser rosa: usa as cores que fazem sentido para o objeto (maçã vermelha, chave dourada,
 garrafa verde, livro azul...). O resto do estilo continua igual (contorno berry, sombreado, brilho, adesivo, legível em

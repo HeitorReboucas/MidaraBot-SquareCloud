@@ -56,7 +56,7 @@ export const MODELOS: Record<string, Modelo> = {
   bicicleta: { nome: "Bicicleta", emoji: "🚲", classe: "bicicleta", velocidade: 1, consumo: 0, passageiros: 0 },
   scooter: { nome: "Scooter", emoji: "🛵", classe: "moto", velocidade: 1.25, consumo: 0.6, passageiros: 1, alcance: "longe" },
   moto: { nome: "Moto urbana", emoji: "🏍️", classe: "moto", velocidade: 1, consumo: 1, passageiros: 1 },
-  moto_esportiva: { nome: "Moto esportiva", emoji: "🏁", classe: "moto", velocidade: 0.7, consumo: 1.5, passageiros: 1 },
+  moto_esportiva: { nome: "Moto esportiva", emoji: "🛞", classe: "moto", velocidade: 0.7, consumo: 1.5, passageiros: 1 },
   carro_compacto: { nome: "Carro compacto", emoji: "🚙", classe: "carro", velocidade: 1.1, consumo: 0.8, passageiros: 3 },
   carro: { nome: "Sedã", emoji: "🚗", classe: "carro", velocidade: 1, consumo: 1, passageiros: 4 },
   minivan: { nome: "Minivan", emoji: "🚐", classe: "carro", velocidade: 1.15, consumo: 1.3, passageiros: 6 },

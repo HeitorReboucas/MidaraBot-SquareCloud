@@ -19,8 +19,8 @@ import { mochilaDe } from "../mochila.ts";
 export type IdDoApp = "gram" | "chat" | "news" | "map" | "pay" | "jobs" | "market" | "match";
 export interface App { id: IdDoApp; nome: string; emoji: string; tier: 1 | 2 | 3; resumo: string }
 export const APPS: readonly App[] = [
-  { id: "gram", nome: "MidaraGram", emoji: "📸", tier: 1, resumo: "Fotos, curtidas e comentários" },
-  { id: "chat", nome: "MidaraChat", emoji: "💬", tier: 1, resumo: "Mensagens entre personagens" },
+  { id: "gram", nome: "MidaraGram", emoji: "📷", tier: 1, resumo: "Fotos, curtidas e comentários" },
+  { id: "chat", nome: "MidaraChat", emoji: "🗨️", tier: 1, resumo: "Mensagens entre personagens" },
   { id: "news", nome: "MidaraNews", emoji: "📰", tier: 1, resumo: "Notícias e eventos da cidade" },
   { id: "map", nome: "MidaraMap", emoji: "🗺️", tier: 1, resumo: "Cidades, lugares, lojas e empresas" },
   { id: "pay", nome: "MidaraPay", emoji: "💳", tier: 1, resumo: "Sua conta do MiBank" },

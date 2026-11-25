@@ -57,7 +57,7 @@ These icons appear SMALL inside chat text (about 20 px) and on buttons. Keep the
 
 IMPORTANT for rp_pelucia_nova: it is a NEW file; do NOT touch the existing rp_pelucia.png.
 
-- rp_app_gram.png: used for the 'MidaraGram' photo-sharing app icon on the phone home screen (also the photo feed). Draw a tilted pink instant photo (polaroid) showing a tiny sakura landscape, with a small heart 'like' bubble popping from its corner. It must be clearly different from a camera. It must not look like the default phone emoji.
+- rp_app_gram.png: used for the 'MidaraGram' photo-sharing app icon on the phone home screen (also the photo feed). Draw a tilted cream-white instant photo (polaroid) showing a tiny colorful landscape (blue sky, green hill, yellow sun), with a small red heart 'like' bubble popping from its corner. It must be clearly different from a camera. It must not look like the default phone emoji.
 - rp_app_chat.png: used for the 'MidaraChat' messaging app icon. Draw a single chubby lavender speech bubble with three typing dots and a tiny paper plane tail. It must be clearly different from two overlapping bubbles. It must not look like the default phone emoji.
 - rp_noticias.png: used for the 'MidaraNews' news app and every news/announcement line. Draw a folded cream newspaper with a big headline block (grey bars, no letters) and a small pink photo square, slightly tilted. It must not look like the default phone emoji.
 - rp_carteira_pay.png: used for the 'MidaraPay' bank app, cards and payments. Draw a mint green bank card with a gold chip, a small heart logo (no text) and a gold coin peeking behind it. It must not look like the default phone emoji.
