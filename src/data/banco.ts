@@ -44,6 +44,23 @@ export interface Colecao<T> {
   todosComData(): [id: string, valor: T, gravadoEm: number][];
 }
 
+/**
+ * Roda `fn` numa transação: ou tudo grava, ou nada (erro desfaz). Use para mexer em mais de um
+ * documento de uma vez (ex.: dinheiro saindo de um e entrando em outro). `fn` é síncrona, como o banco.
+ */
+export function transacao<T>(fn: () => T): T {
+  const db = banco();
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const r = fn();
+    db.exec("COMMIT");
+    return r;
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+
 /** Coleção de documentos JSON (ex.: `colecao<Ficha>("fichas")`). */
 export function colecao<T>(nome: string): Colecao<T> {
   const ler = (dados: unknown) => JSON.parse(String(dados)) as T;

@@ -11,14 +11,15 @@ test("todo comando é /raiz grupo subcomando e monta sem erro", async () => {
   const json = comandosEmJson();
   assert.equal(json.length, COMANDOS.length);
   for (const c of json) {
-    if (c.name === "perfil" || c.name === "ping") continue; // exceções: comandos simples de membro
+    if (["perfil", "dar", "trocar", "ping"].includes(c.name)) continue; // exceções: comandos simples de membro
     assert.ok(c.options?.length, `/${c.name} sem grupos`);
     for (const g of c.options ?? []) {
       assert.equal(g.type, 2, `/${c.name} ${g.name}: opção solta na raiz (tem que ser grupo)`);
       assert.ok("options" in g && g.options?.length, `/${c.name} ${g.name} sem subcomandos`);
     }
   }
-  assert.deepEqual(json.map((c) => c.name), ["admin", "perfil", "ping"]);
+  assert.deepEqual(json.map((c) => c.name), ["admin", "perfil", "dar", "trocar", "ping"]);
+  for (const nome of ["dar", "trocar"]) assert.equal(json.find((c) => c.name === nome)!.default_member_permissions, undefined, `/${nome} é para todo membro`);
   const ping = json.find((c) => c.name === "ping")!;
   assert.equal(ping.default_member_permissions, undefined, "/ping é para todo membro");
   const perfil = json.find((c) => c.name === "perfil")!;

@@ -7,9 +7,11 @@ import { ehEquipe } from "../sistemas/equipe.ts";
 import { ADMIN } from "./admin/index.ts";
 import { PERFIL } from "./perfil.ts";
 import { PING } from "./ping.ts";
+import { DAR } from "./dar.ts";
+import { TROCAR } from "./trocar.ts";
 import type { Comando, ComandoSimples } from "./tipos.ts";
 
-export const COMANDOS: Comando[] = [ADMIN, PERFIL, PING];
+export const COMANDOS: Comando[] = [ADMIN, PERFIL, DAR, TROCAR, PING];
 
 /** JSON que vai para o Discord. */
 export function comandosEmJson() {

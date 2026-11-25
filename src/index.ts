@@ -11,12 +11,14 @@ import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client, Events, GatewayIntentBits } from "discord.js";
-import { tratarComando } from "./comandos/index.ts";
+import { comandosEmJson, tratarComando } from "./comandos/index.ts";
 import { rodarAniversarios, tratarAniversario } from "./sistemas/aniversarios.ts";
 import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } from "./sistemas/ficha/aparencias.ts";
 import { fecharTopicosParados, migrarFichasSemPotencial } from "./sistemas/ficha/analise.ts";
 import { consertarTelas, tratarFicha } from "./sistemas/ficha/fluxo.ts";
+import { tratarMochila } from "./sistemas/mochila.ts";
 import { tratarPerfil } from "./sistemas/perfil.ts";
+import { tratarOferta } from "./sistemas/trocas.ts";
 import { tratarBotaoDeTicket } from "./sistemas/tickets.ts";
 import { aviso, cartao } from "./ui/container.ts";
 import { ARQUIVO_ESTADO } from "./data/estado.ts";
@@ -73,6 +75,9 @@ client.once(Events.ClientReady, async (c) => {
   setInterval(rodarInatividade, UMA_HORA);
   const guild = process.env.DISCORD_GUILD_ID ? await c.guilds.fetch(process.env.DISCORD_GUILD_ID).catch(() => null) : null;
   if (!guild) return;
+  // Registra os comandos de barra a cada ligada: o deploy já leva comando novo (sem `npm run comandos`).
+  await guild.commands.set(comandosEmJson()).then((l) => console.log(`Comandos registrados: ${l.map((x) => `/${x.name}`).join(" ")}`))
+    .catch((e) => console.error("Registrar comandos:", e));
   await migrarFichasSemPotencial(guild).catch((e) => console.error("Migrar fichas:", e));
   // Tela presa num quadro de animação (bot reiniciou no meio) volta a ter os botões.
   await consertarTelas(guild).catch((e) => console.error("Consertar telas:", e));
@@ -92,6 +97,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarComando(interaction)) return;
     if (await tratarFicha(interaction)) return;
     if (await tratarPerfil(interaction)) return;
+    if (await tratarMochila(interaction)) return;
+    if (await tratarOferta(interaction)) return;
     if (await tratarAniversario(interaction)) return;
     if (interaction.isButton() && (await tratarBotaoDeTicket(interaction))) return;
   } catch (err) {

@@ -50,6 +50,6 @@ export async function tratarPerfil(i: Interaction): Promise<boolean> {
   const [, acao, dono] = i.customId.split(":");
   if (acao !== "mochila" || !dono) return true;
   const f = FICHAS.pegar(dono);
-  await i.reply(f ? telaMochila(f, mochilaDe(dono)) : semFicha(dono, dono === i.user.id));
+  await i.reply(f ? telaMochila(f, mochilaDe(dono), { dono: dono === i.user.id }) : semFicha(dono, dono === i.user.id));
   return true;
 }

@@ -63,8 +63,11 @@ Já funcionam (24/11/2026):
 
 - **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026): `/perfil [usuário]`
   mostra (só para quem usou) a ficha aprovada em **imagem** (`src/ui/ficha-imagem.ts`: aparência + barras atual/potencial) com o
-  botão 🎒 Mochila. Itens só pela equipe (`/admin mochila dar|tirar|ver`); a loja, quando vier, usa a mesma
-  coleção `mochilas`.
+  botão 🎒 Mochila. Itens entram pela equipe (`/admin mochila dar|tirar|ver`); o jogador **descarta** pelo
+  botão da mochila e passa a outro jogador com **`/dar`** e **`/trocar`** (`src/sistemas/trocas.ts`): quem
+  propõe confirma, o outro aceita, tudo numa transação. **Dinheiro (¥) é campo próprio, não item: é
+  IMPOSSÍVEL criar ou sumir com ele** (pedido do dono). Só muda de mão por `transferir`/`trocar`; nenhum item
+  pode ter nome de dinheiro; não se descarta. Todos começam com ¥ 0: a origem fica para a economia.
 
 Ainda descritos, não desenvolvidos: viagem, níveis, voz temporária, logs.
 Casas, hotel e semelhantes continuam canais de texto (não virar fórum, pedido do dono).
@@ -84,14 +87,14 @@ separadas das cidades (`ESCOLAS` em `src/data/cidades.ts`). Pedido do dono (24/1
 Membro comum usa **botões, menus e formulários**, não comando. Comando de barra é para a equipe (ou
 quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido do dono, 25/11/2026):
 
-- Poucos comandos raiz (hoje `/admin`, `/perfil` e `/ping`). **Exceções** pedidas pelo dono (25/11/2026):
-  `/perfil` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
+- Poucos comandos raiz (hoje `/admin`, `/perfil`, `/dar`, `/trocar` e `/ping`). **Exceções** pedidas pelo dono
+  (25/11/2026): `/perfil`, `/dar`, `/trocar` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
   `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`). Nunca comando raiz novo
   para um sistema.
 - Cada grupo num arquivo: `src/comandos/admin/<sistema>.ts` exporta um `Grupo` (`comandos/tipos.ts`),
   e entra na lista de `src/comandos/admin/index.ts`. O tipo `Comando` só aceita grupos.
 - `/admin` só aparece para quem tem "Gerenciar mensagens" e confere o cargo da equipe ao usar.
-- Mudou comando, grupo ou opção: `npm run comandos` (registra no servidor, na hora). O teste
+- Mudou comando, grupo ou opção: o bot registra sozinho ao ligar (deploy); `npm run comandos` faz na hora. O teste
   `tests/comandos.test.ts` confere o formato.
 
 ### 6. Personagem é sempre maior de idade
