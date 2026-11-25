@@ -134,7 +134,8 @@ cartao("personagens", [
   `secaoComIcone`, com divisória entre eles.
 - **Mande o anexo junto** (`anexos: a.lista`), senão a imagem não aparece. Tela com ícone é `async`.
 - Seção com imagem não pode ter botão ao lado (o acessório é um só). Custa **3 componentes**.
-- Só fica sem imagem: aviso curto, erro, confirmação de uma linha.
+- Só fica sem imagem: aviso curto, erro, confirmação de uma linha, e o cartão cuja imagem GRANDE
+  já é o assunto (a ficha, com a aparência embaixo do nome: ícone da raça ao lado sobra, dono 25/11/2026).
 
 ## 6. Banner de capa
 
