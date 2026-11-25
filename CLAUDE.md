@@ -108,7 +108,7 @@ Já funcionam (24/11/2026):
 - **Economia fechada, etapa 1: banco** (`src/sistemas/economia.ts`, `banco.ts`, 25/11/2026, plano do dono). Todo Mi-Yen
   está em um lugar (carteira = `dinheiro` da mochila, conta no MiBank, reserva do MiBank; caixas de empresa na
   etapa 2) e toda mudança é um **lançamento** no livro-razão (coleção "lancamentos"); a única função que move
-  dinheiro é `mover` (o /dar e a mesa lançam por `lancar`). **Emissão só em dois momentos:** 200.000 M¥ na reserva
+  dinheiro é `mover` (o /dar e a mesa lançam por `lancar`). **Emissão só em dois momentos:** 500.000 M¥ na reserva (era 200.000; quem ligou antes recebeu a diferença uma vez)
   ao ligar a economia (uma vez) e +2.000 por personagem novo (500 na carteira, 1.500 na reserva; fichas já
   aprovadas receberam retroativo). Ficha apagada devolve carteira e conta à reserva. Banco pelo botão 🏦 do
   /perfil: depositar, sacar, transferir pela **chave** (escolhida pelo jogador, 3-20, **não troca nunca**;

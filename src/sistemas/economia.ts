@@ -7,7 +7,8 @@
 //   empresa:<id>       o CAIXA de cada empresa (etapa 2: paga os salários; src/sistemas/empregos.ts)
 //
 // Dinheiro só NASCE por EMISSÃO, e só em dois momentos (regra do dono):
-//   - uma vez, ao ligar a economia: 200.000 M¥ para a reserva (as "100 fichas fantasmas");
+//   - uma vez, ao ligar a economia: 500.000 M¥ para a reserva (era 200.000; o dono subiu em 25/11/2026,
+//     e quem ligou com o valor antigo recebe a diferença uma vez, como emissão no livro-razão);
 //   - a cada personagem novo (ficha aprovada): +2.000 M¥ = 500 na carteira do jogador + 1.500 na reserva.
 // Nada some: ficha apagada devolve carteira e conta para a reserva. A AUDITORIA confere que
 // emitido = carteiras + contas + reserva (+ caixas).
@@ -44,11 +45,13 @@ export const CONTAS = colecao<ContaBancaria>("contas");
 /** Coleção "lancamentos": o livro-razão, em ordem de gravação. */
 export const LANCAMENTOS = colecao<Lancamento>("lancamentos");
 /** Coleção "economia": "reserva" (saldo do MiBank) e "estado" (total emitido). */
-const ECONOMIA = colecao<{ saldo?: number; emitido?: number; ligada?: boolean }>("economia");
+const ECONOMIA = colecao<{ saldo?: number; emitido?: number; ligada?: boolean; inicial?: number }>("economia");
 /** Coleção "caixas": o caixa de cada empresa (id = id da empresa). */
 export const CAIXAS = colecao<{ saldo: number }>("caixas");
 
-export const EMISSAO_INICIAL = 200_000;
+export const EMISSAO_INICIAL = 500_000;
+/** O que a reserva inicial era antes (economias ligadas sem o campo `inicial`). */
+const EMISSAO_INICIAL_ANTIGA = 200_000;
 export const POR_PERSONAGEM = { carteira: 500, reserva: 1_500 } as const;
 
 const contaDe = (u: string): ContaBancaria => CONTAS.pegar(u) ?? { saldo: 0 };
@@ -104,12 +107,17 @@ function emitir(para: Conta, valor: number, descricao: string): void {
 
 // ---------------- Emissões da regra ----------------
 
-/** Liga a economia uma vez: 200.000 M¥ para a reserva. Idempotente. */
+/**
+ * Liga a economia uma vez: EMISSAO_INICIAL para a reserva. Se ela já foi ligada com um valor menor,
+ * emite só a diferença (uma vez). Idempotente; devolve true se emitiu algo.
+ */
 export function ligarEconomia(): boolean {
   return transacao(() => {
-    if (ECONOMIA.pegar("estado")?.ligada) return false;
-    emitir("mibank", EMISSAO_INICIAL, "Reserva inicial do MiBank (100 fichas fantasmas)");
-    ECONOMIA.gravar("estado", { ...ECONOMIA.pegar("estado"), ligada: true });
+    const estado = ECONOMIA.pegar("estado");
+    const ja = estado?.ligada ? (estado.inicial ?? EMISSAO_INICIAL_ANTIGA) : 0;
+    if (ja >= EMISSAO_INICIAL) return false;
+    emitir("mibank", EMISSAO_INICIAL - ja, ja ? "Complemento da reserva inicial do MiBank" : "Reserva inicial do MiBank");
+    ECONOMIA.gravar("estado", { ...ECONOMIA.pegar("estado"), ligada: true, inicial: EMISSAO_INICIAL });
     return true;
   });
 }
