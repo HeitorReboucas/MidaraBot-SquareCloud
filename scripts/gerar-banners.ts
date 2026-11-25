@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BANNERS } from "../src/data/banners.ts";
 import { CORES } from "../src/data/cargos.ts";
-import { desenharBanner } from "../src/ui/banner.ts";
+import { desenharCapa } from "../src/ui/banner-estilos.ts";
 import { COR } from "../src/ui/container.ts";
 import { desenharPaleta } from "../src/ui/paleta.ts";
 
@@ -30,7 +30,7 @@ for (const id of ids) {
   }
   const d = BANNERS[id];
   if (!d) throw new Error(`banner desconhecido: ${id}`);
-  const img = await desenharBanner({ ...d, cor: COR[d.cor] });
+  const img = await desenharCapa({ ...d, cor: COR[d.cor] });
   writeFileSync(path.join(PASTA, `${id}.webp`), img);
   console.log(`${id}: ok (${Math.round(img.length / 1024)} KB)`);
 }

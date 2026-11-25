@@ -10,7 +10,24 @@ Técnica: **SVG para o fundo e os enfeites + texto desenhado pelo sharp com font
 `src/ui/banner.ts` (`desenharBanner`); o catálogo é `src/data/banners.ts`; o gerador é
 `scripts/gerar-banners.ts`.
 
-## Como fica (camadas, de baixo para cima)
+## Estilos por grupo (decisão do dono, 25/11/2026)
+
+Não é mais um estilo só: cada GRUPO de porta tem a cara do que ela é. O estilo vem de `estiloDe`
+(fim de `src/data/banners.ts`) e o desenho de `src/ui/banner-estilos.ts` (`desenharCapa`).
+
+| estilo | grupo | cara |
+|---|---|---|
+| `placa` | cidades | placa de estação: kana, kanji grande, nome, faixa na cor da cidade com as vizinhas (`LINHA`) |
+| `livro` | ficha (capítulos, epílogo, editar, em análise) | livro aberto: ícone emoldurado na página esquerda, bolinhas de progresso do capítulo |
+| `scrapbook` | cargos, cores, níveis, sugestões, aniversários, ficha aprovada | papel pontilhado, polaroid com o ícone, washi tape, adesivos (cores: polaroids das cores) |
+| `cartao` | suporte, calendário | cartão de transporte claro com chip e o ícone estampado |
+| `minimalista` | regras, guia, anúncios, staff | degradê claro, o japonês gigante e bem clarinho ao fundo |
+| `bordado` | boas-vindas, escolas, raças | o original abaixo, até ganharem o **cenário ilustrado** (pintura do Codex) |
+
+Banner novo: ponha no grupo certo em `estiloDe`. Nada de tema escuro (`noite`) fora do bordado: o
+dono não gostou do escuro no Tokyo.
+
+## Bordado: como fica (camadas, de baixo para cima)
 
 1. **Fundo**: degradê pastel do tema, poá branco, duas manchas de luz.
 2. **Renda e costura**: meias-luas no topo e na base, retângulo tracejado na cor do banner, borda

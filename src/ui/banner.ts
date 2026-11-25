@@ -91,11 +91,11 @@ const RAIO = 34; // canto do banner
 const MEDALHAO = 196;
 const MARGEM = 64;
 
-const hex = (n: number | string) => (typeof n === "number" ? `#${n.toString(16).padStart(6, "0")}` : n);
+export const hex = (n: number | string) => (typeof n === "number" ? `#${n.toString(16).padStart(6, "0")}` : n);
 const escapar = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Mistura a cor com branco (f>0) ou preto (f<0). */
-function tom(cor: string, f: number): string {
+export function tom(cor: string, f: number): string {
   const n = parseInt(cor.slice(1), 16);
   const alvo = f >= 0 ? 255 : 0;
   const k = Math.abs(f);
@@ -104,7 +104,7 @@ function tom(cor: string, f: number): string {
 }
 
 /** PRNG pequeno com semente (mulberry32). */
-function sorteador(semente: string): () => number {
+export function sorteador(semente: string): () => number {
   let h = 1779033703;
   for (const c of semente) h = Math.imul(h ^ c.codePointAt(0)!, 3432918353);
   let a = h >>> 0;
@@ -123,13 +123,13 @@ const PETALA = "M0,0 C-0.42,-0.3 -0.44,-0.86 -0.15,-1 L0,-0.86 L0.15,-1 C0.44,-0
 const BRILHO = "M0,-1 C0.1,-0.1 0.1,-0.1 1,0 C0.1,0.1 0.1,0.1 0,1 C-0.1,0.1 -0.1,0.1 -1,0 C-0.1,-0.1 -0.1,-0.1 0,-1Z";
 const CORACAO = "M0,0.38 C-0.55,0 -0.6,-0.5 -0.27,-0.55 C-0.1,-0.57 0,-0.44 0,-0.33 C0,-0.44 0.1,-0.57 0.27,-0.55 C0.6,-0.5 0.55,0 0,0.38Z";
 
-function sakura(x: number, y: number, r: number, giro: number, cor: string, centro: string, opac = 0.95): string {
+export function sakura(x: number, y: number, r: number, giro: number, cor: string, centro: string, opac = 0.95): string {
   const petalas = [0, 72, 144, 216, 288].map((g) => `<path d="${PETALA}" transform="rotate(${g})"/>`).join("");
   return `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${r})" fill="${cor}" opacity="${opac}">${petalas}<circle r="0.2" fill="${centro}"/></g>`;
 }
-const brilho = (x: number, y: number, r: number, cor: string, opac = 1) =>
+export const brilho = (x: number, y: number, r: number, cor: string, opac = 1) =>
   `<path d="${BRILHO}" transform="translate(${x} ${y}) scale(${r})" fill="${cor}" opacity="${opac}"/>`;
-const coracao = (x: number, y: number, r: number, giro: number, cor: string, opac = 1) =>
+export const coracao = (x: number, y: number, r: number, giro: number, cor: string, opac = 1) =>
   `<path d="${CORACAO}" transform="translate(${x} ${y}) rotate(${giro}) scale(${r})" fill="${cor}" opacity="${opac}"/>`;
 
 /** Laço (୨୧) centrado em (x, y), largura ~ 2*t. */
@@ -235,14 +235,14 @@ async function medalhao(emoji: string, cor: string, tema: NomeTema): Promise<Buf
 
 // ---------------- Texto ----------------
 
-interface TextoDesenhado {
+export interface TextoDesenhado {
   input: Buffer;
   w: number;
   h: number;
   tam: number;
 }
 
-async function texto(t: string, tam: number, cor: string, espacamento = 0): Promise<TextoDesenhado> {
+export async function texto(t: string, tam: number, cor: string, espacamento = 0): Promise<TextoDesenhado> {
   const markup = espacamento
     ? `<span foreground="${cor}" letter_spacing="${espacamento * 1024}">${escapar(t)}</span>`
     : `<span foreground="${cor}">${escapar(t)}</span>`;
@@ -255,7 +255,7 @@ async function texto(t: string, tam: number, cor: string, espacamento = 0): Prom
 }
 
 /** Se passar da largura, redesenha numa fonte proporcionalmente menor. */
-async function caber(t: string, tam: number, max: number, cor: string, espacamento = 0): Promise<TextoDesenhado> {
+export async function caber(t: string, tam: number, max: number, cor: string, espacamento = 0): Promise<TextoDesenhado> {
   const r = await texto(t, tam, cor, espacamento);
   return r.w <= max ? r : texto(t, Math.max(10, Math.floor((tam * max) / r.w)), cor, espacamento);
 }
@@ -285,7 +285,23 @@ export interface DadosBanner {
   /** Texto japonês ao lado do título. */
   jp?: string;
   tema?: NomeTema;
+  /** Estilo do desenho (src/ui/banner-estilos.ts). Sem estilo: o bordado deste arquivo. */
+  estilo?: EstiloBanner;
+  /** placa: leitura do nome em kana (acima do kanji). */
+  kana?: string;
+  /** placa: estações vizinhas [nome, japonês], à esquerda e à direita (null: fim da linha). */
+  vizinhos?: [[string, string] | null, [string, string] | null];
+  /** livro: página atual e total (bolinhas de progresso). */
+  pagina?: [atual: number, total: number];
+  /** scrapbook: cores das "polaroids" do canto direito (sem: adesivos de coração e estrela). */
+  amostras?: string[];
 }
+
+/**
+ * Estilos de banner (decisão do dono, 25/11/2026: um estilo por grupo, para cada
+ * porta ter a cara do que ela é). `bordado` é o original (renda, babado, costura).
+ */
+export type EstiloBanner = "bordado" | "placa" | "livro" | "scrapbook" | "cartao" | "minimalista";
 
 /** webp 1200x300 com cantos transparentes. */
 export async function desenharBanner(d: DadosBanner): Promise<Buffer> {

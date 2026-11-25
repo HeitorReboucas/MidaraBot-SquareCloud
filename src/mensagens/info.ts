@@ -1,6 +1,7 @@
 // Mensagens fixas da categoria INFORMAÇÕES (intensidade Festa, skill container-discord).
 import type { Fixa } from "./tipos.ts";
-import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.ts";
+import { cartao, divisoria, rodape, secao, texto } from "../ui/container.ts";
+import { tela } from "./tela.ts";
 import { DIVISORIAS, fancy, galhos, kaomoji, lista, moldura } from "../ui/enfeites.ts";
 import { CORES } from "../data/cargos.ts";
 import { CIDADES, ESCOLAS, cidadePorChave } from "../data/cidades.ts";
@@ -100,8 +101,7 @@ export const INFO: Record<string, Fixa> = {
     ], { banner: "guia" }),
 
   anuncios: (ctx) =>
-    cartao("info", [
-      titulo("🎉", "A cidade abriu!", "Inauguração oficial", "estrela"),
+    tela("info", ["🎉", "A cidade abriu!", "Inauguração oficial", "estrela"], [
       texto(
         `As cortinas noren foram penduradas, as lanternas acesas e o primeiro trem chegou à estação ${kaomoji("animado", "inauguracao")}\n` +
           `São **${CIDADES.length} cidades**, **${ESCOLAS.length} escolas** e **${[...CIDADES, ...ESCOLAS].reduce((n, c) => n + c.lugares.length, 0)} lugares** esperando por histórias.`,
@@ -115,8 +115,7 @@ export const INFO: Record<string, Fixa> = {
     ], { banner: "anuncios" }),
 
   atualizacoes: (ctx) =>
-    cartao("info", [
-      titulo("🆕", "Versão 1.0 ・ Inauguração", "24/11/2026", "fita"),
+    tela("info", ["🆕", "Versão 1.0 ・ Inauguração", "24/11/2026", "fita"], [
       secao("✨", "O que chegou", lista([
         "6 cidades e todos os lugares de RP, cada um com descrição e ambientação",
         "Escola Técnica Hanazono e Universidade Seiran, cada uma com categoria própria",

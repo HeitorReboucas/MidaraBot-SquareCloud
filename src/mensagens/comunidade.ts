@@ -1,7 +1,8 @@
 // Mensagens fixas da COMUNIDADE (intensidade Padrão: título com ornamento,
 // marcadores Amino e rodapé com kaomoji, sem banner).
 import type { Fixa } from "./tipos.ts";
-import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.ts";
+import { cartao, divisoria, rodape, secao, texto } from "../ui/container.ts";
+import { tela } from "./tela.ts";
 import { lista, type Humor, type Ornamento } from "../ui/enfeites.ts";
 
 interface Painel {
@@ -16,8 +17,7 @@ interface Painel {
 }
 
 const painel = ({ emoji, nome, sub, orn, corpo, dicas, fim, humor = "feliz" }: Painel) =>
-  cartao("comunidade", [
-    titulo(emoji, nome, sub, orn),
+  tela("comunidade", [emoji, nome, sub, orn], [
     corpo ? texto(corpo) : null,
     dicas ? divisoria() : null,
     dicas ? secao("💡", "Combinados do canal", lista(dicas, "coracao")) : null,

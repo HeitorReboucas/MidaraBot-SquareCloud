@@ -51,16 +51,16 @@ export const EMOJIS: Record<string, readonly string[]> = {
   // Ícones grandes dos lugares: UM por TIPO de lugar, não um por lugar (decisão
   // do dono, 24/11/2026: 12 em vez de 78). Lugar cujo emoji já é de banner
   // (⛩️ santuário, 🌸 parque...) usa a arte do banner.
-  comida: ["🍱", "🍛", "🍜", "🍔", "🍢", "🍣"],
-  doces_e_cafe: ["☕", "🧋", "🍵", "🍡", "🥐", "🍰", "🍫"],
-  loja: ["🛍️", "👗", "💄", "🎮", "🧸", "💐", "🐈", "🏪"],
+  comida: ["🍜"],
+  doces_e_cafe: ["☕"],
+  loja: ["🛍️"],
   transporte: ["🚉", "🚇", "🚦", "🚌", "🚲", "🚕"],
   rua: ["🌆", "🌃", "🏙️", "🌙", "🏯", "🏮"],
   vida_noturna: ["🍸", "🎶", "🎵", "🍻", "🍶"],
-  lazer: ["🎤", "🎬", "🕹️", "🎳", "🎡", "🎆", "🐠", "🦒", "⛸️"],
+  lazer: ["🎡"],
   natureza: ["🌳", "🏞️", "🏖️", "🌌", "🌤️", "♨️"],
   moradia: ["🏠", "🏡", "🏨", "🛎️", "🛏️"],
-  servicos: ["🏢", "💊", "🩹", "🏦", "🚓", "🧺", "💇", "🏥", "📋"],
+  servicos: ["🏢"],
   estudo: ["📖", "📚", "🚪", "🧪", "🎼", "🔬", "🏛️", "🎸"],
   esporte: ["🏀", "⚽", "🏊", "🏟️", "🏋️"],
 
@@ -106,6 +106,44 @@ export const EMOJIS: Record<string, readonly string[]> = {
   novidade: ["🆕"],
   espiral: ["🌀"],
   diamante: ["💎"],
+
+  // Lotes 7 e 8 (25/11/2026): um ícone por LUGAR nos tipos mais misturados (pedido do
+  // dono; desfaz o "um por tipo" em lazer, serviços, comida, doces e lojas). O ícone do
+  // tipo ficou com o lugar que ele desenha (lámen, café, sacola, roda-gigante, balcão).
+  karaoke: ["🎤"],
+  cinema: ["🎬"],
+  fliperama: ["🕹️"],
+  boliche: ["🎳"],
+  aquario: ["🐠"],
+  fogos: ["🎆"],
+  patinacao: ["⛸️"],
+  zoologico: ["🦒"],
+  lavanderia: ["🧺"],
+  farmacia: ["💊"],
+  enfermaria: ["🩹"],
+  conselho: ["📋"],
+  salao: ["💇"],
+  delegacia: ["🚓"],
+  banco: ["🏦"],
+  hospital: ["🏥"],
+  bento: ["🍱"],
+  curry: ["🍛"],
+  oden: ["🍢"],
+  hamburguer: ["🍔"],
+  sushi: ["🍣"],
+  bubble_tea: ["🧋"],
+  cha: ["🍵"],
+  dango: ["🍡"],
+  croissant: ["🥐"],
+  bolo_fatia: ["🍰"],
+  chocolate: ["🍫"],
+  konbini: ["🏪"],
+  roupa: ["👗"],
+  cosmeticos: ["💄"],
+  games: ["🎮"],
+  pelucia: ["🧸"],
+  flores: ["💐"],
+  petshop: ["🐈"],
 };
 
 const semVariacao = (e: string) => e.replace(/️/g, "");

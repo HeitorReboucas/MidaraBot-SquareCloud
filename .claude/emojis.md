@@ -27,6 +27,14 @@ identity is PINK, in the old "Amino" aesthetic: kawaii stickers, sakura petals, 
 - Motifs (use at least one, small, without hiding the object): a tiny sakura petal, a small ribbon bow, a sparkle, a
   tiny heart.
 
+### Itens de inventário (regra do dono, 25/11/2026)
+Item de inventário NÃO precisa ser rosa: usa as cores que fazem sentido para o objeto (maçã vermelha, chave dourada,
+garrafa verde, livro azul...). O resto do estilo continua igual (contorno berry, sombreado, brilho, adesivo, legível em
+32 px). No pedido, troque a linha da paleta por:
+- Colors: the object's own natural colors (what makes sense for it), slightly pastel and soft. Do NOT force pink or
+  the pink palette; pink only if the object is really pink. The pastel tones above can be used for small accents.
+O motivo pequeno (pétala, laço, brilho, coração) é opcional em item, e na Vibe vale "combina no traço", não "mesmo rosa".
+
 ## Vibe (conferir antes de mostrar ao dono)
 - Parece adesivo fofo de caderno, não emoji de celular nem clip-art.
 - Combina com os banners (`assets/banners/*.webp`): mesmo rosa, mesmo clima pastel.

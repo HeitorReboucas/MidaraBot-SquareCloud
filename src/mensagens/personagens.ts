@@ -1,6 +1,7 @@
 // Mensagens fixas de PERSONAGENS.
 import type { Fixa } from "./tipos.ts";
-import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.ts";
+import { cartao, divisoria, rodape, secao, texto } from "../ui/container.ts";
+import { tela } from "./tela.ts";
 import { DIVISORIAS, galhos, kaomoji, lista } from "../ui/enfeites.ts";
 import { painelDaFicha } from "../sistemas/ficha/telas.ts";
 import { DIAS_LIBERA } from "../sistemas/ficha/aparencias.ts";
@@ -12,8 +13,7 @@ export const PERSONAGENS: Record<string, Fixa> = {
   fichas: (ctx) => painelDaFicha(ctx),
 
   aprovacao: (ctx) =>
-    cartao("personagens", [
-      titulo("✅", "Aprovação de Fichas", "Os novos moradores da cidade", "fita"),
+    tela("personagens", ["✅", "Aprovação de Fichas", "Os novos moradores da cidade", "fita"], [
       secao("🔍", "Como funciona", galhos([
         `A ficha é criada pelos botões de ${ctx.c("fichas")}, num tópico privado`,
         "A equipe analisa e responde **dentro do tópico** de cada um",
@@ -24,8 +24,7 @@ export const PERSONAGENS: Record<string, Fixa> = {
     ]),
 
   aparencias: (ctx) =>
-    cartao("personagens", [
-      titulo("🎭", "Aparências em Uso", "Personagens de outras obras", "estrela"),
+    tela("personagens", ["🎭", "Aparências em Uso", "Personagens de outras obras", "estrela"], [
       secao("📏", "Como funciona", lista([
         "Cada personagem de outra obra tem **um dono só**",
         "Conta o **personagem**, não a obra: Goku do clássico e do Super são o mesmo",
@@ -36,15 +35,13 @@ export const PERSONAGENS: Record<string, Fixa> = {
     ]),
 
   arquivo: () =>
-    cartao("personagens", [
-      titulo("🗂️", "Arquivo de Personagens", "A galeria oficial dos moradores", "estrela"),
+    tela("personagens", ["🗂️", "Arquivo de Personagens", "A galeria oficial dos moradores", "estrela"], [
       texto("Cada ficha aprovada é arquivada aqui pela equipe, para todo mundo conhecer quem mora na cidade antes de puxar uma cena."),
       rodape("Quem será seu próximo vizinho?", "feliz", "arquivo"),
     ]),
 
   busca_rp: (ctx) =>
-    cartao("personagens", [
-      titulo("🔎", "Busca por RP", "Procurando cena agora?", "nuvem"),
+    tela("personagens", ["🔎", "Busca por RP", "Procurando cena agora?", "nuvem"], [
       texto(modelo([
         "🔎 Procuro cena!",
         "Personagem:",
@@ -85,8 +82,7 @@ export const EVENTOS: Record<string, Fixa> = {
     ], { banner: "calendario" }),
 
   festivais: (ctx) =>
-    cartao("eventos", [
-      titulo("🏮", "Festivais", "Matsuri, fogos e barraquinhas", "lua"),
+    tela("eventos", ["🏮", "Festivais", "Matsuri, fogos e barraquinhas", "lua"], [
       secao("🎆", "Como vai funcionar", galhos([
         "A equipe anuncia o festival aqui, com data e cidade",
         "Os canais da cidade ganham barraquinhas e decoração",
@@ -97,8 +93,7 @@ export const EVENTOS: Record<string, Fixa> = {
     ]),
 
   eventos_escolares: (ctx) =>
-    cartao("eventos", [
-      titulo("🏫", "Eventos Escolares", "O ano letivo da Escola Técnica Hanazono", "flor"),
+    tela("eventos", ["🏫", "Eventos Escolares", "O ano letivo da Escola Técnica Hanazono", "flor"], [
       lista([
         "**Abril** ・ Cerimônia de entrada e escolha de clubes",
         "**Julho** ・ Provas do 1º semestre e férias de verão",
@@ -112,8 +107,7 @@ export const EVENTOS: Record<string, Fixa> = {
     ].map((x) => (typeof x === "string" ? texto(x) : x))),
 
   eventos_sazonais: () =>
-    cartao("eventos", [
-      titulo("🍂", "Eventos Sazonais", "A cidade muda a cada estação", "sakura"),
+    tela("eventos", ["🍂", "Eventos Sazonais", "A cidade muda a cada estação", "sakura"], [
       secao("✨", "Como vai funcionar", galhos([
         "A cada estação, a equipe avisa aqui o que mudou na cidade",
         "Os lugares ganham clima novo: neve em Sapporo, sakura em Kyoto, praia lotada em Hanazono",
@@ -123,8 +117,7 @@ export const EVENTOS: Record<string, Fixa> = {
     ]),
 
   eventos_especiais: () =>
-    cartao("eventos", [
-      titulo("✨", "Eventos Especiais", "Uma vez só, sem aviso prévio", "brilho"),
+    tela("eventos", ["✨", "Eventos Especiais", "Uma vez só, sem aviso prévio", "brilho"], [
       lista([
         "📝 Concurso de fichas e de cenas",
         "🎤 Noite do karaokê na call",

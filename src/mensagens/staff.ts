@@ -1,6 +1,7 @@
 // STAFF (oculto) e VOZ.
 import type { Fixa } from "./tipos.ts";
-import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.ts";
+import { cartao, divisoria, rodape, secao, texto } from "../ui/container.ts";
+import { tela } from "./tela.ts";
 import { galhos, kaomoji, lista } from "../ui/enfeites.ts";
 import { cargosDaSecao } from "../data/cargos.ts";
 
@@ -25,8 +26,7 @@ export const STAFF: Record<string, Fixa> = {
   },
 
   staff_moderacao: () =>
-    cartao("staff", [
-      titulo("🛡️", "Moderação", "Registro de punições", "fita"),
+    tela("staff", ["🛡️", "Moderação", "Registro de punições", "fita"], [
       secao("⚖️", "Escada", galhos([
         "Aviso (registrado aqui)",
         "Silenciamento: 1 h → 24 h",
@@ -38,8 +38,7 @@ export const STAFF: Record<string, Fixa> = {
     ]),
 
   staff_denuncias: (ctx) =>
-    cartao("staff", [
-      titulo("🚨", "Denúncias e tickets", "Os avisos de ticket novo chegam aqui", "fita"),
+    tela("staff", ["🚨", "Denúncias e tickets", "Os avisos de ticket novo chegam aqui", "fita"], [
       secao("🔍", "Fluxo", galhos([
         `Membro abre ticket em ${ctx.c("suporte")}: vira um **tópico privado** (só ele e a equipe)`,
         `O aviso chega aqui marcando ${ctx.r("moderator")}`,
@@ -53,8 +52,7 @@ export const STAFF: Record<string, Fixa> = {
     ]),
 
   staff_fichas: (ctx) =>
-    cartao("staff", [
-      titulo("📥", "Análise de Fichas", "Fichas novas e edições chegam aqui", "fita"),
+    tela("staff", ["📥", "Análise de Fichas", "Fichas novas e edições chegam aqui", "fita"], [
       secao("🔍", "Fluxo", galhos([
         `O jogador cria a ficha pelos botões de ${ctx.c("fichas")} e envia; o cartão chega aqui marcando ${ctx.r("moderator")}`,
         "**Aprovar**: dá o cargo e a cidade, arquiva a ficha e anuncia em " + ctx.c("aprovacao"),
@@ -71,8 +69,7 @@ export const STAFF: Record<string, Fixa> = {
     ]),
 
   staff_logs: () =>
-    cartao("staff", [
-      titulo("📋", "Logs", "Registros automáticos (em breve)", "fita"),
+    tela("staff", ["📋", "Logs", "Registros automáticos (em breve)", "fita"], [
       secao("🛠️", "O que vai aparecer aqui", lista([
         "Mensagens apagadas e editadas",
         "Entradas e saídas de membros",
@@ -83,20 +80,17 @@ export const STAFF: Record<string, Fixa> = {
     ]),
 
   staff_planejamento: () =>
-    cartao("staff", [
-      titulo("🗓️", "Planejamento", "Ideias de eventos e mudanças", "fita"),
+    tela("staff", ["🗓️", "Planejamento", "Ideias de eventos e mudanças", "fita"], [
       texto(modelo(["🗓️ Evento:", "Data e horário:", "Cidade/canais:", "Responsáveis:", "O que precisa: (cargos, canais, prêmios)", "Anúncio pronto? sim / não"])),
     ]),
 
   staff_relatorios: () =>
-    cartao("staff", [
-      titulo("📊", "Relatórios", "Um por semana", "fita"),
+    tela("staff", ["📊", "Relatórios", "Um por semana", "fita"], [
       texto(modelo(["📊 Semana de __/__ a __/__", "Fichas aprovadas:", "Punições:", "Eventos:", "Problemas:", "Ideias:"])),
     ]),
 
   voz_criar: () =>
-    cartao("voz", [
-      titulo("➕", "Criar Sala", "Canais de voz temporários (em breve)", "nuvem"),
+    tela("voz", ["➕", "Criar Sala", "Canais de voz temporários (em breve)", "nuvem"], [
       secao("✨", "Como vai funcionar", galhos([
         "Entre neste canal de voz",
         "O bot cria uma sala só sua e te move para ela",

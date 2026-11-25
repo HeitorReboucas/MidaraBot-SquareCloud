@@ -19,8 +19,8 @@ import type { CorNome } from "../ui/container.ts";
 /** Banner de uma porta: a cor é a do contexto (a mesma do container embaixo). */
 export type DefinicaoDeBanner = Omit<DadosBanner, "cor"> & { cor: CorNome };
 
-/** Banner de cada porta, por id (o nome do arquivo em assets/banners/). */
-export const BANNERS: Record<string, DefinicaoDeBanner> = {
+/** Dados de cada banner; o estilo de cada grupo entra em `estiloDe`, no fim do arquivo. */
+const BASE: Record<string, DefinicaoDeBanner> = {
   // ---- Informações ----
   boas_vindas: { rotulo: "Bem-vindo(a) a", titulo: MARCA.nome, jp: "ようこそ", resumo: "Uma cidade japonesa viva, feita de pequenos momentos.", cor: "info", emoji: "🌸" },
   regras: { rotulo: "Antes de tudo", titulo: "Regras", jp: "ルール", resumo: "Combinados para uma convivência fofa e segura.", cor: "info", emoji: "📜" },
@@ -71,3 +71,37 @@ export const BANNERS: Record<string, DefinicaoDeBanner> = {
     ]),
   ),
 };
+
+// ---- Estilo de cada grupo (decisão do dono, 25/11/2026; src/ui/banner-estilos.ts) ----
+// Sem estilo aqui = bordado: boas-vindas, escolas e raças ficam assim até ganharem
+// o cenário ilustrado (pintura do Codex).
+
+/** Linha de trem das cidades (placa de estação): a ordem dá as vizinhas de cada uma. */
+const LINHA = ["sapporo", "tokyo", "yokohama", "hanazono", "kyoto", "osaka"];
+const KANA: Record<string, string> = {
+  sapporo: "さっぽろ", tokyo: "とうきょう", yokohama: "よこはま", hanazono: "はなぞの", kyoto: "きょうと", osaka: "おおさか",
+};
+
+function estiloDe(id: string, b: DefinicaoDeBanner): Partial<DefinicaoDeBanner> {
+  const i = LINHA.indexOf(id);
+  if (i >= 0) {
+    const viz = (j: number): [string, string] | null => {
+      const v = BASE[LINHA[j] ?? ""];
+      return v ? [v.titulo, v.jp ?? ""] : null;
+    };
+    return { estilo: "placa", kana: KANA[id], vizinhos: [viz(i - 1), viz(i + 1)] };
+  }
+  const cap = /^Capítulo (\d+) de (\d+)$/.exec(b.rotulo);
+  if (cap) return { estilo: "livro", pagina: [Number(cap[1]), Number(cap[2])] };
+  if (["fichas", "ficha_resumo", "ficha_edicao", "ficha_enviada"].includes(id)) return { estilo: "livro" };
+  if (id === "cores") return { estilo: "scrapbook", amostras: CORES.filter((_, k) => k % 3 === 0).map((c) => `#${c.hex.toString(16).padStart(6, "0")}`) };
+  if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada"].includes(id)) return { estilo: "scrapbook" };
+  if (["suporte", "calendario"].includes(id)) return { estilo: "cartao" };
+  if (["regras", "guia", "anuncios", "staff"].includes(id)) return { estilo: "minimalista", tema: undefined };
+  return {};
+}
+
+/** Banner de cada porta, por id (o nome do arquivo em assets/banners/). */
+export const BANNERS: Record<string, DefinicaoDeBanner> = Object.fromEntries(
+  Object.entries(BASE).map(([id, b]) => [id, { ...b, ...estiloDe(id, b) }]),
+);
