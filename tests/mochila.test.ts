@@ -60,7 +60,7 @@ const { transferir, trocar, dinheiroDe, pareceDinheiro } = await import("../src/
 const total = (...ms: { itens: unknown[]; dinheiro?: number }[]) => ms.reduce((s, m) => s + (m.dinheiro ?? 0), 0);
 
 test("nenhum item pode ter nome de dinheiro (a equipe não cria dinheiro sem querer)", () => {
-  for (const nome of ["Dinheiro", "10 ienes", "Yen", "moedas de ouro", "¥500", "$ 20", "Grana", "dólares"]) {
+  for (const nome of ["Dinheiro", "Mi-Yens", "miyen", "Mi Yens", "M¥ 500", "10 ienes", "Yen", "moedas de ouro", "¥500", "$ 20", "Grana", "dólares"]) {
     assert.equal(adicionar({ itens: [] }, nome, 1).ok, false, nome);
     assert.ok(pareceDinheiro(nome), nome);
   }

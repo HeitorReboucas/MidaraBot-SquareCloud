@@ -6,18 +6,18 @@ import { coisaDaOpcao, proporOferta, sugerirDaMochila } from "../sistemas/trocas
 import { aviso, cartao } from "../ui/container.ts";
 import type { ComandoSimples } from "./tipos.ts";
 
-const MAXIMO = MAX_QTD * 1000; // no dinheiro, a quantidade é em ienes
+const MAXIMO = MAX_QTD * 1000; // em Mi-Yens, a quantidade é em M¥
 
 export const TROCAR: ComandoSimples = {
   nome: "trocar",
-  descricao: "Propõe uma troca de itens ou dinheiro com outro jogador (ele precisa aceitar)",
+  descricao: "Propõe uma troca de itens ou Mi-Yens (M¥) com outro jogador (ele precisa aceitar)",
   soEquipe: false,
   opcoes: (b) => b
     .addUserOption((o) => o.setName("usuario").setDescription("Com quem trocar").setRequired(true))
     .addStringOption((o) => o.setName("oferece").setDescription("O que você entrega (da sua mochila)").setRequired(true).setAutocomplete(true))
-    .addIntegerOption((o) => o.setName("quantidade").setDescription("Quantos você entrega (no dinheiro: ienes)").setRequired(true).setMinValue(1).setMaxValue(MAXIMO))
+    .addIntegerOption((o) => o.setName("quantidade").setDescription("Quantos você entrega (em Mi-Yens: M¥)").setRequired(true).setMinValue(1).setMaxValue(MAXIMO))
     .addStringOption((o) => o.setName("pede").setDescription("O que você quer (da mochila da outra pessoa)").setRequired(true).setAutocomplete(true))
-    .addIntegerOption((o) => o.setName("quantidade-pedida").setDescription("Quantos você quer (no dinheiro: ienes)").setRequired(true).setMinValue(1).setMaxValue(MAXIMO)),
+    .addIntegerOption((o) => o.setName("quantidade-pedida").setDescription("Quantos você quer (em Mi-Yens: M¥)").setRequired(true).setMinValue(1).setMaxValue(MAXIMO)),
   async executar(i) {
     const alvo = i.options.getUser("usuario", true);
     const erro = (frase: string) => i.reply(cartao("erro", [aviso("erro", frase)], { efemera: true }));
@@ -25,7 +25,7 @@ export const TROCAR: ComandoSimples = {
     if ("erro" in da) return void (await erro(da.erro));
     const pede = coisaDaOpcao(i.options.getString("pede", true), i.options.getInteger("quantidade-pedida", true), mochilaDe(alvo.id));
     if ("erro" in pede) return void (await erro(pede.erro.replace("nessa mochila", `na mochila de <@${alvo.id}>`)));
-    if (da.tipo === "dinheiro" && pede.tipo === "dinheiro") return void (await erro("Trocar dinheiro por dinheiro não muda nada. Use **/dar**."));
+    if (da.tipo === "dinheiro" && pede.tipo === "dinheiro") return void (await erro("Trocar Mi-Yens por Mi-Yens não muda nada. Use **/dar**."));
     await proporOferta(i, { tipo: "troca", para: alvo.id, da, pede }, alvo);
   },
   async autocompletar(i) {

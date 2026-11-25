@@ -2,10 +2,10 @@
 //
 //   - Itens: a EQUIPE dá e tira (/admin mochila); o jogador DESCARTA pelo botão da mochila
 //     (com confirmação) e passa para outro jogador com /dar e /trocar (src/sistemas/trocas.ts).
-//   - DINHEIRO (¥) NÃO é item: é um campo próprio. Regra do dono: é IMPOSSÍVEL criar ou sumir com
+//   - DINHEIRO (Mi-Yens, M¥) NÃO é item: é um campo próprio. Regra do dono: é IMPOSSÍVEL criar ou sumir com
 //     dinheiro. Nenhum caminho soma ou tira dinheiro do nada: ele só MUDA DE MÃO (`transferir`,
 //     sempre numa transação do banco). Não se descarta, e nenhum item pode se chamar dinheiro.
-//     Por enquanto todo mundo tem ¥ 0; a origem do dinheiro fica para o sistema de economia.
+//     Por enquanto todo mundo tem M¥ 0; a origem do dinheiro fica para o sistema de economia.
 //
 // IDs: mochila:descartar | mochila:descartar-item (menu) | mochila:descartar-ok:<qtd>:<item>
 //      mochila:voltar | formulário mochilaform:descartar:<item>
@@ -29,7 +29,7 @@ export interface Item {
 /** Coleção "mochilas", id = id do usuário (a mesma pessoa da ficha). */
 export interface Mochila {
   itens: Item[];
-  /** Ienes. Só muda por `transferir`/`trocar` (nunca nasce nem some). Ausente = 0. */
+  /** Mi-Yens (M¥), a moeda do servidor. Só muda por `transferir`/`trocar` (nunca nasce nem some). Ausente = 0. */
   dinheiro?: number;
 }
 
@@ -45,10 +45,12 @@ export const NOME_MAX = 40;
 const normal = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
 
 export const dinheiroDe = (m: Mochila) => m.dinheiro ?? 0;
-export const ienes = (n: number) => `¥ ${n.toLocaleString("pt-BR")}`;
+/** A moeda do servidor se chama Mi-Yens (M¥), pedido do dono (25/11/2026). */
+export const MOEDA = "Mi-Yens";
+export const ienes = (n: number) => `M¥ ${n.toLocaleString("pt-BR")}`;
 
 /** Nome que imita dinheiro: proibido como item (senão a equipe "criaria" dinheiro sem querer). */
-const PALAVRAS_DE_DINHEIRO = /\b(dinheiro|ienes?|yens?|moedas?|grana|cash|money|cedulas?|reais|dolar(es)?|euros?|bufunfa|trocados?)\b|[¥$€]/;
+const PALAVRAS_DE_DINHEIRO = /\b(dinheiro|mi ?-?yens?|ienes?|yens?|moedas?|grana|cash|money|cedulas?|reais|dolar(es)?|euros?|bufunfa|trocados?)\b|[¥$€]/;
 export const pareceDinheiro = (nome: string) => PALAVRAS_DE_DINHEIRO.test(normal(nome));
 
 /** Item com esse nome (sem caixa nem acento). */
@@ -62,7 +64,7 @@ const qtdValida = (q: number) => Number.isInteger(q) && q >= 1;
 export function adicionar(m: Mochila, nomeBruto: string, qtd: number, emoji?: string | null): Resultado {
   const nome = nomeBruto.trim().replace(/\s+/g, " ");
   if (nome.length < 1 || nome.length > NOME_MAX) return { ok: false, erro: `O nome do item precisa ter de 1 a **${NOME_MAX}** caracteres.` };
-  if (pareceDinheiro(nome)) return { ok: false, erro: "Dinheiro não é item: ele não pode ser criado, só passa de um jogador para outro." };
+  if (pareceDinheiro(nome)) return { ok: false, erro: "Mi-Yens (dinheiro) não é item: não pode ser criado, só passa de um jogador para outro." };
   if (!qtdValida(qtd)) return { ok: false, erro: "A quantidade precisa ser um número inteiro a partir de 1." };
   const ja = acharItem(m, nome);
   if (!ja && m.itens.length >= MAX_TIPOS) return { ok: false, erro: `A mochila já tem **${MAX_TIPOS}** tipos de item. Tire algum antes.` };
@@ -98,7 +100,7 @@ export type Passagem = { ok: true; de: Mochila; para: Mochila } | { ok: false; e
 /** Passa `c` de uma mochila para outra. Não muda as recebidas; o total de dinheiro se conserva. */
 export function transferir(de: Mochila, para: Mochila, c: Coisa): Passagem {
   if (c.tipo === "dinheiro") {
-    if (!qtdValida(c.valor)) return { ok: false, erro: "O valor precisa ser um número inteiro a partir de ¥ 1." };
+    if (!qtdValida(c.valor)) return { ok: false, erro: "O valor precisa ser um número inteiro a partir de M¥ 1." };
     if (dinheiroDe(de) < c.valor) return { ok: false, erro: `Não tem ${ienes(c.valor)} (tem ${ienes(dinheiroDe(de))}).` };
     return { ok: true, de: { ...de, dinheiro: dinheiroDe(de) - c.valor }, para: { ...para, dinheiro: dinheiroDe(para) + c.valor } };
   }
@@ -133,7 +135,7 @@ export function telaMochila(f: Ficha, m: Mochila, { dono = false, recado }: { do
     texto(`## ${ornar(`🎒 Mochila de ${f.nome}`, "fita")}\n-# ${itens.length ? `${itens.length} tipo(s) de item ・ ${total} no total` : "nenhum item por enquanto"}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
-    texto(`${EMOJI_DINHEIRO} **Dinheiro:** ${ienes(dinheiroDe(m))}`),
+    texto(`${EMOJI_DINHEIRO} **${MOEDA}:** ${ienes(dinheiroDe(m))}`),
     itens.length
       ? texto(itens.map((x) => `${x.emoji} **${x.nome}** × ${x.qtd}`).join("\n"))
       : aviso("info", `Nada aqui ainda ${kaomoji("timido", f.usuario)} Itens chegam por eventos e cenas, ou de outros jogadores.`),
@@ -151,7 +153,7 @@ function telaEscolherDescarte(m: Mochila): Payload {
   // shortcut: o menu do Discord mostra até 25 opções; com mais itens, os 25 primeiros por nome. Paginar se alguém chegar perto de 40.
   const itens = ordenados(m).slice(0, 25);
   return cartao("aviso", [
-    texto(`## 🗑️ Descartar um item\n-# O item some de vez. ${EMOJI_DINHEIRO} Dinheiro não se descarta.`),
+    texto(`## 🗑️ Descartar um item\n-# O item some de vez. ${EMOJI_DINHEIRO} ${MOEDA} não se descartam.`),
     divisoria(),
     menu("mochila:descartar-item", "Escolha o item", itens.map((x) => ({ valor: x.nome, rotulo: `${x.nome} (×${x.qtd})`.slice(0, 100), emoji: x.emoji }))),
     linha(botao({ id: "mochila:voltar", rotulo: "Voltar", emoji: "↩️" })),

@@ -65,9 +65,9 @@ Já funcionam (24/11/2026):
   mostra (só para quem usou) a ficha aprovada em **imagem** (`src/ui/ficha-imagem.ts`: aparência + barras atual/potencial) com o
   botão 🎒 Mochila. Itens entram pela equipe (`/admin mochila dar|tirar|ver`); o jogador **descarta** pelo
   botão da mochila e passa a outro jogador com **`/dar`** e **`/trocar`** (`src/sistemas/trocas.ts`): quem
-  propõe confirma, o outro aceita, tudo numa transação. **Dinheiro (¥) é campo próprio, não item: é
+  propõe confirma, o outro aceita, tudo numa transação. **Dinheiro (Mi-Yens, M¥) é campo próprio, não item: é
   IMPOSSÍVEL criar ou sumir com ele** (pedido do dono). Só muda de mão por `transferir`/`trocar`; nenhum item
-  pode ter nome de dinheiro; não se descarta. Todos começam com ¥ 0: a origem fica para a economia.
+  pode ter nome de dinheiro; não se descarta. Todos começam com M¥ 0: a origem fica para a economia.
 
 Ainda descritos, não desenvolvidos: viagem, níveis, voz temporária, logs.
 Casas, hotel e semelhantes continuam canais de texto (não virar fórum, pedido do dono).

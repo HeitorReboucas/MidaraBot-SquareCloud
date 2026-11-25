@@ -8,12 +8,12 @@ import type { ComandoSimples } from "./tipos.ts";
 
 export const DAR: ComandoSimples = {
   nome: "dar",
-  descricao: "Dá um item ou dinheiro da sua mochila para outro jogador (ele precisa aceitar)",
+  descricao: "Dá um item ou Mi-Yens (M¥) da sua mochila para outro jogador (ele precisa aceitar)",
   soEquipe: false,
   opcoes: (b) => b
     .addUserOption((o) => o.setName("usuario").setDescription("Quem recebe").setRequired(true))
-    .addStringOption((o) => o.setName("item").setDescription("O que dar (item ou dinheiro da sua mochila)").setRequired(true).setAutocomplete(true))
-    .addIntegerOption((o) => o.setName("quantidade").setDescription("Quantos (no dinheiro: quantos ienes). Padrão: 1").setMinValue(1).setMaxValue(MAX_QTD * 1000)),
+    .addStringOption((o) => o.setName("item").setDescription("O que dar (item ou Mi-Yens da sua mochila)").setRequired(true).setAutocomplete(true))
+    .addIntegerOption((o) => o.setName("quantidade").setDescription("Quantos (em Mi-Yens: quantos M¥). Padrão: 1").setMinValue(1).setMaxValue(MAX_QTD * 1000)),
   async executar(i) {
     const alvo = i.options.getUser("usuario", true);
     const c = coisaDaOpcao(i.options.getString("item", true), i.options.getInteger("quantidade") ?? 1, mochilaDe(i.user.id));

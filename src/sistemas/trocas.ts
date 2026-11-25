@@ -17,7 +17,7 @@ import { aviso, botao, cartao, divisoria, edicao, linha, rodape, texto, type Pay
 import { kaomoji } from "../ui/enfeites.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import {
-  EMOJI_DINHEIRO, MOCHILAS, acharItem, coisaEmTexto, dinheiroDe, ienes, mochilaDe, transferir, trocar,
+  EMOJI_DINHEIRO, MOCHILAS, MOEDA, acharItem, coisaEmTexto, dinheiroDe, ienes, mochilaDe, transferir, trocar,
   type Coisa, type Mochila,
 } from "./mochila.ts";
 
@@ -102,7 +102,7 @@ export async function sugerirDaMochila(i: AutocompleteInteraction, dono: string 
   const m = mochilaDe(dono);
   const digitado = String(i.options.getFocused()).toLowerCase();
   const opcoes = [
-    ...(dinheiroDe(m) > 0 ? [{ name: `${EMOJI_DINHEIRO} Dinheiro (${ienes(dinheiroDe(m))})`, value: VALOR_DINHEIRO }] : []),
+    ...(dinheiroDe(m) > 0 ? [{ name: `${EMOJI_DINHEIRO} ${MOEDA} (${ienes(dinheiroDe(m))})`, value: VALOR_DINHEIRO }] : []),
     ...[...m.itens].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((x) => ({ name: `${x.emoji} ${x.nome} (×${x.qtd})`, value: x.nome })),
   ];
   await i.respond(opcoes.filter((x) => x.name.toLowerCase().includes(digitado)).slice(0, 25).map((x) => ({ ...x, name: x.name.slice(0, 100) })));
