@@ -1,7 +1,10 @@
 // /perfil [usuario]: comando de MEMBRO, sem grupo (exceção pedida pelo dono, 25/11/2026).
-// Mostra a ficha aprovada em imagem, com o botão 🎒 Mochila.
+// Mostra a ficha aprovada em imagem, com o botão 🎒 Mochila. Tudo efêmero: só quem usou vê
+// (pedido do dono, 25/11/2026).
 
+import { MessageFlags } from "discord.js";
 import { FICHAS } from "../sistemas/ficha/dados.ts";
+import { edicao } from "../ui/container.ts";
 import { semFicha, telaPerfil } from "../sistemas/perfil.ts";
 import type { ComandoSimples } from "./tipos.ts";
 
@@ -14,7 +17,7 @@ export const PERFIL: ComandoSimples = {
     const u = i.options.getUser("usuario") ?? i.user;
     const f = FICHAS.pegar(u.id);
     if (!f) return void (await i.reply(semFicha(u.id, u.id === i.user.id)));
-    await i.deferReply(); // desenhar a imagem leva um instante
-    await i.editReply(await telaPerfil(f));
+    await i.deferReply({ flags: MessageFlags.Ephemeral }); // desenhar a imagem leva um instante
+    await i.editReply(edicao(await telaPerfil(f))); // a edição não leva a flag de efêmera (já vem do defer)
   },
 };

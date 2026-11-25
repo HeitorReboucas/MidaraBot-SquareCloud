@@ -62,7 +62,7 @@ Já funcionam (24/11/2026):
   mês no dia 1º, uma comemoração por pessoa por ano.
 
 - **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026): `/perfil [usuário]`
-  mostra a ficha aprovada em **imagem** (`src/ui/ficha-imagem.ts`: aparência + barras atual/potencial) com o
+  mostra (só para quem usou) a ficha aprovada em **imagem** (`src/ui/ficha-imagem.ts`: aparência + barras atual/potencial) com o
   botão 🎒 Mochila. Itens só pela equipe (`/admin mochila dar|tirar|ver`); a loja, quando vier, usa a mesma
   coleção `mochilas`.
 
