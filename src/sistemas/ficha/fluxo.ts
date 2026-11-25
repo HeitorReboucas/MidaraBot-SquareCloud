@@ -182,25 +182,24 @@ function rascunhoDoTopico(i: { user: { id: string }; channelId: string | null })
 
 /** Mostra o rascunho na tela (edita a mensagem do clique ou a tela guardada). */
 async function mostrar(i: ButtonInteraction<"cached"> | StringSelectMenuInteraction<"cached"> | ModalSubmitInteraction<"cached">, r: Rascunho, erro?: string) {
-  const p = edicao(await telaDoTopico(r, erro));
-  if (i.deferred || i.replied) {
-    await i.editReply(p);
-    return;
-  }
   if (i.isModalSubmit() && !i.isFromMessage()) {
-    await i.reply(efemera("sucesso", "Salvo!"));
+    const p = edicao(await telaDoTopico(r, erro));
+    if (!i.deferred && !i.replied) await i.reply(efemera("sucesso", "Salvo!"));
     if (r.tela) await i.channel?.messages.edit(r.tela, p).catch(() => {});
     return;
   }
-  await i.update(p);
-  if (i.message.id !== r.tela) RASCUNHOS.gravar(r.usuario, { ...r, tela: i.message.id });
+  // Confirma o clique NA HORA (resposta mínima) e só depois manda a tela com banner e imagens:
+  // subir os anexos na própria resposta passava dos 3 s do Discord ("Unknown interaction").
+  if (!i.deferred && !i.replied) await i.deferUpdate();
+  await i.editReply(edicao(await telaDoTopico(r, erro)));
+  if (i.message && i.message.id !== r.tela) RASCUNHOS.gravar(r.usuario, { ...r, tela: i.message.id });
 }
 
 async function tratarBotao(i: ButtonInteraction<"cached">, acao: string, arg?: string): Promise<void> {
   if (["criar", "editar", "minha", "racas"].includes(acao)) return botaoDoPainel(i, acao);
   const r = rascunhoDoTopico(i);
   if (!r) return void (await i.reply(efemera("bloqueio", "Este tópico não é seu (ou a ficha já foi resolvida).")));
-  if (r.status === "pendente") return void (await i.update(edicao(await telaDoTopico(r))));
+  if (r.status === "pendente") return mostrar(i, r);
 
   switch (acao) {
     case "form":
@@ -266,7 +265,8 @@ async function rolarNaTela(i: ButtonInteraction<"cached">, r: Rascunho, oQue: "r
   ROLAGENS.gravar(r.usuario, { raca: novo.raca!, ...(potenciais ? { potenciais } : {}) });
   RASCUNHOS.gravar(r.usuario, { ...novo, tela: i.message.id });
   const passos = 5;
-  await i.update(edicao(await telaRolando(r, oQue, 0, passos)));
+  await i.deferUpdate();
+  await i.editReply(edicao(await telaRolando(r, oQue, 0, passos)));
   for (let p = 1; p < passos; p++) {
     await esperar(600);
     await i.editReply(edicao(await telaRolando(r, oQue, p, passos))).catch(() => {});
@@ -315,7 +315,7 @@ async function enviar(i: ButtonInteraction<"cached">, r: Rascunho) {
 async function tratarMenu(i: StringSelectMenuInteraction<"cached">, acao: string) {
   const r = rascunhoDoTopico(i);
   if (!r) return void (await i.reply(efemera("bloqueio", "Este tópico não é seu (ou a ficha já foi resolvida).")));
-  if (r.status === "pendente") return void (await i.update(edicao(await telaDoTopico(r))));
+  if (r.status === "pendente") return mostrar(i, r);
   const valor = i.values[0] ?? "";
 
   if (acao === "cidade") {
@@ -378,7 +378,12 @@ function formulario(etapa: Etapa, r: Rascunho): ModalBuilder {
 
 async function tratarFormulario(i: ModalSubmitInteraction<"cached">, etapa: string) {
   const r = rascunhoDoTopico(i);
-  if (!r || r.status === "pendente" || !ehEtapa(etapa)) return void (await i.reply(efemera("bloqueio", "Este formulário não vale mais.")));
+  if (!r || r.status === "pendente" || !ehEtapa(etapa)) {
+    // Registra o motivo: ajuda a entender quando alguém diz que "o formulário não foi".
+    const dono = RASCUNHOS.pegar(i.user.id);
+    console.warn(`[ficha] formulário ${etapa} recusado para ${i.user.tag}: ${!dono ? "sem rascunho" : dono.topico !== i.channelId ? `tópico ${i.channelId} não é o do rascunho (${dono.topico})` : dono.status === "pendente" ? "ficha já enviada" : "etapa desconhecida"}`);
+    return void (await i.reply(efemera("bloqueio", "Este formulário não vale mais. Use os botões da tela mais recente do seu tópico (ou clique em **Criar personagem** no painel).")));
+  }
   const f = i.fields;
 
   switch (etapa) {

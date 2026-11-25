@@ -39,14 +39,14 @@ export const GRUPO_FICHA: Grupo = {
         if (r) {
           RASCUNHOS.apagar(u.id);
           apagarImagemSemUso(r.aparencia);
-          // Some com o tópico velho: o próximo "Criar personagem" abre um limpo.
-          const topico = r.topico ? await i.guild.channels.fetch(r.topico).catch(() => null) : null;
-          if (topico?.isThread()) await topico.delete("Ficha reiniciada pela equipe").catch(() => {});
         }
         if (!manterRolagem) ROLAGENS.apagar(u.id);
         if (r?.status === "pendente") await atualizarListaDeAparencias(i.guild).catch(() => {});
         const feito = [r && "rascunho e tópico apagados", !manterRolagem && rolagem && "raça e potencial liberados para sortear de novo"].filter(Boolean).join("; ");
         await i.editReply(cartao("sucesso", [aviso("sucesso", `Criação de <@${u.id}> reiniciada: ${feito}. É só clicar em **Criar personagem** no painel.`)]));
+        // Some com o tópico velho DEPOIS de responder: o comando pode ter sido usado dentro dele.
+        const topico = r?.topico ? await i.guild.channels.fetch(r.topico).catch(() => null) : null;
+        if (topico?.isThread()) await topico.delete("Ficha reiniciada pela equipe").catch(() => {});
       },
     },
     {
