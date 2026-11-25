@@ -54,9 +54,6 @@ export const INFO: Record<string, Fixa> = {
         regra(12, "Consentimento", "Cenas adultas ou com temas pesados (luto, doença, brigas sérias) só com o consentimento de todos na cena. Avise antes e pare se alguém pedir."),
         regra(13, "Fora do personagem", "Nos canais de RP, fale fora do personagem entre (( parênteses duplos ))."),
       ].join("\n")),
-      divisoria(),
-      secao("⚖️", "Punições", galhos(["Aviso", "Silenciamento (1 h a 24 h)", "Expulsão", "Banimento"], "fita"),
-        "Escada normal. Casos graves (assédio, conteúdo com menores, ameaças) vão direto ao banimento."),
       rodape("Ao participar, você concorda com estas regras.", "amor", "regras-fim"),
     ], { banner: "regras" }),
 
