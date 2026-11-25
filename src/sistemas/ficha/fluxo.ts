@@ -266,13 +266,40 @@ async function rolarNaTela(i: ButtonInteraction<"cached">, r: Rascunho, oQue: "r
   RASCUNHOS.gravar(r.usuario, { ...novo, tela: i.message.id });
   const passos = 5;
   await i.deferUpdate();
-  await i.editReply(edicao(await telaRolando(r, oQue, 0, passos)));
-  for (let p = 1; p < passos; p++) {
+  try {
+    for (let p = 0; p < passos; p++) {
+      if (p) await esperar(600);
+      await i.editReply(edicao(await telaRolando(r, oQue, p, passos)));
+    }
     await esperar(600);
-    await i.editReply(edicao(await telaRolando(r, oQue, p, passos))).catch(() => {});
+  } catch (e) {
+    console.error("Animação do sorteio:", e); // a animação é enfeite: segue para o resultado
   }
-  await esperar(600);
-  await i.editReply(edicao(await telaDoTopico(novo)));
+  // O quadro "Sorteando..." não tem botão: o resultado TEM que entrar, senão a pessoa fica presa.
+  try {
+    await i.editReply(edicao(await telaDoTopico(novo)));
+  } catch (e) {
+    console.error("Resultado do sorteio (mandando tela nova):", e);
+    await novaTela(i.guild, RASCUNHOS.pegar(r.usuario) ?? novo);
+  }
+}
+
+/**
+ * Ao ligar: refaz no lugar a tela de toda criação em andamento. Se o bot caiu ou reiniciou
+ * no meio de uma animação, a mensagem ficou num quadro sem botões; aqui ela volta a ter.
+ */
+export async function consertarTelas(guild: Guild): Promise<void> {
+  for (const [, r] of RASCUNHOS.todos()) {
+    if (r.status !== "preenchendo" || !r.topico || !r.tela) continue;
+    try {
+      const t = await topicoDe(guild, r);
+      const msg = t ? await t.messages.fetch(r.tela).catch(() => null) : null;
+      if (msg) await msg.edit(edicao(await telaDoTopico(r)));
+      else if (t) await novaTela(guild, r);
+    } catch (e) {
+      console.error(`Consertar tela de ${r.usuario}:`, e);
+    }
+  }
 }
 
 /** "Ficar com a 1ª / 2ª": fixa o potencial escolhido (não muda mais) e segue para o próximo capítulo. */
