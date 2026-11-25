@@ -14,6 +14,7 @@ import { Client, Events, GatewayIntentBits } from "discord.js";
 import { comandosEmJson, tratarComando } from "./comandos/index.ts";
 import { rodarAniversarios, tratarAniversario } from "./sistemas/aniversarios.ts";
 import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } from "./sistemas/ficha/aparencias.ts";
+import { registrarRP } from "./sistemas/progresso.ts";
 import { fecharTopicosParados, migrarFichasSemPotencial } from "./sistemas/ficha/analise.ts";
 import { consertarTelas, tratarFicha } from "./sistemas/ficha/fluxo.ts";
 import { tratarMochila } from "./sistemas/mochila.ts";
@@ -21,6 +22,7 @@ import { tratarPerfil } from "./sistemas/perfil.ts";
 import { tratarPainelDeMochila } from "./comandos/admin/mochila.ts";
 import { tratarMontagem } from "./sistemas/montagem.ts";
 import { tratarMesa } from "./sistemas/mesa.ts";
+import { tratarPontos } from "./sistemas/pontos.ts";
 import { tratarOferta } from "./sistemas/trocas.ts";
 import { tratarBotaoDeTicket } from "./sistemas/tickets.ts";
 import { aviso, cartao } from "./ui/container.ts";
@@ -52,8 +54,9 @@ const soltarPid = () => {
 process.on("exit", soltarPid);
 for (const sinal of ["SIGINT", "SIGTERM"] as const) process.on(sinal, () => process.exit(0));
 
-// GuildMessages (sem MessageContent): só para saber QUANDO alguém falou (inatividade da aparência).
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
+// GuildMessages: QUANDO alguém falou (inatividade da aparência) e o XP do RP.
+// MessageContent: o XP do RP mede o texto da mensagem (src/sistemas/progresso.ts). Ligado no Developer Portal.
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });
 
 const UMA_HORA = 60 * 60 * 1000;
 const DEZ_MINUTOS = 10 * 60 * 1000;
@@ -88,6 +91,7 @@ client.once(Events.ClientReady, async (c) => {
 
 client.on(Events.MessageCreate, (m) => {
   registrarMensagem(m).catch((e) => console.error("Atividade:", e));
+  registrarRP(m).catch((e) => console.error("XP:", e));
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
@@ -99,6 +103,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarOferta(interaction)) return;
     if (await tratarMontagem(interaction)) return;
     if (await tratarMesa(interaction)) return;
+    if (await tratarPontos(interaction)) return;
     if (await tratarPainelDeMochila(interaction)) return;
     if (await tratarAniversario(interaction)) return;
     if (interaction.isButton() && (await tratarBotaoDeTicket(interaction))) return;

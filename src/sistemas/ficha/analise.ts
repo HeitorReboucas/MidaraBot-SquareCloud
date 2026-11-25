@@ -6,6 +6,7 @@ import type { Guild, ThreadChannel } from "discord.js";
 import { REGIOES } from "../../data/estrutura.ts";
 import { lerEstado } from "../../data/estado.ts";
 import { aviso, cartao as cartaoBase, edicao, type Payload } from "../../ui/container.ts";
+import { cargosDaFichaNova } from "../progresso.ts";
 import { atualizarListaDeAparencias } from "./aparencias.ts";
 import { racaPorChave, type Atributos } from "../../data/racas.ts";
 import { APARENCIAS, ATIVIDADE, FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, donoDe, parecidosCom } from "./dados.ts";
@@ -181,6 +182,8 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
     aprovadaEm: antes?.aprovadaEm ?? new Date().toISOString(),
     aprovadaPor: antes?.aprovadaPor ?? staff,
   };
+  // Atributos evoluem fora da edição (pontos de nível): a edição aprovada não volta o que já subiu.
+  if (r.tipo === "edicao" && antes?.potencial) ficha.atributos = antes.atributos;
   if (r.origem === "oc") {
     delete ficha.personagem;
     delete ficha.obra;
@@ -210,6 +213,7 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
 
   if (r.tipo === "criacao") {
     await devolverCargos(guild, usuario, ficha.cidade);
+    await cargosDaFichaNova(guild, usuario);
     // Economia (quando existir): +2.000 M¥ por ficha aprovada — 500 para o jogador, 1.500 para o MiBank.
   }
   await marcarCartao(guild, r, decisao);

@@ -149,8 +149,8 @@ export const SECOES_DE_CARGOS: SecaoDeCargos[] = [
     chave: "comunidade", titulo: "COMUNIDADE", emoji: "💗", autoatribuivel: false,
     cargos: [
       cargo("membro", "💗", "Membro", { separado: true, descricao: "Quem mora na cidade." }),
-      cargo("novato", "🌷", "Novato", { descricao: "Chegou agora (dado pelos níveis, em breve)." }),
-      cargo("veterano", "🦋", "Veterano", { descricao: "Já é rosto conhecido (dado pelos níveis, em breve)." }),
+      cargo("novato", "🌷", "Novato", { descricao: "Chegou agora: do nível 1 ao 4 (dado pelos níveis)." }),
+      cargo("veterano", "🦋", "Veterano", { descricao: "Já é rosto conhecido: nível 20 ou mais (dado pelos níveis)." }),
       cargo("vip", "💝", "VIP", { descricao: "Convidados especiais da equipe." }),
       cargo("booster", "⭐", "Booster", { descricao: "Quem impulsiona o servidor com Nitro." }),
       cargo("aniversariante", "🎂", "Aniversariante", { descricao: "Faz aniversário hoje!" }),

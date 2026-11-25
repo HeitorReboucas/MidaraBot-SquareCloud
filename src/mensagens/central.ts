@@ -11,7 +11,6 @@ import { painelDeTickets } from "../sistemas/tickets.ts";
 import { COMANDOS } from "../comandos/index.ts";
 import { tela } from "./tela.ts";
 
-const status = (frase: string) => texto(`🛠️ **Em construção** ・ ${frase} ${kaomoji("timido", frase)}`);
 // Cargos e cores já funcionam pela Integração nativa do Discord (scripts/comunidade.ts).
 const JA_FUNCIONA = texto(`✅ **Já funciona!** Escolha em **Canais e Cargos**, no menu do servidor ${kaomoji("animado", "ja-funciona")}`);
 
@@ -72,18 +71,25 @@ export const CENTRAL: Record<string, Fixa> = {
 
   niveis: (ctx) =>
     cartao("central", [
-      status("o XP começa a contar em breve."),
+      texto(`✅ **Já funciona!** Cada cena de RP faz a sua história crescer ${kaomoji("animado", "niveis")}`),
       divisoria(),
-      secao("🌟", "Como vai funcionar", galhos([
-        "Mensagens nas **cidades** e na **comunidade** dão XP",
-        "No máximo uma vez por minuto (spam não sobe nível)",
-        "Cenas de RP valem um pouco mais que conversa solta",
-        "O comando **/perfil** mostra seu cartão com a barra de XP",
+      secao("🌟", "Como ganhar XP", galhos([
+        "Escreva **roleplay** nos canais das **cidades** e das **escolas** (só RP dá XP)",
+        "Texto maior rende mais XP, até **60** por mensagem; mínimo de **50** caracteres",
+        "OFF não conta: o que estiver entre **(( ))**, **[[ ]]** ou depois de **//**",
+        "Texto colado de uma vez rende só o que daria tempo de escrever",
+        "Veja o nível e a barra de XP no **/perfil**",
       ])),
-      texto(`-# Exemplo: **Nível 7** ・ ${progresso(620, 1000)} XP`),
+      texto(`-# Exemplo: **Nível 7** ・ ${progresso(420, 700)} XP`),
+      divisoria(),
+      secao("✨", "Pontos de atributo", lista([
+        "A cada **5 níveis**, 1 ponto para pôr no atributo que quiser",
+        "Nunca passa do **potencial** sorteado na ficha",
+        "Distribua pelo botão **Distribuir pontos** do /perfil",
+      ], "fita")),
       divisoria(),
       secao("🏅", "Títulos", lista([
-        "**Nv. 1** 🌱 Recém-chegado(a)",
+        `**Nv. 1** 🌱 Recém-chegado(a) ・ ganha ${ctx.r("novato")}`,
         `**Nv. 5** 🌷 Morador(a) ・ ${ctx.r("novato")} sai`,
         "**Nv. 10** 🌸 Rosto Conhecido",
         `**Nv. 20** 🦋 Veterano(a) ・ ganha ${ctx.r("veterano")}`,

@@ -7,13 +7,14 @@
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
 import { cidadePorChave } from "../data/cidades.ts";
 import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
-import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
+import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, progresso, rodape, texto, type Payload } from "../ui/container.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { desenharFicha } from "../ui/ficha-imagem.ts";
 import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
 import { generoPorChave, type Ficha } from "./ficha/regras.ts";
 import { mochilaDe, telaMochila } from "./mochila.ts";
 import { necessidadesDe, textoDasNecessidades } from "./necessidades.ts";
+import { NIVEL_MAX, nivelDe, pontosLivres, progressoDe, tituloDe } from "./progresso.ts";
 
 import { corDoUsuario } from "./cor-pessoal.ts";
 export { corDoMembro } from "./cor-pessoal.ts";
@@ -32,7 +33,20 @@ export function imagemDaFicha(f: Ficha, cor: number = COR.personagens): Promise<
   });
 }
 
-export async function telaPerfil(f: Ficha, cor: number = COR.personagens): Promise<Payload> {
+/** Nível, título e a barra de XP (src/sistemas/progresso.ts). */
+function blocoDoNivel(f: Ficha): string {
+  const p = progressoDe(f.usuario);
+  const { nivel, noNivel, precisa } = nivelDe(p.xp);
+  const t = tituloDe(nivel);
+  const livres = pontosLivres(p);
+  return [
+    `🌟 **Nível ${nivel}** ・ ${t.emoji} ${t.nome}`,
+    nivel === NIVEL_MAX ? "-# Nível máximo!" : `-# ${progresso(noNivel, precisa)} XP`,
+    livres ? `✨ **${livres}** ponto(s) de atributo para distribuir` : null,
+  ].filter(Boolean).join("\n");
+}
+
+export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono = false): Promise<Payload> {
   const arquivo = new AttachmentBuilder(await imagemDaFicha(f, cor), { name: "perfil.png" });
   const cidade = cidadePorChave(f.cidade);
   return cartao(cor, [
@@ -43,7 +57,12 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens): Promi
     // Fome e sede (src/sistemas/necessidades.ts): comer e beber pela mochila.
     texto(textoDasNecessidades(necessidadesDe(f.usuario))),
     divisoria(),
-    linha(botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary })),
+    texto(blocoDoNivel(f)),
+    divisoria(),
+    linha(
+      botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
+      ...(dono && pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
+    ),
   ], { anexos: [arquivo], efemera: true });
 }
 
@@ -55,7 +74,7 @@ export const semFicha = (usuario: string, proprio: boolean): Payload =>
 /** Tela do perfil de `usuario` (ou o aviso de que não tem ficha). `cor`: a do cargo de cor do dono (corDoMembro). */
 export async function perfilDe(usuario: string, quemVe: string, cor: number = COR.personagens): Promise<Payload> {
   const f = FICHAS.pegar(usuario);
-  return f ? telaPerfil(f, cor) : semFicha(usuario, usuario === quemVe);
+  return f ? telaPerfil(f, cor, usuario === quemVe) : semFicha(usuario, usuario === quemVe);
 }
 
 /** Botões do perfil. Devolve true se era nosso. */

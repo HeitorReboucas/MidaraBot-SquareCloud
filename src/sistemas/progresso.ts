@@ -1,0 +1,144 @@
+// PROGRESSÃO (níveis e XP, 25/11/2026, decidido com o dono a partir da especificação do Midara):
+//
+//   - Só o ROLEPLAY dá XP: mensagens nos canais de RP (cidades e escolas, e tópicos dentro deles).
+//     OFF não conta: o que estiver entre (( )), [[ ]] e o que vier depois de // na linha.
+//     Links, menções e emojis também não. Mínimo de 50 caracteres úteis.
+//   - XP pelo tamanho, com retorno decrescente: 1,4 × √caracteres, até 60 por mensagem.
+//   - TEMPO DE ESCRITA: a mensagem só vale inteira se, desde a última que valeu, deu tempo de
+//     escrevê-la a 250 caracteres por minuto (alguém rápido; composição média é ~95/min). Mais
+//     rápido que isso (texto colado), vale só a parte que daria tempo. Sem teto diário (pedido do dono).
+//   - Nível n → n+1 pede 100 × n XP, até o 50. A cada 5 níveis, 1 ponto de atributo que o jogador
+//     põe onde quiser pelo /perfil, nunca acima do potencial.
+//   - Títulos do canal 🌟 Níveis; o cargo Novato fica até o nível 4 e o Veterano entra no 20.
+//   - Sem aviso no canal: o nível aparece só no /perfil (pedido do dono).
+
+import type { Guild, GuildMember, Message } from "discord.js";
+import { colecao } from "../data/banco.ts";
+import { lerEstado } from "../data/estado.ts";
+import { TODOS_OS_CANAIS } from "../data/estrutura.ts";
+import { FICHAS } from "./ficha/dados.ts";
+
+export interface Progresso {
+  /** XP total acumulado. */
+  xp: number;
+  /** Quando valeu a última mensagem (ms), para o tempo de escrita. */
+  ultima?: number;
+  /** Pontos de atributo já postos. */
+  pontosGastos: number;
+}
+
+/** Coleção "progresso", id = id do usuário. */
+export const PROGRESSO = colecao<Progresso>("progresso");
+export const progressoDe = (usuario: string): Progresso => PROGRESSO.pegar(usuario) ?? { xp: 0, pontosGastos: 0 };
+
+export const NIVEL_MAX = 50;
+export const MINIMO_DE_CARACTERES = 50;
+export const XP_MAX_POR_MENSAGEM = 60;
+export const CARACTERES_POR_MINUTO = 250;
+export const NIVEIS_POR_PONTO = 5;
+
+// ---------------- Regras (puras) ----------------
+
+/** O texto que conta: sem OFF, links, menções, emojis e espaços sobrando. */
+export function textoUtil(conteudo: string): string {
+  return conteudo
+    .replace(/https?:\/\/\S+/g, " ") // antes do //, senão o link vira OFF pela metade
+    .replace(/\(\([\s\S]*?\)\)/g, " ") // ((off))
+    .replace(/\[\[[\s\S]*?\]\]/g, " ") // [[off]]
+    .replace(/\/\/.*$/gm, " ") // // off até o fim da linha
+    .replace(/<a?:\w+:\d+>|<[@#][!&]?\d+>/g, " ") // emoji próprio, menção de pessoa/cargo/canal
+    .replace(/\p{Extended_Pictographic}/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** XP pelo tamanho (retorno decrescente). */
+export const xpPorCaracteres = (c: number) => (c < 1 ? 0 : Math.min(XP_MAX_POR_MENSAGEM, Math.round(1.4 * Math.sqrt(c))));
+
+/**
+ * Quanto vale a mensagem: `caracteres` úteis, agora e quando valeu a última. Rápida demais (texto
+ * colado), vale o XP dos caracteres que daria tempo de escrever.
+ */
+export function ganhoDaMensagem(caracteres: number, agora: number, ultima?: number): { xp: number; contados: number } {
+  if (caracteres < MINIMO_DE_CARACTERES) return { xp: 0, contados: 0 };
+  const deuTempo = ultima === undefined ? Infinity : Math.max(0, ((agora - ultima) / 60000) * CARACTERES_POR_MINUTO);
+  const contados = Math.floor(Math.min(caracteres, deuTempo));
+  return { xp: xpPorCaracteres(contados), contados };
+}
+
+/** XP que o nível `n` pede para chegar ao próximo. */
+export const xpParaSubir = (n: number) => 100 * n;
+
+/** Nível pelo XP total, e quanto já tem / falta dentro do nível. */
+export function nivelDe(xp: number): { nivel: number; noNivel: number; precisa: number } {
+  let nivel = 1;
+  let resto = Math.max(0, Math.floor(xp));
+  while (nivel < NIVEL_MAX && resto >= xpParaSubir(nivel)) {
+    resto -= xpParaSubir(nivel);
+    nivel++;
+  }
+  return { nivel, noNivel: nivel === NIVEL_MAX ? 0 : resto, precisa: nivel === NIVEL_MAX ? 0 : xpParaSubir(nivel) };
+}
+
+export const pontosDoNivel = (nivel: number) => Math.floor(nivel / NIVEIS_POR_PONTO);
+export const pontosLivres = (p: Progresso) => Math.max(0, pontosDoNivel(nivelDe(p.xp).nivel) - p.pontosGastos);
+
+/** Títulos prometidos no canal 🌟 Níveis. */
+export const TITULOS = [
+  { nivel: 1, emoji: "🌱", nome: "Recém-chegado(a)" },
+  { nivel: 5, emoji: "🌷", nome: "Morador(a)" },
+  { nivel: 10, emoji: "🌸", nome: "Rosto Conhecido" },
+  { nivel: 20, emoji: "🦋", nome: "Veterano(a)" },
+  { nivel: 35, emoji: "💎", nome: "Lenda da Cidade" },
+  { nivel: 50, emoji: "👑", nome: "Patrimônio de Midara" },
+] as const;
+export const tituloDe = (nivel: number) => [...TITULOS].reverse().find((t) => nivel >= t.nivel)!;
+
+/** Cargos de nível que a pessoa deve ter: Novato até o 4, Veterano a partir do 20. */
+export const cargosDoNivel = (nivel: number) => ({ novato: nivel < 5, veterano: nivel >= 20 });
+
+// ---------------- Canais de RP ----------------
+
+/** Ids dos canais de RP (perfil "rp": cidades e escolas). */
+export function canaisDeRP(): Set<string> {
+  const ids = lerEstado().canais;
+  return new Set(TODOS_OS_CANAIS.filter((c) => (c.perfil ?? c.categoria.perfil) === "rp").map((c) => ids[c.chave]).filter((id): id is string => !!id));
+}
+
+// ---------------- Mensagem de RP ----------------
+
+/** Põe ou tira Novato e Veterano conforme o nível. */
+export async function sincronizarCargosDoNivel(membro: GuildMember, nivel: number): Promise<void> {
+  const ids = lerEstado().cargos;
+  const quer = cargosDoNivel(nivel);
+  for (const chave of ["novato", "veterano"] as const) {
+    const id = ids[chave];
+    if (!id) continue;
+    const tem = membro.roles.cache.has(id);
+    if (quer[chave] && !tem) await membro.roles.add(id).catch((e) => console.error("Cargo de nível:", e));
+    if (!quer[chave] && tem) await membro.roles.remove(id).catch((e) => console.error("Cargo de nível:", e));
+  }
+}
+
+/** Cargos de nível de quem acabou de ter a ficha aprovada (nível 1: Novato). */
+export async function cargosDaFichaNova(guild: Guild, usuario: string): Promise<void> {
+  const membro = await guild.members.fetch(usuario).catch(() => null);
+  if (membro) await sincronizarCargosDoNivel(membro, nivelDe(progressoDe(usuario).xp).nivel);
+}
+
+/**
+ * Mensagem nova: se for RP de quem tem ficha, soma o XP (numa gravação só) e, se o nível mudou,
+ * acerta os cargos. Silencioso: o nível aparece no /perfil.
+ */
+export async function registrarRP(m: Message): Promise<void> {
+  if (m.author.bot || !m.inGuild() || !m.member) return;
+  const canal = m.channel.isThread() ? m.channel.parentId : m.channelId;
+  if (!canal || !canaisDeRP().has(canal)) return;
+  if (!FICHAS.pegar(m.author.id)) return;
+  const antes = progressoDe(m.author.id);
+  const { xp } = ganhoDaMensagem(textoUtil(m.content).length, m.createdTimestamp, antes.ultima);
+  if (!xp) return;
+  const depois = PROGRESSO.gravar(m.author.id, { ...antes, xp: antes.xp + xp, ultima: m.createdTimestamp });
+  const [n0, n1] = [nivelDe(antes.xp).nivel, nivelDe(depois.xp).nivel];
+  if (n1 !== n0 || antes.xp === 0) await sincronizarCargosDoNivel(m.member, n1);
+}

@@ -91,7 +91,24 @@ Já funcionam (24/11/2026):
   fome/sede, bolsos com a contagem, mais raros), 🗂️ um bolso por vez (8 por página, menu 🔎 Ver um item) e a
   ficha do item (ícone grande, raridade, mecânica em números, Consumir, Descartar, Voltar).
 
-Ainda descritos, não desenvolvidos: viagem, níveis, voz temporária, logs.
+- **Níveis e XP** (`src/sistemas/progresso.ts`, `pontos.ts`, 25/11/2026): só **RP** dá XP (canais de RP das cidades
+  e escolas); OFF entre `(( ))`, `[[ ]]` ou depois de `//` não conta, nem link/menção/emoji; mínimo 50 caracteres;
+  XP = 1,4 × √caracteres (teto 60); **tempo de escrita** a 250 car/min (texto colado vale só a parte); sem teto
+  diário. Nível n pede 100 × n XP, até o 50; 1 ponto de atributo a cada 5 níveis, distribuído pelo `/perfil`
+  (nunca acima do potencial). Títulos do canal 🌟 Níveis; Novato até o 4, Veterano do 20. Aviso de nível só no
+  `/perfil`. Edição de ficha aprovada não desfaz pontos.
+
+Ainda descritos, não desenvolvidos: viagem, voz temporária, logs.
+
+### Especificação do Midara (PDF "Sistemas Fundamentais", 25/11/2026)
+
+O dono mandou implementar o documento **por fases, perguntando cada decisão**. Já decidido com ele:
+- Escala de atributos: a ATUAL (inicial da raça + potencial até 2,5×), não a 1–10 do documento.
+- Economia: **reserva do MiBank** (quantia fixa criada uma vez; salários/recompensas saem dela, compras e contas
+  voltam): Mi-Yens nunca nascem nem somem. Carteira × banco ainda não feitos.
+- **Um personagem por conta.**
+- Feito: progressão (acima). **Depois, em fases próprias:** talentos (só quando houver mecânica para eles), teste
+  d20 (junto do combate), economia, empregos/atividades, moradia, celulares/MidaraHub, poderes/combate.
 Casas, hotel e semelhantes continuam canais de texto (não virar fórum, pedido do dono).
 
 ### 3. Mensagem do bot em canal onde membros escrevem fica fixada
