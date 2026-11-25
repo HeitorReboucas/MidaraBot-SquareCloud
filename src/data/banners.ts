@@ -26,6 +26,8 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   regras: { rotulo: "Antes de tudo", titulo: "Regras", jp: "ルール", resumo: "Combinados para uma convivência fofa e segura.", cor: "info", emoji: "📜" },
   guia: { rotulo: "Primeiros passos", titulo: "Guia do Servidor", jp: "案内", resumo: "Cidades, lugares e como começar a sua história.", cor: "info", emoji: "🗺️" },
   anuncios: { rotulo: "Novidades", titulo: "Anúncios", jp: "お知らせ", resumo: "Tudo o que acontece na cidade passa por aqui.", cor: "info", emoji: "📢" },
+  // Update log (pedido do dono, 25/11/2026): o que chegou na cidade em cada atualização.
+  atualizacao: { rotulo: "Update log", titulo: "Atualização", jp: "アップデート", resumo: "Tudo o que chegou na cidade nesta leva.", cor: "info", emoji: "🆕" },
 
   // ---- Central (sistemas) ----
   suporte: { rotulo: "Central", titulo: "Suporte", jp: "サポート", resumo: "Tickets privados com a equipe, para qualquer coisa.", cor: "central", emoji: "🎫" },
@@ -119,7 +121,7 @@ function estiloDe(id: string, b: DefinicaoDeBanner): Partial<DefinicaoDeBanner> 
   // Revelação da raça: é o capítulo 1 da ficha, então também é página do livro (pedido do dono, 25/11/2026).
   if (id.startsWith("raca_")) return { estilo: "livro", pagina: [1, 9] };
   if (id === "cores") return { estilo: "scrapbook", amostras: CORES.filter((_, k) => k % 3 === 0).map((c) => `#${c.hex.toString(16).padStart(6, "0")}`) };
-  if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada", "dar", "trocar", "pontos", "trabalho", "lojas", "motos", "carros", "luxo"].includes(id)) return { estilo: "scrapbook" };
+  if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada", "dar", "trocar", "pontos", "trabalho", "lojas", "motos", "carros", "luxo", "atualizacao"].includes(id)) return { estilo: "scrapbook" };
   if (id === "suporte" || id === "banco") return { estilo: "cartao" };
   if (b.cor === "eventos") return { estilo: "cartaz" };
   if (["regras", "guia", "anuncios", "staff"].includes(id)) return { estilo: "minimalista", tema: undefined };

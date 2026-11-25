@@ -246,7 +246,9 @@
     "tokyo_redação-midara-shimbun": "1575228529094955149",
     "hanazono_estação-de-hanazono": "1575237055183716454",
     "yokohama_estação-minato-mirai": "1575237185140031732",
-    "yokohama_minato-motors": "1575237186830340236"
+    "yokohama_minato-motors": "1575237186830340236",
+    "tokyo_hangar-haneda": "1575239738657472544",
+    "osaka_moto-kaze": "1575239831510974656"
   },
   "mensagens": {
     "boas_vindas": [
@@ -682,6 +684,12 @@
     ],
     "yokohama_minato-motors": [
       "1575237906652467312"
+    ],
+    "tokyo_hangar-haneda": [
+      "1575240289784700948"
+    ],
+    "osaka_moto-kaze": [
+      "1575240482618085597"
     ]
   }
 }
