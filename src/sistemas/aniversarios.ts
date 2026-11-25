@@ -240,6 +240,10 @@ async function comemorar(guild: Guild, usuario: string, ano: number): Promise<bo
     const ctl = CONTROLE.pegar("estado") ?? { dia: hojeEmBrasilia().chave, comCargo: [] };
     if (!ctl.comCargo.includes(usuario)) CONTROLE.gravar("estado", { ...ctl, comCargo: [...ctl.comCargo, usuario] });
   }
+  // Import na hora: o celular depende da mochila e das fichas, que não precisam carregar com os aniversários.
+  const { publicarNoticia } = await import("./celular/dados.ts");
+  const { FICHAS } = await import("./ficha/dados.ts");
+  publicarNoticia({ titulo: "🎂 Aniversário", texto: `Hoje é aniversário de **${FICHAS.pegar(usuario)?.nome ?? membro.displayName}**! Mande os parabéns ♡`, tipo: "auto" });
   const canal = await canalDeAniversarios(guild);
   await canal?.send({ ...cartaoDeParabens(usuario, membro.displayName, membro.displayAvatarURL({ extension: "png", size: 256 })), allowedMentions: { users: [usuario] } });
   return true;

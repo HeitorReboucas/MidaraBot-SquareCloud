@@ -11,21 +11,22 @@ test("todo comando é /raiz grupo subcomando e monta sem erro", async () => {
   const json = comandosEmJson();
   assert.equal(json.length, COMANDOS.length);
   for (const c of json) {
-    if (["perfil", "dar", "trocar", "ping"].includes(c.name)) continue; // exceções: comandos simples de membro
+    if (["perfil", "dar", "trocar", "celular", "ping"].includes(c.name)) continue; // exceções: comandos simples de membro
     assert.ok(c.options?.length, `/${c.name} sem grupos`);
     for (const g of c.options ?? []) {
       assert.equal(g.type, 2, `/${c.name} ${g.name}: opção solta na raiz (tem que ser grupo)`);
       assert.ok("options" in g && g.options?.length, `/${c.name} ${g.name} sem subcomandos`);
     }
   }
-  assert.deepEqual(json.map((c) => c.name), ["admin", "perfil", "dar", "trocar", "ping"]);
-  for (const nome of ["dar", "trocar"]) assert.equal(json.find((c) => c.name === nome)!.default_member_permissions, undefined, `/${nome} é para todo membro`);
+  assert.deepEqual(json.map((c) => c.name), ["admin", "perfil", "dar", "trocar", "celular", "ping"]);
+  for (const nome of ["dar", "trocar", "celular"]) assert.equal(json.find((c) => c.name === nome)!.default_member_permissions, undefined, `/${nome} é para todo membro`);
   const ping = json.find((c) => c.name === "ping")!;
   assert.equal(ping.default_member_permissions, undefined, "/ping é para todo membro");
   const perfil = json.find((c) => c.name === "perfil")!;
   assert.equal(perfil.default_member_permissions, undefined, "/perfil é para todo membro");
   // Comando de membro pede só o necessário (a pessoa); item, quantidade etc. ficam no container (pedido do dono).
   for (const nome of ["perfil", "dar", "trocar"]) assert.deepEqual(json.find((c) => c.name === nome)!.options?.map((o) => o.name), ["usuario"], `/${nome}`);
+  assert.deepEqual(json.find((c) => c.name === "celular")!.options ?? [], [], "/celular não pede nada: tudo é no celular");
 });
 
 test("opções obrigatórias vêm antes das opcionais (senão o Discord recusa TODOS os comandos)", async () => {

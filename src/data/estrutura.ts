@@ -13,6 +13,11 @@
 
 import { CORES } from "./cargos.ts";
 import { CIDADES, ESCOLAS, type Lugar, type Regiao } from "./cidades.ts";
+import { EMPRESAS } from "./empresas.ts";
+import { lojaDa } from "./lojas.ts";
+
+/** Canais de RP que têm loja (o painel do balcão também vai fixado). */
+const CANAIS_DE_LOJA = new Set(EMPRESAS.filter((e) => lojaDa(e.id)).map((e) => e.canal));
 
 /** Cidades e escolas: todas viram categoria de RP com o mesmo formato. */
 export const REGIOES: Regiao[] = [...CIDADES, ...ESCOLAS];
@@ -168,6 +173,8 @@ export const CATEGORIAS: Categoria[] = [
     canal("aparencias", "🎭", "aparências-em-uso", "Personagens de outras obras e quem usa cada um. 📌 Como funciona nos fixados.", { perfil: "leitura", fixar: true }),
     // 💞・relações e 🤝・busca-por-parceiros foram apagados pelo dono em 25/11/2026: não recriar.
     canal("busca_rp", "🔎", "busca-por-rp", "Procurando cena agora? Anuncie aqui. 📌 Modelo nos fixados.", { lento: 120 }),
+    // A rede social dos personagens (celular → MidaraGram, 25/11/2026): só o bot posta; curtir e comentar pelos botões.
+    canal("midaragram", "📸", "midaragram", "As fotos dos personagens: publique pelo /celular → MidaraGram. Curta e comente pelos botões. 📌 Como funciona nos fixados.", { perfil: "leitura", fixar: true }),
   ]),
   categoria("eventos", "🎆", "EVENTOS", "祭り", "leitura", [
     canal("calendario", "📅", "calendário", "As datas especiais do ano japonês na cidade."),
@@ -185,7 +192,7 @@ export const CATEGORIAS: Categoria[] = [
       c.chave, escola ? c.emoji : "🌸", escola ? c.curto : c.nome.toUpperCase(), c.jp, "rp",
       c.lugares.map((l, i) =>
         // A descrição do canal fica sempre visível no topo; o cartão completo vai fixado.
-        canal(`${c.chave}_${l.slug}`, l.emoji, l.slug, `${l.emoji} ${l.titulo} (${l.jp}) ・ ${l.topico} ・ 📌 ambientação e ideias de cena nos fixados`, { lugar: l, porta: i === 0 }),
+        canal(`${c.chave}_${l.slug}`, l.emoji, l.slug, `${l.emoji} ${l.titulo} (${l.jp}) ・ ${l.topico} ・ 📌 ${CANAIS_DE_LOJA.has(`${c.chave}_${l.slug}`) ? "ambientação, ideias de cena e o balcão da loja" : "ambientação e ideias de cena"} nos fixados`, { lugar: l, porta: i === 0 }),
       ),
       { cidade: c },
     );

@@ -37,6 +37,11 @@ const mencao = (e: Empresa) => (canalDe(e) ? `<#${canalDe(e)}>` : e.nome);
 
 // ---------------- Sem emprego: MidaraJobs ----------------
 
+/** A tela do trabalho de quem abre (crachá se tem emprego, MidaraJobs se não): o app do celular usa. */
+export async function telaDoTrabalho(u: string, cor: number): Promise<Payload> {
+  return empregoDe(u) ? telaEmprego(u, cor) : telaJobs(u);
+}
+
 async function telaJobs(u: string, recado?: Recado): Promise<Payload> {
   const a = anexos();
   const celular = temCelular(u);

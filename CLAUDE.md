@@ -146,6 +146,17 @@ Já funcionam (24/11/2026):
   40% do preço (fornecedor = reserva). Álcool só 20+. Compra é tudo ou nada (transação). `/admin lojas painel`: preço,
   estoque, máximo, repor e painel do canal, com motivo e registro. 7 itens novos estão com emoji Unicode aguardando arte
   (pedido pronto em `docs/pedidos-emoji/lote-14-lojas.md`).
+- **Ranking do MiBank** (pedido do dono, 25/11/2026): botão 🏆 no banco: top 10 personagens por carteira + conta (com valor)
+  e o dinheiro do servidor (jogadores, caixas das empresas, reserva).
+- **Celular e os apps do MidaraHub** (`src/sistemas/celular/`, imagem em `src/ui/celular-imagem.ts`, 25/11/2026, decidido com
+  o dono). **`/celular`** abre a tela inicial em imagem (papel de parede na cor pessoal, relógio, ícones com contador de
+  notificação, cadeado no que o tier não libera) e um menu de apps. Tiers: I = Gram, Chat, News, Map, Pay (banco), Jobs ・
+  II = + Market ・ III = + Match. Notificação só no celular (NADA de DM). **MidaraGram**: foto + legenda pelo formulário (upload),
+  o post vai para o canal 📸・midaragram (curtir/comentar pelos botões, avisa o autor). **MidaraChat**: conversa entre
+  personagens (últimas 100 guardadas), bloqueio, anti-spam de 2 s. **MidaraMatch**: perfil com bio, curtir/passar, match só
+  quando os dois curtem (abre conversa no Chat). **MidaraNews**: equipe publica (`/admin celular painel`) e o bot publica
+  sozinho (promoções e aniversários). **MidaraMap**: cidades e lugares com 🛒 lojas e 🏢 empresas. `/admin celular painel`:
+  publicar/apagar notícia, apagar post do Gram, tirar do Match (com motivo e registro); a equipe NÃO lê o Chat.
 - **Próxima etapa da economia:** empréstimos.
 
 Ainda descritos, não desenvolvidos: viagem, voz temporária, logs de moderação.
@@ -182,8 +193,8 @@ quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido d
   `/trocar usuario`, `/admin mochila painel usuario` (`src/sistemas/montagem.ts`). O teste de comandos
   confere que os de membro só pedem `usuario`.
 
-- Poucos comandos raiz (hoje `/admin`, `/perfil`, `/dar`, `/trocar` e `/ping`). **Exceções** pedidas pelo dono
-  (25/11/2026): `/perfil`, `/dar`, `/trocar` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
+- Poucos comandos raiz (hoje `/admin`, `/perfil`, `/dar`, `/trocar`, `/celular` e `/ping`). **Exceções** pedidas pelo dono
+  (25/11/2026): `/perfil`, `/dar`, `/trocar`, `/celular` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
   `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`). Nunca comando raiz novo
   para um sistema.
 - Cada grupo num arquivo: `src/comandos/admin/<sistema>.ts` exporta um `Grupo` (`comandos/tipos.ts`),

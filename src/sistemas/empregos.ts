@@ -28,6 +28,7 @@ import { hojeEmBrasilia } from "./aniversarios.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { RESULTADOS, abandonadas, type Nivel } from "./minigames/motor.ts";
+import { publicarNoticia } from "./celular/dados.ts";
 import { reporPorTurno, reposicaoDiaria } from "./lojas.ts";
 import { mochilaDe } from "./mochila.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
@@ -232,7 +233,11 @@ export function encerrarTurno(u: string, agora = Date.now()): FimDoTurno {
     reporPorTurno(e.id); // loja: o turno repõe o estoque (pago pelo caixa ao fornecedor)
     let novo: Emprego = { ...sem, turnos: emp.turnos + 1, ultimoTurno: agora, diaDoTurno: hojeEmBrasilia(new Date(agora)).chave, avisado: false };
     const promovido = tentarPromover(u, novo);
-    if (promovido) novo = promovido;
+    if (promovido) {
+      novo = promovido;
+      // MidaraNews automática (decisão do dono): a cidade fica sabendo das promoções.
+      publicarNoticia({ titulo: "🎉 Promoção na cidade", texto: `**${FICHAS.pegar(u)?.nome ?? "Alguém"}** agora é **${cargosDe(e)[promovido.cargo].nome}** na ${e.nome}. Parabéns!`, tipo: "auto" }, agora);
+    }
     EMPREGOS.gravar(u, novo);
     return { ok: true as const, valido: true as const, salario, base, nivel: turno.nivel ?? null, pago, ...(promovido ? { promovidoPara: cargosDe(e)[promovido.cargo].nome } : {}) };
   });

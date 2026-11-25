@@ -78,7 +78,7 @@ export async function garantirPaineisDasLojas(guild: Guild): Promise<void> {
 
 // ---------------- App MidaraMarket ----------------
 
-async function telaApp(u: string, recado?: Recado): Promise<Payload> {
+export async function telaApp(u: string, recado?: Recado): Promise<Payload> {
   const a = anexos();
   const pode = tierDoCelular(u) >= TIER_DO_APP;
   const opcoes = LOJAS.map((l) => empresaPorId(l.empresa)!).map((e) => ({

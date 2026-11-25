@@ -4,7 +4,10 @@
 // extrato de 10 em 10. Tudo grátis por enquanto (decisão do dono). O dinheiro só muda de lugar por
 // `mover` (src/sistemas/economia.ts), com lançamento no livro-razão.
 //
-// IDs: banco:<abrir|voltar|depositar|sacar|transferir|chave> | banco:extrato:<página>
+// RANKING (pedido do dono, 25/11/2026): os 10 personagens com mais dinheiro (carteira + conta, com o valor) e
+// quanto dinheiro existe no servidor (jogadores, caixas das empresas e reserva do MiBank).
+//
+// IDs: banco:<abrir|voltar|depositar|sacar|transferir|chave|ranking> | banco:extrato:<página>
 //      banco:enviar:<ordem> (ordem de uso único: dois cliques não transferem duas vezes) | banco:confirmarchave:<chave>
 //      formulários bancoform:<depositar|sacar|transferir|chave>
 
@@ -14,7 +17,7 @@ import { colecao, transacao } from "../data/banco.ts";
 import { aviso, botao, cabecalho, cartao, divisoria, edicao, linha, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
 import {
-  CHAVE, SemSaldo, chaveDe, donoDaChave, escolherChave, extratoDe, mover, nomeDaConta, saldoDaConta, saldoDe, validarChave,
+  CHAVE, SemSaldo, auditoria, chaveDe, donoDaChave, escolherChave, extratoDe, mover, nomeDaConta, saldoDaConta, saldoDe, validarChave,
   type Conta, type Lancamento,
 } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
@@ -63,9 +66,48 @@ export async function telaBanco(usuario: string, recado?: Recado): Promise<Paylo
       botao({ id: "banco:sacar", rotulo: "Sacar", emoji: "⬆️" }),
       botao({ id: "banco:transferir", rotulo: "Transferir", emoji: "💸", estilo: ButtonStyle.Success }),
       botao({ id: "banco:extrato:0", rotulo: "Extrato", emoji: "🧾" }),
+      botao({ id: "banco:ranking", rotulo: "Ranking", emoji: "🏆" }),
     ),
     chave ? null : linha(botao({ id: "banco:chave", rotulo: "Escolher minha chave", emoji: "🔑", estilo: ButtonStyle.Primary })),
   ], { banner: "banco", anexos: a.lista, efemera: true });
+}
+
+// ---------------- Ranking ----------------
+
+/** Patrimônio em dinheiro de cada personagem (carteira + conta), do maior para o menor. */
+export function ranking(): { usuario: string; nome: string; total: number }[] {
+  return FICHAS.todos()
+    .map(([u, f]) => ({ usuario: u, nome: f.nome, total: saldoDe(`carteira:${u}`) + saldoDaConta(u) }))
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome));
+}
+
+const MEDALHAS = ["🥇", "🥈", "🥉"];
+
+async function telaRanking(usuario: string): Promise<Payload> {
+  const a = anexos();
+  const lista = ranking();
+  const minha = lista.findIndex((x) => x.usuario === usuario);
+  const top = lista.slice(0, 10).map((x, n) => `${MEDALHAS[n] ?? `**${n + 1}.**`} ${x.usuario === usuario ? `__${x.nome}__` : x.nome} ・ **${ienes(x.total)}**`);
+  const t = auditoria();
+  const jogadores = t.carteiras + t.contas;
+  const pct = (v: number) => (t.emitido ? `${Math.round((v / t.emitido) * 100)}%` : "0%");
+  return cartao("personagens", [
+    tituloComIcone(await a.icone("🏆"), "🏆", "Ranking do MiBank", "Os personagens com mais Mi-Yens (carteira + conta)", "brilho"),
+    divisoria(),
+    texto(top.length ? top.join("\n") : "-# Ninguém tem dinheiro ainda."),
+    minha >= 10 ? texto(`-# Você: **${minha + 1}º** de ${lista.length} ・ ${ienes(lista[minha]!.total)}`) : null,
+    divisoria(),
+    texto([
+      cabecalho("💴", "Dinheiro no servidor"),
+      `**${ienes(t.emitido)}** no total`,
+      `👥 Com os jogadores: **${ienes(jogadores)}** (${pct(jogadores)})`,
+      `🏢 Nos caixas das empresas: **${ienes(t.caixas)}** (${pct(t.caixas)})`,
+      `🏦 Na reserva do MiBank: **${ienes(t.reserva)}** (${pct(t.reserva)})`,
+    ].join("\n")),
+    rodape("O dinheiro só muda de mãos: nada nasce nem some", "fofo", usuario),
+    divisoria(),
+    linha(botao({ id: "banco:voltar", rotulo: "Voltar", emoji: "↩️" })),
+  ], { anexos: a.lista, efemera: true });
 }
 
 /** Uma linha do extrato, vista pela conta `c`. */
@@ -165,6 +207,7 @@ async function clique(i: ButtonInteraction, [acao = "", a1 = ""]: string[]) {
   if (acao === "abrir") return void (await i.reply(await telaBanco(u)));
   if (acao === "voltar") return tela(telaBanco(u));
   if (acao === "extrato") return tela(telaExtrato(u, Number(a1) || 0));
+  if (acao === "ranking") return tela(telaRanking(u));
   if (acao === "depositar") return void (await i.showModal(formulario("depositar", "Depositar na conta", [campoDeTexto("valor", `Quanto (em mãos: ${ienes(saldoDe(`carteira:${u}`))})`, { max: 12 })])));
   if (acao === "sacar") return void (await i.showModal(formulario("sacar", "Sacar da conta", [campoDeTexto("valor", `Quanto (na conta: ${ienes(saldoDaConta(u))})`, { max: 12 })])));
   if (acao === "transferir") {

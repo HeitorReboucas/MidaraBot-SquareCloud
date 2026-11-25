@@ -35,6 +35,16 @@ export const PERSONAGENS: Record<string, Fixa> = {
     ], { banner: "aparencias" }),
 
 
+  midaragram: () =>
+    tela("personagens", ["📸", "MidaraGram", "A rede social da cidade", "brilho"], [
+      secao("📱", "Como funciona", galhos([
+        "Publique pelo **/celular → 📸 MidaraGram**: uma foto e uma legenda do seu personagem",
+        "Cada publicação aparece aqui, com ❤️ **Curtir** e 💬 **Comentar**",
+        "Quem publicou fica sabendo pelas notificações do celular",
+      ], "coracao")),
+      texto(`-# Precisa de um celular (qualquer um). Só o bot posta neste canal ${kaomoji("feliz", "gram")}`),
+    ]),
+
   busca_rp: (ctx) =>
     tela("personagens", ["🔎", "Busca por RP", "Procurando cena agora?", "nuvem"], [
       texto(modelo([

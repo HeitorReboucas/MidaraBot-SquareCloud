@@ -1,0 +1,118 @@
+// Celular: tiers dos apps, notificações, MidaraChat (lidas, bloqueio), MidaraMatch (só com os dois),
+// MidaraGram (curtidas e comentários avisam o autor), MidaraNews (não lidas) e o ranking do banco.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+process.env.MIDARA_BANCO = ":memory:";
+const C = await import("../src/sistemas/celular/dados.ts");
+const E = await import("../src/sistemas/economia.ts");
+const { ranking } = await import("../src/sistemas/banco.ts");
+const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
+const { MOCHILAS } = await import("../src/sistemas/mochila.ts");
+const { telaInicial, cartaoDoPost } = await import("../src/sistemas/celular/telas.ts");
+const { medirV2, foraDosLimitesV2 } = await import("../src/ui/container.ts");
+const sharp = (await import("sharp")).default;
+
+const ficha = (u: string, nome = u) => FICHAS.gravar(u, {
+  usuario: u, nome, origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "tokyo", raca: "humano", idade: 25,
+  atributos: { corpo: 3, destreza: 3, mental: 3, social: 3 }, potencial: { corpo: 7, destreza: 7, mental: 7, social: 7 }, aprovadaEm: "x", aprovadaPor: "0",
+});
+const celular = (u: string, id: string) => MOCHILAS.gravar(u, { itens: [{ id, nome: id, emoji: "📱", qtd: 1 }] });
+for (const u of ["a", "b", "c"]) ficha(u, u.toUpperCase());
+
+test("tiers: I tem o social e o trabalho; Market no II; Match só no III", () => {
+  celular("a", "celular_basico");
+  const pode = (id: string) => C.podeUsar("a", C.appPorId(id)!);
+  assert.deepEqual(["gram", "chat", "news", "map", "pay", "jobs"].map(pode), [true, true, true, true, true, true]);
+  assert.equal(pode("market"), false);
+  assert.equal(pode("match"), false);
+  celular("a", "celular_top");
+  assert.ok(pode("market") && pode("match"));
+  celular("b", "celular_top");
+  celular("c", "celular_intermediario");
+});
+
+test("MidaraChat: não lidas, quem escreve já leu, abrir zera; bloqueio impede os dois", () => {
+  const r = C.mandarMensagem("a", "b", "oi!");
+  assert.ok(r.ok);
+  C.mandarMensagem("a", "b", "tudo bem?");
+  assert.equal(C.notificacoes("b").chat, 2);
+  assert.equal(C.notificacoes("a").chat, 0, "quem escreveu não tem não lidas");
+  C.lerConversa((r as { conversa: string }).conversa, "b");
+  assert.equal(C.notificacoes("b").chat, 0);
+  assert.equal(C.lerConversa((r as { conversa: string }).conversa, "c"), null, "quem não participa não abre");
+  assert.equal(C.mandarMensagem("a", "a", "eu").ok, false);
+  assert.equal(C.mandarMensagem("a", "ninguem", "oi").ok, false, "precisa de personagem");
+  assert.ok(C.alternarBloqueio((r as { conversa: string }).conversa, "b"));
+  assert.equal(C.mandarMensagem("a", "b", "oi?").ok, false, "bloqueado: o outro não manda");
+  assert.equal(C.mandarMensagem("b", "a", "oi?").ok, false, "nem quem bloqueou (até desbloquear)");
+  assert.equal(C.alternarBloqueio((r as { conversa: string }).conversa, "b"), false);
+  assert.ok(C.mandarMensagem("b", "a", "voltei").ok);
+});
+
+test("MidaraChat: guarda as últimas 100, mas conta todas", () => {
+  for (let n = 0; n < 120; n++) C.mandarMensagem("c", "b", `msg ${n}`, 1000 + n);
+  const c = C.CONVERSAS.pegar(C.idDaConversa("b", "c"))!;
+  assert.equal(c.msgs.length, C.GUARDADAS);
+  assert.equal(c.total, 120);
+  assert.equal(C.naoLidas(c, "b"), 120);
+});
+
+test("MidaraMatch: só vira match com os dois; quem passou não aparece; abre o chat e avisa o outro", () => {
+  for (const u of ["a", "b", "c"]) C.salvarBio(u, `Bio de ${u}`);
+  assert.equal(C.decidir("a", "b", true).match, false, "só um curtiu");
+  C.decidir("a", "c", false);
+  const vistos = new Set(Array.from({ length: 20 }, () => C.proximoPerfil("a")));
+  assert.ok(!vistos.has("b") && !vistos.has("c") && !vistos.has("a"), "já decidido e você mesmo não aparecem");
+  assert.equal(C.decidir("b", "a", true).match, true);
+  assert.deepEqual(C.matchesDe("a"), ["b"]);
+  assert.equal(C.notificacoes("a").match, 1);
+  const conv = C.CONVERSAS.pegar(C.idDaConversa("a", "b"))!;
+  assert.match(conv.msgs.at(-1)!.texto, /match/);
+  C.MATCH.gravar("c", { ...C.MATCH.pegar("c")!, ativo: false });
+  assert.notEqual(C.proximoPerfil("b"), "c", "perfil pausado não aparece");
+});
+
+test("MidaraGram: curtir alterna e avisa o autor só na curtida nova; comentar avisa", () => {
+  C.POSTS.gravar("p1", { autor: "a", legenda: "praia!", foto: "foto.png", canal: "1", mensagem: "2", curtidas: [], comentarios: [], em: 1 });
+  C.zerarAvisos("a", "gram");
+  assert.equal(C.alternarCurtida("p1", "b"), true);
+  assert.equal(C.alternarCurtida("p1", "b"), false);
+  assert.equal(C.alternarCurtida("p1", "b"), true);
+  assert.equal(C.notificacoes("a").gram, 2);
+  C.alternarCurtida("p1", "a");
+  assert.equal(C.notificacoes("a").gram, 2, "curtir o próprio post não avisa");
+  assert.ok(C.comentar("p1", "c", "que lindo"));
+  assert.equal(C.comentar("p1", "c", "   "), null);
+  assert.equal(C.notificacoes("a").gram, 3);
+  assert.equal(C.alternarCurtida("nao-existe", "b"), null);
+});
+
+test("MidaraNews: conta as não lidas até abrir", () => {
+  C.publicarNoticia({ titulo: "Festival", texto: "Sábado tem matsuri!", tipo: "equipe" }, 5000);
+  C.publicarNoticia({ titulo: "Promoção", texto: "A virou chefe", tipo: "auto" }, 6000);
+  C.LIDO.gravar("a", { news: 5500 });
+  assert.equal(C.notificacoes("a").news, 1);
+  C.marcarNewsLido("a", 7000);
+  assert.equal(C.notificacoes("a").news, 0);
+  assert.equal(C.noticiasRecentes()[0]![1].titulo, "Promoção");
+});
+
+test("telas: a tela inicial (imagem retrato) e o post do Gram cabem nos limites do Discord", async () => {
+  const inicial = await telaInicial("a", 0xd9659f);
+  assert.deepEqual(foraDosLimitesV2(medirV2(inicial.components)), []);
+  const m = await sharp(inicial.files![0]!.attachment as Buffer).metadata();
+  assert.deepEqual([m.width, m.height], [600, 1000]);
+  const post = await cartaoDoPost("p1", C.POSTS.pegar("p1")!, 0xd9659f);
+  assert.deepEqual(foraDosLimitesV2(medirV2(post.components)), []);
+  const sem = await telaInicial("ninguem", 0xd9659f);
+  assert.equal(sem.files, undefined, "sem celular: só o aviso");
+});
+
+test("ranking do banco: carteira + conta, do maior para o menor", () => {
+  E.prepararEconomia(); // a, b e c recebem M¥ 500 na carteira
+  E.mover("carteira:b", "banco:b", 200, "deposito", "teste");
+  E.mover("carteira:c", "carteira:a", 300, "presente", "teste");
+  const r = ranking();
+  assert.deepEqual(r.map((x) => [x.usuario, x.total]), [["a", 800], ["b", 500], ["c", 200]]);
+});
