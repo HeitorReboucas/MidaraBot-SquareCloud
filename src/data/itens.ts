@@ -147,7 +147,7 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("carro_compacto", "Carro compacto", "🚙", "especiais", "raro", "Carro econômico: leva 3, um pouco mais lento, gasta menos", { veiculo: "carro_compacto", preco: 40000 }),
   item("carro", "Sedã", "🚗", "especiais", "raro", "Carro para qualquer cidade: leva 4, velocidade e consumo normais", { veiculo: "carro", preco: 70000 }),
   item("minivan", "Minivan", "🚐", "especiais", "raro", "Leva 6 passageiros; mais lenta e gasta mais", { veiculo: "minivan", preco: 90000 }),
-  item("esportivo_luxo", "Esportivo de luxo", "🏎️", "especiais", "lendario", "O mais rápido da estrada (−40% no tempo), gasta o dobro, leva 1", { veiculo: "esportivo_luxo", preco: 250000 }),
+  item("esportivo_luxo", "Esportivo de luxo", "🏎️", "especiais", "lendario", "O mais rápido da estrada (−40% no tempo), gasta o dobro, leva 2", { veiculo: "esportivo_luxo", preco: 250000 }),
   item("helicoptero", "Helicóptero", "🚁", "especiais", "lendario", "Chega NA HORA em qualquer cidade, leva 3; manutenção de M¥ 3.000 por semana", { veiculo: "helicoptero", preco: 800000 }),
   item("jato", "Jato particular", "🛩️", "especiais", "lendario", "Chega NA HORA em qualquer cidade, leva 8; manutenção de M¥ 8.000 por semana", { veiculo: "jato", preco: 2000000 }),
   item("passe_de_trem", "Passe de trem", "🎫", "especiais", "comum", "Uma viagem de trem para qualquer cidade (gasta 1)", { preco: 300 }),

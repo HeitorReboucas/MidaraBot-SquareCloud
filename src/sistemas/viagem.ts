@@ -60,7 +60,7 @@ export const MODELOS: Record<string, Modelo> = {
   carro_compacto: { nome: "Carro compacto", emoji: "🚙", classe: "carro", velocidade: 1.1, consumo: 0.8, passageiros: 3 },
   carro: { nome: "Sedã", emoji: "🚗", classe: "carro", velocidade: 1, consumo: 1, passageiros: 4 },
   minivan: { nome: "Minivan", emoji: "🚐", classe: "carro", velocidade: 1.15, consumo: 1.3, passageiros: 6 },
-  esportivo_luxo: { nome: "Esportivo de luxo", emoji: "🏎️", classe: "carro", velocidade: 0.6, consumo: 2, passageiros: 1 },
+  esportivo_luxo: { nome: "Esportivo de luxo", emoji: "🏎️", classe: "carro", velocidade: 0.6, consumo: 2, passageiros: 2 },
   helicoptero: { nome: "Helicóptero", emoji: "🚁", classe: "aeronave", velocidade: 0, consumo: 0, passageiros: 3, manutencao: 3000 },
   jato: { nome: "Jato particular", emoji: "🛩️", classe: "aeronave", velocidade: 0, consumo: 0, passageiros: 8, manutencao: 8000 },
 };
