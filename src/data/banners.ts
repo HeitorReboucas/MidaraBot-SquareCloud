@@ -38,6 +38,9 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   // ---- Personagens e eventos ----
   fichas: { rotulo: "Personagens", titulo: "Criação de Fichas", jp: "キャラ", resumo: "Dê vida a quem vai morar na cidade.", cor: "personagens", emoji: "📝" },
   aparencias: { rotulo: "Personagens", titulo: "Aparências em Uso", jp: "外見", resumo: "Cada personagem de outra obra tem um dono só.", cor: "personagens", emoji: "🎭" },
+  // Mochila: presentes (/dar) e a mesa de troca (/trocar), 25/11/2026.
+  dar: { rotulo: "Mochila", titulo: "Presente", jp: "贈り物", resumo: "Um carinho da sua mochila para alguém.", cor: "personagens", emoji: "🎊" },
+  trocar: { rotulo: "Mochila", titulo: "Mesa de Troca", jp: "交換", resumo: "Montem juntos, confiram e troquem.", cor: "personagens", emoji: "🤝" },
 
   // ---- Ficha: um banner por capítulo (como o livro da ficha do Umamusume) e os momentos ----
   // A ordem e o "Capítulo N de 8" seguem ETAPAS (src/sistemas/ficha/regras.ts).
@@ -103,7 +106,7 @@ function estiloDe(id: string, b: DefinicaoDeBanner): Partial<DefinicaoDeBanner> 
   // Revelação da raça: é o capítulo 1 da ficha, então também é página do livro (pedido do dono, 25/11/2026).
   if (id.startsWith("raca_")) return { estilo: "livro", pagina: [1, 8] };
   if (id === "cores") return { estilo: "scrapbook", amostras: CORES.filter((_, k) => k % 3 === 0).map((c) => `#${c.hex.toString(16).padStart(6, "0")}`) };
-  if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada"].includes(id)) return { estilo: "scrapbook" };
+  if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada", "dar", "trocar"].includes(id)) return { estilo: "scrapbook" };
   if (id === "suporte") return { estilo: "cartao" };
   if (b.cor === "eventos") return { estilo: "cartaz" };
   if (["regras", "guia", "anuncios", "staff"].includes(id)) return { estilo: "minimalista", tema: undefined };

@@ -73,8 +73,10 @@ arquivo local nunca.)
 
 ## Pontos que dão problema (já resolvidos no código)
 
-- **Fonte**: sempre `fontfile` (`assets/fontes/MPLUSRounded1c-ExtraBold.ttf`, OFL, tem japonês).
-  Sem ela o Pango cai numa serifada. Algumas espessuras não carregam; a ExtraBold carrega.
+- **Fonte**: sempre `fontfile` (`assets/fontes/MPLUSRounded1c-ExtraBold.ttf`, OFL, tem japonês)
+  **e** o nome INTERNO da família: `Rounded Mplus 1c ExtraBold` (tabela "name" do .ttf). Com o nome
+  comercial ("M PLUS Rounded 1c") o Pango não acha e cai numa serifada (no Windows sempre).
+  Sem a fonte o Pango cai numa serifada. Algumas espessuras não carregam; a ExtraBold carrega.
 - **Escapar** `& < >` (o texto é markup Pango).
 - **Texto comprido**: `caber()` mede e redesenha menor; o halo usa o mesmo tamanho.
 - **Símbolos no texto** (♡, ✿, ୨୧) dependem de fonte do sistema: desenhe-os em SVG (como as

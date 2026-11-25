@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { hexTexto } from "../data/cargos.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const FONTE = { arquivo: path.join(RAIZ, "assets", "fontes", "MPLUSRounded1c-ExtraBold.ttf"), nome: "M PLUS Rounded 1c ExtraBold" };
+const FONTE = { arquivo: path.join(RAIZ, "assets", "fontes", "MPLUSRounded1c-ExtraBold.ttf"), nome: "Rounded Mplus 1c ExtraBold" };
 
 const L = 1200;
 const COLUNAS = 4;

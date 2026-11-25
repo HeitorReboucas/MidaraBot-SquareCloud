@@ -24,7 +24,7 @@ import { pngDoEmoji } from "./icone.ts";
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const FONTE = {
   arquivo: path.join(RAIZ, "assets", "fontes", "MPLUSRounded1c-ExtraBold.ttf"),
-  nome: "M PLUS Rounded 1c ExtraBold", // nome interno da fonte
+  nome: "Rounded Mplus 1c ExtraBold", // nome INTERNO da família (tabela "name" do .ttf), não o comercial
 };
 
 /**
