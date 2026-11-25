@@ -117,7 +117,7 @@ Já funcionam (24/11/2026):
   `/admin banco auditoria|ver` (a equipe só VÊ: decisão do dono).
 - **Economia, etapa 2: empregos** (`src/data/empresas.ts`, `src/sistemas/empregos.ts`, `trabalho.ts`, 25/11/2026). 16
   empresas (6 públicas, 10 comércios), cada uma num lugar de RP, com **caixa** no livro-razão (`empresa:<id>`; ao abrir,
-  3 turnos de cada vaga saem da reserva) e 3 cargos (inicial/efetivo/chefe; vagas 3/2/1; salário por turno 170/250/360
+  3 turnos de cada vaga saem da reserva) e 3 cargos (inicial/efetivo/chefe; vagas 3/3/3, pedido do dono; salário por turno 170/250/360
   públicas, 150/220/320 comércios). Contratar: **requisitos obrigatórios** (atributo-chave e nível), vaga, orçamento e
   **celular** na mochila (MidaraJobs é um app). **Turno** = bater ponto + RP no canal da empresa (300 caracteres úteis,
   regras do XP), fecha sozinho em 3 h, 1 por dia; paga na conta; caixa vazio deixa **pendente**. Promoção automática

@@ -43,8 +43,8 @@ function cargos(tipo: TipoDeEmpresa, [a, b, c]: [string, string, string]): [Carg
   const [s1, s2, s3] = SALARIOS[tipo];
   return [
     { nome: a, vagas: 3, salario: s1, reqAtributo: 5, reqNivel: 10, reqTurnos: 0 },
-    { nome: b, vagas: 2, salario: s2, reqAtributo: 6, reqNivel: 20, reqTurnos: 30 },
-    { nome: c, vagas: 1, salario: s3, reqAtributo: 7, reqNivel: 30, reqTurnos: 80 },
+    { nome: b, vagas: 3, salario: s2, reqAtributo: 6, reqNivel: 20, reqTurnos: 30 },
+    { nome: c, vagas: 3, salario: s3, reqAtributo: 7, reqNivel: 30, reqTurnos: 80 },
   ];
 }
 

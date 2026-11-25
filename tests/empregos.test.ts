@@ -30,8 +30,8 @@ test("empresas abrem com caixa da reserva, uma vez; nada nasce", () => {
   const antes = E.saldoDe("mibank");
   assert.equal(J.abrirEmpresas(), EMPRESAS.length);
   assert.equal(J.abrirEmpresas(), 0, "abrir de novo não tira mais nada");
-  // 3 turnos de cada vaga: 3 × (3×170 + 2×250 + 1×360) = 4.110 numa pública.
-  assert.equal(E.saldoDe("empresa:prefeitura"), 4_110);
+  // 3 turnos de cada vaga: 3 × 3 × (170 + 250 + 360) = 7.020 numa pública.
+  assert.equal(E.saldoDe("empresa:prefeitura"), 7_020);
   assert.ok(E.saldoDe("mibank") < antes);
   bate();
 });
