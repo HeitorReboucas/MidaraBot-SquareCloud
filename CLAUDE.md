@@ -84,8 +84,8 @@ separadas das cidades (`ESCOLAS` em `src/data/cidades.ts`). Pedido do dono (24/1
 Membro comum usa **botões, menus e formulários**, não comando. Comando de barra é para a equipe (ou
 quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido do dono, 25/11/2026):
 
-- Poucos comandos raiz (hoje `/admin` e `/perfil`). **Exceção** pedida pelo dono (25/11/2026): `/perfil`
-  é de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
+- Poucos comandos raiz (hoje `/admin`, `/perfil` e `/ping`). **Exceções** pedidas pelo dono (25/11/2026):
+  `/perfil` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
   `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`). Nunca comando raiz novo
   para um sistema.
 - Cada grupo num arquivo: `src/comandos/admin/<sistema>.ts` exporta um `Grupo` (`comandos/tipos.ts`),

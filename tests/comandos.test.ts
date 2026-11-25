@@ -11,14 +11,16 @@ test("todo comando é /raiz grupo subcomando e monta sem erro", async () => {
   const json = comandosEmJson();
   assert.equal(json.length, COMANDOS.length);
   for (const c of json) {
-    if (c.name === "perfil") continue; // exceção: comando simples de membro
+    if (c.name === "perfil" || c.name === "ping") continue; // exceções: comandos simples de membro
     assert.ok(c.options?.length, `/${c.name} sem grupos`);
     for (const g of c.options ?? []) {
       assert.equal(g.type, 2, `/${c.name} ${g.name}: opção solta na raiz (tem que ser grupo)`);
       assert.ok("options" in g && g.options?.length, `/${c.name} ${g.name} sem subcomandos`);
     }
   }
-  assert.deepEqual(json.map((c) => c.name), ["admin", "perfil"]);
+  assert.deepEqual(json.map((c) => c.name), ["admin", "perfil", "ping"]);
+  const ping = json.find((c) => c.name === "ping")!;
+  assert.equal(ping.default_member_permissions, undefined, "/ping é para todo membro");
   const perfil = json.find((c) => c.name === "perfil")!;
   assert.equal(perfil.default_member_permissions, undefined, "/perfil é para todo membro");
   assert.deepEqual(perfil.options?.map((o) => o.name), ["usuario"]);
@@ -37,4 +39,15 @@ test("banco guarda, lista e apaga documentos", async () => {
   assert.ok(Math.abs(Date.now() - quando) < 5000);
   c.apagar("a");
   assert.equal(c.pegar("a"), null);
+});
+
+test("/ping: tempo ligado e qualidade em texto", async () => {
+  const { tempoLigado, qualidade } = await import("../src/comandos/ping.ts");
+  assert.equal(tempoLigado(20), "20 s");
+  assert.equal(tempoLigado(45 * 60), "45 min");
+  assert.equal(tempoLigado(3 * 3600 + 12 * 60), "3 h 12 min");
+  assert.equal(tempoLigado(2 * 86_400 + 5 * 3600), "2 d 5 h");
+  assert.equal(qualidade(80), "🟢 rápido");
+  assert.equal(qualidade(300), "🟡 normal");
+  assert.equal(qualidade(900), "🔴 lento");
 });
