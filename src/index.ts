@@ -19,6 +19,8 @@ import { tratarFicha } from "./sistemas/ficha/fluxo.ts";
 import { tratarPerfil } from "./sistemas/perfil.ts";
 import { tratarBotaoDeTicket } from "./sistemas/tickets.ts";
 import { aviso, cartao } from "./ui/container.ts";
+import { ARQUIVO_ESTADO } from "./data/estado.ts";
+import { ARQUIVO_BANCO } from "./data/banco.ts";
 
 // UMA cópia só: duas ligadas respondem o mesmo clique (tela velha + "Unknown interaction")
 // e brigam pelo banco. dados/bot.pid guarda o processo que está no ar.
@@ -58,6 +60,10 @@ const DEZ_MINUTOS = 10 * 60 * 1000;
 
 client.once(Events.ClientReady, async (c) => {
   console.log(`Bot online como ${c.user.tag}`);
+  // Hospedagem nova sem a pasta dados/ (ela não vai pelo Git): os botões de ficha, ticket e
+  // aniversário quebram. Avisa alto no console, para quem olhar o painel saber o que subir.
+  if (!existsSync(ARQUIVO_ESTADO)) console.error(`⚠️ FALTA ${ARQUIVO_ESTADO}: suba a pasta dados/ (estado.json, midara.db, imagens/) ao lado de src/. Sem ela os botões dão "Algo deu errado".`);
+  else if (!existsSync(ARQUIVO_BANCO)) console.warn(`⚠️ Sem ${ARQUIVO_BANCO}: o bot começa com o banco vazio (sem as fichas de antes).`);
   // Aniversários: na virada do dia (Brasília) comemora; confere de 10 em 10 min.
   const rodarAniv = () => rodarAniversarios(c).catch((e) => console.error("Aniversários:", e));
   await rodarAniv();
