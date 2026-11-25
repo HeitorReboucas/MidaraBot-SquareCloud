@@ -266,3 +266,14 @@ export async function sincronizarLocalizacao(guild: Guild, so?: string[]): Promi
   }
   return mudou;
 }
+
+/** O canal "<região>_<lugar>" é de uma região que a pessoa enxerga agora (a cidade onde está, ou a escola dessa cidade)?
+ *  Serve para não marcar (#canal) um lugar que ela vê como "canal trancado". */
+export function enxergaCanal(u: string, chave: string): boolean {
+  const l = localDe(u);
+  if (l.viagem) return false;
+  const regiao = chave.split("_")[0];
+  if (regiao === l.cidade) return true;
+  const escola = ESCOLAS.find((x) => x.chave === regiao);
+  return !!escola && CIDADES.find((c) => c.nome === escola.local)?.chave === l.cidade;
+}

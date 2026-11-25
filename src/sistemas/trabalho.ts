@@ -29,11 +29,13 @@ import { telaDoMinigame, vantagemDoAtributo } from "./minigames/tela.ts";
 import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
 import { racaPorChave } from "../data/racas.ts";
 import { ienes, retratoDe } from "./mochila.ts";
+import { enxergaCanal } from "./viagem.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 
 const canalDe = (e: Empresa) => lerEstado().canais[e.canal];
-const mencao = (e: Empresa) => (canalDe(e) ? `<#${canalDe(e)}>` : e.nome);
+// De outra cidade, vai pelo nome (o canal apareceria trancado).
+const mencao = (e: Empresa, u: string) => (canalDe(e) && enxergaCanal(u, e.canal) ? `<#${canalDe(e)}>` : `**${e.nome}**`);
 
 // ---------------- Sem emprego: MidaraJobs ----------------
 
@@ -93,7 +95,7 @@ async function telaVaga(u: string, e: Empresa, cor: number): Promise<Payload> {
   });
   const pode = podeContratar(u, e);
   return cartao(cor, [
-    texto(`## ${e.emoji} ${e.nome}\n-# Trabalha-se em ${mencao(e)} ・ entra-se como **${cargos[0].nome}**; os outros cargos vêm por promoção`),
+    texto(`## ${e.emoji} ${e.nome}\n-# Trabalha-se em ${mencao(e, u)} ・ entra-se como **${cargos[0].nome}**; os outros cargos vêm por promoção`),
     imagem("attachment://vaga.png", `Vagas de ${e.nome}`),
     divisoria(),
     pode.ok ? null : texto(`-# ${pode.erro}`),
@@ -120,7 +122,7 @@ async function telaConfirmar(u: string, e: Empresa): Promise<Payload> {
     ].join("\n")),
     feita ? aviso("info", "Você já fez a entrevista daqui hoje. Volte amanhã!") : null,
     divisoria(),
-    texto(`-# O trabalho acontece em ${mencao(e)}. Um emprego por vez: para trocar depois, peça demissão.`),
+    texto(`-# O trabalho acontece em ${mencao(e, u)}. Um emprego por vez: para trocar depois, peça demissão.`),
     linha(
       botao({ id: `trab:contratar:${e.id}`, rotulo: "Começar a entrevista", emoji: "🎤", estilo: ButtonStyle.Success, desativado: feita }),
       botao({ id: `trab:vaga:${e.id}`, rotulo: "Voltar", emoji: "↩️" }),
@@ -157,14 +159,14 @@ async function telaEmprego(u: string, cor: number, recado?: Recado): Promise<Pay
   const feito = emp.diaDoTurno === hojeEmBrasilia().chave;
   const ponto = emp.turno?.nivel ? RESULTADOS[emp.turno.nivel] : null;
   return cartao(cor, [
-    texto(`## 💼 ${e.nome}\n-# O trabalho acontece em ${mencao(e)}`),
+    texto(`## 💼 ${e.nome}\n-# O trabalho acontece em ${mencao(e, u)}`),
     imagem("attachment://cracha.png", `Crachá de ${FICHAS.pegar(u)?.nome ?? ""}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(emp.turno
-      ? `🕐 **Turno aberto.** Escreva RP em ${mencao(e)}; com **${MINIMO_DO_TURNO}** caracteres, encerre para receber.` +
+      ? `🕐 **Turno aberto.** Escreva RP em ${mencao(e, u)}; com **${MINIMO_DO_TURNO}** caracteres, encerre para receber.` +
         (ponto ? `\n${ponto.emoji} Ponto: **${ponto.nome}** (${bonusEmTexto(ponto.bonus)} no salário)` : "") + "\n-# Fecha sozinho em 3 h."
-      : feito ? "✅ **Turno de hoje feito.** Volte amanhã!" : `🕐 Bata o ponto e faça RP em ${mencao(e)}.`),
+      : feito ? "✅ **Turno de hoje feito.** Volte amanhã!" : `🕐 Bata o ponto e faça RP em ${mencao(e, u)}.`),
     divisoria(),
     linha(
       emp.turno
@@ -308,7 +310,7 @@ async function seguir(i: MessageComponentInteraction | ModalSubmitInteraction, a
   const e = empresaPorId(a.empresa);
   if (a.modo === "turno") {
     if (!resultadoDoPonto(u, a.nivel)) return inicio({ tipo: "info", frase: `${placar}, mas o turno já tinha fechado.` });
-    return inicio({ tipo: a.nivel === "mal" ? "aviso" : "sucesso", frase: `${placar} no ponto: o salário deste turno fica com **${bonusEmTexto(res.bonus)}**. Agora faça RP em ${e ? mencao(e) : "seu trabalho"}.` });
+    return inicio({ tipo: a.nivel === "mal" ? "aviso" : "sucesso", frase: `${placar} no ponto: o salário deste turno fica com **${bonusEmTexto(res.bonus)}**. Agora faça RP em ${e ? mencao(e, u) : "seu trabalho"}.` });
   }
   if (!passouNaEntrevista(a.nivel)) return inicio({ tipo: "aviso", frase: `${placar} na entrevista: não foi dessa vez. Precisa de **Bom** ou mais; tente de novo amanhã.` });
   const r = contratar(u, a.empresa);

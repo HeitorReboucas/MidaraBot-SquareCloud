@@ -14,7 +14,7 @@
 // A conversa "a:b" vai nos IDs como "a-b" (o ":" separa as partes do ID).
 
 import {
-  AttachmentBuilder, ButtonStyle, FileUploadBuilder, LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder,
+  AttachmentBuilder, ButtonStyle, PermissionFlagsBits, FileUploadBuilder, LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder,
   type ContainerBuilder, type Guild, type GuildMember, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
 } from "discord.js";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -163,14 +163,16 @@ function noCelular(p: Payload, u: string, app: App): Payload {
 const REGIOES = [...CIDADES, ...ESCOLAS];
 const nomeDaCidade = (chave: string | undefined) => REGIOES.find((x) => x.chave === chave)?.nome ?? chave ?? "";
 
-async function telaMapa(u: string, cor: number, chave?: string): Promise<Payload> {
+async function telaMapa(u: string, cor: number, membro: GuildMember | null, chave?: string): Promise<Payload> {
   const r = REGIOES.find((x) => x.chave === chave);
   const canais = lerEstado().canais;
+  // Só marca (#canal) o lugar que a pessoa enxerga; o resto vai pelo nome, para não aparecer "canal trancado".
+  const ve = (id: string | undefined) => !!id && !!membro?.guild.channels.cache.get(id)?.permissionsFor(membro)?.has(PermissionFlagsBits.ViewChannel);
   const linhas = r?.lugares.map((l) => {
     const k = `${r.chave}_${l.slug}`;
     const e = EMPRESAS.find((x) => x.canal === k);
     const marca = e ? ` ・ ${lojaDa(e.id) ? "🛒" : "🏢"} ${e.nome}` : "";
-    return `${l.emoji} ${canais[k] ? `<#${canais[k]}>` : l.titulo}${marca}`;
+    return `${l.emoji} ${ve(canais[k]) ? `<#${canais[k]}>` : `**${l.titulo}**`}${marca}`;
   }) ?? [];
   // Escola aparece no mapa pela cidade onde fica.
   // Sem cidade escolhida, o mapa marca onde o personagem está.
@@ -546,7 +548,7 @@ async function abrirApp(u: string, cor: number, app: App, guild: Guild | null, e
     case "pay": return telaBanco(u, undefined, cor);
     case "jobs": return noCelular(await telaDoTrabalho(u, cor), u, app);
     case "market": return noCelular(await telaMarket(u), u, app);
-    case "map": return telaMapa(u, cor);
+    case "map": return telaMapa(u, cor, guild?.members.cache.get(u) ?? null);
     case "news": return telaNews(u, cor, 0, escreve);
     case "gram": return telaGram(u, cor, 0, guild?.id ?? "");
     case "chat": return telaChat(u, cor);
@@ -701,7 +703,7 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
     if (!podeUsar(u, escolhido)) return void (await mostrar(await telaInicial(u, cor, { tipo: "bloqueio", frase: `O ${escolhido.nome} pede ${TIERS[escolhido.tier].toLowerCase()} ou melhor.` }))), true;
     return void (await mostrar(await abrirApp(u, cor, escolhido, i.guild, escreve))), true;
   }
-  if (a1 === "map") return void (await mostrar(await telaMapa(u, cor, i.isStringSelectMenu() ? i.values[0] : undefined))), true;
+  if (a1 === "map") return void (await mostrar(await telaMapa(u, cor, i.inCachedGuild() ? i.member : null, i.isStringSelectMenu() ? i.values[0] : undefined))), true;
   if (a1 === "news") return void (await mostrar(await telaNews(u, cor, Number(a2) || 0, escreve))), true;
   if (a1 === "anuncio") {
     if (bloqueado("market")) return void (await mostrar(await telaInicial(u, cor, { tipo: "bloqueio", frase: "Os classificados são do MidaraMarket: celular tier II ou melhor." }))), true;

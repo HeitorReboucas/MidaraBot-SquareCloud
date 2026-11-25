@@ -102,3 +102,11 @@ test("aeronave: chega na hora, leva passageiros, e a manutenção semanal deixa 
   assert.equal(V.parado("rico", "helicoptero"), false);
   bate();
 });
+
+test("enxergaCanal: só a cidade onde está e a escola dela (o resto não vira #canal trancado)", () => {
+  ficha("vis");
+  assert.ok(V.enxergaCanal("vis", "hanazono_estacao"));
+  assert.ok(V.enxergaCanal("vis", "colegio_patio"), "a Escola Técnica segue Hanazono");
+  assert.equal(V.enxergaCanal("vis", "tokyo_shibuya"), false);
+  assert.equal(V.enxergaCanal("vis", "universidade_campus"), false);
+});
