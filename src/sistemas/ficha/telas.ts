@@ -62,8 +62,8 @@ export function painelDaFicha(ctx: Ctx): Payload {
       "Depois os capítulos, pelos **botões** e **formulários**",
       `A equipe analisa e responde no seu tópico; aprovada, sai em ${ctx.c("aprovacao")}`,
     ])),
-    divisoria(),
-    secao("🧬", "Raças", lista(RACAS.map((r) => `${r.emoji} **${r.nome}** ${chanceEmTexto(r)} — ${r.destaque}`), "fita")),
+    // As raças ficam só no botão "Raças e atributos" (pedido do dono, 25/11/2026).
+    texto(`-# Quer ver as raças e as chances de cada uma? Clique em **Raças e atributos**.`),
     rodape("Mal podemos esperar para conhecer seu personagem", "amor", "fichas-fim"),
     divisoria(),
     linha(
