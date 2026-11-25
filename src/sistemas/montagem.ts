@@ -1,19 +1,18 @@
-// Telas de MONTAR uma proposta (/dar e /trocar). O comando não pede nada: abre um container
-// e o jogador escolhe tudo por menus e botões (pedido do dono, 25/11/2026):
-//   1. 👤 com quem (menu de pessoa);
+// Telas de MONTAR uma proposta (/dar e /trocar). O comando recebe só o necessário (a pessoa) e
+// abre um container; o resto se escolhe por menus e botões (pedido do dono, 25/11/2026):
+//   1. 👤 com quem: vem do comando (/dar usuario, /trocar usuario);
 //   2. 🎒 o que entrega (menu da própria mochila) e, na troca, o que pede (menu da mochila do outro);
 //      com mais de um, um formulário pergunta quantos;
 //   3. ✅ Confirmar: a proposta vai para o canal e o outro aceita ou recusa (trocas.ts).
 // O rascunho fica no banco (coleção "montagens", id = quem monta): sobrevive a reinício do bot.
 //
-// IDs: mont:quem (pessoa) | mont:da / mont:pede (menu) | mont:confirmar | mont:cancelar
+// IDs: mont:da / mont:pede (menu) | mont:confirmar | mont:cancelar
 //      formulário montform:<da|pede>:<item ou VALOR_DINHEIRO>
 
-import { ButtonStyle, type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction, type UserSelectMenuInteraction } from "discord.js";
+import { ButtonStyle, type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction, type User } from "discord.js";
 import { colecao } from "../data/banco.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, menuDePessoa, texto, type OpcaoMenu, type Payload, type TipoAviso } from "../ui/container.ts";
+import { aviso, botao, cartao, divisoria, edicao, linha, menu, texto, type OpcaoMenu, type Payload, type TipoAviso } from "../ui/container.ts";
 import { kaomoji } from "../ui/enfeites.ts";
-import { FICHAS } from "./ficha/dados.ts";
 import {
   EMOJI_DINHEIRO, MOEDA, acharItem, dinheiroDe, formularioDeQuantidade, ienes, mochilaDe, quantidadeDoFormulario,
   type Coisa, type Mochila,
@@ -22,7 +21,7 @@ import { VALOR_DINHEIRO, abrirOferta, conferirJogadores, efemera, textoDaCoisa, 
 
 export interface Montagem {
   tipo: "dar" | "troca";
-  para?: string;
+  para: string;
   da?: Coisa;
   pede?: Coisa;
 }
@@ -45,29 +44,28 @@ function opcoesDaMochila(m: Mochila, escolhido?: Coisa): OpcaoMenu[] {
   return opcoes.slice(0, 25);
 }
 
-const pronta = (m: Montagem) => !!m.para && !!m.da && (m.tipo === "dar" || !!m.pede);
+const pronta = (m: Montagem) => !!m.da && (m.tipo === "dar" || !!m.pede);
 
 export function telaMontagem(de: string, m: Montagem, recado?: Recado): Payload {
   const troca = m.tipo === "troca";
   const ok = (feito: boolean) => (feito ? "✅" : "▫️");
   const passos = [
-    `${ok(!!m.para)} **${troca ? "Com quem" : "Para quem"}:** ${m.para ? `<@${m.para}>` : "escolha no primeiro menu"}`,
+    `👤 **${troca ? "Com quem" : "Para quem"}:** <@${m.para}>`,
     `${ok(!!m.da)} **${troca ? "Você entrega" : "O quê"}:** ${m.da ? textoDaCoisa(de, m.da) : "—"}`,
-    troca ? `${ok(!!m.pede)} **Você recebe:** ${m.pede && m.para ? textoDaCoisa(m.para, m.pede) : "—"}` : null,
+    troca ? `${ok(!!m.pede)} **Você recebe:** ${m.pede ? textoDaCoisa(m.para, m.pede) : "—"}` : null,
   ].filter(Boolean).join("\n");
   const minhas = opcoesDaMochila(mochilaDe(de), m.da);
-  const dele = m.para ? opcoesDaMochila(mochilaDe(m.para), m.pede) : [];
+  const dele = troca ? opcoesDaMochila(mochilaDe(m.para), m.pede) : [];
   return cartao("personagens", [
     texto(`## ${troca ? "⇄ Trocar com alguém" : "🎁 Dar para alguém"}\n-# Escolha nos menus abaixo. Nada sai da sua mochila até a outra pessoa aceitar ${kaomoji("fofo", de)}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(passos),
     divisoria(),
-    menuDePessoa("mont:quem", troca ? "👤 Com quem você quer trocar?" : "👤 Para quem você quer dar?", m.para),
-    !!m.para && (minhas.length
+    minhas.length
       ? menu("mont:da", troca ? "🎒 O que você entrega?" : "🎒 O que você quer dar?", minhas)
-      : aviso("info", "Sua mochila está vazia: não tem o que entregar.")),
-    troca && !!m.para && (dele.length
+      : aviso("info", "Sua mochila está vazia: não tem o que entregar."),
+    troca && (dele.length
       ? menu("mont:pede", "🎁 O que você quer receber?", dele)
       : aviso("info", `A mochila de <@${m.para}> está vazia.`)),
     divisoria(),
@@ -78,10 +76,11 @@ export function telaMontagem(de: string, m: Montagem, recado?: Recado): Payload 
   ], { efemera: true });
 }
 
-/** O comando: começa uma montagem do zero e mostra a tela. */
-export function abrirMontagem(de: string, tipo: Montagem["tipo"]): Payload {
-  if (!FICHAS.pegar(de)) return efemera("bloqueio", "Você ainda não tem ficha aprovada: a mochila é do personagem.");
-  const m: Montagem = { tipo };
+/** O comando: confere a pessoa, começa uma montagem do zero e mostra a tela. */
+export function abrirMontagem(de: string, tipo: Montagem["tipo"], alvo: User): Payload {
+  const erro = conferirJogadores(de, alvo.id, alvo.bot);
+  if (erro) return efemera("bloqueio", erro);
+  const m: Montagem = { tipo, para: alvo.id };
   MONTAGENS.gravar(de, m);
   return telaMontagem(de, m);
 }
@@ -98,8 +97,7 @@ export async function tratarMontagem(i: Interaction): Promise<boolean> {
     await i.reply(efemera("info", "Essa tela é antiga. Use **/dar** ou **/trocar** de novo."));
     return true;
   }
-  if (i.isUserSelectMenu() && id === "mont:quem") await pessoaEscolhida(i, m);
-  else if (i.isStringSelectMenu() && (id === "mont:da" || id === "mont:pede")) await coisaEscolhida(i, m, id.slice(5) as Lado);
+  if (i.isStringSelectMenu() && (id === "mont:da" || id === "mont:pede")) await coisaEscolhida(i, m, id.slice(5) as Lado);
   else if (i.isModalSubmit() && id.startsWith("montform:")) await quantidadeEnviada(i, m);
   else if (i.isButton() && id === "mont:cancelar") {
     MONTAGENS.apagar(i.user.id);
@@ -118,7 +116,7 @@ export async function tratarMontagem(i: Interaction): Promise<boolean> {
       await i.update(edicao(telaMontagem(i.user.id, m, { tipo: "erro", frase: "Não consigo mandar mensagem neste canal. Use o comando em outro." })));
       return true;
     }
-    const r = abrirOferta({ tipo: m.tipo, de: i.user.id, para: m.para!, da: m.da!, ...(m.tipo === "troca" ? { pede: m.pede! } : {}) });
+    const r = abrirOferta({ tipo: m.tipo, de: i.user.id, para: m.para, da: m.da!, ...(m.tipo === "troca" ? { pede: m.pede! } : {}) });
     if (!r.ok) {
       await i.update(edicao(telaMontagem(i.user.id, m, { tipo: "erro", frase: r.erro })));
       return true;
@@ -128,16 +126,6 @@ export async function tratarMontagem(i: Interaction): Promise<boolean> {
     await i.update(edicao(fim("sucesso", `📨 Proposta enviada a <@${m.para}>! Ela está no canal e vale por ${VALIDADE_MS / 60000} minutos; lá você também pode cancelar.`)));
   }
   return true;
-}
-
-async function pessoaEscolhida(i: UserSelectMenuInteraction, m: Montagem) {
-  const alvo = i.values[0]!;
-  const erro = conferirJogadores(i.user.id, alvo, i.users.get(alvo)?.bot ?? false);
-  if (erro) return void (await i.update(edicao(telaMontagem(i.user.id, m, { tipo: "bloqueio", frase: erro }))));
-  // Trocou de pessoa: o que se pedia era da mochila da outra; o que você entrega continua.
-  const novo: Montagem = alvo === m.para ? m : { tipo: m.tipo, para: alvo, ...(m.da ? { da: m.da } : {}) };
-  MONTAGENS.gravar(i.user.id, novo);
-  await i.update(edicao(telaMontagem(i.user.id, novo)));
 }
 
 /** De quem é a mochila de cada lado. */

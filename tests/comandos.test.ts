@@ -1,5 +1,5 @@
 // Comandos de barra montam sem erro e seguem a regra: tudo é subcomando de um grupo
-// (exceções: os comandos simples de membro, pedido do dono, que não têm opções).
+// (exceções: os comandos simples de membro, pedido do dono, que só pedem a pessoa).
 // O banco guarda e lê documentos (em memória).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -24,8 +24,8 @@ test("todo comando é /raiz grupo subcomando e monta sem erro", async () => {
   assert.equal(ping.default_member_permissions, undefined, "/ping é para todo membro");
   const perfil = json.find((c) => c.name === "perfil")!;
   assert.equal(perfil.default_member_permissions, undefined, "/perfil é para todo membro");
-  // Comando de membro não pede nada: abre um container com menus e botões (pedido do dono).
-  for (const nome of ["perfil", "dar", "trocar"]) assert.equal(json.find((c) => c.name === nome)!.options?.length ?? 0, 0, `/${nome} não tem opções`);
+  // Comando de membro pede só o necessário (a pessoa); item, quantidade etc. ficam no container (pedido do dono).
+  for (const nome of ["perfil", "dar", "trocar"]) assert.deepEqual(json.find((c) => c.name === nome)!.options?.map((o) => o.name), ["usuario"], `/${nome}`);
 });
 
 test("banco guarda, lista e apaga documentos", async () => {

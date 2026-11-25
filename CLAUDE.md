@@ -87,11 +87,11 @@ separadas das cidades (`ESCOLAS` em `src/data/cidades.ts`). Pedido do dono (24/1
 Membro comum usa **botões, menus e formulários**, não comando. Comando de barra é para a equipe (ou
 quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido do dono, 25/11/2026):
 
-- **Comando não recebe entrada: ele ABRE um container** com menus (de pessoa, de item), botões e
-  formulários, de forma intuitiva (pedido do dono, 25/11/2026). Evitar ao máximo opções no comando
-  (usuário, item, quantidade...): `/perfil`, `/dar`, `/trocar` e `/admin mochila painel` são o modelo
-  (`src/sistemas/montagem.ts`, `menuDePessoa` em `ui/container.ts`). O teste de comandos confere que os
-  de membro não têm opções.
+- **Comando recebe só as entradas NECESSÁRIAS e abre um container** (pedido do dono, 25/11/2026): em
+  geral só a pessoa (`usuario`). O resto (item, quantidade, escolhas, confirmação) é por menus, botões e
+  formulários no container, de forma intuitiva. Modelo: `/perfil [usuario]`, `/dar usuario`,
+  `/trocar usuario`, `/admin mochila painel usuario` (`src/sistemas/montagem.ts`). O teste de comandos
+  confere que os de membro só pedem `usuario`.
 
 - Poucos comandos raiz (hoje `/admin`, `/perfil`, `/dar`, `/trocar` e `/ping`). **Exceções** pedidas pelo dono
   (25/11/2026): `/perfil`, `/dar`, `/trocar` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:

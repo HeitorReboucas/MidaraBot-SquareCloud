@@ -1,8 +1,8 @@
-// /admin mochila painel: a equipe dá e tira itens das mochilas por um PAINEL (sem opções no comando,
-// pedido do dono, 25/11/2026): menu de pessoa → mochila dela com ➕ Dar item (formulário) e
-// ➖ Tirar item (menu do item → quantos). Mi-Yens não entram aqui: dinheiro não se cria nem some.
+// /admin mochila painel usuario: a equipe dá e tira itens por um PAINEL (pedido do dono, 25/11/2026):
+// só a pessoa vem no comando; a mochila dela abre com ➕ Dar item (formulário) e ➖ Tirar item
+// (menu do item → quantos). Mi-Yens não entram aqui: dinheiro não se cria nem some.
 //
-// IDs: admmoch:quem (pessoa) | admmoch:dar:<usuário> | admmoch:tirar:<usuário> | admmoch:item:<usuário> (menu)
+// IDs: admmoch:dar:<usuário> | admmoch:tirar:<usuário> | admmoch:item:<usuário> (menu)
 //      formulários admmochform:dar:<usuário> e admmochform:tirar:<usuário>:<item>
 
 import {
@@ -14,27 +14,17 @@ import { FICHAS } from "../../sistemas/ficha/dados.ts";
 import {
   MAX_QTD, MOCHILAS, NOME_MAX, acharItem, adicionar, formularioDeQuantidade, mochilaDe, quantidadeDoFormulario, remover, telaMochila,
 } from "../../sistemas/mochila.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, menuDePessoa, texto, type Payload } from "../../ui/container.ts";
+import { aviso, botao, cartao, divisoria, edicao, linha, menu, texto, type Payload } from "../../ui/container.ts";
 import type { Grupo } from "../tipos.ts";
 
 const efemera = (tipo: "erro" | "info" | "bloqueio", frase: string) =>
   cartao(tipo === "erro" ? "erro" : "staff", [aviso(tipo, frase)], { efemera: true });
 
-const escolherPessoa = (padrao?: string) => menuDePessoa("admmoch:quem", "👤 De quem é a mochila?", padrao);
-
-function painelInicial(): Payload {
-  return cartao("staff", [
-    texto("## 🎒 Mochilas (equipe)\n-# Escolha a pessoa. Daqui só entram e saem **itens**: Mi-Yens não se criam nem somem."),
-    divisoria(),
-    escolherPessoa(),
-  ], { efemera: true });
-}
-
 /** A mochila de `usuario` com os botões da equipe. */
 function painelDe(usuario: string, recado?: { tipo: "sucesso" | "erro"; frase: string }): Payload {
   const f = FICHAS.pegar(usuario);
   if (!f) {
-    return cartao("staff", [aviso("info", `<@${usuario}> não tem ficha aprovada: a mochila é do personagem.`), divisoria(), escolherPessoa()], { efemera: true });
+    return efemera("info", `<@${usuario}> não tem ficha aprovada: a mochila é do personagem.`);
   }
   const m = mochilaDe(usuario);
   return telaMochila(f, m, {
@@ -45,7 +35,6 @@ function painelDe(usuario: string, recado?: { tipo: "sucesso" | "erro"; frase: s
         botao({ id: `admmoch:dar:${usuario}`, rotulo: "Dar item", emoji: "➕", estilo: ButtonStyle.Success }),
         botao({ id: `admmoch:tirar:${usuario}`, rotulo: "Tirar item", emoji: "➖", estilo: ButtonStyle.Danger, desativado: !m.itens.length }),
       ),
-      escolherPessoa(usuario),
     ],
   });
 }
@@ -72,8 +61,7 @@ export async function tratarPainelDeMochila(i: Interaction): Promise<boolean> {
     return true;
   }
   const [, acao, usuario = "", ...resto] = id.split(":");
-  if (i.isUserSelectMenu() && acao === "quem") await i.update(edicao(painelDe(i.values[0]!)));
-  else if (i.isButton()) await botaoDoPainel(i, acao!, usuario);
+  if (i.isButton()) await botaoDoPainel(i, acao!, usuario);
   else if (i.isStringSelectMenu() && acao === "item") {
     const item = acharItem(mochilaDe(usuario), i.values[0] ?? "");
     if (!item) await i.update(edicao(painelDe(usuario, { tipo: "erro", frase: "Esse item não está mais na mochila." })));
@@ -84,6 +72,7 @@ export async function tratarPainelDeMochila(i: Interaction): Promise<boolean> {
 
 async function botaoDoPainel(i: ButtonInteraction, acao: string, usuario: string) {
   if (!FICHAS.pegar(usuario)) return void (await i.update(edicao(painelDe(usuario))));
+  if (acao === "voltar") return void (await i.update(edicao(painelDe(usuario))));
   if (acao === "dar") return void (await i.showModal(formularioDeItem(usuario)));
   if (acao === "tirar") {
     const itens = [...mochilaDe(usuario).itens].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).slice(0, 25);
@@ -92,7 +81,7 @@ async function botaoDoPainel(i: ButtonInteraction, acao: string, usuario: string
       texto(`## ➖ Tirar item\n-# Da mochila de <@${usuario}>.`),
       divisoria(),
       menu(`admmoch:item:${usuario}`, "Qual item?", itens.map((x) => ({ valor: x.nome, rotulo: `${x.nome} (×${x.qtd})`.slice(0, 100), emoji: x.emoji }))),
-      escolherPessoa(usuario),
+      linha(botao({ id: `admmoch:voltar:${usuario}`, rotulo: "Voltar", emoji: "↩️" })),
     ], { efemera: true })));
   }
 }
@@ -128,9 +117,10 @@ export const GRUPO_MOCHILA: Grupo = {
   subcomandos: [
     {
       nome: "painel",
-      descricao: "Abre o painel: escolha a pessoa e dê ou tire itens",
+      descricao: "Abre a mochila de alguém para dar ou tirar itens",
+      opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("De quem é a mochila").setRequired(true)),
       async executar(i) {
-        await i.reply(painelInicial());
+        await i.reply(painelDe(i.options.getUser("usuario", true).id));
       },
     },
   ],
