@@ -1,0 +1,152 @@
+// MOTOR dos minigames do trabalho (25/11/2026, pedido do dono): um jogo por empresa
+// (src/sistemas/minigames/jogos.ts), jogado ao BATER PONTO (o resultado mexe no salário do turno) e na
+// ENTREVISTA (para entrar, precisa de Bom ou Excelente).
+//
+//   - 3 rodadas, cada uma com relógio: 15 s + 2 s por ponto do ATRIBUTO-CHAVE da empresa.
+//   - MARGEM DE ERRO pelo atributo: 6+ perdoa 1 erro, 9+ perdoa 2. Errar (ou estourar o tempo) com
+//     margem sobrando dá outra chance na mesma rodada, com outra situação sorteada.
+//   - Placar pelos acertos: 3 Excelente (+30%), 2 Bom (+10%), 1 Raspando (0%), 0 Mal (−20%).
+//   - Abandonar (sumir sem responder) conta como Mal (decisão do dono).
+//
+// IDs que os jogos usam nas telas: mg:b:<valor> (botão), mg:s (menu que já responde), mg:m:<chave>
+// (menu de uma escolha entre várias, confirmada por mg:ok), mg:f (abre o formulário "mgform").
+
+import type { AttachmentBuilder, ModalBuilder } from "discord.js";
+import { colecao } from "../../data/banco.ts";
+import { empresaPorId } from "../../data/empresas.ts";
+import type { Filho } from "../../ui/container.ts";
+import { FICHAS } from "../ficha/dados.ts";
+
+export type Sorte = () => number;
+export const escolher = <T>(lista: readonly T[], sorte: Sorte): T => lista[Math.floor(sorte() * lista.length)]!;
+export const embaralhar = <T>(lista: readonly T[], sorte: Sorte): T[] =>
+  lista.map((x) => [sorte(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
+
+export type Resposta =
+  | { tipo: "botao"; valor: string }
+  | { tipo: "menu"; valores: Record<string, readonly string[]> }
+  | { tipo: "form"; campos: Record<string, string | readonly string[]> };
+
+/** fim: a rodada acabou (certa ou não). continua: o jogo andou um passo dentro da rodada (sequências). */
+export type Veredito = { fim: true; certo: boolean } | { fim: false; dados: unknown };
+
+export interface Contexto {
+  rodada: number;
+  inicio: number;
+  prazo: number;
+  /** Escolhas já feitas nos menus mg:m:<chave> desta rodada. */
+  escolhas: Record<string, string>;
+}
+
+export interface Jogo<D = any> {
+  nome: string;
+  /** O que fazer, numa linha (aparece em toda rodada). */
+  instrucao: string;
+  sortear(sorte: Sorte): D;
+  corpo(d: D, ctx: Contexto): Promise<{ filhos: Filho[]; anexos?: AttachmentBuilder[] }> | { filhos: Filho[]; anexos?: AttachmentBuilder[] };
+  formulario?(d: D): ModalBuilder;
+  julgar(d: D, r: Resposta, agora: number, ctx: Contexto): Veredito;
+}
+
+export type Modo = "turno" | "entrevista";
+
+export interface Partida {
+  empresa: string;
+  modo: Modo;
+  rodada: number;
+  acertos: number;
+  perdoes: number;
+  /** Segundos por rodada (pelo atributo). */
+  segundos: number;
+  inicio: number;
+  prazo: number;
+  dados: unknown;
+  escolhas: Record<string, string>;
+}
+
+/** Coleção "partidas": a partida em andamento de cada pessoa (uma por vez). */
+export const PARTIDAS = colecao<Partida>("partidas");
+export const RODADAS = 3;
+/** Depois do prazo, quanto esperar até contar como abandono. */
+export const TOLERANCIA_MS = 60_000;
+
+export type Nivel = "excelente" | "bom" | "raspando" | "mal";
+export const RESULTADOS: Record<Nivel, { nome: string; emoji: string; bonus: number }> = {
+  excelente: { nome: "Excelente", emoji: "🌟", bonus: 0.3 },
+  bom: { nome: "Bom", emoji: "✨", bonus: 0.1 },
+  raspando: { nome: "Raspando", emoji: "😅", bonus: 0 },
+  mal: { nome: "Mal", emoji: "💦", bonus: -0.2 },
+};
+export const nivelPelosAcertos = (acertos: number): Nivel => (acertos >= 3 ? "excelente" : acertos === 2 ? "bom" : acertos === 1 ? "raspando" : "mal");
+export const passouNaEntrevista = (n: Nivel) => n === "excelente" || n === "bom";
+
+/** Vantagens do atributo-chave: mais tempo e margem de erro. */
+export const segundosPorRodada = (atributo: number) => 15 + 2 * atributo;
+export const margemDeErro = (atributo: number) => (atributo >= 9 ? 2 : atributo >= 6 ? 1 : 0);
+
+let jogos: Record<string, Jogo> = {};
+/** Os jogos se registram aqui (jogos.ts), para o motor não depender deles. */
+export function registrarJogos(lista: Record<string, Jogo>): void {
+  jogos = lista;
+}
+export const jogoDa = (empresa: string): Jogo | null => jogos[empresa] ?? null;
+
+export const contexto = (p: Partida): Contexto => ({ rodada: p.rodada, inicio: p.inicio, prazo: p.prazo, escolhas: p.escolhas });
+
+/** Começa a partida da pessoa naquela empresa (substitui uma antiga). */
+export function iniciarPartida(usuario: string, empresa: string, modo: Modo, agora = Date.now(), sorte: Sorte = Math.random): Partida | null {
+  const jogo = jogoDa(empresa);
+  const e = empresaPorId(empresa);
+  if (!jogo || !e) return null;
+  const atributo = FICHAS.pegar(usuario)?.atributos[e.atributo] ?? 1;
+  const segundos = segundosPorRodada(atributo);
+  return PARTIDAS.gravar(usuario, {
+    empresa, modo, rodada: 0, acertos: 0, perdoes: margemDeErro(atributo), segundos,
+    inicio: agora, prazo: agora + segundos * 1000, dados: jogo.sortear(sorte), escolhas: {},
+  });
+}
+
+export type Andamento =
+  | { estado: "continua"; partida: Partida; recado?: string }
+  | { estado: "fim"; empresa: string; modo: Modo; nivel: Nivel; acertos: number }
+  | { estado: "sem-partida" };
+
+/** Uma resposta do jogador. Confere o relógio, julga, aplica a margem e avança. */
+export function responder(usuario: string, r: Resposta, agora = Date.now(), sorte: Sorte = Math.random): Andamento {
+  const p = PARTIDAS.pegar(usuario);
+  const jogo = p && jogoDa(p.empresa);
+  if (!p || !jogo) return { estado: "sem-partida" };
+  const atrasou = agora > p.prazo;
+  const v: Veredito = atrasou ? { fim: true, certo: false } : jogo.julgar(p.dados, r, agora, contexto(p));
+  if (!v.fim) return { estado: "continua", partida: PARTIDAS.gravar(usuario, { ...p, dados: v.dados }) };
+  // Errou (ou o tempo acabou) com margem: outra chance na mesma rodada, com outra situação.
+  if (!v.certo && p.perdoes > 0) {
+    const novo = { ...p, perdoes: p.perdoes - 1, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte), escolhas: {} };
+    return { estado: "continua", partida: PARTIDAS.gravar(usuario, novo), recado: `${atrasou ? "O tempo acabou" : "Não foi dessa vez"}, mas o seu atributo te deu outra chance!` };
+  }
+  const acertos = p.acertos + (v.certo ? 1 : 0);
+  const rodada = p.rodada + 1;
+  if (rodada >= RODADAS) {
+    PARTIDAS.apagar(usuario);
+    return { estado: "fim", empresa: p.empresa, modo: p.modo, nivel: nivelPelosAcertos(acertos), acertos };
+  }
+  const prox = { ...p, rodada, acertos, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte), escolhas: {} };
+  return { estado: "continua", partida: PARTIDAS.gravar(usuario, prox), recado: v.certo ? "Certo!" : atrasou ? "O tempo acabou." : "Errou essa." };
+}
+
+/** Escolha num menu mg:m:<chave> (fica guardada até o mg:ok). */
+export function guardarEscolha(usuario: string, chave: string, valor: string): Partida | null {
+  const p = PARTIDAS.pegar(usuario);
+  return p ? PARTIDAS.gravar(usuario, { ...p, escolhas: { ...p.escolhas, [chave]: valor } }) : null;
+}
+
+/** Partidas paradas além do prazo (+1 min): contam como Mal. A rotina dos empregos chama. */
+export function abandonadas(agora = Date.now()): { usuario: string; empresa: string; modo: Modo }[] {
+  const lista: { usuario: string; empresa: string; modo: Modo }[] = [];
+  for (const [usuario, p] of PARTIDAS.todos()) {
+    if (agora <= p.prazo + TOLERANCIA_MS) continue;
+    PARTIDAS.apagar(usuario);
+    lista.push({ usuario, empresa: p.empresa, modo: p.modo });
+  }
+  return lista;
+}

@@ -1,0 +1,34 @@
+// A TELA de uma rodada do minigame (container efêmero do 💼 Trabalho): cabeçalho com a empresa, a
+// rodada, os acertos, as chances extras e o relógio ao vivo (<t:...:R>), e embaixo o corpo do jogo.
+
+import { empresaPorId } from "../../data/empresas.ts";
+import { ATRIBUTOS } from "../../data/racas.ts";
+import { aviso, cartao, divisoria, texto, type Payload, type TipoAviso } from "../../ui/container.ts";
+import "./jogos.ts";
+import { RODADAS, contexto, jogoDa, margemDeErro, segundosPorRodada, type Partida } from "./motor.ts";
+
+export type Recado = { tipo: TipoAviso; frase: string };
+
+export async function telaDoMinigame(p: Partida, cor: number, recado?: Recado): Promise<Payload> {
+  const jogo = jogoDa(p.empresa)!;
+  const e = empresaPorId(p.empresa)!;
+  const { filhos, anexos } = await jogo.corpo(p.dados, contexto(p));
+  const qual = p.modo === "entrevista" ? `Entrevista na ${e.nome}` : `Ponto na ${e.nome}`;
+  const extras = p.perdoes ? ` ・ 🛡️ ${p.perdoes} chance(s) extra` : "";
+  return cartao(cor, [
+    texto(`## ${e.emoji} ${jogo.nome}\n-# ${qual} ・ rodada **${p.rodada + 1}/${RODADAS}** ・ ✅ ${p.acertos}${extras}`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    texto(`📋 ${jogo.instrucao}\n⏱️ O tempo acaba <t:${Math.ceil(p.prazo / 1000)}:R>`),
+    divisoria(),
+    ...filhos,
+  ], { anexos: anexos ?? [], efemera: true });
+}
+
+/** Uma linha sobre a vantagem do atributo-chave (aparece antes da entrevista). */
+export function vantagemDoAtributo(empresa: string, valor: number): string {
+  const e = empresaPorId(empresa);
+  const at = ATRIBUTOS.find((a) => a.chave === e?.atributo);
+  const margem = margemDeErro(valor);
+  return `${at?.emoji ?? "⭐"} Seu ${at?.nome ?? "atributo"} **${valor}**: **${segundosPorRodada(valor)} s** por rodada` +
+    (margem ? ` e **${margem}** chance(s) extra se errar` : " (com 6 ganha uma chance extra se errar)");
+}

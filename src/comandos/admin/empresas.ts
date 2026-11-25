@@ -1,16 +1,18 @@
 // /admin empresas <ação>: edição COMPLETA da equipe nos empregos (pedido do dono, 25/11/2026).
 //   painel        — escolhe a empresa: caixa, pago no mês, funcionários, pendências e cargos; editar um
 //                   cargo (vagas, salário, requisitos) e reforçar/recolher o caixa (reserva ↔ caixa)
-//   pessoa usuario — o emprego de alguém: contratar ou trocar, mudar o cargo, desligar
+//   pessoa usuario — o emprego de alguém: contratar ou trocar, mudar o cargo, desligar, liberar as
+//                    entrevistas de hoje (e cancelar o minigame em andamento), definir o ponto do turno
 // Toda ação pede MOTIVO e vai para o 📋・logs. Dinheiro só muda de lugar (nada nasce).
 //
-// IDs: admemp:empresa (menu) | admemp:<cargo|reforcar|recolher>:<empresa> | admemp:<contratar|cargopessoa|desligar>:<usuário>
+// IDs: admemp:empresa (menu) | admemp:<cargo|reforcar|recolher>:<empresa> | admemp:<contratar|cargopessoa|desligar|liberar|ponto>:<usuário>
 //      formulários admempform:<ação>:<alvo>[:<cargo>]
 
 import { LabelBuilder, StringSelectMenuBuilder, type Interaction, type ModalSubmitInteraction } from "discord.js";
 import { EMPRESAS, empresaPorId, type Empresa } from "../../data/empresas.ts";
 import { SemSaldo, mover, saldoDe } from "../../sistemas/economia.ts";
-import { CONFIG, EMPREGOS, PENDENTES, cargosDe, contratar, desligar, empregados, empregoDe, pagoNoMes } from "../../sistemas/empregos.ts";
+import { CONFIG, EMPREGOS, ENTREVISTAS, PENDENTES, cargosDe, contratar, desligar, empregados, empregoDe, pagoNoMes, resultadoDoPonto } from "../../sistemas/empregos.ts";
+import { PARTIDAS, RESULTADOS, type Nivel } from "../../sistemas/minigames/motor.ts";
 import { ehEquipe } from "../../sistemas/equipe.ts";
 import { FICHAS } from "../../sistemas/ficha/dados.ts";
 import { ienes, retratoDe } from "../../sistemas/mochila.ts";
@@ -67,6 +69,9 @@ async function painelDaPessoa(u: string, recado?: Recado): Promise<Payload> {
   const emp = empregoDe(u);
   const e = emp && empresaPorId(emp.empresa);
   const pendentes = PENDENTES.todos().filter(([, p]) => p.usuario === u);
+  const partida = PARTIDAS.pegar(u);
+  const entrevistas = ENTREVISTAS.todos().filter(([id]) => id.startsWith(`${u}:`)).map(([id, x]) => `${empresaPorId(id.split(":")[1])?.nome ?? id} (${x.dia})`);
+  const ponto = emp?.turno?.nivel ? RESULTADOS[emp.turno.nivel] : null;
   return cartao("staff", [
     tituloComIcone(await retratoDe(a, u, "💼"), "💼", `Trabalho de ${nome(u)}`, `Painel da equipe ・ <@${u}>`, "brilho"),
     recado ? aviso(recado.tipo, recado.frase) : null,
@@ -75,11 +80,18 @@ async function painelDaPessoa(u: string, recado?: Recado): Promise<Payload> {
       ? `**${e.emoji} ${e.nome}** ・ ${cargosDe(e)[emp.cargo].nome}\n-# ${emp.turnos} turno(s) ・ desde <t:${Math.floor(emp.desde / 1000)}:d>${emp.turno ? ` ・ 🕐 em turno (${emp.turno.caracteres} car.)` : ""}`
       : "Sem emprego."),
     pendentes.length ? texto(`-# Salários pendentes: ${pendentes.length} (${ienes(pendentes.reduce((s, [, p]) => s + p.valor, 0))})`) : null,
+    texto([
+      `🎮 **Minigame:** ${partida ? `${partida.modo === "entrevista" ? "entrevista" : "ponto"} na ${empresaPorId(partida.empresa)?.nome}, rodada ${partida.rodada + 1}` : "nenhum agora"}`,
+      ponto ? `${ponto.emoji} Ponto do turno aberto: **${ponto.nome}**` : null,
+      `-# Últimas entrevistas: ${entrevistas.length ? entrevistas.join(", ") : "nenhuma"}`,
+    ].filter(Boolean).join("\n")),
     divisoria(),
     linha(
       botao({ id: `admemp:contratar:${u}`, rotulo: emp ? "Trocar de empresa" : "Contratar", emoji: "✍️" }),
       botao({ id: `admemp:cargopessoa:${u}`, rotulo: "Mudar cargo", emoji: "📈", desativado: !emp }),
       botao({ id: `admemp:desligar:${u}`, rotulo: "Desligar", emoji: "🚪", desativado: !emp }),
+      botao({ id: `admemp:liberar:${u}`, rotulo: "Liberar entrevistas", emoji: "🎤", desativado: !entrevistas.length && !partida }),
+      botao({ id: `admemp:ponto:${u}`, rotulo: "Ponto do turno", emoji: "🎮", desativado: !emp?.turno }),
     ),
   ], { anexos: a.lista, efemera: true });
 }
@@ -138,6 +150,12 @@ export async function tratarAdminEmpresas(i: Interaction): Promise<boolean> {
     await i.showModal(formularioDeAdmin(`admempform:cargopessoa:${alvo}`, "Mudar cargo", [seletor("cargo", "Cargo novo", cargosComoOpcoes(ee, emp.cargo))]));
   } else if (acao === "desligar") {
     await i.showModal(formularioDeAdmin(`admempform:desligar:${alvo}`, `Desligar ${nome(alvo)}`.slice(0, 45)));
+  } else if (acao === "liberar") {
+    await i.showModal(formularioDeAdmin(`admempform:liberar:${alvo}`, "Liberar entrevistas e minigame"));
+  } else if (acao === "ponto") {
+    const atual = empregoDe(alvo)?.turno?.nivel;
+    await i.showModal(formularioDeAdmin(`admempform:ponto:${alvo}`, "Ponto do turno aberto", [seletor("nivel", "Resultado do ponto",
+      (Object.keys(RESULTADOS) as Nivel[]).map((n) => ({ valor: n, rotulo: `${RESULTADOS[n].nome} (${Math.round(RESULTADOS[n].bonus * 100)}%)`, emoji: RESULTADOS[n].emoji, padrao: n === atual })))]));
   }
   return true;
 }
@@ -178,6 +196,22 @@ async function formulario(i: ModalSubmitInteraction<"cached">, acao: string, alv
     return void (await tela(await painelDaEmpresa(e, { tipo: "sucesso", frase: `Caixa agora: ${ienes(saldoDe(`empresa:${e.id}`))}.` })));
   }
   // Pessoa
+  if (acao === "liberar") {
+    const lista = ENTREVISTAS.todos().filter(([id]) => id.startsWith(`${alvo}:`));
+    const tinha = PARTIDAS.pegar(alvo);
+    for (const [id] of lista) ENTREVISTAS.apagar(id);
+    PARTIDAS.apagar(alvo);
+    await log("Liberar entrevistas", alvo, `${lista.length} entrevista(s) marcada(s)${tinha ? ", minigame em andamento" : ""}`, "liberado");
+    return void (await tela(await painelDaPessoa(alvo, { tipo: "sucesso", frase: "Entrevistas liberadas: pode tentar de novo hoje." })));
+  }
+  if (acao === "ponto") {
+    const antes = empregoDe(alvo)?.turno?.nivel;
+    const nivel = i.fields.getStringSelectValues("nivel")[0] as Nivel;
+    if (!RESULTADOS[nivel] || !resultadoDoPonto(alvo, nivel)) return void (await tela(await painelDaPessoa(alvo, { tipo: "erro", frase: "Não há turno aberto." })));
+    PARTIDAS.apagar(alvo); // o minigame do ponto, se ainda estava aberto, não sobrescreve a decisão
+    await log("Ponto do turno", alvo, antes ? RESULTADOS[antes].nome : "-", RESULTADOS[nivel].nome);
+    return void (await tela(await painelDaPessoa(alvo, { tipo: "sucesso", frase: `Ponto do turno: ${RESULTADOS[nivel].nome}.` })));
+  }
   const descrever = (u: string) => { const emp = empregoDe(u); const x = emp && empresaPorId(emp.empresa); return emp && x ? `${x.nome} (${cargosDe(x)[emp.cargo].nome})` : "sem emprego"; };
   const antes = descrever(alvo);
   if (acao === "contratar") {

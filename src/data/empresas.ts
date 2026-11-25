@@ -33,14 +33,18 @@ export interface Empresa {
   cargos: [Cargo, Cargo, Cargo];
 }
 
-/** Os 3 cargos padrão: inicial (cabe num humano recém-criado), efetivo e chefe. */
+/**
+ * Os 3 cargos padrão. ENTRAR É DIFÍCIL (pedido do dono, 25/11/2026): o inicial pede atributo 5 e
+ * nível 10, e ainda a ENTREVISTA (o minigame da empresa, src/sistemas/minigames/). O chefe pede 7,
+ * que cabe no teto do humano. Quem foi contratado antes com os requisitos fáceis continua no cargo.
+ */
 const SALARIOS: Record<TipoDeEmpresa, [number, number, number]> = { publica: [170, 250, 360], comercio: [150, 220, 320] };
 function cargos(tipo: TipoDeEmpresa, [a, b, c]: [string, string, string]): [Cargo, Cargo, Cargo] {
   const [s1, s2, s3] = SALARIOS[tipo];
   return [
-    { nome: a, vagas: 3, salario: s1, reqAtributo: 3, reqNivel: 1, reqTurnos: 0 },
-    { nome: b, vagas: 2, salario: s2, reqAtributo: 4, reqNivel: 8, reqTurnos: 15 },
-    { nome: c, vagas: 1, salario: s3, reqAtributo: 5, reqNivel: 18, reqTurnos: 40 },
+    { nome: a, vagas: 3, salario: s1, reqAtributo: 5, reqNivel: 10, reqTurnos: 0 },
+    { nome: b, vagas: 2, salario: s2, reqAtributo: 6, reqNivel: 20, reqTurnos: 30 },
+    { nome: c, vagas: 1, salario: s3, reqAtributo: 7, reqNivel: 30, reqTurnos: 80 },
   ];
 }
 

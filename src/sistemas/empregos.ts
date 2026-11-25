@@ -27,6 +27,7 @@ import { ATRIBUTOS } from "../data/racas.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
+import { RESULTADOS, abandonadas, type Nivel } from "./minigames/motor.ts";
 import { mochilaDe } from "./mochila.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
 
@@ -40,8 +41,11 @@ export interface Emprego {
   /** Último turno válido (ms) e o dia dele em Brasília ("AAAA-MM-DD"). */
   ultimoTurno?: number;
   diaDoTurno?: string;
-  /** Turno aberto (bateu o ponto): quando abriu e quantos caracteres de RP já escreveu no canal. */
-  turno?: { inicio: number; caracteres: number };
+  /**
+   * Turno aberto (bateu o ponto): quando abriu, quantos caracteres de RP já escreveu no canal e como
+   * foi no minigame do ponto (mexe no salário; abre como "mal" até o jogo terminar).
+   */
+  turno?: { inicio: number; caracteres: number; nivel?: Nivel };
   /** Já foi avisado de que vai ser desligado por inatividade. */
   avisado?: boolean;
 }
@@ -57,6 +61,8 @@ const ABERTAS = colecao<{ em: number }>("empresas-abertas");
 /** O que cada empresa pagou de salário no mês (id = "<empresa>:AAAA-MM"). */
 const FOLHA = colecao<{ pago: number }>("folha");
 const REPASSES = colecao<{ em: number }>("repasses");
+/** Última entrevista de cada pessoa em cada empresa (id = "<usuario>:<empresa>", dia em Brasília). */
+export const ENTREVISTAS = colecao<{ dia: string }>("entrevistas");
 
 export const MINIMO_DO_TURNO = 300;
 export const TURNO_MAXIMO_MS = 3 * 60 * 60 * 1000;
@@ -144,10 +150,25 @@ export function baterPonto(u: string, agora = Date.now()): Resultado {
     if (!emp) return { ok: false as const, erro: "Você não tem emprego." };
     if (emp.turno) return { ok: false as const, erro: "Seu turno já está aberto." };
     if (emp.diaDoTurno === hojeEmBrasilia(new Date(agora)).chave) return { ok: false as const, erro: "Você já fez o turno de hoje. Volte amanhã!" };
-    EMPREGOS.gravar(u, { ...emp, turno: { inicio: agora, caracteres: 0 } });
+    EMPREGOS.gravar(u, { ...emp, turno: { inicio: agora, caracteres: 0, nivel: "mal" } });
     return { ok: true as const };
   });
 }
+
+/** O resultado do minigame do ponto entra no turno aberto. Devolve false se o turno já fechou. */
+export function resultadoDoPonto(u: string, nivel: Nivel): boolean {
+  const emp = empregoDe(u);
+  if (!emp?.turno) return false;
+  EMPREGOS.gravar(u, { ...emp, turno: { ...emp.turno, nivel } });
+  return true;
+}
+
+// ---------------- Entrevista (o minigame da empresa; 1 tentativa por empresa por dia) ----------------
+
+export const entrevistouHoje = (u: string, empresa: string, agora = Date.now()) =>
+  ENTREVISTAS.pegar(`${u}:${empresa}`)?.dia === hojeEmBrasilia(new Date(agora)).chave;
+export const marcarEntrevista = (u: string, empresa: string, agora = Date.now()) =>
+  ENTREVISTAS.gravar(`${u}:${empresa}`, { dia: hojeEmBrasilia(new Date(agora)).chave });
 
 /** RP no canal (chamado a cada mensagem de RP): soma no turno aberto, se for no canal da empresa. */
 export function contarNoTurno(u: string, canal: string, caracteres: number): void {
@@ -188,7 +209,7 @@ function tentarPromover(u: string, emp: Emprego): Emprego | null {
 
 export type FimDoTurno =
   | { ok: true; valido: false; caracteres: number }
-  | { ok: true; valido: true; salario: number; pago: boolean; promovidoPara?: string }
+  | { ok: true; valido: true; salario: number; base: number; nivel: Nivel | null; pago: boolean; promovidoPara?: string }
   | { ok: false; erro: string };
 
 /** Fecha o turno aberto: com o mínimo de RP, paga e conta; sem, não vale (e não gasta o dia). */
@@ -202,14 +223,16 @@ export function encerrarTurno(u: string, agora = Date.now()): FimDoTurno {
       return { ok: true as const, valido: false as const, caracteres: turno.caracteres };
     }
     const e = empresaPorId(emp.empresa)!;
-    const salario = cargosDe(e)[emp.cargo].salario;
+    const base = cargosDe(e)[emp.cargo].salario;
+    // Bônus (ou desconto) do minigame do ponto: o bônus sai do caixa; o desconto fica nele.
+    const salario = Math.round(base * (1 + (turno.nivel ? RESULTADOS[turno.nivel].bonus : 0)));
     const pago = pagarSalario(u, e.id, salario, agora);
     CARREIRAS.gravar(u, { xp: (CARREIRAS.pegar(u)?.xp ?? 0) + XP_PROFISSIONAL_POR_TURNO });
     let novo: Emprego = { ...sem, turnos: emp.turnos + 1, ultimoTurno: agora, diaDoTurno: hojeEmBrasilia(new Date(agora)).chave, avisado: false };
     const promovido = tentarPromover(u, novo);
     if (promovido) novo = promovido;
     EMPREGOS.gravar(u, novo);
-    return { ok: true as const, valido: true as const, salario, pago, ...(promovido ? { promovidoPara: cargosDe(e)[promovido.cargo].nome } : {}) };
+    return { ok: true as const, valido: true as const, salario, base, nivel: turno.nivel ?? null, pago, ...(promovido ? { promovidoPara: cargosDe(e)[promovido.cargo].nome } : {}) };
   });
 }
 
@@ -290,6 +313,7 @@ export async function rotinaDosEmpregos(agora = Date.now(), client?: Client): Pr
       await dm(client, u, `Faz ${DIAS_PARA_AVISO} dias sem turno em **${e?.nome ?? emp.empresa}**. Em ${DIAS_PARA_DESLIGAR - DIAS_PARA_AVISO} dias você é desligado(a): bata o ponto pelo /perfil → 💼 Trabalho.`);
     }
   }
+  abandonadas(agora); // minigame largado: o turno fica com o "mal" com que abriu
   repasseDoMes(agora);
   pagarPendentes(agora);
 }

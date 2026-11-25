@@ -125,6 +125,14 @@ Já funcionam (24/11/2026):
   do MiBank = o que cada empresa pagou no mês anterior. Telas pelo botão 💼 do /perfil, com **imagens** (crachá e
   cartaz da vaga, `src/ui/trabalho-imagem.ts`). `/admin empresas painel|pessoa`: tudo (cargos, caixa, contratar,
   promover, desligar). Estudante fica para a fase de estudos.
+- **Minigames do trabalho** (`src/sistemas/minigames/`, 25/11/2026, pedido do dono): um jogo por empresa (16, cada um com
+  um recurso do Discord: imagem gerada, menu, spoiler, formulário com texto/caixas/escolha única, sequência de botões,
+  vários menus, contagem `<t:R>`). 3 rodadas com tempo; o **atributo-chave ajuda**: 15 s + 2 s por ponto e margem de erro
+  (6+ perdoa 1, 9+ perdoa 2). Placar: 3 acertos Excelente (+30%), 2 Bom (+10%), 1 Raspando (0%), 0 Mal (−20%).
+  **Bater ponto** abre o turno como Mal e o minigame define o bônus do salário (o bônus sai do caixa); largar o jogo = Mal.
+  **Entrar é DIFÍCIL** (pedido do dono): inicial pede atributo 5 e nível 10, efetivo 6/20/30 turnos, chefe 7/30/80, e
+  ainda a **entrevista** = o minigame da empresa, precisa de Bom+, 1 tentativa por empresa por dia. Quem já trabalhava
+  continua. `/admin empresas pessoa`: liberar entrevistas (cancela o jogo) e definir o ponto do turno.
 - **Próximas etapas da economia:** lojas (70% estabelecimento / 30% MiBank; aí entra o celular à venda) e empréstimos.
 
 Ainda descritos, não desenvolvidos: viagem, voz temporária, logs de moderação.
