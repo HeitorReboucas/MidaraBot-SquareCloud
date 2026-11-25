@@ -243,7 +243,10 @@
     "midaragram": "1575222550961586186",
     "midaranews": "1575227106080592103",
     "midaramarket": "1575227108471472190",
-    "tokyo_redação-midara-shimbun": "1575228529094955149"
+    "tokyo_redação-midara-shimbun": "1575228529094955149",
+    "hanazono_estação-de-hanazono": "1575237055183716454",
+    "yokohama_estação-minato-mirai": "1575237185140031732",
+    "yokohama_minato-motors": "1575237186830340236"
   },
   "mensagens": {
     "boas_vindas": [
@@ -670,6 +673,15 @@
     ],
     "tokyo_redação-midara-shimbun": [
       "1575228992120684576"
+    ],
+    "hanazono_estação-de-hanazono": [
+      "1575237530117341324"
+    ],
+    "yokohama_estação-minato-mirai": [
+      "1575237896577884260"
+    ],
+    "yokohama_minato-motors": [
+      "1575237906652467312"
     ]
   }
 }
