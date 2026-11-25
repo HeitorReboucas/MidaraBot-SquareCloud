@@ -1,8 +1,19 @@
 # Midara Bot ・ servidor de RP no Japão moderno
 
-Bot (Node.js + discord.js v14) que monta e decora um servidor de Roleplay **slice of life** no Japão moderno:
+Bot (TypeScript + discord.js v14) que monta e decora um servidor de Roleplay **slice of life** no Japão moderno:
 categorias são **cidades**, canais são **lugares físicos**, e a identidade visual é **rosa, estilo Amino**
 (ASCII, kaomojis, molduras, divisórias, banners kawaii). Servidor **+18**.
+
+## Começando
+
+Precisa do **Node.js 22.18 ou mais novo** (ele roda TypeScript direto, sem compilar). Confira com `node --version`.
+
+```
+npm install
+cp .env.example .env    # e preencha com os dados do bot
+npm run checar          # confere os tipos
+npm test
+```
 
 ## Comandos
 
@@ -16,14 +27,15 @@ categorias são **cidades**, canais são **lugares físicos**, e a identidade vi
 | `npm run banners` | redesenha os banners em `assets/banners/` (`-- id1 id2` para só alguns) |
 | `npm run emojis` | plano de envio dos emojis próprios (`-- executar` para enviar) |
 | `npm test` | regras dos enfeites e da mensagem em container |
+| `npm run checar` | confere os tipos (TypeScript); tem que passar antes de commit |
 
 `.env`: `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID`.
 
 ## Onde está cada coisa
 
-- `src/data/cidades.js` — as 6 cidades e os 84 lugares de RP (descrição, ambientação, ideias de cena).
-- `src/data/estrutura.js` — todas as categorias e canais, com perfil de permissão.
-- `src/data/cargos.js` — cargos, divisórias, permissões da equipe e as 24 cores de nome.
+- `src/data/cidades.ts` — as 6 cidades e os 84 lugares de RP (descrição, ambientação, ideias de cena).
+- `src/data/estrutura.ts` — todas as categorias e canais, com perfil de permissão.
+- `src/data/cargos.ts` — cargos, divisórias, permissões da equipe e as 24 cores de nome.
 - `src/mensagens/` — o conteúdo de cada mensagem fixa.
 - `src/ui/` — kit de container, enfeites Amino, banner, ícones e cartela de cores.
 - `dados/estado.json` — ids criados no servidor (não versionado).

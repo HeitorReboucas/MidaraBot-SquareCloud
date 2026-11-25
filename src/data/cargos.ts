@@ -9,19 +9,73 @@
 //   - Cores: um por membro (o painel vai tirar a anterior ao trocar).
 
 import { PermissionFlagsBits as P } from "discord.js";
-import { CIDADES, ESCOLAS } from "./cidades.js";
+import { CIDADES, ESCOLAS } from "./cidades.ts";
 
-const nomeDivisoria = (titulo) => {
+/** O que todo item da hierarquia tem (cargo comum ou divisória). */
+export interface CargoBase {
+  /** Chave estável (dados/estado.json guarda o id por ela). */
+  chave: string;
+  /** Nome no Discord, com emoji. */
+  nome: string;
+  divisoria?: boolean;
+  /** Cor do cargo (só Administração e Cores têm). */
+  cor?: number;
+  /** Aparece separado na lista de membros. */
+  separado?: boolean;
+  perms?: bigint[];
+  /** Só vale para cargos `ping_`: false desliga a menção. */
+  mencionavel?: boolean;
+}
+
+export interface Cargo extends CargoBase {
+  emoji: string;
+  /** Nome sem o emoji. */
+  rotulo: string;
+  descricao?: string;
+  /** Sobrepõe o `autoatribuivel` da seção. */
+  autoatribuivel?: boolean;
+  /** Só nos cargos de cor: `#FFB7C5`. */
+  hexTexto?: string;
+}
+
+/** Cargo-divisória: sem permissão e sem cor, só separa as seções. */
+export interface CargoDivisoria extends CargoBase {
+  divisoria: true;
+}
+
+type ExtrasCargo = Omit<Cargo, "chave" | "emoji" | "nome" | "rotulo">;
+
+export interface SecaoDeCargos {
+  chave: string;
+  titulo: string;
+  emoji: string;
+  /** O membro escolhe sozinho (pela Integração). */
+  autoatribuivel: boolean;
+  /** Só um cargo da seção por membro (cores). */
+  umPorMembro?: boolean;
+  cargos: Cargo[];
+}
+
+export interface Cor {
+  chave: string;
+  emoji: string;
+  nome: string;
+  hex: number;
+}
+
+const nomeDivisoria = (titulo: string) => {
   const barras = Math.min(7, Math.max(3, Math.round((20 - [...titulo].length) / 2)));
   const b = "━".repeat(barras);
   return `୨୧ ${b} ${titulo} ${b} ୨୧`;
 };
 
-const divisoria = (chave, titulo) => ({ chave: `div_${chave}`, nome: nomeDivisoria(titulo), divisoria: true });
-const cargo = (chave, emoji, nome, extra = {}) => ({ chave, emoji, nome: `${emoji}・${nome}`, rotulo: nome, ...extra });
+const divisoria = (chave: string, titulo: string): CargoDivisoria => ({ chave: `div_${chave}`, nome: nomeDivisoria(titulo), divisoria: true });
+const cargo = (chave: string, emoji: string, nome: string, extra: ExtrasCargo = {}): Cargo => ({
+  chave, emoji, nome: `${emoji}・${nome}`, rotulo: nome, ...extra,
+});
 
 // Permissões da Administração (nada além do necessário para a função).
-const PERM = {
+const PERM: Record<"owner" | "admin" | "manager" | "moderator" | "helper", bigint[]> = {
   owner: [P.Administrator],
   admin: [
     P.ManageGuild, P.ManageRoles, P.ManageChannels, P.ManageMessages, P.ManageThreads, P.ManageNicknames,
@@ -46,7 +100,7 @@ const PERM = {
  * A ordem daqui é a da pergunta de cor, da cartela e da hierarquia. Mudar a ordem
  * é seguro: o que identifica o cargo é a `chave`.
  */
-export const CORES = [
+export const CORES: Cor[] = [
   { chave: "cor_baby_pink", emoji: "🎀", nome: "Baby Pink", hex: 0xf4c2c2 },
   { chave: "cor_sakura_pink", emoji: "🌸", nome: "Sakura Pink", hex: 0xffb7c5 },
   { chave: "cor_pastel_pink", emoji: "🩰", nome: "Pastel Pink", hex: 0xffd1dc },
@@ -73,14 +127,14 @@ export const CORES = [
   { chave: "cor_black", emoji: "🖤", nome: "Black", hex: 0x1a1a1d },
 ];
 
-const hexTexto = (n) => `#${n.toString(16).padStart(6, "0").toUpperCase()}`;
+const hexTexto = (n: number) => `#${n.toString(16).padStart(6, "0").toUpperCase()}`;
 export { hexTexto };
 
 /**
  * Seções de cargos, na ordem da hierarquia (de cima para baixo). `autoatribuivel`
  * diz se o membro vai poder escolher sozinho no painel (quando o sistema existir).
  */
-export const SECOES_DE_CARGOS = [
+export const SECOES_DE_CARGOS: SecaoDeCargos[] = [
   {
     chave: "administracao", titulo: "ADMINISTRAÇÃO", emoji: "👑", autoatribuivel: false,
     cargos: [
@@ -138,7 +192,7 @@ export const SECOES_DE_CARGOS = [
   {
     // Onde o personagem ESTÁ: cada cargo libera VER uma categoria de RP (cidade
     // ou escola). Quem troca é o sistema de viagem (em breve) ou a equipe; quem
-    // entra no servidor começa em Hanazono (Integração, comunidade.js).
+    // entra no servidor começa em Hanazono (Integração, comunidade.ts).
     chave: "localizacao", titulo: "LOCALIZAÇÃO", emoji: "📍", autoatribuivel: false,
     cargos: [...CIDADES, ...ESCOLAS].map((r) =>
       cargo(`loc_${r.chave}`, r.emoji, r.nome, { descricao: `Está em ${r.nome}: vê os canais da categoria.` })),
@@ -167,7 +221,14 @@ export const SECOES_DE_CARGOS = [
 ];
 
 /** Lista plana na ordem da hierarquia (divisória de cada seção antes dos cargos dela). */
-export const CARGOS = SECOES_DE_CARGOS.flatMap((s) => [divisoria(s.chave, s.titulo), ...s.cargos]);
+export const CARGOS: CargoBase[] = SECOES_DE_CARGOS.flatMap((s): CargoBase[] => [divisoria(s.chave, s.titulo), ...s.cargos]);
+
+/** Cargos de uma seção pela chave (erro na hora de montar, se não existir). */
+export function cargosDaSecao(chave: string): Cargo[] {
+  const s = SECOES_DE_CARGOS.find((x) => x.chave === chave);
+  if (!s) throw new Error(`seção de cargos desconhecida: ${chave}`);
+  return s.cargos;
+}
 
 /** Cargos com acesso à sala da equipe e a escrever nos canais de leitura. */
 export const STAFF = ["owner", "admin", "manager", "moderator", "helper"];

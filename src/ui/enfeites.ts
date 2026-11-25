@@ -4,7 +4,7 @@
 // Guia de uso: skill `container-discord` (.claude/skills/container-discord).
 // Todo texto daqui vai DENTRO de um container (CLAUDE.md, regra 1).
 //
-// Regras que os testes (tests/enfeites.test.js) cobram em tudo que está aqui:
+// Regras que os testes (tests/enfeites.test.ts) cobram em tudo que está aqui:
 //   - Nada de caractere que o markdown do Discord interpreta: * _ ~ ` | \ < > [ ] #
 //     (um `*` solto vira itálico e come metade da mensagem).
 //   - Nada de caractere que o Discord pode trocar por emoji colorido
@@ -125,28 +125,44 @@ export const ARTES = {
   carta: [`${RECUO}╭───────╮`, `${RECUO}│ 💌 ♡ │`, `${RECUO}╰───────╯`],
 };
 
+// ---------------- Tipos ----------------
+// Os nomes conhecidos aparecem no autocompletar; qualquer outro texto também é
+// aceito (cai no padrão), porque muitos vêm de dados (cidade, sistema...).
+
+type OuTexto<T extends string> = T | (string & {});
+export type Ornamento = OuTexto<keyof typeof ORNAMENTOS>;
+export type Divisoria = OuTexto<keyof typeof DIVISORIAS>;
+export type Moldura = OuTexto<keyof typeof MOLDURAS>;
+export type Marcador = OuTexto<keyof typeof MARCADORES>;
+export type Humor = OuTexto<keyof typeof KAOMOJIS>;
+
+/** Busca por nome num mapa de enfeites (undefined quando o nome não existe). */
+export function pegar<T>(mapa: Record<string, T>, nome: string): T | undefined {
+  return Object.hasOwn(mapa, nome) ? mapa[nome] : undefined;
+}
+
 // ---------------- Funções ----------------
 
 /** Escolha estável por chave (mesmo canal = mesmo enfeite em toda edição). */
-export function escolher(lista, chave = "") {
+export function escolher<T>(lista: readonly T[], chave: unknown = ""): T {
   let h = 2166136261;
-  for (const c of String(chave)) h = Math.imul(h ^ c.codePointAt(0), 16777619);
-  return lista[Math.abs(h) % lista.length];
+  for (const c of String(chave)) h = Math.imul(h ^ c.codePointAt(0)!, 16777619);
+  return lista[Math.abs(h) % lista.length]!;
 }
 
 /** Kaomoji de um humor, estável pela chave. */
-export function kaomoji(humor = "feliz", chave = "") {
-  return escolher(KAOMOJIS[humor] ?? KAOMOJIS.feliz, `${humor}:${chave}`);
+export function kaomoji(humor: Humor = "feliz", chave: unknown = ""): string {
+  return escolher(pegar(KAOMOJIS, humor) ?? KAOMOJIS.feliz, `${humor}:${chave}`);
 }
 
 /** Divisória por nome, ou uma estável pela chave quando o nome não existe. */
-export function divisoria(nome, chave = nome) {
-  return DIVISORIAS[nome] ?? escolher(Object.values(DIVISORIAS), chave);
+export function divisoria(nome: Divisoria, chave: unknown = nome): string {
+  return pegar(DIVISORIAS, nome) ?? escolher(Object.values(DIVISORIAS), chave);
 }
 
 /** Texto com ornamento dos dois lados: `˚₊‧ Texto ‧₊˚`. */
-export function ornar(texto, nome = "sakura") {
-  const [e, d] = ORNAMENTOS[nome] ?? ORNAMENTOS.sakura;
+export function ornar(texto: string, nome: Ornamento = "sakura"): string {
+  const [e, d] = pegar(ORNAMENTOS, nome) ?? ORNAMENTOS.sakura;
   return `${e} ${texto} ${d}`;
 }
 
@@ -157,21 +173,21 @@ export function ornar(texto, nome = "sakura") {
  *   ⠀⠀⠀ようこそ!
  *   ╰───────୨୧───────╯
  */
-export function moldura(nome, linhas, recuo = 2) {
-  const m = MOLDURAS[nome] ?? MOLDURAS.laco;
+export function moldura(nome: Moldura, linhas: readonly string[], recuo = 2): string {
+  const m = pegar(MOLDURAS, nome) ?? MOLDURAS.laco;
   const pad = RECUO.repeat(recuo);
   return [m.topo, ...linhas.map((l) => `${pad}${l}`), m.base].join("\n");
 }
 
 /** Lista com marcador Amino: `♡ item` por linha. */
-export function lista(itens, marcador = "coracao") {
-  const m = MARCADORES[marcador] ?? marcador;
+export function lista(itens: readonly string[], marcador: Marcador = "coracao"): string {
+  const m = pegar(MARCADORES, marcador) ?? marcador;
   return itens.map((i) => `${m} ${i}`).join("\n");
 }
 
 /** Árvore com galho: `┊ ✿ item` e `╰ ✿ último` — bom para listas de lugares. */
-export function galhos(itens, marcador = "flor") {
-  const m = MARCADORES[marcador] ?? marcador;
+export function galhos(itens: readonly string[], marcador: Marcador = "flor"): string {
+  const m = pegar(MARCADORES, marcador) ?? marcador;
   return itens.map((i, n) => `${n === itens.length - 1 ? "╰" : "┊"} ${m} ${i}`).join("\n");
 }
 
@@ -179,10 +195,10 @@ const NEGRITO_A = 0x1d400; // 𝐀
 const NEGRITO_a = 0x1d41a; // 𝐚
 
 /** "SAKURA" -> "𝐒𝐀𝐊𝐔𝐑𝐀" (negrito matemático, do jeito Amino). Só A-Z/a-z; o resto passa. */
-export function fancy(texto) {
+export function fancy(texto: string): string {
   return [...texto]
     .map((c) => {
-      const n = c.codePointAt(0);
+      const n = c.codePointAt(0)!;
       if (n >= 65 && n <= 90) return String.fromCodePoint(NEGRITO_A + n - 65);
       if (n >= 97 && n <= 122) return String.fromCodePoint(NEGRITO_a + n - 97);
       return c;
@@ -191,6 +207,6 @@ export function fancy(texto) {
 }
 
 /** Remove acento para o `fancy` (o negrito matemático não tem Á, Ç...). */
-export function semAcento(texto) {
+export function semAcento(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "");
 }

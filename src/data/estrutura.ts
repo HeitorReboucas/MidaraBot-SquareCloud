@@ -1,5 +1,5 @@
 // Estrutura completa do servidor: categorias (cidades e categorias sociais) e
-// canais, na ordem em que aparecem. `scripts/montar-servidor.js` cria/atualiza
+// canais, na ordem em que aparecem. `scripts/montar-servidor.ts` cria/atualiza
 // tudo a partir daqui (idempotente).
 //
 // Perfis de permissão (o que @everyone pode em cada canal):
@@ -11,18 +11,69 @@
 //
 // +18: só os canais de RP (perfil rp: cidades e escolas) são restritos por idade.
 
-import { CORES } from "./cargos.js";
-import { CIDADES, ESCOLAS } from "./cidades.js";
+import { CORES } from "./cargos.ts";
+import { CIDADES, ESCOLAS, type Lugar, type Regiao } from "./cidades.ts";
 
 /** Cidades e escolas: todas viram categoria de RP com o mesmo formato. */
-export const REGIOES = [...CIDADES, ...ESCOLAS];
+export const REGIOES: Regiao[] = [...CIDADES, ...ESCOLAS];
+
+/** O que @everyone pode no canal (ver o cabeçalho deste arquivo). */
+export type Perfil = "leitura" | "aberto" | "rp" | "oculto" | "voz" | "ticket" | "forum";
+
+/** Tag de fórum. `equipe`: só a equipe pode aplicar. */
+export interface TagForum {
+  nome: string;
+  emoji: string;
+  equipe?: boolean;
+}
+
+/** Opções que um canal pode ter além do básico. */
+export interface ExtrasCanal {
+  tipo?: "voz" | "forum";
+  /** Sobrepõe o perfil da categoria. */
+  perfil?: Perfil;
+  /** Modo lento, em segundos. */
+  lento?: number;
+  /** Reação padrão do fórum. */
+  reacao?: string;
+  tags?: TagForum[];
+  /** Lugar de RP que este canal representa. */
+  lugar?: Lugar;
+  /** Primeiro lugar da cidade: recebe a capa da cidade. */
+  porta?: boolean;
+}
+
+export interface Canal extends ExtrasCanal {
+  /** Chave estável (dados/estado.json guarda o id por ela). */
+  chave: string;
+  emoji: string;
+  /** Nome do canal sem o emoji (canais de texto). */
+  slug?: string;
+  /** Nome completo, com emoji: `🌸・boas-vindas`. */
+  nome: string;
+  topico?: string;
+}
+
+export interface Categoria {
+  chave: string;
+  nome: string;
+  perfil: Perfil;
+  canais: Canal[];
+  /** Categoria de RP: a cidade ou escola que ela representa. */
+  cidade?: Regiao;
+}
+
+/** Canal com a categoria onde ele fica. */
+export interface CanalNaCategoria extends Canal {
+  categoria: Categoria;
+}
 
 /**
  * Chaves de canal que mudaram de lugar (a escola saiu de Hanazono e a
  * universidade de Tokyo). O montar-servidor renomeia no dados/estado.json, e o
  * canal antigo é MOVIDO para a categoria nova em vez de duplicado.
  */
-export const MIGRACOES = {
+export const MIGRACOES: Record<string, string> = {
   "hanazono_colégio-hanazono": "colegio_sala-de-aula",
   "hanazono_pátio-escolar": "colegio_pátio-escolar",
   "hanazono_terraço-da-escola": "colegio_terraço-da-escola",
@@ -36,13 +87,32 @@ export const MIGRACOES = {
   "tokyo_universidade-seiran": "universidade_campus-central",
 };
 
-const canal = (chave, emoji, slug, topico, extra = {}) => ({ chave, emoji, slug, nome: `${emoji}・${slug}`, topico, ...extra });
-const voz = (chave, emoji, nome, extra = {}) => ({ chave, emoji, nome: `${emoji}・${nome}`, tipo: "voz", ...extra });
-const categoria = (chave, emoji, nome, jp, perfil, canais, extra = {}) => ({
+const canal = (chave: string, emoji: string, slug: string, topico: string, extra: ExtrasCanal = {}): Canal => ({
+  chave, emoji, slug, nome: `${emoji}・${slug}`, topico, ...extra,
+});
+const voz = (chave: string, emoji: string, nome: string, extra: ExtrasCanal = {}): Canal => ({
+  chave, emoji, nome: `${emoji}・${nome}`, tipo: "voz", ...extra,
+});
+const categoria = (
+  chave: string,
+  emoji: string,
+  nome: string,
+  jp: string,
+  perfil: Perfil,
+  canais: Canal[],
+  extra: Pick<Categoria, "cidade"> = {},
+): Categoria => ({
   chave, nome: `${emoji} ╭・${nome} ${jp}・╮`, perfil, canais, ...extra,
 });
 
-export const CATEGORIAS = [
+/** Acha a cidade/escola pela chave (erro na hora de montar, se não existir). */
+function regiao(chave: Regiao["chave"]): Regiao {
+  const c = REGIOES.find((x) => x.chave === chave);
+  if (!c) throw new Error(`cidade/escola desconhecida: ${chave}`);
+  return c;
+}
+
+export const CATEGORIAS: Categoria[] = [
   categoria("info", "🌸", "INFORMAÇÕES", "案内", "leitura", [
     canal("boas_vindas", "🌸", "boas-vindas", "Bem-vindo(a) à cidade! Comece por aqui ♡"),
     canal("regras", "📜", "regras", "Os combinados da cidade. Leia antes de tudo. Servidor +18."),
@@ -61,7 +131,7 @@ export const CATEGORIAS = [
     canal("recomendacoes", "⭐", "recomendações", "Animes, mangás, doramas, livros e jogos que você recomenda. 📌 Formato nos fixados."),
   ]),
   categoria("central", "🧸", "CENTRAL", "窓口", "leitura", [
-    // Tickets: o membro não posta no canal, só dentro do tópico privado dele (src/sistemas/tickets.js).
+    // Tickets: o membro não posta no canal, só dentro do tópico privado dele (src/sistemas/tickets.ts).
     // Denúncia é um dos botões do painel do suporte (o dono preferiu assim, 24/11/2026).
     canal("suporte", "🎫", "suporte", "Abra um ticket privado com a equipe: denúncia, ficha, parceria ou dúvida.", { perfil: "ticket" }),
     canal("cargos", "🎀", "cargos", "Pronomes, gostos, vida no RP, notificações e DM: escolha em Canais e Cargos (menu do servidor)."),
@@ -96,11 +166,11 @@ export const CATEGORIAS = [
   ]),
   // Cidades e escolas: Hanazono (cidade natal) e o colégio dela primeiro; a
   // universidade logo depois de Tokyo, onde fica. Escola tem categoria própria.
-  ...["hanazono", "colegio", "tokyo", "universidade", "kyoto", "osaka", "yokohama", "sapporo"].map((chave) => {
-    const c = REGIOES.find((x) => x.chave === chave);
-    const escola = ESCOLAS.includes(c);
+  ...(["hanazono", "colegio", "tokyo", "universidade", "kyoto", "osaka", "yokohama", "sapporo"] as const).map((chave) => {
+    const c = regiao(chave);
+    const escola = "curto" in c;
     return categoria(
-      c.chave, escola ? c.emoji : "🌸", c.curto ?? c.nome.toUpperCase(), c.jp, "rp",
+      c.chave, escola ? c.emoji : "🌸", escola ? c.curto : c.nome.toUpperCase(), c.jp, "rp",
       c.lugares.map((l, i) =>
         // A descrição do canal fica sempre visível no topo; o cartão completo vai fixado.
         canal(`${c.chave}_${l.slug}`, l.emoji, l.slug, `${l.emoji} ${l.titulo} (${l.jp}) ・ ${l.topico} ・ 📌 ambientação e ideias de cena nos fixados`, { lugar: l, porta: i === 0 }),
@@ -129,4 +199,4 @@ export const CATEGORIAS = [
 ];
 
 /** Todos os canais com a categoria de cada um. */
-export const TODOS_OS_CANAIS = CATEGORIAS.flatMap((cat) => cat.canais.map((c) => ({ ...c, categoria: cat })));
+export const TODOS_OS_CANAIS: CanalNaCategoria[] = CATEGORIAS.flatMap((cat) => cat.canais.map((c) => ({ ...c, categoria: cat })));

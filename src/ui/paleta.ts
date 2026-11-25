@@ -4,7 +4,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { hexTexto } from "../data/cargos.js";
+import { hexTexto } from "../data/cargos.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const FONTE = { arquivo: path.join(RAIZ, "assets", "fontes", "MPLUSRounded1c-ExtraBold.ttf"), nome: "M PLUS Rounded 1c ExtraBold" };
@@ -16,18 +16,17 @@ const CARTAO_A = 96;
 const GAP = 18;
 const TOPO = 40;
 
-const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
-const escapar = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
+const escapar = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-async function texto(t, tam, cor) {
+async function texto(t: string, tam: number, cor: string) {
   const { data, info } = await sharp({
     text: { text: `<span foreground="${cor}">${escapar(t)}</span>`, font: `${FONTE.nome} ${tam}`, fontfile: FONTE.arquivo, rgba: true, dpi: 72 },
   }).png().toBuffer({ resolveWithObject: true });
   return { input: data, w: info.width, h: info.height };
 }
 
-/** @param {{ nome: string, hex: number }[]} cores */
-export async function desenharPaleta(cores) {
+export async function desenharPaleta(cores: readonly { nome: string; hex: number }[]): Promise<Buffer> {
   const linhas = Math.ceil(cores.length / COLUNAS);
   const A = TOPO * 2 + linhas * CARTAO_A + (linhas - 1) * GAP;
   const largura = COLUNAS * CARTAO_L + (COLUNAS - 1) * GAP;
@@ -59,7 +58,7 @@ export async function desenharPaleta(cores) {
     <rect x="5" y="5" width="${L - 10}" height="${A - 10}" rx="34" fill="none" stroke="#FFFFFF" stroke-width="8"/>
   </svg>`);
 
-  const camadas = [];
+  const camadas: sharp.OverlayOptions[] = [];
   for (const [i, c] of cores.entries()) {
     const x = x0 + (i % COLUNAS) * (CARTAO_L + GAP);
     const y = TOPO + Math.floor(i / COLUNAS) * (CARTAO_A + GAP);

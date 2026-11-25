@@ -22,9 +22,12 @@ import {
   SeparatorSpacingSize,
   TextDisplayBuilder,
   ThumbnailBuilder,
+  type APIMessageTopLevelComponent,
+  type BaseMessageOptions,
+  type ComponentEmojiResolvable,
 } from "discord.js";
-import { ORNAMENTOS, kaomoji } from "./enfeites.js";
-import { emTexto, emojiDoBot } from "../data/emojis.js";
+import { ORNAMENTOS, kaomoji, pegar, type Humor, type Ornamento } from "./enfeites.ts";
+import { emTexto, emojiDoBot } from "../data/emojis.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PASTA_BANNERS = path.join(RAIZ, "assets", "banners");
@@ -58,9 +61,33 @@ export const COR = {
   erro: 0xe0475b,
 };
 
+/** Nome de contexto (sistema, cidade, estado) ou um hex direto. */
+export type CorNome = keyof typeof COR;
+export type Cor = CorNome | number;
+
+/** O que pode ir dentro de um container (null/false/undefined são ignorados). */
+export type Filho =
+  | TextDisplayBuilder
+  | SeparatorBuilder
+  | SectionBuilder
+  | MediaGalleryBuilder
+  | ActionRowBuilder<ButtonBuilder>
+  | null
+  | undefined
+  | false;
+
+/** Corpo de seção: texto pronto ou uma linha por item. */
+export type Corpo = string | readonly string[];
+
+/** Imagem pronta para o container: o componente e o anexo que precisa ir junto. */
+export interface ImagemAnexada {
+  componente: MediaGalleryBuilder;
+  arquivo: AttachmentBuilder;
+}
+
 // ---------------- Texto ----------------
 
-export function texto(markdown) {
+export function texto(markdown: string): TextDisplayBuilder {
   return new TextDisplayBuilder().setContent(markdown);
 }
 
@@ -68,21 +95,21 @@ export function texto(markdown) {
  * Título do cartão (nível 1): `## ˚₊‧ 🌸 Título ‧₊˚` + `-# contexto` opcional.
  * `##`, nunca `#`: o H1 esmaga o resto. Ornamento: nome de ORNAMENTOS ou null.
  */
-export function titulo(emoji, nome, sub, ornamento = "sakura") {
-  const par = ornamento ? ORNAMENTOS[ornamento] ?? ORNAMENTOS.sakura : null;
+export function titulo(emoji: string, nome: string, sub?: string | null, ornamento: Ornamento | null = "sakura"): TextDisplayBuilder {
+  const par = ornamento ? pegar(ORNAMENTOS, ornamento) ?? ORNAMENTOS.sakura : null;
   const miolo = `${emoji} ${nome}`;
   const cab = `## ${par ? `${par[0]} ${miolo} ${par[1]}` : miolo}`;
   return texto(sub ? `${cab}\n-# ${sub}` : cab);
 }
 
 /** Cabeçalho de seção (nível 2): `**emoji Nome**` e `-# detalhe` opcional. */
-export function cabecalho(emoji, nome, detalhe) {
+export function cabecalho(emoji: string, nome: string, detalhe?: string | null): string {
   const linha = `**${emoji} ${nome}**`;
   return detalhe ? `${linha}\n-# ${detalhe}` : linha;
 }
 
 /** Seção inteira num TextDisplay só: cabeçalho + corpo. */
-export function secao(emoji, nome, corpo, detalhe) {
+export function secao(emoji: string, nome: string, corpo?: Corpo | null, detalhe?: string | null): TextDisplayBuilder {
   const cab = cabecalho(emoji, nome, detalhe);
   const linhas = Array.isArray(corpo) ? corpo.join("\n") : corpo;
   return texto(linhas ? `${cab}\n${linhas}` : cab);
@@ -90,10 +117,16 @@ export function secao(emoji, nome, corpo, detalhe) {
 
 /**
  * Seção com ÍCONE GRANDE à direita (thumbnail). `urlIcone` vem de
- * `iconeAnexo(emoji)` (ui/icone.js) — lembre de mandar o anexo junto — ou de
+ * `iconeAnexo(emoji)` (ui/icone.ts) — lembre de mandar o anexo junto — ou de
  * uma URL https. Custa 3 componentes (seção + texto + imagem).
  */
-export function secaoComIcone(urlIcone, nome, corpo, detalhe, descricao = nome) {
+export function secaoComIcone(
+  urlIcone: string,
+  nome: string,
+  corpo?: Corpo | null,
+  detalhe?: string | null,
+  descricao: string = nome,
+): SectionBuilder {
   const cab = detalhe ? `**${nome}**\n-# ${detalhe}` : `**${nome}**`;
   const linhas = Array.isArray(corpo) ? corpo.join("\n") : corpo;
   return new SectionBuilder()
@@ -102,18 +135,20 @@ export function secaoComIcone(urlIcone, nome, corpo, detalhe, descricao = nome) 
 }
 
 /** Fatos curtos numa linha: `**Cidade:** Tokyo • **Horário:** 24h`. */
-export function fatos(lista) {
+export function fatos(lista: readonly { rotulo: string; valor: string | number }[]): TextDisplayBuilder {
   return texto(lista.map((f) => `**${f.rotulo}:** ${f.valor}`).join(" • "));
 }
 
 /** Rodapé (nível 4) com kaomoji estável: `-# texto (˶ᵔ ᵕ ᵔ˶)`. */
-export function rodape(frase, humor = "feliz", chave = frase) {
+export function rodape(frase: string, humor: Humor = "feliz", chave: unknown = frase): TextDisplayBuilder {
   return texto(`-# ${frase} ${kaomoji(humor, chave)}`);
 }
 
 // ---------------- Avisos ----------------
 
-const AVISO = {
+export type TipoAviso = "sucesso" | "aviso" | "erro" | "bloqueio" | "info";
+
+const AVISO: Record<TipoAviso, [icone: string, humor: Humor]> = {
   sucesso: ["✅", "feliz"],
   aviso: ["⚠️", "aviso"],
   erro: ["❌", "triste"],
@@ -122,7 +157,7 @@ const AVISO = {
 };
 
 /** Faixa de estado: sempre ícone + TEXTO (nunca só cor) + kaomoji do humor. */
-export function aviso(tipo, frase) {
+export function aviso(tipo: TipoAviso, frase: string): TextDisplayBuilder {
   const [ic, humor] = AVISO[tipo] ?? AVISO.info;
   return texto(`${ic} ${frase} ${kaomoji(humor, frase)}`);
 }
@@ -130,14 +165,14 @@ export function aviso(tipo, frase) {
 // ---------------- Divisórias ----------------
 
 /** Linha do Discord entre assuntos diferentes. */
-export function divisoria(grande = false) {
+export function divisoria(grande = false): SeparatorBuilder {
   return new SeparatorBuilder()
     .setDivider(true)
     .setSpacing(grande ? SeparatorSpacingSize.Large : SeparatorSpacingSize.Small);
 }
 
 /** Respiro sem linha (antes da linha de botões, por exemplo). */
-export function respiro(grande = false) {
+export function respiro(grande = false): SeparatorBuilder {
   return new SeparatorBuilder()
     .setDivider(false)
     .setSpacing(grande ? SeparatorSpacingSize.Large : SeparatorSpacingSize.Small);
@@ -149,7 +184,7 @@ export function respiro(grande = false) {
 export const BARRA_CHEIA = "▰";
 export const BARRA_VAZIA = "▱";
 
-export function barra(fracao, largura = 10) {
+export function barra(fracao: number, largura = 10): string {
   const f = Number.isFinite(fracao) ? Math.max(0, Math.min(1, fracao)) : 0;
   let cheio = Math.round(f * largura);
   // Cheia só quando acabou; vazia só quando nada andou.
@@ -158,47 +193,55 @@ export function barra(fracao, largura = 10) {
   return BARRA_CHEIA.repeat(cheio) + BARRA_VAZIA.repeat(largura - cheio);
 }
 
-const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
+const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
 
 /** `▰▰▰▰▱▱▱▱▱▱ 2/5` */
-export function progresso(atual, meta, largura = 10) {
+export function progresso(atual: number, meta: number, largura = 10): string {
   const fracao = meta > 0 ? atual / meta : 1;
   return `${barra(fracao, largura)} ${fmt(meta > 0 ? Math.min(atual, meta) : atual)}/${fmt(meta)}`;
 }
 
 /** `▰▰▰▰▰▰▰▱▱▱ 72%` */
-export function progressoPct(fracao, largura = 10) {
+export function progressoPct(fracao: number, largura = 10): string {
   const f = Number.isFinite(fracao) ? Math.max(0, Math.min(1, fracao)) : 0;
   return `${barra(f, largura)} ${Math.floor(f * 100)}%`;
 }
 
 // ---------------- Botões e linhas ----------------
 
-export function botao({ id, rotulo, estilo = ButtonStyle.Secondary, emoji, desativado = false }) {
+export interface OpcoesBotao {
+  id: string;
+  rotulo: string;
+  estilo?: ButtonStyle.Primary | ButtonStyle.Secondary | ButtonStyle.Success | ButtonStyle.Danger;
+  emoji?: string;
+  desativado?: boolean;
+}
+
+export function botao({ id, rotulo, estilo = ButtonStyle.Secondary, emoji, desativado = false }: OpcoesBotao): ButtonBuilder {
   const b = new ButtonBuilder().setCustomId(id).setLabel(rotulo).setStyle(estilo).setDisabled(desativado);
   if (emoji) b.setEmoji(emojiDoBot(emoji)); // emoji próprio do bot, se já foi enviado
   return b;
 }
 
-export function botaoLink(rotulo, url, emoji) {
+export function botaoLink(rotulo: string, url: string, emoji?: ComponentEmojiResolvable): ButtonBuilder {
   const b = new ButtonBuilder().setLabel(rotulo).setStyle(ButtonStyle.Link).setURL(url);
   if (emoji) b.setEmoji(emoji);
   return b;
 }
 
-export function linha(...componentes) {
-  return new ActionRowBuilder().addComponents(...componentes);
+export function linha(...componentes: ButtonBuilder[]): ActionRowBuilder<ButtonBuilder> {
+  return new ActionRowBuilder<ButtonBuilder>().addComponents(...componentes);
 }
 
 // ---------------- Imagem ----------------
 
 /** Imagem solta dentro do container (ex.: a cartela de cores). Mande o anexo junto. */
-export function imagem(url, descricao) {
+export function imagem(url: string, descricao?: string): MediaGalleryBuilder {
   return new MediaGalleryBuilder().addItems({ media: { url }, description: descricao });
 }
 
 /** Imagem de assets/banners/<nome>.webp como anexo + componente. null se não existir. */
-export function imagemDeAsset(nome, descricao = nome) {
+export function imagemDeAsset(nome: string, descricao: string = nome): ImagemAnexada | null {
   const arquivo = path.join(PASTA_BANNERS, `${nome}.webp`);
   if (!existsSync(arquivo)) return null;
   const arq = `${nome}.webp`;
@@ -211,7 +254,7 @@ export function imagemDeAsset(nome, descricao = nome) {
  * Banner de capa de `assets/banners/<id>.webp` (gerado por `npm run banners`).
  * Devolve null se o arquivo não existir: a tela continua inteira, só sem capa.
  */
-export function bannerDe(id) {
+export function bannerDe(id: string): ImagemAnexada | null {
   const arquivo = path.join(PASTA_BANNERS, `${id}.webp`);
   if (!existsSync(arquivo)) return null;
   const nome = `banner-${id}.webp`;
@@ -223,22 +266,23 @@ export function bannerDe(id) {
 
 // ---------------- Container e payload ----------------
 
-/** Troca, no texto, o emoji Unicode pelo emoji próprio do bot (src/data/emojis.js). */
-function comEmojisProprios(td) {
+/** Troca, no texto, o emoji Unicode pelo emoji próprio do bot (src/data/emojis.ts). */
+function comEmojisProprios(td: TextDisplayBuilder): TextDisplayBuilder {
   const atual = td.data.content ?? "";
   const novo = emTexto(atual);
   return novo === atual ? td : texto(novo);
 }
 
-function montarContainer(cor, filhos, unicode = false) {
-  const c = new ContainerBuilder().setAccentColor(COR[cor] ?? cor);
-  for (const f of filhos.filter(Boolean)) {
+function montarContainer(cor: Cor, filhos: readonly Filho[], unicode = false): ContainerBuilder {
+  const c = new ContainerBuilder().setAccentColor(typeof cor === "number" ? cor : COR[cor]);
+  for (const f of filhos) {
+    if (!f) continue;
     if (f instanceof TextDisplayBuilder) c.addTextDisplayComponents(unicode ? f : comEmojisProprios(f));
     else if (f instanceof SeparatorBuilder) c.addSeparatorComponents(f);
     else if (f instanceof SectionBuilder) c.addSectionComponents(f);
     else if (f instanceof MediaGalleryBuilder) c.addMediaGalleryComponents(f);
     else if (f instanceof ActionRowBuilder) c.addActionRowComponents(f);
-    else throw new Error(`filho de container desconhecido: ${f?.constructor?.name}`);
+    else throw new Error(`filho de container desconhecido: ${(f as object)?.constructor?.name}`);
   }
   return c;
 }
@@ -249,11 +293,13 @@ function montarContainer(cor, filhos, unicode = false) {
  *   canal.send(cartao("tokyo", [titulo("☕", "Cafeteria Sakura"), ...], { banner: "tokyo" }))
  *   interaction.reply(cartao("aviso", [aviso("erro", "Você já tem essa cor.")], { efemera: true }))
  *
- * @param {keyof typeof COR | number} cor
- * @param {Array} filhos  TextDisplay, Separator, Section, MediaGallery, ActionRow (null é ignorado)
- * @param {{ banner?: string, anexos?: AttachmentBuilder[], efemera?: boolean }} [opcoes]
+ * `filhos`: TextDisplay, Separator, Section, MediaGallery, ActionRow (null é ignorado).
  */
-export function cartao(cor, filhos, { banner, anexos = [], efemera = false, unicode = false } = {}) {
+export function cartao(
+  cor: Cor,
+  filhos: readonly Filho[],
+  { banner, anexos = [], efemera = false, unicode = false }: OpcoesCartao = {},
+): Payload {
   const capa = banner ? bannerDe(banner) : null;
   // unicode: true mantém o emoji Unicode no texto (ex.: a lista de cores, decisão do dono).
   const container = montarContainer(cor, capa ? [capa.componente, ...filhos] : filhos, unicode);
@@ -266,8 +312,25 @@ export function cartao(cor, filhos, { banner, anexos = [], efemera = false, unic
   };
 }
 
+export interface OpcoesCartao {
+  /** id do banner em assets/banners/ (capa no topo). */
+  banner?: string | null;
+  anexos?: AttachmentBuilder[];
+  efemera?: boolean;
+  /** Mantém o emoji Unicode no texto, sem trocar pelo emoji próprio do bot. */
+  unicode?: boolean;
+}
+
+/** Mensagem pronta para `send`, `reply`, `followUp`... */
+export interface Payload {
+  components: ContainerBuilder[];
+  flags: number;
+  files?: AttachmentBuilder[];
+  allowedMentions: NonNullable<BaseMessageOptions["allowedMentions"]>;
+}
+
 /** Edição de mensagem V2 já enviada (a flag Ephemeral não vai na edição). */
-export function edicao(payload, { trocarAnexos = true } = {}) {
+export function edicao(payload: Payload, { trocarAnexos = true } = {}) {
   const { flags, ...resto } = payload;
   return {
     ...resto,
@@ -285,23 +348,37 @@ export function edicao(payload, { trocarAnexos = true } = {}) {
 export const LIMITES_V2 = { componentes: 40, caracteres: 4000 };
 export const FILHOS_RECOMENDADOS = 10; // meta de LEITURA, não limite
 
-export function medirV2(components) {
+export interface MedidaV2 {
+  componentes: number;
+  caracteres: number;
+  maiorContainer: number;
+}
+
+/** Componente já em JSON (só os campos que a régua olha). */
+interface NoV2 {
+  type?: number;
+  content?: unknown;
+  components?: NoV2[];
+  accessory?: NoV2;
+}
+
+export function medirV2(components: readonly (NoV2 | { toJSON(): unknown } | APIMessageTopLevelComponent)[]): MedidaV2 {
   let componentes = 0;
   let caracteres = 0;
   let maiorContainer = 0;
-  const visitar = (c) => {
+  const visitar = (c: NoV2) => {
     componentes += 1;
     if (typeof c.content === "string") caracteres += c.content.length;
     if (c.type === 17 && Array.isArray(c.components)) maiorContainer = Math.max(maiorContainer, c.components.length);
     for (const filho of c.components ?? []) visitar(filho);
     if (c.accessory) visitar(c.accessory);
   };
-  for (const c of components) visitar(typeof c.toJSON === "function" ? c.toJSON() : c);
+  for (const c of components) visitar(("toJSON" in c && typeof c.toJSON === "function" ? c.toJSON() : c) as NoV2);
   return { componentes, caracteres, maiorContainer };
 }
 
-export function foraDosLimitesV2(m) {
-  const erros = [];
+export function foraDosLimitesV2(m: MedidaV2): string[] {
+  const erros: string[] = [];
   if (m.componentes > LIMITES_V2.componentes) erros.push(`${m.componentes} componentes (teto ${LIMITES_V2.componentes})`);
   if (m.caracteres > LIMITES_V2.caracteres) erros.push(`${m.caracteres} caracteres (teto ${LIMITES_V2.caracteres})`);
   return erros;

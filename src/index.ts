@@ -6,8 +6,8 @@
 // Precisa ficar LIGADO para os botões responderem.
 
 import { Client, Events, GatewayIntentBits } from "discord.js";
-import { tratarBotaoDeTicket } from "./sistemas/tickets.js";
-import { aviso, cartao } from "./ui/container.js";
+import { tratarBotaoDeTicket } from "./sistemas/tickets.ts";
+import { aviso, cartao } from "./ui/container.ts";
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 

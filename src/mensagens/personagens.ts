@@ -1,6 +1,7 @@
 // Mensagens fixas de PERSONAGENS.
-import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.js";
-import { DIVISORIAS, galhos, kaomoji, lista } from "../ui/enfeites.js";
+import type { Fixa } from "./tipos.ts";
+import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.ts";
+import { DIVISORIAS, galhos, kaomoji, lista } from "../ui/enfeites.ts";
 
 const MODELO_FICHA = [
   "```",
@@ -21,9 +22,9 @@ const MODELO_FICHA = [
   "```",
 ].join("\n");
 
-const modelo = (linhas) => ["```", ...linhas, "```"].join("\n");
+const modelo = (linhas: string[]) => ["```", ...linhas, "```"].join("\n");
 
-export const PERSONAGENS = {
+export const PERSONAGENS: Record<string, Fixa> = {
   fichas: (ctx) =>
     cartao("personagens", [
       texto(`-# Todo morador da cidade começa aqui. ${kaomoji("animado", "fichas")}`),
@@ -113,7 +114,7 @@ export const PERSONAGENS = {
     ]),
 };
 
-export const EVENTOS = {
+export const EVENTOS: Record<string, Fixa> = {
   calendario: () =>
     cartao("eventos", [
       texto(`-# O tempo no RP acompanha o mês do mundo real. ${kaomoji("feliz", "calendario")}`),

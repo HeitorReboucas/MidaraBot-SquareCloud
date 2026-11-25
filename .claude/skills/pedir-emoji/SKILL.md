@@ -10,17 +10,17 @@ desenhar, confere e entrega é você. Tudo que é deste projeto (tema, estilo, p
 **perfil de ícones `.claude/emojis.md`** — leia antes de começar.
 
 Como os emojis próprios entram no projeto:
-- `src/data/emojis.js` → `EMOJIS`: `nome` (sem `rp_`) → emojis Unicode que ele substitui.
+- `src/data/emojis.ts` → `EMOJIS`: `nome` (sem `rp_`) → emojis Unicode que ele substitui.
 - `assets/emojis/rp_<nome>.png` → a arte. Com ela no disco, **banners e ícones grandes trocam sozinhos**
-  (`src/ui/icone.js` prefere a arte própria ao Twemoji); basta `npm run banners`.
+  (`src/ui/icone.ts` prefere a arte própria ao Twemoji); basta `npm run banners`.
 - `src/data/emojis-ids.json` → ids dos emojis do aplicativo (para texto e botões), gravados por `npm run emojis`.
 
 ## 1. Antes de pedir
 
-- Veja se já existe: `ls assets/emojis` e `EMOJIS` em `src/data/emojis.js`. Se existir, só acrescente o
+- Veja se já existe: `ls assets/emojis` e `EMOJIS` em `src/data/emojis.ts`. Se existir, só acrescente o
   Unicode na lista dele e avise que não precisou de desenho novo.
-- **Substituir os genéricos dos banners**: a lista é o `emoji` de cada banner em `src/data/banners.js` (e as
-  cidades em `src/data/cidades.js`). Todos já têm nome em `EMOJIS`. Faça em lotes pequenos (4 a 6) para
+- **Substituir os genéricos dos banners**: a lista é o `emoji` de cada banner em `src/data/banners.ts` (e as
+  cidades em `src/data/cidades.ts`). Todos já têm nome em `EMOJIS`. Faça em lotes pequenos (4 a 6) para
   conferir o estilo antes de gastar o resto.
 - **O primeiro lote define o estilo do projeto**: ainda não há ícone aprovado. Mande os banners como
   referência (seção Referências do perfil) e mostre o resultado ao dono antes do segundo lote.

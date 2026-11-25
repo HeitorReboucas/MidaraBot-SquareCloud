@@ -11,7 +11,13 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import { ARQUIVO_IDS, PASTA_EMOJIS } from "../src/data/emojis.js";
+import { ARQUIVO_IDS, PASTA_EMOJIS, type IdsDeEmoji } from "../src/data/emojis.ts";
+
+/** Emoji como a API do Discord devolve (só o que usamos). */
+interface EmojiDaApi {
+  id: string;
+  name: string;
+}
 
 const token = process.env.DISCORD_TOKEN;
 const appId = process.env.DISCORD_CLIENT_ID;
@@ -20,23 +26,23 @@ if (!token || !appId) throw new Error("DISCORD_TOKEN e DISCORD_CLIENT_ID precisa
 const executar = process.argv.includes("executar");
 const api = `https://discord.com/api/v10/applications/${appId}/emojis`;
 const headers = { Authorization: `Bot ${token}`, "Content-Type": "application/json" };
-const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
-async function chamar(url, init) {
+async function chamar<T>(url: string, init: RequestInit = {}): Promise<T> {
   for (;;) {
     const r = await fetch(url, { ...init, headers });
     if (r.status === 429) {
-      const { retry_after } = await r.json();
+      const { retry_after } = (await r.json()) as { retry_after: number };
       await espera((retry_after + 0.5) * 1000);
       continue;
     }
     if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
-    return r.json();
+    return (await r.json()) as T;
   }
 }
 
-const existentes = (await chamar(api)).items;
-const ids = {};
+const existentes = (await chamar<{ items: EmojiDaApi[] }>(api)).items;
+const ids: IdsDeEmoji = {};
 for (const e of existentes) if (e.name.startsWith("rp_")) ids[e.name] = { id: e.id };
 
 const arquivos = readdirSync(PASTA_EMOJIS).filter((f) => /^rp_[a-z0-9_]+\.png$/.test(f));
@@ -49,7 +55,7 @@ if (executar) {
     if (i > 0) await espera(6_000);
     const nome = path.basename(f, ".png");
     const png = await sharp(readFileSync(path.join(PASTA_EMOJIS, f))).resize(128, 128).png().toBuffer();
-    const criado = await chamar(api, {
+    const criado = await chamar<EmojiDaApi>(api, {
       method: "POST",
       body: JSON.stringify({ name: nome, image: `data:image/png;base64,${png.toString("base64")}` }),
     });

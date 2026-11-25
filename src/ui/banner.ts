@@ -19,7 +19,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { pngDoEmoji } from "./icone.js";
+import { pngDoEmoji } from "./icone.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const FONTE = {
@@ -32,7 +32,24 @@ const FONTE = {
  * o inverno (Sapporo, eventos de fim de ano). A cor de cada banner (costura,
  * laço, pétalas, rótulo) vem de fora e é a mesma do container embaixo.
  */
-export const TEMAS = {
+interface Tema {
+  gradiente: [string, string, string];
+  po: string;
+  poOpac: number;
+  luz: string;
+  renda: string;
+  rendaOpac: number;
+  borda: string;
+  titulo: string;
+  brilhoTitulo: string;
+  suave: string;
+  disco: string;
+  enfeiteClaro: string;
+}
+
+export type NomeTema = "sakura" | "noite" | "neve";
+
+export const TEMAS: Record<NomeTema, Tema> = {
   sakura: {
     gradiente: ["#FFF3F8", "#FFD9EA", "#F4DDFF"],
     po: "#FFFFFF", poOpac: 0.6,
@@ -74,11 +91,11 @@ const RAIO = 34; // canto do banner
 const MEDALHAO = 196;
 const MARGEM = 64;
 
-const hex = (n) => (typeof n === "number" ? `#${n.toString(16).padStart(6, "0")}` : n);
-const escapar = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const hex = (n: number | string) => (typeof n === "number" ? `#${n.toString(16).padStart(6, "0")}` : n);
+const escapar = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Mistura a cor com branco (f>0) ou preto (f<0). */
-function tom(cor, f) {
+function tom(cor: string, f: number): string {
   const n = parseInt(cor.slice(1), 16);
   const alvo = f >= 0 ? 255 : 0;
   const k = Math.abs(f);
@@ -87,9 +104,9 @@ function tom(cor, f) {
 }
 
 /** PRNG pequeno com semente (mulberry32). */
-function sorteador(semente) {
+function sorteador(semente: string): () => number {
   let h = 1779033703;
-  for (const c of semente) h = Math.imul(h ^ c.codePointAt(0), 3432918353);
+  for (const c of semente) h = Math.imul(h ^ c.codePointAt(0)!, 3432918353);
   let a = h >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -106,17 +123,17 @@ const PETALA = "M0,0 C-0.42,-0.3 -0.44,-0.86 -0.15,-1 L0,-0.86 L0.15,-1 C0.44,-0
 const BRILHO = "M0,-1 C0.1,-0.1 0.1,-0.1 1,0 C0.1,0.1 0.1,0.1 0,1 C-0.1,0.1 -0.1,0.1 -1,0 C-0.1,-0.1 -0.1,-0.1 0,-1Z";
 const CORACAO = "M0,0.38 C-0.55,0 -0.6,-0.5 -0.27,-0.55 C-0.1,-0.57 0,-0.44 0,-0.33 C0,-0.44 0.1,-0.57 0.27,-0.55 C0.6,-0.5 0.55,0 0,0.38Z";
 
-function sakura(x, y, r, giro, cor, centro, opac = 0.95) {
+function sakura(x: number, y: number, r: number, giro: number, cor: string, centro: string, opac = 0.95): string {
   const petalas = [0, 72, 144, 216, 288].map((g) => `<path d="${PETALA}" transform="rotate(${g})"/>`).join("");
   return `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${r})" fill="${cor}" opacity="${opac}">${petalas}<circle r="0.2" fill="${centro}"/></g>`;
 }
-const brilho = (x, y, r, cor, opac = 1) =>
+const brilho = (x: number, y: number, r: number, cor: string, opac = 1) =>
   `<path d="${BRILHO}" transform="translate(${x} ${y}) scale(${r})" fill="${cor}" opacity="${opac}"/>`;
-const coracao = (x, y, r, giro, cor, opac = 1) =>
+const coracao = (x: number, y: number, r: number, giro: number, cor: string, opac = 1) =>
   `<path d="${CORACAO}" transform="translate(${x} ${y}) rotate(${giro}) scale(${r})" fill="${cor}" opacity="${opac}"/>`;
 
 /** Laço (୨୧) centrado em (x, y), largura ~ 2*t. */
-function laco(x, y, t, cor) {
+function laco(x: number, y: number, t: number, cor: string): string {
   const escuro = tom(cor, -0.25);
   return `<g transform="translate(${x} ${y}) scale(${t / 50})">
     <path d="M-4,6 L-20,44 L-9,39 L-3,49 L3,8Z" fill="${escuro}"/>
@@ -131,7 +148,7 @@ function laco(x, y, t, cor) {
 
 // ---------------- Fundo ----------------
 
-function fundo(cor, tema, semente) {
+function fundo(cor: string, tema: NomeTema, semente: string): Buffer {
   const T = TEMAS[tema];
   const [g0, g1, g2] = T.gradiente;
   const sorte = sorteador(semente);
@@ -140,7 +157,7 @@ function fundo(cor, tema, semente) {
 
   // Enfeites espalhados: zona da direita (onde não há texto) e algumas
   // migalhas nas bordas de cima/baixo do lado do texto.
-  const enfeites = [];
+  const enfeites: string[] = [];
   for (let i = 0; i < 9; i++) {
     const x = 880 + sorte() * 270;
     const y = 40 + sorte() * (A - 80);
@@ -156,7 +173,7 @@ function fundo(cor, tema, semente) {
   }
 
   // Renda: meias-luas no topo e na base.
-  const renda = [];
+  const renda: string[] = [];
   for (let x = 0; x <= L; x += 26) {
     renda.push(`<circle cx="${x}" cy="6" r="12"/>`, `<circle cx="${x + 13}" cy="${A - 6}" r="12"/>`);
   }
@@ -193,7 +210,7 @@ function fundo(cor, tema, semente) {
 
 // ---------------- Medalhão ----------------
 
-async function medalhao(emoji, cor, tema) {
+async function medalhao(emoji: string, cor: string, tema: NomeTema): Promise<Buffer> {
   const T = TEMAS[tema];
   const D = MEDALHAO;
   const c = D / 2;
@@ -218,7 +235,14 @@ async function medalhao(emoji, cor, tema) {
 
 // ---------------- Texto ----------------
 
-async function texto(t, tam, cor, espacamento = 0) {
+interface TextoDesenhado {
+  input: Buffer;
+  w: number;
+  h: number;
+  tam: number;
+}
+
+async function texto(t: string, tam: number, cor: string, espacamento = 0): Promise<TextoDesenhado> {
   const markup = espacamento
     ? `<span foreground="${cor}" letter_spacing="${espacamento * 1024}">${escapar(t)}</span>`
     : `<span foreground="${cor}">${escapar(t)}</span>`;
@@ -231,13 +255,13 @@ async function texto(t, tam, cor, espacamento = 0) {
 }
 
 /** Se passar da largura, redesenha numa fonte proporcionalmente menor. */
-async function caber(t, tam, max, cor, espacamento = 0) {
+async function caber(t: string, tam: number, max: number, cor: string, espacamento = 0): Promise<TextoDesenhado> {
   const r = await texto(t, tam, cor, espacamento);
   return r.w <= max ? r : texto(t, Math.max(10, Math.floor((tam * max) / r.w)), cor, espacamento);
 }
 
 /** Brilho borrado por trás do texto (efeito "adesivo"/neon). */
-async function halo(t, tam, cor, raio = 6) {
+async function halo(t: string, tam: number, cor: string, raio = 6): Promise<{ input: Buffer; pad: number }> {
   const r = await texto(t, tam, cor);
   const pad = raio * 3;
   const input = await sharp(r.input)
@@ -250,14 +274,22 @@ async function halo(t, tam, cor, raio = 6) {
 
 // ---------------- Banner ----------------
 
-/**
- * @param {{ rotulo: string, titulo: string, resumo: string, cor: number|string,
- *           emoji?: string, jp?: string, tema?: keyof typeof TEMAS }} d
- *   emoji: emoji Unicode do medalhão (arte do Twemoji); jp: texto japonês ao lado do título.
- * @returns {Promise<Buffer>} webp 1200x300 com cantos transparentes
- */
-export async function desenharBanner(d) {
-  const tema = TEMAS[d.tema] ? d.tema : "sakura";
+export interface DadosBanner {
+  rotulo: string;
+  titulo: string;
+  resumo: string;
+  /** Mesma cor do container embaixo: número (0xff4fa3) ou "#ff4fa3". */
+  cor: number | string;
+  /** Emoji Unicode do medalhão (arte própria ou Twemoji). */
+  emoji?: string;
+  /** Texto japonês ao lado do título. */
+  jp?: string;
+  tema?: NomeTema;
+}
+
+/** webp 1200x300 com cantos transparentes. */
+export async function desenharBanner(d: DadosBanner): Promise<Buffer> {
+  const tema: NomeTema = d.tema && TEMAS[d.tema] ? d.tema : "sakura";
   const T = TEMAS[tema];
   const cor = hex(d.cor);
   const icone = d.emoji ? await medalhao(d.emoji, cor, tema).catch(() => null) : null;
@@ -279,7 +311,7 @@ export async function desenharBanner(d) {
   const altura = rotulo.h + 6 + titulo.h + 10 + resumo.h;
   const y = Math.round((A - altura) / 2);
   const yTitulo = y + rotulo.h + 6;
-  const camadas = [];
+  const camadas: sharp.OverlayOptions[] = [];
   if (icone) camadas.push({ input: icone, left: MARGEM, top: Math.round((A - MEDALHAO) / 2) - 4 });
   camadas.push({ input: rotulo.input, left: x, top: y });
   if (brilhoTitulo && brilhoTitulo.pad <= x) {

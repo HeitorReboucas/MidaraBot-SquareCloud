@@ -1,13 +1,14 @@
 // Mensagens fixas da categoria INFORMAÇÕES (intensidade Festa, skill container-discord).
-import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.js";
-import { DIVISORIAS, fancy, galhos, kaomoji, lista, moldura } from "../ui/enfeites.js";
-import { CORES } from "../data/cargos.js";
-import { CIDADES, ESCOLAS } from "../data/cidades.js";
-import { MARCA } from "../data/marca.js";
+import type { Fixa } from "./tipos.ts";
+import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.ts";
+import { DIVISORIAS, fancy, galhos, kaomoji, lista, moldura } from "../ui/enfeites.ts";
+import { CORES } from "../data/cargos.ts";
+import { CIDADES, ESCOLAS, cidadePorChave } from "../data/cidades.ts";
+import { MARCA } from "../data/marca.ts";
 
-const regra = (n, nome, desc) => `**${String(n).padStart(2, "0")} ♡ ${nome}**\n${desc}`;
+const regra = (n: number, nome: string, desc: string) => `**${String(n).padStart(2, "0")} ♡ ${nome}**\n${desc}`;
 
-export const INFO = {
+export const INFO: Record<string, Fixa> = {
   boas_vindas: (ctx) =>
     cartao("info", [
       texto(moldura("estrela", [`🌸 ${fancy(MARCA.nome.toUpperCase())} 🌸`, `${"⠀".repeat(2)}ようこそ!`])),
@@ -68,9 +69,9 @@ export const INFO = {
           `O sistema de viagem (em breve) leva você às outras; até lá, peça à equipe ${kaomoji("animado", "guia1")}`,
       ),
       divisoria(),
-      secao("🗾", "As cidades", ["hanazono", "tokyo", "kyoto", "osaka", "yokohama", "sapporo"].map((k) => {
-        const c = CIDADES.find((x) => x.chave === k);
-        return `${c.emoji} **${c.nome}** ${c.jp} ・ ${ctx.c(`${c.chave}_${c.lugares[0].slug}`)}\n-# ${c.lema}`;
+      secao("🗾", "As cidades", (["hanazono", "tokyo", "kyoto", "osaka", "yokohama", "sapporo"] as const).map((k) => {
+        const c = cidadePorChave(k);
+        return `${c.emoji} **${c.nome}** ${c.jp} ・ ${ctx.c(`${c.chave}_${c.lugares[0]!.slug}`)}\n-# ${c.lema}`;
       }).join("\n")),
       secao("🏫", "As escolas", ESCOLAS.map((e) =>
         `${e.emoji} **${e.nome}** ${e.jp} ・ ${ctx.c(`${e.chave}_${e.lugares[0].slug}`)}\n-# ${e.rotulo} em ${e.local}. ${e.lema}`,

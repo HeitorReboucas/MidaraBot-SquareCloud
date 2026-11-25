@@ -2,7 +2,7 @@
 //
 // O código continua escrevendo o emoji Unicode (🌸, ☕, 📜...). Quando um deles
 // ganha arte própria em assets/emojis/rp_<nome>.png:
-//   - banners e ícones grandes passam a usar a arte (src/ui/icone.js) — rode
+//   - banners e ícones grandes passam a usar a arte (src/ui/icone.ts) — rode
 //     `npm run banners` para redesenhar;
 //   - depois de `npm run emojis -- executar`, o texto das mensagens pode trocar
 //     o Unicode pelo `<:rp_nome:id>` com `emTexto(...)`.
@@ -24,7 +24,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 export const PASTA_EMOJIS = path.join(RAIZ, "assets", "emojis");
 export const ARQUIVO_IDS = path.join(RAIZ, "src", "data", "emojis-ids.json");
 
-export const EMOJIS = {
+export const EMOJIS: Record<string, readonly string[]> = {
   // Medalhões dos banners (os primeiros a ganhar arte própria).
   sakura: ["🌸"],
   pergaminho: ["📜"],
@@ -91,46 +91,49 @@ export const EMOJIS = {
   camera: ["📸"],
 };
 
-const semVariacao = (e) => e.replace(/️/g, "");
+const semVariacao = (e: string) => e.replace(/️/g, "");
 
 // Unicode (sem FE0F) -> nome
-const PELO_UNICODE = new Map(
-  Object.entries(EMOJIS).flatMap(([nome, lista]) => lista.map((u) => [semVariacao(u), nome])),
+const PELO_UNICODE = new Map<string, string>(
+  Object.entries(EMOJIS).flatMap(([nome, lista]) => lista.map((u) => [semVariacao(u), nome] as const)),
 );
 
 /** Nome do emoji próprio que substitui este Unicode, ou null. */
-export function nomeDoEmoji(unicode) {
+export function nomeDoEmoji(unicode: string): string | null {
   return PELO_UNICODE.get(semVariacao(unicode)) ?? null;
 }
 
 /** Caminho da arte própria (PNG) deste Unicode, se ela existir. */
-export function arteDoEmoji(unicode) {
+export function arteDoEmoji(unicode: string): string | null {
   const nome = nomeDoEmoji(unicode);
   if (!nome) return null;
   const arquivo = path.join(PASTA_EMOJIS, `rp_${nome}.png`);
   return existsSync(arquivo) ? arquivo : null;
 }
 
-let ids = null;
-function carregarIds() {
+/** emojis-ids.json: `rp_nome` -> dados do emoji enviado ao aplicativo. */
+export type IdsDeEmoji = Record<string, { id: string; [extra: string]: unknown }>;
+
+let ids: IdsDeEmoji | null = null;
+function carregarIds(): IdsDeEmoji {
   if (ids) return ids;
   try {
     ids = existsSync(ARQUIVO_IDS) ? JSON.parse(readFileSync(ARQUIVO_IDS, "utf8")) : {};
   } catch {
     ids = {};
   }
-  return ids;
+  return ids ?? {};
 }
 
 /** `<:rp_nome:id>` do emoji próprio deste Unicode, ou o próprio Unicode. */
-export function emojiDoBot(unicode) {
+export function emojiDoBot(unicode: string): string {
   const nome = nomeDoEmoji(unicode);
   const id = nome ? carregarIds()[`rp_${nome}`]?.id : null;
   return id ? `<:rp_${nome}:${id}>` : unicode;
 }
 
 /** Troca, num texto, todo Unicode que tem emoji próprio enviado pelo `<:rp_nome:id>`. */
-export function emTexto(texto) {
+export function emTexto(texto: string): string {
   let saida = texto;
   for (const [u] of PELO_UNICODE) {
     const bot = emojiDoBot(u);

@@ -1,26 +1,27 @@
 // CENTRAL: os sistemas. Por pedido do dono (CLAUDE.md, regra 2), por enquanto
 // cada canal só EXPLICA como o sistema vai funcionar. Portas: com banner.
-import { cartao, divisoria, imagemDeAsset, progresso, rodape, secao, texto } from "../ui/container.js";
-import { DIVISORIAS, galhos, kaomoji, lista } from "../ui/enfeites.js";
-import { CORES, SECOES_DE_CARGOS, hexTexto } from "../data/cargos.js";
-import { MARCA } from "../data/marca.js";
-import { painelDeTickets } from "../sistemas/tickets.js";
+import type { Fixa } from "./tipos.ts";
+import { cartao, divisoria, imagemDeAsset, progresso, rodape, secao, texto } from "../ui/container.ts";
+import { DIVISORIAS, galhos, kaomoji, lista } from "../ui/enfeites.ts";
+import { CORES, SECOES_DE_CARGOS, hexTexto } from "../data/cargos.ts";
+import { MARCA } from "../data/marca.ts";
+import { painelDeTickets } from "../sistemas/tickets.ts";
 
-const status = (frase) => texto(`🛠️ **Em construção** ・ ${frase} ${kaomoji("timido", frase)}`);
-// Cargos e cores já funcionam pela Integração nativa do Discord (scripts/comunidade.js).
+const status = (frase: string) => texto(`🛠️ **Em construção** ・ ${frase} ${kaomoji("timido", frase)}`);
+// Cargos e cores já funcionam pela Integração nativa do Discord (scripts/comunidade.ts).
 const JA_FUNCIONA = texto(`✅ **Já funciona!** Escolha em **Canais e Cargos**, no menu do servidor ${kaomoji("animado", "ja-funciona")}`);
 
-export const CENTRAL = {
-  // Tickets já funcionam (src/sistemas/tickets.js): o painel tem os botões de abrir.
+export const CENTRAL: Record<string, Fixa> = {
+  // Tickets já funcionam (src/sistemas/tickets.ts): o painel tem os botões de abrir.
   suporte: (ctx) => painelDeTickets(ctx),
 
   cargos: (ctx) => {
     const secoes = SECOES_DE_CARGOS.filter((s) => s.autoatribuivel && s.chave !== "cores");
-    const nomeDe = {
+    const nomeDe: Record<string, string> = {
       identidade: "Identidade", personalidade: "Personalidade", vida_rp: "Vida no RP",
       notificacoes: "Notificações", mensagens: "Mensagens Diretas",
     };
-    const regraDe = {
+    const regraDe: Record<string, string> = {
       identidade: "Quantos quiser.",
       personalidade: "Quantos quiser.",
       vida_rp: `O que o seu personagem faz. ${ctx.r("ficha_aprovada")} é dado pela equipe.`,
@@ -30,7 +31,7 @@ export const CENTRAL = {
     return cartao("central", [
       JA_FUNCIONA,
       divisoria(),
-      ...secoes.map((s) => secao(s.emoji, nomeDe[s.chave],
+      ...secoes.map((s) => secao(s.emoji, nomeDe[s.chave] ?? s.titulo,
         s.cargos.map((c) => ctx.r(c.chave)).join(" ・ "), regraDe[s.chave])),
       divisoria(),
       secao("🎀", "Como escolher", galhos([

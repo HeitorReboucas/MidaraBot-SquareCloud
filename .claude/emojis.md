@@ -9,7 +9,7 @@ identity is PINK, in the old "Amino" aesthetic: kawaii stickers, sakura petals, 
 - Pasta dos ícones prontos: `assets/emojis/`
 - Pasta bruta (o que o Codex gera, antes do recorte): `assets/emojis/_bruto/`
 - Nome dos arquivos: `rp_<nome_em_portugues>.png` (minúsculas, `_`, só letras e números). O `<nome>` é a chave em
-  `EMOJIS` (`src/data/emojis.js`), que diz qual emoji Unicode ele substitui.
+  `EMOJIS` (`src/data/emojis.ts`), que diz qual emoji Unicode ele substitui.
 - Pedidos ficam em: `docs/pedidos-emoji/<assunto>.md`
 - Folha de revisão: `assets/emojis/_revisao_<assunto>.png`
 
@@ -46,7 +46,7 @@ identity is PINK, in the old "Amino" aesthetic: kawaii stickers, sakura petals, 
 - Nome de canal, categoria e cargo: só aceitam Unicode (limite do Discord).
 
 ## Ordem dos lotes (combinada em 24/11/2026: 41 emojis no total)
-1. Medalhões dos 21 banners (`emoji` em `src/data/banners.js`).
+1. Medalhões dos 21 banners (`emoji` em `src/data/banners.ts`).
 2. 12 ícones por TIPO de lugar (`comida`, `doces_e_cafe`, `loja`, `transporte`, `rua`, `vida_noturna`, `lazer`,
    `natureza`, `moradia`, `servicos`, `estudo`, `esporte` em `EMOJIS`). Um ícone vale para todos os lugares
    do tipo, então desenhe o TIPO (ex.: comida = tigela de ramen fumegante com hashi), não um lugar específico.
@@ -56,7 +56,7 @@ identity is PINK, in the old "Amino" aesthetic: kawaii stickers, sakura petals, 
 
 ## Para fazer depois, se quisermos (anotado em 24/11/2026)
 Estes genéricos do texto NÃO têm arte própria: hoje usam a de um emoji parecido que já existe
-(mapa `EMOJIS` em `src/data/emojis.js`). Para dar arte própria a um deles, tire-o da lista do
+(mapa `EMOJIS` em `src/data/emojis.ts`). Para dar arte própria a um deles, tire-o da lista do
 emoji emprestado, crie a chave nova em `EMOJIS` e peça o desenho.
 
 | genérico | onde aparece | hoje usa |
@@ -89,7 +89,7 @@ square, at least 1024x1024, PNG with transparency
 
 ## Enviar e ligar no código
 - **Banners e ícones grandes**: nada a enviar. Com `assets/emojis/rp_<nome>.png` no disco e o `<nome>` em `EMOJIS`
-  (`src/data/emojis.js`), `src/ui/icone.js` usa a arte própria no lugar do Twemoji. Rode `npm run banners` (ou
+  (`src/data/emojis.ts`), `src/ui/icone.ts` usa a arte própria no lugar do Twemoji. Rode `npm run banners` (ou
   `npm run banners -- <ids>`), confira as imagens e depois `npm run montar` para atualizar as mensagens fixas.
 - **Texto e botões**: emojis do APLICATIVO (não do servidor). `npm run emojis` mostra o plano; `npm run emojis -- executar`
   envia os que faltam (reduz para 128x128, um a cada 6 s) e grava os ids em `src/data/emojis-ids.json`. No código:

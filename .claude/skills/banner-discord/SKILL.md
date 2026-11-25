@@ -7,8 +7,8 @@ description: Gera banners de capa rosa/kawaii (1200x300, estética Amino — po�
 
 Técnica: **SVG para o fundo e os enfeites + texto desenhado pelo sharp com fonte própria +
 `composite`**. Só depende de `sharp` (sem canvas, sem navegador). O código é
-`src/ui/banner.js` (`desenharBanner`); o catálogo é `src/data/banners.js`; o gerador é
-`scripts/gerar-banners.js`.
+`src/ui/banner.ts` (`desenharBanner`); o catálogo é `src/data/banners.ts`; o gerador é
+`scripts/gerar-banners.ts`.
 
 ## Como fica (camadas, de baixo para cima)
 
@@ -19,7 +19,7 @@ Técnica: **SVG para o fundo e os enfeites + texto desenhado pelo sharp com font
    migalhas nas bordas. Posições sorteadas com **semente = título**: cada banner é diferente e o
    mesmo banner sai sempre igual.
 4. **Medalhão**: disco com babados, anel tracejado, o **emoji em arte Twemoji** e um **laço** em
-   cima (`src/ui/icone.js` lê o SVG de `@twemoji/svg`, nada é baixado em tempo de execução).
+   cima (`src/ui/icone.ts` lê o SVG de `@twemoji/svg`, nada é baixado em tempo de execução).
 5. **Texto**: rótulo espaçado em caixa alta entre `✦`, título grande com halo, **japonês ao lado do
    título** (`jp`), resumo em tom suave.
 
@@ -35,7 +35,7 @@ A `cor` de cada banner (costura, laço, pétalas, rótulo) é **a mesma `COR` do
 
 ## Fluxo
 
-1. Acrescente o banner em `src/data/banners.js`: `{ rotulo, titulo, jp?, resumo, cor, emoji, tema? }`.
+1. Acrescente o banner em `src/data/banners.ts`: `{ rotulo, titulo, jp?, resumo, cor, emoji, tema? }`.
 2. `npm run banners` (todos) ou `npm run banners -- id1 id2` → grava `assets/banners/<id>.webp`.
 3. **Abra a imagem e confira** antes de usar (ícone some no fundo? texto encolheu demais?).
 4. Na mensagem: `cartao(cor, filhos, { banner: "id" })` anexa o arquivo e põe a galeria no topo.

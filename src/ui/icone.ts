@@ -10,34 +10,35 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import sharp from "sharp";
 import { AttachmentBuilder } from "discord.js";
-import { arteDoEmoji } from "../data/emojis.js";
+import { arteDoEmoji } from "../data/emojis.ts";
 
 const require = createRequire(import.meta.url);
 const PASTA_TWEMOJI = path.dirname(require.resolve("@twemoji/svg/package.json"));
 
 /** Nome do arquivo Twemoji de um emoji: "⛩️" -> "26e9", "🏳️‍🌈" -> "1f3f3-fe0f-200d-1f308". */
-export function codigoTwemoji(emoji) {
+export function codigoTwemoji(emoji: string): string {
   // Convenção do Twemoji: o seletor de variação FE0F só fica no nome quando a
   // sequência tem ZWJ (200D).
   const bruto = emoji.includes("‍") ? emoji : emoji.replace(/️/g, "");
-  return [...bruto].map((c) => c.codePointAt(0).toString(16)).join("-");
+  return [...bruto].map((c) => c.codePointAt(0)!.toString(16)).join("-");
 }
 
 /** Existe arte para este emoji? */
-export function temArte(emoji) {
+export function temArte(emoji: string): boolean {
   return existsSync(path.join(PASTA_TWEMOJI, `${codigoTwemoji(emoji)}.svg`));
 }
 
-const cache = new Map();
+const cache = new Map<string, Buffer>();
 
 /**
  * PNG quadrado do emoji, com fundo transparente. Usa a arte PRÓPRIA do projeto
  * (assets/emojis/rp_<nome>.png, skill pedir-emoji) quando existe; senão, o
  * Twemoji. Lança se não houver nenhuma das duas.
  */
-export async function pngDoEmoji(emoji, tamanho = 160) {
+export async function pngDoEmoji(emoji: string, tamanho = 160): Promise<Buffer> {
   const chave = `${emoji}@${tamanho}`;
-  if (cache.has(chave)) return cache.get(chave);
+  const pronto = cache.get(chave);
+  if (pronto) return pronto;
   const propria = arteDoEmoji(emoji);
   const twemoji = path.join(PASTA_TWEMOJI, `${codigoTwemoji(emoji)}.svg`);
   if (!propria && !existsSync(twemoji)) throw new Error(`sem arte para ${emoji} (${codigoTwemoji(emoji)})`);
@@ -58,7 +59,14 @@ export async function pngDoEmoji(emoji, tamanho = 160) {
  *   const ic = await iconeAnexo("☕");
  *   cartao("tokyo", [secaoComIcone(ic.url, "Cafeteria Sakura", corpo)], { anexos: [ic.arquivo] })
  */
-export async function iconeAnexo(emoji, tamanho = 160) {
+export interface IconeAnexo {
+  /** `attachment://icone-<código>.png`, para usar no componente. */
+  url: string;
+  /** Anexo que precisa ir junto na mensagem (`anexos` do cartao). */
+  arquivo: AttachmentBuilder;
+}
+
+export async function iconeAnexo(emoji: string, tamanho = 160): Promise<IconeAnexo> {
   const nome = `icone-${codigoTwemoji(emoji)}.png`;
   const png = await pngDoEmoji(emoji, tamanho);
   return { url: `attachment://${nome}`, arquivo: new AttachmentBuilder(png, { name: nome }) };

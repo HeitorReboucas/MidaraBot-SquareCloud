@@ -1,9 +1,21 @@
 // Mensagens fixas da COMUNIDADE (intensidade Padrão: título com ornamento,
 // marcadores Amino e rodapé com kaomoji, sem banner).
-import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.js";
-import { lista } from "../ui/enfeites.js";
+import type { Fixa } from "./tipos.ts";
+import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.ts";
+import { lista, type Humor, type Ornamento } from "../ui/enfeites.ts";
 
-const painel = ({ emoji, nome, sub, orn, corpo, dicas, fim, humor = "feliz" }) =>
+interface Painel {
+  emoji: string;
+  nome: string;
+  sub: string;
+  orn: Ornamento;
+  corpo?: string;
+  dicas?: string[];
+  fim: string;
+  humor?: Humor;
+}
+
+const painel = ({ emoji, nome, sub, orn, corpo, dicas, fim, humor = "feliz" }: Painel) =>
   cartao("comunidade", [
     titulo(emoji, nome, sub, orn),
     corpo ? texto(corpo) : null,
@@ -12,7 +24,7 @@ const painel = ({ emoji, nome, sub, orn, corpo, dicas, fim, humor = "feliz" }) =
     rodape(fim, humor, nome),
   ]);
 
-export const COMUNIDADE = {
+export const COMUNIDADE: Record<string, Fixa> = {
   chat_geral: () => painel({
     emoji: "💬", nome: "Chat Geral", sub: "Conversa livre, fora do personagem", orn: "sakura",
     corpo: "O ponto de encontro de todo mundo: conte do seu dia, puxe assunto, dê oi para quem chegou.",

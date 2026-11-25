@@ -6,11 +6,69 @@
 //   lugar de bebida, `vinte: true` (maioridade para beber no Japão é 20).
 // O PRIMEIRO lugar de cada cidade é o "cartão-postal": recebe também a capa da cidade.
 
-const lugar = (emoji, slug, titulo, jp, topico, cena, ganchos, extra = {}) => ({
+import type { NomeTema } from "../ui/banner.ts";
+
+/** Um lugar de RP (vira um canal da categoria da cidade/escola). */
+export interface Lugar {
+  emoji: string;
+  /** Nome do canal (sem o emoji). */
+  slug: string;
+  titulo: string;
+  jp: string;
+  /** Descrição curta do canal. */
+  topico: string;
+  /** Ambientação. */
+  cena: string;
+  /** Ideias de cena. */
+  ganchos: string[];
+  /** Lugar de bebida: maioridade para beber no Japão é 20. */
+  vinte?: boolean;
+}
+
+export type ChaveCidade = "tokyo" | "kyoto" | "osaka" | "yokohama" | "sapporo" | "hanazono";
+export type ChaveEscola = "colegio" | "universidade";
+
+interface RegiaoBase {
+  nome: string;
+  jp: string;
+  emoji: string;
+  tema: NomeTema;
+  lema: string;
+  identidade: string;
+  lugares: Lugar[];
+}
+
+export interface Cidade extends RegiaoBase {
+  chave: ChaveCidade;
+}
+
+export interface Escola extends RegiaoBase {
+  chave: ChaveEscola;
+  /** Nome da categoria em maiúsculas (o nome da escola é longo). */
+  curto: string;
+  /** Cidade onde a escola fica. */
+  local: string;
+  /** Rótulo do banner ("Escola Técnica", "Faculdade"). */
+  rotulo: string;
+}
+
+/** Cidade ou escola: as duas viram categoria de RP. */
+export type Regiao = Cidade | Escola;
+
+const lugar = (
+  emoji: string,
+  slug: string,
+  titulo: string,
+  jp: string,
+  topico: string,
+  cena: string,
+  ganchos: string[],
+  extra: Pick<Lugar, "vinte"> = {},
+): Lugar => ({
   emoji, slug, titulo, jp, topico, cena, ganchos, ...extra,
 });
 
-export const CIDADES = [
+export const CIDADES: Cidade[] = [
   {
     chave: "tokyo",
     nome: "Tokyo",
@@ -377,7 +435,7 @@ export const CIDADES = [
 // As escolas têm categoria própria (pedido do dono, 24/11/2026): o colégio fica
 // em Hanazono e a universidade em Tokyo, mas cada uma é um "campus" separado.
 // Mesmo formato das cidades; `local` é a cidade onde fica.
-export const ESCOLAS = [
+export const ESCOLAS: Escola[] = [
   {
     chave: "colegio",
     nome: "Escola Técnica Hanazono",
@@ -511,3 +569,10 @@ export const ESCOLAS = [
     ],
   },
 ];
+
+/** Cidade pela chave (erro na hora de montar, se não existir). */
+export function cidadePorChave(chave: ChaveCidade): Cidade {
+  const c = CIDADES.find((x) => x.chave === chave);
+  if (!c) throw new Error(`cidade desconhecida: ${chave}`);
+  return c;
+}

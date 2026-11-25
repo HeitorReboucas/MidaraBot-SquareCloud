@@ -3,17 +3,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MessageFlags } from "discord.js";
-import { TODOS_OS_CANAIS } from "../src/data/estrutura.js";
-import { mensagensDoCanal } from "../src/mensagens/index.js";
-import { aviso, barra, cartao, foraDosLimitesV2, medirV2, progresso } from "../src/ui/container.js";
+import { TODOS_OS_CANAIS } from "../src/data/estrutura.ts";
+import { mensagensDoCanal } from "../src/mensagens/index.ts";
+import { aviso, barra, cartao, foraDosLimitesV2, medirV2, progresso } from "../src/ui/container.ts";
+import type { Ctx } from "../src/mensagens/index.ts";
 
-const ctx = { c: (k) => `<#1>`, r: (k) => `<@&1>` };
+const ctx: Ctx = { c: () => `<#1>`, r: () => `<@&1>` };
 
 test("toda mensagem fixa é container, sem content nem embeds, dentro dos limites", async () => {
   let total = 0;
   for (const canal of TODOS_OS_CANAIS) {
     for (const fn of mensagensDoCanal(canal, ctx)) {
-      const p = await fn();
+      // Lido como objeto solto: o teste confere o que vai de verdade para o Discord.
+      const p = (await fn()) as Awaited<ReturnType<typeof fn>> & { content?: unknown; embeds?: unknown };
       total++;
       assert.ok(p.flags & MessageFlags.IsComponentsV2, `${canal.nome}: sem flag V2`);
       assert.equal(p.content, undefined, `${canal.nome}: tem content`);
@@ -38,7 +40,7 @@ test("barra nunca cheia antes de acabar nem vazia depois de começar", () => {
 });
 
 test("todo lugar de RP tem ícone próprio mapeado (banner ou tipo de lugar)", async () => {
-  const { nomeDoEmoji, EMOJIS } = await import("../src/data/emojis.js");
+  const { nomeDoEmoji, EMOJIS } = await import("../src/data/emojis.ts");
   const sem = TODOS_OS_CANAIS.filter((c) => c.lugar && !nomeDoEmoji(c.lugar.emoji)).map((c) => c.nome);
   assert.deepEqual(sem, [], "lugares sem ícone no mapa");
   // Cada Unicode aponta para UM nome só.

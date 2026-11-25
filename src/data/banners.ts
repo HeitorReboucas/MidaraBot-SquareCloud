@@ -7,15 +7,20 @@
 // aniversário). Texto específico (nome de pessoa) fica no container, nunca aqui.
 //
 // O `emoji` vira a arte do medalhão: Twemoji por enquanto; quando o emoji
-// ganhar arte própria (skill pedir-emoji, src/data/emojis.js), basta rodar
+// ganhar arte própria (skill pedir-emoji, src/data/emojis.ts), basta rodar
 // `npm run banners` de novo.
 
-import { CORES } from "./cargos.js";
-import { CIDADES, ESCOLAS } from "./cidades.js";
-import { MARCA } from "./marca.js";
+import { CORES } from "./cargos.ts";
+import { CIDADES, ESCOLAS } from "./cidades.ts";
+import { MARCA } from "./marca.ts";
+import type { DadosBanner } from "../ui/banner.ts";
+import type { CorNome } from "../ui/container.ts";
 
-/** @type {Record<string, { rotulo: string, titulo: string, jp?: string, resumo: string, cor: string, emoji: string, tema?: "sakura"|"noite"|"neve" }>} */
-export const BANNERS = {
+/** Banner de uma porta: a cor é a do contexto (a mesma do container embaixo). */
+export type DefinicaoDeBanner = Omit<DadosBanner, "cor"> & { cor: CorNome };
+
+/** Banner de cada porta, por id (o nome do arquivo em assets/banners/). */
+export const BANNERS: Record<string, DefinicaoDeBanner> = {
   // ---- Informações ----
   boas_vindas: { rotulo: "Bem-vindo(a) a", titulo: MARCA.nome, jp: "ようこそ", resumo: "Uma cidade japonesa viva, feita de pequenos momentos.", cor: "info", emoji: "🌸" },
   regras: { rotulo: "Antes de tudo", titulo: "Regras", jp: "ルール", resumo: "Combinados para uma convivência fofa e segura.", cor: "info", emoji: "📜" },
@@ -41,7 +46,7 @@ export const BANNERS = {
   ...Object.fromEntries(
     [...CIDADES, ...ESCOLAS].map((c) => [
       c.chave,
-      { rotulo: c.rotulo ?? (c.chave === "hanazono" ? "Cidade natal" : "Cidade"), titulo: c.nome, jp: c.jp, resumo: c.lema, cor: c.chave, emoji: c.emoji, tema: c.tema },
+      { rotulo: "rotulo" in c ? c.rotulo : (c.chave === "hanazono" ? "Cidade natal" : "Cidade"), titulo: c.nome, jp: c.jp, resumo: c.lema, cor: c.chave, emoji: c.emoji, tema: c.tema },
     ]),
   ),
 };

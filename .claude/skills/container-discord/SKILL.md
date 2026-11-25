@@ -11,13 +11,13 @@ nunca embed.
 
 Esta skill diz **como a mensagem deve ficar**. O código mora em:
 
-- `src/ui/container.js`: `cartao`, `titulo`, `secao`, `cabecalho`, `secaoComIcone`, `fatos`,
+- `src/ui/container.ts`: `cartao`, `titulo`, `secao`, `cabecalho`, `secaoComIcone`, `fatos`,
   `rodape`, `aviso`, `divisoria`, `respiro`, `barra`/`progresso`/`progressoPct`, `botao`,
   `botaoLink`, `linha`, `bannerDe`, `edicao`, `medirV2`/`foraDosLimitesV2`, e a paleta `COR`.
-- `src/ui/enfeites.js`: `ORNAMENTOS`, `DIVISORIAS`, `MOLDURAS`, `MARCADORES`, `KAOMOJIS`, `CHUVAS`,
+- `src/ui/enfeites.ts`: `ORNAMENTOS`, `DIVISORIAS`, `MOLDURAS`, `MARCADORES`, `KAOMOJIS`, `CHUVAS`,
   `ARTES` e as funções `moldura`, `lista`, `galhos`, `ornar`, `divisoria`, `kaomoji`, `fancy`,
   `escolher`.
-- `src/ui/icone.js`: `iconeAnexo(emoji)` — a arte grande de um emoji Unicode (Twemoji) para o
+- `src/ui/icone.ts`: `iconeAnexo(emoji)` — a arte grande de um emoji Unicode (Twemoji) para o
   ícone à direita.
 
 ## 1. Hierarquia: quatro níveis, nada fora deles
@@ -47,7 +47,7 @@ Três intensidades — escolha pela **função** da mensagem:
 
 Regras dos enfeites:
 
-- **Use só o que está em `enfeites.js`.** Tudo lá foi escolhido para não quebrar markdown nem virar
+- **Use só o que está em `enfeites.ts`.** Tudo lá foi escolhido para não quebrar markdown nem virar
   emoji colorido, e os testes (`npm test`) conferem. Enfeite novo entra **lá**, não escrito à mão
   na mensagem.
 - **Proibido em enfeite:** `* _ ~ \` | \ < > [ ] #` (markdown: um `*` solto vira itálico e come o
@@ -160,6 +160,6 @@ acabar nem vazia depois de começar. Use em XP de nível, metas de evento, etapa
 2. Escolha a cor (`COR`) e a **intensidade** de enfeite (Festa / Padrão / Discreta).
 3. Monte na hierarquia: (banner) → título → seções separadas por divisória → rodapé → botões.
 4. Junte TextDisplays do mesmo assunto; corte texto longo para `-#`.
-5. Enfeites só de `enfeites.js`, escolhidos por chave estável.
+5. Enfeites só de `enfeites.ts`, escolhidos por chave estável.
 6. Se cresce com conteúdo, meça com `medirV2`.
 7. `npm test`.

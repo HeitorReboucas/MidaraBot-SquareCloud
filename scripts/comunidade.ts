@@ -4,45 +4,55 @@
 //   3. Integração: perguntas que dão cargos + canais padrão
 //   4. Guia do servidor (boas-vindas, tarefas, recursos)
 //   5. Tela de boas-vindas (legado)
-// Dados em src/data/comunidade.js; ids em dados/estado.json (rode `npm run montar` antes).
+// Dados em src/data/comunidade.ts; ids em dados/estado.json (rode `npm run montar` antes).
 //
 //   npm run comunidade
 //
 // Cada passo é independente: se um falhar, os outros seguem e o erro é mostrado.
 
 import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   Client, GatewayIntentBits, GuildExplicitContentFilter, GuildOnboardingMode, GuildOnboardingPromptType,
-  GuildVerificationLevel,
+  GuildVerificationLevel, GuildFeature, Locale,
 } from "discord.js";
-import { DESCRICAO_DO_SERVIDOR, GUIA, PERGUNTAS, TELA_DE_BOAS_VINDAS, TRIAGEM } from "../src/data/comunidade.js";
-import { CATEGORIAS } from "../src/data/estrutura.js";
+import { DESCRICAO_DO_SERVIDOR, GUIA, PERGUNTAS, TELA_DE_BOAS_VINDAS, TRIAGEM } from "../src/data/comunidade.ts";
+import { ARQUIVO_ESTADO, type Estado } from "../src/data/estado.ts";
+import { CATEGORIAS } from "../src/data/estrutura.ts";
 
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const estado = JSON.parse(readFileSync(path.join(RAIZ, "dados", "estado.json"), "utf8"));
-const canal = (k) => {
+const estado: Estado = JSON.parse(readFileSync(ARQUIVO_ESTADO, "utf8"));
+const canal = (k: string) => {
   const id = estado.canais[k];
   if (!id) throw new Error(`canal sem id no estado: ${k} (rode npm run montar)`);
   return id;
 };
-const cargo = (k) => {
+const cargo = (k: string) => {
   const id = estado.cargos[k];
   if (!id) throw new Error(`cargo sem id no estado: ${k} (rode npm run montar)`);
   return id;
 };
 
+const idDoServidor = process.env.DISCORD_GUILD_ID;
+if (!idDoServidor) throw new Error("DISCORD_GUILD_ID precisa estar no .env");
+
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 await client.login(process.env.DISCORD_TOKEN);
-await new Promise((ok) => (client.isReady() ? ok() : client.once("clientReady", ok)));
-const guild = await client.guilds.fetch(process.env.DISCORD_GUILD_ID);
-const resultado = [];
-const passo = async (nome, fn) => {
+await new Promise<void>((ok) => (client.isReady() ? ok() : client.once("clientReady", () => ok())));
+const guild = await client.guilds.fetch(idDoServidor);
+const resultado: string[] = [];
+
+/** Erro da API do Discord (só os campos que mostramos). */
+interface ErroDaApi {
+  code?: string | number;
+  message?: string;
+  rawError?: { errors?: unknown };
+}
+
+const passo = async (nome: string, fn: () => Promise<unknown>) => {
   try {
     await fn();
     resultado.push(`✔ ${nome}`);
-  } catch (err) {
+  } catch (e) {
+    const err = e as ErroDaApi;
     resultado.push(`✖ ${nome}: ${err.code ?? ""} ${err.message}${err.rawError?.errors ? " " + JSON.stringify(err.rawError.errors) : ""}`);
   }
 };
@@ -51,12 +61,12 @@ try {
   // 1. Comunidade
   await passo("Comunidade ativada", async () => {
     await guild.edit({
-      features: [...new Set([...guild.features, "COMMUNITY"])],
+      features: [...new Set([...guild.features, GuildFeature.Community])],
       verificationLevel: Math.max(guild.verificationLevel, GuildVerificationLevel.Low),
       explicitContentFilter: GuildExplicitContentFilter.AllMembers,
       rulesChannel: canal("regras"),
       publicUpdatesChannel: canal("staff_chat"),
-      preferredLocale: "pt-BR",
+      preferredLocale: Locale.PortugueseBR,
       description: DESCRICAO_DO_SERVIDOR,
       reason: "Ativar Comunidade",
     });

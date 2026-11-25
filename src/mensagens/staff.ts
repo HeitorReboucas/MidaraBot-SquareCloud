@@ -1,13 +1,14 @@
 // STAFF (oculto) e VOZ.
-import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.js";
-import { galhos, kaomoji, lista } from "../ui/enfeites.js";
-import { SECOES_DE_CARGOS } from "../data/cargos.js";
+import type { Fixa } from "./tipos.ts";
+import { cartao, divisoria, rodape, secao, texto, titulo } from "../ui/container.ts";
+import { galhos, kaomoji, lista } from "../ui/enfeites.ts";
+import { cargosDaSecao } from "../data/cargos.ts";
 
-const modelo = (linhas) => ["```", ...linhas, "```"].join("\n");
+const modelo = (linhas: string[]) => ["```", ...linhas, "```"].join("\n");
 
-export const STAFF = {
+export const STAFF: Record<string, Fixa> = {
   staff_chat: (ctx) => {
-    const adm = SECOES_DE_CARGOS.find((s) => s.chave === "administracao").cargos;
+    const adm = cargosDaSecao("administracao");
     return cartao("staff", [
       texto(`-# Bastidores. Nada daqui sai desta categoria. ${kaomoji("ok", "staff")}`),
       divisoria(),

@@ -4,13 +4,34 @@
 //     sem bot. A cor é pergunta de escolha única: um cargo de cor por membro.
 //   - Triagem de regras: o membro aceita as regras antes de falar.
 //   - Guia do servidor: mensagem de boas-vindas, tarefas e recursos.
-// Aplicado por `npm run comunidade`. Chaves = as de cargos.js e estrutura.js.
+// Aplicado por `npm run comunidade`. Chaves = as de cargos.ts e estrutura.ts.
 
-import { CARGOS, SECOES_DE_CARGOS } from "./cargos.js";
-import { MARCA } from "./marca.js";
+import { CARGOS, cargosDaSecao as secao, type Cargo } from "./cargos.ts";
+import { MARCA } from "./marca.ts";
 
-const secao = (chave) => SECOES_DE_CARGOS.find((s) => s.chave === chave).cargos;
-const opcao = (c, descricao) => ({ titulo: c.rotulo, emoji: c.emoji, cargos: [c.chave], descricao });
+/** Opção de uma pergunta da Integração: dá os `cargos` a quem escolher. */
+export interface OpcaoDaPergunta {
+  titulo: string;
+  emoji: string;
+  cargos: string[];
+  descricao?: string;
+}
+
+export interface Pergunta {
+  titulo: string;
+  tipo: "botoes" | "lista";
+  /** Escolha única. */
+  unica?: boolean;
+  obrigatoria?: boolean;
+  /** Fora da tela de entrada: só em "Canais e Cargos". */
+  soDepois?: boolean;
+  opcoes: OpcaoDaPergunta[];
+}
+
+/** Chave de canal de estrutura.ts. */
+type ChaveCanal = string;
+
+const opcao = (c: Cargo, descricao?: string): OpcaoDaPergunta => ({ titulo: c.rotulo, emoji: c.emoji, cargos: [c.chave], descricao });
 
 /** Divisórias que todo membro recebe (a de Administração não: é só da equipe). */
 const DIVISORIAS_DO_MEMBRO = CARGOS.filter((c) => c.divisoria && c.chave !== "div_administracao").map((c) => c.chave);
@@ -26,7 +47,7 @@ const BASE_DO_MEMBRO = ["membro", "novato", "loc_hanazono", ...DIVISORIAS_DO_MEM
  * Perguntas da Integração, na ordem. Não há pergunta de "+18": a Triagem de
  * regras já exige aceitar "Tenho 18 anos ou mais" (o dono achou redundante, 24/11/2026).
  */
-export const PERGUNTAS = [
+export const PERGUNTAS: Pergunta[] = [
   {
     titulo: "Quais são seus pronomes?",
     tipo: "botoes",
@@ -45,13 +66,13 @@ export const PERGUNTAS = [
     obrigatoria: true,
     tipo: "botoes",
     opcoes: secao("vida_rp").filter((c) => c.chave !== "ficha_aprovada").map((c) => ({
-      ...opcao(c, {
+      ...opcao(c, ({
         estudante: "Escola Técnica Hanazono (18+)",
         universitario: "Universidade Seiran (18+)",
         trabalhador: "Café, loja, hotel, escritório...",
         morador: "Vive a vida na cidade",
         visitante: "Só de passagem, ou ainda não sei",
-      }[c.chave]),
+      } as Record<string, string>)[c.chave]),
       cargos: [c.chave, ...BASE_DO_MEMBRO],
     })),
   },
@@ -95,7 +116,11 @@ export const TRIAGEM = {
 };
 
 /** Guia do servidor (Server Guide). action: "ver" abre o canal; "falar" pede uma mensagem. */
-export const GUIA = {
+export const GUIA: {
+  boasVindas: string;
+  tarefas: { canal: ChaveCanal; acao: "ver" | "falar"; titulo: string; descricao: string; emoji: string }[];
+  recursos: { canal: ChaveCanal; titulo: string; descricao: string }[];
+} = {
   boasVindas: `Que bom que você chegou ♡ ${MARCA.nome} é uma cidade japonesa feita de pequenos momentos. Leia as regras, crie seu personagem e escolha onde a sua história começa!`,
   tarefas: [
     { canal: "regras", acao: "ver", titulo: "Leia as regras", descricao: "Os combinados da cidade (servidor +18).", emoji: "📜" },

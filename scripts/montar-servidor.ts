@@ -12,19 +12,29 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { ChannelType, Client, GatewayIntentBits, MessageType, OverwriteType, PermissionFlagsBits as P } from "discord.js";
-import { CARGOS, STAFF } from "../src/data/cargos.js";
-import { CATEGORIAS, MIGRACOES, TODOS_OS_CANAIS } from "../src/data/estrutura.js";
-import { mensagensDoCanal } from "../src/mensagens/index.js";
-import { edicao, foraDosLimitesV2, medirV2 } from "../src/ui/container.js";
+import {
+  ChannelType,
+  Client,
+  GatewayIntentBits,
+  MessageType,
+  OverwriteType,
+  PermissionFlagsBits as P,
+  type GuildBasedChannel,
+  type Message,
+  type NonThreadGuildBasedChannel,
+  type OverwriteResolvable,
+  type Role,
+} from "discord.js";
+import { CARGOS, STAFF } from "../src/data/cargos.ts";
+import { ARQUIVO_ESTADO, type Estado } from "../src/data/estado.ts";
+import { CATEGORIAS, MIGRACOES, TODOS_OS_CANAIS, type CanalNaCategoria, type Categoria, type Perfil } from "../src/data/estrutura.ts";
+import { mensagensDoCanal, type Ctx, type MensagemFixa } from "../src/mensagens/index.ts";
+import { edicao, foraDosLimitesV2, medirV2, type MedidaV2 } from "../src/ui/container.ts";
 
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ARQUIVO_ESTADO = path.join(RAIZ, "dados", "estado.json");
 const seco = process.argv.includes("--seco");
 const soMensagens = process.argv.includes("--mensagens");
 
-const estado = existsSync(ARQUIVO_ESTADO)
+const estado: Estado = existsSync(ARQUIVO_ESTADO)
   ? JSON.parse(readFileSync(ARQUIVO_ESTADO, "utf8"))
   : { cargos: {}, categorias: {}, canais: {}, mensagens: {} };
 // Canais que mudaram de categoria: o id antigo passa para a chave nova (o canal é movido, não duplicado).
@@ -51,8 +61,8 @@ const ESCREVER = [P.SendMessages, P.SendMessagesInThreads, P.CreatePublicThreads
 
 // ---------------- Validação (roda sempre, inclusive no modo seco) ----------------
 
-function validarNomes() {
-  const erros = [];
+function validarNomes(): string[] {
+  const erros: string[] = [];
   for (const c of CARGOS) if ([...c.nome].length > 100) erros.push(`cargo longo: ${c.nome}`);
   for (const cat of CATEGORIAS) if ([...cat.nome].length > 100) erros.push(`categoria longa: ${cat.nome}`);
   for (const c of TODOS_OS_CANAIS) {
@@ -65,11 +75,13 @@ function validarNomes() {
   return erros;
 }
 
-async function montarMensagens(ctx, aoMontar) {
-  const problemas = [];
+type AoMontar = (canal: CanalNaCategoria, payloads: MensagemFixa[]) => Promise<void>;
+
+async function montarMensagens(ctx: Ctx, aoMontar?: AoMontar): Promise<string[]> {
+  const problemas: string[] = [];
   for (const canal of TODOS_OS_CANAIS) {
     const fns = mensagensDoCanal(canal, ctx);
-    const payloads = [];
+    const payloads: { p: MensagemFixa; m: MedidaV2 }[] = [];
     for (const fn of fns) {
       const p = await fn();
       const m = medirV2(p.components);
@@ -88,13 +100,13 @@ async function montarMensagens(ctx, aoMontar) {
 
 if (seco) {
   const falso = "000000000000000000";
-  const ctx = { c: (k) => `<#${falso}>·${k}`, r: (k) => `<@&${falso}>` };
+  const ctx: Ctx = { c: (k) => `<#${falso}>·${k}`, r: () => `<@&${falso}>` };
   console.log(`${CARGOS.length} cargos, ${CATEGORIAS.length} categorias, ${TODOS_OS_CANAIS.length} canais.`);
   const erros = [...validarNomes()];
   // Toda chave citada por menção precisa existir na estrutura.
   const chavesCanal = new Set(TODOS_OS_CANAIS.map((c) => c.chave));
   const chavesCargo = new Set(CARGOS.map((c) => c.chave));
-  const ctxConferido = {
+  const ctxConferido: Ctx = {
     c: (k) => { if (!chavesCanal.has(k)) erros.push(`menção a canal inexistente: ${k}`); return ctx.c(k); },
     r: (k) => { if (!chavesCargo.has(k)) erros.push(`menção a cargo inexistente: ${k}`); return ctx.r(k); },
   };
@@ -116,8 +128,10 @@ if (errosDeNome.length) throw new Error(errosDeNome.join("\n"));
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 await client.login(DISCORD_TOKEN);
-await new Promise((ok) => (client.isReady() ? ok() : client.once("clientReady", ok)));
-console.log(`Bot online como ${client.user.tag}`);
+await new Promise<void>((ok) => (client.isReady() ? ok() : client.once("clientReady", () => ok())));
+if (!client.isReady()) throw new Error("o bot não ficou pronto");
+const botUser = client.user;
+console.log(`Bot online como ${botUser.tag}`);
 
 try {
   const guild = await client.guilds.fetch(DISCORD_GUILD_ID);
@@ -129,7 +143,7 @@ try {
   if (!soMensagens) {
     await guild.roles.everyone.setPermissions(BASE_EVERYONE, "Permissões base seguras");
     console.log("@everyone: permissões base aplicadas (sem marcar @everyone)");
-    const semHierarquia = [];
+    const semHierarquia: string[] = [];
 
     for (const def of CARGOS) {
       const dados = {
@@ -165,7 +179,7 @@ try {
     // rawPosition é a posição de verdade da API; `position` do discord.js é calculada
     // com desempate e esconde o caso "tudo empatado na posição 1".
     const topo = euAgora.roles.highest.rawPosition;
-    const ordem = CARGOS.map((d) => guild.roles.cache.get(estado.cargos[d.chave])).filter(Boolean);
+    const ordem = CARGOS.map((d) => guild.roles.cache.get(estado.cargos[d.chave] ?? "")).filter((r): r is Role => !!r);
     if (topo <= ordem.length) {
       // Cargos empatados: o Discord desempata pela ordem de criação, então o bot já
       // fica acima de todos e tudo funciona. Só a ordem dos cargos criados depois
@@ -178,12 +192,17 @@ try {
   }
 
   // ---- Categorias e canais ----
-  const cargo = (k) => estado.cargos[k];
-  const staffIds = STAFF.map(cargo).filter(Boolean);
+  const cargo = (k: string): string | undefined => estado.cargos[k];
+  const exigirCargo = (k: string): string => {
+    const id = cargo(k);
+    if (!id) throw new Error(`cargo sem id no estado: ${k}`);
+    return id;
+  };
+  const staffIds = STAFF.map(cargo).filter((id): id is string => !!id);
   const everyone = guild.roles.everyone.id;
-  const bot = { id: client.user.id, type: OverwriteType.Member, allow: [P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.AttachFiles, P.EmbedLinks, P.Connect] };
+  const bot = { id: botUser.id, type: OverwriteType.Member, allow: [P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.AttachFiles, P.EmbedLinks, P.Connect] };
 
-  const permissoes = (perfil, cat) => {
+  const permissoes = (perfil: Perfil, cat: Categoria): OverwriteResolvable[] => {
     const staffEscreve = staffIds.map((id) => ({ id, type: OverwriteType.Role, allow: [P.ViewChannel, ...ESCREVER] }));
     switch (perfil) {
       case "leitura":
@@ -195,7 +214,7 @@ try {
         return [
           { id: everyone, type: OverwriteType.Role, deny: [P.ViewChannel, ...ESCREVER] },
           ...(local ? [{ id: local, type: OverwriteType.Role, allow: [P.ViewChannel, P.ReadMessageHistory] }] : []),
-          { id: cargo("ficha_aprovada"), type: OverwriteType.Role, allow: [P.SendMessages, P.SendMessagesInThreads, P.CreatePublicThreads, P.AttachFiles, P.EmbedLinks, P.AddReactions] },
+          { id: exigirCargo("ficha_aprovada"), type: OverwriteType.Role, allow: [P.SendMessages, P.SendMessagesInThreads, P.CreatePublicThreads, P.AttachFiles, P.EmbedLinks, P.AddReactions] },
           ...staffEscreve, bot,
         ];
       }
@@ -227,32 +246,33 @@ try {
   };
 
   /** O canal só tem mensagens/tópicos do próprio bot (pode ser apagado sem perder nada de membro)? */
-  const soTemCoisaDoBot = async (ch) => {
+  const soTemCoisaDoBot = async (ch: GuildBasedChannel): Promise<boolean> => {
     if (ch.type === ChannelType.GuildForum) {
       const ativos = await ch.threads.fetchActive().catch(() => null);
       const arquivados = await ch.threads.fetchArchived().catch(() => null);
       const todos = [...(ativos?.threads.values() ?? []), ...(arquivados?.threads.values() ?? [])];
-      return todos.every((t) => t.ownerId === client.user.id);
+      return todos.every((t) => t.ownerId === botUser.id);
     }
     if (!ch.isTextBased()) return true;
     const msgs = await ch.messages.fetch({ limit: 100 }).catch(() => null);
     if (!msgs) return false;
     if (msgs.some((m) => !m.author.bot)) return false;
     // Tópicos (ex.: tickets privados) também contam como conversa de membro.
-    if (ch.threads) {
+    if ("threads" in ch && ch.threads) {
       const ativos = await ch.threads.fetchActive().catch(() => null);
       if (ativos?.threads.size) return false;
     }
     return true;
   };
-  const desmarcarAMao = [];
+  const desmarcarAMao: string[] = [];
 
   if (!soMensagens) {
     for (const cat of CATEGORIAS) {
-      let c = guild.channels.cache.get(estado.categorias[cat.chave])
+      const achada = guild.channels.cache.get(estado.categorias[cat.chave] ?? "")
         ?? guild.channels.cache.find((x) => x.type === ChannelType.GuildCategory && x.name === cat.nome);
       const dadosCat = { name: cat.nome, permissionOverwrites: permissoes(cat.perfil, cat) };
-      if (c) c = await c.edit(dadosCat);
+      let c;
+      if (achada?.type === ChannelType.GuildCategory) c = await achada.edit(dadosCat);
       else {
         c = await guild.channels.create({ ...dadosCat, type: ChannelType.GuildCategory });
         console.log(`+ categoria ${cat.nome}`);
@@ -260,10 +280,12 @@ try {
       estado.categorias[cat.chave] = c.id;
 
       for (const def of cat.canais) {
-        const tipo = { voz: ChannelType.GuildVoice, forum: ChannelType.GuildForum }[def.tipo] ?? ChannelType.GuildText;
+        const tipo = def.tipo === "voz" ? ChannelType.GuildVoice : def.tipo === "forum" ? ChannelType.GuildForum : ChannelType.GuildText;
         const perfil = def.perfil ?? cat.perfil;
-        let ch = guild.channels.cache.get(estado.canais[def.chave])
+        const achado = guild.channels.cache.get(estado.canais[def.chave] ?? "")
           ?? guild.channels.cache.find((x) => x.type === tipo && x.parentId === c.id && x.name.toLowerCase() === def.nome.toLowerCase());
+        // Tópico nunca é canal da estrutura: um id de tópico aqui seria estado corrompido.
+        let ch: NonThreadGuildBasedChannel | null = achado && !achado.isThread() ? achado : null;
 
         // Mudou de tipo (texto → fórum): o Discord não converte. O canal antigo só é
         // apagado se tiver apenas mensagens do bot; senão vira "-antigo" e fica.
@@ -281,7 +303,7 @@ try {
         // idade (erro 50307): canal que precisa sair dela é recriado se só tiver
         // mensagem do bot; se tiver conversa de membro, fica e o dono desmarca à mão.
         let nsfw = perfil === "rp";
-        if (ch && ch.nsfw && !nsfw) {
+        if (ch && "nsfw" in ch && ch.nsfw && !nsfw) {
           // Canal de regras / avisos da Comunidade não pode ser apagado: vai para a lista manual.
           const apagou = (await soTemCoisaDoBot(ch)) && (await ch.delete("Recriado sem restrição de idade (bot não pode desmarcar)").then(() => true, () => false));
           if (apagou) {
@@ -306,29 +328,35 @@ try {
             defaultReactionEmoji: def.reacao ? { id: null, name: def.reacao } : null,
             // Mantém o id das tags que já existem (posts marcados não perdem a tag).
             availableTags: (def.tags ?? []).map((t) => ({
-              id: ch?.availableTags?.find((x) => x.name === t.nome)?.id,
+              id: ch && "availableTags" in ch ? ch.availableTags.find((x) => x.name === t.nome)?.id : undefined,
               name: t.nome, emoji: { id: null, name: t.emoji }, moderated: Boolean(t.equipe),
             })),
           } : {}),
         };
-        if (ch) ch = await ch.edit(dados);
+        // O tipo do canal só é conhecido em tempo de execução: as sobrecargas do
+        // discord.js (uma por tipo) não acompanham, daí as conversões.
+        let salvo: { id: string };
+        if (ch) salvo = await (ch as Extract<NonThreadGuildBasedChannel, { type: ChannelType.GuildText }>).edit(dados as never);
         else {
-          ch = await guild.channels.create({ ...dados, type: tipo });
+          salvo = await guild.channels.create({ ...dados, type: tipo } as never);
           console.log(`  + ${def.nome}`);
         }
-        estado.canais[def.chave] = ch.id;
+        estado.canais[def.chave] = salvo.id;
       }
       salvar();
     }
 
     // Ordem: nossas categorias primeiro (na ordem da lista), as antigas depois.
     await guild.channels.fetch();
-    const nossas = CATEGORIAS.map((cat) => estado.categorias[cat.chave]);
+    const nossas = CATEGORIAS.map((cat) => estado.categorias[cat.chave]).filter((id): id is string => !!id);
     const antigas = guild.channels.cache.filter((x) => x.type === ChannelType.GuildCategory && !nossas.includes(x.id)).map((x) => x.id);
     await guild.channels.setPositions([...nossas, ...antigas].map((id, i) => ({ channel: id, position: i })));
     // Só a posição: todo canal já foi criado/editado na categoria certa, e o
     // Discord recusa a chamada se mais de um canal trocar de `parent` de uma vez.
-    const dentro = CATEGORIAS.flatMap((cat) => cat.canais.map((def, i) => ({ channel: estado.canais[def.chave], position: i })));
+    const dentro = CATEGORIAS.flatMap((cat) => cat.canais.flatMap((def, i) => {
+      const id = estado.canais[def.chave];
+      return id ? [{ channel: id, position: i }] : [];
+    }));
     await guild.channels.setPositions(dentro);
     console.log("Canais na ordem.");
     if (desmarcarAMao.length) {
@@ -342,16 +370,16 @@ try {
     try {
       const dono = await guild.members.fetch(guild.ownerId);
       const dar = CARGOS.filter((d) => d.divisoria || ["owner", "membro", "ficha_aprovada"].includes(d.chave))
-        .map((d) => estado.cargos[d.chave]).filter(Boolean);
+        .map((d) => estado.cargos[d.chave]).filter((id): id is string => !!id);
       await dono.roles.add(dar, "Montagem do servidor: cargos do dono");
       console.log(`Dono (${dono.user.tag}): ${dar.length} cargos.`);
     } catch (err) {
-      console.warn("  ! não deu para dar os cargos ao dono:", err.message);
+      console.warn("  ! não deu para dar os cargos ao dono:", (err as Error).message);
     }
   }
 
   // ---- Mensagens fixas ----
-  const ctx = {
+  const ctx: Ctx = {
     c: (k) => (estado.canais[k] ? `<#${estado.canais[k]}>` : `#${k}`),
     r: (k) => (estado.cargos[k] ? `<@&${estado.cargos[k]}>` : `@${k}`),
   };
@@ -360,20 +388,25 @@ try {
   let fixadas = 0;
   const problemas = await montarMensagens(ctx, async (def, payloads) => {
     if (!payloads.length) return;
-    const ch = await guild.channels.fetch(estado.canais[def.chave]).catch(() => null);
+    const idDoCanal = estado.canais[def.chave];
+    const ch = idDoCanal ? await guild.channels.fetch(idDoCanal).catch(() => null) : null;
     if (!ch) return console.warn(`  ! canal ${def.nome} não encontrado`);
 
     // Fórum: cada mensagem vira um POST fixado e trancado (membro lê, não responde).
     if (ch.type === ChannelType.GuildForum) {
       const posts = estado.mensagens[def.chave] ?? [];
-      const novos = [];
+      const novos: string[] = [];
       for (const [i, p] of payloads.entries()) {
-        const { nomeDoPost, tagsDoPost = [], ...corpo } = p;
-        const tags = tagsDoPost.map((n) => ch.availableTags.find((t) => t.name === n)?.id).filter(Boolean);
-        let post = posts[i] ? await guild.channels.fetch(posts[i]).catch(() => null) : null;
+        const { nomeDoPost = def.nome, tagsDoPost = [], ...corpo } = p;
+        const tags = tagsDoPost.map((n) => ch.availableTags.find((t) => t.name === n)?.id).filter((id): id is string => !!id);
+        const idDoPost = posts[i];
+        const achado = idDoPost ? await guild.channels.fetch(idDoPost).catch(() => null) : null;
+        let post = achado?.isThread() ? achado : null;
         if (post) {
           if (post.archived) await post.setArchived(false);
-          await (await post.fetchStarterMessage()).edit(edicao(corpo));
+          const inicial = await post.fetchStarterMessage();
+          if (!inicial) throw new Error(`post ${nomeDoPost} sem a mensagem inicial`);
+          await inicial.edit(edicao(corpo));
           await post.edit({ name: nomeDoPost, appliedTags: tags });
           editadas++;
         } else {
@@ -389,10 +422,12 @@ try {
       return;
     }
 
+    if (!ch.isTextBased()) return console.warn(`  ! canal ${def.nome} não aceita mensagens`);
     const antigas = estado.mensagens[def.chave] ?? [];
-    const msgs = [];
+    const msgs: Message[] = [];
     for (const [i, p] of payloads.entries()) {
-      const msg = antigas[i] ? await ch.messages.fetch(antigas[i]).catch(() => null) : null;
+      const idDaMsg = antigas[i];
+      const msg = idDaMsg ? await ch.messages.fetch(idDaMsg).catch(() => null) : null;
       if (msg) {
         msgs.push(await msg.edit(edicao(p)));
         editadas++;
@@ -423,7 +458,7 @@ try {
       if (fixou) {
         const recentes = await ch.messages.fetch({ limit: 10 }).catch(() => null);
         for (const r of recentes?.values() ?? []) {
-          if (r.type === MessageType.ChannelPinnedMessage && r.author.id === client.user.id) await r.delete().catch(() => {});
+          if (r.type === MessageType.ChannelPinnedMessage && r.author.id === botUser.id) await r.delete().catch(() => {});
         }
       }
     }
