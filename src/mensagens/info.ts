@@ -96,7 +96,7 @@ export const INFO: Record<string, Fixa> = {
           `${ctx.c("suporte")} tickets com a equipe`,
           `${ctx.c("cargos")} e ${ctx.c("cores")} para se personalizar`,
           `${ctx.c("niveis")}, ${ctx.c("sugestoes")} e ${ctx.c("aniversarios")}`,
-          `${ctx.c("calendario")} com as datas do ano japonês`,
+          `${ctx.c("midaranews")} com as notícias e os eventos da cidade (pelo /celular)`,
         ], "fita"),
         "Os sistemas estão sendo construídos: cada canal explica como vai funcionar."),
       texto(`${DIVISORIAS.cerejeira}\n-# Boa estadia ${kaomoji("tchau", "guia2")}`),

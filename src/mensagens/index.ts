@@ -4,14 +4,14 @@ import { CENTRAL } from "./central.ts";
 import { COMUNIDADE } from "./comunidade.ts";
 import { INFO } from "./info.ts";
 import { cartaoDoLugar, portaDaCidade } from "./lugares.ts";
-import { EVENTOS, PERSONAGENS } from "./personagens.ts";
+import { PERSONAGENS } from "./personagens.ts";
 import { STAFF } from "./staff.ts";
 import type { CanalNaCategoria } from "../data/estrutura.ts";
 import type { Ctx, Fixa, MensagemFixa } from "./tipos.ts";
 
 export type { Ctx, Fixa, MensagemFixa } from "./tipos.ts";
 
-const FIXAS: Record<string, Fixa> = { ...INFO, ...COMUNIDADE, ...CENTRAL, ...PERSONAGENS, ...EVENTOS, ...STAFF };
+const FIXAS: Record<string, Fixa> = { ...INFO, ...COMUNIDADE, ...CENTRAL, ...PERSONAGENS, ...STAFF };
 
 /** Mensagens de um canal da estrutura, na ordem em que aparecem (cada função monta um payload). */
 export function mensagensDoCanal(canal: CanalNaCategoria, ctx: Ctx): (() => Promise<MensagemFixa>)[] {

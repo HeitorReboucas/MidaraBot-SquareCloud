@@ -134,7 +134,6 @@ export const GUIA: {
   recursos: [
     { canal: "guia", titulo: "Guia do Servidor", descricao: "Cidades, escolas e como começar." },
     { canal: "regras", titulo: "Regras", descricao: "Leia antes de tudo." },
-    { canal: "calendario", titulo: "Calendário", descricao: "As datas especiais do ano japonês." },
     { canal: "suporte", titulo: "Suporte", descricao: "Fale com a equipe." },
   ],
 };

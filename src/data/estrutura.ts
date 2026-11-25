@@ -183,13 +183,7 @@ export const CATEGORIAS: Categoria[] = [
     canal("midaranews", "📰", "midaranews", "O jornal da cidade: notícias da equipe, dos jornalistas e do que acontece no mundo. 📌 Como funciona nos fixados.", { fixar: true }),
     canal("midaramarket", "🛍️", "midaramarket", "Classificados: anuncie pelo /celular → MidaraMarket e combine pelo MidaraChat. 📌 Como funciona nos fixados.", { fixar: true }),
   ]),
-  categoria("eventos", "🎆", "EVENTOS", "祭り", "leitura", [
-    canal("calendario", "📅", "calendário", "As datas especiais do ano japonês na cidade."),
-    canal("festivais", "🏮", "festivais", "Matsuri, fogos de artifício e barraquinhas."),
-    canal("eventos_escolares", "🏫", "eventos-escolares", "Festival cultural, esportivo, provas e formatura da Escola Técnica Hanazono."),
-    canal("eventos_sazonais", "🍂", "eventos-sazonais", "A cidade muda a cada estação."),
-    canal("eventos_especiais", "✨", "eventos-especiais", "Eventos únicos, concursos e surpresas."),
-  ]),
+  // 🎆 EVENTOS foi apagada (pedido do dono, 25/11/2026): eventos e datas saem no 📰・midaranews.
   // Cidades e escolas: Hanazono (cidade natal) e o colégio dela primeiro; a
   // universidade logo depois de Tokyo, onde fica. Escola tem categoria própria.
   ...(["hanazono", "colegio", "tokyo", "universidade", "kyoto", "osaka", "yokohama", "sapporo"] as const).map((chave) => {
