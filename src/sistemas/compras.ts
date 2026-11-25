@@ -84,6 +84,7 @@ export async function telaApp(u: string, recado?: Recado): Promise<Payload> {
       : `📵 O MidaraMarket é um app de **celular tier II ou III**.\n-# Sem ele, compre no balcão: o painel fica fixado no canal de cada loja.`),
     rodape("Tudo o que a cidade vende, na palma da mão", "comida", u),
     pode ? menu("loja:menu", "🏬 Escolha a loja", opcoes) : null,
+    pode ? linha(botao({ id: "cel:anuncio", rotulo: "Classificados", emoji: "📢" })) : null,
   ], { banner: "lojas", anexos: a.lista, efemera: true, modulo: "colecao" });
 }
 

@@ -116,3 +116,33 @@ test("ranking do banco: carteira + conta, do maior para o menor", () => {
   const r = ranking();
   assert.deepEqual(r.map((x) => [x.usuario, x.total]), [["a", 800], ["b", 500], ["c", 200]]);
 });
+
+test("apps em imagem: News, Gram, Match e Map saem no formato de celular (600x1000)", async () => {
+  const { desenharNews, desenharGram, desenharMatch, desenharMapa } = await import("../src/ui/apps-imagem.ts");
+  const telas = [
+    await desenharNews(0xd9659f, "21:45", { titulo: "🎉 Festival", texto: "Sábado tem matsuri.", assinatura: "Equipe Midara", quando: "25/11 21:00" }, ["Outra"], "1/2"),
+    await desenharNews(0xffffff, "21:45", null, [], "vazio"),
+    await desenharGram(0xd9659f, "21:45", { nome: "A", foto: null, emoji: "🧑", posts: 1, curtidas: 2 }, [{ arquivo: null, curtidas: 2 }]),
+    await desenharMatch(0xd9659f, "21:45", { nome: "B", idade: 25, raca: "Elfo", cidade: "Kyoto", bio: "Oi", foto: null, emoji: "🧝" }, "Curta ou passe"),
+    await desenharMatch(0x000000, "21:45", null, "Crie seu perfil"),
+    await desenharMapa(0xd9659f, "21:45", [{ chave: "tokyo", nome: "Tokyo" }], "tokyo", "1 cidade"),
+  ];
+  for (const png of telas) {
+    const m = await sharp(png).metadata();
+    assert.deepEqual([m.format, m.width, m.height], ["png", 600, 1000]);
+  }
+});
+
+test("MidaraNews no canal: só as que faltam postar, da mais antiga; cartão e anúncio cabem no Discord", async () => {
+  const { cartaoDaNoticia, cartaoDoAnuncio } = await import("../src/sistemas/celular/telas.ts");
+  const antes = C.noticiasSemPost().length;
+  const id = C.publicarNoticia({ titulo: "Matéria", texto: "Texto da matéria do jornal.", tipo: "jornal", autor: "a" }, 9000);
+  assert.equal(C.noticiasSemPost().length, antes + 1);
+  C.NOTICIAS.gravar(id, { ...C.NOTICIAS.pegar(id)!, canal: "1", mensagem: "2" });
+  assert.equal(C.noticiasSemPost().length, antes, "postada não volta");
+  const n = await cartaoDaNoticia(C.NOTICIAS.pegar(id)!);
+  assert.deepEqual(foraDosLimitesV2(medirV2(n.components)), []);
+  const an = await cartaoDoAnuncio("x", { autor: "a", titulo: "Vendo bicicleta", texto: "Seminova, rosa.", preco: 3000, ativo: true, canal: "1", mensagem: "2", em: 1 });
+  assert.deepEqual(foraDosLimitesV2(medirV2(an.components)), []);
+  assert.ok(JSON.stringify(an.components[0]!.toJSON()).includes("cel:anuncio:quero:x"));
+});

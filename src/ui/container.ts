@@ -27,7 +27,7 @@ import {
   type BaseMessageOptions,
   type ComponentEmojiResolvable,
 } from "discord.js";
-import { CABECALHOS, DIVISORIAS_MIDARA, MOLDURAS_MIDARA, ORNAMENTOS, RECUO, escolher, kaomoji, pegar, type Humor, type Ornamento } from "./enfeites.ts";
+import { CABECALHOS, DIVISORIAS_MIDARA, MOLDURAS_MIDARA, ORNAMENTOS, escolher, kaomoji, pegar, type Humor, type Ornamento } from "./enfeites.ts";
 import { emTexto, emojiDoBot } from "../data/emojis.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -367,7 +367,8 @@ function identidade(cor: Cor, filhos: readonly Filho[], modulo?: Modulo | null):
   const chave = String(cor);
   const div = escolher(DIVISORIAS_MIDARA, `div:${chave}`);
   const m = escolher(MOLDURAS_MIDARA, `mol:${chave}`);
-  const topo = modulo ? `${m.topo}\n${RECUO}${RECUO}${CABECALHOS[modulo]}` : m.topo;
+  // Cabeçalho alinhado à esquerda, como a moldura e o título: recuo com espaço não centraliza (a fonte não é monoespaçada).
+  const topo = modulo ? `${m.topo}\n**${CABECALHOS[modulo]}**` : m.topo;
   // Os enfeites não podem estourar o teto de caracteres: perto dele, a linha do Discord fica e, se
   // ainda assim não couber, a moldura também sai (tela cheia continua funcionando).
   const vivos = filhos.filter(Boolean);
@@ -384,7 +385,7 @@ function identidade(cor: Cor, filhos: readonly Filho[], modulo?: Modulo | null):
   const primeiro = lista[i];
   // A mensagem já abre com moldura própria (ex.: boas-vindas): só complementa com o cabeçalho, sem moldura dupla.
   if (primeiro instanceof TextDisplayBuilder && /^[╭╔┏︵]/.test(primeiro.data.content ?? "")) {
-    if (modulo) lista[i] = comConteudo(primeiro, `${RECUO}${RECUO}${CABECALHOS[modulo]}\n${primeiro.data.content ?? ""}`);
+    if (modulo) lista[i] = comConteudo(primeiro, `**${CABECALHOS[modulo]}**\n${primeiro.data.content ?? ""}`);
     return lista;
   }
   if (primeiro instanceof TextDisplayBuilder) lista[i] = comConteudo(primeiro, `${topo}\n${primeiro.data.content ?? ""}`);

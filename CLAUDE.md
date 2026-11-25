@@ -157,6 +157,12 @@ Já funcionam (24/11/2026):
   quando os dois curtem (abre conversa no Chat). **MidaraNews**: equipe publica (`/admin celular painel`) e o bot publica
   sozinho (promoções e aniversários). **MidaraMap**: cidades e lugares com 🛒 lojas e 🏢 empresas. `/admin celular painel`:
   publicar/apagar notícia, apagar post do Gram, tirar do Match (com motivo e registro); a equipe NÃO lê o Chat.
+  **Categoria 📱 MIDARAHUB** (pedido do dono, 25/11/2026): 📸・midaragram, 📰・midaranews (toda notícia vira post; a rotina
+  posta as automáticas; quem tem o cargo **📰 Jornalista** escreve pelo app) e 🛍️・midaramarket (**classificados**: até 3
+  anúncios ativos por pessoa, pelo Market tier II; "💬 Tenho interesse" abre o MidaraChat com quem anunciou; a troca é
+  pelo /dar e /trocar). **Visual misto** (decisão do dono): Gram, Map, Match e News são telas de celular em imagem
+  (`src/ui/apps-imagem.ts`; miniaturas do Gram em `dados/gram/`); Chat, Pay, Jobs e Market em container com o esqueleto
+  padrão (barra do app no topo, 🏠 Início embaixo).
 - **Próxima etapa da economia:** empréstimos.
 
 Ainda descritos, não desenvolvidos: viagem, voz temporária, logs de moderação.
@@ -226,7 +232,8 @@ e títulos.
 **Como isso vira código** (o kit aplica sozinho; não reinvente por tela):
 - `src/ui/enfeites.ts` guarda os enfeites (molduras, divisórias, cabeçalhos por módulo, kaomojis, rodapés).
 - `cartao()` (`src/ui/container.ts`) põe a **moldura** (topo depois do banner, base antes dos botões) e o
-  **cabeçalho do módulo** (`{ modulo: "banco" }` → `✧ FINANCIAL RECORD ✧`); `divisoria()` vira **divisória
+  **cabeçalho do módulo** (`{ modulo: "banco" }` → `✧ FINANCIAL RECORD ✧`, alinhado à esquerda: recuo não centraliza
+  porque a fonte do Discord não é monoespaçada; mensagem que já abre com moldura própria só ganha o cabeçalho); `divisoria()` vira **divisória
   ornamental** de texto; `aviso()` sai como mensagem de estado (♡ SUCESSO ♡, ✧ ERRO ✧, ୨୧ ATENÇÃO ୨୧...).
 - Limites que continuam valendo (tests/enfeites.test.ts): nada de caractere de markdown solto; nada que o Discord
   troque por emoji colorido (o coração de enfeite é sempre o vazado ♡, **nunca ♥**); divisória e moldura com no

@@ -1,16 +1,25 @@
 // Telas do CELULAR (/celular) e dos apps. Regras e dados em dados.ts.
 //
-// IDs: cel:inicio | cel:app (menu dos apps) | cel:map (menu de cidades) | cel:news:<página>
+// Visual (pedido do dono, 25/11/2026, "misto"): Gram, Map, Match e News são TELAS DE CELULAR em imagem
+// (src/ui/apps-imagem.ts); Chat, Pay, Jobs e Market seguem em container com o esqueleto padrão (barra do
+// app no topo e 🏠 Início embaixo).
+//
+// IDs: cel:inicio | cel:app (menu dos apps) | cel:map (menu de cidades) | cel:news:<página> | cel:news:escrever (jornalista)
+//      cel:anuncio (classificados) | cel:anuncio:novo | cel:anuncio:fim (menu) | cel:anuncio:quero:<anúncio> (no canal)
 //      cel:gram:<feed:<página>|publicar|curtir:<post>|comentar:<post>|ver:<post>>
 //      cel:chat | cel:chat:abrir (menu) | cel:chat:c:<conversa> | cel:chat:nova | cel:chat:resp:<conversa> | cel:chat:bloq:<conversa>
 //      cel:match | cel:match:<ver|bio|pausa> | cel:match:<sim|nao>:<pessoa> | cel:match:abrir (menu dos matches)
-//      formulários celform:<gram|comentar:<post>|nova|resp:<conversa>|bio>
+//      formulários celform:<gram|comentar:<post>|nova|resp:<conversa>|bio|noticia|anuncio>
 // A conversa "a:b" vai nos IDs como "a-b" (o ":" separa as partes do ID).
 
 import {
   AttachmentBuilder, ButtonStyle, FileUploadBuilder, LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder,
-  type ContainerBuilder, type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
+  type ContainerBuilder, type Guild, type GuildMember, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
 } from "discord.js";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { CIDADES, ESCOLAS } from "../../data/cidades.ts";
 import { EMPRESAS } from "../../data/empresas.ts";
 import { lerEstado } from "../../data/estado.ts";
@@ -18,18 +27,29 @@ import { lojaDa } from "../../data/lojas.ts";
 import { racaPorChave } from "../../data/racas.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../../ui/container.ts";
 import { desenharTelaInicial } from "../../ui/celular-imagem.ts";
+import { desenharGram, desenharMapa, desenharMatch, desenharNews } from "../../ui/apps-imagem.ts";
 import { anexos } from "../../ui/icone.ts";
 import { telaBanco } from "../banco.ts";
 import { telaApp as telaMarket } from "../compras.ts";
 import { corDoUsuario } from "../cor-pessoal.ts";
-import { FICHAS } from "../ficha/dados.ts";
-import { retratoDe } from "../mochila.ts";
+import { ehEquipe } from "../equipe.ts";
+import { FICHAS, caminhoDaImagem } from "../ficha/dados.ts";
+import { ienes, retratoDe } from "../mochila.ts";
 import { telaDoTrabalho } from "../trabalho.ts";
 import {
-  APPS, CONVERSAS, MATCH, MAX_BIO, MAX_COMENTARIO, MAX_LEGENDA, MAX_MENSAGEM, POSTS, TIERS, alternarBloqueio, alternarCurtida, appPorId, comentar,
-  conversasDe, decidir, lerConversa, mandarMensagem, marcarNewsLido, matchesDe, nomeDe, noticiasRecentes, notificacoes, outroDa, podeUsar,
-  postsRecentes, proximoPerfil, salvarBio, tierDe, zerarAvisos, idDaConversa, type App, type Post,
+  ANUNCIOS, APPS, CONVERSAS, MATCH, MAX_ANUNCIOS_ATIVOS, MAX_BIO, MAX_COMENTARIO, MAX_LEGENDA, MAX_MENSAGEM, NOTICIAS, POSTS, TIERS, alternarBloqueio,
+  alternarCurtida, anunciosAtivos, anunciosDe, appPorId, comentar, conversasDe, decidir, lerConversa, mandarMensagem, marcarNewsLido, matchesDe, nomeDe,
+  noticiasRecentes, noticiasSemPost, notificacoes, outroDa, podeUsar, postsRecentes, proximoPerfil, publicarNoticia, salvarBio, tierDe, zerarAvisos,
+  idDaConversa, type Anuncio, type App, type Noticia, type Post,
 } from "./dados.ts";
+
+/** Miniaturas das fotos do Gram (para a grade do app): dados/gram/<post>.png. */
+const PASTA_GRAM = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "dados", "gram");
+const miniatura = (post: string) => {
+  const f = path.join(PASTA_GRAM, `${post}.png`);
+  return existsSync(f) ? f : null;
+};
+const telaPng = (png: Buffer) => [new AttachmentBuilder(png, { name: "app.png" })];
 
 type Recado = { tipo: TipoAviso; frase: string };
 const para = (id: string) => id.replace(":", "-");
@@ -70,20 +90,26 @@ async function cabecaDoApp(a: ReturnType<typeof anexos>, app: App, sub: string, 
   return tituloComIcone(await a.icone(app.emoji), app.emoji, app.nome, sub, "brilho", extra);
 }
 
-/** Tela de um app que já existia (banco, trabalho, lojas) com o botão 🏠 Início no fim. */
-function comInicio(p: Payload): Payload {
-  (p.components[0] as ContainerBuilder).addActionRowComponents(linha(inicio()));
+/** Barra do app (esqueleto padrão dos apps em container): o app, a hora e as notificações. */
+function barraDoApp(u: string, app: App) {
+  const total = Object.values(notificacoes(u)).reduce((s, n) => s + (n ?? 0), 0);
+  return texto(`📱 **${app.nome}** ・ 🕐 ${fmtData().hora} ・ 🔔 ${total ? `${total} nova(s)` : "nada novo"}`);
+}
+
+/** Tela de um sistema que já existia (banco, trabalho, lojas) dentro do celular: barra do app em cima e 🏠 embaixo. */
+function noCelular(p: Payload, u: string, app: App): Payload {
+  const c = p.components[0] as ContainerBuilder;
+  c.components.unshift(barraDoApp(u, app));
+  c.addActionRowComponents(linha(inicio()));
   return p;
 }
 
-// ---------------- MidaraMap ----------------
+// ---------------- MidaraMap (imagem) ----------------
 
 const REGIOES = [...CIDADES, ...ESCOLAS];
 const nomeDaCidade = (chave: string | undefined) => REGIOES.find((x) => x.chave === chave)?.nome ?? chave ?? "";
 
 async function telaMapa(u: string, cor: number, chave?: string): Promise<Payload> {
-  const a = anexos();
-  const app = appPorId("map")!;
   const r = REGIOES.find((x) => x.chave === chave);
   const canais = lerEstado().canais;
   const linhas = r?.lugares.map((l) => {
@@ -92,70 +118,98 @@ async function telaMapa(u: string, cor: number, chave?: string): Promise<Payload
     const marca = e ? ` ・ ${lojaDa(e.id) ? "🛒" : "🏢"} ${e.nome}` : "";
     return `${l.emoji} ${canais[k] ? `<#${canais[k]}>` : l.titulo}${marca}`;
   }) ?? [];
+  // Escola aparece no mapa pela cidade onde fica.
+  const pino = r && "local" in r ? CIDADES.find((c) => c.nome === r.local)?.chave ?? null : (r?.chave ?? null);
+  const png = await desenharMapa(cor, fmtData().hora, CIDADES.map((c) => ({ chave: c.chave, nome: c.nome })), pino,
+    r ? `${r.nome} ・ ${r.lugares.length} lugares` : `${CIDADES.length} cidades e ${ESCOLAS.length} escolas`);
   return cartao(cor, [
-    await cabecaDoApp(a, app, r ? `${r.nome} ・ ${r.jp}` : "Para onde vamos?", "-# 🛒 tem loja (balcão no canal) ・ 🏢 empresa (emprego no MidaraJobs)"),
-    divisoria(),
-    texto(r ? linhas.join("\n") : "Escolha uma cidade ou escola para ver os lugares, as lojas e as empresas de cada uma."),
-    divisoria(),
+    imagem("attachment://app.png", "MidaraMap"),
+    texto(r ? `**${r.nome}** ・ ${r.jp}\n${linhas.join("\n")}` : "Escolha uma cidade ou escola: aparecem os lugares, as 🛒 lojas e as 🏢 empresas de cada uma."),
     menu("cel:map", "🗺️ Escolha a cidade", REGIOES.map((x) => ({ valor: x.chave, rotulo: x.nome, padrao: x.chave === chave }))),
     linha(inicio()),
-  ], { anexos: a.lista, efemera: true, modulo: "celular" });
+  ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
 }
 
-// ---------------- MidaraNews ----------------
+// ---------------- MidaraNews (imagem) ----------------
 
-const NEWS_POR_PAGINA = 4;
-async function telaNews(u: string, cor: number, pagina: number): Promise<Payload> {
-  const a = anexos();
-  const app = appPorId("news")!;
+/** Quem pode escrever no jornal: o cargo 📰 Jornalista ou a equipe. */
+export const podeEscrever = (m: GuildMember | null) => !!m && (ehEquipe(m) || m.roles.cache.has(lerEstado().cargos.jornalista ?? "-"));
+const assinatura = (n: Noticia) => (n.tipo === "jornal" ? `Por ${nomeDe(n.autor ?? "")} (Jornal)` : n.tipo === "equipe" ? "Equipe Midara" : "Automática");
+const quando = (ms: number) => new Date(ms).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+async function telaNews(u: string, cor: number, pagina: number, escreve: boolean, recado?: Recado): Promise<Payload> {
   const todas = noticiasRecentes();
-  const paginas = Math.max(1, Math.ceil(todas.length / NEWS_POR_PAGINA));
-  const p = Math.min(Math.max(0, pagina), paginas - 1);
+  const p = Math.min(Math.max(0, pagina), Math.max(0, todas.length - 1));
   marcarNewsLido(u);
-  const itens = todas.slice(p * NEWS_POR_PAGINA, (p + 1) * NEWS_POR_PAGINA)
-    .map(([, n]) => `### ${n.titulo}\n${n.texto.slice(0, 600)}\n-# <t:${Math.floor(n.em / 1000)}:R> ・ ${n.tipo === "equipe" ? "📣 Equipe" : "🤖 Automática"}`);
+  const n = todas[p]?.[1] ?? null;
+  const png = await desenharNews(cor, fmtData().hora, n && { titulo: n.titulo, texto: n.texto, assinatura: assinatura(n), quando: quando(n.em) },
+    todas.slice(p + 1, p + 4).map(([, x]) => x.titulo), todas.length ? `${p + 1}/${todas.length}` : "vazio");
   return cartao(cor, [
-    await cabecaDoApp(a, app, "As notícias da cidade", `-# Página ${p + 1} de ${paginas}`),
-    divisoria(),
-    texto(itens.length ? itens.join("\n\n") : "-# Nenhuma notícia ainda."),
-    divisoria(),
+    imagem("attachment://app.png", "MidaraNews"),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    n ? texto(`### ${n.titulo}\n${n.texto}\n-# ${assinatura(n)} ・ <t:${Math.floor(n.em / 1000)}:R>`) : texto("-# Nenhuma notícia ainda."),
     linha(
-      botao({ id: `cel:news:${p - 1}`, rotulo: "Mais novas", emoji: "◀️", desativado: p === 0 }),
-      botao({ id: `cel:news:${p + 1}`, rotulo: "Mais antigas", emoji: "▶️", desativado: p >= paginas - 1 }),
+      botao({ id: `cel:news:${p - 1}`, rotulo: "Mais nova", emoji: "◀️", desativado: p === 0 }),
+      botao({ id: `cel:news:${p + 1}`, rotulo: "Mais antiga", emoji: "▶️", desativado: p >= todas.length - 1 }),
+      ...(escreve ? [botao({ id: "cel:news:escrever", rotulo: "Escrever matéria", emoji: "🖋️", estilo: ButtonStyle.Primary })] : []),
       inicio(),
     ),
-  ], { anexos: a.lista, efemera: true, modulo: "celular" });
+  ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
 }
 
-// ---------------- MidaraGram ----------------
+/** A notícia no canal 📰・midaranews. */
+export async function cartaoDaNoticia(n: Noticia): Promise<Payload> {
+  const a = anexos();
+  const url = n.tipo === "jornal" && n.autor ? await retratoDe(a, n.autor, "🖋️", "autor") : await a.icone(n.tipo === "equipe" ? "📣" : "📰");
+  return cartao("personagens", [
+    tituloComIcone(url, "📰", n.titulo, `${assinatura(n)} ・ <t:${Math.floor(n.em / 1000)}:f>`, "brilho"),
+    texto(n.texto),
+  ], { anexos: a.lista, modulo: "social" });
+}
+
+/** Posta no canal as notícias que ainda não foram (as do jornal, da equipe e as automáticas). */
+export async function postarNoticiasPendentes(guild: Guild): Promise<number> {
+  const canalId = lerEstado().canais.midaranews;
+  const canal = canalId ? await guild.channels.fetch(canalId).catch(() => null) : null;
+  if (!canal?.isTextBased()) return 0;
+  let n = 0;
+  for (const [id, noticia] of noticiasSemPost()) {
+    const msg = await canal.send(await cartaoDaNoticia(noticia));
+    NOTICIAS.gravar(id, { ...noticia, canal: canal.id, mensagem: msg.id });
+    n++;
+  }
+  return n;
+}
+
+// ---------------- MidaraGram (imagem) ----------------
 
 export const linkDaMensagem = (guild: string, canal: string, msg: string) => `https://discord.com/channels/${guild}/${canal}/${msg}`;
 const GRAM_POR_PAGINA = 5;
 
 async function telaGram(u: string, cor: number, pagina: number, guild: string, recado?: Recado): Promise<Payload> {
-  const a = anexos();
-  const app = appPorId("gram")!;
   zerarAvisos(u, "gram");
   const todos = postsRecentes();
   const meus = todos.filter(([, p]) => p.autor === u);
   const curtidas = meus.reduce((s, [, p]) => s + p.curtidas.length, 0);
   const paginas = Math.max(1, Math.ceil(todos.length / GRAM_POR_PAGINA));
   const pg = Math.min(Math.max(0, pagina), paginas - 1);
+  const f = FICHAS.pegar(u);
+  const png = await desenharGram(cor, fmtData().hora,
+    { nome: nomeDe(u), foto: caminhoDaImagem(f?.aparencia), emoji: racaPorChave(f?.raca)?.emoji ?? "📸", posts: meus.length, curtidas },
+    todos.slice(0, 12).map(([id, p]) => ({ arquivo: miniatura(id), curtidas: p.curtidas.length })));
   const feed = todos.slice(pg * GRAM_POR_PAGINA, (pg + 1) * GRAM_POR_PAGINA).map(([, p]) =>
     `📸 **${nomeDe(p.autor)}** ・ ❤️ ${p.curtidas.length} ・ 💬 ${p.comentarios.length} ・ [ver](${linkDaMensagem(guild, p.canal, p.mensagem)})\n-# ${p.legenda.slice(0, 90) || "(sem legenda)"}`);
   return cartao(cor, [
-    await cabecaDoApp(a, app, "O que a cidade está postando", `-# Você: **${meus.length}** post(s) ・ **${curtidas}** curtida(s)`),
+    imagem("attachment://app.png", "MidaraGram"),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
     texto(feed.length ? feed.join("\n") : "-# Ninguém postou ainda. Seja o primeiro!"),
-    divisoria(),
     linha(
       botao({ id: "cel:gram:publicar", rotulo: "Publicar", emoji: "📸", estilo: ButtonStyle.Primary }),
       botao({ id: `cel:gram:feed:${pg - 1}`, rotulo: "Mais novos", emoji: "◀️", desativado: pg === 0 }),
       botao({ id: `cel:gram:feed:${pg + 1}`, rotulo: "Mais antigos", emoji: "▶️", desativado: pg >= paginas - 1 }),
       inicio(),
     ),
-  ], { anexos: a.lista, efemera: true, modulo: "celular" });
+  ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
 }
 
 /** O post no canal 📸・midaragram. Ao atualizar (curtidas/comentários), mande só `components`. */
@@ -199,8 +253,13 @@ async function publicarNoGram(i: ModalSubmitInteraction, cor: number): Promise<R
   const id = `${Date.now().toString(36)}${i.user.id.slice(-4)}`;
   const post: Post = { autor: i.user.id, legenda: i.fields.getTextInputValue("legenda").trim().slice(0, MAX_LEGENDA), foto: nomeDaFoto, canal: canal.id, mensagem: "", curtidas: [], comentarios: [], em: Date.now() };
   const payload = await cartaoDoPost(id, post, cor);
-  const msg = await canal.send({ ...payload, files: [...(payload.files ?? []), new AttachmentBuilder(Buffer.from(await resp.arrayBuffer()), { name: nomeDaFoto })] });
+  const foto = Buffer.from(await resp.arrayBuffer());
+  const msg = await canal.send({ ...payload, files: [...(payload.files ?? []), new AttachmentBuilder(foto, { name: nomeDaFoto })] });
   POSTS.gravar(id, { ...post, mensagem: msg.id });
+  // Miniatura para a grade do app (falhar aqui não desfaz o post).
+  await sharp(foto, { animated: false }).resize(300, 300, { fit: "cover" }).png().toBuffer()
+    .then((b) => { mkdirSync(PASTA_GRAM, { recursive: true }); writeFileSync(path.join(PASTA_GRAM, `${id}.png`), b); })
+    .catch((e) => console.error("Miniatura do Gram:", e));
   return { tipo: "sucesso", frase: `Publicado! [Ver no canal](${linkDaMensagem(i.guild.id, canal.id, msg.id)})` };
 }
 
@@ -233,6 +292,7 @@ async function telaChat(u: string, cor: number, recado?: Recado): Promise<Payloa
     return `${n > 0 ? `🔴 **${n}**` : "⚪"} **${nomeDe(outroDa(c, u))}** ・ ${ultima ? ultima.texto.slice(0, 45) : ""}${ultima ? ` ・ <t:${Math.floor(ultima.em / 1000)}:R>` : ""}`;
   });
   return cartao(cor, [
+    barraDoApp(u, app),
     await cabecaDoApp(a, app, "Suas conversas", "-# Só vocês dois veem a conversa. Ninguém é marcado."),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
@@ -253,6 +313,7 @@ async function telaConversa(u: string, cor: number, id: string, recado?: Recado)
     : `${m.de === u ? "🩷" : "🤍"} **${m.de === u ? "Você" : nomeDe(m.de)}:** ${m.texto}\n-# <t:${Math.floor(m.em / 1000)}:t>`);
   const eu = c.bloqueou.includes(u);
   return cartao(cor, [
+    barraDoApp(u, appPorId("chat")!),
     tituloComIcone(await retratoDe(a, outro, "💬"), "💬", nomeDe(outro), "MidaraChat", "brilho", eu ? "-# 🚫 Você bloqueou esta conversa" : c.bloqueou.length ? "-# 🚫 Não dá para mandar mensagem aqui" : null),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
@@ -280,18 +341,23 @@ function rapidoDemais(u: string): boolean {
   return false;
 }
 
-// ---------------- MidaraMatch ----------------
+// ---------------- MidaraMatch (imagem) ----------------
+
+/** O perfil de alguém como cartão de imagem. */
+function perfilNaTela(x: string) {
+  const f = FICHAS.pegar(x)!;
+  const raca = racaPorChave(f.raca);
+  return { nome: f.nome, idade: f.idade, raca: raca?.nome ?? "", cidade: nomeDaCidade(f.cidade), bio: MATCH.pegar(x)?.bio ?? "", foto: caminhoDaImagem(f.aparencia), emoji: raca?.emoji ?? "💘" };
+}
 
 async function telaMatch(u: string, cor: number, recado?: Recado): Promise<Payload> {
-  const a = anexos();
-  const app = appPorId("match")!;
   zerarAvisos(u, "match");
   const p = MATCH.pegar(u);
   if (!p) {
+    const png = await desenharMatch(cor, fmtData().hora, null, "Crie seu perfil para conhecer gente nova, com calma");
     return cartao(cor, [
-      await cabecaDoApp(a, app, "Conhecer gente nova, com calma"),
+      imagem("attachment://app.png", "MidaraMatch"),
       recado ? aviso(recado.tipo, recado.frase) : null,
-      divisoria(),
       texto([
         "💘 Crie um perfil com uma bio do seu personagem e veja o perfil de quem também entrou.",
         "💗 **Curtir** ou ✖️ **passar**: ninguém fica sabendo de quem passou.",
@@ -299,15 +365,13 @@ async function telaMatch(u: string, cor: number, recado?: Recado): Promise<Paylo
         "-# Um app de RP: tudo com o consentimento dos dois jogadores.",
       ].join("\n")),
       linha(botao({ id: "cel:match:bio", rotulo: "Criar meu perfil", emoji: "✏️", estilo: ButtonStyle.Primary }), inicio()),
-    ], { anexos: a.lista, efemera: true, modulo: "celular" });
+    ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
   }
   const matches = matchesDe(u);
+  const png = await desenharMatch(cor, fmtData().hora, perfilNaTela(u), `Seu perfil ・ ${p.ativo ? "aparecendo" : "pausado"} ・ ${matches.length} match(es)`);
   return cartao(cor, [
-    await cabecaDoApp(a, app, p.ativo ? "Seu perfil está aparecendo" : "Seu perfil está pausado", `-# 💞 **${matches.length}** match(es)`),
+    imagem("attachment://app.png", "Seu perfil no MidaraMatch"),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto(`**Sua bio**\n${p.bio || "-# (vazia)"}`),
-    divisoria(),
     matches.length ? menu("cel:match:abrir", "💞 Conversar com um match", matches.slice(0, 25).map((x) => ({ valor: x, rotulo: nomeDe(x), emoji: "💞" }))) : null,
     linha(
       botao({ id: "cel:match:ver", rotulo: "Ver perfis", emoji: "💘", estilo: ButtonStyle.Primary, desativado: !p.ativo }),
@@ -315,38 +379,94 @@ async function telaMatch(u: string, cor: number, recado?: Recado): Promise<Paylo
       botao({ id: "cel:match:pausa", rotulo: p.ativo ? "Pausar perfil" : "Voltar a aparecer", emoji: p.ativo ? "⏸️" : "▶️" }),
       inicio(),
     ),
-  ], { anexos: a.lista, efemera: true, modulo: "celular" });
+  ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
 }
 
 async function telaPerfilDoMatch(u: string, cor: number, recado?: Recado): Promise<Payload> {
   const outro = proximoPerfil(u);
   if (!outro) return telaMatch(u, cor, recado ?? { tipo: "info", frase: "Ninguém novo por aqui agora. Volte mais tarde!" });
-  const a = anexos();
-  const f = FICHAS.pegar(outro)!;
-  const raca = racaPorChave(f.raca);
+  const png = await desenharMatch(cor, fmtData().hora, perfilNaTela(outro), "Curta ou passe");
   return cartao(cor, [
-    tituloComIcone(await retratoDe(a, outro, "💘"), "💘", f.nome, `${f.idade} anos ・ ${raca?.emoji ?? ""} ${raca?.nome ?? ""} ・ ${nomeDaCidade(f.cidade)}`, "coracao"),
+    imagem("attachment://app.png", `Perfil de ${nomeDe(outro)}`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    linha(
+      botao({ id: `cel:match:nao:${outro}`, rotulo: "Passar", emoji: "✖️" }),
+      botao({ id: `cel:match:sim:${outro}`, rotulo: "Curtir", emoji: "💗", estilo: ButtonStyle.Success }),
+      botao({ id: "cel:match", rotulo: "Meu perfil", emoji: "↩️" }),
+    ),
+  ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
+}
+
+// ---------------- MidaraMarket: classificados ----------------
+
+/** O anúncio no canal 🛍️・midaramarket. */
+export async function cartaoDoAnuncio(id: string, a: Anuncio): Promise<Payload> {
+  const an = anexos();
+  return cartao("personagens", [
+    tituloComIcone(await retratoDe(an, a.autor, "🛍️", "autor"), "🛍️", a.titulo, `Por ${nomeDe(a.autor)} ・ <t:${Math.floor(a.em / 1000)}:R>`, "brilho"),
+    texto(a.texto),
+    texto(a.preco ? `💴 **${ienes(a.preco)}**` : "-# 💴 Preço a combinar"),
+    a.ativo ? null : aviso("info", "Anúncio encerrado."),
+    linha(botao({ id: `cel:anuncio:quero:${id}`, rotulo: "Tenho interesse", emoji: "💬", estilo: ButtonStyle.Primary, desativado: !a.ativo })),
+  ], { anexos: an.lista, modulo: "colecao" });
+}
+
+async function telaAnuncios(u: string, cor: number, guild: string, recado?: Recado): Promise<Payload> {
+  const a = anexos();
+  const app = appPorId("market")!;
+  const meus = anunciosDe(u);
+  const lista = anunciosAtivos().slice(0, 8).map(([, x]) =>
+    `🛍️ **${x.titulo}** ・ ${nomeDe(x.autor)} ・ ${x.preco ? ienes(x.preco) : "a combinar"} ・ [ver](${linkDaMensagem(guild, x.canal, x.mensagem)})`);
+  return cartao(cor, [
+    barraDoApp(u, app),
+    await cabecaDoApp(a, app, "Classificados da cidade", `-# Seus anúncios: **${meus.length}/${MAX_ANUNCIOS_ATIVOS}** ・ a troca é pelo /dar ou /trocar`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
-    texto(MATCH.pegar(outro)?.bio || "-# (sem bio)"),
-    divisoria(),
+    texto(lista.join("\n") || "-# Nenhum anúncio agora."),
+    meus.length ? menu("cel:anuncio:fim", "🗑️ Encerrar um anúncio seu", meus.map(([id, x]) => ({ valor: id, rotulo: x.titulo.slice(0, 100), emoji: "🛍️" }))) : null,
     linha(
-      botao({ id: `cel:match:sim:${outro}`, rotulo: "Curtir", emoji: "💗", estilo: ButtonStyle.Success }),
-      botao({ id: `cel:match:nao:${outro}`, rotulo: "Passar", emoji: "✖️" }),
-      botao({ id: "cel:match", rotulo: "Voltar", emoji: "↩️" }),
+      botao({ id: "cel:anuncio:novo", rotulo: "Anunciar", emoji: "📢", estilo: ButtonStyle.Primary, desativado: meus.length >= MAX_ANUNCIOS_ATIVOS }),
+      botao({ id: "loja:app", rotulo: "Lojas", emoji: "🛒" }),
+      inicio(),
     ),
   ], { anexos: a.lista, efemera: true, modulo: "celular" });
 }
 
+async function publicarAnuncio(i: ModalSubmitInteraction, u: string): Promise<Recado> {
+  if (!i.guild) return { tipo: "erro", frase: "Só dentro do servidor." };
+  if (anunciosDe(u).length >= MAX_ANUNCIOS_ATIVOS) return { tipo: "erro", frase: `No máximo ${MAX_ANUNCIOS_ATIVOS} anúncios ao mesmo tempo.` };
+  const canalId = lerEstado().canais.midaramarket;
+  const canal = canalId ? await i.guild.channels.fetch(canalId).catch(() => null) : null;
+  if (!canal?.isTextBased()) return { tipo: "erro", frase: "O canal do MidaraMarket ainda não existe. Avise a equipe." };
+  const precoTexto = i.fields.getTextInputValue("preco").replace(/\D/g, "");
+  const preco = precoTexto ? Number(precoTexto) : null;
+  const id = `${Date.now().toString(36)}${u.slice(-4)}`;
+  const anuncio: Anuncio = { autor: u, titulo: i.fields.getTextInputValue("titulo").trim().slice(0, 80), texto: i.fields.getTextInputValue("texto").trim().slice(0, 500), preco: preco || null, ativo: true, canal: canal.id, mensagem: "", em: Date.now() };
+  const msg = await canal.send(await cartaoDoAnuncio(id, anuncio));
+  ANUNCIOS.gravar(id, { ...anuncio, mensagem: msg.id });
+  return { tipo: "sucesso", frase: `Anúncio publicado! [Ver no canal](${linkDaMensagem(i.guild.id, canal.id, msg.id)})` };
+}
+
+/** Encerra o anúncio e atualiza o cartão no canal. */
+export async function encerrarAnuncio(guild: Guild, id: string): Promise<Anuncio | null> {
+  const a = ANUNCIOS.pegar(id);
+  if (!a?.ativo) return null;
+  const novo = ANUNCIOS.gravar(id, { ...a, ativo: false });
+  const canal = await guild.channels.fetch(a.canal).catch(() => null);
+  const msg = canal?.isTextBased() ? await canal.messages.fetch(a.mensagem).catch(() => null) : null;
+  await msg?.edit(edicao(await cartaoDoAnuncio(id, novo))).catch(() => {});
+  return novo;
+}
+
 // ---------------- Abrir um app ----------------
 
-async function abrirApp(u: string, cor: number, app: App, guild: Guild | null): Promise<Payload> {
+async function abrirApp(u: string, cor: number, app: App, guild: Guild | null, escreve: boolean): Promise<Payload> {
   switch (app.id) {
-    case "pay": return comInicio(await telaBanco(u));
-    case "jobs": return comInicio(await telaDoTrabalho(u, cor));
-    case "market": return comInicio(await telaMarket(u));
+    case "pay": return noCelular(await telaBanco(u), u, app);
+    case "jobs": return noCelular(await telaDoTrabalho(u, cor), u, app);
+    case "market": return noCelular(await telaMarket(u), u, app);
     case "map": return telaMapa(u, cor);
-    case "news": return telaNews(u, cor, 0);
+    case "news": return telaNews(u, cor, 0, escreve);
     case "gram": return telaGram(u, cor, 0, guild?.id ?? "");
     case "chat": return telaChat(u, cor);
     case "match": return telaMatch(u, cor);
@@ -388,6 +508,28 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
           new TextInputBuilder().setCustomId("bio").setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(MAX_BIO).setValue(MATCH.pegar(u)?.bio ?? "").setMinLength(10)),
       ))), true;
     }
+    if (a1 === "news" && a2 === "escrever") {
+      if (!podeEscrever(i.inCachedGuild() ? i.member : null)) return void (await erro("Só quem tem o cargo 📰 Jornalista escreve no jornal.")), true;
+      return void (await i.showModal(new ModalBuilder().setCustomId("celform:noticia").setTitle("Matéria do MidaraNews").addLabelComponents(
+        new LabelBuilder().setLabel("Manchete").setTextInputComponent(new TextInputBuilder().setCustomId("titulo").setStyle(TextInputStyle.Short).setRequired(true).setMinLength(5).setMaxLength(100)),
+        new LabelBuilder().setLabel("Texto").setTextInputComponent(new TextInputBuilder().setCustomId("texto").setStyle(TextInputStyle.Paragraph).setRequired(true).setMinLength(20).setMaxLength(1000)),
+      ))), true;
+    }
+    if (a1 === "anuncio" && a2 === "novo") {
+      return void (await i.showModal(new ModalBuilder().setCustomId("celform:anuncio").setTitle("Anunciar no MidaraMarket").addLabelComponents(
+        new LabelBuilder().setLabel("Título").setTextInputComponent(new TextInputBuilder().setCustomId("titulo").setStyle(TextInputStyle.Short).setRequired(true).setMinLength(3).setMaxLength(80)),
+        new LabelBuilder().setLabel("Descrição").setDescription("O que vende, compra ou oferece").setTextInputComponent(new TextInputBuilder().setCustomId("texto").setStyle(TextInputStyle.Paragraph).setRequired(true).setMinLength(10).setMaxLength(500)),
+        new LabelBuilder().setLabel("Preço (M¥, opcional)").setTextInputComponent(new TextInputBuilder().setCustomId("preco").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(12)),
+      ))), true;
+    }
+    // "Tenho interesse": no anúncio do canal (público); abre a conversa com quem anunciou.
+    if (a1 === "anuncio" && a2 === "quero") {
+      const an = ANUNCIOS.pegar(a3);
+      if (!an?.ativo) return void (await erro("Esse anúncio já foi encerrado.")), true;
+      if (an.autor === u) return void (await erro("Esse anúncio é seu.")), true;
+      const r = mandarMensagem(u, an.autor, `Oi! Tenho interesse no seu anúncio "${an.titulo}" (MidaraMarket).`);
+      return void (await i.reply(cartao("aviso", [aviso(r.ok ? "sucesso" : "erro", r.ok ? `Mensagem enviada para **${nomeDe(an.autor)}** no MidaraChat: /celular → 💬.` : r.erro)], { efemera: true, modulo: "celular" }))), true;
+    }
     if (a1 === "gram" && a2 === "ver") {
       const p = POSTS.pegar(a3);
       return void (await (p ? i.reply(await telaComentarios(a3, p)) : erro("Esse post não existe mais."))), true;
@@ -412,6 +554,7 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
   const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));
   const app = (x: string) => appPorId(x)!;
   const bloqueado = (x: string) => !podeUsar(u, app(x));
+  const escreve = podeEscrever(i.inCachedGuild() ? i.member : null);
   if (prefixo === "celform") {
     if (!i.isModalSubmit()) return true;
     if (a1 === "gram") return void (await mostrar(await telaGram(u, cor, 0, i.guildId ?? "", await publicarNoGram(i, cor)))), true;
@@ -429,6 +572,16 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
       const r = mandarMensagem(u, outroDa(c, u), i.fields.getTextInputValue("texto"));
       return void (await mostrar(await telaConversa(u, cor, conv, r.ok ? undefined : { tipo: "erro", frase: r.erro }))), true;
     }
+    if (a1 === "noticia") {
+      if (!escreve) return void (await mostrar(await telaNews(u, cor, 0, false, { tipo: "bloqueio", frase: "Só quem tem o cargo 📰 Jornalista escreve no jornal." }))), true;
+      publicarNoticia({ titulo: i.fields.getTextInputValue("titulo").trim(), texto: i.fields.getTextInputValue("texto").trim(), tipo: "jornal", autor: u });
+      if (i.guild) await postarNoticiasPendentes(i.guild).catch((e) => console.error("MidaraNews:", e));
+      return void (await mostrar(await telaNews(u, cor, 0, true, { tipo: "sucesso", frase: "Matéria publicada no jornal e no canal 📰・midaranews!" }))), true;
+    }
+    if (a1 === "anuncio") {
+      if (bloqueado("market")) return void (await mostrar(await telaInicial(u, cor))), true;
+      return void (await mostrar(await telaAnuncios(u, cor, i.guildId ?? "", await publicarAnuncio(i, u)))), true;
+    }
     if (a1 === "bio") {
       salvarBio(u, i.fields.getTextInputValue("bio"));
       return void (await mostrar(await telaMatch(u, cor, { tipo: "sucesso", frase: "Bio salva!" }))), true;
@@ -441,10 +594,19 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
     const escolhido = appPorId(i.values[0]);
     if (!escolhido) return true;
     if (!podeUsar(u, escolhido)) return void (await mostrar(await telaInicial(u, cor, { tipo: "bloqueio", frase: `O ${escolhido.nome} pede ${TIERS[escolhido.tier].toLowerCase()} ou melhor.` }))), true;
-    return void (await mostrar(await abrirApp(u, cor, escolhido, i.guild))), true;
+    return void (await mostrar(await abrirApp(u, cor, escolhido, i.guild, escreve))), true;
   }
   if (a1 === "map") return void (await mostrar(await telaMapa(u, cor, i.isStringSelectMenu() ? i.values[0] : undefined))), true;
-  if (a1 === "news") return void (await mostrar(await telaNews(u, cor, Number(a2) || 0))), true;
+  if (a1 === "news") return void (await mostrar(await telaNews(u, cor, Number(a2) || 0, escreve))), true;
+  if (a1 === "anuncio") {
+    if (bloqueado("market")) return void (await mostrar(await telaInicial(u, cor, { tipo: "bloqueio", frase: "Os classificados são do MidaraMarket: celular tier II ou melhor." }))), true;
+    if (a2 === "fim" && i.isStringSelectMenu()) {
+      const id = i.values[0] ?? "";
+      const ok = ANUNCIOS.pegar(id)?.autor === u && i.guild ? await encerrarAnuncio(i.guild, id) : null;
+      return void (await mostrar(await telaAnuncios(u, cor, i.guildId ?? "", ok ? { tipo: "sucesso", frase: "Anúncio encerrado." } : { tipo: "erro", frase: "Esse anúncio não é seu ou já acabou." }))), true;
+    }
+    return void (await mostrar(await telaAnuncios(u, cor, i.guildId ?? ""))), true;
+  }
   if (a1 === "gram") return void (await mostrar(await telaGram(u, cor, Number(a3) || 0, i.guildId ?? ""))), true;
   if (a1 === "chat") {
     if (a2 === "abrir" && i.isStringSelectMenu()) return void (await mostrar(await telaConversa(u, cor, de(i.values[0] ?? "")))), true;

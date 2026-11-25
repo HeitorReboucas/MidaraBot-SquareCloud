@@ -68,7 +68,8 @@ export function notificacoes(u: string): Partial<Record<IdDoApp, number>> {
 
 // ---------------- MidaraNews ----------------
 
-export interface Noticia { titulo: string; texto: string; tipo: "equipe" | "auto"; autor?: string; em: number }
+/** "jornal": matéria de quem tem o cargo 📰 Jornalista. `mensagem`: o post no canal 📰・midaranews (vazio = falta postar). */
+export interface Noticia { titulo: string; texto: string; tipo: "equipe" | "auto" | "jornal"; autor?: string; em: number; canal?: string; mensagem?: string }
 export const NOTICIAS = colecao<Noticia>("noticias");
 
 export function publicarNoticia(n: Omit<Noticia, "em">, agora = Date.now()): string {
@@ -78,6 +79,17 @@ export function publicarNoticia(n: Omit<Noticia, "em">, agora = Date.now()): str
 }
 export const noticiasRecentes = () => NOTICIAS.todos().sort(([, a], [, b]) => b.em - a.em);
 export const marcarNewsLido = (u: string, agora = Date.now()) => LIDO.gravar(u, { ...LIDO.pegar(u), news: agora });
+
+/** Notícias que ainda não foram para o canal (a rotina posta). */
+export const noticiasSemPost = () => NOTICIAS.todos().filter(([, n]) => !n.mensagem).sort(([, a], [, b]) => a.em - b.em);
+
+// ---------------- MidaraMarket: classificados ----------------
+
+export interface Anuncio { autor: string; titulo: string; texto: string; preco: number | null; ativo: boolean; canal: string; mensagem: string; em: number }
+export const ANUNCIOS = colecao<Anuncio>("anuncios");
+export const MAX_ANUNCIOS_ATIVOS = 3;
+export const anunciosAtivos = () => ANUNCIOS.todos().filter(([, a]) => a.ativo).sort(([, a], [, b]) => b.em - a.em);
+export const anunciosDe = (u: string) => anunciosAtivos().filter(([, a]) => a.autor === u);
 
 // ---------------- MidaraChat ----------------
 

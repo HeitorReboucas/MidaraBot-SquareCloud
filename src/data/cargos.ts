@@ -182,6 +182,8 @@ export const SECOES_DE_CARGOS: SecaoDeCargos[] = [
     chave: "vida_rp", titulo: "VIDA NO RP", emoji: "🏙️", autoatribuivel: true,
     cargos: [
       cargo("ficha_aprovada", "📜", "Ficha Aprovada", { descricao: "Libera escrever nos canais das cidades. Dado pela equipe.", autoatribuivel: false }),
+      // MidaraNews (pedido do dono, 25/11/2026): quem tem publica no jornal pelo /celular.
+      cargo("jornalista", "📰", "Jornalista", { descricao: "Publica no jornal do MidaraNews pelo celular. Dado pela equipe.", autoatribuivel: false }),
       cargo("estudante", "🏫", "Estudante"),
       cargo("universitario", "🎓", "Universitário"),
       cargo("trabalhador", "💼", "Trabalhador"),

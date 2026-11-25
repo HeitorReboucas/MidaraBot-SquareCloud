@@ -174,8 +174,12 @@ export const CATEGORIAS: Categoria[] = [
     canal("aparencias", "🎭", "aparências-em-uso", "Personagens de outras obras e quem usa cada um. 📌 Como funciona nos fixados.", { perfil: "leitura", fixar: true }),
     // 💞・relações e 🤝・busca-por-parceiros foram apagados pelo dono em 25/11/2026: não recriar.
     canal("busca_rp", "🔎", "busca-por-rp", "Procurando cena agora? Anuncie aqui. 📌 Modelo nos fixados.", { lento: 120 }),
-    // A rede social dos personagens (celular → MidaraGram, 25/11/2026): só o bot posta; curtir e comentar pelos botões.
-    canal("midaragram", "📸", "midaragram", "As fotos dos personagens: publique pelo /celular → MidaraGram. Curta e comente pelos botões. 📌 Como funciona nos fixados.", { perfil: "leitura", fixar: true }),
+  ]),
+  // As redes do celular (pedido do dono, 25/11/2026): só o bot posta; o jogador publica pelo /celular.
+  categoria("midarahub", "📱", "MIDARAHUB", "スマホ", "leitura", [
+    canal("midaragram", "📸", "midaragram", "As fotos dos personagens: publique pelo /celular → MidaraGram. Curta e comente pelos botões. 📌 Como funciona nos fixados.", { fixar: true }),
+    canal("midaranews", "📰", "midaranews", "O jornal da cidade: notícias da equipe, dos jornalistas e do que acontece no mundo. 📌 Como funciona nos fixados.", { fixar: true }),
+    canal("midaramarket", "🛍️", "midaramarket", "Classificados: anuncie pelo /celular → MidaraMarket e combine pelo MidaraChat. 📌 Como funciona nos fixados.", { fixar: true }),
   ]),
   categoria("eventos", "🎆", "EVENTOS", "祭り", "leitura", [
     canal("calendario", "📅", "calendário", "As datas especiais do ano japonês na cidade."),

@@ -254,6 +254,19 @@ export async function texto(t: string, tam: number, cor: string, espacamento = 0
   return { input: data, w: info.width, h: info.height, tam };
 }
 
+/** Parágrafo com quebra de linha na largura (apps do celular). */
+export async function paragrafo(t: string, tam: number, cor: string, largura: number): Promise<TextoDesenhado> {
+  const { data, info } = await sharp({
+    text: { text: `<span foreground="${cor}">${escapar(t)}</span>`, font: `${FONTE.nome} ${tam}`, fontfile: FONTE.arquivo, rgba: true, dpi: 72, width: largura, wrap: "word" },
+  })
+    .png()
+    .toBuffer({ resolveWithObject: true });
+  return { input: data, w: info.width, h: info.height, tam };
+}
+
+/** Tira emoji do texto desenhado (na imagem ele sairia monocromático). */
+export const semEmoji = (t: string) => t.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").replace(/\s{2,}/g, " ").trim();
+
 /** Se passar da largura, redesenha numa fonte proporcionalmente menor. */
 export async function caber(t: string, tam: number, max: number, cor: string, espacamento = 0): Promise<TextoDesenhado> {
   const r = await texto(t, tam, cor, espacamento);

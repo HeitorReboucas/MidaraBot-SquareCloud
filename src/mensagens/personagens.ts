@@ -45,6 +45,27 @@ export const PERSONAGENS: Record<string, Fixa> = {
       texto(`-# Precisa de um celular (qualquer um). Só o bot posta neste canal ${kaomoji("feliz", "gram")}`),
     ]),
 
+  midaranews: (ctx) =>
+    tela("personagens", ["📰", "MidaraNews", "O jornal da cidade", "brilho"], [
+      secao("🗞️", "De onde vem cada notícia", galhos([
+        "📣 **Equipe**: avisos e eventos oficiais",
+        `🖋️ **Jornal**: matérias de quem tem o cargo ${ctx.r("jornalista")}, publicadas pelo **/celular → 📰 MidaraNews**`,
+        "🤖 **Automáticas**: promoções no trabalho, aniversários e o que mais acontecer na cidade",
+      ], "estrela")),
+      texto(`-# Tudo aparece aqui e no app do celular. Quer escrever para o jornal? Fale com a equipe ${kaomoji("animado", "news")}`),
+    ]),
+
+  midaramarket: () =>
+    tela("personagens", ["🛍️", "MidaraMarket", "Classificados da cidade", "brilho"], [
+      secao("📢", "Como anunciar", galhos([
+        "Pelo **/celular → 🛒 MidaraMarket → 📢 Classificados** (celular tier II ou III)",
+        "Escreva o que vende ou procura e, se quiser, o preço",
+        "Quem se interessar clica em **💬 Tenho interesse**: abre uma conversa no MidaraChat com você",
+        "A troca de verdade é pelo **/dar** ou pela mesa do **/trocar** (seguras e confirmadas)",
+      ], "coracao")),
+      texto(`-# Encerre o anúncio pelo app quando vender. Golpe é banimento ${kaomoji("aviso", "market")}`),
+    ]),
+
   busca_rp: (ctx) =>
     tela("personagens", ["🔎", "Busca por RP", "Procurando cena agora?", "nuvem"], [
       texto(modelo([

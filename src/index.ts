@@ -28,7 +28,7 @@ import { tratarPontos } from "./sistemas/pontos.ts";
 import { tratarBanco } from "./sistemas/banco.ts";
 import { tratarTrabalho } from "./sistemas/trabalho.ts";
 import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
-import { tratarCelular } from "./sistemas/celular/telas.ts";
+import { postarNoticiasPendentes, tratarCelular } from "./sistemas/celular/telas.ts";
 import { tratarAdminEmpresas } from "./comandos/admin/empresas.ts";
 import { tratarAdminLojas } from "./comandos/admin/lojas.ts";
 import { tratarAdminCelular } from "./comandos/admin/celular.ts";
@@ -108,6 +108,10 @@ client.once(Events.ClientReady, async (c) => {
   setInterval(rodarEmpregos, DEZ_MINUTOS);
   // Lojas: o painel fixado no canal de cada uma (posta se faltar, atualiza se já existir).
   await garantirPaineisDasLojas(guild).catch((e) => console.error("Painéis das lojas:", e));
+  // MidaraNews: as notícias (automáticas, da equipe e do jornal) também vão para o canal 📰・midaranews.
+  const rodarNews = () => postarNoticiasPendentes(guild).catch((e) => console.error("MidaraNews:", e));
+  await rodarNews();
+  setInterval(rodarNews, 60 * 1000);
   // Tela presa num quadro de animação (bot reiniciou no meio) volta a ter os botões.
   await consertarTelas(guild).catch((e) => console.error("Consertar telas:", e));
   await atualizarListaDeAparencias(guild).catch((e) => console.error("Lista de aparências:", e));
