@@ -10,6 +10,6 @@ export const DAR: ComandoSimples = {
   soEquipe: false,
   opcoes: (b) => b.addUserOption((o) => o.setName("usuario").setDescription("Quem recebe").setRequired(true)),
   async executar(i) {
-    await i.reply(abrirMontagem(i.user.id, "dar", i.options.getUser("usuario", true)));
+    await i.reply(await abrirMontagem(i.user.id, "dar", i.options.getUser("usuario", true)));
   },
 };

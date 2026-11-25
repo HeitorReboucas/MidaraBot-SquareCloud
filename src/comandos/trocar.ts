@@ -10,6 +10,6 @@ export const TROCAR: ComandoSimples = {
   soEquipe: false,
   opcoes: (b) => b.addUserOption((o) => o.setName("usuario").setDescription("Com quem trocar").setRequired(true)),
   async executar(i) {
-    await i.reply(abrirMontagem(i.user.id, "troca", i.options.getUser("usuario", true)));
+    await i.reply(await abrirMontagem(i.user.id, "troca", i.options.getUser("usuario", true)));
   },
 };

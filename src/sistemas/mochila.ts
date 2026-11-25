@@ -15,12 +15,13 @@ import {
   type ButtonInteraction, type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction,
 } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Filho, type Payload } from "../ui/container.ts";
-import { iconeAnexo, type IconeAnexo } from "../ui/icone.ts";
+import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Filho, type Payload, type TipoAviso } from "../ui/container.ts";
+import { anexos, iconeAnexo, type Anexos, type IconeAnexo } from "../ui/icone.ts";
 import { CATEGORIAS_DE_ITEM, RARIDADES, categoriaPorChave, itemPorId, type ChaveCategoria } from "../data/itens.ts";
 import { ehEquipe } from "./equipe.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
-import { FICHAS } from "./ficha/dados.ts";
+import { racaPorChave } from "../data/racas.ts";
+import { anexoDaImagem, FICHAS } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
 
 export interface Item {
@@ -144,6 +145,22 @@ export function darDoCatalogo(m: Mochila, id: string, qtd: number): Resultado {
 /** Categoria do item na mochila ("outros": item antigo, sem ID do catálogo). */
 export const categoriaDoItem = (x: Item): ChaveCategoria | "outros" => itemPorId(x.id)?.categoria ?? "outros";
 
+// ---------------- Imagem do canto (telas da mochila e das trocas) ----------------
+
+/**
+ * O RETRATO do personagem (a aparência da ficha) para o canto da tela; sem ele, o ícone da raça;
+ * sem ficha, o `emoji` do assunto. `como` dá nome único ao anexo (duas pessoas na mesma tela).
+ */
+export async function retratoDe(a: Anexos, usuario: string, emoji: string, como = "retrato"): Promise<string | null> {
+  const f = FICHAS.pegar(usuario);
+  const foto = a.incluir(anexoDaImagem(f?.aparencia, como));
+  if (foto) return foto;
+  const raca = racaPorChave(f?.raca);
+  return a.icone(raca?.emoji ?? emoji);
+}
+
+export type Recado = { tipo: TipoAviso; frase: string };
+
 // ---------------- Tela ----------------
 // Mochila com CATEGORIAS em páginas (pedido do dono, 25/11/2026): um menu escolhe a categoria
 // (Todas, Roupas, Acessórios...) e ◀ ▶ passam a página. Cada categoria tem o emoji próprio dela.
@@ -160,12 +177,13 @@ const daVista = (m: Mochila, v: VistaDaMochila) => ordenados(m).filter((x) => v 
 
 // Ícone grande do inventário (rp_mochila): preparado uma vez ao ligar, para a tela continuar síncrona.
 let iconeDaMochila: IconeAnexo | null = null;
-iconeAnexo(EMOJI_MOCHILA).then((ic) => { iconeDaMochila = ic; }).catch(() => {});
+/** Resolve quando o ícone está pronto (os testes esperam por ele). */
+export const iconeDaMochilaPronto = iconeAnexo(EMOJI_MOCHILA).then((ic) => { iconeDaMochila = ic; }).catch(() => {});
 
 export interface OpcoesDaMochila {
   /** Quem está vendo é o dono (aparece o botão Descartar). */
   dono?: boolean;
-  recado?: { tipo: "sucesso" | "erro"; frase: string };
+  recado?: Recado;
   /** Componentes a mais no fim (o painel da equipe põe os botões dele). */
   extras?: Filho[];
   vista?: VistaDaMochila;
@@ -239,26 +257,37 @@ export function lerNavegacao(i: ButtonInteraction | StringSelectMenuInteraction,
 
 const efemera = (tipo: "erro" | "info", frase: string) => cartao(tipo === "erro" ? "erro" : "aviso", [aviso(tipo, frase)], { efemera: true });
 
-function telaEscolherDescarte(m: Mochila): Payload {
+async function telaEscolherDescarte(m: Mochila): Promise<Payload> {
+  const a = anexos();
   // shortcut: o menu do Discord mostra até 25 opções; com mais itens, os 25 primeiros por nome. Paginar se alguém chegar perto de 40.
   const itens = ordenados(m).slice(0, 25);
-  return cartao("aviso", [
-    texto(`## 🗑️ Descartar um item\n-# O item some de vez. ${EMOJI_DINHEIRO} ${MOEDA} não se descartam.`),
+  return cartao("personagens", [
+    tituloComIcone(await a.icone("🗑️"), "🗑️", "O que você quer descartar?", "O item some da mochila de vez", "brilho"),
     divisoria(),
-    menu("mochila:descartar-item", "Escolha o item", itens.map((x) => ({ valor: x.nome, rotulo: `${x.nome} (×${x.qtd})`.slice(0, 100), emoji: x.emoji }))),
+    texto(`-# ${EMOJI_DINHEIRO} ${MOEDA} não se descartam: só passam de mão em mão.`),
+    divisoria(),
+    menu("mochila:descartar-item", `${EMOJI_MOCHILA} Escolha o item`, itens.map((x) => ({ valor: x.nome, rotulo: `${x.nome} (×${x.qtd})`.slice(0, 100), emoji: x.emoji }))),
     linha(botao({ id: "mochila:voltar", rotulo: "Voltar", emoji: "↩️" })),
-  ], { efemera: true });
+  ], { anexos: a.lista, efemera: true });
 }
 
-function telaConfirmarDescarte(item: Item, qtd: number): Payload {
-  return cartao("erro", [
-    texto(`## 🗑️ Confirmar descarte\nVocê vai jogar fora ${item.emoji} **${item.nome}** × ${qtd}${qtd === item.qtd ? " (todos)" : ` (fica com ${item.qtd - qtd})`}.\n-# Não tem volta: o item some da mochila.`),
+async function telaConfirmarDescarte(item: Item, qtd: number): Promise<Payload> {
+  const a = anexos();
+  const sobra = item.qtd - qtd;
+  return cartao("personagens", [
+    tituloComIcone(await a.icone(item.emoji), item.emoji, `Descartar ${item.nome}?`, "Confira antes de confirmar", "brilho"),
+    divisoria(),
+    texto([
+      `**Vai embora:** ${item.emoji} ${item.nome} × **${qtd}**`,
+      `**Fica na mochila:** ${sobra ? `**${sobra}**` : "nenhum"}`,
+    ].join("\n")),
+    aviso("aviso", "Não tem volta: o item some da mochila."),
     divisoria(),
     linha(
       botao({ id: `mochila:descartar-ok:${qtd}:${item.nome}`, rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger }),
       botao({ id: "mochila:voltar", rotulo: "Cancelar", emoji: "↩️" }),
     ),
-  ], { efemera: true });
+  ], { anexos: a.lista, efemera: true });
 }
 
 /** Formulário de UMA quantidade (campo "qtd"). Serve no descarte, no /dar, no /trocar e no painel da equipe. */
@@ -307,7 +336,7 @@ async function botaoDaMochila(i: ButtonInteraction) {
   if (acao === "voltar") return void (await i.update(edicao(telaMochila(f, m, { dono: true }))));
   if (acao === "descartar") {
     if (!m.itens.length) return void (await i.update(edicao(telaMochila(f, m, { dono: true }))));
-    return void (await i.update(edicao(telaEscolherDescarte(m))));
+    return void (await i.update(edicao(await telaEscolherDescarte(m))));
   }
   if (acao === "descartar-ok") {
     const qtd = Number(resto[0]);
@@ -329,7 +358,7 @@ async function itemEscolhido(i: StringSelectMenuInteraction) {
   const item = acharItem(mochilaDe(i.user.id), i.values[0] ?? "");
   if (!item) return void (await i.reply(efemera("erro", "Esse item não está mais na sua mochila.")));
   // Um só: vai direto para a confirmação; mais de um: pergunta quantos.
-  if (item.qtd === 1) return void (await i.update(edicao(telaConfirmarDescarte(item, 1))));
+  if (item.qtd === 1) return void (await i.update(edicao(await telaConfirmarDescarte(item, 1))));
   await i.showModal(formularioDeQuantidade(`mochilaform:descartar:${item.nome}`, `Descartar ${item.nome}`, { max: item.qtd, padrao: item.qtd, ajuda: `Você tem ${item.qtd}.` }));
 }
 
@@ -339,6 +368,6 @@ async function quantidadeEnviada(i: ModalSubmitInteraction) {
   if (!item) return void (await i.reply(efemera("erro", "Esse item não está mais na sua mochila.")));
   const qtd = quantidadeDoFormulario(i, item.qtd);
   if (!qtd) return void (await i.reply(efemera("erro", `Digite um número de **1** a **${item.qtd}**.`)));
-  if (i.isFromMessage()) await i.update(edicao(telaConfirmarDescarte(item, qtd)));
-  else await i.reply(telaConfirmarDescarte(item, qtd));
+  if (i.isFromMessage()) await i.update(edicao(await telaConfirmarDescarte(item, qtd)));
+  else await i.reply(await telaConfirmarDescarte(item, qtd));
 }

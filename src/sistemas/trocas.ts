@@ -14,11 +14,12 @@
 import { randomUUID } from "node:crypto";
 import { ButtonStyle, type ButtonInteraction, type Interaction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, texto, type Payload } from "../ui/container.ts";
+import { aviso, botao, cabecalho, cartao, divisoria, edicao, linha, rodape, texto, tituloComIcone, type Payload } from "../ui/container.ts";
+import { anexos } from "../ui/icone.ts";
 import { kaomoji } from "../ui/enfeites.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import {
-  MOCHILAS, acharItem, coisaEmTexto, mochilaDe, transferir, trocar,
+  MOCHILAS, acharItem, coisaEmTexto, mochilaDe, retratoDe, transferir, trocar,
   type Coisa, type Mochila,
 } from "./mochila.ts";
 
@@ -53,6 +54,14 @@ export function simular(o: Pick<Oferta, "tipo" | "da" | "pede">, de: Mochila, pa
 
 const emojiDe = (dono: string, c: Coisa) => (c.tipo === "item" ? acharItem(mochilaDe(dono), c.nome)?.emoji : undefined);
 export const textoDaCoisa = (dono: string, c: Coisa) => coisaEmTexto(c, emojiDe(dono, c));
+const nome = (usuario: string) => FICHAS.pegar(usuario)?.nome ?? "?";
+
+/** O que cada um entrega, em seções (quem entrega pelo nome do personagem). */
+const blocoDaOferta = (o: Oferta) => o.tipo === "troca" && o.pede
+  ? [`${cabecalho("📤", `${nome(o.de)} entrega`)}\n${textoDaCoisa(o.de, o.da)}`, `${cabecalho("📥", `${nome(o.para)} entrega`)}\n${textoDaCoisa(o.para, o.pede)}`].join("\n\n")
+  : `${cabecalho("🎁", "O presente")}\n${textoDaCoisa(o.de, o.da)}`;
+
+/** Uma linha só, para os avisos curtos. */
 const resumo = (o: Oferta) => {
   const da = textoDaCoisa(o.de, o.da);
   return o.tipo === "troca" && o.pede ? `${da}  ⇄  ${textoDaCoisa(o.para, o.pede)}` : da;
@@ -68,32 +77,43 @@ export function conferirJogadores(de: string, para: string, paraEhBot: boolean):
 }
 
 /** Abre a proposta (já confirmada por quem propôs) e devolve a mensagem para postar no canal. */
-export function abrirOferta(o: Omit<Oferta, "estado" | "criada">): { ok: true; id: string; mensagem: Payload } | { ok: false; erro: string } {
+export async function abrirOferta(o: Omit<Oferta, "estado" | "criada">): Promise<{ ok: true; id: string; mensagem: Payload } | { ok: false; erro: string }> {
   const erro = conferirJogadores(o.de, o.para, false) ?? simular(o, mochilaDe(o.de), mochilaDe(o.para));
   if (erro) return { ok: false, erro };
   const id = randomUUID();
   const oferta: Oferta = { ...o, estado: "aberta", criada: Date.now() };
   OFERTAS.gravar(id, oferta);
-  return { ok: true, id, mensagem: propostaNoCanal(id, oferta) };
+  return { ok: true, id, mensagem: await propostaNoCanal(id, oferta) };
 }
 
 // ---------------- Botões ----------------
 
-function propostaNoCanal(id: string, o: Oferta): Payload {
+/** A proposta no canal: retrato do personagem de quem propõe, quem entrega o quê, Aceitar/Recusar. */
+async function propostaNoCanal(id: string, o: Oferta): Promise<Payload> {
+  const a = anexos();
   const troca = o.tipo === "troca";
   const p = cartao("personagens", [
-    texto(`## ${troca ? "⇄ Proposta de troca" : "🎁 Um presente para você"}\n<@${o.para}>, <@${o.de}> ${troca ? "quer trocar com você:" : "quer te dar:"}\n${resumo(o)}`),
-    texto(`-# ${troca ? `<@${o.de}> entrega o da esquerda e recebe o da direita.` : "Vai para a sua mochila."} Vale por ${VALIDADE_MS / 60000} minutos ${kaomoji("fofo", id)}`),
+    tituloComIcone(
+      await retratoDe(a, o.de, troca ? "🔄" : "🎁"), troca ? "🔄" : "🎁",
+      troca ? "Proposta de troca" : "Um presente para você!",
+      `${nome(o.de)} → ${nome(o.para)}`, troca ? "brilho" : "coracao",
+      `<@${o.para}>, <@${o.de}> ${troca ? "quer trocar com você" : "quer te dar um presente"} ${kaomoji(troca ? "animado" : "amor", id)}`,
+    ),
+    divisoria(),
+    texto(blocoDaOferta(o)),
+    rodape(`Só ${nome(o.para)} aceita ・ vale por ${VALIDADE_MS / 60000} minutos`, "fofo", id),
     divisoria(),
     linha(
       botao({ id: `oferta:aceitar:${id}`, rotulo: "Aceitar", emoji: "✅", estilo: ButtonStyle.Success }),
       botao({ id: `oferta:recusar:${id}`, rotulo: "Recusar", emoji: "✖️", estilo: ButtonStyle.Danger }),
     ),
-  ]);
+  ], { anexos: a.lista });
   return { ...p, allowedMentions: { users: [o.para] } };
 }
 
-const fim = (tipo: "sucesso" | "aviso" | "erro", frase: string): Payload => cartao(tipo, [texto(frase)]);
+/** Resultado curto no lugar da proposta (sem marcar ninguém de novo). */
+const fim = (tipo: "sucesso" | "aviso" | "erro", frase: string): Payload =>
+  ({ ...cartao(tipo, [aviso(tipo === "aviso" ? "info" : tipo, frase)]), allowedMentions: { parse: [] } });
 
 /** Trata `oferta:*`. Devolve true se era nosso. */
 export async function tratarOferta(i: Interaction): Promise<boolean> {
@@ -106,7 +126,7 @@ export async function tratarOferta(i: Interaction): Promise<boolean> {
   }
   if (Date.now() - o.criada > VALIDADE_MS) {
     OFERTAS.apagar(id);
-    await i.update(edicao(fim("aviso", `⌛ Essa proposta passou de ${VALIDADE_MS / 60000} minutos e expirou. Nada mudou nas mochilas.`)));
+    await i.update(edicao(fim("aviso", `Essa proposta passou de **${VALIDADE_MS / 60000} minutos** e expirou. Nada mudou nas mochilas.`)));
     return true;
   }
   if (acao === "aceitar") await aceitar(i, id, o);
@@ -118,7 +138,7 @@ async function recusar(i: ButtonInteraction, id: string, o: Oferta) {
   if (i.user.id !== o.para && i.user.id !== o.de) return void (await i.reply(efemera("bloqueio", "Essa proposta não é para você.")));
   OFERTAS.apagar(id);
   const quem = i.user.id === o.de ? `<@${o.de}> cancelou a proposta.` : `<@${o.para}> recusou.`;
-  await i.update(edicao({ ...fim("aviso", `✖️ ${quem} Nada mudou nas mochilas.\n-# ${resumo(o)}`), allowedMentions: { parse: [] } }));
+  await i.update(edicao(fim("aviso", `${quem} Nada mudou nas mochilas.\n-# ${resumo(o)}`)));
 }
 
 class Desfeita extends Error {}
@@ -160,13 +180,21 @@ async function aceitar(i: ButtonInteraction, id: string, o: Oferta) {
   if (i.user.id !== o.para) {
     return void (await i.reply(efemera("bloqueio", i.user.id === o.de ? "Quem aceita é a outra pessoa. Você pode cancelar com **Recusar**." : "Essa proposta não é para você.")));
   }
-  const texto = resumo(o); // antes de mexer nas mochilas (os emojis vêm delas)
+  const bloco = blocoDaOferta(o); // antes de mexer nas mochilas (os emojis vêm delas)
   const r = concluirOferta(id);
-  if (!r.ok) return void (await i.update(edicao(fim("erro", `❌ Não deu para concluir: ${r.erro}
-Nada mudou nas mochilas.`))));
+  if (!r.ok) return void (await i.update(edicao(fim("erro", `Não deu para concluir: ${r.erro}\nNada mudou nas mochilas.`))));
   console.log(`[trocas] ${o.tipo} de ${o.de} para ${o.para}: ${JSON.stringify(o.da)}${o.pede ? ` por ${JSON.stringify(o.pede)}` : ""}`);
+  const a = anexos();
+  const troca = o.tipo === "troca";
   await i.update(edicao({
-    ...fim("sucesso", `✅ ${o.tipo === "troca" ? "Troca feita" : "Presente entregue"}! <@${o.de}> ${o.tipo === "troca" ? "⇄" : "→"} <@${o.para}>\n${texto}\n-# Confira com **/perfil** → 🎒 Mochila.`),
+    ...cartao("sucesso", [
+      tituloComIcone(await retratoDe(a, o.para, troca ? "🔄" : "🎁"), troca ? "🔄" : "🎁",
+        troca ? "Troca feita!" : "Presente entregue!", `${nome(o.de)} ${troca ? "⇄" : "→"} ${nome(o.para)}`, "coracao",
+        `<@${o.de}> e <@${o.para}> ${kaomoji("animado", id)}`),
+      divisoria(),
+      texto(bloco),
+      rodape("Confira com /perfil → 🎒 Mochila", "amor", id),
+    ], { anexos: a.lista }),
     allowedMentions: { parse: [] },
   }));
 }

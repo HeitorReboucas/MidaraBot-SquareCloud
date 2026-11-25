@@ -11,11 +11,12 @@ import { ButtonStyle, type ButtonInteraction, type Interaction, type ModalSubmit
 import { ehEquipe } from "../../sistemas/equipe.ts";
 import { FICHAS } from "../../sistemas/ficha/dados.ts";
 import {
-  MAX_QTD, MOCHILAS, acharItem, darDoCatalogo, formularioDeQuantidade, lerNavegacao, mochilaDe, quantidadeDoFormulario, remover, telaMochila,
+  MAX_QTD, MOCHILAS, acharItem, darDoCatalogo, formularioDeQuantidade, lerNavegacao, mochilaDe, quantidadeDoFormulario, remover, retratoDe, telaMochila,
   type VistaDaMochila,
 } from "../../sistemas/mochila.ts";
 import { CATEGORIAS_DE_ITEM, ITENS, categoriaPorChave, itemPorId } from "../../data/itens.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, texto, type Payload } from "../../ui/container.ts";
+import { aviso, botao, cartao, divisoria, edicao, linha, menu, texto, tituloComIcone, type Payload } from "../../ui/container.ts";
+import { anexos } from "../../ui/icone.ts";
 import type { Grupo } from "../tipos.ts";
 
 const efemera = (tipo: "erro" | "info" | "bloqueio", frase: string) =>
@@ -33,6 +34,7 @@ function painelDe(usuario: string, recado?: { tipo: "sucesso" | "erro"; frase: s
     vista, pagina, nav: `admmoch:nav:${usuario}`,
     extras: [
       divisoria(),
+      texto("-# 🛡️ Painel da equipe: o que entra ou sai daqui fica no registro do bot."),
       linha(
         botao({ id: `admmoch:dar:${usuario}`, rotulo: "Dar item", emoji: "➕", estilo: ButtonStyle.Success }),
         botao({ id: `admmoch:tirar:${usuario}`, rotulo: "Tirar item", emoji: "➖", estilo: ButtonStyle.Danger, desativado: !m.itens.length }),
@@ -42,17 +44,36 @@ function painelDe(usuario: string, recado?: { tipo: "sucesso" | "erro"; frase: s
 }
 
 /** Dar item: escolher a categoria, depois o item do CATÁLOGO (nunca um nome inventado). */
-function telaDarItem(usuario: string, categoria?: string): Payload {
+async function telaDarItem(usuario: string, categoria?: string): Promise<Payload> {
+  const a = anexos();
   const cat = categoriaPorChave(categoria);
   const itens = cat ? ITENS.filter((x) => x.categoria === cat.chave) : [];
+  const nome = FICHAS.pegar(usuario)?.nome ?? "essa pessoa";
   return cartao("staff", [
-    texto(`## ➕ Dar item
--# Para a mochila de <@${usuario}>. Só itens do catálogo.`),
+    tituloComIcone(await retratoDe(a, usuario, "➕"), "➕", `O que vai para a mochila de ${nome}?`, `Dar item ・ <@${usuario}>`, "brilho",
+      `-# ${cat ? `${cat.emoji} **${cat.nome}**: agora escolha o item` : "Primeiro a categoria, depois o item"}`),
+    divisoria(),
+    texto("-# Só itens do catálogo: ninguém cria item novo por aqui."),
     divisoria(),
     menu(`admmoch:darcat:${usuario}`, "Categoria", CATEGORIAS_DE_ITEM.map((c) => ({ valor: c.chave, rotulo: c.nome, emoji: c.emoji, padrao: c.chave === cat?.chave }))),
     cat ? menu(`admmoch:daritem:${usuario}`, `Item de ${cat.nome}`, itens.slice(0, 25).map((x) => ({ valor: x.id, rotulo: x.nome, emoji: x.emoji, descricao: `${x.efeito} · ${x.id}`.slice(0, 100) }))) : null,
     linha(botao({ id: `admmoch:voltar:${usuario}`, rotulo: "Voltar", emoji: "↩️" })),
-  ], { efemera: true });
+  ], { anexos: a.lista, efemera: true });
+}
+
+/** Tirar item: escolher o item da mochila (depois um formulário pergunta quantos). */
+async function telaTirarItem(usuario: string): Promise<Payload | null> {
+  const itens = [...mochilaDe(usuario).itens].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).slice(0, 25);
+  if (!itens.length) return null;
+  const a = anexos();
+  return cartao("staff", [
+    tituloComIcone(await retratoDe(a, usuario, "➖"), "➖", `O que sai da mochila de ${FICHAS.pegar(usuario)?.nome ?? "essa pessoa"}?`, `Tirar item ・ <@${usuario}>`, "brilho"),
+    divisoria(),
+    texto("-# Escolha o item; depois diga quantos. Mi-Yens não saem por aqui."),
+    divisoria(),
+    menu(`admmoch:item:${usuario}`, "🎒 Qual item?", itens.map((x) => ({ valor: x.nome, rotulo: `${x.nome} (×${x.qtd})`.slice(0, 100), emoji: x.emoji }))),
+    linha(botao({ id: `admmoch:voltar:${usuario}`, rotulo: "Voltar", emoji: "↩️" })),
+  ], { anexos: a.lista, efemera: true });
 }
 
 /** Trata `admmoch:*` e `admmochform:*`. Só a equipe. Devolve true se era nosso. */
@@ -69,10 +90,10 @@ export async function tratarPainelDeMochila(i: Interaction): Promise<boolean> {
     const { vista, pagina } = lerNavegacao(i, `admmoch:nav:${usuario}`);
     await i.update(edicao(painelDe(usuario, undefined, vista, pagina)));
   } else if (i.isButton()) await botaoDoPainel(i, acao!, usuario);
-  else if (i.isStringSelectMenu() && acao === "darcat") await i.update(edicao(telaDarItem(usuario, i.values[0])));
+  else if (i.isStringSelectMenu() && acao === "darcat") await i.update(edicao(await telaDarItem(usuario, i.values[0])));
   else if (i.isStringSelectMenu() && acao === "daritem") {
     const c = itemPorId(i.values[0]);
-    if (!c) await i.update(edicao(telaDarItem(usuario)));
+    if (!c) await i.update(edicao(await telaDarItem(usuario)));
     else await i.showModal(formularioDeQuantidade(`admmochform:dar:${usuario}:${c.id}`, `Dar ${c.nome}`, { max: MAX_QTD, padrao: 1, ajuda: `${c.emoji} ${c.nome}: ${c.efeito}` }));
   } else if (i.isStringSelectMenu() && acao === "item") {
     const item = acharItem(mochilaDe(usuario), i.values[0] ?? "");
@@ -85,16 +106,10 @@ export async function tratarPainelDeMochila(i: Interaction): Promise<boolean> {
 async function botaoDoPainel(i: ButtonInteraction, acao: string, usuario: string) {
   if (!FICHAS.pegar(usuario)) return void (await i.update(edicao(painelDe(usuario))));
   if (acao === "voltar") return void (await i.update(edicao(painelDe(usuario))));
-  if (acao === "dar") return void (await i.update(edicao(telaDarItem(usuario))));
+  if (acao === "dar") return void (await i.update(edicao(await telaDarItem(usuario))));
   if (acao === "tirar") {
-    const itens = [...mochilaDe(usuario).itens].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).slice(0, 25);
-    if (!itens.length) return void (await i.update(edicao(painelDe(usuario))));
-    await i.update(edicao(cartao("staff", [
-      texto(`## ➖ Tirar item\n-# Da mochila de <@${usuario}>.`),
-      divisoria(),
-      menu(`admmoch:item:${usuario}`, "Qual item?", itens.map((x) => ({ valor: x.nome, rotulo: `${x.nome} (×${x.qtd})`.slice(0, 100), emoji: x.emoji }))),
-      linha(botao({ id: `admmoch:voltar:${usuario}`, rotulo: "Voltar", emoji: "↩️" })),
-    ], { efemera: true })));
+    const tela = await telaTirarItem(usuario);
+    await i.update(edicao(tela ?? painelDe(usuario)));
   }
 }
 
