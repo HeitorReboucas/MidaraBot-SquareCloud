@@ -107,7 +107,7 @@ export async function devolverCargos(guild: Guild, usuario: string, cidade: stri
 }
 
 const DADOS: (keyof DadosDoPersonagem)[] = [
-  "nome", "origem", "personagem", "obra", "chavePersonagem", "aparencia", "personalidade", "historia", "cidade", "raca", "idade", "atributos",
+  "nome", "origem", "personagem", "obra", "chavePersonagem", "aparencia", "personalidade", "historia", "cidade", "raca", "idade", "atributos", "potencial",
 ];
 const soDados = (r: Partial<DadosDoPersonagem>) => Object.fromEntries(DADOS.filter((k) => r[k] !== undefined).map((k) => [k, r[k]])) as unknown as DadosDoPersonagem;
 

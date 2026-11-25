@@ -23,7 +23,7 @@ export const GRUPO_FICHA: Grupo = {
       descricao: "Zera a criação de ficha (rascunho, tópico e rolagem) para começar do zero",
       opcoes: (s) => s
         .addUserOption((o) => o.setName("usuario").setDescription("De quem (sem nada: você)"))
-        .addBooleanOption((o) => o.setName("manter-rolagem").setDescription("Manter raça e atributos já sorteados (padrão: não, sorteia de novo)")),
+        .addBooleanOption((o) => o.setName("manter-rolagem").setDescription("Manter raça e potencial já sorteados (padrão: não, sorteia de novo)")),
       async executar(i) {
         const u = i.options.getUser("usuario") ?? i.user;
         const manterRolagem = i.options.getBoolean("manter-rolagem") ?? false;
@@ -45,7 +45,7 @@ export const GRUPO_FICHA: Grupo = {
         }
         if (!manterRolagem) ROLAGENS.apagar(u.id);
         if (r?.status === "pendente") await atualizarListaDeAparencias(i.guild).catch(() => {});
-        const feito = [r && "rascunho e tópico apagados", !manterRolagem && rolagem && "raça e atributos liberados para sortear de novo"].filter(Boolean).join("; ");
+        const feito = [r && "rascunho e tópico apagados", !manterRolagem && rolagem && "raça e potencial liberados para sortear de novo"].filter(Boolean).join("; ");
         await i.editReply(cartao("sucesso", [aviso("sucesso", `Criação de <@${u.id}> reiniciada: ${feito}. É só clicar em **Criar personagem** no painel.`)]));
       },
     },
@@ -103,12 +103,12 @@ export const GRUPO_FICHA: Grupo = {
         if (f.arquivoMsg && arquivo?.isTextBased()) await arquivo.messages.delete(f.arquivoMsg).catch(() => {});
         await atualizarListaDeAparencias(i.guild).catch(() => {});
         console.log(`[admin] ${i.user.tag} apagou a ficha de ${u.tag}: ${i.options.getString("motivo", true)}`);
-        await i.editReply(cartao("sucesso", [aviso("sucesso", `Ficha de **${f.nome}** (<@${u.id}>) apagada. A raça e os atributos rolados continuam guardados.`)]));
+        await i.editReply(cartao("sucesso", [aviso("sucesso", `Ficha de **${f.nome}** (<@${u.id}>) apagada. A raça e o potencial sorteados continuam guardados.`)]));
       },
     },
     {
       nome: "apagar-rolagem",
-      descricao: "Deixa a pessoa sortear raça e atributos de novo (só antes de aprovar)",
+      descricao: "Deixa a pessoa sortear raça e potencial de novo (só antes de aprovar)",
       opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("Quem vai rolar de novo").setRequired(true)),
       async executar(i) {
         const u = i.options.getUser("usuario", true);
@@ -121,6 +121,7 @@ export const GRUPO_FICHA: Grupo = {
           const novo = { ...r, confirmar: undefined };
           delete novo.raca;
           delete novo.atributos;
+          delete novo.potencial;
           delete novo.idade;
           RASCUNHOS.gravar(u.id, novo);
           if (r.status === "preenchendo") await reabrirTela(i.guild, u.id).catch(() => {});

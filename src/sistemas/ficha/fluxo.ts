@@ -24,7 +24,7 @@ import {
 } from "discord.js";
 import { CIDADES, type ChaveCidade } from "../../data/cidades.ts";
 import { lerEstado } from "../../data/estado.ts";
-import { racaPorChave, rolarAtributos, sortearRaca } from "../../data/racas.ts";
+import { racaPorChave, rolarPotencial, sortearRaca } from "../../data/racas.ts";
 import { aviso, cartao, edicao, opcoesDeMenu, type Payload, type TipoAviso } from "../../ui/container.ts";
 import { ehEquipe } from "../equipe.ts";
 import { aprovar, devolverCargos, enviarParaStaff, novaTela, pedirAjustes, recusar, topicoDe } from "./analise.ts";
@@ -151,10 +151,10 @@ async function botaoDoPainel(i: ButtonInteraction<"cached">, acao: string): Prom
     if (ficha) return void (await responder(i, voltou ? efemera("sucesso", deVolta(ficha)) : efemera("aviso", "Você já tem um personagem. Para mudar algo, use **Editar ficha**.")));
     if (r) return abrirTopico(i, r);
     const rolagem = ROLAGENS.pegar(i.user.id);
-    // Raça e atributos já rolados (ficha recusada antes): continuam os mesmos.
+    // Raça e potencial já sorteados (ficha recusada antes): continuam os mesmos.
     return abrirTopico(i, RASCUNHOS.gravar(i.user.id, {
       usuario: i.user.id, tipo: "criacao", status: "preenchendo", criadoEm: new Date().toISOString(),
-      ...(rolagem ? { raca: rolagem.raca, ...(rolagem.atributos ? { atributos: rolagem.atributos } : {}) } : {}),
+      ...(rolagem ? { raca: rolagem.raca, ...(rolagem.potencial ? { potencial: rolagem.potencial, atributos: { ...racaPorChave(rolagem.raca)!.inicial } } : {}) } : {}),
     }));
   }
   if (acao === "editar") {
@@ -234,15 +234,16 @@ async function rolarNaTela(i: ButtonInteraction<"cached">, r: Rascunho, oQue: "r
   const raca = racaPorChave(r.raca);
   if (oQue === "atributos") {
     if (!raca) return mostrar(i, r, "Role a raça primeiro.");
-    if (r.atributos || guardada?.atributos) {
-      return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...r, atributos: r.atributos ?? guardada!.atributos, confirmar: "atributos" }));
+    if (r.potencial || guardada?.potencial) {
+      return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...r, atributos: { ...raca.inicial }, potencial: r.potencial ?? guardada!.potencial, confirmar: "atributos" }));
     }
   }
   // Sorteia e GUARDA antes da animação: fechar o Discord no meio não deixa rolar de novo.
   const novo: Rascunho = oQue === "raca"
     ? { ...r, raca: sortearRaca().chave, confirmar: "raca" }
-    : { ...r, atributos: rolarAtributos(raca!), confirmar: "atributos" };
-  ROLAGENS.gravar(r.usuario, { raca: novo.raca!, ...(novo.atributos ? { atributos: novo.atributos } : {}) });
+    // Atributo inicial é o da raça; o sorteio é o POTENCIAL (máximo) de cada um.
+    : { ...r, atributos: { ...raca!.inicial }, potencial: rolarPotencial(raca!), confirmar: "atributos" };
+  ROLAGENS.gravar(r.usuario, { raca: novo.raca!, ...(novo.potencial ? { potencial: novo.potencial } : {}) });
   RASCUNHOS.gravar(r.usuario, { ...novo, tela: i.message.id });
   const passos = 5;
   await i.update(edicao(await telaRolando(r, oQue, 0, passos)));

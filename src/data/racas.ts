@@ -1,10 +1,12 @@
 // Raças ORDINÁRIAS (as que saem na criação de ficha), decididas com o dono em 24/11/2026.
 //
 // - A raça é SORTEADA (botão na ficha), uma vez só por pessoa: não se refaz.
-// - Os atributos vão de 1 a 10 e são rolados dentro da faixa da raça. O teto sobe com o
-//   nível (sistema de níveis, ainda não feito). Combate: d20 + atributo.
+// - Atributos (pedido do dono, 25/11/2026): o valor INICIAL é fixo, definido pela raça. O que
+//   se sorteia é o POTENCIAL: o máximo que cada atributo pode alcançar evoluindo, entre o
+//   inicial e 2,5× o inicial (arredondado para baixo). São os 2 sorteios da ficha: raça e
+//   potencial. Combate: d20 + atributo.
 // - Só o humano é equilibrado. As outras têm ponto forte e ponto fraco; anjo e demônio,
-//   os mais raros, têm os tetos mais altos.
+//   os mais raros, começam mais fortes.
 // - Idade: mínimo 18 para TODAS (corpo adulto; regra de maioridade do servidor). O máximo
 //   fica bem abaixo do tempo de vida, para ninguém nascer "à beira da morte". Anjo e
 //   demônio são os verdadeiros (não envelhecem); meio-anjo/meio-demônio virão como híbridos.
@@ -28,7 +30,8 @@ export const ATRIBUTOS: readonly Atributo[] = [
 ];
 
 export const ATRIBUTO_MIN = 1;
-export const ATRIBUTO_MAX = 10;
+/** O potencial vai do inicial até inicial × POTENCIAL_X (arredondado para baixo). */
+export const POTENCIAL_X = 2.5;
 export const IDADE_MINIMA = 18;
 
 export type Faixa = readonly [min: number, max: number];
@@ -40,8 +43,8 @@ export interface Raca {
   emoji: string;
   /** Chance de sair no sorteio, em %. A soma de todas é 100. */
   chance: number;
-  /** Faixa em que cada atributo pode ser rolado na criação. */
-  atributos: Record<ChaveAtributo, Faixa>;
+  /** Atributos INICIAIS da raça (iguais para todo personagem dela). */
+  inicial: Atributos;
   /** Idade permitida na ficha. */
   idade: Faixa;
   /** Tempo de vida, para a história do mundo (null: não envelhece). */
@@ -54,35 +57,35 @@ export interface Raca {
 export const RACAS: readonly Raca[] = [
   {
     chave: "humano", nome: "Humano", emoji: "🧑", chance: 80,
-    atributos: { corpo: [2, 6], destreza: [2, 6], mental: [2, 6], social: [2, 6] },
+    inicial: { corpo: 3, destreza: 3, mental: 3, social: 3 },
     idade: [18, 60], viveAte: 80,
     destaque: "Equilibrado em tudo e ganha +10% de XP",
   },
   {
     chave: "elfo", nome: "Elfo", emoji: "🧝", chance: 7.5,
-    atributos: { corpo: [1, 4], destreza: [4, 8], mental: [4, 8], social: [2, 6] },
+    inicial: { corpo: 2, destreza: 4, mental: 4, social: 3 },
     idade: [18, 500], viveAte: 750,
     destaque: "Ágil e inteligente, mas frágil",
     nota: "Para os elfos, quem tem menos de 100 anos ainda é jovem.",
   },
   {
     chave: "feerico", nome: "Feérico", emoji: "🧚", chance: 7.5,
-    atributos: { corpo: [1, 3], destreza: [4, 9], mental: [2, 6], social: [4, 9] },
+    inicial: { corpo: 1, destreza: 4, mental: 3, social: 4 },
     idade: [18, 200], viveAte: 300,
     destaque: "Carismático e veloz, muito frágil",
   },
   {
     chave: "anjo", nome: "Anjo", emoji: "😇", chance: 2.5,
-    atributos: { corpo: [3, 7], destreza: [2, 6], mental: [5, 10], social: [5, 10] },
+    inicial: { corpo: 3, destreza: 3, mental: 5, social: 5 },
     idade: [18, 1000], viveAte: null,
-    destaque: "Teto alto na mente e no social",
+    destaque: "Mente e presença acima de todos",
     nota: "Não envelhece depois de adulto.",
   },
   {
     chave: "demonio", nome: "Demônio", emoji: "😈", chance: 2.5,
-    atributos: { corpo: [5, 10], destreza: [3, 8], mental: [2, 6], social: [3, 8] },
+    inicial: { corpo: 5, destreza: 4, mental: 3, social: 4 },
     idade: [18, 1000], viveAte: null,
-    destaque: "Teto alto no físico, mente mais fraca",
+    destaque: "Força bruta, mente mais fraca",
     nota: "Não envelhece depois de adulto.",
   },
 ];
@@ -107,13 +110,16 @@ export function sortearRaca(sorte: Sorte = Math.random): Raca {
 /** Inteiro entre min e max (inclusive). */
 export const rolar = ([min, max]: Faixa, sorte: Sorte = Math.random) => min + Math.floor(sorte() * (max - min + 1));
 
-/** Rola os quatro atributos dentro das faixas da raça. */
-export function rolarAtributos(raca: Raca, sorte: Sorte = Math.random): Atributos {
+/** Faixa do potencial de um atributo: do inicial até 2,5× o inicial (para baixo). */
+export const faixaDoPotencial = (inicial: number): Faixa => [inicial, Math.floor(inicial * POTENCIAL_X)];
+
+/** Sorteia o POTENCIAL (máximo) de cada atributo, a partir dos iniciais da raça. */
+export function rolarPotencial(raca: Raca, sorte: Sorte = Math.random): Atributos {
   return {
-    corpo: rolar(raca.atributos.corpo, sorte),
-    destreza: rolar(raca.atributos.destreza, sorte),
-    mental: rolar(raca.atributos.mental, sorte),
-    social: rolar(raca.atributos.social, sorte),
+    corpo: rolar(faixaDoPotencial(raca.inicial.corpo), sorte),
+    destreza: rolar(faixaDoPotencial(raca.inicial.destreza), sorte),
+    mental: rolar(faixaDoPotencial(raca.inicial.mental), sorte),
+    social: rolar(faixaDoPotencial(raca.inicial.social), sorte),
   };
 }
 

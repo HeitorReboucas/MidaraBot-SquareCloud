@@ -42,7 +42,7 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   // ---- Ficha: um banner por capítulo (como o livro da ficha do Umamusume) e os momentos ----
   // A ordem e o "Capítulo N de 8" seguem ETAPAS (src/sistemas/ficha/regras.ts).
   ficha_raca: { rotulo: "Capítulo 1 de 8", titulo: "Raça", jp: "種族", resumo: "Sorteada uma vez só. Quem será você?", cor: "personagens", emoji: "🧬" },
-  ficha_atributos: { rotulo: "Capítulo 2 de 8", titulo: "Atributos", jp: "能力", resumo: "Corpo, destreza, mente e carisma.", cor: "personagens", emoji: "📊" },
+  ficha_atributos: { rotulo: "Capítulo 2 de 8", titulo: "Potencial", jp: "潜在能力", resumo: "Até onde cada atributo pode chegar.", cor: "personagens", emoji: "📊" },
   ficha_nome: { rotulo: "Capítulo 3 de 8", titulo: "Nome", jp: "名前", resumo: "Como o seu personagem se chama?", cor: "personagens", emoji: "🌸" },
   ficha_idade: { rotulo: "Capítulo 4 de 8", titulo: "Idade", jp: "年齢", resumo: "Cada raça tem a sua faixa.", cor: "personagens", emoji: "🎂" },
   ficha_origem: { rotulo: "Capítulo 6 de 8", titulo: "Origem", jp: "出身", resumo: "Essa aparência é sua ou de outra obra?", cor: "personagens", emoji: "🎭" },

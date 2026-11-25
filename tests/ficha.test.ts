@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MessageFlags } from "discord.js";
-import { ATRIBUTOS, ATRIBUTO_MAX, ATRIBUTO_MIN, IDADE_MINIMA, RACAS, racaPorChave, rolarAtributos, sortearRaca } from "../src/data/racas.ts";
+import { ATRIBUTOS, ATRIBUTO_MIN, IDADE_MINIMA, RACAS, faixaDoPotencial, racaPorChave, rolarPotencial, sortearRaca } from "../src/data/racas.ts";
 import {
   ETAPAS, chavePersonagem, limparPartes, parecidos, partesMudadas, proximaEtapa, validarIdade, validarTexto,
   type DadosDoPersonagem, type Ficha, type Rascunho,
@@ -19,18 +19,24 @@ test("chances das raças somam 100% e batem com o combinado", () => {
   assert.deepEqual(chance, { humano: 80, elfo: 7.5, feerico: 7.5, anjo: 2.5, demonio: 2.5 });
 });
 
-test("toda raça é maior de idade e tem faixas válidas", () => {
+test("toda raça é maior de idade e tem atributos iniciais válidos", () => {
   for (const r of RACAS) {
     assert.equal(r.idade[0], IDADE_MINIMA, `${r.nome}: idade mínima`);
     assert.ok(r.idade[1] > r.idade[0]);
-    for (const a of ATRIBUTOS) {
-      const [min, max] = r.atributos[a.chave];
-      assert.ok(min >= ATRIBUTO_MIN && max <= ATRIBUTO_MAX && min <= max, `${r.nome}/${a.nome}`);
-    }
+    for (const a of ATRIBUTOS) assert.ok(Number.isInteger(r.inicial[a.chave]) && r.inicial[a.chave] >= ATRIBUTO_MIN, `${r.nome}/${a.nome}`);
   }
-  // Só o humano é equilibrado.
+  // Só o humano é equilibrado; anjo e demônio, os mais raros, começam mais fortes.
   const humano = racaPorChave("humano")!;
-  assert.ok(ATRIBUTOS.every((a) => humano.atributos[a.chave].join() === "2,6"));
+  assert.ok(ATRIBUTOS.every((a) => humano.inicial[a.chave] === humano.inicial.corpo));
+  const total = (c: string) => Object.values(racaPorChave(c)!.inicial).reduce((s, v) => s + v, 0);
+  assert.ok(total("anjo") > total("humano") && total("demonio") > total("humano"));
+});
+
+test("potencial vai do inicial até 2,5× (para baixo)", () => {
+  assert.deepEqual(faixaDoPotencial(3), [3, 7]);
+  assert.deepEqual(faixaDoPotencial(4), [4, 10]);
+  assert.deepEqual(faixaDoPotencial(5), [5, 12]);
+  assert.deepEqual(faixaDoPotencial(1), [1, 2]);
 });
 
 test("sorteio da raça segue as chances", () => {
@@ -42,14 +48,13 @@ test("sorteio da raça segue as chances", () => {
   assert.equal(sortearRaca(() => 0.9999).chave, "demonio");
 });
 
-test("atributos rolados ficam dentro da faixa da raça", () => {
+test("potencial sorteado fica entre o inicial e 2,5× o inicial", () => {
   for (const r of RACAS) {
-    for (const s of [0, 0.5, 0.9999]) {
-      const at = rolarAtributos(r, () => s);
-      for (const a of ATRIBUTOS) {
-        const [min, max] = r.atributos[a.chave];
-        assert.ok(at[a.chave] >= min && at[a.chave] <= max, `${r.nome}/${a.nome}=${at[a.chave]}`);
-      }
+    const menor = rolarPotencial(r, () => 0);
+    const maior = rolarPotencial(r, () => 0.9999);
+    for (const a of ATRIBUTOS) {
+      assert.equal(menor[a.chave], r.inicial[a.chave], `${r.nome}/${a.nome}: o pior sorteio é o próprio inicial`);
+      assert.equal(maior[a.chave], Math.floor(r.inicial[a.chave] * 2.5), `${r.nome}/${a.nome}: o melhor é 2,5×`);
     }
   }
 });
@@ -92,7 +97,7 @@ test("textos têm mínimo e máximo", () => {
 const completo: DadosDoPersonagem = {
   nome: "Hana Sato", origem: "obra", personagem: "Frieren", obra: "Sousou no Frieren", chavePersonagem: "frieren",
   aparencia: "nao-existe.png", personalidade: "p".repeat(900), historia: "h".repeat(1800), cidade: "tokyo", raca: "elfo", idade: 320,
-  atributos: { corpo: 2, destreza: 7, mental: 8, social: 3 },
+  atributos: { corpo: 2, destreza: 4, mental: 4, social: 3 }, potencial: { corpo: 4, destreza: 9, mental: 10, social: 5 },
 };
 const rascunho = (extra: Partial<Rascunho> = {}): Rascunho => ({ usuario: "1", tipo: "criacao", status: "preenchendo", criadoEm: "2026-11-25", ...completo, ...extra });
 const ficha: Ficha = { ...completo, usuario: "1", aprovadaEm: "2026-11-25", aprovadaPor: "2" };

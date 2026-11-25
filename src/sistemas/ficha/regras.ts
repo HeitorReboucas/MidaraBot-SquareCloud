@@ -22,7 +22,10 @@ export interface DadosDoPersonagem {
   cidade: ChaveCidade;
   raca: ChaveRaca;
   idade: number;
+  /** Valor ATUAL de cada atributo (começa no inicial da raça e sobe evoluindo). */
   atributos: Atributos;
+  /** POTENCIAL: o máximo de cada atributo, sorteado na criação (inicial até 2,5×). */
+  potencial: Atributos;
 }
 
 /** Ficha aprovada (coleção "fichas", id = id do usuário). */
@@ -60,10 +63,10 @@ export interface Rascunho extends Partial<DadosDoPersonagem> {
   criadoEm: string;
 }
 
-/** Raça e atributos rolados: guardados à parte, para nunca se refazerem (nem recomeçando). */
+/** Raça e potencial sorteados: guardados à parte, para nunca se refazerem (nem recomeçando). */
 export interface Rolagem {
   raca: ChaveRaca;
-  atributos?: Atributos;
+  potencial?: Atributos;
 }
 
 /** Personagem de outra obra em uso (coleção "aparencias", id = chave do personagem). */
@@ -91,7 +94,7 @@ export function etapaFeita(r: Partial<DadosDoPersonagem>, etapa: Etapa): boolean
     case "cidade": return !!r.cidade;
     case "raca": return !!r.raca;
     case "idade": return typeof r.idade === "number";
-    case "atributos": return !!r.atributos;
+    case "atributos": return !!r.potencial && !!r.atributos;
   }
 }
 

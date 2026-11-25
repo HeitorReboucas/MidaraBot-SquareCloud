@@ -12,7 +12,7 @@
 
 import { ButtonStyle } from "discord.js";
 import { CIDADES, cidadePorChave } from "../../data/cidades.ts";
-import { ATRIBUTOS, ATRIBUTO_MAX, RACAS, chanceEmTexto, faixaDeIdade, racaPorChave, type Raca } from "../../data/racas.ts";
+import { ATRIBUTOS, POTENCIAL_X, RACAS, chanceEmTexto, faixaDeIdade, faixaDoPotencial, racaPorChave, type Raca } from "../../data/racas.ts";
 import type { Ctx } from "../../mensagens/tipos.ts";
 import {
   aviso, barra, botao, cartao, divisoria, fatos, imagem, linha, menu, progresso, rodape, secao, secaoComIcone, texto, tituloComIcone,
@@ -58,7 +58,7 @@ export function painelDaFicha(ctx: Ctx): Payload {
     divisoria(),
     secao("📚", "Como funciona", galhos([
       "Clique em **Criar personagem**: abre um **tópico privado** só seu",
-      "Primeiro o 🎲 sorteio da **raça** e dos **atributos**, uma vez só",
+      "Primeiro os 2 🎲 sorteios: a **raça** e o **potencial** (até onde cada atributo pode chegar), uma vez só",
       "Depois os capítulos, pelos **botões** e **formulários**",
       `A equipe analisa e responde no seu tópico; aprovada, sai em ${ctx.c("aprovacao")}`,
     ])),
@@ -79,14 +79,14 @@ export function painelDaFicha(ctx: Ctx): Payload {
 export async function telaDasRacas(): Promise<Payload> {
   const a = anexos();
   const filhos: Filho[] = [
-    tituloComIcone(await a.icone("🧬"), "🧬", "Raças e atributos", "Sorteadas na criação, uma vez só", "fita"),
+    tituloComIcone(await a.icone("🧬"), "🧬", "Raças e atributos", "A raça é sorteada uma vez só", "fita"),
     texto(lista(ATRIBUTOS.map((at) => `${at.emoji} **${at.nome}** — ${at.resumo}`), "coracao") +
-      `\n-# Atributos de 1 a ${ATRIBUTO_MAX}; o teto sobe com o nível. Combate: d20 + atributo.`),
+      `\n-# Cada atributo **começa** no valor da raça. O sorteio do **potencial** decide até onde ele chega evoluindo: do inicial até **${POTENCIAL_X.toLocaleString("pt-BR")}×**. Combate: d20 + atributo.`),
   ];
   for (const r of RACAS) {
     const url = await a.icone(r.emoji);
     const corpo = [
-      ATRIBUTOS.map((at) => `${at.emoji} ${r.atributos[at.chave][0]}–${r.atributos[at.chave][1]}`).join("  "),
+      ATRIBUTOS.map((at) => `${at.emoji} **${r.inicial[at.chave]}** ・ máx. até ${faixaDoPotencial(r.inicial[at.chave])[1]}`).join("\n"),
       `🎂 ${faixaDeIdade(r)}${r.nota ? ` ・ ${r.nota}` : ""}`,
     ];
     filhos.push(divisoria(), url
@@ -104,13 +104,18 @@ export function origemEmTexto(d: Partial<DadosDoPersonagem>): string {
   return "—";
 }
 
+/**
+ * Atributos: com o potencial sorteado, "atual / máximo" e a barra de quanto já evoluiu até o
+ * máximo; antes do sorteio (só a raça), o inicial e a faixa em que o máximo pode cair.
+ */
 export function atributosEmTexto(d: Partial<DadosDoPersonagem>, raca: Raca | null): string {
   return ATRIBUTOS.map((at) => {
-    const v = d.atributos?.[at.chave];
-    const faixa = raca ? ` (${raca.atributos[at.chave][0]}–${raca.atributos[at.chave][1]})` : "";
-    return v === undefined
-      ? `${at.emoji} **${at.nome}** ・ ?${faixa}`
-      : `${at.emoji} **${at.nome}** ${barra(v / ATRIBUTO_MAX)} **${v}**`;
+    const pot = d.potencial?.[at.chave];
+    const atual = d.atributos?.[at.chave] ?? raca?.inicial[at.chave];
+    if (pot !== undefined && atual !== undefined) return `${at.emoji} **${at.nome}** ${barra(atual / pot)} **${atual}** / ${pot}`;
+    if (atual === undefined) return `${at.emoji} **${at.nome}** ・ ?`;
+    const [min, max] = faixaDoPotencial(atual);
+    return `${at.emoji} **${at.nome}** começa em **${atual}** ・ máximo sorteado de ${min} a ${max}`;
   }).join("\n");
 }
 
@@ -128,7 +133,7 @@ export async function blocosDaFicha(d: Partial<DadosDoPersonagem>, a: Anexos, { 
     texto([`## ${ornar(d.nome ?? "Sem nome", "fita")}`, sub && `-# ${sub}`, fatos([{ rotulo: "Origem", valor: origemEmTexto(d) }]).data.content].filter(Boolean).join("\n")),
     img ? imagem(img, d.nome ?? "aparência") : null,
     divisoria(),
-    secao("📊", "Atributos", atributosEmTexto(d, null)),
+    secao("📊", "Atributos", atributosEmTexto(d, raca), d.potencial ? "atual / máximo (potencial)" : null),
     divisoria(),
     secao("💭", "Personalidade", d.personalidade ? (curto ? cortar(d.personalidade, 400) : d.personalidade) : "—"),
     divisoria(),
@@ -184,7 +189,7 @@ function pergunta(r: Rascunho, etapa: Etapa): string {
   const nome = r.nome ?? "seu personagem";
   switch (etapa) {
     case "raca": return "Qual será a sua raça?";
-    case "atributos": return "Quanto vale cada atributo?";
+    case "atributos": return "Até onde você pode chegar?";
     case "nome": return `Como seu ${raca ? raca.nome.toLowerCase() : "personagem"} se chama?`;
     case "idade": return `Quantos anos ${nome} tem?`;
     case "origem": return "De quem é essa aparência?";
@@ -221,9 +226,9 @@ function corpoDaEtapa(r: Rascunho, etapa: Etapa): Filho[] {
       ];
     case "atributos":
       return [
-        texto(`Cada atributo é rolado dentro da faixa de **${raca?.nome ?? "sua raça"}**:\n${atributosEmTexto({}, raca)}\n-# Uma vez só. Depois eles sobem com o nível.`),
+        texto(`Seus atributos **começam** no valor de **${raca?.nome ?? "sua raça"}**. O sorteio decide o **potencial**: o máximo que cada um pode alcançar evoluindo.\n${atributosEmTexto({}, raca)}\n-# Uma vez só, não se refaz.`),
         divisoria(),
-        linha(botao({ id: "ficha:rolar:atributos", rotulo: "Rolar atributos", emoji: "🎲", estilo: ButtonStyle.Primary })),
+        linha(botao({ id: "ficha:rolar:atributos", rotulo: "Rolar potencial", emoji: "🎲", estilo: ButtonStyle.Primary })),
       ];
     case "nome":
       return [
@@ -277,10 +282,13 @@ function respostaDaEtapa(r: Rascunho, etapa: Etapa, a: Anexos): Filho[] {
   switch (etapa) {
     case "raca": {
       const raca = racaPorChave(r.raca);
-      return [texto(raca ? `${raca.destaque}.${raca.nota ? `\n-# ${raca.nota}` : ""}\n🎂 Idade possível: **${faixaDeIdade(raca)}**` : "—")];
+      return [texto(raca
+        ? `${raca.destaque}.${raca.nota ? `\n-# ${raca.nota}` : ""}\n🎂 Idade possível: **${faixaDeIdade(raca)}**\n` +
+          `📊 Atributos iniciais: ${ATRIBUTOS.map((at) => `${at.emoji} **${raca.inicial[at.chave]}**`).join("  ")}`
+        : "—")];
     }
     case "atributos":
-      return [texto(atributosEmTexto(r, null))];
+      return [texto(`${atributosEmTexto(r, racaPorChave(r.raca))}\n-# atual / máximo. Os atributos sobem evoluindo, até o máximo.`)];
     case "nome":
       return [fatos([{ rotulo: "Nome", valor: r.nome ?? "—" }])];
     case "idade":
@@ -320,7 +328,7 @@ export async function telaDoTopico(r: Rascunho, erro?: string): Promise<Payload>
     const raca = racaPorChave(r.raca);
     // Revelação da raça: banner da raça que saiu (momento); o resto, o banner do capítulo.
     const banner = etapa === "raca" && raca ? `raca_${raca.chave}` : `ficha_${etapa}`;
-    const nomeDoTitulo = etapa === "raca" && raca ? `Você é ${raca.nome}!` : etapa === "atributos" ? "Seus atributos" : "Ficou assim?";
+    const nomeDoTitulo = etapa === "raca" && raca ? `Você é ${raca.nome}!` : etapa === "atributos" ? "Seu potencial" : "Ficou assim?";
     const sub = SO_CONTINUAR.includes(etapa) ? "Sorteado, não se refaz" : "Continue, ou refaça se quiser mudar";
     return cartao("personagens", [
       tituloComIcone(await retrato(a, r), "✅", nomeDoTitulo, sub, "coracao", linhasDoTopo(r)),
@@ -353,7 +361,7 @@ export async function telaDoTopico(r: Rascunho, erro?: string): Promise<Payload>
     ...blocoDePendencias(r),
     ...alerta,
     divisoria(),
-    texto(`-# ${r.tipo === "edicao" ? "Raça, atributos, idade e cidade não se editam por aqui." : "Raça e atributos não se refazem."} Para mudar outra parte, use o menu.`),
+    texto(`-# ${r.tipo === "edicao" ? "Raça, potencial, idade e cidade não se editam por aqui." : "Raça e potencial não se refazem."} Para mudar outra parte, use o menu.`),
     menu("ficha:mudar", "Mudar uma parte...", editaveis.map((p) => ({ valor: p, rotulo: ROTULO_DA_PARTE[p].nome, emoji: ROTULO_DA_PARTE[p].emoji }))),
     linha(
       botao({ id: "ficha:enviar", rotulo: r.tipo === "edicao" ? "Enviar edição" : "Enviar para a equipe", emoji: "📨", estilo: ButtonStyle.Success }),
@@ -370,7 +378,7 @@ export async function telaRolando(r: Rascunho, oQue: "raca" | "atributos", passo
   // Na raça, o ícone grande gira entre as raças; nos atributos, é o dado.
   const icone = await a.icone(oQue === "raca" ? raca.emoji : "🎲");
   return cartao("personagens", [
-    tituloComIcone(icone, "🎲", "Sorteando...", oQue === "raca" ? "A sua raça" : `Os atributos de ${r.nome ?? "seu personagem"}`, "brilho", `-# ${progresso(passo, total)}`),
+    tituloComIcone(icone, "🎲", "Sorteando...", oQue === "raca" ? "A sua raça" : `O potencial de ${r.nome ?? "seu personagem"}`, "brilho", `-# ${progresso(passo, total)}`),
     divisoria(),
     texto(`## ${quadro}`),
   ], { anexos: a.lista });
@@ -482,7 +490,7 @@ export async function avisoDeDecisao(r: Rascunho, d: DecisaoDaStaff): Promise<Pa
       divisoria(),
       texto(`**Motivo:**\n${citar(d.motivo)}`),
       divisoria(),
-      texto(edicao ? "-# Sua ficha continua como estava." : "-# Você pode criar outra pelo painel. Raça e atributos continuam os mesmos."),
+      texto(edicao ? "-# Sua ficha continua como estava." : "-# Você pode criar outra pelo painel. Raça e potencial continuam os mesmos."),
     ], { anexos: a.lista });
   }
   return cartao("aviso", [
