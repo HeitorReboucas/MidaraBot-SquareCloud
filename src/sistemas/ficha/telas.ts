@@ -18,7 +18,7 @@ import {
   aviso, barra, botao, cartao, divisoria, fatos, imagem, linha, menu, progresso, rodape, secao, secaoComIcone, texto, tituloComIcone,
   type Filho, type Payload,
 } from "../../ui/container.ts";
-import { galhos, kaomoji, lista } from "../../ui/enfeites.ts";
+import { galhos, kaomoji, lista, ornar } from "../../ui/enfeites.ts";
 import { anexos, type Anexos } from "../../ui/icone.ts";
 import { anexoDaImagem, IMAGEM_MAX_MB, type Uso } from "./dados.ts";
 import {
@@ -115,17 +115,17 @@ export function atributosEmTexto(d: Partial<DadosDoPersonagem>, raca: Raca | nul
 }
 
 /**
- * Os blocos da ficha: cabeçalho com o ícone da raça à direita, a aparência grande e uma
- * divisória entre cada assunto. Os anexos entram em `a`.
+ * Os blocos da ficha: o nome no título (sem ícone: a aparência grande logo embaixo já é a
+ * imagem da ficha; o ícone da raça ao lado sobrava, pedido do dono 25/11/2026) e uma divisória
+ * entre cada assunto. Os anexos entram em `a`.
  */
 export async function blocosDaFicha(d: Partial<DadosDoPersonagem>, a: Anexos, { curto = false } = {}): Promise<Filho[]> {
   const raca = racaPorChave(d.raca);
   const cidade = d.cidade ? cidadePorChave(d.cidade) : null;
   const img = a.incluir(anexoDaImagem(d.aparencia));
-  const icone = raca ? await a.icone(raca.emoji) : null;
   const sub = [raca?.nome, d.idade !== undefined && `${d.idade} anos`, cidade && `${cidade.emoji} ${cidade.nome}`].filter(Boolean).join(" ・ ");
   return [
-    tituloComIcone(icone, raca?.emoji ?? "🌸", d.nome ?? "Sem nome", sub || null, "fita", fatos([{ rotulo: "Origem", valor: origemEmTexto(d) }]).data.content),
+    texto([`## ${ornar(d.nome ?? "Sem nome", "fita")}`, sub && `-# ${sub}`, fatos([{ rotulo: "Origem", valor: origemEmTexto(d) }]).data.content].filter(Boolean).join("\n")),
     img ? imagem(img, d.nome ?? "aparência") : null,
     divisoria(),
     secao("📊", "Atributos", atributosEmTexto(d, null)),

@@ -158,7 +158,8 @@ test("toda tela da ficha é um container dentro dos limites (com textos no máxi
   await conferir("rolando", telaRolando(rascunho(), "raca", 2, 5));
   await conferir("boas-vindas", boasVindasDoTopico("1", "criacao"));
   const minha = await conferir("minha ficha", telaMinhaFicha({ ...ficha, aparenciaLiberada: true }));
-  assert.ok(comImagemADireita(minha) >= 1, "ficha sem o ícone da raça à direita");
+  // A ficha não tem imagem ao lado do título: a aparência grande já é a imagem (pedido do dono).
+  assert.equal(comImagemADireita(minha), 0, "ficha com ícone ao lado do título");
   await conferir("ficha aprovada", cartaoDaFichaAprovada(ficha));
   const parecido = { usuario: "3", personagem: "Frierem", obra: "Frieren", chave: "frierem", pendente: false };
   await conferir("staff nova", cartaoDaAnalise(rascunho({ status: "pendente" }), { parecidos: [parecido, parecido] }));
