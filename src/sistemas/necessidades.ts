@@ -32,6 +32,15 @@ export const NECESSIDADES = colecao<Necessidades>("necessidades");
 export const MAXIMO = 100;
 /** Quanto cai por hora: a fome zera em 50 h, a sede em ~33 h. */
 export const QUEDA_POR_HORA = { fome: 2, sede: 3 } as const;
+/**
+ * DESLIGADA a pedido do dono (25/11/2026): por enquanto fome e sede NÃO caem com o tempo (só mudam
+ * comendo e bebendo). Para religar: `true`. A conta da queda continua aqui e nos testes.
+ */
+export const QUEDA_LIGADA = false;
+export type Queda = { fome: number; sede: number };
+const SEM_QUEDA: Queda = { fome: 0, sede: 0 };
+/** A taxa em uso agora (zero enquanto a queda estiver desligada). */
+export const quedaAtual = (): Queda => (QUEDA_LIGADA ? QUEDA_POR_HORA : SEM_QUEDA);
 export const LIMITE_DEBUFF = 25;
 export const HORAS_ATE_DOENCA = 24;
 const HORA = 60 * 60 * 1000;
@@ -42,15 +51,15 @@ const limitar = (n: number) => Math.max(0, Math.min(MAXIMO, Math.round(n * 10) /
 export const novas = (agora: number): Necessidades => ({ fome: MAXIMO, sede: MAXIMO, em: agora });
 
 /** Os valores AGORA (pura: não grava). */
-export function atualizar(n: Necessidades, agora: number): Necessidades {
+export function atualizar(n: Necessidades, agora: number, queda: Queda = quedaAtual()): Necessidades {
   const horas = Math.max(0, agora - n.em) / HORA;
-  const fome = limitar(n.fome - QUEDA_POR_HORA.fome * horas);
-  const sede = limitar(n.sede - QUEDA_POR_HORA.sede * horas);
+  const fome = limitar(n.fome - queda.fome * horas);
+  const sede = limitar(n.sede - queda.sede * horas);
   // Quando zerou: a primeira das duas que chegou a 0 (ou o que já estava guardado).
-  const zerou = (antes: number, queda: number) => (antes <= 0 ? n.em : n.em + (antes / queda) * HORA);
+  const zerou = (antes: number, taxa: number) => (antes <= 0 || taxa <= 0 ? n.em : n.em + (antes / taxa) * HORA);
   let zeroDesde: number | undefined;
   if (fome === 0 || sede === 0) {
-    const candidatos = [fome === 0 ? zerou(n.fome, QUEDA_POR_HORA.fome) : Infinity, sede === 0 ? zerou(n.sede, QUEDA_POR_HORA.sede) : Infinity];
+    const candidatos = [fome === 0 ? zerou(n.fome, queda.fome) : Infinity, sede === 0 ? zerou(n.sede, queda.sede) : Infinity];
     zeroDesde = n.zeroDesde ?? Math.min(...candidatos);
   }
   const doente = Boolean(n.doente) || (zeroDesde !== undefined && agora - zeroDesde >= HORAS_ATE_DOENCA * HORA);
@@ -124,6 +133,6 @@ export function textoDasNecessidades(n: Necessidades): string {
     linhaDe("💧", "Sede", n.sede),
     debuffs.length
       ? `-# ${debuffs.map((d) => `${DEBUFFS[d].emoji} **${DEBUFFS[d].nome}** (${DEBUFFS[d].efeito})`).join(" ・ ")}`
-      : "-# Tudo em dia. A fome e a sede caem com o tempo: coma e beba pela mochila.",
+      : QUEDA_LIGADA ? "-# Tudo em dia. A fome e a sede caem com o tempo: coma e beba pela mochila." : "-# Tudo em dia. Coma e beba pela mochila.",
   ].join("\n");
 }

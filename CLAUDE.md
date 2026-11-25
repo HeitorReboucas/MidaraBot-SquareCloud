@@ -75,7 +75,8 @@ Já funcionam (24/11/2026):
   → item → quantos): **ninguém cria item pelo comando**. A mochila mostra uma categoria por vez (menu +
   páginas), cada uma com emoji próprio; item antigo sem ID cai em "Outros". Efeito de sistema que ainda não
   existe fica descrito e liga quando o sistema chegar.
-- **Fome e sede** (`src/sistemas/necessidades.ts`, 25/11/2026): de 0 a 100, caem com o tempo (fome zera em
+- **Fome e sede** (`src/sistemas/necessidades.ts`, 25/11/2026): de 0 a 100. **A queda com o tempo está DESLIGADA**
+  (`QUEDA_LIGADA = false`, pedido do dono): por enquanto só mudam comendo e bebendo. Ligada, caem com o tempo (fome zera em
   50 h, sede em ~33 h), calculadas na hora (sem rotina). Abaixo de 25: debuff Fome/Sede; em 0:
   Inanição/Desidratação; 24 h em 0: Doença (só Remédio cura). Comer e beber pelo botão **🍽️ Consumir** da
   mochila (transação). Barras na mochila e no `/perfil`. `penalidade()` diz quanto os debuffs tiram das
