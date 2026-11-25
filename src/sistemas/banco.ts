@@ -1,0 +1,219 @@
+// PAINEL DO BANCO (MiBank) do jogador: botão 🏦 Banco no /perfil (pedido do dono, sem comando novo).
+// Saldo da conta e da carteira, depositar, sacar, transferir pela CHAVE (confirmação mostra o
+// personagem dono da chave e o valor por extenso), escolher a chave (uma vez: não troca nunca) e o
+// extrato de 10 em 10. Tudo grátis por enquanto (decisão do dono). O dinheiro só muda de lugar por
+// `mover` (src/sistemas/economia.ts), com lançamento no livro-razão.
+//
+// IDs: banco:<abrir|voltar|depositar|sacar|transferir|chave> | banco:extrato:<página>
+//      banco:enviar:<ordem> (ordem de uso único: dois cliques não transferem duas vezes) | banco:confirmarchave:<chave>
+//      formulários bancoform:<depositar|sacar|transferir|chave>
+
+import { randomUUID } from "node:crypto";
+import { ButtonStyle, ModalBuilder, type ButtonInteraction, type Interaction, type ModalSubmitInteraction } from "discord.js";
+import { colecao, transacao } from "../data/banco.ts";
+import { aviso, botao, cabecalho, cartao, divisoria, edicao, linha, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
+import { anexos } from "../ui/icone.ts";
+import {
+  CHAVE, SemSaldo, chaveDe, donoDaChave, escolherChave, extratoDe, mover, nomeDaConta, saldoDaConta, saldoDe, validarChave,
+  type Conta, type Lancamento,
+} from "./economia.ts";
+import { FICHAS } from "./ficha/dados.ts";
+import { MOEDA, ienes, ienesPorExtenso, retratoDe } from "./mochila.ts";
+import { campoDeTexto } from "./registro.ts";
+
+type Recado = { tipo: TipoAviso; frase: string };
+
+/** Transferência confirmada na tela, esperando o clique (coleção "transferencias", id = ordem). */
+const ORDENS = colecao<{ de: string; para: string; valor: number; criada: number }>("transferencias");
+const ORDEM_VALE_MS = 10 * 60 * 1000;
+
+/** Executa a ordem uma vez só: some da coleção na mesma transação que move o dinheiro. */
+export function executarOrdem(ordem: string, quem: string): { ok: true; para: string; valor: number } | { ok: false; erro: string } {
+  try {
+    return transacao(() => {
+      const o = ORDENS.pegar(ordem);
+      if (!o || o.de !== quem) return { ok: false as const, erro: "Essa transferência já foi feita ou cancelada." };
+      ORDENS.apagar(ordem);
+      if (Date.now() - o.criada > ORDEM_VALE_MS) return { ok: false as const, erro: "A confirmação venceu. Faça a transferência de novo." };
+      mover(`banco:${o.de}`, `banco:${o.para}`, o.valor, "transferencia", `Transferência: ${nome(o.de)} → ${nome(o.para)}`);
+      return { ok: true as const, para: o.para, valor: o.valor };
+    });
+  } catch (e) {
+    if (e instanceof SemSaldo) return { ok: false, erro: e.message };
+    throw e;
+  }
+}
+export const POR_PAGINA_DO_EXTRATO = 10;
+
+const nome = (u: string) => FICHAS.pegar(u)?.nome ?? "essa pessoa";
+
+export async function telaBanco(usuario: string, recado?: Recado): Promise<Payload> {
+  const a = anexos();
+  const chave = chaveDe(usuario);
+  return cartao("personagens", [
+    tituloComIcone(await retratoDe(a, usuario, "🏦"), "🏦", `Conta de ${nome(usuario)}`, "MiBank, o banco da cidade", "brilho",
+      chave ? `-# 🔑 Chave: **${chave}**` : "-# 🔑 Sem chave: escolha uma para receber transferências"),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    texto(`${cabecalho("🏦", "Na conta")}\n**${ienes(saldoDaConta(usuario))}**\n\n${cabecalho("💴", "Em mãos (carteira)")}\n**${ienes(saldoDe(`carteira:${usuario}`))}**`),
+    rodape("A carteira é o dinheiro do /dar e da mesa de troca; a conta recebe salário e transferências", "fofo", usuario),
+    divisoria(),
+    linha(
+      botao({ id: "banco:depositar", rotulo: "Depositar", emoji: "⬇️", estilo: ButtonStyle.Primary }),
+      botao({ id: "banco:sacar", rotulo: "Sacar", emoji: "⬆️" }),
+      botao({ id: "banco:transferir", rotulo: "Transferir", emoji: "💸", estilo: ButtonStyle.Success }),
+      botao({ id: "banco:extrato:0", rotulo: "Extrato", emoji: "🧾" }),
+    ),
+    chave ? null : linha(botao({ id: "banco:chave", rotulo: "Escolher minha chave", emoji: "🔑", estilo: ButtonStyle.Primary })),
+  ], { banner: "banco", anexos: a.lista, efemera: true });
+}
+
+/** Uma linha do extrato, vista pela conta `c`. */
+function linhaDoExtrato(l: Lancamento, c: Conta, saldoDepois: number): string {
+  const entrou = l.para === c;
+  const outro = entrou ? nomeDaConta(l.de) : nomeDaConta(l.para);
+  const quando = `<t:${Math.floor(Date.parse(l.em) / 1000)}:d>`;
+  return `${entrou ? "🟢 +" : "🔴 −"}**${ienes(l.valor)}** ・ ${entrou ? "de" : "para"} ${outro}\n-# ${quando} ・ ${l.descricao} ・ saldo ${ienes(saldoDepois)}`;
+}
+
+/** O extrato da conta `c`, 10 por página, com o saldo depois de cada movimento. Serve ao jogador e à equipe. */
+export function blocoDoExtrato(c: Conta, pagina: number): { texto: string; paginas: number; pagina: number } {
+  const todos = extratoDe(c);
+  // Saldo depois de cada lançamento: anda do saldo atual para trás.
+  let saldo = saldoDe(c);
+  const comSaldo = todos.map((l) => {
+    const depois = saldo;
+    saldo -= l.para === c ? l.valor : -l.valor;
+    return { l, depois };
+  });
+  const paginas = Math.max(1, Math.ceil(comSaldo.length / POR_PAGINA_DO_EXTRATO));
+  const p = Math.min(Math.max(0, pagina), paginas - 1);
+  const daPagina = comSaldo.slice(p * POR_PAGINA_DO_EXTRATO, (p + 1) * POR_PAGINA_DO_EXTRATO);
+  return { texto: daPagina.length ? daPagina.map(({ l, depois }) => linhaDoExtrato(l, c, depois)).join("\n") : "-# Nenhuma movimentação ainda.", paginas, pagina: p };
+}
+
+async function telaExtrato(usuario: string, pagina: number): Promise<Payload> {
+  const a = anexos();
+  const e = blocoDoExtrato(`banco:${usuario}`, pagina);
+  return cartao("personagens", [
+    tituloComIcone(await a.icone("🧾"), "🧾", `Extrato de ${nome(usuario)}`, `Conta no MiBank ・ saldo ${ienes(saldoDaConta(usuario))}`, "brilho", `-# Página ${e.pagina + 1} de ${e.paginas}`),
+    divisoria(),
+    texto(e.texto),
+    divisoria(),
+    linha(
+      botao({ id: `banco:extrato:${e.pagina - 1}`, rotulo: "Mais novos", emoji: "◀️", desativado: e.pagina === 0 }),
+      botao({ id: `banco:extrato:${e.pagina + 1}`, rotulo: "Mais antigos", emoji: "▶️", desativado: e.pagina >= e.paginas - 1 }),
+      botao({ id: "banco:voltar", rotulo: "Voltar", emoji: "↩️" }),
+    ),
+  ], { anexos: a.lista, efemera: true });
+}
+
+async function telaConfirmarTransferencia(de: string, para: string, chave: string, valor: number): Promise<Payload> {
+  const a = anexos();
+  const ordem = randomUUID();
+  ORDENS.gravar(ordem, { de, para, valor, criada: Date.now() });
+  return cartao("personagens", [
+    tituloComIcone(await retratoDe(a, para, "💸"), "💸", `Transferir para ${nome(para)}?`, `Chave ${chave} ・ <@${para}>`, "brilho"),
+    divisoria(),
+    texto(`**Valor:** ${ienesPorExtenso(valor)}\n**Sai de:** sua conta (fica com ${ienes(saldoDaConta(de) - valor)})`),
+    aviso("aviso", "Confira o NOME do personagem: transferência feita não volta."),
+    divisoria(),
+    linha(
+      botao({ id: `banco:enviar:${ordem}`, rotulo: "Transferir", emoji: "✅", estilo: ButtonStyle.Success }),
+      botao({ id: "banco:voltar", rotulo: "Cancelar", emoji: "↩️" }),
+    ),
+  ], { anexos: a.lista, efemera: true });
+}
+
+async function telaConfirmarChave(chave: string): Promise<Payload> {
+  const a = anexos();
+  return cartao("personagens", [
+    tituloComIcone(await a.icone("🔑"), "🔑", `Sua chave será "${chave}"?`, "Quem souber a chave pode te transferir", "brilho"),
+    divisoria(),
+    aviso("aviso", "A chave NÃO troca nunca depois de escolhida. Confira a escrita."),
+    divisoria(),
+    linha(
+      botao({ id: `banco:confirmarchave:${chave}`, rotulo: "Confirmar", emoji: "✅", estilo: ButtonStyle.Success }),
+      botao({ id: "banco:voltar", rotulo: "Cancelar", emoji: "↩️" }),
+    ),
+  ], { anexos: a.lista, efemera: true });
+}
+
+const formulario = (acao: string, titulo: string, campos: ReturnType<typeof campoDeTexto>[]) =>
+  new ModalBuilder().setCustomId(`bancoform:${acao}`).setTitle(titulo).addLabelComponents(...campos);
+
+const valorDe = (t: string) => Number(t.replace(/\./g, "").trim());
+
+/** Trata `banco:*` e `bancoform:*`. Sempre na conta de QUEM CLICOU. Devolve true se era nosso. */
+export async function tratarBanco(i: Interaction): Promise<boolean> {
+  const id = "customId" in i ? i.customId : "";
+  if (!id.startsWith("banco:") && !id.startsWith("bancoform:")) return false;
+  if (!i.isRepliable()) return true;
+  const u = i.user.id;
+  if (!FICHAS.pegar(u)) {
+    await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada: a conta é do personagem.")], { efemera: true }));
+    return true;
+  }
+  if (i.isButton()) await clique(i, id.split(":").slice(1));
+  else if (i.isModalSubmit()) await formularioEnviado(i, id.slice("bancoform:".length));
+  return true;
+}
+
+async function clique(i: ButtonInteraction, [acao = "", a1 = ""]: string[]) {
+  const u = i.user.id;
+  const tela = async (p: Promise<Payload>) => void (await i.update(edicao(await p)));
+  if (acao === "abrir") return void (await i.reply(await telaBanco(u)));
+  if (acao === "voltar") return tela(telaBanco(u));
+  if (acao === "extrato") return tela(telaExtrato(u, Number(a1) || 0));
+  if (acao === "depositar") return void (await i.showModal(formulario("depositar", "Depositar na conta", [campoDeTexto("valor", `Quanto (em mãos: ${ienes(saldoDe(`carteira:${u}`))})`, { max: 12 })])));
+  if (acao === "sacar") return void (await i.showModal(formulario("sacar", "Sacar da conta", [campoDeTexto("valor", `Quanto (na conta: ${ienes(saldoDaConta(u))})`, { max: 12 })])));
+  if (acao === "transferir") {
+    return void (await i.showModal(formulario("transferir", "Transferir", [
+      campoDeTexto("chave", "Chave de quem recebe", { max: CHAVE.max }),
+      campoDeTexto("valor", `Quanto (na conta: ${ienes(saldoDaConta(u))})`, { max: 12 }),
+    ])));
+  }
+  if (acao === "chave") {
+    if (chaveDe(u)) return tela(telaBanco(u, { tipo: "info", frase: "Sua chave já foi escolhida e não troca." }));
+    return void (await i.showModal(formulario("chave", "Escolher minha chave", [
+      campoDeTexto("chave", `Chave (${CHAVE.min} a ${CHAVE.max}: letras, números, . e _)`, { min: CHAVE.min, max: CHAVE.max, ajuda: "Não troca nunca depois de escolhida." }),
+    ])));
+  }
+  if (acao === "confirmarchave") {
+    const r = escolherChave(u, a1);
+    return tela(telaBanco(u, r.ok ? { tipo: "sucesso", frase: `Chave **${r.chave}** escolhida! Passe para quem for te transferir.` } : { tipo: "erro", frase: r.erro }));
+  }
+  if (acao === "enviar") {
+    const r = executarOrdem(a1, u);
+    return tela(telaBanco(u, r.ok ? { tipo: "sucesso", frase: `${ienes(r.valor)} transferidos para **${nome(r.para)}**.` } : { tipo: "erro", frase: r.erro }));
+  }
+}
+
+async function formularioEnviado(i: ModalSubmitInteraction, acao: string) {
+  const u = i.user.id;
+  const tela = async (p: Promise<Payload>) => void (await (i.isFromMessage() ? i.update(edicao(await p)) : i.reply(await p)));
+  const erro = (frase: string) => tela(telaBanco(u, { tipo: "erro", frase }));
+  if (acao === "chave") {
+    const v = validarChave(i.fields.getTextInputValue("chave"), u);
+    return v.ok ? tela(telaConfirmarChave(v.chave)) : erro(v.erro);
+  }
+  const valor = valorDe(i.fields.getTextInputValue("valor"));
+  if (acao === "transferir") {
+    const chave = i.fields.getTextInputValue("chave").trim().toLowerCase();
+    const para = donoDaChave(chave);
+    if (!para) return erro("Não existe conta com essa chave.");
+    if (para === u) return erro("Essa chave é a sua.");
+    if (!FICHAS.pegar(para)) return erro("O dono dessa chave não tem ficha aprovada.");
+    if (!Number.isInteger(valor) || valor < 1) return erro(`O valor é um número inteiro de ${MOEDA}.`);
+    if (valor > saldoDaConta(u)) return erro(`Saldo insuficiente: tem ${ienes(saldoDaConta(u))} na conta.`);
+    return tela(telaConfirmarTransferencia(u, para, chave, valor));
+  }
+  try {
+    if (acao === "depositar") mover(`carteira:${u}`, `banco:${u}`, valor, "deposito", "Depósito");
+    else if (acao === "sacar") mover(`banco:${u}`, `carteira:${u}`, valor, "saque", "Saque");
+  } catch (e) {
+    if (!(e instanceof SemSaldo)) throw e;
+    return erro(e.message);
+  }
+  return tela(telaBanco(u, { tipo: "sucesso", frase: `${acao === "depositar" ? "Depositado" : "Sacado"}: ${ienes(valor)}.` }));
+}

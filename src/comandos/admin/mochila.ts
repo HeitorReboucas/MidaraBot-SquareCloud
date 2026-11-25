@@ -17,7 +17,7 @@ import {
   ButtonStyle, LabelBuilder, MessageFlags, UserSelectMenuBuilder,
   type ButtonInteraction, type Guild, type Interaction, type ModalSubmitInteraction,
 } from "discord.js";
-import { transacao } from "../../data/banco.ts";
+import { SemSaldo, mover } from "../../sistemas/economia.ts";
 import { MESAS, mesaDe } from "../../sistemas/mesa.ts";
 import { MAXIMO, NECESSIDADES, necessidadesDe } from "../../sistemas/necessidades.ts";
 import { campoDeTexto, campoMotivo, formularioDeAdmin, motivoDe, registrar } from "../../sistemas/registro.ts";
@@ -26,7 +26,7 @@ import { corDoUsuario } from "../../sistemas/cor-pessoal.ts";
 import { ehEquipe } from "../../sistemas/equipe.ts";
 import { FICHAS } from "../../sistemas/ficha/dados.ts";
 import {
-  MAX_QTD, MOCHILAS, MOEDA, acharItem, darDoCatalogo, dinheiroDe, ienes, transferir, formularioDeQuantidade, lerNavegacao, mochilaDe, quantidadeDoFormulario, remover, retratoDe, telaItem, telaMochila,
+  MAX_QTD, MOCHILAS, MOEDA, acharItem, darDoCatalogo, dinheiroDe, ienes, formularioDeQuantidade, lerNavegacao, mochilaDe, quantidadeDoFormulario, remover, retratoDe, telaItem, telaMochila,
   type Navegacao,
 } from "../../sistemas/mochila.ts";
 import { CATEGORIAS_DE_ITEM, ITENS, categoriaPorChave, itemPorId } from "../../data/itens.ts";
@@ -231,12 +231,12 @@ async function formularioDoPainel(i: ModalSubmitInteraction<"cached">, acao: str
     const valor = Number(i.fields.getTextInputValue("valor").replace(/\./g, "").trim());
     if (!destino || destino.id === usuario) return erro("Escolha outra pessoa para receber.");
     if (!FICHAS.pegar(destino.id)) return erro(`<@${destino.id}> não tem ficha aprovada.`);
-    const r = transacao(() => {
-      const t = transferir(mochilaDe(usuario), mochilaDe(destino.id), { tipo: "dinheiro", valor });
-      if (t.ok) { MOCHILAS.gravar(usuario, t.de); MOCHILAS.gravar(destino.id, t.para); }
-      return t;
-    });
-    if (!r.ok) return erro(r.erro);
+    try {
+      mover(`carteira:${usuario}`, `carteira:${destino.id}`, valor, "admin", `Equipe (<@${i.user.id}>): ${motivoDe(i)}`);
+    } catch (e) {
+      if (e instanceof SemSaldo) return erro(e.message);
+      throw e;
+    }
     await log(`Mover ${MOEDA} para <@${destino.id}>`, ienes(dinheiroDe(mochilaDe(usuario)) + valor), ienes(dinheiroDe(mochilaDe(usuario))));
     return void (await ok(`${ienes(valor)} foram para <@${destino.id}>.`));
   }

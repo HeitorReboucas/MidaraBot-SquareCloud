@@ -7,6 +7,7 @@ import { REGIOES } from "../../data/estrutura.ts";
 import { lerEstado } from "../../data/estado.ts";
 import { aviso, cartao as cartaoBase, edicao, type Payload } from "../../ui/container.ts";
 import { cargosDaFichaNova } from "../progresso.ts";
+import { creditarPersonagem } from "../economia.ts";
 import { atualizarListaDeAparencias } from "./aparencias.ts";
 import { racaPorChave, type Atributos } from "../../data/racas.ts";
 import { APARENCIAS, ATIVIDADE, FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, donoDe, parecidosCom } from "./dados.ts";
@@ -214,7 +215,8 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
   if (r.tipo === "criacao") {
     await devolverCargos(guild, usuario, ficha.cidade);
     await cargosDaFichaNova(guild, usuario);
-    // Economia (quando existir): +2.000 M¥ por ficha aprovada — 500 para o jogador, 1.500 para o MiBank.
+    // Economia: +2.000 M¥ por personagem novo, 500 para o jogador e 1.500 para a reserva do MiBank.
+    creditarPersonagem(usuario);
   }
   await marcarCartao(guild, r, decisao);
   await fecharTopico(guild, r, await avisoDeDecisao(r, decisao));

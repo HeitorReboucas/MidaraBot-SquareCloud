@@ -1,0 +1,208 @@
+// ECONOMIA FECHADA do Midara (25/11/2026, plano do dono "Sistema de Economia Fechada", etapa 1: banco).
+//
+// Todo Mi-Yen (M¥) está SEMPRE em um lugar, e toda mudança de lugar vira um LANÇAMENTO no livro-razão:
+//   carteira:<usuário>  dinheiro em mãos (campo `dinheiro` da mochila; /dar e mesa de troca usam este)
+//   banco:<usuário>     conta no MiBank (salários e empréstimos caem aqui, quando existirem)
+//   mibank              a RESERVA do banco central
+//   (empresa:<id>       os caixas das empresas, na etapa 2)
+//
+// Dinheiro só NASCE por EMISSÃO, e só em dois momentos (regra do dono):
+//   - uma vez, ao ligar a economia: 200.000 M¥ para a reserva (as "100 fichas fantasmas");
+//   - a cada personagem novo (ficha aprovada): +2.000 M¥ = 500 na carteira do jogador + 1.500 na reserva.
+// Nada some: ficha apagada devolve carteira e conta para a reserva. A AUDITORIA confere que
+// emitido = carteiras + contas + reserva (+ caixas).
+
+import { randomUUID } from "node:crypto";
+import { colecao, transacao } from "../data/banco.ts";
+import { FICHAS } from "./ficha/dados.ts";
+import { MOCHILAS, ienes } from "./mochila.ts";
+
+export type Conta = `carteira:${string}` | `banco:${string}` | "mibank";
+export type TipoDeLancamento = "emissao" | "deposito" | "saque" | "transferencia" | "presente" | "troca" | "admin" | "devolucao";
+
+export interface Lancamento {
+  /** null: emissão (dinheiro novo, só nos dois momentos da regra). */
+  de: Conta | null;
+  para: Conta;
+  valor: number;
+  tipo: TipoDeLancamento;
+  descricao: string;
+  em: string;
+}
+
+/** Conta bancária do jogador (coleção "contas", id = usuário). */
+export interface ContaBancaria {
+  saldo: number;
+  /** Chave de transferência escolhida pelo jogador (minúscula). Não troca nunca. */
+  chave?: string;
+  /** Já recebeu os 2.000 M¥ do personagem atual (volta a false se a ficha for apagada). */
+  recebeuInicial?: boolean;
+}
+
+export const CONTAS = colecao<ContaBancaria>("contas");
+/** Coleção "lancamentos": o livro-razão, em ordem de gravação. */
+export const LANCAMENTOS = colecao<Lancamento>("lancamentos");
+/** Coleção "economia": "reserva" (saldo do MiBank) e "estado" (total emitido). */
+const ECONOMIA = colecao<{ saldo?: number; emitido?: number; ligada?: boolean }>("economia");
+
+export const EMISSAO_INICIAL = 200_000;
+export const POR_PERSONAGEM = { carteira: 500, reserva: 1_500 } as const;
+
+const contaDe = (u: string): ContaBancaria => CONTAS.pegar(u) ?? { saldo: 0 };
+
+// ---------------- Saldos ----------------
+
+export function saldoDe(c: Conta): number {
+  if (c === "mibank") return ECONOMIA.pegar("reserva")?.saldo ?? 0;
+  const [tipo, u] = c.split(":") as ["carteira" | "banco", string];
+  return tipo === "carteira" ? (MOCHILAS.pegar(u)?.dinheiro ?? 0) : contaDe(u).saldo;
+}
+
+function gravarSaldo(c: Conta, saldo: number): void {
+  if (!Number.isInteger(saldo) || saldo < 0) throw new Error(`Saldo inválido em ${c}: ${saldo}`);
+  if (c === "mibank") return void ECONOMIA.gravar("reserva", { saldo });
+  const [tipo, u] = c.split(":") as ["carteira" | "banco", string];
+  if (tipo === "carteira") MOCHILAS.gravar(u, { ...(MOCHILAS.pegar(u) ?? { itens: [] }), dinheiro: saldo });
+  else CONTAS.gravar(u, { ...contaDe(u), saldo });
+}
+
+/** Lança no livro-razão SEM mexer em saldo (para quem já gravou os saldos, como o /dar e a mesa). */
+export function lancar(l: Omit<Lancamento, "em">): void {
+  LANCAMENTOS.gravar(`${Date.now().toString(36)}-${randomUUID()}`, { ...l, em: new Date().toISOString() });
+}
+
+export class SemSaldo extends Error {}
+
+/**
+ * Move `valor` de uma conta para outra, numa transação: confere o saldo, grava os dois e lança.
+ * É a ÚNICA forma de o dinheiro mudar de lugar fora do /dar e da mesa (que lançam por `lancar`).
+ */
+export function mover(de: Conta, para: Conta, valor: number, tipo: TipoDeLancamento, descricao: string): void {
+  if (!Number.isInteger(valor) || valor < 1) throw new SemSaldo("O valor precisa ser um número inteiro a partir de M¥ 1.");
+  if (de === para) throw new SemSaldo("A origem e o destino são a mesma conta.");
+  transacao(() => {
+    const tem = saldoDe(de);
+    if (tem < valor) throw new SemSaldo(`Saldo insuficiente: tem ${ienes(tem)}.`);
+    gravarSaldo(de, tem - valor);
+    gravarSaldo(para, saldoDe(para) + valor);
+    lancar({ de, para, valor, tipo, descricao });
+  });
+}
+
+/** Dinheiro NOVO (só nos dois momentos da regra). Soma no total emitido. */
+function emitir(para: Conta, valor: number, descricao: string): void {
+  gravarSaldo(para, saldoDe(para) + valor);
+  const e = ECONOMIA.pegar("estado") ?? {};
+  ECONOMIA.gravar("estado", { ...e, emitido: (e.emitido ?? 0) + valor });
+  lancar({ de: null, para, valor, tipo: "emissao", descricao });
+}
+
+// ---------------- Emissões da regra ----------------
+
+/** Liga a economia uma vez: 200.000 M¥ para a reserva. Idempotente. */
+export function ligarEconomia(): boolean {
+  return transacao(() => {
+    if (ECONOMIA.pegar("estado")?.ligada) return false;
+    emitir("mibank", EMISSAO_INICIAL, "Reserva inicial do MiBank (100 fichas fantasmas)");
+    ECONOMIA.gravar("estado", { ...ECONOMIA.pegar("estado"), ligada: true });
+    return true;
+  });
+}
+
+/** Personagem novo: +2.000 M¥ (500 na carteira, 1.500 na reserva). Uma vez por personagem. */
+export function creditarPersonagem(usuario: string): boolean {
+  return transacao(() => {
+    if (!FICHAS.pegar(usuario) || contaDe(usuario).recebeuInicial) return false;
+    emitir(`carteira:${usuario}`, POR_PERSONAGEM.carteira, "Personagem novo: dinheiro inicial");
+    emitir("mibank", POR_PERSONAGEM.reserva, `Personagem novo (${usuario}): parte da reserva`);
+    CONTAS.gravar(usuario, { ...contaDe(usuario), recebeuInicial: true });
+    return true;
+  });
+}
+
+/** Ao ligar o bot: liga a economia e credita quem já tinha ficha (retroativo, uma vez). */
+export function prepararEconomia(): { ligou: boolean; creditados: number } {
+  const ligou = ligarEconomia();
+  let creditados = 0;
+  for (const [u] of FICHAS.todos()) if (creditarPersonagem(u)) creditados++;
+  return { ligou, creditados };
+}
+
+/** Ficha apagada: carteira e conta voltam para a reserva (nada some); o próximo personagem recebe de novo. */
+export function devolverAoMiBank(usuario: string): number {
+  return transacao(() => {
+    let total = 0;
+    for (const c of [`carteira:${usuario}`, `banco:${usuario}`] as const) {
+      const v = saldoDe(c);
+      if (v > 0) {
+        mover(c, "mibank", v, "devolucao", "Ficha apagada: o dinheiro volta para a reserva");
+        total += v;
+      }
+    }
+    if (CONTAS.pegar(usuario)) CONTAS.gravar(usuario, { ...contaDe(usuario), recebeuInicial: false });
+    return total;
+  });
+}
+
+// ---------------- Chaves ----------------
+
+export const CHAVE = { min: 3, max: 20 } as const;
+const normalChave = (t: string) => t.trim().toLowerCase();
+
+export function validarChave(texto: string, usuario: string): { ok: true; chave: string } | { ok: false; erro: string } {
+  const chave = normalChave(texto);
+  if (chave.length < CHAVE.min || chave.length > CHAVE.max) return { ok: false, erro: `A chave tem de ${CHAVE.min} a ${CHAVE.max} caracteres.` };
+  if (!/^[a-z0-9._]+$/.test(chave)) return { ok: false, erro: "Use só letras sem acento, números, ponto e _." };
+  if (chave === "mibank") return { ok: false, erro: "Essa chave é do banco." };
+  const dono = donoDaChave(chave);
+  if (dono && dono !== usuario) return { ok: false, erro: "Essa chave já é de outra pessoa." };
+  return { ok: true, chave };
+}
+
+export const donoDaChave = (texto: string): string | null =>
+  CONTAS.todos().find(([, c]) => c.chave === normalChave(texto))?.[0] ?? null;
+
+/** Escolhe a chave (uma vez só: não troca nunca, regra do dono). */
+export function escolherChave(usuario: string, texto: string): { ok: true; chave: string } | { ok: false; erro: string } {
+  return transacao(() => {
+    if (contaDe(usuario).chave) return { ok: false as const, erro: "Sua chave já foi escolhida e não troca." };
+    const v = validarChave(texto, usuario);
+    if (v.ok) CONTAS.gravar(usuario, { ...contaDe(usuario), chave: v.chave });
+    return v;
+  });
+}
+
+export const chaveDe = (usuario: string) => contaDe(usuario).chave;
+export const saldoDaConta = (usuario: string) => contaDe(usuario).saldo;
+
+// ---------------- Extrato e auditoria ----------------
+
+/** Lançamentos de uma conta, do mais novo ao mais velho. shortcut: lê o livro inteiro; indexar por conta se passar de ~100 mil lançamentos. */
+export function extratoDe(c: Conta): (Lancamento & { id: string })[] {
+  return LANCAMENTOS.todos().filter(([, l]) => l.de === c || l.para === c).map(([id, l]) => ({ ...l, id })).reverse();
+}
+
+export interface Auditoria {
+  emitido: number;
+  carteiras: number;
+  contas: number;
+  reserva: number;
+  /** emitido − (carteiras + contas + reserva). Tem que ser 0. */
+  diferenca: number;
+}
+
+export function auditoria(): Auditoria {
+  const carteiras = MOCHILAS.todos().reduce((s, [, m]) => s + (m.dinheiro ?? 0), 0);
+  const contas = CONTAS.todos().reduce((s, [, c]) => s + c.saldo, 0);
+  const reserva = saldoDe("mibank");
+  const emitido = ECONOMIA.pegar("estado")?.emitido ?? 0;
+  return { emitido, carteiras, contas, reserva, diferenca: emitido - (carteiras + contas + reserva) };
+}
+
+/** Nome para mostrar uma conta (o personagem, ou o MiBank). */
+export function nomeDaConta(c: Conta | null): string {
+  if (!c) return "Emissão";
+  if (c === "mibank") return "MiBank (reserva)";
+  const [tipo, u] = c.split(":") as ["carteira" | "banco", string];
+  return `${FICHAS.pegar(u)?.nome ?? `<@${u}>`} (${tipo === "carteira" ? "em mãos" : "conta"})`;
+}

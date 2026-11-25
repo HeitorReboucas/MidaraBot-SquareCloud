@@ -28,6 +28,7 @@ import {
 } from "./mochila.ts";
 import { MAX_NA_LISTA, VALOR_DINHEIRO, disponivel, listaEmTexto, opcoesParaPor, opcoesParaTirar, porNaLista, tirarDaLista } from "./oferecer.ts";
 import { conferirJogadores, efemera, nomeDoPersonagem } from "./trocas.ts";
+import { lancar } from "./economia.ts";
 
 export interface Mesa {
   /** Quem abriu a mesa e quem foi chamado. */
@@ -131,6 +132,11 @@ export function executarTroca(id: string): { ok: true; mesa: Mesa } | { ok: fals
       if (!r.ok) throw new Desfeita(r.erro);
       MOCHILAS.gravar(m.a, r.a);
       MOCHILAS.gravar(m.b, r.b);
+      for (const [de, para] of [[m.a, m.b], [m.b, m.a]] as const) {
+        for (const c of ofertaDe(m, de)) {
+          if (c.tipo === "dinheiro") lancar({ de: `carteira:${de}`, para: `carteira:${para}`, valor: c.valor, tipo: "troca", descricao: "Mesa de troca (/trocar)" });
+        }
+      }
       MESAS.apagar(id);
       return m;
     });

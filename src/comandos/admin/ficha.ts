@@ -12,6 +12,8 @@ import { telaMinhaFicha } from "../../sistemas/ficha/telas.ts";
 import type { Grupo } from "../tipos.ts";
 import { editorDeFicha } from "./ficha-editor.ts";
 import { registrar } from "../../sistemas/registro.ts";
+import { devolverAoMiBank } from "../../sistemas/economia.ts";
+import { ienes } from "../../sistemas/mochila.ts";
 
 const resposta = (i: ChatInputCommandInteraction, tipo: "sucesso" | "erro" | "info" | "aviso", frase: string) =>
   i.reply(cartao(tipo === "erro" ? "erro" : tipo === "sucesso" ? "sucesso" : "staff", [aviso(tipo, frase)], { efemera: true }));
@@ -105,6 +107,7 @@ export const GRUPO_FICHA: Grupo = {
         for (const [chave, a] of APARENCIAS.todos()) if (a.usuario === u.id) APARENCIAS.apagar(chave);
         const edicao = RASCUNHOS.pegar(u.id);
         if (edicao) RASCUNHOS.apagar(u.id);
+        const devolvido = devolverAoMiBank(u.id);
         FICHAS.apagar(u.id);
         apagarImagemSemUso(f.aparencia);
         if (edicao) apagarImagemSemUso(edicao.aparencia);
@@ -114,7 +117,7 @@ export const GRUPO_FICHA: Grupo = {
         const arquivo = estado.canais.aprovacao ? await i.guild.channels.fetch(estado.canais.aprovacao).catch(() => null) : null;
         if (f.arquivoMsg && arquivo?.isTextBased()) await arquivo.messages.delete(f.arquivoMsg).catch(() => {});
         await atualizarListaDeAparencias(i.guild).catch(() => {});
-        await registrar(i.guild, { quem: i.user.id, alvo: u.id, sistema: "Ficha", acao: "Apagar ficha", antes: `${f.nome} (aprovada)`, depois: "apagada", motivo: i.options.getString("motivo", true) });
+        await registrar(i.guild, { quem: i.user.id, alvo: u.id, sistema: "Ficha", acao: "Apagar ficha", antes: `${f.nome} (aprovada)`, depois: `apagada; ${ienes(devolvido)} voltaram ao MiBank`, motivo: i.options.getString("motivo", true) });
         await i.editReply(cartao("sucesso", [aviso("sucesso", `Ficha de **${f.nome}** (<@${u.id}>) apagada. A raça e o potencial sorteados continuam guardados.`)]));
       },
     },

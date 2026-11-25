@@ -15,6 +15,7 @@ import { comandosEmJson, tratarComando } from "./comandos/index.ts";
 import { rodarAniversarios, tratarAniversario } from "./sistemas/aniversarios.ts";
 import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } from "./sistemas/ficha/aparencias.ts";
 import { registrarRP } from "./sistemas/progresso.ts";
+import { prepararEconomia } from "./sistemas/economia.ts";
 import { fecharTopicosParados, migrarFichasSemPotencial } from "./sistemas/ficha/analise.ts";
 import { consertarTelas, tratarFicha } from "./sistemas/ficha/fluxo.ts";
 import { tratarMochila } from "./sistemas/mochila.ts";
@@ -23,6 +24,8 @@ import { tratarPainelDeMochila } from "./comandos/admin/mochila.ts";
 import { tratarMontagem } from "./sistemas/montagem.ts";
 import { tratarMesa } from "./sistemas/mesa.ts";
 import { tratarPontos } from "./sistemas/pontos.ts";
+import { tratarBanco } from "./sistemas/banco.ts";
+import { tratarAdminBanco } from "./comandos/admin/banco.ts";
 import { tratarAdminProgresso } from "./comandos/admin/progresso.ts";
 import { tratarEditorDeFicha } from "./comandos/admin/ficha-editor.ts";
 import { tratarAdminAniversario } from "./comandos/admin/aniversario.ts";
@@ -83,6 +86,13 @@ client.once(Events.ClientReady, async (c) => {
   await guild.commands.set(comandosEmJson()).then((l) => console.log(`Comandos registrados: ${l.map((x) => `/${x.name}`).join(" ")}`))
     .catch((e) => console.error("Registrar comandos:", e));
   await migrarFichasSemPotencial(guild).catch((e) => console.error("Migrar fichas:", e));
+  // Economia: reserva inicial do MiBank (uma vez) e os 2.000 M¥ de quem já tinha ficha (retroativo, uma vez).
+  try {
+    const e = prepararEconomia();
+    if (e.ligou || e.creditados) console.log(`Economia: ${e.ligou ? "reserva inicial emitida; " : ""}${e.creditados} personagem(ns) creditado(s).`);
+  } catch (e) {
+    console.error("Economia:", e);
+  }
   // Tela presa num quadro de animação (bot reiniciou no meio) volta a ter os botões.
   await consertarTelas(guild).catch((e) => console.error("Consertar telas:", e));
   await atualizarListaDeAparencias(guild).catch((e) => console.error("Lista de aparências:", e));
@@ -107,6 +117,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarMontagem(interaction)) return;
     if (await tratarMesa(interaction)) return;
     if (await tratarPontos(interaction)) return;
+    if (await tratarBanco(interaction)) return;
+    if (await tratarAdminBanco(interaction)) return;
     if (await tratarAdminProgresso(interaction)) return;
     if (await tratarEditorDeFicha(interaction)) return;
     if (await tratarAdminAniversario(interaction)) return;

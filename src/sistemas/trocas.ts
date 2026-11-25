@@ -20,6 +20,7 @@ import { anexos } from "../ui/icone.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, mochilaDe, retratoDe, transferirVarias, type Coisa, type Mochila } from "./mochila.ts";
 import { listaEmTexto } from "./oferecer.ts";
+import { lancar } from "./economia.ts";
 
 export interface Oferta {
   de: string;
@@ -145,6 +146,9 @@ export function concluirOferta(id: string): { ok: true; oferta: Oferta } | { ok:
       if (!r.ok) throw new Desfeita(r.erro);
       MOCHILAS.gravar(o.de, r.de);
       MOCHILAS.gravar(o.para, r.para);
+      for (const c of o.itens) {
+        if (c.tipo === "dinheiro") lancar({ de: `carteira:${o.de}`, para: `carteira:${o.para}`, valor: c.valor, tipo: "presente", descricao: "Presente (/dar)" });
+      }
       return o;
     });
     return { ok: true, oferta };

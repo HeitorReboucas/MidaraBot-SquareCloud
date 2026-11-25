@@ -105,6 +105,19 @@ Já funcionam (24/11/2026):
   painel` (itens, mover Mi-Yens entre jogadores, fome/sede, curar, encher, ver/cancelar presentes e mesas),
   `/admin aniversario definir|remover`, e os antigos de ficha/aparência também registram.
 
+- **Economia fechada, etapa 1: banco** (`src/sistemas/economia.ts`, `banco.ts`, 25/11/2026, plano do dono). Todo Mi-Yen
+  está em um lugar (carteira = `dinheiro` da mochila, conta no MiBank, reserva do MiBank; caixas de empresa na
+  etapa 2) e toda mudança é um **lançamento** no livro-razão (coleção "lancamentos"); a única função que move
+  dinheiro é `mover` (o /dar e a mesa lançam por `lancar`). **Emissão só em dois momentos:** 200.000 M¥ na reserva
+  ao ligar a economia (uma vez) e +2.000 por personagem novo (500 na carteira, 1.500 na reserva; fichas já
+  aprovadas receberam retroativo). Ficha apagada devolve carteira e conta à reserva. Banco pelo botão 🏦 do
+  /perfil: depositar, sacar, transferir pela **chave** (escolhida pelo jogador, 3-20, **não troca nunca**;
+  confirmação mostra o personagem e o valor por extenso; ordem de uso único), extrato de 10 em 10. Tudo grátis.
+  Salário e empréstimo caem na conta; compra escolhe carteira ou conta; /dar e mesa usam a carteira.
+  `/admin banco auditoria|ver` (a equipe só VÊ: decisão do dono). **Próximas etapas:** empresas e empregos
+  públicos (caixa, vagas, orçamento, salários, contratar/demitir/promover, repasse mensal por trabalhador),
+  lojas (70% estabelecimento / 30% MiBank) e empréstimos sobre a renda.
+
 Ainda descritos, não desenvolvidos: viagem, voz temporária, logs de moderação.
 
 ### Especificação do Midara (PDF "Sistemas Fundamentais", 25/11/2026)

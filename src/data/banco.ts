@@ -48,9 +48,14 @@ export interface Colecao<T> {
  * Roda `fn` numa transação: ou tudo grava, ou nada (erro desfaz). Use para mexer em mais de um
  * documento de uma vez (ex.: dinheiro saindo de um e entrando em outro). `fn` é síncrona, como o banco.
  */
+let dentroDeTransacao = false;
+
 export function transacao<T>(fn: () => T): T {
+  // Aninhada (ex.: mover dinheiro dentro de outra transação): roda dentro da de fora; um erro desfaz tudo.
+  if (dentroDeTransacao) return fn();
   const db = banco();
   db.exec("BEGIN IMMEDIATE");
+  dentroDeTransacao = true;
   try {
     const r = fn();
     db.exec("COMMIT");
@@ -58,6 +63,8 @@ export function transacao<T>(fn: () => T): T {
   } catch (e) {
     db.exec("ROLLBACK");
     throw e;
+  } finally {
+    dentroDeTransacao = false;
   }
 }
 
