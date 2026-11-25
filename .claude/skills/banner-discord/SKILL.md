@@ -20,7 +20,8 @@ Não é mais um estilo só: cada GRUPO de porta tem a cara do que ela é. O esti
 | `placa` | cidades | placa de estação: kana, kanji grande, nome, faixa na cor da cidade com as vizinhas (`LINHA`) |
 | `livro` | ficha (capítulos, epílogo, editar, em análise) | livro aberto: ícone emoldurado na página esquerda, bolinhas de progresso do capítulo |
 | `scrapbook` | cargos, cores, níveis, sugestões, aniversários, ficha aprovada | papel pontilhado, polaroid com o ícone, washi tape, adesivos (cores: polaroids das cores) |
-| `cartao` | suporte, calendário | cartão de transporte claro com chip e o ícone estampado |
+| `cartao` | suporte | cartão de transporte claro com chip e o ícone estampado |
+| `cartaz` | eventos (calendário, festivais, escolares, sazonais, especiais: todo banner com cor `eventos`) | fim de tarde de festival: varal de lanternas, pôster com o ícone, fogos e carimbo vermelho (`selo`: um kanji na porta, a data num anúncio) |
 | `minimalista` | regras, guia, anúncios, staff | degradê claro, o japonês gigante e bem clarinho ao fundo |
 | `bordado` | boas-vindas, escolas, raças | o original abaixo, até ganharem o **cenário ilustrado** (pintura do Codex) |
 

@@ -4,8 +4,9 @@
 //   placa        cidades: placa de estação, kanji grande e as cidades vizinhas
 //   livro        ficha: livro aberto, ilustração numa página e progresso na outra
 //   scrapbook    sistemas pessoais: papel pontilhado, polaroid, fita washi
-//   cartao       suporte e calendário: cartão de transporte claro com o ícone
+//   cartao       suporte: cartão de transporte claro com o ícone
 //   minimalista  leitura séria (regras, guia, anúncios, staff): kanji gigante ao fundo
+//   cartaz       eventos: fim de tarde de festival, varal de lanternas, pôster e carimbo (selo)
 //   bordado      o original (src/ui/banner.ts), até o cenário ilustrado existir
 //
 // Todos: 1200x300, cantos arredondados transparentes, ícone = arte própria do
@@ -248,6 +249,81 @@ async function minimalista(d: DadosBanner): Promise<Buffer> {
   return montar(fundo, camadas);
 }
 
+// ---------------- Cartaz de festival (eventos) ----------------
+
+async function cartaz(d: DadosBanner): Promise<Buffer> {
+  const cor = hex(d.cor);
+  const sorte = sorteador(d.titulo);
+  // Varal de lanternas (chōchin) pendurado numa curva no alto.
+  // Caída do varal: 8 px nas pontas, 34 px no meio (parábola).
+  const curva = (x: number) => 8 + 26 * (1 - ((x - 600) / 600) ** 2);
+  const tons = ["#F0614F", "#F7A1C4", "#FFB347", "#F0614F", "#F27BA5"];
+  const lanternas = Array.from({ length: 11 }, (_, i) => {
+    const x = 70 + i * 106, y = curva(x);
+    const c = tons[i % tons.length]!;
+    return `<g transform="translate(${x} ${y + 5}) scale(0.72)">
+      <line x1="0" y1="-8" x2="0" y2="2" stroke="#6E4A3A" stroke-width="2"/>
+      <rect x="-9" y="2" width="18" height="5" rx="2" fill="#3A3A44"/>
+      <ellipse cx="0" cy="24" rx="17" ry="20" fill="${c}"/>
+      <path d="M-15 16 h30 M-17 24 h34 M-15 32 h30" stroke="${tom(c, -0.2)}" stroke-width="1.5" opacity="0.6"/>
+      <ellipse cx="-6" cy="16" rx="4" ry="7" fill="#FFFFFF" opacity="0.35"/>
+      <rect x="-9" y="42" width="18" height="5" rx="2" fill="#3A3A44"/>
+      <line x1="0" y1="47" x2="0" y2="56" stroke="${tom(c, -0.2)}" stroke-width="3"/>
+    </g>`;
+  }).join("");
+  const varal = `<path d="M0 ${curva(0)} Q600 ${2 * curva(600) - curva(0)} 1200 ${curva(1200)}" stroke="#6E4A3A" stroke-width="2" fill="none"/>`;
+  // Fogos ao fundo, à direita.
+  const fogo = (x: number, y: number, r: number, c: string) =>
+    `<g transform="translate(${x} ${y})" stroke="${c}" stroke-width="3" stroke-linecap="round" opacity="0.55">${
+      Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        return `<line x1="${Math.cos(a) * r * 0.35}" y1="${Math.sin(a) * r * 0.35}" x2="${Math.cos(a) * r}" y2="${Math.sin(a) * r}"/>`;
+      }).join("")}</g>`;
+  const fundo = `
+    <defs><linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE3D3"/><stop offset="0.6" stop-color="#FFD3E2"/><stop offset="1" stop-color="#F6DDF5"/>
+    </linearGradient></defs>
+    <rect width="${L}" height="${A}" fill="url(#ceu)"/>
+    ${fogo(1020, 175, 60 + sorte() * 15, "#F27BA5")}${fogo(1130, 225, 38, "#FFB347")}${fogo(905, 245, 30, "#C39BEA")}
+    ${varal}${lanternas}
+    <g transform="rotate(-3 190 175)">
+      <rect x="96" y="82" width="196" height="206" rx="6" fill="#000" opacity="0.08"/>
+      <rect x="90" y="76" width="196" height="206" rx="6" fill="#FFF6EA" stroke="#E9D6BF" stroke-width="2"/>
+      <rect x="90" y="76" width="196" height="26" rx="6" fill="${cor}"/>
+      <rect x="90" y="96" width="196" height="6" fill="${cor}"/>
+      <rect x="104" y="256" width="168" height="4" rx="2" fill="${cor}" opacity="0.5"/>
+    </g>`;
+  const [rotulo, titulo, jp, resumo] = await Promise.all([
+    caber(d.rotulo.toUpperCase(), 20, 500, tom(cor, -0.3), 8),
+    caber(d.titulo, 76, 560 - (d.jp ? 0 : 0), "#3B2430"),
+    d.jp ? caber(d.jp, 30, 300, tom(cor, -0.2)) : null,
+    caber(d.resumo, 21, 560, "#6E4F5C"),
+  ]);
+  const x = 340;
+  const camadas: Camada[] = [
+    { input: rotulo.input, left: x, top: 100 },
+    { input: titulo.input, left: x - 4, top: 124 + Math.round((86 - titulo.h) / 2) },
+    { input: resumo.input, left: x, top: 252 },
+  ];
+  if (jp) camadas.push({ input: jp.input, left: x, top: 214 });
+  const ic = icone(d, 140);
+  if (ic) {
+    const g = await girar(await ic, -3);
+    camadas.push({ input: g.input, left: 188 - Math.round(g.w / 2), top: 180 - Math.round(g.h / 2) });
+  }
+  if (d.selo) {
+    const s = await caber(d.selo, d.selo.length > 2 ? 22 : 34, 64, "#FFFFFF");
+    const carimbo = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">
+      <circle cx="48" cy="48" r="42" fill="#D9363E" opacity="0.92"/>
+      <circle cx="48" cy="48" r="36" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity="0.85"/>
+    </svg>`);
+    const selo = await sharp(carimbo).composite([{ input: s.input, left: Math.round(48 - s.w / 2), top: Math.round(48 - s.h / 2) }]).png().toBuffer();
+    const g = await girar(selo, 12);
+    camadas.push({ input: g.input, left: 262 - Math.round(g.w / 2), top: 250 - Math.round(g.h / 2) });
+  }
+  return montar(fundo, camadas);
+}
+
 // ---------------- Entrada ----------------
 
 /** Desenha o banner no estilo dele (sem estilo: o bordado original). */
@@ -258,6 +334,7 @@ export function desenharCapa(d: DadosBanner): Promise<Buffer> {
     case "scrapbook": return scrapbook(d);
     case "cartao": return cartao(d);
     case "minimalista": return minimalista(d);
+    case "cartaz": return cartaz(d);
     default: return desenharBanner(d);
   }
 }

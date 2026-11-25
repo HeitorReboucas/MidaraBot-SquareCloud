@@ -295,13 +295,15 @@ export interface DadosBanner {
   pagina?: [atual: number, total: number];
   /** scrapbook: cores das "polaroids" do canto direito (sem: adesivos de coração e estrela). */
   amostras?: string[];
+  /** cartaz: texto do carimbo vermelho (hanko): um kanji na porta, a data num anúncio ("7/7"). */
+  selo?: string;
 }
 
 /**
  * Estilos de banner (decisão do dono, 25/11/2026: um estilo por grupo, para cada
  * porta ter a cara do que ela é). `bordado` é o original (renda, babado, costura).
  */
-export type EstiloBanner = "bordado" | "placa" | "livro" | "scrapbook" | "cartao" | "minimalista";
+export type EstiloBanner = "bordado" | "placa" | "livro" | "scrapbook" | "cartao" | "minimalista" | "cartaz";
 
 /** webp 1200x300 com cantos transparentes. */
 export async function desenharBanner(d: DadosBanner): Promise<Buffer> {

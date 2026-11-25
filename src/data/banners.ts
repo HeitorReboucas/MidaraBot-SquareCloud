@@ -59,7 +59,11 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   raca_feerico: { rotulo: "Sua raça é", titulo: "Feérico", jp: "妖精", resumo: "Carismático e veloz, muito frágil.", cor: "personagens", emoji: "🧚" },
   raca_anjo: { rotulo: "Sua raça é", titulo: "Anjo", jp: "天使", resumo: "Mente e presença acima de todos.", cor: "personagens", emoji: "😇" },
   raca_demonio: { rotulo: "Sua raça é", titulo: "Demônio", jp: "悪魔", resumo: "Força bruta, mente inquieta.", cor: "personagens", emoji: "😈", tema: "noite" },
-  calendario: { rotulo: "Eventos", titulo: "Calendário", jp: "カレンダー", resumo: "Festivais e datas especiais do ano japonês.", cor: "eventos", emoji: "📅" },
+  calendario: { rotulo: "Eventos", titulo: "Calendário", jp: "カレンダー", resumo: "Festivais e datas especiais do ano japonês.", cor: "eventos", emoji: "📅", selo: "暦" },
+  festivais: { rotulo: "Eventos", titulo: "Festivais", jp: "お祭り", resumo: "Matsuri, fogos e barraquinhas.", cor: "eventos", emoji: "🎆", selo: "祭" },
+  eventos_escolares: { rotulo: "Eventos", titulo: "Eventos Escolares", jp: "学校行事", resumo: "O ano letivo da Escola Técnica Hanazono.", cor: "eventos", emoji: "🏫", selo: "学" },
+  eventos_sazonais: { rotulo: "Eventos", titulo: "Eventos Sazonais", jp: "季節", resumo: "A cidade muda a cada estação.", cor: "eventos", emoji: "🍂", selo: "季" },
+  eventos_especiais: { rotulo: "Eventos", titulo: "Eventos Especiais", jp: "特別", resumo: "Uma vez só, sem aviso prévio.", cor: "eventos", emoji: "✨", selo: "特" },
 
   // ---- Staff ----
   staff: { rotulo: "Bastidores", titulo: "Sala da Equipe", jp: "スタッフ", resumo: "Quem cuida da cidade se encontra aqui.", cor: "staff", emoji: "🛡️", tema: "noite" },
@@ -97,7 +101,8 @@ function estiloDe(id: string, b: DefinicaoDeBanner): Partial<DefinicaoDeBanner> 
   if (["fichas", "ficha_resumo", "ficha_edicao", "ficha_enviada"].includes(id)) return { estilo: "livro" };
   if (id === "cores") return { estilo: "scrapbook", amostras: CORES.filter((_, k) => k % 3 === 0).map((c) => `#${c.hex.toString(16).padStart(6, "0")}`) };
   if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada"].includes(id)) return { estilo: "scrapbook" };
-  if (["suporte", "calendario"].includes(id)) return { estilo: "cartao" };
+  if (id === "suporte") return { estilo: "cartao" };
+  if (b.cor === "eventos") return { estilo: "cartaz" };
   if (["regras", "guia", "anuncios", "staff"].includes(id)) return { estilo: "minimalista", tema: undefined };
   return {};
 }
