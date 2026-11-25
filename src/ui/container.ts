@@ -22,6 +22,7 @@ import {
   SeparatorSpacingSize,
   TextDisplayBuilder,
   StringSelectMenuBuilder,
+  UserSelectMenuBuilder,
   ThumbnailBuilder,
   type APIMessageTopLevelComponent,
   type BaseMessageOptions,
@@ -74,6 +75,7 @@ export type Filho =
   | MediaGalleryBuilder
   | ActionRowBuilder<ButtonBuilder>
   | ActionRowBuilder<StringSelectMenuBuilder>
+  | ActionRowBuilder<UserSelectMenuBuilder>
   | null
   | undefined
   | false;
@@ -296,6 +298,13 @@ export function menu(
     .setDisabled(desativado)
     .addOptions(opcoesDeMenu(opcoes));
   return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(m);
+}
+
+/** Menu de escolher UMA pessoa do servidor (o Discord já traz a busca). `padrao`: id já escolhido. */
+export function menuDePessoa(id: string, espera: string, padrao?: string | null): ActionRowBuilder<UserSelectMenuBuilder> {
+  const m = new UserSelectMenuBuilder().setCustomId(id).setPlaceholder(espera).setMinValues(1).setMaxValues(1);
+  if (padrao) m.setDefaultUsers(padrao);
+  return new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(m);
 }
 
 // ---------------- Imagem ----------------

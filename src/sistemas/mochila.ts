@@ -15,7 +15,7 @@ import {
   type ButtonInteraction, type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction,
 } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, type Payload } from "../ui/container.ts";
+import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, type Filho, type Payload } from "../ui/container.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
@@ -128,7 +128,10 @@ export const mochilaDe = (usuario: string): Mochila => MOCHILAS.pegar(usuario) ?
 const ordenados = (m: Mochila) => [...m.itens].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
 /** Tela da mochila (efêmera). `dono`: quem está vendo é o dono (aparece o botão Descartar). */
-export function telaMochila(f: Ficha, m: Mochila, { dono = false, recado }: { dono?: boolean; recado?: { tipo: "sucesso" | "erro"; frase: string } } = {}): Payload {
+export function telaMochila(
+  f: Ficha, m: Mochila,
+  { dono = false, recado, extras = [] }: { dono?: boolean; recado?: { tipo: "sucesso" | "erro"; frase: string }; extras?: Filho[] } = {},
+): Payload {
   const itens = ordenados(m);
   const total = itens.reduce((s, x) => s + x.qtd, 0);
   return cartao("personagens", [
@@ -142,6 +145,7 @@ export function telaMochila(f: Ficha, m: Mochila, { dono = false, recado }: { do
     rodape(`Jogado por <@${f.usuario}>`, "fofo", `mochila-${f.usuario}`),
     dono && itens.length ? divisoria() : null,
     dono && itens.length ? linha(botao({ id: "mochila:descartar", rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger })) : null,
+    ...extras,
   ], { efemera: true });
 }
 
@@ -171,13 +175,20 @@ function telaConfirmarDescarte(item: Item, qtd: number): Payload {
   ], { efemera: true });
 }
 
-function formularioDeQuantidade(item: Item): ModalBuilder {
+/** Formulário de UMA quantidade (campo "qtd"). Serve no descarte, no /dar, no /trocar e no painel da equipe. */
+export function formularioDeQuantidade(id: string, titulo: string, { max, padrao = 1, ajuda }: { max: number; padrao?: number; ajuda: string }): ModalBuilder {
   const qtd = new TextInputBuilder().setCustomId("qtd").setStyle(TextInputStyle.Short).setRequired(true)
-    .setMinLength(1).setMaxLength(4).setValue(String(item.qtd)).setPlaceholder(`De 1 a ${item.qtd}`);
+    .setMinLength(1).setMaxLength(String(max).length).setValue(String(Math.min(padrao, max))).setPlaceholder(`De 1 a ${max.toLocaleString("pt-BR")}`);
   return new ModalBuilder()
-    .setCustomId(`mochilaform:descartar:${item.nome}`)
-    .setTitle(`Descartar ${item.nome}`.slice(0, 45))
-    .addLabelComponents(new LabelBuilder().setLabel("Quantos?").setDescription(`Você tem ${item.qtd}.`).setTextInputComponent(qtd));
+    .setCustomId(id)
+    .setTitle(titulo.slice(0, 45))
+    .addLabelComponents(new LabelBuilder().setLabel("Quantos?").setDescription(ajuda.slice(0, 100)).setTextInputComponent(qtd));
+}
+
+/** Lê o campo "qtd" (aceita "1.500"). null se não for inteiro de 1 a `max`. */
+export function quantidadeDoFormulario(i: ModalSubmitInteraction, max: number): number | null {
+  const n = Number(i.fields.getTextInputValue("qtd").trim().replace(/\./g, ""));
+  return qtdValida(n) && n <= max ? n : null;
 }
 
 /** Botões, menu e formulário da mochila. Devolve true se era nosso. Sempre na mochila de QUEM CLICOU. */
@@ -220,15 +231,15 @@ async function itemEscolhido(i: StringSelectMenuInteraction) {
   if (!item) return void (await i.reply(efemera("erro", "Esse item não está mais na sua mochila.")));
   // Um só: vai direto para a confirmação; mais de um: pergunta quantos.
   if (item.qtd === 1) return void (await i.update(edicao(telaConfirmarDescarte(item, 1))));
-  await i.showModal(formularioDeQuantidade(item));
+  await i.showModal(formularioDeQuantidade(`mochilaform:descartar:${item.nome}`, `Descartar ${item.nome}`, { max: item.qtd, padrao: item.qtd, ajuda: `Você tem ${item.qtd}.` }));
 }
 
 async function quantidadeEnviada(i: ModalSubmitInteraction) {
   const nome = i.customId.slice("mochilaform:descartar:".length);
   const item = acharItem(mochilaDe(i.user.id), nome);
-  const qtd = Number(i.fields.getTextInputValue("qtd").trim());
   if (!item) return void (await i.reply(efemera("erro", "Esse item não está mais na sua mochila.")));
-  if (!qtdValida(qtd) || qtd > item.qtd) return void (await i.reply(efemera("erro", `Digite um número de **1** a **${item.qtd}**.`)));
+  const qtd = quantidadeDoFormulario(i, item.qtd);
+  if (!qtd) return void (await i.reply(efemera("erro", `Digite um número de **1** a **${item.qtd}**.`)));
   if (i.isFromMessage()) await i.update(edicao(telaConfirmarDescarte(item, qtd)));
   else await i.reply(telaConfirmarDescarte(item, qtd));
 }

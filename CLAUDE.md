@@ -61,9 +61,9 @@ Já funcionam (24/11/2026):
   próximos, tirar), parabéns à meia-noite de Brasília com o cargo 🎂 Aniversariante por 24 h, lista do
   mês no dia 1º, uma comemoração por pessoa por ano.
 
-- **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026): `/perfil [usuário]`
+- **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026): `/perfil`
   mostra (só para quem usou) a ficha aprovada em **imagem** (`src/ui/ficha-imagem.ts`: aparência + barras atual/potencial) com o
-  botão 🎒 Mochila. Itens entram pela equipe (`/admin mochila dar|tirar|ver`); o jogador **descarta** pelo
+  botão 🎒 Mochila. Itens entram pela equipe (`/admin mochila painel`); o jogador **descarta** pelo
   botão da mochila e passa a outro jogador com **`/dar`** e **`/trocar`** (`src/sistemas/trocas.ts`): quem
   propõe confirma, o outro aceita, tudo numa transação. **Dinheiro (Mi-Yens, M¥) é campo próprio, não item: é
   IMPOSSÍVEL criar ou sumir com ele** (pedido do dono). Só muda de mão por `transferir`/`trocar`; nenhum item
@@ -86,6 +86,12 @@ separadas das cidades (`ESCOLAS` em `src/data/cidades.ts`). Pedido do dono (24/1
 
 Membro comum usa **botões, menus e formulários**, não comando. Comando de barra é para a equipe (ou
 quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido do dono, 25/11/2026):
+
+- **Comando não recebe entrada: ele ABRE um container** com menus (de pessoa, de item), botões e
+  formulários, de forma intuitiva (pedido do dono, 25/11/2026). Evitar ao máximo opções no comando
+  (usuário, item, quantidade...): `/perfil`, `/dar`, `/trocar` e `/admin mochila painel` são o modelo
+  (`src/sistemas/montagem.ts`, `menuDePessoa` em `ui/container.ts`). O teste de comandos confere que os
+  de membro não têm opções.
 
 - Poucos comandos raiz (hoje `/admin`, `/perfil`, `/dar`, `/trocar` e `/ping`). **Exceções** pedidas pelo dono
   (25/11/2026): `/perfil`, `/dar`, `/trocar` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:

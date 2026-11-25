@@ -1,23 +1,24 @@
-// Dar e trocar entre jogadores (/dar e /trocar, 25/11/2026, pedido do dono).
+// Dar e trocar entre jogadores: o NÚCLEO (proposta, aceite, transação). As telas de montar a
+// proposta (/dar e /trocar abrem um container com menus e botões) ficam em montagem.ts.
 //
-// Sempre com o OUTRO jogador no meio:
-//   1. quem usa o comando vê o resumo (só para ele) e CONFIRMA;
+// Sempre com o OUTRO jogador no meio (pedido do dono, 25/11/2026):
+//   1. quem propõe monta e CONFIRMA na tela dele (só ele vê);
 //   2. o bot posta a proposta no canal marcando quem recebe, que ACEITA ou RECUSA
 //      (quem propôs pode cancelar enquanto ninguém aceitou);
 //   3. no aceite, tudo acontece numa TRANSAÇÃO: a proposta é apagada e as duas mochilas gravadas
 //      juntas, conferindo de novo se cada um ainda tem o que prometeu. Dois cliques não duplicam
 //      nada, e o dinheiro só muda de mão (src/sistemas/mochila.ts).
 //
-// IDs: oferta:<enviar|cancelar|aceitar|recusar>:<id da proposta>
+// IDs: oferta:<aceitar|recusar>:<id da proposta>
 
 import { randomUUID } from "node:crypto";
-import { ButtonStyle, type AutocompleteInteraction, type ButtonInteraction, type ChatInputCommandInteraction, type Interaction, type User } from "discord.js";
+import { ButtonStyle, type ButtonInteraction, type Interaction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, rodape, texto, type Payload } from "../ui/container.ts";
+import { aviso, botao, cartao, divisoria, edicao, linha, texto, type Payload } from "../ui/container.ts";
 import { kaomoji } from "../ui/enfeites.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import {
-  EMOJI_DINHEIRO, MOCHILAS, MOEDA, acharItem, coisaEmTexto, dinheiroDe, ienes, mochilaDe, transferir, trocar,
+  MOCHILAS, acharItem, coisaEmTexto, mochilaDe, transferir, trocar,
   type Coisa, type Mochila,
 } from "./mochila.ts";
 
@@ -29,7 +30,7 @@ export interface Oferta {
   da: Coisa;
   /** O que `de` pede em troca (só na troca). */
   pede?: Coisa;
-  /** rascunho: esperando quem propôs confirmar; aberta: esperando o outro aceitar. */
+  /** aberta: esperando o outro aceitar. (rascunho: de versões antigas; não se aceita.) */
   estado: "rascunho" | "aberta";
   criada: number;
 }
@@ -41,71 +42,39 @@ export const VALIDADE_MS = 10 * 60 * 1000;
 /** Valor do autocompletar que quer dizer "dinheiro" (nenhum item pode ter esse nome). */
 export const VALOR_DINHEIRO = "¥dinheiro";
 
-const efemera = (tipo: "erro" | "info" | "bloqueio", frase: string) =>
+export const efemera = (tipo: "erro" | "info" | "bloqueio", frase: string) =>
   cartao(tipo === "erro" ? "erro" : "aviso", [aviso(tipo, frase)], { efemera: true });
 
-/** Lê a opção de item/dinheiro de um comando: `valor` vem do autocompletar. */
-export function coisaDaOpcao(valor: string, qtd: number, m: Mochila): Coisa | { erro: string } {
-  if (valor === VALOR_DINHEIRO) return { tipo: "dinheiro", valor: qtd };
-  const item = acharItem(m, valor);
-  if (!item) return { erro: `Não tem **${valor}** nessa mochila. Escolha um item da lista.` };
-  return { tipo: "item", nome: item.nome, qtd };
-}
-
-/** Confere se dá para fazer (sem gravar nada): mesma conta do aceite. */
-function simular(o: Oferta, de: Mochila, para: Mochila): string | null {
+/** Confere se dá para fazer (sem gravar nada): mesma conta do aceite. Devolve o erro, ou null. */
+export function simular(o: Pick<Oferta, "tipo" | "da" | "pede">, de: Mochila, para: Mochila): string | null {
   const r = o.tipo === "troca" && o.pede ? trocar(de, para, o.da, o.pede) : transferir(de, para, o.da);
   return r.ok ? null : r.erro;
 }
 
 const emojiDe = (dono: string, c: Coisa) => (c.tipo === "item" ? acharItem(mochilaDe(dono), c.nome)?.emoji : undefined);
+export const textoDaCoisa = (dono: string, c: Coisa) => coisaEmTexto(c, emojiDe(dono, c));
 const resumo = (o: Oferta) => {
-  const da = coisaEmTexto(o.da, emojiDe(o.de, o.da));
-  return o.tipo === "troca" && o.pede ? `${da}  ⇄  ${coisaEmTexto(o.pede, emojiDe(o.para, o.pede))}` : da;
+  const da = textoDaCoisa(o.de, o.da);
+  return o.tipo === "troca" && o.pede ? `${da}  ⇄  ${textoDaCoisa(o.para, o.pede)}` : da;
 };
 
-// ---------------- Comandos ----------------
-
-/** Os dois jogadores têm ficha e não são a mesma pessoa. Devolve o erro, ou null. */
-function conferirJogadores(i: ChatInputCommandInteraction, alvo: User): string | null {
-  if (alvo.bot) return "Bots não têm mochila.";
-  if (alvo.id === i.user.id) return "Escolha outro jogador.";
-  if (!FICHAS.pegar(i.user.id)) return "Você ainda não tem ficha aprovada: a mochila é do personagem.";
-  if (!FICHAS.pegar(alvo.id)) return `<@${alvo.id}> ainda não tem ficha aprovada.`;
+/** Quem pode receber/trocar com `de`. Devolve o erro, ou null. */
+export function conferirJogadores(de: string, para: string, paraEhBot: boolean): string | null {
+  if (paraEhBot) return "Bots não têm mochila.";
+  if (para === de) return "Escolha outro jogador.";
+  if (!FICHAS.pegar(de)) return "Você ainda não tem ficha aprovada: a mochila é do personagem.";
+  if (!FICHAS.pegar(para)) return `<@${para}> ainda não tem ficha aprovada.`;
   return null;
 }
 
-/** Cria a proposta (rascunho) e mostra a confirmação para quem usou o comando. */
-export async function proporOferta(i: ChatInputCommandInteraction, o: Omit<Oferta, "estado" | "criada" | "de">, alvo: User): Promise<void> {
-  const erro = conferirJogadores(i, alvo);
-  if (erro) return void (await i.reply(efemera("bloqueio", erro)));
-  const oferta: Oferta = { ...o, de: i.user.id, estado: "rascunho", criada: Date.now() };
-  const problema = simular(oferta, mochilaDe(oferta.de), mochilaDe(oferta.para));
-  if (problema) return void (await i.reply(efemera("erro", problema)));
+/** Abre a proposta (já confirmada por quem propôs) e devolve a mensagem para postar no canal. */
+export function abrirOferta(o: Omit<Oferta, "estado" | "criada">): { ok: true; id: string; mensagem: Payload } | { ok: false; erro: string } {
+  const erro = conferirJogadores(o.de, o.para, false) ?? simular(o, mochilaDe(o.de), mochilaDe(o.para));
+  if (erro) return { ok: false, erro };
   const id = randomUUID();
+  const oferta: Oferta = { ...o, estado: "aberta", criada: Date.now() };
   OFERTAS.gravar(id, oferta);
-  const troca = oferta.tipo === "troca";
-  await i.reply(cartao("personagens", [
-    texto(`## ${troca ? "⇄ Confirmar troca" : "🎁 Confirmar presente"}\n${troca ? `Você propõe a <@${o.para}>:` : `Você vai dar para <@${o.para}>:`}\n${resumo(oferta)}`),
-    texto(`-# ${troca ? "Você entrega o da esquerda e recebe o da direita." : "Sai da sua mochila quando a pessoa aceitar."} Depois de confirmar, <@${o.para}> precisa aceitar (vale ${VALIDADE_MS / 60000} min).`),
-    divisoria(),
-    linha(
-      botao({ id: `oferta:enviar:${id}`, rotulo: troca ? "Propor troca" : "Confirmar", emoji: "✅", estilo: ButtonStyle.Success }),
-      botao({ id: `oferta:cancelar:${id}`, rotulo: "Cancelar", emoji: "↩️" }),
-    ),
-  ], { efemera: true }));
-}
-
-/** Autocompletar: os itens (e o dinheiro, se tiver) da mochila de `dono`. */
-export async function sugerirDaMochila(i: AutocompleteInteraction, dono: string | null): Promise<void> {
-  if (!dono) return void (await i.respond([]));
-  const m = mochilaDe(dono);
-  const digitado = String(i.options.getFocused()).toLowerCase();
-  const opcoes = [
-    ...(dinheiroDe(m) > 0 ? [{ name: `${EMOJI_DINHEIRO} ${MOEDA} (${ienes(dinheiroDe(m))})`, value: VALOR_DINHEIRO }] : []),
-    ...[...m.itens].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((x) => ({ name: `${x.emoji} ${x.nome} (×${x.qtd})`, value: x.nome })),
-  ];
-  await i.respond(opcoes.filter((x) => x.name.toLowerCase().includes(digitado)).slice(0, 25).map((x) => ({ ...x, name: x.name.slice(0, 100) })));
+  return { ok: true, id, mensagem: propostaNoCanal(id, oferta) };
 }
 
 // ---------------- Botões ----------------
@@ -140,24 +109,9 @@ export async function tratarOferta(i: Interaction): Promise<boolean> {
     await i.update(edicao(fim("aviso", `⌛ Essa proposta passou de ${VALIDADE_MS / 60000} minutos e expirou. Nada mudou nas mochilas.`)));
     return true;
   }
-  if (acao === "enviar" || acao === "cancelar") await deQuemPropos(i, acao, id, o);
-  else if (acao === "aceitar") await aceitar(i, id, o);
+  if (acao === "aceitar") await aceitar(i, id, o);
   else if (acao === "recusar") await recusar(i, id, o);
   return true;
-}
-
-async function deQuemPropos(i: ButtonInteraction, acao: "enviar" | "cancelar", id: string, o: Oferta) {
-  if (i.user.id !== o.de) return void (await i.reply(efemera("bloqueio", "Só quem fez a proposta mexe nela.")));
-  if (acao === "cancelar") {
-    OFERTAS.apagar(id);
-    return void (await i.update(edicao(fim("aviso", "↩️ Proposta cancelada. Nada mudou."))));
-  }
-  if (o.estado !== "rascunho") return void (await i.reply(efemera("info", "Essa proposta já foi enviada.")));
-  const canal = i.channel;
-  if (!canal?.isSendable()) return void (await i.reply(efemera("erro", "Não consigo mandar mensagem neste canal. Use o comando em outro.")));
-  OFERTAS.gravar(id, { ...o, estado: "aberta", criada: Date.now() });
-  await canal.send(propostaNoCanal(id, o));
-  await i.update(edicao(fim("sucesso", `📨 Proposta enviada a <@${o.para}>. Ela aparece no canal; você pode cancelar lá enquanto ninguém aceitar.`)));
 }
 
 async function recusar(i: ButtonInteraction, id: string, o: Oferta) {

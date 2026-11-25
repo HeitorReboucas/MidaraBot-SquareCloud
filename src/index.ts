@@ -18,6 +18,8 @@ import { fecharTopicosParados, migrarFichasSemPotencial } from "./sistemas/ficha
 import { consertarTelas, tratarFicha } from "./sistemas/ficha/fluxo.ts";
 import { tratarMochila } from "./sistemas/mochila.ts";
 import { tratarPerfil } from "./sistemas/perfil.ts";
+import { tratarPainelDeMochila } from "./comandos/admin/mochila.ts";
+import { tratarMontagem } from "./sistemas/montagem.ts";
 import { tratarOferta } from "./sistemas/trocas.ts";
 import { tratarBotaoDeTicket } from "./sistemas/tickets.ts";
 import { aviso, cartao } from "./ui/container.ts";
@@ -99,6 +101,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarPerfil(interaction)) return;
     if (await tratarMochila(interaction)) return;
     if (await tratarOferta(interaction)) return;
+    if (await tratarMontagem(interaction)) return;
+    if (await tratarPainelDeMochila(interaction)) return;
     if (await tratarAniversario(interaction)) return;
     if (interaction.isButton() && (await tratarBotaoDeTicket(interaction))) return;
   } catch (err) {
