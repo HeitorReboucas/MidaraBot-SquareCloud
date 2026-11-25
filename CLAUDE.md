@@ -51,7 +51,9 @@ Já funcionam (24/11/2026):
   📝・criação-de-fichas → tópico privado por capítulos (identidade, origem OC/outra obra, aparência,
   personalidade e história, cidade, 🎲 raça, idade pela raça, 🎲 atributos), staff analisa no
   📥・análise-de-fichas (aprovar, pedir ajustes por parte com motivo, recusar), edição de ficha
-  aprovada, 🎭・aparências-em-uso com inatividade de 14 dias. Raças, chances e faixas em
+  aprovada, 🎭・aparências-em-uso com inatividade de 14 dias. Tópico parado há 2 h some e "Criar" retoma
+  de onde parou; quem sai do servidor e volta recebe de volta o tópico (criação) ou os cargos (ficha
+  aprovada: ela nunca é apagada por sair). Raças, chances e faixas em
   `src/data/racas.ts` (decididas com o dono; não mexer sem pedir). Dom/poderes ficam para o sistema
   de poderes.
 

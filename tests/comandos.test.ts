@@ -27,6 +27,9 @@ test("banco guarda, lista e apaga documentos", async () => {
   c.gravar("a", { n: 3 });
   assert.deepEqual(c.pegar("a"), { n: 3 });
   assert.equal(c.todos().length, 2);
+  // A data da última gravação (é ela que decide o tópico "parado há 2 h").
+  const [, , quando] = c.todosComData().find(([id]) => id === "a")!;
+  assert.ok(Math.abs(Date.now() - quando) < 5000);
   c.apagar("a");
   assert.equal(c.pegar("a"), null);
 });

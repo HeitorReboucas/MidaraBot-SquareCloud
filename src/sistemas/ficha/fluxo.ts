@@ -27,11 +27,11 @@ import { lerEstado } from "../../data/estado.ts";
 import { racaPorChave, rolarAtributos, sortearRaca } from "../../data/racas.ts";
 import { aviso, cartao, edicao, opcoesDeMenu, type Payload, type TipoAviso } from "../../ui/container.ts";
 import { ehEquipe } from "../equipe.ts";
-import { aprovar, enviarParaStaff, novaTela, pedirAjustes, recusar, topicoDe } from "./analise.ts";
+import { aprovar, devolverCargos, enviarParaStaff, novaTela, pedirAjustes, recusar, topicoDe } from "./analise.ts";
 import { FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, chaveFinal, donoDe, salvarImagem } from "./dados.ts";
 import {
-  ETAPAS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, ehParte, limparPartes, partesMudadas, proximaEtapa,
-  validarIdade, validarTexto, type Etapa, type Rascunho,
+  ETAPAS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, ehParte, etapaFeita, limparPartes, partesMudadas, proximaEtapa,
+  validarIdade, validarTexto, type Etapa, type Ficha, type Rascunho,
 } from "./regras.ts";
 import { boasVindasDoTopico, telaDasRacas, telaDoTopico, telaMinhaFicha, telaRolando } from "./telas.ts";
 
@@ -61,16 +61,44 @@ export async function tratarFicha(i: Interaction): Promise<boolean> {
 
 // ---------------- Painel ----------------
 
+// Quem está abrindo tópico agora: clique duplo em "Criar" não abre dois.
+const abrindo = new Set<string>();
+
 async function abrirTopico(i: ButtonInteraction<"cached">, r: Rascunho): Promise<void> {
-  await i.deferReply({ flags: MessageFlags.Ephemeral });
-  const existente = await topicoDe(i.guild, r);
-  if (existente) {
-    if (existente.archived) await existente.setArchived(false).catch(() => {});
-    await existente.members.add(i.user.id).catch(() => {});
-    if (!r.tela) await novaTela(i.guild, r);
-    await i.editReply(cartao("sucesso", [aviso("sucesso", `Seu tópico continua aqui: <#${existente.id}>.`)]));
+  if (abrindo.has(i.user.id)) {
+    await responder(i, efemera("info", "Já estou abrindo o seu tópico, só um instante."));
     return;
   }
+  abrindo.add(i.user.id);
+  try {
+    await abrirTopicoDeVerdade(i, r);
+  } finally {
+    abrindo.delete(i.user.id);
+  }
+}
+
+/** Responde uma vez só: edita se já adiou, senão responde. */
+async function responder(i: ButtonInteraction<"cached">, p: Payload) {
+  if (i.deferred || i.replied) await i.editReply(edicao(p));
+  else await i.reply(p);
+}
+
+async function abrirTopicoDeVerdade(i: ButtonInteraction<"cached">, r: Rascunho): Promise<void> {
+  if (!i.deferred) await i.deferReply({ flags: MessageFlags.Ephemeral });
+  const existente = await topicoDe(i.guild, r);
+  if (existente) {
+    // Quem sai do servidor sai também do tópico privado: na volta, entra de novo (e o progresso está lá).
+    const estava = await existente.members.fetch({ member: i.user.id }).then(() => true).catch(() => false);
+    if (existente.archived) await existente.setArchived(false).catch(() => {});
+    if (existente.locked) await existente.setLocked(false).catch(() => {});
+    if (!estava) await existente.members.add(i.user.id).catch((e) => console.error("Devolver tópico:", e));
+    if (!r.tela) await novaTela(i.guild, r);
+    await i.editReply(cartao("sucesso", [aviso("sucesso", estava
+      ? `Seu tópico continua aqui: <#${existente.id}>.`
+      : `Bem-vindo(a) de volta! Devolvi seu acesso ao tópico, com tudo que você já tinha feito: <#${existente.id}>.`)]));
+    return;
+  }
+  // O tópico sumiu (apagado à mão): abre outro e o progresso continua, porque fica no banco.
   const canalId = lerEstado().canais.fichas;
   const canal = canalId ? await i.guild.channels.fetch(canalId).catch(() => null) : null;
   if (canal?.type !== ChannelType.GuildText) {
@@ -84,10 +112,25 @@ async function abrirTopico(i: ButtonInteraction<"cached">, r: Rascunho): Promise
     autoArchiveDuration: ThreadAutoArchiveDuration.OneWeek,
   });
   await topico.members.add(i.user.id);
-  await topico.send({ ...(await boasVindasDoTopico(i.user.id, r.tipo)), allowedMentions: { users: [i.user.id] } });
+  // Já tinha respondido alguma coisa (o tópico velho sumiu por 2 h parado, ou foi apagado): retoma.
+  const retomando = r.tipo === "criacao" && ETAPAS.some((e) => etapaFeita(r, e));
+  await topico.send({ ...(await boasVindasDoTopico(i.user.id, r.tipo, retomando)), allowedMentions: { users: [i.user.id] } });
   const tela = await topico.send(await telaDoTopico(r));
   RASCUNHOS.gravar(r.usuario, { ...r, topico: topico.id, tela: tela.id });
-  await i.editReply(cartao("sucesso", [aviso("sucesso", `Seu tópico está aqui: <#${topico.id}>. Continue por lá!`)]));
+  await i.editReply(cartao("sucesso", [aviso("sucesso", retomando
+    ? `Continuando de onde você parou: <#${topico.id}>.`
+    : `Seu tópico está aqui: <#${topico.id}>. Continue por lá!`)]));
+}
+
+/**
+ * Tem personagem mas está sem os cargos dele (saiu do servidor e voltou: o Discord tira os
+ * cargos, a ficha fica). Devolve 📜 Ficha Aprovada e a cidade. true se devolveu.
+ */
+async function devolverSeFaltar(i: ButtonInteraction<"cached">, ficha: Ficha | null): Promise<boolean> {
+  const aprovada = lerEstado().cargos.ficha_aprovada;
+  if (!ficha || !aprovada || i.member.roles.cache.has(aprovada)) return false;
+  await i.deferReply({ flags: MessageFlags.Ephemeral });
+  return devolverCargos(i.guild, i.user.id, ficha.cidade);
 }
 
 async function botaoDoPainel(i: ButtonInteraction<"cached">, acao: string): Promise<void> {
@@ -95,12 +138,17 @@ async function botaoDoPainel(i: ButtonInteraction<"cached">, acao: string): Prom
   const r = RASCUNHOS.pegar(i.user.id);
 
   if (acao === "racas") return void (await i.reply(await telaDasRacas()));
+  const voltou = await devolverSeFaltar(i, ficha);
+  const deVolta = (f: Ficha) => `Bem-vindo(a) de volta! **${f.nome}** continua aqui: devolvi seus cargos e a cidade. A ficha não se perde quando alguém sai do servidor.`;
+
   if (acao === "minha") {
-    if (!ficha) return void (await i.reply(efemera("info", r ? `Sua ficha ainda não foi aprovada. Continue em <#${r.topico}>.` : "Você ainda não tem ficha. Clique em **Criar personagem**.")));
-    return void (await i.reply(await telaMinhaFicha(ficha)));
+    if (!ficha) return void (await responder(i, efemera("info", r ? `Sua ficha ainda não foi aprovada. Continue em <#${r.topico}>.` : "Você ainda não tem ficha. Clique em **Criar personagem**.")));
+    await responder(i, await telaMinhaFicha(ficha));
+    if (voltou) await i.followUp(efemera("sucesso", deVolta(ficha)));
+    return;
   }
   if (acao === "criar") {
-    if (ficha) return void (await i.reply(efemera("aviso", "Você já tem um personagem. Para mudar algo, use **Editar ficha**.")));
+    if (ficha) return void (await responder(i, voltou ? efemera("sucesso", deVolta(ficha)) : efemera("aviso", "Você já tem um personagem. Para mudar algo, use **Editar ficha**.")));
     if (r) return abrirTopico(i, r);
     const rolagem = ROLAGENS.pegar(i.user.id);
     // Raça e atributos já rolados (ficha recusada antes): continuam os mesmos.
@@ -110,7 +158,8 @@ async function botaoDoPainel(i: ButtonInteraction<"cached">, acao: string): Prom
     }));
   }
   if (acao === "editar") {
-    if (!ficha) return void (await i.reply(efemera("info", r ? `Termine a criação primeiro: <#${r.topico}>.` : "Você ainda não tem ficha. Clique em **Criar personagem**.")));
+    if (!ficha) return void (await responder(i, efemera("info", r ? `Termine a criação primeiro: <#${r.topico}>.` : "Você ainda não tem ficha. Clique em **Criar personagem**.")));
+    if (voltou) await i.followUp(efemera("sucesso", deVolta(ficha)));
     if (r) return abrirTopico(i, r);
     const { usuario: _u, aprovadaEm: _a, aprovadaPor: _p, arquivoMsg: _m, aparenciaLiberada, perdidaAvisada: _d, ...dados } = ficha;
     // Aparência liberada por inatividade: a pessoa precisa escolher de novo.

@@ -40,6 +40,8 @@ export interface Colecao<T> {
   gravar(id: string, valor: T): T;
   apagar(id: string): void;
   todos(): [id: string, valor: T][];
+  /** Como `todos`, com a hora (ms) da última gravação de cada um. */
+  todosComData(): [id: string, valor: T, gravadoEm: number][];
 }
 
 /** Coleção de documentos JSON (ex.: `colecao<Ficha>("fichas")`). */
@@ -64,6 +66,12 @@ export function colecao<T>(nome: string): Colecao<T> {
         .prepare("SELECT id, dados FROM docs WHERE colecao = ? ORDER BY atualizado")
         .all(nome)
         .map((l) => [String(l.id), ler(l.dados)]);
+    },
+    todosComData() {
+      return banco()
+        .prepare("SELECT id, dados, atualizado FROM docs WHERE colecao = ? ORDER BY atualizado")
+        .all(nome)
+        .map((l) => [String(l.id), ler(l.dados), Number(l.atualizado)]);
     },
   };
 }

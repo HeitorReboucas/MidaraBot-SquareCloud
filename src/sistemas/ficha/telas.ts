@@ -355,15 +355,17 @@ export async function telaRolando(r: Rascunho, oQue: "raca" | "atributos", passo
 }
 
 /** Primeira mensagem do tópico (acima da tela). */
-export async function boasVindasDoTopico(usuario: string, tipo: Rascunho["tipo"]): Promise<Payload> {
+export async function boasVindasDoTopico(usuario: string, tipo: Rascunho["tipo"], retomando = false): Promise<Payload> {
   const a = anexos();
+  const ola = retomando
+    ? `Que bom te ver de volta, <@${usuario}>! Continuando **de onde você parou** ${kaomoji("animado", usuario)}`
+    : tipo === "edicao"
+      ? `Olá, <@${usuario}>! Aqui você muda partes da sua ficha. A equipe confere antes de valer ${kaomoji("fofo", usuario)}`
+      : `Olá, <@${usuario}>! Vamos criar seu personagem, **um capítulo por vez** ${kaomoji("animado", usuario)}`;
   return cartao("personagens", [
-    tituloComIcone(await a.icone(tipo === "edicao" ? "✏️" : "📝"), "📝", tipo === "edicao" ? "Editar ficha" : "Criação de ficha", "Tópico só seu (e da equipe)", "fita",
-      tipo === "edicao"
-        ? `Olá, <@${usuario}>! Aqui você muda partes da sua ficha. A equipe confere antes de valer ${kaomoji("fofo", usuario)}`
-        : `Olá, <@${usuario}>! Vamos criar seu personagem, **um capítulo por vez** ${kaomoji("animado", usuario)}`),
+    tituloComIcone(await a.icone(tipo === "edicao" ? "✏️" : "📝"), "📝", tipo === "edicao" ? "Editar ficha" : "Criação de ficha", "Tópico só seu (e da equipe)", "fita", ola),
     divisoria(),
-    texto("-# Responda pelos botões da mensagem abaixo. Pode parar e voltar quando quiser: o progresso fica salvo."),
+    texto("-# Responda pelos botões da mensagem abaixo. Este tópico some depois de **2 h parado**, mas o progresso fica salvo: é só clicar em **Criar personagem** de novo."),
   ], { anexos: a.lista });
 }
 

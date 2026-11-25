@@ -25,6 +25,26 @@ export async function topicoDe(guild: Guild, r: Rascunho): Promise<ThreadChannel
   return t?.isThread() ? t : null;
 }
 
+/** Tópico de criação/edição parado por mais que isso some (o progresso fica no banco). */
+export const TOPICO_PARADO_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * Roda de tempos em tempos: apaga o tópico de quem está PREENCHENDO e não mexe há 2 h
+ * (pedido do dono). "Criar personagem" abre outro tópico, onde a pessoa parou.
+ * Ficha enviada (pendente) não: a resposta da equipe chega no tópico.
+ */
+export async function fecharTopicosParados(guild: Guild): Promise<void> {
+  const agora = Date.now();
+  for (const [usuario, r, gravadoEm] of RASCUNHOS.todosComData()) {
+    if (r.status !== "preenchendo" || !r.topico || agora - gravadoEm < TOPICO_PARADO_MS) continue;
+    const t = await topicoDe(guild, r);
+    if (t) await t.delete("Criação de ficha parada há 2 h (o progresso fica salvo)").catch((e) => console.error("Apagar tópico parado:", e));
+    // Grava direto no banco sem o tópico: a data de gravação muda, mas sem tópico ele não volta aqui.
+    const { topico: _t, tela: _m, ...resto } = r;
+    RASCUNHOS.gravar(usuario, resto as Rascunho);
+  }
+}
+
 /** Manda uma tela NOVA no tópico (no fim da conversa) e apaga a antiga. */
 export async function novaTela(guild: Guild, r: Rascunho): Promise<Rascunho> {
   const t = await topicoDe(guild, r);
@@ -67,15 +87,23 @@ async function marcarCartao(guild: Guild, r: Rascunho, decisao: DecisaoDaStaff) 
 }
 
 /** Cargo de localização da cidade da ficha (tira os outros de cidade). */
-async function moverPara(guild: Guild, usuario: string, cidade: string) {
+/**
+ * Cargos de quem tem ficha: 📜 Ficha Aprovada + a localização da cidade (tira as outras cidades,
+ * inclusive o Hanazono que a Integração dá a quem entra). Usado na aprovação e quando alguém que
+ * tem personagem SAI e VOLTA ao servidor (a ficha nunca é apagada por sair).
+ * Quando existir o sistema de viagem, a cidade daqui passa a ser onde o personagem está.
+ * Devolve true se precisou dar algum cargo.
+ */
+export async function devolverCargos(guild: Guild, usuario: string, cidade: string): Promise<boolean> {
   const estado = lerEstado();
   const membro = await guild.members.fetch(usuario).catch(() => null);
-  if (!membro) return;
+  if (!membro) return false;
   const daqui = estado.cargos[`loc_${cidade}`];
   const outros = REGIOES.map((r) => estado.cargos[`loc_${r.chave}`]).filter((id): id is string => !!id && id !== daqui);
-  const aprovada = estado.cargos.ficha_aprovada;
+  const faltam = [daqui, estado.cargos.ficha_aprovada].filter((id): id is string => !!id && !membro.roles.cache.has(id));
   await membro.roles.remove(outros.filter((id) => membro.roles.cache.has(id))).catch(() => {});
-  await membro.roles.add([daqui, aprovada].filter((id): id is string => !!id)).catch((e) => console.error("Cargos da ficha:", e));
+  if (faltam.length) await membro.roles.add(faltam).catch((e) => console.error("Cargos da ficha:", e));
+  return faltam.length > 0;
 }
 
 const DADOS: (keyof DadosDoPersonagem)[] = [
@@ -144,7 +172,7 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
   if (antes && antes.aparencia !== ficha.aparencia) apagarImagemSemUso(antes.aparencia);
 
   if (r.tipo === "criacao") {
-    await moverPara(guild, usuario, ficha.cidade);
+    await devolverCargos(guild, usuario, ficha.cidade);
     const aprovacao = await canalDe(guild, "aprovacao");
     await aprovacao?.send(await anuncioDeAprovacao(ficha)).catch(() => {});
     // Economia (quando existir): +2.000 M¥ por ficha aprovada — 500 para o jogador, 1.500 para o MiBank.
