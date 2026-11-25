@@ -6,8 +6,10 @@ import { MessageFlags } from "discord.js";
 
 process.env.MIDARA_BANCO = ":memory:";
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
-const { MAX_QTD, MAX_TIPOS, MOCHILAS, NOME_MAX, iconeDaMochilaPronto, telaMochila } = await import("../src/sistemas/mochila.ts");
-await iconeDaMochilaPronto; // o ícone grande da mochila é preparado ao ligar
+const { MAX_QTD, MAX_TIPOS, MOCHILAS, NOME_MAX, telaItem, telaMochila } = await import("../src/sistemas/mochila.ts");
+const { ITENS } = await import("../src/data/itens.ts");
+const { corDeDestaque, ehNeutra } = await import("../src/sistemas/cor-pessoal.ts");
+const { CORES } = await import("../src/data/cargos.ts");
 const { MONTAGENS, telaMontagem, abrirMontagem } = await import("../src/sistemas/montagem.ts");
 const { abrirOferta } = await import("../src/sistemas/trocas.ts");
 const { foraDosLimitesV2, medirV2 } = await import("../src/ui/container.ts");
@@ -49,13 +51,51 @@ const achar = (p: Payload, id: string): No | undefined => {
   return busca(filhos(p));
 };
 
-test("mochila: imagem à direita, dentro dos limites cheia, Descartar só para o dono", async () => {
-  const dono = conferir("mochila do dono", telaMochila(FICHAS.pegar("1")!, cheia, { dono: true }));
-  assert.equal(comImagemADireita(dono), 1);
-  assert.ok(achar(dono, "mochila:descartar"));
-  const outro = conferir("mochila de outro", telaMochila(FICHAS.pegar("1")!, cheia));
-  assert.equal(achar(outro, "mochila:descartar"), undefined);
-  conferir("mochila vazia", telaMochila(FICHAS.pegar("1")!, { itens: [] }, { dono: true }));
+/** O banner (galeria no topo, anexo capa-mochila.webp). */
+const temBanner = (p: Payload) => filhos(p)[0]?.type === 12 && (p.files ?? []).some((a) => a.name === "capa-mochila.webp");
+
+test("mochila: banner, imagem à direita, cor do cargo e dentro dos limites com tudo no máximo", async () => {
+  const f = FICHAS.pegar("1")!;
+  const rosa = 0xff3d9a;
+  for (const vista of ["geral", "todas", "outros", "comida"] as const) {
+    for (const pagina of [0, 2, 99]) {
+      const p = conferir(`mochila ${vista}/${pagina}`, await telaMochila(f, cheia, { dono: true, vista, pagina, cor: rosa }));
+      assert.ok(temBanner(p), `${vista}: sem banner`);
+      assert.equal(comImagemADireita(p), 1, `${vista}: cabeçalho sem imagem à direita`);
+      assert.equal(p.components[0]!.toJSON().accent_color, rosa, `${vista}: barra fora da cor do cargo`);
+    }
+  }
+  conferir("mochila vazia", await telaMochila(f, { itens: [] }, { dono: true }));
+});
+
+test("ficha do item: imagem à direita, Consumir e Descartar só para o dono, Voltar sempre", async () => {
+  const f = FICHAS.pegar("1")!;
+  const m = { itens: ITENS.map((x) => ({ id: x.id, nome: x.nome, emoji: x.emoji, qtd: MAX_QTD })) };
+  for (const x of ITENS) {
+    const p = conferir(`item ${x.id}`, await telaItem(f, m, x.nome, { dono: true, vista: "todas", pagina: 1 }));
+    assert.equal(comImagemADireita(p), 1, x.id);
+    assert.ok(achar(p, `mochila:descartar:${x.nome}`), `${x.id}: sem Descartar`);
+    assert.ok(achar(p, "mochila:nav:1:todas:1"), `${x.id}: Voltar não leva à página de onde veio`);
+  }
+  const onigiri = await telaItem(f, m, "Onigiri", { dono: true });
+  assert.ok(achar(onigiri, "mochila:comer:Onigiri"), "comida tem Consumir");
+  const celular = await telaItem(f, m, "Celular básico", { dono: true });
+  assert.equal(achar(celular, "mochila:comer:Celular básico"), undefined, "celular não se consome");
+  const deOutro = await telaItem(f, m, "Onigiri");
+  assert.equal(achar(deOutro, "mochila:comer:Onigiri"), undefined, "quem não é dono não consome");
+  assert.equal(achar(deOutro, "mochila:descartar:Onigiri"), undefined, "quem não é dono não descarta");
+  // Item que saiu da mochila: volta para a lista com o aviso.
+  conferir("item sumido", await telaItem(f, m, "Não existe", { dono: true }));
+});
+
+test("cor do banner: neutra vira rosa, clara demais escurece, as outras ficam", () => {
+  for (const c of CORES) {
+    const d = corDeDestaque(c.hex);
+    if (["cor_white", "cor_gray", "cor_black"].includes(c.chave)) assert.ok(ehNeutra(c.hex) && d !== c.hex, c.nome);
+    else assert.ok(!ehNeutra(c.hex), `${c.nome} não é neutra`);
+  }
+  assert.equal(corDeDestaque(0xff3d9a), 0xff3d9a, "Hot Pink fica como está");
+  assert.notEqual(corDeDestaque(0xfdf1a1), 0xfdf1a1, "Butter Yellow escurece");
 });
 
 test("/trocar: imagem à direita, dois menus e o botão só libera com tudo escolhido", async () => {

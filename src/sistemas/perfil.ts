@@ -1,14 +1,13 @@
 // Perfil do personagem (/perfil, 25/11/2026, pedido do dono): a ficha aprovada em IMAGEM
-// (aparência + atributos) num container, com o botão 🎒 Mochila.
+// (aparência + atributos) num container, com o botão 🎒 Mochila. Tudo na cor do cargo de cor do dono
+// da ficha (src/sistemas/cor-pessoal.ts): a barra do container e a imagem.
 //
 // ID do botão: perfil:mochila:<usuário dono da ficha>
 
-import { AttachmentBuilder, ButtonStyle, type GuildMember, type Interaction } from "discord.js";
-import { CORES } from "../data/cargos.ts";
-import { lerEstado } from "../data/estado.ts";
+import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
 import { cidadePorChave } from "../data/cidades.ts";
 import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
-import { aviso, botao, cartao, COR, divisoria, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
+import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { desenharFicha } from "../ui/ficha-imagem.ts";
 import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
@@ -16,15 +15,8 @@ import type { Ficha } from "./ficha/regras.ts";
 import { mochilaDe, telaMochila } from "./mochila.ts";
 import { necessidadesDe, textoDasNecessidades } from "./necessidades.ts";
 
-/**
- * Cor do cargo de COR da pessoa (as 24 cores de nome, src/data/cargos.ts), para tingir a imagem
- * do perfil (pedido do dono, 25/11/2026). Sem cargo de cor: o rosa dos personagens.
- */
-export function corDoMembro(membro: GuildMember | null | undefined): number {
-  if (!membro) return COR.personagens;
-  const ids = lerEstado().cargos;
-  return CORES.find((c) => ids[c.chave] && membro.roles.cache.has(ids[c.chave]!))?.hex ?? COR.personagens;
-}
+import { corDoUsuario } from "./cor-pessoal.ts";
+export { corDoMembro } from "./cor-pessoal.ts";
 
 /** A imagem da ficha (PNG), na cor do cargo de cor do dono. */
 export function imagemDaFicha(f: Ficha, cor: number = COR.personagens): Promise<Buffer> {
@@ -43,7 +35,7 @@ export function imagemDaFicha(f: Ficha, cor: number = COR.personagens): Promise<
 export async function telaPerfil(f: Ficha, cor: number = COR.personagens): Promise<Payload> {
   const arquivo = new AttachmentBuilder(await imagemDaFicha(f, cor), { name: "perfil.png" });
   const cidade = cidadePorChave(f.cidade);
-  return cartao("personagens", [
+  return cartao(cor, [
     texto(`## ${ornar(f.nome, "fita")}\n-# ${cidade.emoji} mora em ${cidade.nome} ・ <@${f.usuario}>`),
     imagem("attachment://perfil.png", `Ficha de ${f.nome}`),
     rodape("Barras: atributo atual / potencial (o máximo que ele alcança)", "fofo", f.usuario),
@@ -72,6 +64,12 @@ export async function tratarPerfil(i: Interaction): Promise<boolean> {
   const [, acao, dono] = i.customId.split(":");
   if (acao !== "mochila" || !dono) return true;
   const f = FICHAS.pegar(dono);
-  await i.reply(f ? await telaMochila(f, mochilaDe(dono), { dono: dono === i.user.id }) : semFicha(dono, dono === i.user.id));
+  if (!f) {
+    await i.reply(semFicha(dono, dono === i.user.id));
+    return true;
+  }
+  await i.deferReply({ flags: MessageFlags.Ephemeral }); // o banner da mochila leva um instante
+  const tela = await telaMochila(f, mochilaDe(dono), { dono: dono === i.user.id, cor: await corDoUsuario(i.guild, dono) });
+  await i.editReply(edicao(tela, { trocarAnexos: false }));
   return true;
 }

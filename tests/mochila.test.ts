@@ -191,12 +191,15 @@ test("tela da mochila: categorias, páginas e limites do Discord", async () => {
       assert.deepEqual(foraDosLimitesV2(medirV2(p.components)), [], `${vista}/${pagina}`);
     }
   }
-  const todas = json(await telaMochila(ficha, cheia, { dono: true }));
-  assert.ok(todas.includes("mochila:nav:1"), "menu de categorias");
-  assert.ok(todas.includes("Outros (1)"), "item antigo aparece em Outros");
+  const geral = json(await telaMochila(ficha, cheia, { dono: true }));
+  assert.ok(geral.includes("mochila:nav:1"), "menu de bolsos");
+  assert.ok(geral.includes("Outros (1)"), "item antigo aparece em Outros");
+  assert.ok(geral.includes("Bolsos") && geral.includes("Mais raros"), "visão geral com bolsos e os mais raros");
+  const todas = json(await telaMochila(ficha, cheia, { dono: true, vista: "todas" }));
   assert.ok(ITENS.length > POR_PAGINA && todas.includes(`1/${Math.ceil((ITENS.length + 1) / POR_PAGINA)}`), "paginação");
+  assert.ok(todas.includes("mochila:nav:1:ver:todas:0"), "menu para abrir um item");
   const vazia = json(await telaMochila(ficha, { itens: [] }, { dono: true }));
-  assert.ok(!vazia.includes("mochila:descartar"), "sem itens, sem botão de descartar");
+  assert.ok(!vazia.includes("mochila:consumir"), "sem itens, sem botão de consumir");
 });
 
 test("emoji de categoria não é o de nenhum item (senão o item vira a arte da categoria)", async () => {

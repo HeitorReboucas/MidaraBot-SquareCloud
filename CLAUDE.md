@@ -81,7 +81,13 @@ Já funcionam (24/11/2026):
   Inanição/Desidratação; 24 h em 0: Doença (só Remédio cura). Comer e beber pelo botão **🍽️ Consumir** da
   mochila (transação). Barras na mochila e no `/perfil`. `penalidade()` diz quanto os debuffs tiram das
   rolagens, para quando rolagens/combate existirem.
-- O `/perfil` sai na **cor do cargo de cor** de quem é dono da ficha (fundo, moldura, barras e texto).
+- **Cor pessoal** (`src/sistemas/cor-pessoal.ts`, pedido do dono 25/11/2026): tela que fala do SEU personagem
+  (`/perfil`, mochila, ficha do item, consumir, descartar, a mochila no painel da equipe) sai com a barra na
+  **cor do cargo de cor** do dono da ficha; a imagem do `/perfil` também. O banner da mochila (scrapbook,
+  desenhado na hora com o nome do personagem) usa essa cor; cor neutra (branco, cinza, preto) fica no rosa.
+- **Telas da mochila** (molde: o inventário do One Piece, melhorado): 🏠 visão geral (banner, retrato, Mi-Yens,
+  fome/sede, bolsos com a contagem, mais raros), 🗂️ um bolso por vez (8 por página, menu 🔎 Ver um item) e a
+  ficha do item (ícone grande, raridade, mecânica em números, Consumir, Descartar, Voltar).
 
 Ainda descritos, não desenvolvidos: viagem, níveis, voz temporária, logs.
 Casas, hotel e semelhantes continuam canais de texto (não virar fórum, pedido do dono).

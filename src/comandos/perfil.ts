@@ -2,7 +2,8 @@
 // SEU perfil (ficha em imagem, com o botão da mochila). Tudo efêmero: só quem usou vê.
 
 import { MessageFlags } from "discord.js";
-import { corDoMembro, perfilDe } from "../sistemas/perfil.ts";
+import { corDoMembro } from "../sistemas/cor-pessoal.ts";
+import { perfilDe } from "../sistemas/perfil.ts";
 import { edicao } from "../ui/container.ts";
 import type { ComandoSimples } from "./tipos.ts";
 

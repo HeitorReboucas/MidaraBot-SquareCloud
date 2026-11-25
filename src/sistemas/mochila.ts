@@ -1,26 +1,32 @@
 // Mochila do personagem (25/11/2026, pedido do dono): os itens que ele carrega e o dinheiro.
 //
-//   - Itens: a EQUIPE dá e tira (/admin mochila); o jogador DESCARTA pelo botão da mochila
+//   - Itens: a EQUIPE dá e tira (/admin mochila); o jogador CONSOME e DESCARTA pela ficha do item
 //     (com confirmação) e passa para outro jogador com /dar e /trocar (src/sistemas/trocas.ts).
 //   - DINHEIRO (Mi-Yens, M¥) NÃO é item: é um campo próprio. Regra do dono: é IMPOSSÍVEL criar ou sumir com
 //     dinheiro. Nenhum caminho soma ou tira dinheiro do nada: ele só MUDA DE MÃO (`transferir`,
 //     sempre numa transação do banco). Não se descarta, e nenhum item pode se chamar dinheiro.
 //     Por enquanto todo mundo tem M¥ 0; a origem do dinheiro fica para o sistema de economia.
 //
-// IDs: mochila:descartar | mochila:descartar-item (menu) | mochila:descartar-ok:<qtd>:<item>
+// IDs: mochila:nav:<dono>[...] (navegação, ver "Telas") | mochila:item:<item> | mochila:comer:<item>
+//      mochila:consumir | mochila:consumir-item (menu) | mochila:descartar:<item> | mochila:descartar-ok:<qtd>:<item>
 //      mochila:voltar | formulário mochilaform:descartar:<item>
 
 import {
-  ButtonStyle, LabelBuilder, ModalBuilder, TextInputBuilder, TextInputStyle,
+  AttachmentBuilder, ButtonStyle, LabelBuilder, type ButtonBuilder, ModalBuilder, TextInputBuilder, TextInputStyle,
   type ButtonInteraction, type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction,
 } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Filho, type Payload, type TipoAviso } from "../ui/container.ts";
-import { anexos, iconeAnexo, type Anexos, type IconeAnexo } from "../ui/icone.ts";
-import { CATEGORIAS_DE_ITEM, RARIDADES, categoriaPorChave, consumivel, itemPorId, type ChaveCategoria } from "../data/itens.ts";
+import {
+  aviso, barra, botao, cabecalho, cartao, COR, divisoria, edicao, imagem, linha, menu, progresso, rodape, secao, texto, tituloComIcone,
+  type Filho, type Payload, type TipoAviso,
+} from "../ui/container.ts";
+import { anexos, type Anexos } from "../ui/icone.ts";
+import { desenharCapa } from "../ui/banner-estilos.ts";
+import { CATEGORIAS_DE_ITEM, RARIDADES, categoriaPorChave, consumivel, itemPorId, type ChaveCategoria, type ItemDoCatalogo, type Raridade } from "../data/itens.ts";
+import { corDeDestaque, corDoMembro, corDoUsuario } from "./cor-pessoal.ts";
 import { NECESSIDADES, consumir, necessidadesDe, textoDasNecessidades } from "./necessidades.ts";
 import { ehEquipe } from "./equipe.ts";
-import { kaomoji, ornar } from "../ui/enfeites.ts";
+import { kaomoji } from "../ui/enfeites.ts";
 import { racaPorChave } from "../data/racas.ts";
 import { anexoDaImagem, FICHAS } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
@@ -162,27 +168,63 @@ export async function retratoDe(a: Anexos, usuario: string, emoji: string, como 
 
 export type Recado = { tipo: TipoAviso; frase: string };
 
-// ---------------- Tela ----------------
-// Mochila com CATEGORIAS em páginas (pedido do dono, 25/11/2026): um menu escolhe a categoria
-// (Todas, Roupas, Acessórios...) e ◀ ▶ passam a página. Cada categoria tem o emoji próprio dela.
-// A navegação usa `nav` (prefixo dos IDs): o jogador usa `mochila:nav:<dono>`, o painel da equipe
-// usa o dele. Menu: `<nav>` (valor = categoria). Botões: `<nav>:<categoria>:<página>`.
+// ---------------- Banner da mochila (na cor do cargo de cor) ----------------
+// Estilo scrapbook (o dos sistemas pessoais): papel claro e a cor de destaque na polaroid, no
+// coração e na fita. A cor de destaque é a do cargo de cor do dono (pedido do dono, 25/11/2026);
+// cor neutra (branco, cinza, preto) fica no rosa padrão. Desenhado sob demanda e guardado em memória.
 
-export type VistaDaMochila = ChaveCategoria | "todas" | "outros";
+const CAPAS = new Map<string, Buffer>();
+const ARQUIVO_CAPA = "capa-mochila.webp";
+
+export async function capaDaMochila(f: Ficha, cor: number): Promise<{ url: string; arquivo: AttachmentBuilder } | null> {
+  const destaque = corDeDestaque(cor);
+  const chave = `${f.nome}|${destaque}`;
+  try {
+    let png = CAPAS.get(chave);
+    if (!png) {
+      png = await desenharCapa({
+        estilo: "scrapbook", rotulo: "Mochila", jp: "かばん", titulo: f.nome, cor: destaque, emoji: EMOJI_MOCHILA,
+        resumo: "Comidinhas, bebidas, celular, presentes e Mi-Yens.",
+      });
+      if (CAPAS.size >= 300) CAPAS.clear();
+      CAPAS.set(chave, png);
+    }
+    return { url: `attachment://${ARQUIVO_CAPA}`, arquivo: new AttachmentBuilder(png, { name: ARQUIVO_CAPA }) };
+  } catch {
+    return null; // sem capa a tela continua inteira
+  }
+}
+
+// ---------------- Telas ----------------
+// Molde: o inventário do One Piece (visão geral + categorias + ficha do item), refeito:
+//   🏠 Visão geral   banner, retrato, Mi-Yens, fome e sede, os bolsos com a contagem e os mais raros.
+//   🗂️ Bolsos        uma categoria por vez (ou Todos), 8 por página, cada item em duas linhas.
+//   🔎 Item          ícone grande, raridade, o que faz em números, Consumir, Descartar e Voltar.
+// Tudo na cor do cargo de cor do DONO da mochila (src/sistemas/cor-pessoal.ts).
+// Navegação por `nav` (prefixo dos IDs): o jogador usa `mochila:nav:<dono>`, o painel da equipe o dele.
+//   menu `<nav>` (valor = vista) | botões `<nav>:<vista>:<página>` | menu `<nav>:ver:<vista>:<página>` (valor = item)
+
+export type VistaDaMochila = ChaveCategoria | "geral" | "todas" | "outros";
 export const POR_PAGINA = 8;
-export const VISTAS: readonly string[] = ["todas", "outros", ...CATEGORIAS_DE_ITEM.map((c) => c.chave)];
-export const vistaValida = (v: string | undefined): VistaDaMochila => (v && VISTAS.includes(v) ? v : "todas") as VistaDaMochila;
+export const VISTAS: readonly string[] = ["geral", "todas", "outros", ...CATEGORIAS_DE_ITEM.map((c) => c.chave)];
+export const vistaValida = (v: string | undefined): VistaDaMochila => (v && VISTAS.includes(v) ? v : "geral") as VistaDaMochila;
 
+const ORDEM_RARIDADE: readonly Raridade[] = ["comum", "incomum", "raro", "lendario"];
+const nivelDeRaridade = (x: Item) => {
+  const c = itemPorId(x.id);
+  return c ? ORDEM_RARIDADE.indexOf(c.raridade) : -1;
+};
 const ordenados = (m: Mochila) => [...m.itens].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-const daVista = (m: Mochila, v: VistaDaMochila) => ordenados(m).filter((x) => v === "todas" || categoriaDoItem(x) === v);
-
-// Ícone grande do inventário (rp_mochila): preparado uma vez ao ligar, para a tela continuar síncrona.
-let iconeDaMochila: IconeAnexo | null = null;
-/** Resolve quando o ícone está pronto (os testes esperam por ele). */
-export const iconeDaMochilaPronto = iconeAnexo(EMOJI_MOCHILA).then((ic) => { iconeDaMochila = ic; }).catch(() => {});
+const daVista = (m: Mochila, v: VistaDaMochila) => ordenados(m).filter((x) => v === "geral" || v === "todas" || categoriaDoItem(x) === v);
+const unidades = (lista: readonly Item[]) => lista.reduce((s, x) => s + x.qtd, 0);
+const num = (n: number) => n.toLocaleString("pt-BR");
+const vezes = (n: number) => (n > 1 ? ` ×${num(n)}` : "");
+const itens = (n: number) => `${num(n)} ${n === 1 ? "item" : "itens"}`;
+/** Itens da mochila que dá para consumir agora. */
+const consumiveisDe = (m: Mochila) => ordenados(m).filter((x) => { const c = itemPorId(x.id); return c ? consumivel(c) : false; });
 
 export interface OpcoesDaMochila {
-  /** Quem está vendo é o dono (aparece o botão Descartar). */
+  /** Quem está vendo é o dono (aparecem Consumir e Descartar). */
   dono?: boolean;
   recado?: Recado;
   /** Componentes a mais no fim (o painel da equipe põe os botões dele). */
@@ -192,154 +234,252 @@ export interface OpcoesDaMochila {
   pagina?: number;
   /** Prefixo dos IDs de navegação (padrão: `mochila:nav:<dono da ficha>`). */
   nav?: string;
+  /** Cor do cargo de cor do DONO da mochila (corDoUsuario): barra do container e banner. */
+  cor?: number;
 }
 
-const linhaDoItem = (x: Item) => {
-  const c = itemPorId(x.id);
-  return c ? `${x.emoji} **${x.nome}** × ${x.qtd} ${RARIDADES[c.raridade].marca}\n-# ${c.efeito}` : `${x.emoji} **${x.nome}** × ${x.qtd}`;
-};
-
-/** Título da categoria aberta (vazio em "Todas"). */
-function cabecaDaVista(v: VistaDaMochila): string {
+/** Nome da vista para o título e o menu. */
+function vistaEmTexto(v: VistaDaMochila): { emoji: string; nome: string; resumo: string } {
   const cat = categoriaPorChave(v);
-  if (cat) return `**${cat.emoji} ${cat.nome}**\n-# ${cat.resumo}\n`;
-  if (v === "outros") return `**${EMOJI_PADRAO} Outros**\n-# Itens de antes do catálogo.\n`;
-  return "";
+  if (cat) return { emoji: cat.emoji, nome: cat.nome, resumo: cat.resumo };
+  if (v === "outros") return { emoji: EMOJI_PADRAO, nome: "Outros", resumo: "Itens de antes do catálogo." };
+  if (v === "todas") return { emoji: EMOJI_MOCHILA, nome: "Todos os itens", resumo: "Tudo o que está na mochila, em ordem de nome." };
+  return { emoji: "🏠", nome: "Visão geral", resumo: "Os bolsos da mochila e o que tem de mais raro." };
 }
 
-/** Tela da mochila (efêmera). */
-export function telaMochila(f: Ficha, m: Mochila, { dono = false, recado, extras = [], vista = "todas", pagina = 0, nav = `mochila:nav:${f.usuario}` }: OpcoesDaMochila = {}): Payload {
-  const todos = ordenados(m);
-  const total = todos.reduce((s, x) => s + x.qtd, 0);
-  const itens = daVista(m, vista);
-  const paginas = Math.max(1, Math.ceil(itens.length / POR_PAGINA));
-  const p = Math.min(Math.max(0, pagina), paginas - 1);
-  const daPagina = itens.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA);
-  const temOutros = todos.some((x) => categoriaDoItem(x) === "outros");
-  const contar = (v: VistaDaMochila) => daVista(m, v).length;
-  const opcoes = [
-    { valor: "todas", rotulo: `Todas (${todos.length})`, emoji: EMOJI_MOCHILA, padrao: vista === "todas" },
-    ...CATEGORIAS_DE_ITEM.map((c) => ({ valor: c.chave, rotulo: `${c.nome} (${contar(c.chave)})`, emoji: c.emoji, descricao: c.resumo, padrao: vista === c.chave })),
-    ...(temOutros ? [{ valor: "outros", rotulo: `Outros (${contar("outros")})`, emoji: EMOJI_PADRAO, descricao: "Itens de antes do catálogo", padrao: vista === "outros" }] : []),
-  ];
-  const vazio = vista === "todas"
-    ? `Nada aqui ainda ${kaomoji("timido", f.usuario)} Itens chegam por eventos e cenas, ou de outros jogadores.`
-    : `Nenhum item de **${categoriaPorChave(vista)?.nome ?? "Outros"}** por enquanto.`;
+/** Item na lista, em duas linhas: o que é (ícone, nome, quantos) e, menor, a raridade e o efeito. */
+export function linhaDoItem(x: Item): string {
+  const c = itemPorId(x.id);
+  const topo = `${x.emoji} **${x.nome}**${vezes(x.qtd)}`;
+  if (!c) return `${topo}\n-# ${EMOJI_PADRAO} item antigo, de antes do catálogo`;
+  return `${topo}\n-# ${RARIDADES[c.raridade].marca} ${RARIDADES[c.raridade].nome} ・ ${c.efeito}`;
+}
 
-  return cartao("personagens", [
-    tituloComIcone(iconeDaMochila?.url ?? null, EMOJI_MOCHILA, `Mochila de ${f.nome}`,
-      todos.length ? `${todos.length} tipo(s) de item ・ ${total} no total` : "nenhum item por enquanto", "fita",
-      `${EMOJI_DINHEIRO} **${MOEDA}:** ${ienes(dinheiroDe(m))}`),
+/** Menu "Abrir um bolso": Visão geral, Todos, cada categoria (com quantos itens) e Outros, se houver. */
+function menuDeVistas(m: Mochila, nav: string, atual: VistaDaMochila) {
+  const temOutros = m.itens.some((x) => categoriaDoItem(x) === "outros");
+  const contar = (v: VistaDaMochila) => num(unidades(daVista(m, v)));
+  return menu(nav, "🗂️ Abrir um bolso…", [
+    { valor: "geral", rotulo: "Visão geral", emoji: "🏠", descricao: "Fome, sede, bolsos e os mais raros", padrao: atual === "geral" },
+    { valor: "todas", rotulo: `Todos os itens (${contar("todas")})`, emoji: EMOJI_MOCHILA, padrao: atual === "todas" },
+    ...CATEGORIAS_DE_ITEM.map((c) => ({ valor: c.chave, rotulo: `${c.nome} (${contar(c.chave)})`, emoji: c.emoji, descricao: c.resumo.slice(0, 100), padrao: atual === c.chave })),
+    ...(temOutros ? [{ valor: "outros", rotulo: `Outros (${contar("outros")})`, emoji: EMOJI_PADRAO, descricao: "Itens de antes do catálogo", padrao: atual === "outros" }] : []),
+  ]);
+}
+
+/** Bolsos em pares, para caber no celular: `🥢 Comida **3** ・ 🫗 Bebidas **1**`. */
+function bolsos(m: Mochila): string {
+  const partes = CATEGORIAS_DE_ITEM.map((c) => `${c.emoji} ${c.nome} **${num(unidades(daVista(m, c.chave)))}**`);
+  const outros = unidades(daVista(m, "outros"));
+  if (outros) partes.push(`${EMOJI_PADRAO} Outros **${num(outros)}**`);
+  const linhas: string[] = [];
+  for (let i = 0; i < partes.length; i += 2) linhas.push(partes.slice(i, i + 2).join(" ・ "));
+  return linhas.join("\n");
+}
+
+/** Tela da mochila (efêmera): a visão geral ou um bolso. */
+export async function telaMochila(
+  f: Ficha, m: Mochila,
+  { dono = false, recado, extras = [], vista = "geral", pagina = 0, nav = `mochila:nav:${f.usuario}`, cor = COR.personagens }: OpcoesDaMochila = {},
+): Promise<Payload> {
+  const a = anexos();
+  const capa = a.incluir(await capaDaMochila(f, cor));
+  const todos = ordenados(m);
+  const v = vistaEmTexto(vista);
+  const topo: Filho[] = [capa ? imagem(capa, `Mochila de ${f.nome}`) : null];
+  const fim = (...botoes: ButtonBuilder[]): Filho[] => [
+    divisoria(),
+    menuDeVistas(m, nav, vista),
+    botoes.length ? linha(...botoes) : null,
+    rodape(`Jogado por <@${f.usuario}> ・ para passar itens: /dar e /trocar`, "fofo", `mochila-${f.usuario}`),
+    ...extras,
+  ];
+
+  if (vista === "geral") {
+    const raros = todos.filter((x) => nivelDeRaridade(x) >= 1)
+      .sort((x, y) => nivelDeRaridade(y) - nivelDeRaridade(x) || y.qtd - x.qtd).slice(0, 3);
+    const resumo = todos.length ? `${itens(unidades(todos))} ・ ${num(todos.length)} ${todos.length === 1 ? "tipo" : "tipos"}` : "mochila vazia";
+    const comer = dono && consumiveisDe(m).length > 0
+      ? [botao({ id: "mochila:consumir", rotulo: "Comer ou beber", emoji: "🍽️", estilo: ButtonStyle.Success })] : [];
+    return cartao(cor, [
+      ...topo,
+      tituloComIcone(await retratoDe(a, f.usuario, EMOJI_MOCHILA), v.emoji, v.nome, resumo, "fita",
+        `${EMOJI_DINHEIRO} **${MOEDA}:** ${ienes(dinheiroDe(m))}`),
+      recado ? aviso(recado.tipo, recado.frase) : null,
+      divisoria(),
+      texto(textoDasNecessidades(necessidadesDe(f.usuario))),
+      divisoria(),
+      texto([
+        `${cabecalho("🗂️", "Bolsos")}\n${bolsos(m)}`,
+        todos.length
+          ? raros.length ? `${cabecalho("✦", "Mais raros")}\n${raros.map(linhaDoItem).join("\n")}` : null
+          : `-# Nada aqui ainda ${kaomoji("timido", f.usuario)} Itens chegam por eventos e cenas, ou de outros jogadores.`,
+      ].filter(Boolean).join("\n\n")),
+      ...fim(...comer),
+    ], { anexos: a.lista, efemera: true });
+  }
+
+  const lista = daVista(m, vista);
+  const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+  const p = Math.min(Math.max(0, pagina), paginas - 1);
+  const daPagina = lista.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA);
+  const vazio = vista === "todas"
+    ? `A mochila está vazia ${kaomoji("timido", f.usuario)}`
+    : `Nenhum item de **${v.nome}** por enquanto ${kaomoji("timido", `${f.usuario}-${vista}`)}`;
+  return cartao(cor, [
+    ...topo,
+    tituloComIcone(await a.icone(v.emoji), v.emoji, v.nome,
+      [lista.length ? itens(unidades(lista)) : "vazio", paginas > 1 ? `página ${p + 1}/${paginas}` : null].filter(Boolean).join(" ・ "),
+      "fita", `-# ${v.resumo}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
-    texto(textoDasNecessidades(necessidadesDe(f.usuario))),
-    divisoria(),
-    menu(nav, "Escolha a categoria", opcoes),
-    texto(cabecaDaVista(vista) + (daPagina.length ? daPagina.map(linhaDoItem).join("\n") : vazio)),
+    texto(daPagina.length ? daPagina.map(linhaDoItem).join("\n\n") : vazio),
+    daPagina.length ? divisoria() : null,
+    daPagina.length ? menu(`${nav}:ver:${vista}:${p}`, "🔎 Ver um item", daPagina.map((x) => {
+      const c = itemPorId(x.id);
+      return {
+        valor: x.nome, rotulo: x.nome, emoji: x.emoji,
+        descricao: [x.qtd > 1 ? `×${num(x.qtd)}` : null, c ? RARIDADES[c.raridade].nome : "item antigo", c?.efeito].filter(Boolean).join(" ・ ").slice(0, 100),
+      };
+    })) : null,
     paginas > 1 ? linha(
       botao({ id: `${nav}:${vista}:${p - 1}`, rotulo: "Anterior", emoji: "◀️", desativado: p === 0 }),
       botao({ id: `${nav}:${vista}:x`, rotulo: `${p + 1}/${paginas}`, desativado: true }),
       botao({ id: `${nav}:${vista}:${p + 1}`, rotulo: "Próxima", emoji: "▶️", desativado: p >= paginas - 1 }),
     ) : null,
-    divisoria(),
-    rodape(`Jogado por <@${f.usuario}> ・ efeitos valem quando os sistemas deles chegarem`, "fofo", `mochila-${f.usuario}`),
-    dono && todos.length ? linha(
-      ...(consumiveisDe(m).length ? [botao({ id: "mochila:consumir", rotulo: "Consumir", emoji: "🍽️", estilo: ButtonStyle.Success })] : []),
-      botao({ id: "mochila:descartar", rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger }),
-    ) : null,
-    ...extras,
-  ], { anexos: iconeDaMochila ? [iconeDaMochila.arquivo] : [], efemera: true });
+    ...fim(),
+  ], { anexos: a.lista, efemera: true });
 }
 
-/** Lê um clique de navegação: menu `<nav>` (valor = categoria) ou botão `<nav>:<categoria>:<página>`. */
-export function lerNavegacao(i: ButtonInteraction | StringSelectMenuInteraction, prefixo: string): { vista: VistaDaMochila; pagina: number } {
-  if (i.isStringSelectMenu()) return { vista: vistaValida(i.values[0]), pagina: 0 };
-  const [vista, pagina] = i.customId.slice(prefixo.length + 1).split(":");
-  const n = Number(pagina);
-  return { vista: vistaValida(vista), pagina: Number.isFinite(n) ? n : 0 };
+const sinal = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
+
+/** O que o item faz, em números (os campos de mecânica do catálogo). */
+function numerosDoItem(c: ItemDoCatalogo): string[] {
+  const medidor = (emoji: string, nome: string, n: number) => `${emoji} **${nome}** ${sinal(n)}${n > 0 ? ` ${barra(n / 100)}` : ""}`;
+  return [
+    c.fome !== undefined ? medidor("🍙", "Fome", c.fome) : null,
+    c.sede !== undefined ? medidor("💧", "Sede", c.sede) : null,
+    c.cura === "doenca" ? "💊 **Cura:** Doença" : c.cura === "ferimento" ? "🩹 **Cura:** ferimento" : null,
+    c.semCansacoHoras ? `☕ **Sem Cansaço:** ${c.semCansacoHoras} h` : null,
+    c.tier ? `📶 **Tier** ${progresso(c.tier, 3)}` : null,
+    c.afinidade ? `💗 **Afinidade** +${c.afinidade}` : null,
+    c.sorteia ? "🎲 **Abrir:** sorteia um item" : null,
+  ].filter((x): x is string => !!x);
 }
+
+/** Ficha de UM item: ícone grande, raridade, o que faz e as ações. */
+export async function telaItem(
+  f: Ficha, m: Mochila, nome: string,
+  { dono = false, recado, extras = [], vista = "todas", pagina = 0, nav = `mochila:nav:${f.usuario}`, cor = COR.personagens }: OpcoesDaMochila = {},
+): Promise<Payload> {
+  const x = acharItem(m, nome);
+  if (!x) return telaMochila(f, m, { dono, recado: recado ?? { tipo: "erro", frase: "Esse item não está mais na mochila." }, vista, pagina, nav, cor, extras });
+  const a = anexos();
+  const c = itemPorId(x.id);
+  const cat = c ? categoriaPorChave(c.categoria) : null;
+  const sub = [cat ? `${cat.emoji} ${cat.nome}` : `${EMOJI_PADRAO} Outros`, c ? `${RARIDADES[c.raridade].marca} ${RARIDADES[c.raridade].nome}` : null].filter(Boolean).join(" ・ ");
+  const podeConsumir = dono && !!c && consumivel(c);
+  return cartao(cor, [
+    tituloComIcone(await a.icone(x.emoji), x.emoji, x.nome, sub, "brilho", `**Na mochila:** ${num(x.qtd)}`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    c
+      ? secao("✨", "O que faz", [c.efeito, ...numerosDoItem(c)].join("\n"))
+      : secao("📦", "Item antigo", "Veio de antes do catálogo: não tem efeito."),
+    rodape(
+      podeConsumir ? "Consumir gasta 1 e já vale na fome e na sede"
+        : c ? "Efeito de sistema que ainda não chegou liga quando ele chegar" : "A equipe pode trocá-lo por um item do catálogo",
+      "fofo", x.nome,
+    ),
+    divisoria(),
+    linha(
+      ...(podeConsumir ? [botao({ id: `mochila:comer:${x.nome}`, rotulo: "Consumir", emoji: "🍽️", estilo: ButtonStyle.Success })] : []),
+      ...(dono ? [botao({ id: `mochila:descartar:${x.nome}`, rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger })] : []),
+      botao({ id: `${nav}:${vista}:${pagina}`, rotulo: "Voltar", emoji: "↩️" }),
+    ),
+    ...extras,
+  ], { anexos: a.lista, efemera: true });
+}
+
+export type Navegacao = { vista: VistaDaMochila; pagina: number; item?: string };
+
+/**
+ * Lê um clique de navegação: menu `<nav>` (valor = vista), botão `<nav>:<vista>:<página>` ou
+ * menu `<nav>:ver:<vista>:<página>` (valor = item: abre a ficha do item).
+ */
+export function lerNavegacao(i: ButtonInteraction | StringSelectMenuInteraction, prefixo: string): Navegacao {
+  const [primeiro, ...resto] = i.customId.slice(prefixo.length + 1).split(":");
+  const ver = primeiro === "ver";
+  const [vista, pagina] = ver ? resto : [primeiro, resto[0]];
+  const n = Number(pagina);
+  const base = { vista: vistaValida(vista), pagina: Number.isFinite(n) ? n : 0 };
+  if (i.isStringSelectMenu()) return ver ? { ...base, item: i.values[0] ?? "" } : { vista: vistaValida(i.values[0]), pagina: 0 };
+  return base;
+}
+
+const efemera = (tipo: "erro" | "info", frase: string) => cartao(tipo === "erro" ? "erro" : "aviso", [aviso(tipo, frase)], { efemera: true });
 
 // ---------------- Consumir (comer, beber, tomar remédio) ----------------
-// Botão 🍽️ Consumir da mochila → menu dos itens consumíveis → gasta 1 e aplica na fome/sede
-// (src/sistemas/necessidades.ts). Tudo numa transação: dois cliques não comem duas vezes.
+// Pela ficha do item (🍽️ Consumir) ou pelo botão da visão geral (menu dos consumíveis). Gasta 1 e
+// aplica na fome/sede (src/sistemas/necessidades.ts). Tudo numa transação: dois cliques não comem duas vezes.
 
-/** Itens da mochila que dá para consumir agora. */
-const consumiveisDe = (m: Mochila) => ordenados(m).filter((x) => { const c = itemPorId(x.id); return c ? consumivel(c) : false; });
-
-async function telaConsumir(f: Ficha, m: Mochila): Promise<Payload> {
+async function telaConsumir(f: Ficha, m: Mochila, cor: number): Promise<Payload> {
   const a = anexos();
-  const itens = consumiveisDe(m).slice(0, 25);
-  return cartao("personagens", [
+  const lista = consumiveisDe(m).slice(0, 25);
+  return cartao(cor, [
     tituloComIcone(await retratoDe(a, f.usuario, "🍽️"), "🍽️", "O que você vai consumir?", "Gasta 1 do item", "fita", textoDasNecessidades(necessidadesDe(f.usuario))),
     divisoria(),
-    menu("mochila:consumir-item", "Escolha o que comer ou beber", itens.map((x) => ({
+    menu("mochila:consumir-item", "Escolha o que comer ou beber", lista.map((x) => ({
       valor: x.nome, rotulo: `${x.nome} (×${x.qtd})`.slice(0, 100), emoji: x.emoji, descricao: itemPorId(x.id)?.efeito.slice(0, 100),
     }))),
     linha(botao({ id: "mochila:voltar", rotulo: "Voltar", emoji: "↩️" })),
   ], { anexos: a.lista, efemera: true });
 }
 
-/** Gasta 1 do item e aplica nas necessidades. */
-async function consumirItem(i: StringSelectMenuInteraction) {
-  const f = FICHAS.pegar(i.user.id);
-  if (!f) return void (await i.reply(efemera("info", "Você ainda não tem ficha aprovada.")));
+type Consumido = { ok: true; c: ItemDoCatalogo; mochila: Mochila; sobrou: number; frase: string } | { ok: false; erro: string };
+
+/** Gasta 1 do item `nome` da mochila de `usuario` e aplica nas necessidades. */
+function consumirUm(usuario: string, nome: string): Consumido {
   const agora = Date.now();
   const r = transacao(() => {
-    const m = mochilaDe(i.user.id);
-    const item = acharItem(m, i.values[0] ?? "");
+    const m = mochilaDe(usuario);
+    const item = acharItem(m, nome);
     const c = itemPorId(item?.id);
     if (!item || !c) return { ok: false as const, erro: "Esse item não está mais na sua mochila." };
-    const comeu = consumir(necessidadesDe(i.user.id, agora), c, agora);
+    const comeu = consumir(necessidadesDe(usuario, agora), c, agora);
     if (!comeu.ok) return comeu;
     const saiu = remover(m, item.nome, 1);
     if (!saiu.ok) return saiu;
-    MOCHILAS.gravar(i.user.id, saiu.mochila);
-    NECESSIDADES.gravar(i.user.id, comeu.depois);
-    return { ok: true as const, c, mochila: saiu.mochila, antes: comeu.antes, depois: comeu.depois };
+    MOCHILAS.gravar(usuario, saiu.mochila);
+    NECESSIDADES.gravar(usuario, comeu.depois);
+    return { ok: true as const, c, mochila: saiu.mochila, sobrou: saiu.item.qtd, antes: comeu.antes, depois: comeu.depois };
   });
-  if (!r.ok) return void (await i.update(edicao(telaMochila(f, mochilaDe(i.user.id), { dono: true, recado: { tipo: "erro", frase: r.erro } }))));
+  if (!r.ok) return r;
   const mudou = [
     r.c.fome ? `Fome ${Math.floor(r.antes.fome)} → **${Math.floor(r.depois.fome)}**` : null,
     r.c.sede ? `Sede ${Math.floor(r.antes.sede)} → **${Math.floor(r.depois.sede)}**` : null,
     r.c.cura === "doenca" ? "**Doença curada**" : null,
   ].filter(Boolean).join(" ・ ");
-  console.log(`[mochila] ${i.user.tag} consumiu ${r.c.id}`);
-  await i.update(edicao(telaMochila(f, r.mochila, { dono: true, recado: { tipo: "sucesso", frase: `${r.c.emoji} ${r.c.nome}: ${mudou}` } })));
+  return { ok: true, c: r.c, mochila: r.mochila, sobrou: r.sobrou, frase: `${r.c.emoji} ${r.c.nome}: ${mudou}` };
 }
 
-// ---------------- Descartar (botão na mochila, com confirmação) ----------------
+// ---------------- Descartar (na ficha do item, com confirmação) ----------------
 
-const efemera = (tipo: "erro" | "info", frase: string) => cartao(tipo === "erro" ? "erro" : "aviso", [aviso(tipo, frase)], { efemera: true });
-
-async function telaEscolherDescarte(m: Mochila): Promise<Payload> {
-  const a = anexos();
-  // shortcut: o menu do Discord mostra até 25 opções; com mais itens, os 25 primeiros por nome. Paginar se alguém chegar perto de 40.
-  const itens = ordenados(m).slice(0, 25);
-  return cartao("personagens", [
-    tituloComIcone(await a.icone("🗑️"), "🗑️", "O que você quer descartar?", "O item some da mochila de vez", "brilho"),
-    divisoria(),
-    texto(`-# ${EMOJI_DINHEIRO} ${MOEDA} não se descartam: só passam de mão em mão.`),
-    divisoria(),
-    menu("mochila:descartar-item", `${EMOJI_MOCHILA} Escolha o item`, itens.map((x) => ({ valor: x.nome, rotulo: `${x.nome} (×${x.qtd})`.slice(0, 100), emoji: x.emoji }))),
-    linha(botao({ id: "mochila:voltar", rotulo: "Voltar", emoji: "↩️" })),
-  ], { anexos: a.lista, efemera: true });
-}
-
-async function telaConfirmarDescarte(item: Item, qtd: number): Promise<Payload> {
+async function telaConfirmarDescarte(item: Item, qtd: number, cor: number): Promise<Payload> {
   const a = anexos();
   const sobra = item.qtd - qtd;
-  return cartao("personagens", [
+  return cartao(cor, [
     tituloComIcone(await a.icone(item.emoji), item.emoji, `Descartar ${item.nome}?`, "Confira antes de confirmar", "brilho"),
     divisoria(),
     texto([
-      `**Vai embora:** ${item.emoji} ${item.nome} × **${qtd}**`,
-      `**Fica na mochila:** ${sobra ? `**${sobra}**` : "nenhum"}`,
+      `**Vai embora:** ${item.emoji} ${item.nome} × **${num(qtd)}**`,
+      `**Fica na mochila:** ${sobra ? `**${num(sobra)}**` : "nenhum"}`,
     ].join("\n")),
     aviso("aviso", "Não tem volta: o item some da mochila."),
     divisoria(),
     linha(
       botao({ id: `mochila:descartar-ok:${qtd}:${item.nome}`, rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger }),
-      botao({ id: "mochila:voltar", rotulo: "Cancelar", emoji: "↩️" }),
+      botao({ id: `mochila:item:${item.nome}`, rotulo: "Cancelar", emoji: "↩️" }),
     ),
   ], { anexos: a.lista, efemera: true });
 }
@@ -360,18 +500,23 @@ export function quantidadeDoFormulario(i: ModalSubmitInteraction, max: number): 
   return qtdValida(n) && n <= max ? n : null;
 }
 
-/** Botões, menu e formulário da mochila. Devolve true se era nosso. Sempre na mochila de QUEM CLICOU. */
+// ---------------- Cliques ----------------
+
+/** Botões, menus e formulário da mochila. Devolve true se era nosso. */
 export async function tratarMochila(i: Interaction): Promise<boolean> {
   if ((i.isButton() || i.isStringSelectMenu()) && i.customId.startsWith("mochila:nav:")) await navegar(i);
   else if (i.isButton() && i.customId.startsWith("mochila:")) await botaoDaMochila(i);
-  else if (i.isStringSelectMenu() && i.customId === "mochila:descartar-item") await itemEscolhido(i);
-  else if (i.isStringSelectMenu() && i.customId === "mochila:consumir-item") await consumirItem(i);
+  else if (i.isStringSelectMenu() && i.customId === "mochila:consumir-item") await consumirPeloMenu(i);
   else if (i.isModalSubmit() && i.customId.startsWith("mochilaform:descartar:")) await quantidadeEnviada(i);
   else return false;
   return true;
 }
 
-/** Troca de categoria (menu) ou de página (◀ ▶) da mochila de um jogador. Só o dono ou a equipe. */
+/** Cor de quem clicou (a mochila é sempre a dele nos botões do dono). */
+const corDeQuemClicou = (i: ButtonInteraction | StringSelectMenuInteraction | ModalSubmitInteraction) =>
+  i.inCachedGuild() ? Promise.resolve(corDoMembro(i.member)) : corDoUsuario(i.guild, i.user.id);
+
+/** Troca de vista, de página ou abre um item da mochila de um jogador. Só o dono ou a equipe. */
 async function navegar(i: ButtonInteraction | StringSelectMenuInteraction) {
   const dono = i.customId.split(":")[2] ?? "";
   if (dono !== i.user.id && !(i.inCachedGuild() && ehEquipe(i.member))) {
@@ -379,46 +524,70 @@ async function navegar(i: ButtonInteraction | StringSelectMenuInteraction) {
   }
   const f = FICHAS.pegar(dono);
   if (!f) return void (await i.reply(efemera("info", "Essa ficha não existe mais.")));
-  const { vista, pagina } = lerNavegacao(i, `mochila:nav:${dono}`);
-  await i.update(edicao(telaMochila(f, mochilaDe(dono), { dono: dono === i.user.id, vista, pagina })));
+  await i.deferUpdate(); // o banner pode levar um instante na primeira vez: confirma o clique antes (3 s)
+  const { vista, pagina, item } = lerNavegacao(i, `mochila:nav:${dono}`);
+  const cor = dono === i.user.id ? await corDeQuemClicou(i) : await corDoUsuario(i.guild, dono);
+  const m = mochilaDe(dono);
+  const opcoes = { dono: dono === i.user.id, vista, pagina, cor };
+  await i.editReply(edicao(item !== undefined ? await telaItem(f, m, item, opcoes) : await telaMochila(f, m, opcoes)));
 }
 
+/** Botões do dono (sempre na mochila de QUEM CLICOU). */
 async function botaoDaMochila(i: ButtonInteraction) {
   const f = FICHAS.pegar(i.user.id);
   if (!f) return void (await i.reply(efemera("info", "Você ainda não tem ficha aprovada.")));
-  const m = mochilaDe(i.user.id);
   const [, acao, ...resto] = i.customId.split(":");
-  if (acao === "voltar") return void (await i.update(edicao(telaMochila(f, m, { dono: true }))));
-  if (acao === "consumir") {
-    if (!consumiveisDe(m).length) return void (await i.update(edicao(telaMochila(f, m, { dono: true }))));
-    return void (await i.update(edicao(await telaConsumir(f, m))));
+  const nome = acao === "descartar-ok" ? resto.slice(1).join(":") : resto.join(":");
+  const m = mochilaDe(i.user.id);
+  const item = acharItem(m, nome);
+  // Descartar com mais de um abre o formulário: tem que ser a PRIMEIRA resposta ao clique (sem defer).
+  if (acao === "descartar" && item && item.qtd > 1) {
+    return void (await i.showModal(formularioDeQuantidade(`mochilaform:descartar:${item.nome}`, `Descartar ${item.nome}`, { max: item.qtd, padrao: item.qtd, ajuda: `Você tem ${item.qtd}.` })));
+  }
+  await i.deferUpdate();
+  const cor = await corDeQuemClicou(i);
+  const mostrar = async (p: Promise<Payload>) => void (await i.editReply(edicao(await p)));
+  const casa = (recado?: Recado) => telaMochila(f, mochilaDe(i.user.id), { dono: true, cor, ...(recado ? { recado } : {}) });
+  const ficha = (n: string, recado?: Recado) => telaItem(f, mochilaDe(i.user.id), n, { dono: true, cor, ...(recado ? { recado } : {}) });
+
+  if (acao === "item") return mostrar(ficha(nome));
+  if (acao === "consumir") return mostrar(consumiveisDe(m).length ? telaConsumir(f, m, cor) : casa());
+  if (acao === "comer") {
+    const r = consumirUm(i.user.id, nome);
+    if (!r.ok) return mostrar(ficha(nome, { tipo: "erro", frase: r.erro }));
+    console.log(`[mochila] ${i.user.tag} consumiu ${r.c.id}`);
+    // Sobrou: continua na ficha do item; acabou: volta para a visão geral.
+    return mostrar(r.sobrou ? ficha(r.c.nome, { tipo: "sucesso", frase: r.frase }) : casa({ tipo: "sucesso", frase: r.frase }));
   }
   if (acao === "descartar") {
-    if (!m.itens.length) return void (await i.update(edicao(telaMochila(f, m, { dono: true }))));
-    return void (await i.update(edicao(await telaEscolherDescarte(m))));
+    if (!item) return mostrar(casa({ tipo: "erro", frase: "Esse item não está mais na sua mochila." }));
+    return mostrar(telaConfirmarDescarte(item, 1, cor));
   }
   if (acao === "descartar-ok") {
     const qtd = Number(resto[0]);
-    const nome = resto.slice(1).join(":");
     // Relê e grava junto: dois cliques no mesmo botão não descartam duas vezes.
     const r = transacao(() => {
-      const atual = mochilaDe(i.user.id);
-      const res = remover(atual, nome, qtd);
+      const res = remover(mochilaDe(i.user.id), nome, qtd);
       if (res.ok) MOCHILAS.gravar(i.user.id, res.mochila);
       return res;
     });
-    if (!r.ok) return void (await i.update(edicao(telaMochila(f, mochilaDe(i.user.id), { dono: true, recado: { tipo: "erro", frase: r.erro } }))));
+    if (!r.ok) return mostrar(casa({ tipo: "erro", frase: r.erro }));
     console.log(`[mochila] ${i.user.tag} descartou ${qtd}× ${r.item.nome}`);
-    await i.update(edicao(telaMochila(f, r.mochila, { dono: true, recado: { tipo: "sucesso", frase: `${r.item.emoji} ${r.item.nome} × ${qtd} descartado.` } })));
+    const recado: Recado = { tipo: "sucesso", frase: `${r.item.emoji} ${r.item.nome} × ${qtd} descartado.` };
+    return mostrar(r.item.qtd ? ficha(r.item.nome, recado) : casa(recado));
   }
+  return mostrar(casa()); // Voltar, e botões antigos (de antes das telas novas)
 }
 
-async function itemEscolhido(i: StringSelectMenuInteraction) {
-  const item = acharItem(mochilaDe(i.user.id), i.values[0] ?? "");
-  if (!item) return void (await i.reply(efemera("erro", "Esse item não está mais na sua mochila.")));
-  // Um só: vai direto para a confirmação; mais de um: pergunta quantos.
-  if (item.qtd === 1) return void (await i.update(edicao(await telaConfirmarDescarte(item, 1))));
-  await i.showModal(formularioDeQuantidade(`mochilaform:descartar:${item.nome}`, `Descartar ${item.nome}`, { max: item.qtd, padrao: item.qtd, ajuda: `Você tem ${item.qtd}.` }));
+async function consumirPeloMenu(i: StringSelectMenuInteraction) {
+  const f = FICHAS.pegar(i.user.id);
+  if (!f) return void (await i.reply(efemera("info", "Você ainda não tem ficha aprovada.")));
+  await i.deferUpdate();
+  const cor = await corDeQuemClicou(i);
+  const r = consumirUm(i.user.id, i.values[0] ?? "");
+  if (r.ok) console.log(`[mochila] ${i.user.tag} consumiu ${r.c.id}`);
+  const recado: Recado = r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro };
+  await i.editReply(edicao(await telaMochila(f, mochilaDe(i.user.id), { dono: true, cor, recado })));
 }
 
 async function quantidadeEnviada(i: ModalSubmitInteraction) {
@@ -427,6 +596,7 @@ async function quantidadeEnviada(i: ModalSubmitInteraction) {
   if (!item) return void (await i.reply(efemera("erro", "Esse item não está mais na sua mochila.")));
   const qtd = quantidadeDoFormulario(i, item.qtd);
   if (!qtd) return void (await i.reply(efemera("erro", `Digite um número de **1** a **${item.qtd}**.`)));
-  if (i.isFromMessage()) await i.update(edicao(await telaConfirmarDescarte(item, qtd)));
-  else await i.reply(await telaConfirmarDescarte(item, qtd));
+  const tela = await telaConfirmarDescarte(item, qtd, await corDeQuemClicou(i));
+  if (i.isFromMessage()) await i.update(edicao(tela));
+  else await i.reply(tela);
 }
