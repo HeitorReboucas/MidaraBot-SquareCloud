@@ -137,7 +137,14 @@ export function trocar(a: Mochila, b: Mochila, daA: Coisa, daB: Coisa): { ok: tr
   return { ok: true, a: volta.para, b: volta.de };
 }
 
-export const mochilaDe = (usuario: string): Mochila => MOCHILAS.pegar(usuario) ?? { itens: [] };
+/**
+ * A mochila de alguém. Item do catálogo sai com o nome e o emoji ATUAIS do catálogo (o item guarda os de
+ * quando foi dado: se o catálogo mudar, a mochila acompanha).
+ */
+export const mochilaDe = (usuario: string): Mochila => {
+  const m = MOCHILAS.pegar(usuario) ?? { itens: [] };
+  return { ...m, itens: m.itens.map((x) => { const c = itemPorId(x.id); return c ? { ...x, nome: c.nome, emoji: c.emoji } : x; }) };
+};
 
 /**
  * Dá um item do CATÁLOGO pelo ID: a única forma de a equipe pôr item na mochila (ninguém cria item

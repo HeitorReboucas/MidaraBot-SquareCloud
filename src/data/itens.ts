@@ -11,6 +11,10 @@
 //   especiais        → caixa misteriosa, ração do pet, passe de trem
 // Vestuário (Social), veículos (patrimônio) e móveis (casa) ficaram para os sistemas deles (dono, 25/11/2026).
 // Efeito de sistema que ainda não existe aparece descrito e liga quando o sistema chegar.
+//
+// EMOJI do item: cada um tem arte própria (rp_<item>, lote 13). O Unicode é só a chave dessa arte: um que
+// não tenha outro sentido no bot (o 🎁 é "presente" no /dar, o 💍 é o cargo Rose Gold, o 💊 é a farmácia),
+// senão a arte do item apareceria lá também.
 
 export type ChaveCategoria = "comida" | "bebidas" | "saude" | "celulares" | "presentes" | "especiais";
 export type Raridade = "comum" | "incomum" | "raro" | "lendario";
@@ -76,35 +80,35 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   // ---- Comida (fome) ----
   item("ingredientes", "Ingredientes", "🥕", "comida", "comum", "Fome +5 crus (no fogão, viram refeição: quando a casa chegar)", { fome: 5 }),
   item("onigiri", "Onigiri", "🍙", "comida", "comum", "Fome +20", { fome: 20 }),
-  item("ramen_instantaneo", "Ramen instantâneo", "🍜", "comida", "comum", "Fome +35, Sede −10 (salgado)", { fome: 35, sede: -10 }),
+  item("ramen_instantaneo", "Ramen instantâneo", "🍥", "comida", "comum", "Fome +35, Sede −10 (salgado)", { fome: 35, sede: -10 }),
   item("bento", "Bentô", "🍱", "comida", "incomum", "Fome +60", { fome: 60 }),
 
   // ---- Bebidas (sede) ----
   item("agua", "Água", "💧", "bebidas", "comum", "Sede +40", { sede: 40 }),
   item("suco_de_caixinha", "Suco de caixinha", "🧃", "bebidas", "comum", "Sede +25, Fome +5", { sede: 25, fome: 5 }),
   item("cha_verde", "Chá verde", "🍵", "bebidas", "comum", "Sede +20", { sede: 20 }),
-  item("cafe", "Café", "☕", "bebidas", "comum", "Sede +15, tira o Cansaço por 4 h (quando o sono chegar)", { sede: 15, semCansacoHoras: 4 }),
+  item("cafe", "Café", "🧉", "bebidas", "comum", "Sede +15, tira o Cansaço por 4 h (quando o sono chegar)", { sede: 15, semCansacoHoras: 4 }),
   item("energetico", "Energético", "⚡", "bebidas", "incomum", "Sede +10, tira o Cansaço por 8 h (quando o sono chegar)", { sede: 10, semCansacoHoras: 8 }),
 
   // ---- Saúde ----
-  item("remedio", "Remédio", "💊", "saude", "incomum", "Cura a Doença (de fome ou sede zeradas por muito tempo)", { cura: "doenca" }),
-  item("kit_primeiros_socorros", "Kit de primeiros socorros", "🩹", "saude", "raro", "Cura ferimento de combate (quando o combate chegar)", { cura: "ferimento" }),
+  item("remedio", "Remédio", "💉", "saude", "incomum", "Cura a Doença (de fome ou sede zeradas por muito tempo)", { cura: "doenca" }),
+  item("kit_primeiros_socorros", "Kit de primeiros socorros", "⛑️", "saude", "raro", "Cura ferimento de combate (quando o combate chegar)", { cura: "ferimento" }),
 
   // ---- Celulares (acesso aos sistemas) ----
   item("celular_basico", "Celular básico", "📱", "celulares", "comum", "Tier 1: MidaraHub (rede social) e Midara-Link (mensagens)", { tier: 1 }),
-  item("celular_intermediario", "Celular intermediário", "📱", "celulares", "incomum", "Tier 2: tudo do tier 1 e os joguinhos", { tier: 2 }),
-  item("celular_top", "Celular top de linha", "📱", "celulares", "raro", "Tier 3: tudo do tier 2 e o Midara-Match", { tier: 3 }),
+  item("celular_intermediario", "Celular intermediário", "📲", "celulares", "incomum", "Tier 2: tudo do tier 1 e os joguinhos", { tier: 2 }),
+  item("celular_top", "Celular top de linha", "📳", "celulares", "raro", "Tier 3: tudo do tier 2 e o Midara-Match", { tier: 3 }),
 
   // ---- Presentes (afinidade) ----
   item("carta", "Carta", "💌", "presentes", "comum", "Presente: afinidade +5 (quando os relacionamentos chegarem)", { afinidade: 5 }),
   item("chocolate", "Chocolate", "🍫", "presentes", "comum", "Presente: afinidade +10 (quando os relacionamentos chegarem)", { afinidade: 10 }),
   item("flores", "Buquê de flores", "💐", "presentes", "incomum", "Presente: afinidade +15 (quando os relacionamentos chegarem)", { afinidade: 15 }),
-  item("alianca", "Aliança", "💍", "presentes", "lendario", "Pedido de noivado ou casamento (afinidade alta; quando os relacionamentos chegarem)"),
+  item("alianca", "Aliança", "💒", "presentes", "lendario", "Pedido de noivado ou casamento (afinidade alta; quando os relacionamentos chegarem)"),
 
   // ---- Especiais ----
   item("passe_de_trem", "Passe de trem", "🎫", "especiais", "comum", "Uma viagem de trem entre cidades (gasta 1; quando a viagem chegar)"),
   item("racao", "Ração", "🦴", "especiais", "comum", "Alimenta o animal de estimação (quando os pets chegarem)"),
-  item("caixa_misteriosa", "Caixa misteriosa", "🎁", "especiais", "raro", "Abrir: sorteia um item do catálogo (em breve)", { sorteia: true }),
+  item("caixa_misteriosa", "Caixa misteriosa", "🪅", "especiais", "raro", "Abrir: sorteia um item do catálogo (em breve)", { sorteia: true }),
 ];
 
 const POR_ID = new Map(ITENS.map((x) => [x.id, x]));

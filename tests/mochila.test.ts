@@ -212,3 +212,11 @@ test("emoji de categoria não é o de nenhum item (senão o item vira a arte da 
   }
   assert.ok(arteDoEmoji("🎒"), "inventário sem arte própria");
 });
+
+test("todo item do catálogo tem arte própria (nada de emoji genérico na mochila)", async () => {
+  const { ITENS } = await import("../src/data/itens.ts");
+  const { arteDoEmoji } = await import("../src/data/emojis.ts");
+  const sem = ITENS.filter((x) => !arteDoEmoji(x.emoji)).map((x) => `${x.emoji} ${x.nome}`);
+  assert.deepEqual(sem, [], "itens sem arte própria");
+  for (const e of ["🍽️", "↩️", "◀️", "▶️", "💴", "📦", "🎒"]) assert.ok(arteDoEmoji(e), `${e} sem arte própria`);
+});
