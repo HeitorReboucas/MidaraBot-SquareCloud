@@ -9,7 +9,8 @@
 //   oculto   - não vê; só a equipe (staff)
 //   voz      - entra e fala
 //
-// +18: nenhum canal é restrito por idade; conteúdo +18 só em canal específico (regras).
+// Servidor 16+ (pedido do dono, 25/11/2026). NSFW é proibido para menores de 18; para maiores, só em canal
+// específico restrito por idade (regras).
 
 import { CORES } from "./cargos.ts";
 import { CIDADES, ESCOLAS, type Lugar, type Regiao } from "./cidades.ts";
@@ -124,7 +125,7 @@ function regiao(chave: Regiao["chave"]): Regiao {
 export const CATEGORIAS: Categoria[] = [
   categoria("info", "🌸", "INFORMAÇÕES", "案内", "leitura", [
     canal("boas_vindas", "🌸", "boas-vindas", "Bem-vindo(a) à cidade! Comece por aqui ♡"),
-    canal("regras", "📜", "regras", "Os combinados da cidade. Leia antes de tudo. Servidor +18."),
+    canal("regras", "📜", "regras", "Os combinados da cidade. Leia antes de tudo. Servidor 16+ ・ NSFW proibido para menores."),
     canal("guia", "🗺️", "guia-do-servidor", "Mapa das cidades, primeiros passos e como tudo funciona."),
     canal("anuncios", "📢", "anúncios", "Avisos importantes da equipe."),
     canal("atualizacoes", "🆕", "atualizações", "Novidades e mudanças no servidor, versão por versão."),

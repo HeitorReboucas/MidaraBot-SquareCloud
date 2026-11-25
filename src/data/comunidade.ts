@@ -37,15 +37,16 @@ const opcao = (c: Cargo, descricao?: string): OpcaoDaPergunta => ({ titulo: c.ro
 const DIVISORIAS_DO_MEMBRO = CARGOS.filter((c) => c.divisoria && c.chave !== "div_administracao").map((c) => c.chave);
 
 export const DESCRICAO_DO_SERVIDOR =
-  "Roleplay slice of life no Japão moderno: escola, amizades, romance e vida na cidade. Servidor +18.";
+  "Roleplay slice of life no Japão moderno: escola, amizades, romance e vida na cidade. Servidor 16+, NSFW proibido para menores.";
 
 /** Cargos que todo membro novo recebe: a Integração só dá cargo por resposta, então vão na pergunta obrigatória. */
 // Todo mundo começa em Hanazono (cidade natal); o sistema de viagem troca a localização depois.
 const BASE_DO_MEMBRO = ["membro", "novato", "loc_hanazono", ...DIVISORIAS_DO_MEMBRO];
 
 /**
- * Perguntas da Integração, na ordem. Não há pergunta de "+18": a Triagem de
- * regras já exige aceitar "Tenho 18 anos ou mais" (o dono achou redundante, 24/11/2026).
+ * Perguntas da Integração, na ordem. Não há pergunta de idade: a Triagem de
+ * regras já exige aceitar "Tenho 16 anos ou mais" (o dono achou redundante, 24/11/2026;
+ * servidor 16+ desde 25/11/2026, pedido do dono).
  */
 export const PERGUNTAS: Pergunta[] = [
   {
@@ -104,13 +105,14 @@ export const PERGUNTAS: Pergunta[] = [
 export const TRIAGEM = {
   descricao: `Bem-vindo(a) a ${MARCA.nome}! Leia e aceite os combinados para entrar ♡`,
   regras: [
-    "Tenho 18 anos ou mais.",
+    "Tenho 16 anos ou mais.",
+    "Conteúdo NSFW é proibido para menores de 18: menor não envia, não recebe e não participa de nada NSFW.",
     "Respeito acima de tudo: sem ofensas, assédio, preconceito ou discurso de ódio.",
     "Sem spam, flood ou divulgação sem autorização da equipe.",
     "Nada de conteúdo ilegal, golpes ou links suspeitos, inclusive por DM.",
     "O RP é slice of life no Japão moderno; poderes e combate só pelos sistemas do servidor.",
     "Todo personagem é maior de idade, em qualquer raça; ninguém interpreta criança ou adolescente.",
-    "Cenas adultas só com o consentimento de todos na cena.",
+    "Cena NSFW só entre maiores de 18, nos canais específicos e com o consentimento de todos.",
     "Li as regras completas no canal de regras.",
   ],
 };
