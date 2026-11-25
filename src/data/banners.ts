@@ -37,6 +37,7 @@ const BASE: Record<string, DefinicaoDeBanner> = {
 
   // ---- Personagens e eventos ----
   fichas: { rotulo: "Personagens", titulo: "Criação de Fichas", jp: "キャラ", resumo: "Dê vida a quem vai morar na cidade.", cor: "personagens", emoji: "📝" },
+  aparencias: { rotulo: "Personagens", titulo: "Aparências em Uso", jp: "外見", resumo: "Cada personagem de outra obra tem um dono só.", cor: "personagens", emoji: "🎭" },
 
   // ---- Ficha: um banner por capítulo (como o livro da ficha do Umamusume) e os momentos ----
   // A ordem e o "Capítulo N de 8" seguem ETAPAS (src/sistemas/ficha/regras.ts).

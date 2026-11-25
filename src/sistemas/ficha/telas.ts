@@ -485,39 +485,25 @@ export async function anuncioDeAprovacao(f: Ficha): Promise<Payload> {
 
 // ---------------- Aparências em uso ----------------
 
-/** Lista do 🎭・aparências-em-uso, agrupada por obra; quebra em várias mensagens se crescer. */
-export async function listaDeAparencias(us: Uso[]): Promise<Payload[]> {
-  const aprovados = us.filter((u) => !u.pendente);
+/**
+ * Cartão de UM personagem em uso no 🎭・aparências-em-uso (molde do One Piece Project, pedido do
+ * dono): o personagem e a obra no título, quem usa embaixo e o RETRATO à direita. Um cartão por
+ * personagem: entra quando a ficha é aprovada, muda junto com ela e some quando fica livre.
+ */
+export async function cartaoDeAparencia(
+  uso: { usuario: string; personagem: string; obra: string; desde: string },
+  ficha: Pick<Ficha, "nome" | "aparencia"> | null,
+  diasParaLiberar: number,
+): Promise<Payload> {
   const a = anexos();
-  const cabeca = tituloComIcone(await a.icone("🎭"), "🎭", "Aparências em uso",
-    aprovados.length ? `${aprovados.length} personagens ・ atualizada sozinha pelo bot` : "Atualizada sozinha pelo bot", "estrela");
-  if (!aprovados.length) {
-    return [cartao("personagens", [cabeca, divisoria(), texto("Ninguém usa personagem de outra obra ainda.")], { anexos: a.lista })];
-  }
-  const porObra = new Map<string, Uso[]>();
-  for (const u of aprovados) {
-    const obra = u.obra.trim() || "Outras";
-    porObra.set(obra, [...(porObra.get(obra) ?? []), u]);
-  }
-  const blocos = [...porObra.entries()]
-    .sort(([x], [y]) => x.localeCompare(y, "pt-BR"))
-    .map(([obra, lst]) => `**📺 ${obra}**\n${lista(lst.sort((x, y) => x.personagem.localeCompare(y.personagem, "pt-BR")).map((u) => `${u.personagem} ・ <@${u.usuario}>`), "coracao")}`);
-  // Até ~3.500 caracteres por mensagem (o teto é 4.000).
-  const paginas: string[][] = [[]];
-  let tamanho = 0;
-  for (const b of blocos) {
-    if (tamanho + b.length > 3500 && paginas.at(-1)!.length) {
-      paginas.push([]);
-      tamanho = 0;
-    }
-    paginas.at(-1)!.push(b);
-    tamanho += b.length;
-  }
-  return paginas.map((p, i) => cartao("personagens", [
-    i === 0 && cabeca,
-    i === 0 && divisoria(),
-    texto(p.join("\n\n")),
-  ], { anexos: i === 0 ? a.lista : [] }));
+  const retrato = a.incluir(anexoDaImagem(ficha?.aparencia, "retrato")) ?? (await a.icone("🎭"));
+  const desde = Math.floor(Date.parse(uso.desde) / 1000);
+  return cartao("personagens", [
+    tituloComIcone(retrato, "🎭", uso.personagem, uso.obra || "Outra obra", "estrela",
+      `**Quem usa:** <@${uso.usuario}>${ficha?.nome ? ` ・ ${ficha.nome}` : ""}`),
+    divisoria(),
+    texto(`-# Em uso desde ${Number.isFinite(desde) ? `<t:${desde}:D>` : "a aprovação"} ・ fica livre depois de ${diasParaLiberar} dias sem mensagem do dono no servidor`),
+  ], { anexos: a.lista });
 }
 
 /** DM de inatividade. */

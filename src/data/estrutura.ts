@@ -41,6 +41,8 @@ export interface ExtrasCanal {
   lugar?: Lugar;
   /** Primeiro lugar da cidade: recebe a capa da cidade. */
   porta?: boolean;
+  /** Fixar a mensagem do canal mesmo sem membros escrevendo (o bot posta muita coisa embaixo). */
+  fixar?: boolean;
 }
 
 export interface Canal extends ExtrasCanal {
@@ -157,7 +159,7 @@ export const CATEGORIAS: Categoria[] = [
     // Só a equipe vê (perfil oculto), perto das fichas: pedido do dono, 25/11/2026.
     canal("staff_fichas", "📥", "análise-de-fichas", "Só a equipe vê: fichas novas e edições para aprovar, pedir ajustes ou recusar.", { perfil: "oculto" }),
     canal("arquivo", "🗂️", "arquivo-de-personagens", "Galeria oficial dos moradores da cidade.", { perfil: "leitura" }),
-    canal("aparencias", "🎭", "aparências-em-uso", "Personagens de outras obras e quem usa cada um. Atualizado sozinho pelo bot.", { perfil: "leitura" }),
+    canal("aparencias", "🎭", "aparências-em-uso", "Personagens de outras obras e quem usa cada um. 📌 Como funciona nos fixados.", { perfil: "leitura", fixar: true }),
     // 💞・relações e 🤝・busca-por-parceiros foram apagados pelo dono em 25/11/2026: não recriar.
     canal("busca_rp", "🔎", "busca-por-rp", "Procurando cena agora? Anuncie aqui. 📌 Modelo nos fixados.", { lento: 120 }),
   ]),

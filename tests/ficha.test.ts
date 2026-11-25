@@ -8,7 +8,7 @@ import {
   type DadosDoPersonagem, type Ficha, type Rascunho,
 } from "../src/sistemas/ficha/regras.ts";
 import {
-  anuncioDeAprovacao, avisoDeDecisao, boasVindasDoTopico, cartaoDaAnalise, cartaoDoArquivo, dmDeInatividade, listaDeAparencias, painelDaFicha,
+  anuncioDeAprovacao, avisoDeDecisao, boasVindasDoTopico, cartaoDaAnalise, cartaoDeAparencia, cartaoDoArquivo, dmDeInatividade, painelDaFicha,
   telaDasRacas, telaDoTopico, telaMinhaFicha, telaRolando,
 } from "../src/sistemas/ficha/telas.ts";
 import { foraDosLimitesV2, medirV2, type Payload } from "../src/ui/container.ts";
@@ -171,10 +171,10 @@ test("toda tela da ficha é um container dentro dos limites (com textos no máxi
   for (const t of ["aviso", "liberada", "devolvida", "perdida"] as const) await conferir(`dm ${t}`, dmDeInatividade(t, "Frieren", 12));
 });
 
-test("lista de aparências quebra em várias mensagens quando cresce", async () => {
-  const muitos = Array.from({ length: 300 }, (_, i) => ({ usuario: `${100000000000000000n + BigInt(i)}`, personagem: `Personagem ${i}`, obra: `Obra ${i % 40}`, chave: `p${i}`, pendente: false }));
-  const paginas = await listaDeAparencias(muitos);
-  assert.ok(paginas.length > 1);
-  for (const [i, p] of paginas.entries()) await conferir(`lista ${i}`, p);
-  await conferir("lista vazia", (await listaDeAparencias([]))[0]!);
+test("aparência em uso: um cartão por personagem, com a imagem à direita", async () => {
+  const uso = { usuario: "1", personagem: "Frieren", obra: "Sousou no Frieren", desde: "2026-11-25T03:00:00Z" };
+  const comFicha = await conferir("cartão", cartaoDeAparencia(uso, ficha, 14));
+  assert.equal(comImagemADireita(comFicha), 1, "retrato (ou ícone) à direita");
+  const semFicha = await conferir("cartão sem ficha", cartaoDeAparencia({ ...uso, obra: "", desde: "?" }, null, 14));
+  assert.equal(comImagemADireita(semFicha), 1, "sem retrato, o ícone 🎭 grande");
 });

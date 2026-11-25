@@ -442,7 +442,7 @@ try {
     // ela vai FIXADA (pedido do dono). Fixa de trás para frente, para a primeira
     // (a porta da cidade) ficar no topo da lista de fixados.
     const perfil = def.perfil ?? def.categoria.perfil;
-    if (["aberto", "rp"].includes(perfil) && def.tipo !== "voz") {
+    if ((["aberto", "rp"].includes(perfil) || def.fixar) && def.tipo !== "voz") {
       let fixou = false;
       for (const m of [...msgs].reverse()) {
         if (!m.pinned) {

@@ -31,8 +31,8 @@ export const PERSONAGENS: Record<string, Fixa> = {
         `Quem fica **${DIAS_LIBERA} dias** sem mandar mensagem no servidor perde a aparência; ela volta sozinha se ninguém tiver pegado`,
         `Para trocar de personagem, use **Editar ficha** em ${ctx.c("fichas")}`,
       ], "flor")),
-      rodape("A lista abaixo é atualizada sozinha pelo bot", "ok", "aparencias"),
-    ]),
+      rodape("Cada personagem em uso tem um cartão logo abaixo, atualizado sozinho pelo bot", "ok", "aparencias"),
+    ], { banner: "aparencias" }),
 
   arquivo: () =>
     tela("personagens", ["🗂️", "Arquivo de Personagens", "A galeria oficial dos moradores", "estrela"], [

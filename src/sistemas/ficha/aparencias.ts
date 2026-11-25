@@ -6,31 +6,56 @@
 
 import type { Client, Guild, Message } from "discord.js";
 import { lerEstado } from "../../data/estado.ts";
-import { APARENCIAS, ATIVIDADE, FICHAS, GERAL, donoDe, usos } from "./dados.ts";
-import { dmDeInatividade, listaDeAparencias } from "./telas.ts";
+import { APARENCIAS, ATIVIDADE, FICHAS, GERAL, donoDe } from "./dados.ts";
+import { cartaoDeAparencia, dmDeInatividade } from "./telas.ts";
 import { edicao } from "../../ui/container.ts";
 
 const DIA = 24 * 60 * 60 * 1000;
 export const DIAS_AVISO = 12;
 export const DIAS_LIBERA = 14;
 
-// ---------------- Lista no canal ----------------
+// ---------------- Cartões no canal ----------------
+// Um cartão (mensagem) por personagem em uso, molde do One Piece Project. A mensagem principal
+// (banner + como funciona) é do montar-servidor e fica fixada; os cartões vêm embaixo.
 
-/** Reescreve a lista (edita as mensagens que já existem, manda/apaga o que sobrar). */
+/** chave do personagem -> { id da mensagem, assinatura do que está nela }. */
+type Cartoes = Record<string, { id: string; sig: string }>;
+
+/** Põe o canal igual à lista: cartão novo para quem entrou, editado quando muda, apagado quando fica livre. */
 export async function atualizarListaDeAparencias(guild: Guild): Promise<void> {
   const id = lerEstado().canais.aparencias;
   const canal = id ? await guild.channels.fetch(id).catch(() => null) : null;
   if (!canal?.isTextBased() || !canal.isSendable()) return;
-  const paginas = await listaDeAparencias(usos());
-  const antigas = (GERAL.pegar("lista-aparencias") as string[] | null) ?? [];
-  const novas: string[] = [];
-  for (const [i, p] of paginas.entries()) {
-    const antiga = antigas[i] ? await canal.messages.fetch(antigas[i]).catch(() => null) : null;
-    if (antiga) novas.push((await antiga.edit(edicao(p))).id);
-    else novas.push((await canal.send(p)).id);
+
+  // A lista única da primeira versão sai uma vez.
+  const listaVelha = GERAL.pegar("lista-aparencias") as string[] | null;
+  if (listaVelha) {
+    for (const velha of listaVelha) await canal.messages.delete(velha).catch(() => {});
+    GERAL.apagar("lista-aparencias");
   }
-  for (const velha of antigas.slice(paginas.length)) await canal.messages.delete(velha).catch(() => {});
-  GERAL.gravar("lista-aparencias", novas);
+
+  const cartoes: Cartoes = { ...((GERAL.pegar("cartoes-aparencias") as Cartoes | null) ?? {}) };
+  const salvar = () => GERAL.gravar("cartoes-aparencias", cartoes);
+  const emUso = new Map(APARENCIAS.todos());
+
+  for (const [chave, c] of Object.entries(cartoes)) {
+    if (emUso.has(chave)) continue;
+    await canal.messages.delete(c.id).catch(() => {});
+    delete cartoes[chave];
+    salvar();
+  }
+  for (const [chave, a] of emUso) {
+    const ficha = FICHAS.pegar(a.usuario);
+    // O que, se mudar, pede para editar o cartão: dono, nome, obra, retrato.
+    const sig = [a.usuario, a.personagem, a.obra, a.desde, ficha?.nome, ficha?.aparencia].join("|");
+    const atual = cartoes[chave];
+    if (atual?.sig === sig) continue;
+    const p = await cartaoDeAparencia(a, ficha, DIAS_LIBERA);
+    const msg = atual ? await canal.messages.fetch(atual.id).catch(() => null) : null;
+    const enviada = msg ? await msg.edit(edicao(p)) : await canal.send(p);
+    cartoes[chave] = { id: enviada.id, sig };
+    salvar();
+  }
 }
 
 // ---------------- Atividade ----------------
