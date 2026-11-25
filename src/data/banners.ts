@@ -100,6 +100,8 @@ function estiloDe(id: string, b: DefinicaoDeBanner): Partial<DefinicaoDeBanner> 
   const cap = /^Capítulo (\d+) de (\d+)$/.exec(b.rotulo);
   if (cap) return { estilo: "livro", pagina: [Number(cap[1]), Number(cap[2])] };
   if (["fichas", "ficha_resumo", "ficha_edicao", "ficha_enviada"].includes(id)) return { estilo: "livro" };
+  // Revelação da raça: é o capítulo 1 da ficha, então também é página do livro (pedido do dono, 25/11/2026).
+  if (id.startsWith("raca_")) return { estilo: "livro", pagina: [1, 8] };
   if (id === "cores") return { estilo: "scrapbook", amostras: CORES.filter((_, k) => k % 3 === 0).map((c) => `#${c.hex.toString(16).padStart(6, "0")}`) };
   if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada"].includes(id)) return { estilo: "scrapbook" };
   if (id === "suporte") return { estilo: "cartao" };
