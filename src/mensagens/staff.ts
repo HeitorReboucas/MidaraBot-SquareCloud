@@ -55,7 +55,7 @@ export const STAFF: Record<string, Fixa> = {
     tela("staff", ["📥", "Análise de Fichas", "Fichas novas e edições chegam aqui", "fita"], [
       secao("🔍", "Fluxo", galhos([
         `O jogador cria a ficha pelos botões de ${ctx.c("fichas")} e envia; o cartão chega aqui marcando ${ctx.r("moderator")}`,
-        "**Aprovar**: dá o cargo e a cidade, arquiva a ficha e anuncia em " + ctx.c("aprovacao"),
+        "**Aprovar**: dá o cargo e a cidade e publica a ficha completa em " + ctx.c("aprovacao"),
         "**Pedir ajustes**: marque **uma ou mais partes** e escreva o que mudar; o jogador refaz só elas",
         "**Recusar**: escreva o motivo; raça e atributos sorteados continuam os mesmos",
       ])),

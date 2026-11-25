@@ -13,14 +13,14 @@ export const PERSONAGENS: Record<string, Fixa> = {
   fichas: (ctx) => painelDaFicha(ctx),
 
   aprovacao: (ctx) =>
-    tela("personagens", ["✅", "Aprovação de Fichas", "Os novos moradores da cidade", "fita"], [
+    tela("personagens", ["✅", "Aprovação de Fichas", "O resultado de cada ficha e a galeria dos moradores", "fita"], [
       secao("🔍", "Como funciona", galhos([
         `A ficha é criada pelos botões de ${ctx.c("fichas")}, num tópico privado`,
-        "A equipe analisa e responde **dentro do tópico** de cada um",
-        "Ajustes e recusas ficam só entre você e a equipe",
-        "Aprovou: o novo morador aparece **aqui**, e a ficha vai para o " + ctx.c("arquivo"),
+        "A equipe analisa e o resultado sai **aqui**",
+        "✅ **Aprovada**: a ficha completa do novo morador (esta é a galeria da cidade)",
+        "✏️ **Ajustes** ou ❌ **Recusada**: só o resultado; o motivo vai no tópico de quem fez",
       ])),
-      rodape("Paciência: cada ficha é lida com carinho", "fofo", "aprovacao"),
+      rodape("Quem será seu próximo vizinho?", "feliz", "aprovacao"),
     ]),
 
   aparencias: (ctx) =>
@@ -34,11 +34,6 @@ export const PERSONAGENS: Record<string, Fixa> = {
       rodape("Cada personagem em uso tem um cartão logo abaixo, atualizado sozinho pelo bot", "ok", "aparencias"),
     ], { banner: "aparencias" }),
 
-  arquivo: () =>
-    tela("personagens", ["🗂️", "Arquivo de Personagens", "A galeria oficial dos moradores", "estrela"], [
-      texto("Cada ficha aprovada é arquivada aqui pela equipe, para todo mundo conhecer quem mora na cidade antes de puxar uma cena."),
-      rodape("Quem será seu próximo vizinho?", "feliz", "arquivo"),
-    ]),
 
   busca_rp: (ctx) =>
     tela("personagens", ["🔎", "Busca por RP", "Procurando cena agora?", "nuvem"], [
@@ -82,7 +77,7 @@ export const EVENTOS: Record<string, Fixa> = {
     ], { banner: "calendario" }),
 
   festivais: (ctx) =>
-    tela("eventos", ["🏮", "Festivais", "Matsuri, fogos e barraquinhas", "lua"], [
+    cartao("eventos", [
       secao("🎆", "Como vai funcionar", galhos([
         "A equipe anuncia o festival aqui, com data e cidade",
         "Os canais da cidade ganham barraquinhas e decoração",
@@ -90,10 +85,10 @@ export const EVENTOS: Record<string, Fixa> = {
         "Cenas do festival podem render cargos e títulos especiais",
       ])),
       texto(`-# Quem tem ${ctx.r("ping_eventos")} é avisado(a) quando abrir. ${kaomoji("animado", "festivais")}`),
-    ]),
+    ], { banner: "festivais" }),
 
   eventos_escolares: (ctx) =>
-    tela("eventos", ["🏫", "Eventos Escolares", "O ano letivo da Escola Técnica Hanazono", "flor"], [
+    cartao("eventos", [
       lista([
         "**Abril** ・ Cerimônia de entrada e escolha de clubes",
         "**Julho** ・ Provas do 1º semestre e férias de verão",
@@ -104,20 +99,20 @@ export const EVENTOS: Record<string, Fixa> = {
       ], "fita"),
       texto(`Vale para quem estuda no ${ctx.c("colegio_portão-da-escola")} — e para quem só vai visitar o festival. A ${ctx.c("universidade_campus-central")} tem o próprio festival universitário em novembro.`),
       rodape("O sinal já vai tocar", "animado", "escolares"),
-    ].map((x) => (typeof x === "string" ? texto(x) : x))),
+    ].map((x) => (typeof x === "string" ? texto(x) : x)), { banner: "eventos_escolares" }),
 
   eventos_sazonais: () =>
-    tela("eventos", ["🍂", "Eventos Sazonais", "A cidade muda a cada estação", "sakura"], [
+    cartao("eventos", [
       secao("✨", "Como vai funcionar", galhos([
         "A cada estação, a equipe avisa aqui o que mudou na cidade",
         "Os lugares ganham clima novo: neve em Sapporo, sakura em Kyoto, praia lotada em Hanazono",
         "Mensagens de ambientação automáticas nos canais das cidades (em breve)",
       ])),
       rodape("Que estação é a sua favorita?", "fofo", "sazonais"),
-    ]),
+    ], { banner: "eventos_sazonais" }),
 
   eventos_especiais: () =>
-    tela("eventos", ["✨", "Eventos Especiais", "Uma vez só, sem aviso prévio", "brilho"], [
+    cartao("eventos", [
       lista([
         "📝 Concurso de fichas e de cenas",
         "🎤 Noite do karaokê na call",
@@ -125,5 +120,5 @@ export const EVENTOS: Record<string, Fixa> = {
         "🗺️ Caça ao tesouro pelas cidades",
       ], "estrela"),
       rodape("Fique de olho: surpresas aparecem aqui", "animado", "especiais"),
-    ].map((x) => (typeof x === "string" ? texto(x) : x))),
+    ].map((x) => (typeof x === "string" ? texto(x) : x)), { banner: "eventos_especiais" }),
 };

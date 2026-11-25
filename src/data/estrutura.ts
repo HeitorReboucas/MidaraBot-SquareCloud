@@ -155,10 +155,11 @@ export const CATEGORIAS: Categoria[] = [
   categoria("personagens", "💌", "PERSONAGENS", "人物", "aberto", [
     // Ficha por botões (src/sistemas/ficha/): o membro não posta aqui, só no tópico privado dele.
     canal("fichas", "📝", "criação-de-fichas", "Crie seu personagem pelos botões do painel: abre um tópico privado só seu.", { perfil: "ticket" }),
-    canal("aprovacao", "✅", "aprovação-de-fichas", "Os novos moradores aprovados pela equipe.", { perfil: "leitura" }),
+    // Resultado de toda ficha nova; a aprovada sai completa (é o arquivo também). Pedido do dono, 25/11/2026.
+    canal("aprovacao", "✅", "aprovação-de-fichas", "Resultado das fichas: aprovadas (com a ficha completa), ajustes e recusas. 📌 Como funciona nos fixados.", { perfil: "leitura", fixar: true }),
     // Só a equipe vê (perfil oculto), perto das fichas: pedido do dono, 25/11/2026.
     canal("staff_fichas", "📥", "análise-de-fichas", "Só a equipe vê: fichas novas e edições para aprovar, pedir ajustes ou recusar.", { perfil: "oculto" }),
-    canal("arquivo", "🗂️", "arquivo-de-personagens", "Galeria oficial dos moradores da cidade.", { perfil: "leitura" }),
+    // 🗂️・arquivo-de-personagens juntou com a aprovação (25/11/2026): o montar não apaga, o dono apaga à mão.
     canal("aparencias", "🎭", "aparências-em-uso", "Personagens de outras obras e quem usa cada um. 📌 Como funciona nos fixados.", { perfil: "leitura", fixar: true }),
     // 💞・relações e 🤝・busca-por-parceiros foram apagados pelo dono em 25/11/2026: não recriar.
     canal("busca_rp", "🔎", "busca-por-rp", "Procurando cena agora? Anuncie aqui. 📌 Modelo nos fixados.", { lento: 120 }),

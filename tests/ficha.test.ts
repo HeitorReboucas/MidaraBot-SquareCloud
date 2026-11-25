@@ -8,7 +8,7 @@ import {
   type DadosDoPersonagem, type Ficha, type Rascunho,
 } from "../src/sistemas/ficha/regras.ts";
 import {
-  anuncioDeAprovacao, avisoDeDecisao, boasVindasDoTopico, cartaoDaAnalise, cartaoDeAparencia, cartaoDoArquivo, dmDeInatividade, painelDaFicha,
+  avisoDeDecisao, boasVindasDoTopico, cartaoDaAnalise, cartaoDaFichaAprovada, cartaoDeAparencia, cartaoDoResultado, dmDeInatividade, painelDaFicha,
   telaDasRacas, telaDoTopico, telaMinhaFicha, telaRolando,
 } from "../src/sistemas/ficha/telas.ts";
 import { foraDosLimitesV2, medirV2, type Payload } from "../src/ui/container.ts";
@@ -159,7 +159,7 @@ test("toda tela da ficha é um container dentro dos limites (com textos no máxi
   await conferir("boas-vindas", boasVindasDoTopico("1", "criacao"));
   const minha = await conferir("minha ficha", telaMinhaFicha({ ...ficha, aparenciaLiberada: true }));
   assert.ok(comImagemADireita(minha) >= 1, "ficha sem o ícone da raça à direita");
-  await conferir("arquivo", cartaoDoArquivo(ficha));
+  await conferir("ficha aprovada", cartaoDaFichaAprovada(ficha));
   const parecido = { usuario: "3", personagem: "Frierem", obra: "Frieren", chave: "frierem", pendente: false };
   await conferir("staff nova", cartaoDaAnalise(rascunho({ status: "pendente" }), { parecidos: [parecido, parecido] }));
   await conferir("staff edição", cartaoDaAnalise(rascunho({ status: "pendente", tipo: "edicao", historia: "outra ".repeat(300) }), { antes: ficha, parecidos: [] }));
@@ -167,7 +167,10 @@ test("toda tela da ficha é um container dentro dos limites (com textos no máxi
   for (const d of [{ tipo: "aprovada", por: "2" }, { tipo: "recusada", por: "2", motivo: "m".repeat(900) }, { tipo: "ajustes", por: "2", partes: ["nome"], motivo: "x" }] as const) {
     await conferir(`decisão ${d.tipo}`, avisoDeDecisao(rascunho(), d as never));
   }
-  await conferir("anúncio", anuncioDeAprovacao(ficha));
+  await conferir("resultado ajustes", cartaoDoResultado(rascunho(), { tipo: "ajustes", por: "2", partes: ["nome", "aparencia", "historia"], motivo: "segredo" }));
+  const recusa = await conferir("resultado recusa", cartaoDoResultado(rascunho(), { tipo: "recusada", por: "2", motivo: "segredo" }));
+  // O motivo fica só no tópico: nunca no canal público.
+  assert.ok(!JSON.stringify(recusa.components[0]!.toJSON()).includes("segredo"), "motivo vazou para o canal público");
   for (const t of ["aviso", "liberada", "devolvida", "perdida"] as const) await conferir(`dm ${t}`, dmDeInatividade(t, "Frieren", 12));
 });
 

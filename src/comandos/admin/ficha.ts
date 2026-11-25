@@ -99,7 +99,7 @@ export const GRUPO_FICHA: Grupo = {
         const estado = lerEstado();
         const membro = await i.guild.members.fetch(u.id).catch(() => null);
         if (membro && estado.cargos.ficha_aprovada) await membro.roles.remove(estado.cargos.ficha_aprovada).catch(() => {});
-        const arquivo = estado.canais.arquivo ? await i.guild.channels.fetch(estado.canais.arquivo).catch(() => null) : null;
+        const arquivo = estado.canais.aprovacao ? await i.guild.channels.fetch(estado.canais.aprovacao).catch(() => null) : null;
         if (f.arquivoMsg && arquivo?.isTextBased()) await arquivo.messages.delete(f.arquivoMsg).catch(() => {});
         await atualizarListaDeAparencias(i.guild).catch(() => {});
         console.log(`[admin] ${i.user.tag} apagou a ficha de ${u.tag}: ${i.options.getString("motivo", true)}`);

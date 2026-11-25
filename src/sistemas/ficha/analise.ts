@@ -9,7 +9,7 @@ import { aviso, cartao as cartaoBase, edicao, type Payload } from "../../ui/cont
 import { atualizarListaDeAparencias } from "./aparencias.ts";
 import { APARENCIAS, ATIVIDADE, FICHAS, RASCUNHOS, apagarImagemSemUso, donoDe, parecidosCom } from "./dados.ts";
 import { limparPartes, type DadosDoPersonagem, type Ficha, type Parte, type Rascunho } from "./regras.ts";
-import { anuncioDeAprovacao, avisoDeDecisao, cartaoDaAnalise, cartaoDoArquivo, telaDoTopico, type DecisaoDaStaff } from "./telas.ts";
+import { avisoDeDecisao, cartaoDaAnalise, cartaoDaFichaAprovada, cartaoDoResultado, telaDoTopico, type DecisaoDaStaff } from "./telas.ts";
 
 export type Resultado = { ok: true } | { ok: false; erro: string };
 
@@ -159,11 +159,13 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
     delete ficha.perdidaAvisada;
   }
 
-  // Cartão no arquivo: edita o antigo (edição) ou manda um novo.
-  const arquivo = await canalDe(guild, "arquivo");
-  if (arquivo) {
-    const velho = ficha.arquivoMsg ? await arquivo.messages.fetch(ficha.arquivoMsg).catch(() => null) : null;
-    const novo = velho ? await velho.edit(edicao(await cartaoDoArquivo(ficha))) : await arquivo.send(await cartaoDoArquivo(ficha));
+  // A ficha completa no ✅・aprovação-de-fichas (que também é o arquivo): edita a de antes (edição)
+  // ou manda uma nova (`arquivoMsg` guarda o id).
+  const resultado = await canalDe(guild, "aprovacao");
+  if (resultado) {
+    const velho = ficha.arquivoMsg ? await resultado.messages.fetch(ficha.arquivoMsg).catch(() => null) : null;
+    const p = await cartaoDaFichaAprovada(ficha);
+    const novo = velho ? await velho.edit(edicao(p)) : await resultado.send(p);
     ficha.arquivoMsg = novo.id;
   }
   FICHAS.gravar(usuario, ficha);
@@ -173,8 +175,6 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
 
   if (r.tipo === "criacao") {
     await devolverCargos(guild, usuario, ficha.cidade);
-    const aprovacao = await canalDe(guild, "aprovacao");
-    await aprovacao?.send(await anuncioDeAprovacao(ficha)).catch(() => {});
     // Economia (quando existir): +2.000 M¥ por ficha aprovada — 500 para o jogador, 1.500 para o MiBank.
   }
   await marcarCartao(guild, r, decisao);
@@ -183,12 +183,20 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
   return { ok: true };
 }
 
+/** Ficha NOVA que não passou: o resultado também sai no ✅・aprovação-de-fichas (sem o motivo). Edição não. */
+async function publicarResultado(guild: Guild, r: Rascunho, d: Exclude<DecisaoDaStaff, { tipo: "aprovada" }>) {
+  if (r.tipo !== "criacao") return;
+  const canal = await canalDe(guild, "aprovacao");
+  await canal?.send(await cartaoDoResultado(r, d)).catch((e) => console.error("Resultado da ficha:", e));
+}
+
 export async function pedirAjustes(guild: Guild, usuario: string, staff: string, partes: Parte[], motivo: string): Promise<Resultado> {
   const r = RASCUNHOS.pegar(usuario);
   if (!r || r.status !== "pendente") return { ok: false, erro: "Essa ficha não está esperando análise." };
   if (!partes.length) return { ok: false, erro: "Marque pelo menos uma parte." };
   const decisao: DecisaoDaStaff = { tipo: "ajustes", por: staff, partes, motivo };
   await marcarCartao(guild, r, decisao);
+  await publicarResultado(guild, r, decisao);
   const velhaImagem = r.aparencia;
   const novo = RASCUNHOS.gravar(usuario, { ...limparPartes(r, partes), status: "preenchendo", pendencias: partes, motivo, analise: undefined, confirmar: undefined });
   if (partes.includes("aparencia")) apagarImagemSemUso(velhaImagem);
@@ -206,6 +214,7 @@ export async function recusar(guild: Guild, usuario: string, staff: string, moti
   if (!r || r.status !== "pendente") return { ok: false, erro: "Essa ficha não está esperando análise." };
   const decisao: DecisaoDaStaff = { tipo: "recusada", por: staff, motivo };
   await marcarCartao(guild, r, decisao);
+  await publicarResultado(guild, r, decisao);
   RASCUNHOS.apagar(usuario);
   apagarImagemSemUso(r.aparencia);
   await fecharTopico(guild, r, { ...(await avisoDeDecisao(r, decisao)), allowedMentions: { users: [usuario] } });

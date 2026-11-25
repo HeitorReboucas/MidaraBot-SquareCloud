@@ -147,11 +147,33 @@ export async function telaMinhaFicha(f: Ficha): Promise<Payload> {
   ], { anexos: a.lista, efemera: true });
 }
 
-/** Cartão no 🗂️・arquivo-de-personagens. */
-export async function cartaoDoArquivo(f: Ficha): Promise<Payload> {
+/**
+ * Ficha APROVADA no ✅・aprovação-de-fichas: o resultado e a ficha completa num cartão só (o
+ * aprovação e o arquivo viraram um canal, pedido do dono, 25/11/2026). Editado quando a ficha muda.
+ */
+export async function cartaoDaFichaAprovada(f: Ficha): Promise<Payload> {
   const a = anexos();
   const blocos = await blocosDaFicha(f, a, { curto: true });
-  return cartao("personagens", [...blocos, divisoria(), rodape(`Jogado por <@${f.usuario}>`, "amor", f.usuario)], { anexos: a.lista });
+  const cidade = cidadePorChave(f.cidade);
+  return cartao("sucesso", [
+    texto(`✅ **Ficha aprovada** ・ ${cidade.emoji} ${f.nome} agora mora em **${cidade.nome}**! Deem as boas-vindas a <@${f.usuario}> ${kaomoji("animado", f.usuario)}`),
+    divisoria(),
+    ...blocos,
+    divisoria(),
+    rodape(`Jogado por <@${f.usuario}>`, "amor", f.usuario),
+  ], { banner: "ficha_aprovada", anexos: a.lista });
+}
+
+/** Ficha nova que NÃO passou (ajustes ou recusa): só quem e o resultado; o motivo fica no tópico. */
+export async function cartaoDoResultado(r: Rascunho, d: Exclude<DecisaoDaStaff, { tipo: "aprovada" }>): Promise<Payload> {
+  const a = anexos();
+  const ajustes = d.tipo === "ajustes";
+  return cartao(ajustes ? "aviso" : "erro", [
+    tituloComIcone(await retrato(a, r), ajustes ? "✏️" : "❌", r.nome ?? "Ficha", ajustes ? "Ajustes pedidos" : "Ficha recusada", null,
+      `<@${r.usuario}>${ajustes ? ` ・ refazer: ${d.partes.map((p) => ROTULO_DA_PARTE[p].nome).join(", ")}` : ""}`),
+    divisoria(),
+    texto(`-# O motivo foi enviado só no tópico de quem fez a ficha.${ajustes ? " Depois de ajustar, ela volta para a equipe." : ""}`),
+  ], { anexos: a.lista });
 }
 
 // ---------------- Tela do tópico (a mesma mensagem, editada a cada passo) ----------------
@@ -469,17 +491,6 @@ export async function avisoDeDecisao(r: Rascunho, d: DecisaoDaStaff): Promise<Pa
     texto(`**Partes:** ${d.partes.map((p) => `${ROTULO_DA_PARTE[p].emoji} ${ROTULO_DA_PARTE[p].nome}`).join(", ")}\n**O que mudar:**\n${citar(d.motivo)}`),
     divisoria(),
     texto("-# Refaça só essas partes na tela abaixo e envie de novo."),
-  ], { anexos: a.lista });
-}
-
-/** Anúncio no ✅・aprovação-de-fichas (só aprovações são públicas): o retrato do novo morador. */
-export async function anuncioDeAprovacao(f: Ficha): Promise<Payload> {
-  const a = anexos();
-  const raca = racaPorChave(f.raca);
-  const cidade = cidadePorChave(f.cidade);
-  return cartao("sucesso", [
-    tituloComIcone(await retrato(a, f), "✅", `${f.nome} chegou em ${cidade.nome}!`, `${raca?.emoji ?? ""} ${raca?.nome ?? ""} ・ ${f.idade} anos`, "coracao",
-      `Deem as boas-vindas a <@${f.usuario}> ${kaomoji("animado", f.usuario)}`),
   ], { anexos: a.lista });
 }
 
