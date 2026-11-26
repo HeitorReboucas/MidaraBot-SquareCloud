@@ -167,3 +167,13 @@ test("MidaraNews no canal: só as que faltam postar, da mais antiga; cartão e a
   assert.deepEqual(foraDosLimitesV2(medirV2(an.components)), []);
   assert.ok(JSON.stringify(an.components[0]!.toJSON()).includes("cel:anuncio:quero:x"));
 });
+
+test("MidaraGram: apagar a postagem tira o registro (e o post do canal tem o botão Apagar)", async () => {
+  const { apagarPostDoGram } = await import("../src/sistemas/celular/telas.ts");
+  C.POSTS.gravar("px", { autor: "a", legenda: "oi", foto: null, canal: "1", mensagem: "2", curtidas: [], comentarios: [], em: 1 });
+  const p = await cartaoDoPost("px", C.POSTS.pegar("px")!, 0xd9659f);
+  assert.ok(JSON.stringify(p.components).includes("cel:gram:apagar:px"));
+  assert.equal((await apagarPostDoGram(null, "px"))?.autor, "a");
+  assert.equal(C.POSTS.pegar("px"), null);
+  assert.equal(await apagarPostDoGram(null, "px"), null, "apagar de novo não faz nada");
+});

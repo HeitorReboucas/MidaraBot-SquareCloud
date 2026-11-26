@@ -6,7 +6,7 @@
 //
 // IDs: cel:inicio | cel:app (menu dos apps) | cel:map (menu de cidades) | cel:news:<página> | cel:news:escrever (jornalista)
 //      cel:anuncio (classificados) | cel:anuncio:novo | cel:anuncio:fim (menu) | cel:anuncio:quero:<anúncio> (no canal)
-//      cel:gram:<feed:<página>|publicar|curtir:<post>|comentar:<post>|ver:<post>>
+//      cel:gram:<feed:<página>|publicar|curtir:<post>|comentar:<post>|ver:<post>|apagar:<post>|apagarok:<post>> | cel:gram:apagarmenu (menu)
 //      cel:chat | cel:chat:abrir (menu) | cel:chat:c:<conversa> | cel:chat:nova | cel:chat:resp:<conversa> | cel:chat:bloq:<conversa>
 //      cel:chat:agenda | cel:chat:add | cel:chat:tirar (menu)
 //      cel:match | cel:match:<ver|bio|pausa> | cel:match:<sim|nao>:<pessoa> | cel:match:abrir (menu dos matches)
@@ -17,7 +17,7 @@ import {
   AttachmentBuilder, ButtonStyle, PermissionFlagsBits, FileUploadBuilder, LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder,
   type ContainerBuilder, type Guild, type GuildMember, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
 } from "discord.js";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -265,6 +265,10 @@ async function telaGram(u: string, cor: number, pagina: number, guild: string, r
     imagem("attachment://app.png", "MidaraGram"),
     recado ? aviso(recado.tipo, recado.frase) : null,
     texto(feed.length ? feed.join("\n") : "-# Ninguém postou ainda. Seja o primeiro!"),
+    meus.length ? menu("cel:gram:apagarmenu", "🗑️ Apagar uma postagem sua", meus.slice(0, 25).map(([id, p]) => ({
+      valor: id, rotulo: (p.legenda || "(sem legenda)").slice(0, 80), emoji: "📸",
+      descricao: `❤️ ${p.curtidas.length} ・ 💬 ${p.comentarios.length} ・ ${new Date(p.em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`,
+    }))) : null,
     linha(
       botao({ id: "cel:gram:publicar", rotulo: "Publicar", emoji: "📸", estilo: ButtonStyle.Primary }),
       botao({ id: `cel:gram:feed:${pg - 1}`, rotulo: "Mais novos", emoji: "◀️", desativado: pg === 0 }),
@@ -272,6 +276,29 @@ async function telaGram(u: string, cor: number, pagina: number, guild: string, r
       inicio(),
     ),
   ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
+}
+
+/** Apaga um post do MidaraGram: a mensagem do canal, o registro e a miniatura do app. Devolve o post (ou null). */
+export async function apagarPostDoGram(guild: Guild | null, id: string): Promise<Post | null> {
+  const p = POSTS.pegar(id);
+  if (!p) return null;
+  const canal = guild ? await guild.channels.fetch(p.canal).catch(() => null) : null;
+  if (canal?.isTextBased()) await canal.messages.delete(p.mensagem).catch(() => {});
+  POSTS.apagar(id);
+  rmSync(path.join(PASTA_GRAM, `${id}.png`), { force: true });
+  return p;
+}
+
+async function telaApagarPost(id: string, p: Post, cor: number): Promise<Payload> {
+  return cartao(cor, [
+    texto(`## 🗑️ Apagar esta postagem?\n-# ❤️ ${p.curtidas.length} curtida(s) ・ 💬 ${p.comentarios.length} comentário(s)`),
+    texto(`> ${(p.legenda || "(sem legenda)").slice(0, 300).split("\n").join("\n> ")}`),
+    aviso("aviso", "Some do canal e do app, com as curtidas e os comentários. Não dá para desfazer."),
+    linha(
+      botao({ id: `cel:gram:apagarok:${id}`, rotulo: "Apagar", emoji: "🗑️", estilo: ButtonStyle.Danger }),
+      botao({ id: "cel:gram:feed:0", rotulo: "Cancelar", emoji: "↩️" }),
+    ),
+  ], { efemera: true, modulo: "celular" });
 }
 
 /** O post no canal 📸・midaragram. Ao atualizar (curtidas/comentários), mande só `components`. */
@@ -288,6 +315,7 @@ export async function cartaoDoPost(id: string, p: Post, cor: number): Promise<Pa
       botao({ id: `cel:gram:curtir:${id}`, rotulo: "Curtir", emoji: "❤️" }),
       botao({ id: `cel:gram:comentar:${id}`, rotulo: "Comentar", emoji: "💬" }),
       botao({ id: `cel:gram:ver:${id}`, rotulo: "Ver comentários", emoji: "👀", desativado: !p.comentarios.length }),
+      botao({ id: `cel:gram:apagar:${id}`, rotulo: "Apagar", emoji: "🗑️", estilo: ButtonStyle.Danger }),
     ),
   ], { anexos: a.lista });
 }
@@ -568,6 +596,22 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
   const u = i.user.id;
   const erro = (frase: string) => i.reply(cartao("aviso", [aviso("info", frase)], { efemera: true, modulo: "celular" }));
   if (!FICHAS.pegar(u)) return void (await erro("Você ainda não tem ficha aprovada.")), true;
+  if (id.startsWith("cel:gram:apagar:") && i.isButton()) {
+    const post = id.slice("cel:gram:apagar:".length);
+    const p = POSTS.pegar(post);
+    if (!p) return void (await erro("Esse post não existe mais.")), true;
+    if (p.autor !== u) return void (await erro("Só quem publicou apaga a postagem.")), true;
+    return void (await i.reply(await telaApagarPost(post, p, await corDoUsuario(i.guild, u)))), true;
+  }
+  // Confirmação (do canal ou do app): vale mesmo sem celular agora; quem tem, volta para o MidaraGram.
+  if (id.startsWith("cel:gram:apagarok:") && i.isButton()) {
+    await i.deferUpdate();
+    const post = id.slice("cel:gram:apagarok:".length);
+    const ok = POSTS.pegar(post)?.autor === u ? await apagarPostDoGram(i.guild, post) : null;
+    const recado: Recado = ok ? { tipo: "sucesso", frase: "Postagem apagada do canal e do app." } : { tipo: "erro", frase: "Essa postagem não é sua ou já foi apagada." };
+    const tela = tierDe(u) >= (appPorId("gram")?.tier ?? 1) ? await telaGram(u, await corDoUsuario(i.guild, u), 0, i.guildId ?? "", recado) : cartao("aviso", [aviso(recado.tipo, recado.frase)], { efemera: true, modulo: "celular" });
+    return void (await i.editReply(edicao(tela))), true;
+  }
   if (!tierDe(u)) return void (await erro("Você não tem celular. Compre um no balcão do 🛍️ Shopping Hoshizora.")), true;
   const partes = id.split(":");
   const [prefixo, a1 = "", a2 = "", a3 = ""] = partes;
@@ -715,6 +759,12 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
       return void (await mostrar(await telaAnuncios(u, cor, i.guildId ?? "", ok ? { tipo: "sucesso", frase: "Anúncio encerrado." } : { tipo: "erro", frase: "Esse anúncio não é seu ou já acabou." }))), true;
     }
     return void (await mostrar(await telaAnuncios(u, cor, i.guildId ?? ""))), true;
+  }
+  if (a1 === "gram" && a2 === "apagarmenu" && i.isStringSelectMenu()) {
+    const post = i.values[0] ?? "";
+    const p = POSTS.pegar(post);
+    if (!p || p.autor !== u) return void (await mostrar(await telaGram(u, cor, 0, i.guildId ?? "", { tipo: "erro", frase: "Essa postagem não é sua ou já foi apagada." }))), true;
+    return void (await mostrar(await telaApagarPost(post, p, cor))), true;
   }
   if (a1 === "gram") return void (await mostrar(await telaGram(u, cor, Number(a3) || 0, i.guildId ?? ""))), true;
   if (a1 === "chat") {

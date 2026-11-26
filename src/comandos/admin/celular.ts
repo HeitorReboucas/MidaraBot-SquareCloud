@@ -8,7 +8,7 @@
 
 import { LabelBuilder, UserSelectMenuBuilder, type Interaction, type ModalSubmitInteraction } from "discord.js";
 import { ANUNCIOS, MATCH, NOTICIAS, POSTS, anunciosAtivos, nomeDe, noticiasRecentes, postsRecentes, publicarNoticia } from "../../sistemas/celular/dados.ts";
-import { encerrarAnuncio, postarNoticiasPendentes } from "../../sistemas/celular/telas.ts";
+import { apagarPostDoGram, encerrarAnuncio, postarNoticiasPendentes } from "../../sistemas/celular/telas.ts";
 import { ehEquipe } from "../../sistemas/equipe.ts";
 import { campoDeTexto, formularioDeAdmin, motivoDe, registrar } from "../../sistemas/registro.ts";
 import { aviso, botao, cartao, divisoria, edicao, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../../ui/container.ts";
@@ -85,11 +85,8 @@ async function formulario(i: ModalSubmitInteraction<"cached">, acao: string, alv
     return void (await tela(await painel(n ? { tipo: "sucesso", frase: "Notícia apagada." } : { tipo: "erro", frase: "Essa notícia já não existe." })));
   }
   if (acao === "apagarpost") {
-    const p = POSTS.pegar(alvo);
+    const p = await apagarPostDoGram(i.guild, alvo);
     if (!p) return void (await tela(await painel({ tipo: "erro", frase: "Esse post já não existe." })));
-    const canal = await i.guild.channels.fetch(p.canal).catch(() => null);
-    if (canal?.isTextBased()) await canal.messages.delete(p.mensagem).catch(() => {});
-    POSTS.apagar(alvo);
     await log("Apagar post do MidaraGram", p.autor, p.legenda || "(sem legenda)", "apagado");
     return void (await tela(await painel({ tipo: "sucesso", frase: `Post de ${nomeDe(p.autor)} apagado (e tirado do canal).` })));
   }
