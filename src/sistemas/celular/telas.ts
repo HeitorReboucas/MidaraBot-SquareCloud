@@ -69,6 +69,7 @@ import { comAtalhoDoGuia } from "../../guias/atalho.ts";
 import { escolherPapel, opcoesDePapel, papelDaTela, papelEscolhido } from "./papel.ts";
 import { regiaoPorChave, telaGuia, telaLugar, telaSecao } from "./guia.ts";
 import { SECOES, type SecaoDoGuia } from "../../data/guia.ts";
+import { registrarAcao } from "../missoes.ts";
 
 export { cartaoDoAnuncio, encerrarAnuncio } from "./market.ts";
 
@@ -184,7 +185,7 @@ export async function telaInicial(u: string, cor: number, recado?: Recado): Prom
       valor: a.id, rotulo: a.nome, emoji: a.emoji,
       descricao: (podeUsar(u, a) ? `${a.resumo}${notif[a.id] ? ` ・ ${notif[a.id]} nova(s)` : ""}` : `🔒 Precisa de ${TIERS[a.tier]} ou melhor`).slice(0, 100),
     }))),
-    linha(botao({ id: "cel:papel", rotulo: "Papel de parede", emoji: "🖼️" })),
+    linha(botao({ id: "hoje:ver", rotulo: "Hoje", emoji: "📅", estilo: ButtonStyle.Success }), botao({ id: "cel:papel", rotulo: "Papel de parede", emoji: "🖼️" })),
   ], { anexos: [new AttachmentBuilder(png, { name: "celular.png" })], efemera: true });
 }
 
@@ -609,6 +610,7 @@ async function publicarNoGram(i: ModalSubmitInteraction, cor: number): Promise<R
   // A foto original vai junto, sem aparecer: reserva da foto grande.
   const msg = await canal.send({ ...payload, files: [...(payload.files ?? []), new AttachmentBuilder(foto, { name: nomeDaFoto })] });
   POSTS.gravar(id, { ...post, mensagem: msg.id });
+  registrarAcao(i.user.id, "post");
   return { tipo: "sucesso", frase: `Publicado! [Ver no canal](${linkDaMensagem(i.guild.id, canal.id, msg.id)})` };
 }
 

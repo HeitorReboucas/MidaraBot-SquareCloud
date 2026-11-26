@@ -39,6 +39,7 @@ import { ESFORCO, gastarAgora, impedimento } from "./necessidades.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
 import { cumpreExigencia, estudando, matriculaAtiva } from "./estudos-dados.ts";
 import { atributoDe } from "./acessorios-dados.ts";
+import { registrarAcao } from "./missoes.ts";
 
 export interface Emprego {
   empresa: string;
@@ -333,6 +334,8 @@ export function encerrarTurno(u: string, agora = Date.now(), vaga: Vaga = turnoA
       publicarNoticia({ titulo: "🎉 Promoção na cidade", texto: `**${FICHAS.pegar(u)?.nome ?? "Alguém"}** agora é **${cargosDe(e)[promovido.cargo].nome}** na ${e.nome}. Parabéns!`, tipo: "auto" }, agora);
     }
     tabelaDa(vaga).gravar(u, novo);
+    registrarAcao(u, "turno", 1, agora);
+    if (turno.nivel === "bom" || turno.nivel === "excelente") registrarAcao(u, "turno_bom", 1, agora);
     return { ok: true as const, valido: true as const, salario, base, nivel: turno.nivel ?? null, pago, ...(promovido ? { promovidoPara: cargosDe(e)[promovido.cargo].nome } : {}) };
   });
 }

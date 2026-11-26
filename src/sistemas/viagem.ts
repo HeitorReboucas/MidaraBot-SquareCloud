@@ -23,6 +23,7 @@ import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, darDoCatalogo, mochilaDe, remover, semEspaco } from "./mochila.ts";
 import { impedimento } from "./necessidades.ts";
 import { reajustado, reajustarTabela } from "../data/reajuste.ts";
+import { registrarAcao } from "./missoes.ts";
 
 export type Distancia = "perto" | "longe" | "muito";
 /** Transporte público ("trem", "onibus", "taxi") ou o MODELO de um veículo próprio (o ID do item). */
@@ -211,6 +212,7 @@ export function partir(u: string, destino: ChaveCidade, meio: Meio, pagamento: P
       const chega = agora + c.minutos * 60 * 1000;
       // Aeronave: chega na hora (sem trânsito).
       for (const v of [u, ...extras]) LOCAIS.gravar(v, t.instantaneo ? { cidade: destino } : { cidade: localDe(v).cidade, viagem: { destino, meio, saiu: agora, chega } });
+      registrarAcao(u, "viagem", 1, agora);
       return { ok: true as const, chega, viajantes: [u, ...extras], custo: pagamento === "passe" ? 0 : c.custo };
     });
   } catch (e) {

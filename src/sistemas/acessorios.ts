@@ -72,6 +72,57 @@ export function tirar(u: string, espaco: number): Resultado {
   });
 }
 
+export const CONJUNTOS = 3;
+
+/** Salva o que está equipado como o conjunto `n` (0 a 2). */
+export function salvarConjunto(u: string, n: number): Resultado {
+  const a = acessoriosDe(u);
+  if (!(n >= 0 && n < CONJUNTOS)) return erro("Conjunto inválido.");
+  if (!a.espacos.some(Boolean)) return erro("Equipe alguma coisa antes de salvar o conjunto.");
+  const conjuntos = [...(a.conjuntos ?? [])];
+  while (conjuntos.length <= n) conjuntos.push(null);
+  conjuntos[n] = [...a.espacos];
+  ACESSORIOS.gravar(u, { ...a, conjuntos });
+  return { ok: true, frase: `Conjunto ${n + 1} salvo.` };
+}
+
+/** Troca para o conjunto `n`: o que está equipado volta para a mochila e o do conjunto sai dela (o que faltar fica vazio). */
+export function usarConjunto(u: string, n: number): Resultado {
+  const a = acessoriosDe(u);
+  const alvo = a.conjuntos?.[n];
+  if (!alvo) return erro("Esse conjunto está vazio: equipe e salve antes.");
+  return transacao(() => {
+    const antes = mochilaDe(u);
+    let m = antes;
+    for (const id of a.espacos) {
+      if (!id) continue;
+      const r = darDoCatalogo(m, id, 1);
+      if (!r.ok) return erro(r.erro);
+      m = r.mochila;
+    }
+    const espacos: (string | null)[] = [];
+    const faltam: string[] = [];
+    for (const id of alvo) {
+      const x = id ? m.itens.find((i) => i.id === id) : null;
+      if (!id) { espacos.push(null); continue; }
+      if (!x) { espacos.push(null); faltam.push(itemPorId(id)?.nome ?? id); continue; }
+      const r = remover(m, x.nome, 1);
+      if (!r.ok) return erro(r.erro);
+      m = r.mochila;
+      espacos.push(id);
+    }
+    // Mede o espaço já com os acessórios novos (um de Corpo muda o tamanho da mochila); não coube, desfaz.
+    ACESSORIOS.gravar(u, { ...a, espacos });
+    const cheia = semEspaco(u, antes, m);
+    if (cheia) {
+      ACESSORIOS.gravar(u, a);
+      return erro(cheia);
+    }
+    MOCHILAS.gravar(u, m);
+    return { ok: true as const, frase: `Conjunto ${n + 1} equipado.${faltam.length ? ` Não estava na mochila: ${faltam.join(", ")}.` : ""}` };
+  });
+}
+
 /** Os equipados com alguma sujeira. */
 export const sujos = (u: string) => {
   const a = acessoriosDe(u);
@@ -137,6 +188,14 @@ export async function telaAcessorios(u: string, cor: number, recado?: Recado, na
       const t = TIERS_DE_ACESSORIO[c.acessorio!.tier];
       return { valor: x.nome, rotulo: x.nome, emoji: x.emoji ?? undefined, descricao: `${t.marca} ${t.nome} ・ +${t.bonus} ${ATRIBUTO[ESTILOS[c.acessorio!.estilo].atributo]} ・ tem ${x.qtd}` };
     })) : null,
+    menu("aces:conj", "🧥 Conjuntos (trocar tudo com um clique)", Array.from({ length: CONJUNTOS }, (_, n) => {
+      const c = a.conjuntos?.[n];
+      const emojis = c?.filter(Boolean).map((id) => itemPorId(id)?.emoji ?? "🎀").join(" ");
+      return [
+        ...(c ? [{ valor: `usar:${n}`, rotulo: `Usar o conjunto ${n + 1}`, emoji: "🧥", descricao: emojis || "vazio" }] : []),
+        { valor: `salvar:${n}`, rotulo: `Salvar o atual como conjunto ${n + 1}`, emoji: "💾", descricao: c ? `Substitui: ${emojis || "vazio"}` : "Espaço livre" },
+      ];
+    }).flat()),
     ocupados.length ? menu("aces:tirar", "↩️ Tirar um acessório", ocupados.map(([id, n]) => ({ valor: String(n), rotulo: itemPorId(id)!.nome, emoji: itemPorId(id)!.emoji }))) : null,
     naLavanderia
       ? linha(
@@ -167,6 +226,10 @@ export async function tratarAcessorios(i: Interaction): Promise<boolean> {
   const lavanderia = acao === "lavanderia" || acao === "lav";
   if (acao === "equipar") recado = res(equipar(u, i.isStringSelectMenu() ? i.values[0] ?? "" : arg));
   else if (acao === "tirar" && i.isStringSelectMenu()) recado = res(tirar(u, Number(i.values[0])));
+  else if (acao === "conj" && i.isStringSelectMenu()) {
+    const [o = "", n = "0"] = (i.values[0] ?? "").split(":");
+    recado = res(o === "usar" ? usarConjunto(u, Number(n)) : salvarConjunto(u, Number(n)));
+  }
   else if (acao === "casa") recado = res(limparEmCasa(u));
   else if (acao === "lav" && (arg === "carteira" || arg === "banco")) recado = res(limparNaLavanderia(u, arg));
   await i.editReply(edicao(await telaAcessorios(u, cor, recado, lavanderia)));

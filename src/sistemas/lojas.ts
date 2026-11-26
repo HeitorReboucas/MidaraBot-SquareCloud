@@ -18,6 +18,7 @@ import { SemSaldo, mover, saldoDe } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
 import { reajustado } from "../data/reajuste.ts";
+import { registrarAcao } from "./missoes.ts";
 
 export const PARTE_DA_LOJA = 0.7;
 export const TAXA_DO_APP = 0.1;
@@ -127,6 +128,7 @@ export function comprar(u: string, empresa: string, id: string, qtd: number, via
       const mes = `${empresa}:${hojeEmBrasilia().chave.slice(0, 7)}`;
       const v = VENDAS.pegar(mes) ?? { total: 0, unidades: 0 };
       VENDAS.gravar(mes, { total: v.total + total, unidades: v.unidades + qtd });
+      registrarAcao(u, "compra");
       return { ok: true as const, pago: pagar, entrega, qtd, item };
     });
   } catch (err) {

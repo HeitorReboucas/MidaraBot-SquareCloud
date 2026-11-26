@@ -20,6 +20,7 @@ import type { Atributos, ChaveAtributo } from "../data/racas.ts";
 import { fatorDeXpNoCanal } from "./casa-efeitos.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { gastarAgora, bonusDeXp } from "./necessidades.ts";
+import { registrarAcao } from "./missoes.ts";
 
 export interface Progresso {
   /** XP total acumulado. */
@@ -178,6 +179,7 @@ export async function registrarRP(m: Message): Promise<{ canal: string; contados
   const depois = PROGRESSO.gravar(m.author.id, { ...antes, xp: antes.xp + xp, ultima: m.createdTimestamp });
   // Fazer RP cansa (pedido do dono, 26/11/2026): o XP ganho é o esforço (fome, sede, energia e higiene).
   gastarAgora(m.author.id, xp, m.createdTimestamp);
+  registrarAcao(m.author.id, "rp", 1, m.createdTimestamp);
   const [n0, n1] = [nivelDe(antes.xp).nivel, nivelDe(depois.xp).nivel];
   if (n1 !== n0 || antes.xp === 0) await sincronizarCargosDoNivel(m.member, n1);
   return { canal, contados };

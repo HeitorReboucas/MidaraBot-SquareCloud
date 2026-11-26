@@ -1,0 +1,190 @@
+// 📅 HOJE (pedido do dono, 26/11/2026): uma tela com tudo o que dá para fazer ou o que vence, juntando os sistemas, com
+// atalho para cada coisa; as MISSÕES do dia e da semana (resgate), as CONQUISTAS, o 🍙 COMER RÁPIDO e o RESUMO DO DIA
+// opcional por DM (desligado por padrão: notificação continua no celular; quem liga recebe uma DM por dia com o que venceu).
+// Abre pelo /perfil e pela tela inicial do /celular.
+//
+// IDs: hoje:ver | hoje:comer | hoje:resgatar:<d|s>:<missão> | hoje:conquistas | hoje:aviso (liga/desliga o resumo)
+
+import { ButtonStyle, type Client, type Interaction, type MessageComponentInteraction } from "discord.js";
+import { colecao, transacao } from "../data/banco.ts";
+import { itemPorId } from "../data/itens.ts";
+import { aviso, botao, cartao, divisoria, edicao, linha, secao, texto, type Payload, type TipoAviso } from "../ui/container.ts";
+import { lista } from "../ui/enfeites.ts";
+import { hojeEmBrasilia } from "./aniversarios.ts";
+import { semLuz } from "./casa-efeitos.ts";
+import { corDoUsuario } from "./cor-pessoal.ts";
+import { mover, saldoDe } from "./economia.ts";
+import { emprestimoDe } from "./emprestimos.ts";
+import { empregoDe } from "./empregos.ts";
+import { aulasHoje, limiteDeAulas } from "./estudos.ts";
+import { matriculaAtiva } from "./estudos-dados.ts";
+import { FICHAS } from "./ficha/dados.ts";
+import { CONQUISTAS_LISTA, conferirConquistas, conquistasDe, marcarResgate, missoesDe, type MissaoAgora, type Pode } from "./missoes.ts";
+import { consumiveisDe, consumirUm, ienes, mochilaDe } from "./mochila.ts";
+import { MORADIAS_, moraEm } from "./moradia.ts";
+import { necessidadesDe, textoDoCorpo } from "./necessidades.ts";
+import { PROGRESSO, nivelDe, progressoDe } from "./progresso.ts";
+import { tierDe } from "./celular/dados.ts";
+
+type Recado = { tipo: TipoAviso; frase: string };
+const data = (ms: number) => new Date(ms).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+/** O que a pessoa consegue fazer (as missões saem só entre essas). */
+export function podeDe(u: string): Pode {
+  const casas = MORADIAS_.todos().map(([, m]) => m).filter((m) => moraEm(u, m));
+  return { emprego: !!empregoDe(u) || !!empregoDe(u, "meio"), estudo: !!matriculaAtiva(u), cozinha: casas.length > 0, celular: tierDe(u) >= 2 };
+}
+
+/** As linhas "o que fazer / o que vence" (a tela e o resumo por DM usam). `urgente` = algo vencido ou parado. */
+export function pendencias(u: string, agora = Date.now()): { linhas: string[]; urgentes: string[] } {
+  const linhas: string[] = [];
+  const urgentes: string[] = [];
+  const dia = hojeEmBrasilia(new Date(agora)).chave;
+  for (const v of ["principal", "meio"] as const) {
+    const emp = empregoDe(u, v);
+    if (!emp) continue;
+    const nome = v === "meio" ? "meio período" : "trabalho";
+    linhas.push(emp.turno ? `🕐 Em turno (${nome}): escreva o RP no canal da empresa` : emp.diaDoTurno === dia ? `✅ Turno de hoje feito (${nome})` : `💼 Turno disponível (${nome}): bata o ponto no MiJobs`);
+  }
+  const mat = matriculaAtiva(u);
+  if (mat) {
+    const feitas = aulasHoje(mat, agora);
+    const limite = limiteDeAulas(u);
+    linhas.push(mat.aula ? "📚 Em aula: escreva o RP na escola" : feitas >= limite ? "✅ Aulas de hoje feitas" : `📚 ${limite - feitas} aula(s) disponível(is) hoje (MiJobs → 🎓 Estudos)`);
+  }
+  const emp = emprestimoDe(u);
+  if (emp?.vencido) urgentes.push(`⚠️ Parcela do empréstimo vencida: ${ienes(emp.vencido)} (nome sujo; o salário vai para a dívida)`);
+  else if (emp) linhas.push(`💸 Próxima parcela: ${ienes(Math.min(emp.parcela, emp.restante))} em ${data(emp.proxima)}`);
+  for (const [, m] of MORADIAS_.todos()) {
+    if (!moraEm(u, m)) continue;
+    if (semLuz(m)) urgentes.push(`⚠️ Casa sem luz e água: contas atrasadas (${ienes(m.devendo ?? 0)})`);
+    if (m.obra) linhas.push(m.obra.ate <= agora ? "🏗️ Obra pronta: confira no MiHome" : `🏗️ Obra até ${data(m.obra.ate)}`);
+  }
+  const n = necessidadesDe(u, agora);
+  if (n.fome < 25 || n.sede < 25) urgentes.push("🍙 Fome ou sede baixa: use 🍙 Comer rápido");
+  return { linhas, urgentes };
+}
+
+const textoDaMissao = (m: MissaoAgora) =>
+  `${m.resgatada ? "✅" : m.pronta ? "🎁" : m.emoji} ${m.texto} ・ **${m.feito}/${m.meta}**${m.resgatada ? "" : ` ・ +${m.xp} XP e ${ienes(m.ienes)}`}`;
+
+export async function telaHoje(u: string, cor: number, recado?: Recado, agora = Date.now()): Promise<Payload> {
+  const f = FICHAS.pegar(u);
+  if (!f) return cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true });
+  const novas = conferirConquistas(u, nivelDe(progressoDe(u).xp).nivel, agora);
+  const p = pendencias(u, agora);
+  const missoes = missoesDe(u, podeDe(u), agora);
+  const prontas = missoes.filter((m) => m.pronta && !m.resgatada);
+  const ligado = !!AVISOS.pegar(u)?.ligado;
+  const comidas = consumiveisDe(mochilaDe(u)).length > 0;
+  return cartao(cor, [
+    texto(`## 📅 Hoje, ${f.nome}\n-# ${data(agora)} ・ o que fazer, o que vence e as suas missões`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    novas.length ? aviso("sucesso", `Conquista nova: ${novas.map((c) => `${c.emoji} **${c.nome}**`).join(", ")}!`) : null,
+    p.urgentes.length ? aviso("aviso", p.urgentes.join("\n")) : null,
+    secao("🗓️", "Agenda", p.linhas.length ? lista(p.linhas) : "Nada marcado. Que tal um RP na cidade?"),
+    texto(textoDoCorpo(u, agora)),
+    divisoria(),
+    secao("🎯", "Missões do dia", lista(missoes.filter((m) => m.periodo === "d").map(textoDaMissao))),
+    secao("🗓️", "Missões da semana", lista(missoes.filter((m) => m.periodo === "s").map(textoDaMissao))),
+    prontas.length ? linha(...prontas.slice(0, 5).map((m) => botao({ id: `hoje:resgatar:${m.periodo}:${m.id}`, rotulo: `Resgatar: ${m.texto.slice(0, 40)}`, emoji: "🎁", estilo: ButtonStyle.Success }))) : null,
+    divisoria(),
+    linha(
+      botao({ id: "hoje:comer", rotulo: "Comer rápido", emoji: "🍙", estilo: ButtonStyle.Primary, desativado: !comidas }),
+      botao({ id: "hoje:conquistas", rotulo: `Conquistas (${conquistasDe(u).length}/${CONQUISTAS_LISTA.length})`, emoji: "🏅" }),
+      botao({ id: "hoje:aviso", rotulo: ligado ? "Resumo por DM: ligado" : "Resumo por DM: desligado", emoji: ligado ? "🔔" : "🔕" }),
+      botao({ id: "hoje:ver", rotulo: "Atualizar", emoji: "🔄" }),
+    ),
+  ], { efemera: true, modulo: "perfil" });
+}
+
+async function telaConquistas(u: string, cor: number): Promise<Payload> {
+  const tem = new Set(conquistasDe(u).map((c) => c.id));
+  return cartao(cor, [
+    texto(`## 🏅 Conquistas\n-# ${tem.size} de ${CONQUISTAS_LISTA.length} ・ elas aparecem como selos no seu /perfil`),
+    texto(lista(CONQUISTAS_LISTA.map((c) => `${tem.has(c.id) ? c.emoji : "🔒"} **${c.nome}** ・ ${c.texto}`))),
+    linha(botao({ id: "hoje:ver", rotulo: "Voltar", emoji: "↩️" })),
+  ], { efemera: true, modulo: "perfil" });
+}
+
+/** 🍙 Comer rápido: o item da mochila que mais repõe a necessidade mais baixa (fome ou sede). */
+export function comerRapido(u: string): Recado {
+  const n = necessidadesDe(u);
+  const campo = n.sede < n.fome ? "sede" : "fome";
+  if (n[campo] >= 90) return { tipo: "info", frase: "Você está bem alimentado(a) e hidratado(a)." };
+  const melhor = consumiveisDe(mochilaDe(u))
+    .map((x) => ({ x, c: itemPorId(x.id)! }))
+    .filter(({ c }) => (c[campo] ?? 0) > 0)
+    .sort((a, b) => (b.c[campo] ?? 0) - (a.c[campo] ?? 0))[0];
+  if (!melhor) return { tipo: "erro", frase: `Nada na mochila que mate a ${campo}. Passe numa loja!` };
+  const r = consumirUm(u, melhor.x.nome);
+  return r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro };
+}
+
+/** Paga o resgate: XP no progresso e Mi-Yens da reserva (se a reserva tiver). */
+export function resgatar(u: string, periodo: string, id: string, pode: Pode = podeDe(u)): Recado {
+  const m = missoesDe(u, pode).find((x) => x.periodo === periodo && x.id === id);
+  if (!m) return { tipo: "erro", frase: "Essa missão não é mais sua." };
+  // Marcar e pagar juntos: dois cliques não pagam duas vezes, e um erro não deixa marcada sem pagar.
+  return transacao(() => {
+    if (!marcarResgate(u, m)) return { tipo: "erro" as const, frase: "Essa missão não está pronta ou já foi resgatada." };
+    const p = progressoDe(u);
+    PROGRESSO.gravar(u, { ...p, xp: p.xp + m.xp });
+    const din = saldoDe("mibank") >= m.ienes ? m.ienes : 0;
+    if (din) mover("mibank", `banco:${u}`, din, "missao", `Missão: ${m.texto}`);
+    return { tipo: "sucesso" as const, frase: `Missão cumprida! +${m.xp} XP${din ? ` e ${ienes(din)} na conta` : ""}.` };
+  });
+}
+
+// ---------------- Resumo do dia por DM (opcional) ----------------
+
+const AVISOS = colecao<{ ligado: boolean; ultimo?: string }>("avisos-diarios");
+/** A partir desta hora (Brasília) sai o resumo do dia. */
+export const HORA_DO_RESUMO = 10;
+
+/** Rotina: uma DM por dia para quem ligou, só se houver algo vencido ou pendente. */
+export async function enviarResumos(client: Client, agora = Date.now()): Promise<number> {
+  const hora = new Date(agora - 3 * 60 * 60 * 1000).getUTCHours();
+  if (hora < HORA_DO_RESUMO) return 0;
+  const dia = hojeEmBrasilia(new Date(agora)).chave;
+  let n = 0;
+  for (const [u, a] of AVISOS.todos()) {
+    if (!a.ligado || a.ultimo === dia || !FICHAS.pegar(u)) continue;
+    AVISOS.gravar(u, { ...a, ultimo: dia });
+    const p = pendencias(u, agora);
+    const prontas = missoesDe(u, podeDe(u), agora).filter((m) => m.pronta && !m.resgatada).length;
+    if (!p.urgentes.length && !p.linhas.length && !prontas) continue;
+    const msg = cartao(await corDoUsuario(null, u), [
+      texto("## 📅 Seu dia em Midara"),
+      p.urgentes.length ? aviso("aviso", p.urgentes.join("\n")) : null,
+      p.linhas.length ? texto(lista(p.linhas)) : null,
+      prontas ? texto(`🎁 ${prontas} missão(ões) pronta(s) para resgatar.`) : null,
+      texto("-# Abra o `/perfil` → 📅 Hoje. Para parar estas mensagens: 🔕 na tela Hoje."),
+    ]);
+    const user = await client.users.fetch(u).catch(() => null);
+    if (await user?.send(msg).catch(() => null)) n++;
+  }
+  return n;
+}
+
+/** Trata `hoje:*`. Devolve true se era nosso. */
+export async function tratarHoje(i: Interaction): Promise<boolean> {
+  const id = "customId" in i ? i.customId : "";
+  if (!id.startsWith("hoje:") || !i.isButton()) return id.startsWith("hoje:");
+  const u = i.user.id;
+  const [, acao = "", a1 = "", a2 = ""] = id.split(":");
+  // Do /perfil ou do celular (efêmeras): edita a tela; o primeiro clique vem de outra tela, que vira esta.
+  await (i as MessageComponentInteraction).deferUpdate();
+  const cor = await corDoUsuario(i.guild, u);
+  let recado: Recado | undefined;
+  if (acao === "conquistas") return void (await i.editReply(edicao(await telaConquistas(u, cor)))), true;
+  if (acao === "comer") recado = comerRapido(u);
+  else if (acao === "resgatar") recado = resgatar(u, a1, a2);
+  else if (acao === "aviso") {
+    const ligado = !AVISOS.pegar(u)?.ligado;
+    AVISOS.gravar(u, { ...AVISOS.pegar(u), ligado });
+    recado = { tipo: "sucesso", frase: ligado ? `Resumo ligado: uma DM por dia (a partir das ${HORA_DO_RESUMO}h), só quando houver algo.` : "Resumo desligado." };
+  }
+  await i.editReply(edicao(await telaHoje(u, cor, recado)));
+  return true;
+}

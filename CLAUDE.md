@@ -127,6 +127,16 @@ Já funcionam (24/11/2026):
   Midōsuji). As 3 lojas novas são empresas com minigame. Equipar pelo botão 🎀 do item na mochila ou `/perfil` → 🎀 Acessórios; o
   perfil mostra o bônus. `/admin mochila limpar-acessorios`. Guia 🎀 Acessórios. Arte pedida no `docs/pedidos-emoji/lote-35-acessorios.md`.
   O menu de lojas do MiMarket segue a rolagem (passaram de 25).
+- **📅 Hoje, missões e conquistas** (`src/sistemas/hoje.ts` tela, `missoes.ts` regras; pedido do dono, 26/11/2026, da revisão dos
+  sistemas): a tela **Hoje** (`/perfil` e a tela inicial do `/celular`) junta agenda (turnos, aulas, parcela, contas, obras, fome/sede,
+  com o que está vencido em destaque), **missões** (3 do dia e 2 da semana, sorteadas por pessoa só entre as possíveis; cada sistema
+  chama `registrarAcao` quando a coisa acontece: rp, turno, turno_bom, aula, presente, cozinhar, capricho, compra, viagem, post;
+  🎁 Resgatar dá XP e Mi-Yens da reserva, numa transação), **conquistas** (marcos da vida toda e de nível; selos no `/perfil`),
+  🍙 **Comer rápido** e o **resumo do dia por DM** (DESLIGADO por padrão; quem liga recebe uma DM por dia a partir das 10h, só com
+  pendência: a regra "notificação só no celular" continua para quem não ligou). **Conforto** (mesma revisão): 🧥 **conjuntos de
+  acessórios** (3, salvar e trocar com um clique), 🔁 **Comprar de novo** no balcão e no MiMarket (a última compra de cada loja) e o
+  MiBank e os investimentos respondem ao clique ANTES de desenhar a imagem (3 s do Discord). **Bicos** para o novato: o dono quer
+  como está por enquanto.
 - **Espaço da mochila** (pedido do dono, 25/11/2026): cada UNIDADE ocupa 1; espaço = **10 + 2 por Corpo** + a maior bolsa
   (👜 Bolsa +4, Mochila escolar +8, 🧳 Mala de viagem +12; só a maior conta e bolsa não ocupa; vendidas no Shopping).
   Encher além do espaço é bloqueado (comprar, /dar, /trocar, equipe dar item); quem já passou pode tirar coisas.
