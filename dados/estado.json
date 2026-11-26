@@ -249,7 +249,63 @@
     "tokyo_hangar-haneda": "1575239738657472544",
     "osaka_moto-kaze": "1575239831510974656",
     "apartamentos": "1575310311844610090",
-    "mifans": "1575545305062055966"
+    "mifans": "1575545305062055966",
+    "div_info_primeiros_passos": "1575548728159371264",
+    "div_info_novidades": "1575548738305261770",
+    "div_comunidade_conversa": "1575548745028870154",
+    "div_comunidade_compartilhar": "1575548752448585879",
+    "div_central_ajuda": "1575548762518978612",
+    "div_central_seu_perfil": "1575548768059924562",
+    "div_central_ideias": "1575548785407430686",
+    "div_personagens_fichas": "1575548791275130981",
+    "div_personagens_cenas": "1575548800162988113",
+    "div_midarahub_redes": "1575548806848847982",
+    "div_midarahub_mais_de_18": "1575548813668646973",
+    "div_hanazono_chegada_e_servicos": "1575548824032911490",
+    "div_hanazono_pontos_turisticos": "1575548837169336440",
+    "div_hanazono_compras": "1575548841485279354",
+    "div_hanazono_bairros": "1575548845750878379",
+    "div_colegio_entrada": "1575548853443108924",
+    "div_colegio_aulas": "1575548856408735755",
+    "div_colegio_comer": "1575548864981897226",
+    "div_colegio_lazer": "1575548869406625903",
+    "div_colegio_servicos": "1575548882673475665",
+    "div_tokyo_chegada_e_servicos": "1575548908799533139",
+    "div_tokyo_pontos_turisticos": "1575548916236025958",
+    "div_tokyo_comer_e_beber": "1575548920824860742",
+    "div_tokyo_compras": "1575548928315883551",
+    "div_tokyo_lazer": "1575548938642133012",
+    "div_universidade_entrada": "1575548947634724956",
+    "div_universidade_aulas": "1575548951384563742",
+    "div_universidade_comer": "1575548957906436200",
+    "div_universidade_lazer": "1575548962704851084",
+    "div_universidade_moradia": "1575548973165449267",
+    "div_kyoto_chegada_e_servicos": "1575548980362748104",
+    "div_kyoto_pontos_turisticos": "1575548984418902138",
+    "div_kyoto_comer_e_beber": "1575548991976898591",
+    "div_kyoto_compras": "1575548996364279909",
+    "div_kyoto_lazer": "1575549014198452371",
+    "div_kyoto_bairros": "1575549020502491216",
+    "div_osaka_chegada_e_servicos": "1575549034788032583",
+    "div_osaka_pontos_turisticos": "1575549042656809101",
+    "div_osaka_comer_e_beber": "1575549050437111980",
+    "div_osaka_compras": "1575549058217541734",
+    "div_osaka_lazer": "1575549063162503290",
+    "div_yokohama_chegada_e_servicos": "1575549072087982191",
+    "div_yokohama_hotel_lumiere": "1575549079247790161",
+    "div_yokohama_pontos_turisticos": "1575549086210326693",
+    "div_yokohama_comer_e_beber": "1575549096482046112",
+    "div_yokohama_compras": "1575549102106747071",
+    "div_sapporo_chegada_e_servicos": "1575549109950218290",
+    "div_sapporo_pontos_turisticos": "1575549113255076030",
+    "div_sapporo_comer_e_beber": "1575549121761124423",
+    "div_sapporo_compras": "1575549126932955288",
+    "div_sapporo_lazer": "1575549130426552340",
+    "div_voz_conversar": "1575549137821241525",
+    "div_voz_rp": "1575549145262063819",
+    "div_voz_salas": "1575549148139364395",
+    "div_staff_equipe": "1575549158453018645",
+    "div_staff_casos": "1575549169219928176"
   },
   "mensagens": {
     "boas_vindas": [
@@ -322,8 +378,7 @@
       "1574747811315187805"
     ],
     "hanazono_parque-das-cerejeiras": [
-      "1574715612993818664",
-      "1574715615636234250"
+      "1574715612993818664"
     ],
     "hanazono_ruas-residenciais": [
       "1574715617498505299"
@@ -556,8 +611,7 @@
       "1574715840723427348"
     ],
     "yokohama_ponte-da-baía": [
-      "1574715844523458734",
-      "1574715856808574997"
+      "1574715844523458734"
     ],
     "yokohama_orla-minato-mirai": [
       "1574715859119640617"
@@ -663,10 +717,12 @@
       "1575228992120684576"
     ],
     "hanazono_estação-de-hanazono": [
-      "1575237530117341324"
+      "1575237530117341324",
+      "1575549456068255804"
     ],
     "yokohama_estação-minato-mirai": [
-      "1575237896577884260"
+      "1575237896577884260",
+      "1575550011109015674"
     ],
     "yokohama_minato-motors": [
       "1575237906652467312"
