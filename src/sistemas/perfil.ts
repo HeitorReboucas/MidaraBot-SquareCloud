@@ -1,8 +1,9 @@
 // Perfil do personagem (/perfil, 25/11/2026, pedido do dono): a ficha aprovada em IMAGEM
-// (aparência + atributos) num container, com o botão 🎒 Mochila. Tudo na cor do cargo de cor do dono
+// (aparência + atributos) num container, com os botões 🎒 Mochila (o que carrega) e 💎 Patrimônio
+// (dinheiro, imóveis, veículos e experiência: src/sistemas/patrimonio.ts). Tudo na cor do cargo de cor do dono
 // da ficha (src/sistemas/cor-pessoal.ts): a barra do container e a imagem.
 //
-// ID do botão: perfil:mochila:<usuário dono da ficha>
+// IDs dos botões: perfil:mochila:<usuário dono da ficha> | perfil:patrimonio:<usuário dono da ficha>
 
 import { ondeEsta, veiculosDe } from "./viagem.ts";
 import { botaoDoVeiculo } from "./viagem-telas.ts";
@@ -15,6 +16,7 @@ import { desenharFicha } from "../ui/ficha-imagem.ts";
 import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
 import { generoEmTexto, type Ficha } from "./ficha/regras.ts";
 import { mochilaDe, telaMochila } from "./mochila.ts";
+import { EMOJI_PATRIMONIO, telaPatrimonio } from "./patrimonio.ts";
 import { necessidadesDe, textoDasNecessidades } from "./necessidades.ts";
 import { NIVEL_MAX, nivelDe, pontosLivres, progressoDe, tituloDe } from "./progresso.ts";
 
@@ -63,6 +65,7 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     divisoria(),
     linha(
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
+      botao({ id: `perfil:patrimonio:${f.usuario}`, rotulo: "Patrimônio", emoji: EMOJI_PATRIMONIO, estilo: ButtonStyle.Primary }),
       // Banco, trabalho e lojas ficam só no /celular (MiBank, MidaraJobs, MidaraMarket): pedido do dono, 25/11/2026.
       ...(dono && veiculosDe(f.usuario).length ? [botaoDoVeiculo()] : []),
       ...(dono && pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
@@ -85,14 +88,15 @@ export async function perfilDe(usuario: string, quemVe: string, cor: number = CO
 export async function tratarPerfil(i: Interaction): Promise<boolean> {
   if (!i.isButton() || !i.customId.startsWith("perfil:")) return false;
   const [, acao, dono] = i.customId.split(":");
-  if (acao !== "mochila" || !dono) return true;
+  if ((acao !== "mochila" && acao !== "patrimonio") || !dono) return true;
   const f = FICHAS.pegar(dono);
   if (!f) {
     await i.reply(semFicha(dono, dono === i.user.id));
     return true;
   }
-  await i.deferReply({ flags: MessageFlags.Ephemeral }); // o banner da mochila leva um instante
-  const tela = await telaMochila(f, mochilaDe(dono), { dono: dono === i.user.id, cor: await corDoUsuario(i.guild, dono) });
+  await i.deferReply({ flags: MessageFlags.Ephemeral }); // o banner leva um instante
+  const opcoes = { dono: dono === i.user.id, cor: await corDoUsuario(i.guild, dono) };
+  const tela = acao === "patrimonio" ? await telaPatrimonio(f, opcoes) : await telaMochila(f, mochilaDe(dono), opcoes);
   await i.editReply(edicao(tela, { trocarAnexos: false }));
   return true;
 }

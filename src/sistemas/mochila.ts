@@ -297,7 +297,9 @@ const nivelDeRaridade = (x: Item) => {
   const c = itemPorId(x.id);
   return c ? ORDEM_RARIDADE.indexOf(c.raridade) : -1;
 };
-const ordenados = (m: Mochila) => [...m.itens].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+/** Veículo fica guardado na mochila mas é PATRIMÔNIO (src/sistemas/patrimonio.ts): não aparece nas telas dela. */
+const ehVeiculo = (x: Item) => !!itemPorId(x.id)?.veiculo;
+const ordenados = (m: Mochila) => m.itens.filter((x) => !ehVeiculo(x)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 const daVista = (m: Mochila, v: VistaDaMochila) => ordenados(m).filter((x) => v === "geral" || v === "todas" || categoriaDoItem(x) === v);
 const unidades = (lista: readonly Item[]) => lista.reduce((s, x) => s + x.qtd, 0);
 const num = (n: number) => n.toLocaleString("pt-BR");

@@ -100,6 +100,7 @@ export const CABECALHOS = {
   celular: "⋆｡‧˚ʚ DIGITAL WORLD ɞ˚‧｡⋆",
   magia: "꒰ა MAGIC ARCHIVE ໒꒱",
   mochila: "♡ PERSONAL BELONGINGS ♡",
+  patrimonio: "꒰ა PERSONAL ASSETS ໒꒱",
   banco: "✧ FINANCIAL RECORD ✧",
   social: "୨୧ SOCIAL CONNECTION ୨୧",
   viagem: "₊˚⊹ TRAVEL CENTER ⊹˚₊",

@@ -77,7 +77,11 @@ Já funcionam (24/11/2026):
 
 - **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026): `/perfil`
   mostra (só para quem usou) a ficha aprovada em **imagem** (`src/ui/ficha-imagem.ts`: aparência + barras atual/potencial) com o
-  botão 🎒 Mochila. Itens entram pela equipe (`/admin mochila dar`); o jogador **descarta** pelo
+  botões 🎒 Mochila e 💎 **Patrimônio** (`src/sistemas/patrimonio.ts`, pedido do dono 26/11/2026: a mochila é o que o
+  personagem CARREGA; o patrimônio é o resto: 💴 carteira, conta e investido (conta e investido só o dono vê, e o total
+  estimado), 🏠 imóveis (moradias, onde é morador, quarto do hotel), 🚗 veículos (guardados como item, mas **fora das telas
+  da mochila**) e 🌟 experiência (nível, XP acumulado, XP profissional, empregos); imóvel e veículo valem o preço de
+  compra). Itens entram pela equipe (`/admin mochila dar`); o jogador **descarta** pelo
   botão da mochila e passa a outro jogador com **`/dar`** (presente com vários itens, Mi-Yens e bilhete:
   `montagem.ts` + `trocas.ts`; o outro aceita) e **`/trocar`** (**mesa de troca** ao vivo no canal, `mesa.ts`:
   os dois montam, ✅ Pronto que qualquer mudança desmarca, revisão final com Mi-Yens por extenso, troca
