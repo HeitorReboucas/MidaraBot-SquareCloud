@@ -198,7 +198,7 @@ Já funcionam (24/11/2026):
   (`src/ui/apps-imagem.ts`; miniaturas do Gram em `dados/gram/`); Chat, Jobs e Market em container com o esqueleto
   padrão (barra do app no topo, 🏠 Início embaixo).
 - **Moradia** (`src/data/moradias.ts`, `src/sistemas/moradia.ts` regras, `moradia-canais.ts` Discord, `moradia-telas.ts` telas,
-  25/11/2026, decidido com o dono): categoria única **🏡 MORADIAS** (cheia com 50 canais, o bot abre "MORADIAS 2"). **TODA moradia é +18**
+  25/11/2026, decidido com o dono): uma categoria por tipo: **🏢 APARTAMENTOS** (chave "moradias"), **🏡 CASAS** e **🏰 MANSÕES** (cheia com 50 canais, o bot abre "CASAS 2"). **TODA moradia é +18**
   (decisão do dono). 🏢 **Apartamento** = tópico no 🏢・apartamentos (canal restrito por idade; mudar a privacidade recria o tópico e
   tranca o antigo); 🏡 **Casa** = canal; 🏰 **Mansão** = fórum (só compra, IPTU semanal); casa e mansão nascem restritas. O bot só
   consegue MARCAR +18, nunca desmarcar (erro 50307, testado). Qualidade simples/confortável/luxo (preço ×1/×2/×4, baú

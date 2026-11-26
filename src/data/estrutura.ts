@@ -189,11 +189,14 @@ export const CATEGORIAS: Categoria[] = [
     canal("midaranews", "📰", "midaranews", "O jornal da cidade: notícias da equipe, dos jornalistas e do que acontece no mundo. 📌 Como funciona nos fixados.", { fixar: true }),
     canal("midaramarket", "🛍️", "midaramarket", "Classificados: anuncie pelo /celular → MidaraMarket e combine pelo MidaraChat. 📌 Como funciona nos fixados.", { fixar: true }),
   ]),
-  // Moradias (pedido do dono, 25/11/2026): categoria única para todas as cidades, TODA +18 (decisão do dono).
-  // Apartamento é um tópico no canal de apartamentos; casa (canal) e mansão (fórum) o bot cria aqui, já +18.
-  categoria("moradias", "🏡", "MORADIAS", "住まい", "moradia", [
+  // Moradias (pedido do dono, 25/11/2026): uma categoria por tipo, para todas as cidades, TODA +18 (decisão do dono).
+  // Apartamento é um tópico no canal de apartamentos; casas (canais) e mansões (fóruns) o bot cria na categoria
+  // delas, já +18. A chave "moradias" é a categoria dos apartamentos (era a única; o montar só renomeia).
+  categoria("moradias", "🏢", "APARTAMENTOS", "マンション", "moradia", [
     canal("apartamentos", "🏢", "apartamentos", "🔞 +18 ・ Cada apartamento é um tópico: alugue ou compre pelo /celular → 🏠 MidaraHome. 📌 Como funciona nos fixados.", { fixar: true, adulto: true }),
   ]),
+  categoria("casas", "🏡", "CASAS", "一軒家", "moradia", []),
+  categoria("mansoes", "🏰", "MANSÕES", "豪邸", "moradia", []),
   // 🎆 EVENTOS foi apagada (pedido do dono, 25/11/2026): eventos e datas saem no 📰・midaranews.
   // Cidades e escolas: Hanazono (cidade natal) e o colégio dela primeiro; a
   // universidade logo depois de Tokyo, onde fica. Escola tem categoria própria.

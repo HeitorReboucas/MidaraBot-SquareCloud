@@ -5,8 +5,8 @@
 //   🏢 Apartamento: tópico no 🏢・apartamentos. Privado = tópico privado (só quem o bot adiciona: dono, moradores
 //      e convidados); aberto = tópico público. Mudar a privacidade RECRIA o tópico (o Discord não muda o tipo de um
 //      tópico): o antigo fica trancado e arquivado.
-//   🏡 Casa / 🏰 Mansão: canal de texto / fórum na categoria 🏡 MORADIAS (cheia, com 50 canais, o bot abre
-//      "MORADIAS 2", e assim por diante). Privada = só dono, moradores e convidados.
+//   🏡 Casa / 🏰 Mansão: canal de texto na categoria 🏡 CASAS / fórum na 🏰 MANSÕES (cheia, com 50 canais, o bot
+//      abre "CASAS 2", e assim por diante). Privada = só dono, moradores e convidados.
 //   🛎️ Quarto de hotel: tópico privado no canal 🛏️ Quartos do Lumière; vence = trancado; pagou de novo = reabre.
 
 import {
@@ -21,7 +21,7 @@ import { FICHAS } from "./ficha/dados.ts";
 import { HOSPEDAGENS, cidadeDe, gravarCanal, hospedagemDe, moradiaDe, nomeDaMoradia, type Moradia } from "./moradia.ts";
 import type { TipoDeMoradia } from "../data/moradias.ts";
 
-/** Categorias extras abertas quando a 🏡 MORADIAS enche (ids). */
+/** Categorias extras abertas quando a 🏡 CASAS ou a 🏰 MANSÕES enche (ids; id da coleção = "casa" ou "mansao"). */
 const EXTRAS = colecao<{ ids: string[] }>("moradias-categorias");
 const LIMITE_POR_CATEGORIA = 50;
 
@@ -33,20 +33,21 @@ async function buscar(guild: Guild, id: string | null | undefined): Promise<Guil
   return guild.channels.cache.get(id) ?? (await guild.channels.fetch(id).catch(() => null));
 }
 
-/** Uma categoria de moradias com espaço (abre outra se todas estiverem cheias). */
-async function categoriaComEspaco(guild: Guild): Promise<CategoryChannel> {
-  const base = await buscar(guild, lerEstado().categorias.moradias);
-  if (base?.type !== ChannelType.GuildCategory) throw new Error("Falta a categoria 🏡 MORADIAS: rode o npm run montar.");
-  const extras = EXTRAS.pegar("lista")?.ids ?? [];
+/** A categoria do tipo (casas ou mansões) com espaço; abre outra se todas estiverem cheias. */
+async function categoriaComEspaco(guild: Guild, tipo: TipoDeMoradia): Promise<CategoryChannel> {
+  const chave = tipo === "mansao" ? "mansoes" : "casas";
+  const base = await buscar(guild, lerEstado().categorias[chave]);
+  if (base?.type !== ChannelType.GuildCategory) throw new Error(`Falta a categoria de ${chave}: rode o npm run montar.`);
+  const extras = EXTRAS.pegar(tipo)?.ids ?? [];
   for (const id of [base.id, ...extras]) {
     const c = await buscar(guild, id);
     if (c?.type === ChannelType.GuildCategory && c.children.cache.size < LIMITE_POR_CATEGORIA) return c;
   }
   const nova = await guild.channels.create({
-    name: base.name.replace("MORADIAS", `MORADIAS ${extras.length + 2}`), type: ChannelType.GuildCategory,
+    name: base.name.replace(/(CASAS|MANSÕES)/, `$1 ${extras.length + 2}`), type: ChannelType.GuildCategory,
     permissionOverwrites: base.permissionOverwrites.cache.map((o) => ({ id: o.id, type: o.type, allow: o.allow, deny: o.deny })),
   });
-  EXTRAS.gravar("lista", { ids: [...extras, nova.id] });
+  EXTRAS.gravar(tipo, { ids: [...extras, nova.id] });
   return nova;
 }
 
@@ -101,7 +102,7 @@ export async function garantirCanal(guild: Guild, dono: string, tipo: TipoDeMora
     await atual.edit({ topic: topico(m), permissionOverwrites: permissoes(guild, m), nsfw: true } as never);
     return { canal: atual, novo: false };
   }
-  const categoria = await categoriaComEspaco(guild);
+  const categoria = await categoriaComEspaco(guild, tipo);
   const novo = await guild.channels.create({
     name: nomeDoCanal(m), type: MORADIAS[tipo].formato === "forum" ? ChannelType.GuildForum : ChannelType.GuildText,
     parent: categoria.id, topic: topico(m), permissionOverwrites: permissoes(guild, m), nsfw: true,

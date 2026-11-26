@@ -78,7 +78,7 @@ export const PERSONAGENS: Record<string, Fixa> = {
         "Os personagens são sempre maiores de idade, como em todo o servidor",
         "Tudo com o consentimento de todos; o resto das regras continua valendo",
       ], "flor")),
-      texto(`-# Casas (canal próprio) e mansões (fórum próprio) aparecem nesta categoria ${kaomoji("fofo", "apes")}`),
+      texto(`-# Casas (canal próprio) ficam na categoria 🏡 CASAS e mansões (fórum próprio) na 🏰 MANSÕES ${kaomoji("fofo", "apes")}`),
     ]),
 
   busca_rp: (ctx) =>
