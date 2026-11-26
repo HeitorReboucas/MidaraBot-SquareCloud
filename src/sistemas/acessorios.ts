@@ -1,0 +1,169 @@
+// ACESSÓRIOS: equipar, tirar e limpar, e a tela 🎀 (pedido do dono, 26/11/2026). Dados, estilos e o bônus ficam em
+// acessorios-dados.ts.
+//
+//   - Equipar tira 1 da mochila e põe num dos 3 espaços (equipado não ocupa a mochila). Tirar devolve (pede espaço).
+//   - LIMPAR: na 🧺 Lavanderia Bolhas (Hanazono), M¥ 60 por peça suja, para o caixa dela (botão no cartão fixado); ou
+//     DE GRAÇA em casa, numa moradia onde você mora, na cidade dela, com 🚿 Banheiro nível 2 ou mais e com luz.
+//
+// IDs: aces:ver | aces:equipar:<nome do item> | aces:tirar (menu) | aces:casa | aces:lav:<carteira|banco> | aces:lavanderia
+
+import { ButtonStyle, MessageFlags, type Interaction, type MessageComponentInteraction } from "discord.js";
+import { transacao } from "../data/banco.ts";
+import { MARCAS, TIERS_DE_ACESSORIO, itemPorId } from "../data/itens.ts";
+import { aviso, barra, botao, cartao, edicao, linha, menu, texto, type Payload, type TipoAviso } from "../ui/container.ts";
+import { ACESSORIOS, BONUS_MAXIMO, ESPACOS, ESTILOS, SUJO, acessoriosDe, bonusDeAcessorios, equipados, sujeiraDe } from "./acessorios-dados.ts";
+import { nivelDo, semLuz } from "./casa-efeitos.ts";
+import { corDoUsuario } from "./cor-pessoal.ts";
+import { SemSaldo, mover } from "./economia.ts";
+import { FICHAS } from "./ficha/dados.ts";
+import { MORADIAS_, moraEm, naCidade } from "./moradia.ts";
+import { MOCHILAS, darDoCatalogo, ienes, mochilaDe, remover, semEspaco } from "./mochila.ts";
+
+export const PRECO_DA_LIMPEZA = 60;
+export const EMPRESA_DA_LAVANDERIA = "lavanderia";
+export const BANHEIRO_QUE_LIMPA = 2;
+export const CANAL_DA_LAVANDERIA = "hanazono_lavanderia-bolhas";
+
+type Recado = { tipo: TipoAviso; frase: string };
+export type Resultado = { ok: true; frase: string } | { ok: false; erro: string };
+const erro = (e: string) => ({ ok: false as const, erro: e });
+const ATRIBUTO = { corpo: "Corpo", destreza: "Destreza", mental: "Mental", social: "Social" } as const;
+
+export function equipar(u: string, nome: string): Resultado {
+  const m = mochilaDe(u);
+  const x = m.itens.find((i) => i.nome === nome);
+  const c = itemPorId(x?.id);
+  if (!x || !c?.acessorio) return erro("Esse item não é um acessório.");
+  const a = acessoriosDe(u);
+  const livre = a.espacos.indexOf(null);
+  if (livre < 0) return erro(`Os ${ESPACOS} espaços estão ocupados: tire um acessório antes.`);
+  return transacao(() => {
+    const r = remover(m, nome, 1);
+    if (!r.ok) return erro(r.erro);
+    MOCHILAS.gravar(u, r.mochila);
+    const espacos = [...a.espacos];
+    espacos[livre] = c.id;
+    ACESSORIOS.gravar(u, { ...a, espacos });
+    return { ok: true as const, frase: `${c.emoji} ${c.nome} equipado.` };
+  });
+}
+
+export function tirar(u: string, espaco: number): Resultado {
+  const a = acessoriosDe(u);
+  const id = a.espacos[espaco];
+  const c = itemPorId(id);
+  if (!id || !c) return erro("Esse espaço está vazio.");
+  return transacao(() => {
+    const antes = mochilaDe(u);
+    const r = darDoCatalogo(antes, id, 1);
+    if (!r.ok) return erro(r.erro);
+    const cheia = semEspaco(u, antes, r.mochila);
+    if (cheia) return erro(cheia);
+    MOCHILAS.gravar(u, r.mochila);
+    const espacos = [...a.espacos];
+    espacos[espaco] = null;
+    ACESSORIOS.gravar(u, { ...a, espacos });
+    return { ok: true as const, frase: `${c.emoji} ${c.nome} voltou para a mochila.` };
+  });
+}
+
+/** Os equipados com alguma sujeira. */
+export const sujos = (u: string) => {
+  const a = acessoriosDe(u);
+  return equipados(u).filter((id) => sujeiraDe(a, id) > 0);
+};
+const zerar = (u: string, ids: string[]) => {
+  const a = acessoriosDe(u);
+  ACESSORIOS.gravar(u, { ...a, sujeira: { ...a.sujeira, ...Object.fromEntries(ids.map((id) => [id, 0])) } });
+};
+
+/** A moradia onde dá para limpar de graça agora (mora, está na cidade, Banheiro 2+, com luz), ou null. */
+export const casaQueLimpa = (u: string) =>
+  MORADIAS_.todos().map(([, m]) => m).find((m) => moraEm(u, m) && naCidade(u, m) && !semLuz(m) && nivelDo(m, "banheiro") >= BANHEIRO_QUE_LIMPA) ?? null;
+
+export function limparEmCasa(u: string): Resultado {
+  const ids = sujos(u);
+  if (!ids.length) return erro("Seus acessórios já estão limpos.");
+  if (!casaQueLimpa(u)) return erro(`Limpar em casa pede estar numa moradia sua (ou onde mora), na cidade dela, com 🚿 Banheiro nível ${BANHEIRO_QUE_LIMPA}+ e luz.`);
+  zerar(u, ids);
+  return { ok: true, frase: `${ids.length} acessório(s) limpo(s) em casa.` };
+}
+
+/** Na Lavanderia: M¥ 60 por peça suja, para o caixa dela. */
+export function limparNaLavanderia(u: string, de: "carteira" | "banco"): Resultado {
+  const ids = sujos(u);
+  if (!ids.length) return erro("Seus acessórios já estão limpos.");
+  const valor = PRECO_DA_LIMPEZA * ids.length;
+  try {
+    transacao(() => {
+      mover(`${de}:${u}`, `empresa:${EMPRESA_DA_LAVANDERIA}`, valor, "compra", `Lavanderia: limpeza de ${ids.length} acessório(s)`);
+      zerar(u, ids);
+    });
+  } catch (e) {
+    if (e instanceof SemSaldo) return erro(`${e.message} A limpeza custa ${ienes(valor)}.`);
+    throw e;
+  }
+  return { ok: true, frase: `${ids.length} acessório(s) limpo(s) por ${ienes(valor)}.` };
+}
+
+// ---------------- Telas ----------------
+
+export async function telaAcessorios(u: string, cor: number, recado?: Recado, naLavanderia = false): Promise<Payload> {
+  const a = acessoriosDe(u);
+  const linhas = a.espacos.map((id, n) => {
+    const c = itemPorId(id);
+    if (!id || !c?.acessorio) return `**${n + 1}.** ・ -# vazio`;
+    const e = ESTILOS[c.acessorio.estilo];
+    const s = sujeiraDe(a, id);
+    const t = TIERS_DE_ACESSORIO[c.acessorio.tier];
+    return `**${n + 1}.** ${c.emoji} **${c.nome}** ・ ${t.marca} ${t.nome} ・ ${e.emoji} +${t.bonus} ${ATRIBUTO[e.atributo]}\n-# ${MARCAS[c.acessorio.estilo][c.acessorio.tier]} ・ suja ${t.suja}× o normal\n🧺 Sujeira ${barra(s / 100)} **${Math.floor(s)}**${s >= SUJO ? " ・ ⚠️ **suja: sem bônus**" : ""}`;
+  });
+  const bonus = (Object.keys(ESTILOS) as (keyof typeof ESTILOS)[]).map((k) => [ESTILOS[k], bonusDeAcessorios(u, ESTILOS[k].atributo)] as const).filter(([, b]) => b);
+  const mochila = mochilaDe(u).itens.filter((x) => itemPorId(x.id)?.acessorio);
+  const casa = casaQueLimpa(u);
+  const ocupados = a.espacos.map((id, n) => [id, n] as const).filter(([id]) => id);
+  return cartao(cor, [
+    texto(`## 🎀 Acessórios\n-# ${ESPACOS} espaços ・ o bônus soma no atributo em tudo, até passando do potencial (até +${BONUS_MAXIMO} por atributo) ・ sujo (${SUJO}+), o bônus some`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    texto(linhas.join("\n")),
+    texto(bonus.length ? `-# Bônus agora: ${bonus.map(([e, b]) => `${e.emoji} +${b} ${ATRIBUTO[e.atributo]} (${e.onde})`).join(" ・ ")}` : "-# Nenhum bônus agora."),
+    mochila.length ? menu("aces:equipar", "🎀 Equipar da mochila", mochila.slice(0, 25).map((x) => {
+      const c = itemPorId(x.id)!;
+      const t = TIERS_DE_ACESSORIO[c.acessorio!.tier];
+      return { valor: x.nome, rotulo: x.nome, emoji: x.emoji ?? undefined, descricao: `${t.marca} ${t.nome} ・ +${t.bonus} ${ATRIBUTO[ESTILOS[c.acessorio!.estilo].atributo]} ・ tem ${x.qtd}` };
+    })) : null,
+    ocupados.length ? menu("aces:tirar", "↩️ Tirar um acessório", ocupados.map(([id, n]) => ({ valor: String(n), rotulo: itemPorId(id)!.nome, emoji: itemPorId(id)!.emoji }))) : null,
+    naLavanderia
+      ? linha(
+        botao({ id: "aces:lav:carteira", rotulo: `Limpar (${ienes(PRECO_DA_LIMPEZA)} cada) com a carteira`, emoji: "💴", estilo: ButtonStyle.Success, desativado: !sujos(u).length }),
+        botao({ id: "aces:lav:banco", rotulo: "Com a conta", emoji: "🏦", desativado: !sujos(u).length }),
+      )
+      : linha(botao({ id: "aces:casa", rotulo: casa ? "Limpar em casa (grátis)" : `Em casa: Banheiro ${BANHEIRO_QUE_LIMPA}+`, emoji: "🧼", estilo: ButtonStyle.Success, desativado: !casa || !sujos(u).length })),
+    texto(`-# Também dá para limpar na 🧺 Lavanderia Bolhas (Hanazono): ${ienes(PRECO_DA_LIMPEZA)} por peça.`),
+  ], { efemera: true, modulo: "mochila" });
+}
+
+/** Trata `aces:*`. Devolve true se era nosso. */
+export async function tratarAcessorios(i: Interaction): Promise<boolean> {
+  const id = "customId" in i ? i.customId : "";
+  if (!id.startsWith("aces:")) return false;
+  if (!(i.isButton() || i.isStringSelectMenu())) return true;
+  const u = i.user.id;
+  if (!FICHAS.pegar(u)) return void (await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true }))), true;
+  const [, acao = "", ...resto] = id.split(":");
+  const arg = resto.join(":");
+  // Do cartão público (lavanderia) ou do perfil/mochila: resposta nova só para quem clicou; de uma tela só sua, edita.
+  const publico = !i.message.flags.has(MessageFlags.Ephemeral);
+  if (publico) await i.deferReply({ flags: MessageFlags.Ephemeral });
+  else await (i as MessageComponentInteraction).deferUpdate();
+  const cor = await corDoUsuario(i.guild, u);
+  const res = (r: Resultado): Recado => (r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro });
+  let recado: Recado | undefined;
+  const lavanderia = acao === "lavanderia" || acao === "lav";
+  if (acao === "equipar") recado = res(equipar(u, i.isStringSelectMenu() ? i.values[0] ?? "" : arg));
+  else if (acao === "tirar" && i.isStringSelectMenu()) recado = res(tirar(u, Number(i.values[0])));
+  else if (acao === "casa") recado = res(limparEmCasa(u));
+  else if (acao === "lav" && (arg === "carteira" || arg === "banco")) recado = res(limparNaLavanderia(u, arg));
+  await i.editReply(edicao(await telaAcessorios(u, cor, recado, lavanderia)));
+  return true;
+}

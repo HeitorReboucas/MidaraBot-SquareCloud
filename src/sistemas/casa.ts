@@ -32,6 +32,7 @@ import { PROGRESSO, nivelDe as nivelDoXp, progressoDe } from "./progresso.ts";
 import { idDoJogo } from "./minigames/jogos-cozinha.ts";
 import { PARTIDAS, TOLERANCIA_MS, iniciarPartida, margemDeErro, segundosPorRodada, type Nivel, type Partida } from "./minigames/motor.ts";
 import { FICHAS } from "./ficha/dados.ts";
+import { atributoDe } from "./acessorios-dados.ts";
 
 export type Resultado = { ok: true; frase: string } | { ok: false; erro: string };
 const erro = (e: string) => ({ ok: false as const, erro: e });
@@ -380,7 +381,7 @@ export function comecarComCapricho(u: string, dono: string, tipo: TipoDeMoradia,
   MOCHILAS.gravar(u, s.mochila);
   COZINHANDO.gravar(u, { dono, tipo, item, porcoes: s.porcoes, em: agora, ...(junto ? { junto } : {}) });
   // Junto: vale o melhor dos dois (tempo pela Destreza e pelo nível de cozinheiro, e as chances extras).
-  const destreza = (x: string) => FICHAS.pegar(x)?.atributos.destreza ?? 1;
+  const destreza = (x: string) => atributoDe(x, "destreza");
   const extra = junto
     ? Math.max(0, segundosPorRodada(destreza(junto)) - segundosPorRodada(destreza(u))) + Math.max(segundosDoCozinheiro(u), segundosDoCozinheiro(junto))
     : segundosDoCozinheiro(u);

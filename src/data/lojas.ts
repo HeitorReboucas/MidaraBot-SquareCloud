@@ -23,16 +23,16 @@ export const LOJAS: readonly Loja[] = [
     "katsu_sando", "nikuman", "oden", "senbei", "sorvete", "ramune", "calpis", "refrigerante", "iogurte_de_beber", "sopa_de_milho"),
   l("cafeteria", "cafe", "cha_verde", "waffle", "cafe_coado", "sakura_latte", "matcha_latte"),
   l("casa_de_cha", "cha_verde", "mochi", "mugicha", "cha_de_jasmim", "matcha_latte"),
-  l("livraria", "carta", "cartao_postal", "marcador_de_livro", "grou_de_papel", "livro_de_poesia"),
+  l("livraria", "carta", "cartao_postal", "marcador_de_livro", "grou_de_papel", "livro_de_poesia", "broche_de_estrela", "broche_de_coruja", "oculos_de_armacao_fina", "monoculo_de_cristal", "pingente_de_ampulheta"),
   l("ramen", "tigela_de_ramen", "udon", "edamame"),
   l("padaria", "croissant", "pao_de_melao", "kare_pan", "donut"),
   l("sushi", "combinado_de_sushi", ["caranguejo", 4], ["unaju", 5]),
-  l("academia", "agua", "energetico", "shake_de_proteina", "isotonico", "energetico_duplo", "agua_de_coco"),
+  l("academia", "agua", "energetico", "shake_de_proteina", "isotonico", "energetico_duplo", "agua_de_coco", "faixa_de_cabeca", "munhequeira", "oculos_esportivos", "relogio_de_corrida", "fones_esportivos"),
   // Lojas novas
   l("farmacia", "remedio", "kit_primeiros_socorros", "curativo", "lenco_umedecido", "desodorante", "kit_de_higiene"),
   // Celular Hoshi com preço FIXO de 450: cabe nos M¥ 500 iniciais (sem celular não há emprego).
   l("shopping", ["celular_basico", 10, 450], ["celular_popular", 6], ["celular_intermediario", 4], ["celular_top", 2], ["alianca", 1], "bolsa", "mochila_escolar", "mala_de_viagem", "bicicleta",
-    "leque", "omamori", "furin", "perfume", "colar", "relogio", "ingressos_de_cinema"),
+    "leque", "omamori", "furin", "perfume", "colar", "relogio", "ingressos_de_cinema", "laco_de_cetim", "bone_esportivo", "oculos_de_leitura"),
   l("concessionaria", ["carro_compacto", 4], ["carro", 3], ["minivan", 2], ["esportivo_luxo", 1]),
   l("motokaze", ["scooter", 5], ["moto", 4], ["moto_esportiva", 2]),
   l("hangar", ["helicoptero", 1], ["jato", 1]),
@@ -47,6 +47,10 @@ export const LOJAS: readonly Loja[] = [
   l("restaurante", "teishoku", "bento", "unaju", "yakiniku", ["champanhe", 3]),
   l("pet_shop", "racao"),
   l("brinquedos", "pelucia", "chaveiro", ["pelucia_gigante", 3]),
+  // Acessórios (pedido do dono, 26/11/2026): do comum (Shopping) às grifes; o luxo só na Galeria, 1 de cada.
+  l("boutique", "broche_de_fita", "gravata_de_seda", "chapeu_de_aba", "oculos_de_armacao_fina", "oculos_esportivos", "anel_de_prata", "relogio_social"),
+  l("games", "presilha_de_cabelo", "oculos_de_protecao", "luvas_de_precisao", "bandana_de_trabalho", "fones_esportivos", "lupa_de_joalheiro", "relogio_de_bolso"),
+  l("galeria", "colar_de_perolas", "pulseira_de_titanio", "oculos_de_ouro", "anel_de_artesao", ["anel_de_prata", 2], ["relogio_social", 2], ["monoculo_de_cristal", 2], ["relogio_de_corrida", 2], ["relogio_de_bolso", 2]),
 ];
 
 export const lojaDa = (empresa: string | null | undefined) => LOJAS.find((x) => x.empresa === empresa) ?? null;

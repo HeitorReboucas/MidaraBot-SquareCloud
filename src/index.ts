@@ -22,6 +22,7 @@ import { prepararEconomia } from "./sistemas/economia.ts";
 import { fecharTopicosParados, migrarFichasSemPotencial, migrarGenerosAntigos } from "./sistemas/ficha/analise.ts";
 import { consertarTelas, tratarFicha } from "./sistemas/ficha/fluxo.ts";
 import { tratarMochila } from "./sistemas/mochila.ts";
+import { tratarAcessorios } from "./sistemas/acessorios.ts";
 import { tratarPerfil } from "./sistemas/perfil.ts";
 import { tratarPainelDeMochila } from "./comandos/admin/mochila.ts";
 import { tratarMontagem } from "./sistemas/montagem.ts";
@@ -198,6 +199,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarFicha(interaction)) return;
     if (await tratarPerfil(interaction)) return;
     if (await tratarMochila(interaction)) return;
+    if (await tratarAcessorios(interaction)) return;
     if (await tratarOferta(interaction)) return;
     if (await tratarMontagem(interaction)) return;
     if (await tratarMesa(interaction)) return;

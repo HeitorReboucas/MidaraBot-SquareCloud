@@ -36,6 +36,7 @@ import { ienes } from "./mochila.ts";
 import { ehEstudante } from "./moradia.ts";
 import { sincronizarMatricula } from "./moradia-canais.ts";
 import { enxergaCanal, nomeDaCidade } from "./viagem.ts";
+import { atributoDe } from "./acessorios-dados.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 const png = (b: Buffer, nome = "app.png") => [new AttachmentBuilder(b, { name: nome })];
@@ -132,7 +133,7 @@ export async function telaCurso(u: string, c: Curso, cor: number, recado?: Recad
   const pode = podeMatricular(u, c);
   const vest = c.vestibular && !aprovado ? podeFazerVestibular(u, c) : null;
   const erro = vest ? (vest.ok ? null : vest.erro) : pode.ok ? null : pode.erro;
-  const atributo = FICHAS.pegar(u)?.atributos[c.atributo] ?? 1;
+  const atributo = atributoDe(u, c.atributo);
   const corpo: Filho[] = [
     imagem("attachment://app.png", c.nome),
     recado ? aviso(recado.tipo, recado.frase) : null,

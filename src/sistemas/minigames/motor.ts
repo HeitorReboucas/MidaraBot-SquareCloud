@@ -20,6 +20,7 @@ import type { ChaveAtributo } from "../../data/racas.ts";
 import type { Filho } from "../../ui/container.ts";
 import { segundosDoEscritorio } from "../casa-efeitos.ts";
 import { segundosDoBuff } from "../necessidades.ts";
+import { atributoDe } from "../acessorios-dados.ts";
 import { FICHAS } from "../ficha/dados.ts";
 
 export type Sorte = () => number;
@@ -120,7 +121,8 @@ export function iniciarPartida(usuario: string, empresa: string, modo: Modo, ago
   const jogo = jogoDa(empresa);
   const dono = donoDoJogo(empresa);
   if (!jogo || !dono) return null;
-  const atributo = FICHAS.pegar(usuario)?.atributos[dono.atributo] ?? 1;
+  // Os acessórios limpos somam no atributo (até +3, podendo passar do potencial; acessorios-dados.ts).
+  const atributo = atributoDe(usuario, dono.atributo);
   // O 💻 Escritório de casa dá segundos a mais por rodada (cômodos, casa-efeitos.ts).
   const segundos = segundosPorRodada(atributo) + segundosDoEscritorio(usuario) + segundosDoBuff(usuario) + segundosExtra;
   return PARTIDAS.gravar(usuario, {

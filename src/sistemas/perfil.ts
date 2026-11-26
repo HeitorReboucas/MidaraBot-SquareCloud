@@ -12,6 +12,7 @@ import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "
 import { cidadePorChave } from "../data/cidades.ts";
 import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
 import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
+import { textoDosAcessorios } from "./acessorios-dados.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { desenharFicha, type DadosDaImagem } from "../ui/ficha-imagem.ts";
 import { semEmoji } from "../ui/banner.ts";
@@ -104,6 +105,8 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     rodape("Bolinhas cheias: atributo atual ・ vazadas: até o potencial (o máximo que ele alcança)", "fofo", f.usuario),
     // A imagem já mostra nível, XP, corpo e onde está: no texto, só o que ela não mostra.
     ...(avisos ? [divisoria(), texto(avisos)] : []),
+    // Acessórios limpos somam no atributo (a imagem mostra só a ficha): src/sistemas/acessorios-dados.ts.
+    ...(textoDosAcessorios(f.usuario) ? [texto(textoDosAcessorios(f.usuario)!)] : []),
     // Afinidade com quem está olhando (presentes pelo /dar, src/sistemas/afinidade.ts).
     ...(!dono && quemVe && FICHAS.pegar(quemVe) ? [texto(`💞 **Afinidade com você** ${textoDeCoracoes(afinidadeEntre(quemVe, f.usuario))}
 -# Sobe com presentes pelo \`/dar\` (até ${PRESENTES_POR_SEMANA} por semana; no aniversário vale o dobro).`)] : []),
@@ -112,6 +115,7 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
       botao({ id: `perfil:patrimonio:${f.usuario}`, rotulo: "Patrimônio", emoji: EMOJI_PATRIMONIO, estilo: ButtonStyle.Primary }),
       // Banco, trabalho e lojas ficam só no /celular (MiBank, MiJobs, MiMarket): pedido do dono, 25/11/2026.
+      ...(dono ? [botao({ id: "aces:ver", rotulo: "Acessórios", emoji: "🎀" })] : []),
       ...(dono && veiculosDe(f.usuario).length ? [botaoDoVeiculo()] : []),
       ...(dono && pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
     ),

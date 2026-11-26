@@ -37,6 +37,7 @@ import { mochilaDe } from "./mochila.ts";
 import { ESFORCO, gastarAgora, impedimento } from "./necessidades.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
 import { cumpreExigencia, estudando, matriculaAtiva } from "./estudos-dados.ts";
+import { atributoDe } from "./acessorios-dados.ts";
 
 export interface Emprego {
   empresa: string;
@@ -161,7 +162,7 @@ export function requisitos(u: string, e: Empresa, cargo: number, turnosNaEmpresa
   const at = ATRIBUTOS.find((a) => a.chave === e.atributo)!;
   const nivel = nivelDe(progressoDe(u).xp).nivel;
   const lista: Requisito[] = [
-    { texto: `${at.emoji} ${at.nome} ${c.reqAtributo}`, ok: (f?.atributos[e.atributo] ?? 0) >= c.reqAtributo },
+    { texto: `${at.emoji} ${at.nome} ${c.reqAtributo}`, ok: !!f && atributoDe(u, e.atributo) >= c.reqAtributo },
     { texto: `🌟 Nível ${c.reqNivel}`, ok: nivel >= c.reqNivel },
   ];
   if (c.reqTurnos) lista.push({ texto: `🕐 ${c.reqTurnos} turnos na empresa`, ok: turnosNaEmpresa >= c.reqTurnos });

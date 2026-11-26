@@ -40,6 +40,7 @@ import { estudando } from "./estudos-dados.ts";
 import { fimDoEstudo, linhaDosEstudos } from "./estudos-telas.ts";
 import { servirPrato } from "./casa.ts";
 import { telaDoPratoPronto } from "./casa-telas.ts";
+import { atributoDe } from "./acessorios-dados.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 
@@ -158,7 +159,7 @@ async function telaConfirmar(u: string, e: Empresa): Promise<Payload> {
     texto([
       `🎤 **A entrevista é o minigame da empresa${jogo ? `: ${jogo.nome}` : ""}.**`,
       "3 rodadas com tempo. Para ser contratado(a), faça **Bom** (2 acertos) ou **Excelente** (3).",
-      vantagemDoAtributo(e.id, FICHAS.pegar(u)?.atributos[e.atributo] ?? 1, segundosDoEscritorio(u)),
+      vantagemDoAtributo(e.id, atributoDe(u, e.atributo), segundosDoEscritorio(u)),
       "-# Uma tentativa por dia em cada empresa: começou, contou.",
     ].join("\n")),
     feita ? aviso("info", "Você já fez a entrevista daqui hoje. Volte amanhã!") : null,

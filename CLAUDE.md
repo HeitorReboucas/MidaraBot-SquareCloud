@@ -113,6 +113,20 @@ Já funcionam (24/11/2026):
   um de cada tipo por vez, vale o mais forte (`buffXp`/`buffMinigame` nas necessidades). Leva de itens (26/11): 24 comidas, 22
   bebidas e 17 presentes novos, nas lojas que combinam; os buffs só nos caros (pêssego, melão premium, caranguejo, unajū, katsu
   sando, matcha e sakura latte, café coado). Arte pedida no `docs/pedidos-emoji/lote-34-itens.md` (53 itens em `AGUARDANDO_ARTE`).
+- **Acessórios** (`src/sistemas/acessorios-dados.ts` dados e contas, `acessorios.ts` equipar/tirar/limpar e a tela 🎀; pedido do
+  dono, 26/11/2026: "só acessórios, 3 espaços", sem roupa). Cada um tem **estilo** (👔 Formal = Social, 🏃 Esportivo = Corpo, 👓
+  Intelectual = Mental, 🛠️ Trabalho = Destreza) e **tier** (`TIERS_DE_ACESSORIO` em itens.ts: ☆ Comum +1, suja 1,5× ・ ✦ De marca +1, 1× ・
+  ❀ Grife +2, 0,7× ・ ♛ Luxo +3, 0,4×, lendário = 1 no estoque), com uma **marca** por estilo e tier (`MARCAS`). 28 itens, de M¥ 180 a
+  65 mil. O bônus **conta em TUDO** e **passa do potencial** (pedido do dono): `atributoDe(u, atributo)` = ficha + acessórios limpos,
+  até +3 por atributo; usado nos requisitos de vaga, minigames, entrevista/vestibular, cozinha, vida máxima e espaço da mochila (subir
+  ponto continua pela ficha). **Sujeira** 0-100 sobe com o esforço do corpo × o tier (`sujarAcessorios` em `gastarAgora`); 70+ = sem
+  bônus. **Limpar**: 🧺 **Lavanderia Bolhas** (Hanazono, empresa nova com emprego e minigame "Ciclo da lavanderia"), M¥ 60 por peça,
+  para o caixa dela, pelo botão do cartão fixado; ou grátis em casa (mora lá, na cidade, 🚿 Banheiro 2+, com luz). **Lojas**: comuns
+  no Shopping, Boutique, Academia, Livraria e Games; de marca e grife na 👗 **Boutique Harajuku** (Tokyo, social), 🎮 **Games de
+  Akihabara** (Tokyo, destreza), Academia Polaris e Livraria Kotonoha; o luxo só na 💎 **Galeria Midōsuji** (Osaka, na Avenida
+  Midōsuji). As 3 lojas novas são empresas com minigame. Equipar pelo botão 🎀 do item na mochila ou `/perfil` → 🎀 Acessórios; o
+  perfil mostra o bônus. `/admin mochila limpar-acessorios`. Guia 🎀 Acessórios. Arte pedida no `docs/pedidos-emoji/lote-35-acessorios.md`.
+  O menu de lojas do MiMarket segue a rolagem (passaram de 25).
 - **Espaço da mochila** (pedido do dono, 25/11/2026): cada UNIDADE ocupa 1; espaço = **10 + 2 por Corpo** + a maior bolsa
   (👜 Bolsa +4, Mochila escolar +8, 🧳 Mala de viagem +12; só a maior conta e bolsa não ocupa; vendidas no Shopping).
   Encher além do espaço é bloqueado (comprar, /dar, /trocar, equipe dar item); quem já passou pode tirar coisas.

@@ -16,6 +16,7 @@ import { botaoDaBilheteria, botaoDoPasse } from "../sistemas/viagem-telas.ts";
 import type { Payload } from "../ui/container.ts";
 import { CANAL_DO_DORMITORIO, CANAL_DOS_QUARTOS, MAX_NOITES, QUARTOS } from "../data/moradias.ts";
 import type { Ctx } from "./tipos.ts";
+import { CANAL_DA_LAVANDERIA, PRECO_DA_LIMPEZA } from "../sistemas/acessorios.ts";
 
 const ORNAMENTOS_DO_LUGAR = ["sakura", "estrela", "flor", "coracao", "brilho", "fita", "nuvem", "borboleta"] as const;
 const MARCADORES_DO_LUGAR = ["coracao", "flor", "fita", "estrela", "sakura"] as const;
@@ -55,6 +56,8 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
   const chave = `${cidade.chave}_${l.slug}`;
   const hotel = chave === CANAL_DOS_QUARTOS;
   const dormitorio = chave === CANAL_DO_DORMITORIO;
+  // Lavanderia (acessórios): limpa os acessórios equipados que estão sujos.
+  const lavanderia = chave === CANAL_DA_LAVANDERIA;
   return cartao(cidade.chave, [
     cabeca,
     divisoria(),
@@ -75,12 +78,15 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
       `De 1 a ${MAX_NOITES} noites; o quarto é um tópico privado (acabou o prazo, ele tranca; pagou de novo, reabre)`) : null,
     dormitorio ? divisoria() : null,
     dormitorio ? secao("😴", "Descanso", "Só estudantes matriculados (🎓 Matriculado(a), dado pela equipe) escrevem e descansam aqui.") : null,
+    lavanderia ? divisoria() : null,
+    lavanderia ? secao("🧺", "Lavar acessórios", `Os acessórios equipados sujos saem limpos: ${ienes(PRECO_DA_LIMPEZA)} por peça, da carteira ou da conta.`) : null,
     // O rodapé fecha o cartão (depois do balcão e da bilheteria); os botões vêm por último.
     rodape(`📍 ${cidade.nome} ・ ${l.titulo}`, humor, l.slug),
     loja ? linha(botao({ id: `loja:v:${loja.id}:b`, rotulo: "Abrir loja", emoji: "🛒", estilo: ButtonStyle.Primary })) : null,
     terminal ? linha(botaoDaBilheteria(terminal), botaoDoPasse(terminal)) : null,
     hotel ? linha(botao({ id: "hotel:menu", rotulo: "Alugar um quarto", emoji: "🛎️", estilo: ButtonStyle.Primary }), botao({ id: "hotel:desc", rotulo: "Descansar", emoji: "😴" })) : null,
     dormitorio ? linha(botao({ id: "dorm:desc", rotulo: "Descansar", emoji: "😴", estilo: ButtonStyle.Primary })) : null,
+    lavanderia ? linha(botao({ id: "aces:lavanderia", rotulo: "Lavar acessórios", emoji: "🧺", estilo: ButtonStyle.Primary })) : null,
   ], { anexos: [ic.arquivo], modulo: loja ? "colecao" : terminal ? "viagem" : null });
 }
 

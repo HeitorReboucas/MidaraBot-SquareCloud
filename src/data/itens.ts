@@ -16,7 +16,7 @@
 // não tenha outro sentido no bot (o 🎁 é "presente" no /dar, o 💍 é o cargo Rose Gold, o 💊 é a farmácia),
 // senão a arte do item apareceria lá também.
 
-export type ChaveCategoria = "comida" | "bebidas" | "saude" | "celulares" | "presentes" | "especiais";
+export type ChaveCategoria = "comida" | "bebidas" | "saude" | "celulares" | "presentes" | "acessorios" | "especiais";
 export type Raridade = "comum" | "incomum" | "raro" | "lendario";
 
 export interface CategoriaDeItem {
@@ -37,6 +37,7 @@ export const CATEGORIAS_DE_ITEM: readonly CategoriaDeItem[] = [
   { chave: "saude", nome: "Saúde", emoji: "🩺", resumo: "Cura Doença e ferimentos; cuida da higiene." },
   { chave: "celulares", nome: "Celulares", emoji: "🔌", resumo: "Liberam o MiHub e mais funções, por tier." },
   { chave: "presentes", nome: "Presentes", emoji: "🎊", resumo: "Dar a outro personagem sobe a afinidade de vocês." },
+  { chave: "acessorios", nome: "Acessórios", emoji: "🎀", resumo: "Equipe até 3: somam no atributo do estilo em tudo, até passando do potencial. Sujam com o uso: limpe." },
   { chave: "especiais", nome: "Especiais", emoji: "🔮", resumo: "Itens com funções únicas." },
 ];
 
@@ -78,6 +79,11 @@ export interface ItemDoCatalogo {
    * cada rodada dos minigames (ponto, entrevista, prova, cozinha). Um de cada tipo por vez: o mais forte vale.
    */
   buff?: { tipo: "xp" | "minigame"; valor: number; horas: number };
+  /**
+   * Acessório para equipar (até 3; src/sistemas/acessorios-dados.ts): o ESTILO diz o atributo, o TIER diz o bônus e quanto
+   * suja (TIERS_DE_ACESSORIO), a marca vem de MARCAS. O bônus soma no atributo em TUDO e pode passar do potencial.
+   */
+  acessorio?: { estilo: EstiloDeAcessorio; tier: TierDeAcessorio };
   /** Abrir sorteia um item do catálogo (caixa misteriosa). */
   sorteia?: boolean;
   /** Veículo próprio (viagem): o MODELO (src/sistemas/viagem.ts, MODELOS). Fica no patrimônio, não ocupa a mochila. */
@@ -93,6 +99,29 @@ export interface ItemDoCatalogo {
 
 const item = (id: string, nome: string, emoji: string, categoria: ChaveCategoria, raridade: Raridade, efeito: string, mecanica: Partial<ItemDoCatalogo> = {}): ItemDoCatalogo =>
   ({ id, nome, emoji, categoria, raridade, efeito, ...mecanica });
+
+// ---- Acessórios: estilos, tiers e marcas (pedido do dono, 26/11/2026) ----
+export type EstiloDeAcessorio = "formal" | "esportivo" | "intelectual" | "trabalho";
+export type TierDeAcessorio = 1 | 2 | 3 | 4;
+/** bonus no atributo; suja = multiplicador da sujeira (luxo suja bem menos); raridade = estoque das lojas (lendário = 1). */
+export const TIERS_DE_ACESSORIO: Record<TierDeAcessorio, { nome: string; marca: string; bonus: number; suja: number; raridade: Raridade }> = {
+  1: { nome: "Comum", marca: "☆", bonus: 1, suja: 1.5, raridade: "comum" },
+  2: { nome: "De marca", marca: "✦", bonus: 1, suja: 1, raridade: "incomum" },
+  3: { nome: "Grife", marca: "❀", bonus: 2, suja: 0.7, raridade: "raro" },
+  4: { nome: "Luxo", marca: "♛", bonus: 3, suja: 0.4, raridade: "lendario" },
+};
+/** A marca de cada estilo em cada tier. */
+export const MARCAS: Record<EstiloDeAcessorio, Record<TierDeAcessorio, string>> = {
+  formal: { 1: "Hoshizora Basics", 2: "Atelier Sakura", 3: "Maison Hanabi", 4: "Tsukiyo Haute" },
+  esportivo: { 1: "Hoshizora Basics", 2: "Kaze Sports", 3: "Raijin Athletics", 4: "Fūjin Élite" },
+  intelectual: { 1: "Hoshizora Basics", 2: "Shiori Papeterie", 3: "Hakase & Co.", 4: "Gekkō Atelier" },
+  trabalho: { 1: "Hoshizora Basics", 2: "Kōgu Works", 3: "Takumi Pro", 4: "Meijin Kōbō" },
+};
+const ATRIBUTO_DO_ESTILO: Record<EstiloDeAcessorio, string> = { formal: "Social", esportivo: "Corpo", intelectual: "Mental", trabalho: "Destreza" };
+const acess = (id: string, nome: string, emoji: string, estilo: EstiloDeAcessorio, tier: TierDeAcessorio, preco: number) => {
+  const t = TIERS_DE_ACESSORIO[tier];
+  return item(id, nome, emoji, "acessorios", t.raridade, `${t.marca} ${t.nome} ・ ${MARCAS[estilo][tier]}: +${t.bonus} ${ATRIBUTO_DO_ESTILO[estilo]} enquanto limpo`, { acessorio: { estilo, tier }, preco });
+};
 
 export const ITENS: readonly ItemDoCatalogo[] = [
   // ---- Comida (fome) ----
@@ -199,6 +228,39 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("celular_intermediario", "Celular Taiyo", "📲", "celulares", "incomum", "Tier III: + MiMarket e investimentos; foto nas matérias do jornal", { tier: 3, preco: 4200 }),
   item("celular_top", "Celular Ginga", "📳", "celulares", "raro", "Tier IV: + MiHome (moradia), ranking do banco, entrega mais barata", { tier: 4, preco: 12600 }),
 
+  // ---- Acessórios (pedido do dono, 26/11/2026): 3 espaços; tier = bônus, sujeira e estoque; do comum ao luxo ----
+  // 👔 Formal (Social)
+  acess("laco_de_cetim", "Laço de cetim", "🪢", "formal", 1, 220),
+  acess("broche_de_fita", "Broche de fita", "🎗️", "formal", 1, 260),
+  acess("gravata_de_seda", "Gravata de seda", "👔", "formal", 2, 1_400),
+  acess("chapeu_de_aba", "Chapéu de aba", "👒", "formal", 2, 1_600),
+  acess("anel_de_prata", "Anel de prata", "💍", "formal", 3, 7_500),
+  acess("relogio_social", "Relógio social", "🕰️", "formal", 3, 11_000),
+  acess("colar_de_perolas", "Colar de pérolas Tsukiyo", "📿", "formal", 4, 65_000),
+  // 🏃 Esportivo (Corpo)
+  acess("faixa_de_cabeca", "Faixa de cabeça", "🎽", "esportivo", 1, 200),
+  acess("bone_esportivo", "Boné esportivo", "🧢", "esportivo", 1, 280),
+  acess("munhequeira", "Munhequeira", "🤾", "esportivo", 2, 1_300),
+  acess("oculos_esportivos", "Óculos esportivos", "🕶️", "esportivo", 2, 1_800),
+  acess("relogio_de_corrida", "Relógio de corrida", "⌚", "esportivo", 3, 9_000),
+  acess("fones_esportivos", "Fones esportivos", "🎧", "esportivo", 3, 7_000),
+  acess("pulseira_de_titanio", "Pulseira de titânio Fūjin", "🏅", "esportivo", 4, 58_000),
+  // 👓 Intelectual (Mental)
+  acess("broche_de_estrela", "Broche de estrela", "⭐", "intelectual", 1, 220),
+  acess("oculos_de_leitura", "Óculos de leitura", "👓", "intelectual", 1, 320),
+  acess("broche_de_coruja", "Broche de coruja", "🦉", "intelectual", 2, 1_500),
+  acess("oculos_de_armacao_fina", "Óculos de armação fina", "🤓", "intelectual", 2, 1_700),
+  acess("monoculo_de_cristal", "Monóculo de cristal", "🧐", "intelectual", 3, 8_500),
+  acess("pingente_de_ampulheta", "Pingente de ampulheta", "⏳", "intelectual", 3, 6_500),
+  acess("oculos_de_ouro", "Óculos de ouro Gekkō", "🌙", "intelectual", 4, 62_000),
+  // 🛠️ Trabalho (Destreza)
+  acess("presilha_de_cabelo", "Presilha de cabelo", "🪮", "trabalho", 1, 180),
+  acess("oculos_de_protecao", "Óculos de proteção", "🥽", "trabalho", 1, 300),
+  acess("luvas_de_precisao", "Luvas de precisão", "🧤", "trabalho", 2, 1_400),
+  acess("bandana_de_trabalho", "Bandana de trabalho", "🧣", "trabalho", 2, 1_100),
+  acess("lupa_de_joalheiro", "Lupa de joalheiro", "🔍", "trabalho", 3, 7_000),
+  acess("relogio_de_bolso", "Relógio de bolso", "⏱️", "trabalho", 3, 8_000),
+  acess("anel_de_artesao", "Anel de artesão Meijin", "💎", "trabalho", 4, 55_000),
   // ---- Presentes (afinidade) ----
   item("carta", "Carta", "💌", "presentes", "comum", "Presente: afinidade +5", { afinidade: 5, preco: 40 }),
   item("chocolate", "Chocolate", "🍫", "presentes", "comum", "Presente: afinidade +10", { afinidade: 10, preco: 100 }),

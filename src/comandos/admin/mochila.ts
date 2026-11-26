@@ -5,6 +5,7 @@
 //   dinheiro de para valor motivo            — Mi-Yens de uma carteira para outra (nunca cria nem some)
 //   corpo usuario motivo [vida] [fome] [sede] [energia] [higiene] — define as barras (o que não vier fica)
 //   curar usuario motivo                     — tira a doença e enche a vida
+//   limpar-acessorios usuario motivo         — sujeira 0 nos acessórios equipados
 //   encher usuario motivo                    — tudo no máximo (vida, fome, sede, energia, higiene), sem doença
 //   cancelar-trocas usuario motivo           — cancela os presentes (/dar) e a mesa de troca abertos
 // TODA ação pede motivo e vai para o 📋・logs (src/sistemas/registro.ts).
@@ -24,7 +25,8 @@ import {
   MAX_QTD, MOCHILAS, MOEDA, acharItem, darDoCatalogo, dinheiroDe, ienes, lerNavegacao, mochilaDe, remover, semEspaco, telaItem, telaMochila,
   type Navegacao,
 } from "../../sistemas/mochila.ts";
-import { ITENS, categoriaPorChave } from "../../data/itens.ts";
+import { ITENS, categoriaPorChave, itemPorId } from "../../data/itens.ts";
+import { ACESSORIOS, acessoriosDe, equipados, sujeiraDe, type Acessorios } from "../../sistemas/acessorios-dados.ts";
 import { aviso, cartao, edicao, texto, type Payload } from "../../ui/container.ts";
 import type { Grupo } from "../tipos.ts";
 import { comMotivo, comUsuario, feito, motivoDoComando, responder, sugerir, usuarioDigitado } from "./comum.ts";
@@ -202,6 +204,24 @@ export const GRUPO_MOCHILA: Grupo = {
         gravarCorpo(u, { ...resto, em: Date.now() }, atual);
         await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Mochila", acao: "Curar", antes, depois: textoDoCorpo(u), motivo: motivoDoComando(i) });
         await feito(i, `<@${u}> foi curado(a).`, antes, textoDoCorpo(u));
+      },
+    },
+    {
+      nome: "limpar-acessorios",
+      descricao: "Limpa os acessórios equipados (sujeira 0)",
+      opcoes: (s) => comMotivo(comUsuario(s)),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true).id;
+        if (!(await temFicha(i, u))) return;
+        const a = acessoriosDe(u);
+        const ids = equipados(u);
+        if (!ids.some((id) => sujeiraDe(a, id) > 0)) return responder(i, "info", `<@${u}> não tem acessório sujo equipado.`);
+        const texto = (x: Acessorios) => ids.map((id) => `${itemPorId(id)?.emoji ?? "🎀"} ${Math.floor(sujeiraDe(x, id))}`).join(" ・ ");
+        const antes = texto(a);
+        const depois: Acessorios = { ...a, sujeira: { ...a.sujeira, ...Object.fromEntries(ids.map((id) => [id, 0])) } };
+        ACESSORIOS.gravar(u, depois);
+        await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Mochila", acao: "Limpar acessórios", antes, depois: texto(depois), motivo: motivoDoComando(i) });
+        await feito(i, `Acessórios de <@${u}> limpos.`, antes, texto(depois));
       },
     },
     {

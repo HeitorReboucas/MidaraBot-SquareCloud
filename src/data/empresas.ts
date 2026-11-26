@@ -160,6 +160,11 @@ export const EMPRESAS: readonly Empresa[] = [
   empresa("concessionaria", "Minato Motors", "🚗", "comercio", "yokohama_minato-motors", "destreza", "Carros, do compacto ao esportivo de luxo.", ["Vendedor(a)", "Mecânico(a)@t", "Consultor(a) de vendas", "Gerente", "Diretor(a) (CEO)"]),
   empresa("motokaze", "Moto Kaze", "🏍️", "comercio", "osaka_moto-kaze", "destreza", "Scooters, motos urbanas e esportivas.", ["Vendedor(a)", "Mecânico(a)@t", "Gerente", "Dono(a) (CEO)"]),
   empresa("hangar", "Hangar Haneda", "🛫", "comercio", "tokyo_hangar-haneda", "mental", "Helicópteros, jatos e clientes milionários.", ["Atendente de pista", "Mecânico(a) de aeronaves@t", "Piloto@f", "Chefe do hangar@f", "Diretor(a) (CEO)"]),
+  // Acessórios (pedido do dono, 26/11/2026): moda, tecnologia e luxo vendem acessórios; a lavanderia limpa.
+  empresa("boutique", "Boutique Harajuku", "👗", "comercio", "tokyo_boutique-harajuku", "social", "Moda de Harajuku, vitrine nova toda semana.", ["Vendedor(a)", "Estilista", "Consultor(a) de imagem@t", "Gerente", "Dono(a) (CEO)"]),
+  empresa("games", "Games de Akihabara", "🎮", "comercio", "tokyo_games-de-akihabara", "destreza", "Consoles, peças e equipamento de quem trabalha com as mãos.", ["Atendente", "Técnico(a) de montagem@t", "Gerente", "Dono(a) (CEO)"]),
+  empresa("galeria", "Galeria Midōsuji", "💎", "comercio", "osaka_avenida-midosuji", "social", "As grifes de luxo da avenida, peça por peça.", ["Vendedor(a)", "Consultor(a) de luxo", "Gerente da galeria", "Diretor(a) (CEO)"]),
+  empresa("lavanderia", "Lavanderia Bolhas", "🧺", "comercio", "hanazono_lavanderia-bolhas", "destreza", "Máquinas girando e acessórios como novos.", ["Atendente", "Passador(a)", "Gerente", "Dono(a) (CEO)"]),
   empresa("brinquedos", "Brinquedos Kuma", "🧸", "comercio", "osaka_brinquedos-kuma", "social", "Prateleiras coloridas e ursos de todos os tamanhos.", ["Repositor(a)", "Vendedor(a)", "Gerente", "Dono(a) (CEO)"]),
 ];
 

@@ -2,7 +2,9 @@
 
 import { MAX_AFINIDADE, POR_CORACAO, PRESENTES_POR_SEMANA } from "../sistemas/afinidade.ts";
 import { SALA } from "../data/comodos.ts";
-import { CATEGORIAS_DE_ITEM, ITENS, RARIDADES, consumivel, type ItemDoCatalogo } from "../data/itens.ts";
+import { CATEGORIAS_DE_ITEM, ITENS, MARCAS, RARIDADES, TIERS_DE_ACESSORIO, consumivel, type EstiloDeAcessorio, type ItemDoCatalogo, type TierDeAcessorio } from "../data/itens.ts";
+import { BONUS_MAXIMO, ESPACOS, ESTILOS, SUJO, textoDosAcessorios } from "../sistemas/acessorios-dados.ts";
+import { BANHEIRO_QUE_LIMPA, PRECO_DA_LIMPEZA } from "../sistemas/acessorios.ts";
 import { ESPACO_BASE, ESPACO_POR_CORPO, capacidade, extraDaBolsa, mochilaDe, ocupado } from "../sistemas/mochila.ts";
 import {
   CURA_DO_DESCANSO, DEBUFFS, ESFORCO, GASTO_POR_ESFORCO, HORAS_ATE_DOENCA, HORAS_ENTRE_CURAS, LIMITE_DEBUFF, LIMITE_FERIDO,
@@ -223,6 +225,56 @@ export const MOCHILA: Guia = {
           `Até ${num(PRESENTES_POR_SEMANA)} presentes por semana para a mesma pessoa contam (os mais valiosos primeiro); no aniversário dela, vale o dobro e sem limite.`,
           "A afinidade aparece no `/perfil` da pessoa e na conversa do MiChat.",
           "Algumas comidas e bebidas dão ✨ mais XP de RP ou 🎯 segundos a mais nos minigames por algumas horas: um efeito de cada tipo por vez, vale o mais forte.",
+        ]),
+      },
+    ];
+  },
+};
+
+// Acessórios (pedido do dono, 26/11/2026): tiers, marcas, onde comprar e como limpar; tudo dos dados.
+const ESTILOS_DO_GUIA = Object.entries(ESTILOS) as [EstiloDeAcessorio, (typeof ESTILOS)[EstiloDeAcessorio]][];
+export const ACESSORIOS: Guia = {
+  id: "acessorios",
+  titulo: "Acessórios",
+  emoji: "🎀",
+  resumo: "Os 3 espaços, os tiers do comum ao luxo, as marcas, onde comprar e como limpar.",
+  grupo: "personagem",
+  secoes(ctx) {
+    const f = fichaDoLeitor(ctx);
+    const meu = f ? textoDosAcessorios(f.usuario) : null;
+    return [
+      ...(f ? [{ emoji: "📌", titulo: `Os acessórios de ${f.nome}`, texto: meu ?? "Nada equipado: abra o `/perfil` → 🎀 Acessórios." }] : []),
+      {
+        emoji: "🎀",
+        titulo: "Como funciona",
+        texto: lista([
+          `**${num(ESPACOS)} espaços.** Equipe pela mochila (🎀 Equipar no item) ou pelo \`/perfil\` → 🎀 Acessórios. Equipado não ocupa a mochila.`,
+          `O bônus soma no atributo do estilo **em tudo**: requisitos de vaga, minigames, cozinha, vida e espaço (Corpo). Passa do potencial, até **+${num(BONUS_MAXIMO)}** por atributo.`,
+          `Com o uso eles sujam; **sujo (${num(SUJO)}+), o bônus some** até limpar.`,
+        ]),
+      },
+      {
+        emoji: "✨",
+        titulo: "Tiers",
+        texto: lista((Object.entries(TIERS_DE_ACESSORIO) as [string, (typeof TIERS_DE_ACESSORIO)[TierDeAcessorio]][]).map(([, t]) =>
+          `${t.marca} **${t.nome}** · +${num(t.bonus)} · suja ${pct(t.suja)} do normal · ${RARIDADES[t.raridade].nome.toLowerCase()} nas lojas`)) +
+          "\n" + nota("O luxo tem estoque de 1 peça por loja: quando vende, demora para voltar."),
+      },
+      ...ESTILOS_DO_GUIA.map(([chave, e]) => ({
+        emoji: e.emoji,
+        titulo: `${e.nome}: ${e.onde}`,
+        texto: lista(ITENS.filter((x) => x.acessorio?.estilo === chave).map((x) => {
+          const t = TIERS_DE_ACESSORIO[x.acessorio!.tier];
+          const loja = menorPreco(x.id);
+          return `${x.emoji} **${x.nome}** · ${t.marca} ${MARCAS[chave][x.acessorio!.tier]} · +${num(t.bonus)}${loja ? ` · ${my(loja.preco)} na ${loja.empresa.nome}` : ""}`;
+        })),
+      })),
+      {
+        emoji: "🧺",
+        titulo: "Limpar",
+        texto: lista([
+          `**🧺 Lavanderia Bolhas** (Hanazono): ${my(PRECO_DA_LIMPEZA)} por peça suja, pelo botão do cartão fixado.`,
+          `**Em casa, de graça**: numa moradia onde você mora, estando na cidade dela, com 🚿 Banheiro nível ${num(BANHEIRO_QUE_LIMPA)}+ e luz.`,
         ]),
       },
     ];

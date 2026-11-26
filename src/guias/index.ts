@@ -5,7 +5,7 @@ import { COMANDOS_DE_MEMBRO, FICHA_E_RACAS, PRIMEIROS_PASSOS } from "./comeco.ts
 import { DINHEIRO, EMPREGOS, ESTUDOS, LOJAS_E_COMPRAS } from "./economia.ts";
 import type { Guia } from "./guia.ts";
 import { CELULAR, CIDADES_E_ESCOLAS, MORADIA, VIAGEM } from "./mundo.ts";
-import { CORPO, MOCHILA, NIVEIS } from "./personagem.ts";
+import { ACESSORIOS, CORPO, MOCHILA, NIVEIS } from "./personagem.ts";
 import { ANIVERSARIOS, CONVIVENCIA, COZINHA, REDES } from "./social.ts";
 
 export const GUIAS: readonly Guia[] = [
@@ -15,6 +15,7 @@ export const GUIAS: readonly Guia[] = [
   NIVEIS,
   CORPO,
   MOCHILA,
+  ACESSORIOS,
   DINHEIRO,
   EMPREGOS,
   LOJAS_E_COMPRAS,

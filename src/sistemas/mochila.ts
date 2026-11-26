@@ -32,6 +32,7 @@ import { kaomoji } from "../ui/enfeites.ts";
 import { racaPorChave } from "../data/racas.ts";
 import { anexoDaImagem, FICHAS } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
+import { atributoDe } from "./acessorios-dados.ts";
 
 export interface Item {
   /** ID do catálogo (src/data/itens.ts). Itens antigos, de antes do catálogo, não têm: vão em "Outros". */
@@ -75,7 +76,7 @@ export const extraDaBolsa = (m: Mochila) => Math.max(0, ...m.itens.map((x) => it
 /** Bolsa e veículo não ocupam espaço (veículo fica no patrimônio). */
 export const ocupado = (m: Mochila) => m.itens.reduce((s, x) => { const c = itemPorId(x.id); return s + (c?.espaco || c?.veiculo ? 0 : x.qtd); }, 0);
 export const capacidade = (u: string, m: Mochila = mochilaDe(u)) =>
-  ESPACO_BASE + ESPACO_POR_CORPO * (FICHAS.pegar(u)?.atributos?.corpo ?? 0) + extraDaBolsa(m);
+  ESPACO_BASE + ESPACO_POR_CORPO * (FICHAS.pegar(u) ? atributoDe(u, "corpo") : 0) + extraDaBolsa(m);
 /** Erro se a mochila nova passar do espaço E tiver ficado mais cheia que antes. */
 export function semEspaco(u: string, antes: Mochila, depois: Mochila): string | null {
   const usado = ocupado(depois);
@@ -518,6 +519,7 @@ export async function telaItem(
     divisoria(),
     linha(
       ...(podeConsumir ? [botao({ id: `mochila:comer:${x.nome}`, rotulo: "Consumir", emoji: "🍽️", estilo: ButtonStyle.Success })] : []),
+      ...(dono && c?.acessorio ? [botao({ id: `aces:equipar:${x.nome}`, rotulo: "Equipar", emoji: "🎀", estilo: ButtonStyle.Success })] : []),
       ...(dono ? [botao({ id: `mochila:descartar:${x.nome}`, rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger })] : []),
       botao({ id: `${nav}:${vista}:${pagina}`, rotulo: "Voltar", emoji: "↩️" }),
     ),

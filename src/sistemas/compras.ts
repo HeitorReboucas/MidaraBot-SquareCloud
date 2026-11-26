@@ -112,7 +112,8 @@ export async function telaApp(u: string, cor: number, inicio = 0, recado?: Recad
     texto(pode
       ? "-# 📦 Mesmo preço do balcão + entrega, pago pela **conta** do MiBank. No balcão (o cartão fixado no canal da loja) não tem entrega e dá para pagar com a carteira."
       : "-# 📵 O MiMarket é um app de **celular tier III ou IV**. Sem ele, compre no balcão: o painel fica fixado no canal de cada loja."),
-    pode ? menu("loja:menu", "🏬 Escolha a loja", lojas.map((e) => ({
+    // O menu segue a rolagem (as lojas passam de 25, o teto de um menu do Discord).
+    pode ? menu("loja:menu", "🏬 Escolha a loja", lojas.slice(i, i + janela).map((e) => ({
       valor: e.id, rotulo: e.nome, emoji: e.emoji, descricao: prateleira(e.id).map((p) => p.item.nome).join(", ").slice(0, 100),
     }))) : null,
     rolagem("loja:l", i, lojas.length, janela, Math.max(1, janela - 2)),

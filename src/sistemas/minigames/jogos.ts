@@ -778,6 +778,34 @@ const hangar = naOrdem({
   passos: [["🧾", "Conferir o plano de voo"], ["🔍", "Inspeção externa"], ["⛽", "Conferir o combustível"], ["🧍", "Embarcar os passageiros"], ["📻", "Falar com a torre"], ["🛫", "Decolar"]],
 });
 
+// ---------------- Acessórios (26/11/2026): Boutique, Games, Galeria e Lavanderia ----------------
+
+const boutique = pedidoDoCliente({
+  instrucao: "Monte o visual do jeito que a cliente pediu.",
+  escolhas: [
+    { chave: "peca", espera: "👗 Peça", opcoes: ["Gravata", "Chapéu", "Lenço", "Broche", "Óculos"] },
+    { chave: "cor", espera: "🎨 Cor", opcoes: ["Preto", "Branco", "Rosa", "Bordô", "Azul-marinho"] },
+    { chave: "ocasiao", espera: "📅 Ocasião", opcoes: ["Entrevista", "Encontro", "Casamento", "Formatura"] },
+  ],
+  fala: (p) => `Preciso de um(a) **${p.peca!.toLowerCase()}** **${p.cor!.toLowerCase()}** para um(a) **${p.ocasiao!.toLowerCase()}**. Me ajuda?`,
+  servir: ["Embrulhar o visual", "🛍️"],
+});
+const games = reporPrateleira([["🎮", "Controle"], ["🕹️", "Fliperama"], ["🎧", "Fone"], ["⌨️", "Teclado"], ["🖱️", "Mouse"], ["💾", "Cartucho"], ["🔋", "Bateria"], ["🔌", "Cabo"], ["🧤", "Luvas"], ["🔧", "Chave"]], "Vitrine da semana");
+const galeria = pedidoDoCliente({
+  instrucao: "Atenda a cliente VIP: a peça, o metal e a embalagem exatos.",
+  escolhas: [
+    { chave: "joia", espera: "💎 Peça", opcoes: ["Colar", "Anel", "Pulseira", "Relógio", "Brinco"] },
+    { chave: "metal", espera: "✨ Metal", opcoes: ["Ouro", "Ouro rosé", "Prata", "Platina", "Titânio"] },
+    { chave: "caixa", espera: "🎁 Embalagem", opcoes: ["Estojo de veludo", "Caixa laqueada", "Sacola da grife", "Furoshiki de seda"] },
+  ],
+  fala: (p) => `Vou levar o(a) **${p.joia!.toLowerCase()}** em **${p.metal!.toLowerCase()}**, no(a) **${p.caixa!.toLowerCase()}**, por favor.`,
+  servir: ["Entregar a peça", "💎"],
+});
+const lavanderia = naOrdem({
+  nome: "Ciclo da lavanderia", instrucao: "Faça o ciclo **na ordem certa**: da triagem até a entrega.", titulo: "🧺 **Ciclo:**",
+  passos: [["🗂️", "Separar por cor"], ["🧴", "Pôr o sabão"], ["🫧", "Lavar"], ["💧", "Enxaguar"], ["🌀", "Centrifugar"], ["♨️", "Passar"], ["🎀", "Embalar"]],
+});
+
 export const JOGOS: Record<string, Jogo> = {
   prefeitura, hospital, delegacia, banco, escola, universidade, konbini, cafeteria,
   salao, casa_de_cha: casaDeCha, livraria, ramen, hotel, padaria, sushi, academia,
@@ -785,5 +813,6 @@ export const JOGOS: Record<string, Jogo> = {
   farmacia, shopping, mercado, estacao, floricultura, chocolateria, doceria, confeitaria,
   bubble_tea: bubbleTea, lanchonete, izakaya, restaurante, pet_shop: petShop, brinquedos,
   jornal, concessionaria, motokaze, hangar,
+  boutique, games, galeria, lavanderia,
 };
 registrarJogos(JOGOS);

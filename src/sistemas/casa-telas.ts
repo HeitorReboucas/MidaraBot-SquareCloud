@@ -34,6 +34,7 @@ import { ienes } from "./mochila.ts";
 import { MORADIAS_, entraEm, moradiaDe, nomeDaMoradia, semanalDe, type Moradia } from "./moradia.ts";
 import { LIBERAVEIS, liberadoAte, pedidosDe, pedirParaUsar, pode, podeUsarComodo, quemResponde } from "./convivencia.ts";
 import { sincronizarCargosDoNivel } from "./progresso.ts";
+import { atributoDe } from "./acessorios-dados.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 const curto = (m: Moradia) => nomeDaMoradia(m).replace(/^\S+ /, "");
@@ -172,7 +173,7 @@ export async function telaReceita(u: string, cor: number, dono: string, tipo: Ti
     tem, gasta: r.ingredientes, nivelDaCozinha: nivel,
     cozinheiro: { nome: ck.nome, pontos: ck.pontos, proximo: ck.proximo, segundos: ck.indice },
   });
-  const destreza = FICHAS.pegar(u)?.atributos.destreza ?? 1;
+  const destreza = atributoDe(u, "destreza");
   return cartao(cor, [
     texto(`## ${prato.emoji} ${prato.nome}
 -# ${prato.efeito}`),

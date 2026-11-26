@@ -25,6 +25,7 @@
 // A queda com o TEMPO continua no código (QUEDA_POR_HORA), desligada (`QUEDA_LIGADA = false`, pedido do dono).
 // Coleção "necessidades", id = id do usuário (o dono da ficha). Conta antiga sem um campo começa com ele cheio.
 
+import { sujarAcessorios, atributoDe } from "./acessorios-dados.ts";
 import { colecao } from "../data/banco.ts";
 import type { ItemDoCatalogo } from "../data/itens.ts";
 import type { ChaveAtributo } from "../data/racas.ts";
@@ -107,7 +108,7 @@ export const danoDe = (n: Necessidades) => n.dano ?? 0;
 export const vidaMaxima = (corpo: number, nivel: number) => VIDA_BASE + VIDA_POR_CORPO * corpo + VIDA_POR_NIVEL * Math.max(0, nivel - 1);
 /** Vida máxima do personagem de alguém (sem ficha: a base). */
 export function vidaMaximaDe(usuario: string): number {
-  const corpo = FICHAS.pegar(usuario)?.atributos.corpo ?? 0;
+  const corpo = FICHAS.pegar(usuario) ? atributoDe(usuario, "corpo") : 0;
   return vidaMaxima(corpo, nivelDe(progressoDe(usuario).xp).nivel);
 }
 /** A vida agora (máximo − dano, nunca abaixo de 0). */
@@ -176,6 +177,7 @@ export function gastar(n: Necessidades, esforco: number, agora: number, vidaMax 
 
 /** Grava o gasto de uma atividade de alguém. */
 export function gastarAgora(usuario: string, esforco: number, agora = Date.now()): Necessidades {
+  sujarAcessorios(usuario, esforco); // a mesma atividade suja os acessórios equipados
   return NECESSIDADES.gravar(usuario, gastar(necessidadesDe(usuario, agora), esforco, agora, vidaMaximaDe(usuario)));
 }
 
