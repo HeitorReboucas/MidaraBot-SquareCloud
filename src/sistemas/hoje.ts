@@ -61,7 +61,7 @@ export function pendencias(u: string, agora = Date.now()): { linhas: string[]; u
     if (m.obra) linhas.push(m.obra.ate <= agora ? "🏗️ Obra pronta: confira no MiHome" : `🏗️ Obra até ${data(m.obra.ate)}`);
   }
   const n = necessidadesDe(u, agora);
-  if (n.fome < 25 || n.sede < 25) urgentes.push("🍙 Fome ou sede baixa: use 🍙 Comer rápido");
+  if (n.fome < 25 || n.sede < 25) urgentes.push("🍙 Fome ou sede baixa: use 🍙 Consumo rápido");
   return { linhas, urgentes };
 }
 
@@ -90,7 +90,7 @@ export async function telaHoje(u: string, cor: number, recado?: Recado, agora = 
     prontas.length ? linha(...prontas.slice(0, 5).map((m) => botao({ id: `hoje:resgatar:${m.periodo}:${m.id}`, rotulo: `Resgatar: ${m.texto.slice(0, 40)}`, emoji: "🎁", estilo: ButtonStyle.Success }))) : null,
     divisoria(),
     linha(
-      botao({ id: "hoje:comer", rotulo: "Comer rápido", emoji: "🍙", estilo: ButtonStyle.Primary, desativado: !comidas }),
+      botao({ id: "hoje:comer", rotulo: "Consumo rápido", emoji: "🍙", estilo: ButtonStyle.Primary, desativado: !comidas }),
       botao({ id: "hoje:conquistas", rotulo: `Conquistas (${conquistasDe(u).length}/${CONQUISTAS_LISTA.length})`, emoji: "🏅" }),
       botao({ id: "hoje:aviso", rotulo: ligado ? "Resumo por DM: ligado" : "Resumo por DM: desligado", emoji: ligado ? "🔔" : "🔕" }),
       botao({ id: "hoje:ver", rotulo: "Atualizar", emoji: "🔄" }),
@@ -107,7 +107,7 @@ async function telaConquistas(u: string, cor: number): Promise<Payload> {
   ], { efemera: true, modulo: "perfil" });
 }
 
-/** 🍙 Comer rápido: o item da mochila que mais repõe a necessidade mais baixa (fome ou sede). */
+/** 🍙 Consumo rápido: o item da mochila que mais repõe a necessidade mais baixa (fome ou sede). */
 export function comerRapido(u: string): Recado {
   const n = necessidadesDe(u);
   const campo = n.sede < n.fome ? "sede" : "fome";

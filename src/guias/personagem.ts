@@ -297,7 +297,7 @@ export const HOJE: Guia = {
         titulo: "A tela Hoje (`/perfil` → 📅 ou tela inicial do `/celular`)",
         texto: lista([
           "Junta o que dá para fazer e o que vence: turno, aulas, parcela do empréstimo, contas e obras da casa, fome e sede.",
-          "🍙 **Comer rápido**: consome o item da mochila que mais repõe a fome ou a sede, a que estiver mais baixa.",
+          "🍙 **Consumo rápido**: consome o item da mochila que mais repõe a fome ou a sede, a que estiver mais baixa.",
           `🔔 **Resumo por DM** (desligado por padrão): uma mensagem por dia, a partir das ${num(HORA_DO_RESUMO)}h, só quando houver algo.`,
         ]),
       },

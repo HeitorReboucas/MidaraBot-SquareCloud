@@ -51,7 +51,7 @@ test("conquistas: ligam pela contagem e pelo nível", () => {
   assert.equal(M.conferirConquistas("h", 10).length, 0, "não liga duas vezes");
 });
 
-test("comer rápido: pega o que mais mata a necessidade mais baixa", () => {
+test("consumo rápido: pega o que mais mata a necessidade mais baixa", () => {
   dar("onigiri", 2);
   dar("agua", 2);
   NECESSIDADES.gravar("h", { fome: 90, sede: 10, energia: 100, higiene: 100, em: Date.now() });

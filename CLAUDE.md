@@ -132,7 +132,7 @@ Já funcionam (24/11/2026):
   com o que está vencido em destaque), **missões** (3 do dia e 2 da semana, sorteadas por pessoa só entre as possíveis; cada sistema
   chama `registrarAcao` quando a coisa acontece: rp, turno, turno_bom, aula, presente, cozinhar, capricho, compra, viagem, post;
   🎁 Resgatar dá XP e Mi-Yens da reserva, numa transação), **conquistas** (marcos da vida toda e de nível; selos no `/perfil`),
-  🍙 **Comer rápido** e o **resumo do dia por DM** (DESLIGADO por padrão; quem liga recebe uma DM por dia a partir das 10h, só com
+  🍙 **Consumo rápido** e o **resumo do dia por DM** (DESLIGADO por padrão; quem liga recebe uma DM por dia a partir das 10h, só com
   pendência: a regra "notificação só no celular" continua para quem não ligou). **Conforto** (mesma revisão): 🧥 **conjuntos de
   acessórios** (3, salvar e trocar com um clique), 🔁 **Comprar de novo** no balcão e no MiMarket (a última compra de cada loja) e o
   MiBank e os investimentos respondem ao clique ANTES de desenhar a imagem (3 s do Discord). **Bicos** para o novato: o dono quer
