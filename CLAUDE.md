@@ -232,11 +232,17 @@ Já funcionam (24/11/2026):
   40% do preço (fornecedor = reserva). Álcool só 20+. Compra é tudo ou nada (transação). `/admin lojas ver|item|repor|atualizar-cartao`: preço,
   estoque, máximo, repor e painel do canal, com motivo e registro. 7 itens novos estão com emoji Unicode aguardando arte
   (pedido pronto em `docs/pedidos-emoji/lote-14-lojas.md`).
-- **Investimentos** (`src/sistemas/investimentos.ts`, pedido do dono, 25/11/2026: renda passiva MUITO baixa, pelo celular):
-  botão 📈 no MiBank. O aplicado vai para a conta `investimento:<usuário>` do livro-razão (a auditoria conta). Rende
-  **0,1% ao dia**, uma vez por dia, **pago pela reserva** (reserva vazia: não rende). Prazo de **7 dias** desde a última
-  aplicação; antes dele, só resgate total, perdendo o rendimento e com **2% de multa** (os dois voltam à reserva). Teto
-  pelo celular: básico M¥ 20.000, intermediário 60.000, top 120.000 (subiu a pedido do dono). Ficha apagada devolve o investimento à reserva.
+- **Investimentos** (`src/sistemas/investimentos.ts` regras, `investir-telas.ts` telas `inv:*`; pedido do dono, 25/11/2026: renda
+  passiva MUITO baixa; 26/11/2026: "diferentes investimentos, simplifique a vida real"): botão 📈 no MiBank. Quatro produtos:
+  🐷 **Poupança** 0,03%/dia, saque livre, Celular Tsuki (II) ・ 📜 **CDB** 7/30/90 dias a 0,10/0,13/0,16% ao dia, mínimo M¥ 500, até 5,
+  vencido volta sozinho à conta, antes perde o rendimento + 2% de multa ・ 📊 **Ações das EMPRESAS DO SERVIDOR** (os comércios;
+  decisão do dono): preço uma vez por dia = movimento do caixa nas últimas 24 h × média da semana (peso pequeno, até ±1,5%, para não
+  virar lucro certo: a tela só mostra a média), sorteio e volta ao preço base (um décimo do 1º salário), teto ±8%/dia; taxa 0,5% na
+  compra e na venda; dividendo 0,3% do valor no domingo, na conta ・ 🪙 **MiCoin** cripto, ±25%/dia, taxa 1%, compra por valor
+  (fração). CDB, ações e MiCoin no Taiyo (III). **Fundo imobiliário: o dono não quis.** Livro-razão: `investimento:<u>` guarda tudo
+  pelo CUSTO; na venda o lucro sai da reserva e o prejuízo volta a ela; rendimentos e dividendos saem da reserva, taxas e multas
+  voltam. Cotações na coleção "cotacoes" (30 fechamentos). **Teto na soma** (pelo custo): Tsuki 10 mil, Taiyo 60 mil, Ginga 150 mil.
+  O investimento antigo vira um CDB de 7 dias (`carteiraDe`). Ficha apagada devolve tudo à reserva e zera a carteira.
 - **Ranking do MiBank** (pedido do dono, 25/11/2026): botão 🏆 no banco: top 10 personagens por carteira + conta (com valor)
   e o dinheiro do servidor (jogadores, caixas das empresas, reserva).
 - **Celular e os apps do MiHub** (`src/sistemas/celular/`, imagem em `src/ui/celular-imagem.ts`, 25/11/2026, decidido com

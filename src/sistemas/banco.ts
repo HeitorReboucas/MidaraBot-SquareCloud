@@ -10,7 +10,7 @@
 // INVESTIMENTOS (pedido do dono, 25/11/2026): botão 📈 no banco; regras em src/sistemas/investimentos.ts.
 //
 // IDs: banco:<abrir|voltar|depositar|sacar|transferir|chave|ranking> | banco:extrato:<página>
-//      banco:<investir|aplicar|resgatar|resgatetudo> | formulários bancoform:<aplicar|resgatar>
+//      banco:investir (abre src/sistemas/investir-telas.ts, IDs inv:*)
 //      banco:enviar:<ordem> (ordem de uso único: dois cliques não transferem duas vezes) | banco:confirmarchave:<chave>
 //      formulários bancoform:<depositar|sacar|transferir|chave>
 
@@ -29,12 +29,12 @@ import {
 import { FICHAS } from "./ficha/dados.ts";
 import { MOEDA, ienes, ienesPorExtenso, retratoDe } from "./mochila.ts";
 import { campoDeTexto } from "./registro.ts";
-import { TAXA_POR_DIA, aplicar, custoAntecipado, liberado, rendimentoDoDia, resgatar, tetoDe, PRAZO_MS } from "./investimentos.ts";
+import { telaInvestir } from "./investir-telas.ts";
 import { investimentoDe } from "./economia.ts";
 import { tierDe } from "./celular/dados.ts";
 
-/** O que o MiBank libera por tier (pedido do dono, 25/11/2026): transferir no II, investir no III, ranking no IV. */
-export const TIER_PARA = { transferir: 2, investir: 3, ranking: 4 } as const;
+/** O que o MiBank libera por tier (pedido do dono, 25/11/2026): transferir no II, investir no II (poupança; o resto no III), ranking no IV. */
+export const TIER_PARA = { transferir: 2, investir: 2, ranking: 4 } as const;
 const falta = (u: string, o: keyof typeof TIER_PARA) => tierDe(u) < TIER_PARA[o];
 const NOME_DO_TIER = ["", "I", "II", "III", "IV"];
 
@@ -94,60 +94,10 @@ export async function telaBanco(usuario: string, recado?: Recado, cor: number = 
       botao({ id: "banco:ranking", rotulo: falta(usuario, "ranking") ? "Ranking (tier IV)" : "Ranking", emoji: "🏆", desativado: falta(usuario, "ranking") }),
     ),
     navegacao(null,
-      botao({ id: "banco:investir", rotulo: falta(usuario, "investir") ? "Investimentos (tier III)" : "Investimentos", emoji: "📈", estilo: ButtonStyle.Success, desativado: falta(usuario, "investir") && !investimentoDe(usuario).saldo }),
+      botao({ id: "banco:investir", rotulo: falta(usuario, "investir") ? "Investimentos (tier II)" : "Investimentos", emoji: "📈", estilo: ButtonStyle.Success, desativado: falta(usuario, "investir") && !investimentoDe(usuario).saldo }),
       ...(chave ? [] : [botao({ id: "banco:chave", rotulo: "Escolher minha chave", emoji: "🔑", estilo: ButtonStyle.Primary })]),
     ),
   ], { anexos: png(img), efemera: true, modulo: "banco" });
-}
-
-// ---------------- Investimentos ----------------
-
-async function telaInvestimentos(u: string, cor: number, recado?: Recado): Promise<Payload> {
-  const inv = investimentoDe(u);
-  const teto = tetoDe(u);
-  const livre = liberado(u);
-  const libera = inv.desde ? new Date(inv.desde + PRAZO_MS).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiBank", emoji: "📈" }, `Investimentos ・ ${(TAXA_POR_DIA * 100).toLocaleString("pt-BR")}% ao dia`, {
-    resumo: [{ rotulo: "Aplicado agora", valor: ienes(inv.saldo) }, { rotulo: "Rende amanhã", valor: `~${ienes(inv.saldo ? rendimentoDoDia(inv.saldo) : 0)}`, cor: "#3F8F5A" }],
-    frase: "Renda passiva bem baixa, paga pela reserva do MiBank. Cada aplicação recomeça o prazo de 7 dias.",
-    rotulo: "Sua aplicação",
-    linhas: [
-      { emoji: "💰", titulo: "Você aplicou", sub: "Soma das aplicações", direita: ienes(inv.principal) },
-      { emoji: "🌱", titulo: "Já rendeu", sub: "No total, desde a primeira", direita: ienes(inv.rendido), corDireita: "#3F8F5A" },
-      { emoji: "📱", titulo: "Teto do seu celular", sub: "Quanto dá para deixar aplicado", direita: ienes(teto) },
-      { emoji: "🏦", titulo: "Na sua conta", sub: "De onde sai a aplicação", direita: ienes(saldoDaConta(u)) },
-      ...(inv.saldo ? [livre
-        ? { emoji: "✅", titulo: "Prazo cumprido", sub: "Resgate quanto quiser, sem multa", destaque: true }
-        : { emoji: "⏳", titulo: `Libera em ${libera}`, sub: "Antes: só resgate total, sem o rendimento e com 2% de multa" }] : []),
-    ],
-  });
-  return cartao(cor, [
-    imagem("attachment://app.png", "Investimentos"),
-    recado ? aviso(recado.tipo, recado.frase) : null,
-    linha(
-      botao({ id: "banco:aplicar", rotulo: "Aplicar", emoji: "➕", estilo: ButtonStyle.Success, desativado: inv.saldo >= teto }),
-      botao({ id: "banco:resgatar", rotulo: livre ? "Resgatar" : "Resgatar tudo (antecipado)", emoji: "➖", estilo: livre ? ButtonStyle.Primary : ButtonStyle.Danger, desativado: !inv.saldo }),
-    ),
-    navegacao({ id: "banco:voltar", rotulo: "MiBank" }),
-  ], { anexos: png(img), efemera: true, modulo: "banco" });
-}
-
-/** Resgate antes do prazo: mostra o que se perde e pede confirmação. */
-async function telaResgateAntecipado(u: string): Promise<Payload> {
-  const a = anexos();
-  const { perde, multa, recebe } = custoAntecipado(u);
-  return cartao("personagens", [
-    barraDoPay(),
-    tituloComIcone(await a.icone("⚠️"), "⚠️", "Resgatar antes do prazo?", "O prazo de 7 dias ainda não acabou", "brilho"),
-    divisoria(),
-    texto([
-      `Você recebe **${ienesPorExtenso(recebe)}** na conta.`,
-      `-# Perde o rendimento: ${ienes(perde)} ・ multa de 2%: ${ienes(multa)} (os dois voltam para a reserva)`,
-    ].join("\n")),
-    divisoria(),
-    linha(botao({ id: "banco:resgatetudo", rotulo: "Resgatar tudo mesmo assim", emoji: "➖", estilo: ButtonStyle.Danger })),
-    navegacao({ id: "banco:investir", rotulo: "Voltar" }),
-  ], { anexos: a.lista, efemera: true, modulo: "banco" });
 }
 
 // ---------------- Ranking ----------------
@@ -300,24 +250,15 @@ async function clique(i: ButtonInteraction, [acao = "", a1 = ""]: string[]) {
   // Botão antigo (celular trocado): o tier manda.
   // Quem trocou para um celular mais simples ainda resgata o que já aplicou; só não aplica mais.
   const bloqueio = acao === "transferir" ? "transferir" : acao === "ranking" ? "ranking"
-    : acao === "aplicar" || (acao === "investir" && !investimentoDe(u).saldo) ? "investir" : null;
+    : acao === "investir" && !investimentoDe(u).saldo ? "investir" : null;
   if (bloqueio && falta(u, bloqueio)) return tela(inicioDoBanco({ tipo: "bloqueio", frase: `Isso pede um celular tier ${NOME_DO_TIER[TIER_PARA[bloqueio]]} ou melhor.` }));
   if (acao === "voltar") return tela(inicioDoBanco());
   if (acao === "extrato") return tela(telaExtrato(u, Number(a1) || 0, cor));
   if (acao === "ranking") return tela(telaRanking(u, cor));
-  if (acao === "investir") return tela(telaInvestimentos(u, cor));
-  if (acao === "aplicar") {
-    const espaco = Math.max(0, tetoDe(u) - investimentoDe(u).saldo);
-    return void (await i.showModal(formulario("aplicar", "Aplicar no investimento", [campoDeTexto("valor", `Quanto (até ${ienes(Math.min(espaco, saldoDaConta(u)))})`, { max: 12 })])));
-  }
-  if (acao === "resgatar") {
-    if (!liberado(u)) return tela(telaResgateAntecipado(u));
-    return void (await i.showModal(formulario("resgatar", "Resgatar para a conta", [campoDeTexto("valor", `Quanto (aplicado: ${ienes(investimentoDe(u).saldo)})`, { max: 12 })])));
-  }
-  if (acao === "resgatetudo") {
-    const r = resgatar(u, investimentoDe(u).saldo);
-    return tela(telaInvestimentos(u, cor, r.ok ? { tipo: "sucesso", frase: `Resgatado: ${ienes(r.recebido)} na conta${r.multa ? ` (multa ${ienes(r.multa)}, rendimento perdido ${ienes(r.perdeu)})` : ""}.` } : { tipo: "erro", frase: r.erro }));
-  }
+  if (acao === "investir") return tela(telaInvestir(u, cor));
+
+
+
   if (acao === "depositar") return void (await i.showModal(formulario("depositar", "Depositar na conta", [campoDeTexto("valor", `Quanto (em mãos: ${ienes(saldoDe(`carteira:${u}`))})`, { max: 12 })])));
   if (acao === "sacar") return void (await i.showModal(formulario("sacar", "Sacar da conta", [campoDeTexto("valor", `Quanto (na conta: ${ienes(saldoDaConta(u))})`, { max: 12 })])));
   if (acao === "transferir") {
@@ -353,14 +294,8 @@ async function formularioEnviado(i: ModalSubmitInteraction, acao: string) {
     return v.ok ? tela(telaConfirmarChave(v.chave)) : erro(v.erro);
   }
   const valor = valorDe(i.fields.getTextInputValue("valor"));
-  if (acao === "aplicar") {
-    const r = aplicar(u, valor);
-    return tela(telaInvestimentos(u, cor, r.ok ? { tipo: "sucesso", frase: `Aplicado: ${ienes(valor)}. O prazo de 7 dias recomeçou.` } : { tipo: "erro", frase: r.erro }));
-  }
-  if (acao === "resgatar") {
-    const r = resgatar(u, valor);
-    return tela(telaInvestimentos(u, cor, r.ok ? { tipo: "sucesso", frase: `Resgatado: ${ienes(r.recebido)} na conta.` } : { tipo: "erro", frase: r.erro }));
-  }
+
+
   if (acao === "transferir") {
     const chave = i.fields.getTextInputValue("chave").trim().toLowerCase();
     const para = donoDaChave(chave);

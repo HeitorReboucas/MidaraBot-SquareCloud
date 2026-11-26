@@ -53,7 +53,8 @@ const ECONOMIA = colecao<{ saldo?: number; emitido?: number; ligada?: boolean; i
 /** Coleção "caixas": o caixa de cada empresa (id = id da empresa). */
 export const CAIXAS = colecao<{ saldo: number }>("caixas");
 /** Coleção "investimentos" (id = usuário): o saldo aplicado e o controle do prazo e do rendimento. */
-export interface Investimento { saldo: number; principal: number; desde: number; rendido: number; ultimoDia?: string }
+/** `saldo` = tudo pelo custo; o resto da carteira (poupança, CDBs, ações, MiCoin) é de src/sistemas/investimentos.ts. */
+export interface Investimento { saldo: number; principal: number; desde: number; rendido: number; ultimoDia?: string; [campo: string]: unknown }
 export const INVESTIMENTOS = colecao<Investimento>("investimentos");
 export const investimentoDe = (u: string): Investimento => INVESTIMENTOS.pegar(u) ?? { saldo: 0, principal: 0, desde: 0, rendido: 0 };
 
@@ -172,6 +173,8 @@ export function devolverAoMiBank(usuario: string): number {
       }
     }
     if (CONTAS.pegar(usuario)) CONTAS.gravar(usuario, { ...contaDe(usuario), recebeuInicial: false, versaoInicial: undefined });
+    // A carteira de investimentos (poupança, CDBs, ações, MiCoin) zera junto: o custo já voltou à reserva acima.
+    if (INVESTIMENTOS.pegar(usuario)) INVESTIMENTOS.gravar(usuario, { ...investimentoDe(usuario), principal: 0, ...{ poupanca: 0, cdbs: [], acoes: {}, micoin: { qtd: 0, custo: 0 } } });
     return total;
   });
 }

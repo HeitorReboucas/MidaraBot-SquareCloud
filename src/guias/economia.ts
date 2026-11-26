@@ -17,7 +17,7 @@ import {
 import { DIAS_PARA_TRANCAR, DIAS_PARA_AVISO as AVISO_DOS_ESTUDOS, requisitosDoCurso } from "../sistemas/estudos.ts";
 import { matriculaAtiva } from "../sistemas/estudos-dados.ts";
 import { dinheiroDe, mochilaDe } from "../sistemas/mochila.ts";
-import { MULTA, PRAZO_MS, TAXA_POR_DIA, TETO_POR_TIER } from "../sistemas/investimentos.ts";
+import { CDB_MINIMO, DIVIDENDO_SEMANAL, LIMITE_ACAO, LIMITE_MICOIN, MAX_CDBS, MULTA, POUPANCA_POR_DIA, PRAZOS_DO_CDB, TAXA_ACOES, TAXA_MICOIN, TETO_POR_TIER, TIER_DA_POUPANCA, TIER_DO_RESTO } from "../sistemas/investimentos.ts";
 import { IDADE_PARA_ALCOOL, REPOSICAO_DIARIA, REPOSICAO_POR_TURNO, TAXA_DO_APP, TIER_DO_APP, precoDe, taxaDaEntrega } from "../sistemas/lojas.ts";
 import { RESULTADOS, RODADAS, margemDeErro, segundosPorRodada, type Nivel as Placar } from "../sistemas/minigames/motor.ts";
 import { cidadeDaChaveDoCanal, cidadeDoLeitor, fichaDoLeitor, filtrosDeCidade, ondeFica } from "./dados.ts";
@@ -66,7 +66,7 @@ export const DINHEIRO: Guia = {
         texto: lista([
           "💴 **Carteira**: o que o personagem carrega. Paga no balcão das lojas, no `/dar` e na mesa de troca.",
           "💳 **Conta no MiBank**: salário cai aqui. Paga no balcão, no app e nas contas da casa.",
-          "📈 **Investido**: rende devagar (abaixo).",
+          "📈 **Investido**: poupança, CDB, ações e MiCoin (abaixo).",
           `Personagem novo começa com ${my(POR_PERSONAGEM.carteira)} na carteira.`,
         ]) + "\n" + nota("Mi-Yens nunca nascem nem somem: salários saem da reserva do MiBank e compras voltam para ela."),
       },
@@ -82,12 +82,14 @@ export const DINHEIRO: Guia = {
       },
       {
         emoji: "📈",
-        titulo: "Investimentos",
+        titulo: "Investimentos (MiBank → 📈)",
         texto: lista([
-          `Rende **${pct(TAXA_POR_DIA)} ao dia**, pago pela reserva (reserva vazia: não rende).`,
-          `Prazo de **${dias(PRAZO_MS)}** desde a última aplicação. Antes disso, só resgate total, perdendo o rendimento e com **${pct(MULTA)} de multa**.`,
-          `Teto aplicado: ${tetos.map(([i, t]) => `${TIERS[i]} ${my(t)}`).join(" · ")}.`,
-        ]) + "\n" + nota(`Investir pede ${tier(TIER_PARA.investir)}.`),
+          `🐷 **Poupança**: ${pct(POUPANCA_POR_DIA)} ao dia, saca quando quiser (${tier(TIER_DA_POUPANCA)}).`,
+          `📜 **CDB**: trava ${Object.entries(PRAZOS_DO_CDB).map(([d, t]) => `${d} dias (${pct(t)} ao dia)`).join(", ")}; a partir de ${my(CDB_MINIMO)}, até ${num(MAX_CDBS)}. Vence e volta sozinho para a conta; antes, perde o rendimento e paga **${pct(MULTA)}**.`,
+          `📊 **Ações** das empresas do servidor: o preço muda uma vez por dia (até ±${pct(LIMITE_ACAO)}), acompanhando o movimento do caixa delas. Taxa de ${pct(TAXA_ACOES)} na compra e na venda; dividendo de ${pct(DIVIDENDO_SEMANAL)} do valor no domingo.`,
+          `🪙 **MiCoin**: cripto, sobe e cai até ${pct(LIMITE_MICOIN)} num dia, sem renda. Taxa de ${pct(TAXA_MICOIN)}.`,
+          `Teto na soma do que você pôs: ${tetos.map(([i, t]) => `${TIERS[i]} ${my(t)}`).join(" · ")}.`,
+        ]) + "\n" + nota(`Ações, CDB e MiCoin pedem ${tier(TIER_DO_RESTO)}. Rendimento e lucro saem da reserva do MiBank; prejuízo, taxas e multas voltam para ela.`),
       },
     ];
   },
