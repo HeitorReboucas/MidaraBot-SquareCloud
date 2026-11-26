@@ -284,6 +284,13 @@ try {
     }
   };
 
+  // Divisória: quem vê é o mesmo da categoria; ninguém escreve, reage, abre tópico nem entra (o bot continua podendo).
+  const TRAVA = [P.SendMessages, P.SendMessagesInThreads, P.CreatePublicThreads, P.CreatePrivateThreads, P.AddReactions, P.Connect, P.Speak];
+  const trancar = (lista: OverwriteResolvable[]): OverwriteResolvable[] => lista.map((o) => {
+    const x = o as { id: string; type: OverwriteType; allow?: bigint[]; deny?: bigint[] };
+    if (x.id === botUser.id) return o;
+    return { ...x, allow: (x.allow ?? []).filter((p) => !TRAVA.includes(p)), deny: [...(x.deny ?? []), ...TRAVA] };
+  });
   const desmarcarAMao: string[] = [];
   const marcarAMao: string[] = [];
   const semRestricao: string[] = [];
@@ -345,7 +352,7 @@ try {
           // categoriaLivre: canal que já existe fica na categoria onde a staff o pôs.
           parent: ch && def.categoriaLivre ? ch.parentId : c.id,
           nsfw,
-          permissionOverwrites: permissoes(perfil, cat, def),
+          permissionOverwrites: def.divisoria ? trancar(permissoes(perfil, cat, def)) : permissoes(perfil, cat, def),
           ...(tipo === ChannelType.GuildText ? { topic: def.topico ?? null, rateLimitPerUser: def.lento ?? 0 } : {}),
           ...(tipo === ChannelType.GuildForum ? {
             topic: def.topico ?? null,

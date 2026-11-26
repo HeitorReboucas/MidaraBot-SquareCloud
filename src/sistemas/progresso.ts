@@ -131,7 +131,7 @@ export const cargosDoNivel = (nivel: number) => ({ novato: nivel < 5, veterano: 
 /** Ids dos canais de RP (perfil "rp": cidades e escolas). */
 export function canaisDeRP(): Set<string> {
   const ids = lerEstado().canais;
-  return new Set(TODOS_OS_CANAIS.filter((c) => (c.perfil ?? c.categoria.perfil) === "rp").map((c) => ids[c.chave]).filter((id): id is string => !!id));
+  return new Set(TODOS_OS_CANAIS.filter((c) => !c.divisoria && (c.perfil ?? c.categoria.perfil) === "rp").map((c) => ids[c.chave]).filter((id): id is string => !!id));
 }
 
 // ---------------- Mensagem de RP ----------------

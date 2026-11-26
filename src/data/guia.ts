@@ -69,5 +69,13 @@ export const SECAO_DO_LUGAR: Record<string, SecaoDoGuia> = {
   "universidade_gramado-central": "lazer", "universidade_dormitório-estudantil": "bairro",
 };
 
+/**
+ * COMPLEXOS: um lugar com 3 ou mais canais ganha divisória própria dentro da seção dele (pedido do dono, 26/11/2026:
+ * "o Hotel são três chats"). Chave do canal → nome do complexo. Lugar novo de um complexo entra aqui.
+ */
+export const COMPLEXO_DO_LUGAR: Record<string, string> = {
+  "yokohama_hotel-lumière": "Hotel Lumière", "yokohama_recepção-lumière": "Hotel Lumière", "yokohama_quartos-lumière": "Hotel Lumière",
+};
+
 /** Nome das regiões do Japão (a de cada cidade fica em viagem.ts). */
 export const NOME_DA_REGIAO = { kanto: "Kanto", kansai: "Kansai", hokkaido: "Hokkaido" } as const;

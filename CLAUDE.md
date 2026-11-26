@@ -394,6 +394,17 @@ O dono mandou implementar o documento **por fases, perguntando cada decisão**. 
   d20 (junto do combate), economia, empregos/atividades, moradia, celulares/MiHub, poderes/combate.
 Lugares de RP (hotel, ruas, casas de bairro) continuam canais de texto; as moradias dos jogadores seguem a regra própria (apartamento tópico, casa canal, mansão fórum).
 
+### 2b. Divisórias entre os canais (pedido do dono, 26/11/2026)
+
+Toda categoria fixa tem **divisórias**: canais de TEXTO trancados (`div()` em `estrutura.ts`, `divisoria: true`; o montar herda
+quem vê da categoria e tira escrever, reagir, tópico e conectar). Texto e não voz porque o Discord SEMPRE põe os de voz abaixo
+dos de texto; o nome vai em caixa-alta pequena com espaço braille (`୨୧・ᴄᴏᴍᴇʀ⠀ᴇ⠀ʙᴇʙᴇʀ・୨୧`) porque o Discord deixa canal de
+texto em minúsculas e troca espaço por hífen. Na categoria de voz, a divisória é de voz (`━━ ୨୧ SALAS ୨୧ ━━`). **Cidades e
+escolas** se organizam sozinhas pelas seções do guia (`SECAO_DO_LUGAR`): cidade = Chegada e serviços (transporte primeiro;
+o primeiro lugar leva a capa da cidade), Pontos turísticos, Comer e beber, Compras, Lazer, Bairros; escola = Entrada, Aulas,
+Comer, Lazer, Serviços, Moradia. Lugar de **3+ canais** (o Hotel Lumière) ganha divisória própria no fim da seção
+(`COMPLEXO_DO_LUGAR` em `guia.ts`). Casas e Mansões (canais que o bot cria) não têm divisória.
+
 ### 3. Mensagem do bot em canal onde membros escrevem fica fixada
 
 Canais de RP e comunidade: a conversa empurra a mensagem do bot para cima, então ela vai
