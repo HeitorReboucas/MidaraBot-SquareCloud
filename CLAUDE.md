@@ -573,7 +573,9 @@ e queimado) e o nível de cozinheiro. `telas.ts` desenha as telas, `motor.ts` mo
 `pecas.ts` tem o que as duas partes dividem (placas, fundo, sakuras, GIF, render), `index.ts` é a linha do tempo.
 Sai em `dados/trailer/`: `trailer.mp4` (o principal: o dono tem Nitro) e `trailer-discord.mp4` (até 10 MB, para quem não tem). `-- --previa 5,20` gera só
 os quadros desses segundos. A Parte 2 abre com as 10 receitas passando e anima a cozinha a 30 quadros por segundo. Banco em memória: não toca no `midara.db`. Música: Apple Cider (CC0, `assets/trailer/`).
-Precisa do ffmpeg no PATH.
+Precisa do ffmpeg no PATH. **Anúncio** no 🆕・atualizações: `npm run anuncio` (`scripts/anunciar-atualizacao.ts`; só mede),
+`-- dm` (prévia na DM do dono) e `-- canal` (posta; só com o ok do dono). Os vídeos vão nas versões de até 10 MB: o
+servidor está no boost nível 1 e o bot só envia arquivo maior a partir do nível 2 (50 MB).
 
 ## Skills do projeto
 
