@@ -34,6 +34,8 @@ test("reset total: some de tudo, dinheiro na reserva, os outros intactos", () =>
   FICHAS.gravar(B, { ...FICHAS.pegar(B)!, aprovadaPor: A });
   const ofertas = colecao<{ de: string; para: string }>("ofertas");
   ofertas.gravar("x1", { de: B, para: A });
+  const pendentes = colecao<{ usuario: string; empresa: string; valor: number; em: number }>("salarios-pendentes");
+  pendentes.gravar("p1", { usuario: A, empresa: "konbini", valor: 1_200, em: 0 });
   const lancamentosAntes = E.LANCAMENTOS.todos().length;
   const reservaAntes = E.saldoDe("mibank");
   const carteira = E.saldoDe(`carteira:${A}`) + E.saldoDaConta(A);
@@ -47,6 +49,7 @@ test("reset total: some de tudo, dinheiro na reserva, os outros intactos", () =>
   assert.equal(MOCHILAS.pegar(A), null);
   assert.equal(AFINIDADES.pegar(`${A}:${B}`), null);
   assert.equal(ofertas.pegar("x1"), null, "oferta para a pessoa sai");
+  assert.equal(pendentes.pegar("p1"), null, "salário pendente do personagem antigo sai");
   assert.deepEqual(MORADIAS_.pegar(`${B}:casa`)?.moradores, [], "saiu da casa do outro, a casa ficou");
   assert.equal(FICHAS.pegar(B)?.aprovadaPor, A, "a ficha que A aprovou continua");
   assert.ok(E.LANCAMENTOS.todos().length > lancamentosAntes, "o livro-razão guarda o histórico (e a devolução)");

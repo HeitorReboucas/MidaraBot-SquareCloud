@@ -212,7 +212,7 @@ export const saldoDaConta = (usuario: string) => contaDe(usuario).saldo;
 
 // ---------------- Extrato e auditoria ----------------
 
-/** Lançamentos de uma conta, do mais novo ao mais velho. shortcut: lê o livro inteiro; indexar por conta se passar de ~100 mil lançamentos. */
+/** Lançamentos de uma conta, do mais novo ao mais velho. shortcut: o SQL percorre o livro-razão inteiro (sem índice); criar índice por conta se passar de ~200 mil lançamentos. */
 export function extratoDe(c: Conta): (Lancamento & { id: string })[] {
   // Filtra no SQL: o livro-razão só cresce, e ler tudo a cada abertura do MiBank travaria o bot (o banco é síncrono).
   return banco()

@@ -36,7 +36,9 @@ export const PROTEGIDAS = new Set([
  * Só nestas (coisas da pessoa guardadas com id aleatório) citar a pessoa num campo de cima apaga o documento. Nas outras, o
  * documento é de OUTRA pessoa (ex.: ficha com `aprovadaPor` = quem foi resetado): ela só sai das listas.
  */
-const APAGA_SE_CITA = new Set(["ofertas", "mesas", "anuncios", "caronas", "transferencias", "gram-posts", "gram-denuncias", "aparencias", "cozinha-convites"]);
+const APAGA_SE_CITA = new Set(["ofertas", "mesas", "anuncios", "caronas", "transferencias", "gram-posts", "gram-denuncias", "aparencias", "cozinha-convites",
+  "salarios-pendentes", // senão a rotina paga depois o salário do personagem antigo
+]);
 
 /** Os ids de usuário dentro de um id de documento ("123", "123:456", "post-123"...). */
 const idsDe = (id: string) => id.split(/[^0-9]+/).filter((x) => x.length >= 15);
