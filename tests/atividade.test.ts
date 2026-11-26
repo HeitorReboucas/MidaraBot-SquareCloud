@@ -138,5 +138,7 @@ test("a página montada (web/publico/cozinha.js) está em dia com web/cozinha/: 
   const esbuild = await import("esbuild");
   const { OPCOES_DA_ATIVIDADE, SAIDA_DA_ATIVIDADE } = await import("../scripts/montar-atividade.ts");
   const r = await esbuild.build({ ...OPCOES_DA_ATIVIDADE, write: false, logLevel: "silent" });
-  assert.equal(r.outputFiles[0]!.text, readFileSync(SAIDA_DA_ATIVIDADE, "utf8"));
+  // O Git do Windows pode trocar a quebra de linha ao baixar: compara sem ela.
+  const semCr = (s: string) => s.replace(/\r\n/g, "\n");
+  assert.equal(semCr(r.outputFiles[0]!.text), semCr(readFileSync(SAIDA_DA_ATIVIDADE, "utf8")));
 });
