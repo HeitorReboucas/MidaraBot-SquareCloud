@@ -71,8 +71,14 @@ export const PERSONAGENS: Record<string, Fixa> = {
       secao("🔑", "Como funciona", galhos([
         "Compre pelo **/celular → 🏠 MidaraHome**: o bot abre o seu tópico aqui (alugar, só quarto no Hotel Lumière)",
         "**Privado**: só você, os moradores e os convidados entram. **Aberto**: quem tem ficha visita",
-        "Pelo painel (no tópico ou no app): 😴 dormir, 🚿 banho, 📦 baú, convidar e escolher moradores",
+        "Pelo painel (no tópico ou no app): 😴 dormir, 🚿 banho, 📦 baú e 👥 convivência",
+        "**Contas da casa** (luz, água e gás) toda semana, da conta do dono; sem saldo, a casa fica sem luz até alguém pagar",
       ], "coracao")),
+      secao("👥", "Quem mora junto", galhos([
+        "👑 **Dono**: tudo. 🔑 **Responsável**: um morador de confiança (convida, escolhe moradores, faz obras do próprio bolso)",
+        "🫂 **Morador**: usa os cômodos e o baú. O dono escolhe o que cada cargo pode",
+        "💌 **Convidado**: visita; pede para usar quarto, banheiro, cozinha, horta ou academia e, liberado, usa por 24 h",
+      ], "fita")),
       secao("🏗️", "Cômodos e obras", galhos([
         "Toda moradia vem com **quarto, banheiro, cozinha, sala e armazém**, e tem espaços livres para construir mais",
         "Cada cômodo sobe de nível por **obra** (paga da conta, leva tempo real, uma por vez): apartamento até o 3, casa até o 4, mansão até o 5",

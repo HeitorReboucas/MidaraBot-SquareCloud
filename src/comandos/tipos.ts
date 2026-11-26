@@ -2,7 +2,8 @@
 //
 // Regra do projeto: POUCOS comandos raiz, e TUDO é subcomando dentro de um grupo:
 //   /admin <sistema> <ação>      ex.: /admin ficha ver, /admin aparencia liberar
-// Sistema novo = GRUPO novo dentro do comando que já existe, nunca comando raiz novo.
+// A equipe tem três raízes por ÁREA (limite de 8000 caracteres por raiz; src/comandos/admin/index.ts): /admin,
+// /admin-economia e /admin-mundo. Sistema novo = GRUPO novo na área dele, nunca comando raiz novo.
 // Membro comum usa botões; comando de barra é para a equipe (ou quando o dono pedir).
 //
 // Exceção pedida pelo dono (25/11/2026): /perfil, comando de MEMBRO sem grupo (`ComandoSimples`).

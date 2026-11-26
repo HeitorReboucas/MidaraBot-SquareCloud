@@ -65,13 +65,13 @@ export const STAFF: Record<string, Fixa> = {
         "Arte, nunca foto de pessoa real",
         "**Possível repetido**: se for o mesmo personagem, use **/admin aparencia juntar**",
       ], "fita")),
-      texto("-# Outras ferramentas: **/admin ficha** (ver, editar, pendentes, reiniciar, apagar, apagar-rolagem), **/admin progresso** (xp, nivel, zerar...), **/admin mochila** (dar, tirar, dinheiro, fome...), **/admin aparencia** (liberar, juntar) e **/admin aniversario** (definir, remover). Comandos diretos: tudo nas opções, com motivo, no 📋 logs."),
+      texto("-# Outras ferramentas: **/admin ficha** (ver, editar, pendentes, reiniciar, apagar, apagar-rolagem), **/admin progresso** (xp, nivel, zerar...), **/admin mochila** (dar, tirar, dinheiro, fome...), **/admin aparencia** (liberar, juntar) e **/admin aniversario** (definir, remover). Economia em **/admin-economia** (banco, empresas, lojas); moradia, viagem e celular em **/admin-mundo**. Comandos diretos: tudo nas opções, com motivo, no 📋 logs."),
     ]),
 
   staff_logs: () =>
     tela("staff", ["📋", "Logs", "Toda edição da equipe no jogo", "fita"], [
       secao("✅", "Já aparece aqui", lista([
-        "Cada mudança feita pelo **/admin**: ficha, progressão, mochila, Mi-Yens, barras do corpo, trocas, aparências e aniversários",
+        "Cada mudança feita pela equipe (**/admin**, **/admin-economia**, **/admin-mundo**): ficha, progressão, mochila, Mi-Yens, barras do corpo, trocas, aparências e aniversários",
         "Quem fez, de quem era o personagem, **antes → depois** e o **motivo** (sempre obrigatório)",
       ], "coracao"), "Fica guardado também no banco do bot."),
       divisoria(),

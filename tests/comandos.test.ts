@@ -18,7 +18,7 @@ test("todo comando é /raiz grupo subcomando e monta sem erro", async () => {
       assert.ok("options" in g && g.options?.length, `/${c.name} ${g.name} sem subcomandos`);
     }
   }
-  assert.deepEqual(json.map((c) => c.name), ["admin", "perfil", "dar", "trocar", "celular", "ping"]);
+  assert.deepEqual(json.map((c) => c.name), ["admin", "admin-economia", "admin-mundo", "perfil", "dar", "trocar", "celular", "ping"]);
   for (const nome of ["dar", "trocar", "celular"]) assert.equal(json.find((c) => c.name === nome)!.default_member_permissions, undefined, `/${nome} é para todo membro`);
   const ping = json.find((c) => c.name === "ping")!;
   assert.equal(ping.default_member_permissions, undefined, "/ping é para todo membro");
@@ -41,23 +41,25 @@ test("opções obrigatórias vêm antes das opcionais (senão o Discord recusa T
   for (const c of comandosEmJson() as unknown as Op[]) conferir(`/${c.name}`, c.options);
 });
 
-test("/admin é direto: nada de painel, toda ação pede motivo, e cabe no limite do Discord", async () => {
+test("comandos da equipe são diretos: nada de painel, toda ação pede motivo, e cada raiz cabe no limite do Discord", async () => {
   const { comandosEmJson } = await import("../src/comandos/index.ts");
   type Op = { name: string; description?: string; value?: unknown; required?: boolean; options?: Op[]; choices?: Op[] };
-  const admin = comandosEmJson().find((c) => c.name === "admin") as unknown as Op;
+  for (const nome of ["admin", "admin-economia", "admin-mundo"]) {
+  const admin = comandosEmJson().find((c) => c.name === nome) as unknown as Op;
   // Só olhar não precisa de motivo; editar ficha abre o formulário, que já pede o motivo.
   const semMotivo = new Set(["ver", "pessoa", "pendentes", "auditoria", "atualizar-cartao", "editar"]);
   for (const g of admin.options ?? []) {
     for (const s of g.options ?? []) {
-      assert.notEqual(s.name, "painel", `/admin ${g.name} painel: comando de admin é direto (pedido do dono)`);
+      assert.notEqual(s.name, "painel", `/${nome} ${g.name} painel: comando de admin é direto (pedido do dono)`);
       if (semMotivo.has(s.name)) continue;
-      assert.ok(s.options?.some((o) => o.name === "motivo" && o.required), `/admin ${g.name} ${s.name} sem motivo obrigatório`);
+      assert.ok(s.options?.some((o) => o.name === "motivo" && o.required), `/${nome} ${g.name} ${s.name} sem motivo obrigatório`);
     }
   }
   // O Discord recusa o comando se nomes + descrições + escolhas passarem de 8000 caracteres.
   const conta = (o: Op): number => o.name.length + (o.description?.length ?? 0) + (o.value !== undefined ? String(o.value).length : 0)
     + (o.options ?? []).reduce((s, x) => s + conta(x), 0) + (o.choices ?? []).reduce((s, x) => s + conta(x), 0);
-  assert.ok(conta(admin) <= 8000, `/admin tem ${conta(admin)} caracteres (máximo 8000): encurte as descrições`);
+  assert.ok(conta(admin) <= 8000, `/${nome} tem ${conta(admin)} caracteres (máximo 8000): encurte as descrições`);
+  }
 });
 
 test("banco guarda, lista e apaga documentos", async () => {

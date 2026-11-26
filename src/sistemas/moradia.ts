@@ -5,7 +5,9 @@
 //     só no hotel). Paga da CONTA do MiBank para a reserva. A mansão ainda paga IPTU semanal.
 //   - IPTU vencido sem saldo: 3 dias de atraso e a mansão é perdida (o baú volta para a mochila do dono).
 //   - Vender devolve 50% (da reserva).
-//   - Começa PRIVADA (só o dono, os moradores e os convidados entram). Moradores também descansam e usam o baú.
+//   - Começa PRIVADA (só o dono, os moradores e os convidados entram). Quem pode o quê: convivencia.ts (dono,
+//     responsável, morador, convidado; o dono ajusta as permissões).
+//   - Contas da casa (luz, água e gás) toda semana em TODAS; a mansão paga também o IPTU. Não passou: sem luz até pagar.
 //   - Baú: guarda itens da mochila (veículo não), com espaço pelos Armazéns (e a Adega, só bebidas).
 //   - Cômodos e obras (o que era a qualidade): src/sistemas/casa.ts; baú, moradores e IPTU vêm deles (casa-efeitos.ts).
 //   - Hotel: quarto por noite (1 a 7), pago ao caixa do hotel; renovar volta para o mesmo quarto.
@@ -13,12 +15,13 @@
 
 import { colecao, transacao } from "../data/banco.ts";
 import { itemPorId } from "../data/itens.ts";
-import type { Comodo, Obra } from "../data/comodos.ts";
+import type { Comodo, Obra, TipoDeComodo } from "../data/comodos.ts";
+import { pode, podeTirar, semAPessoa, type CargoAjustavel, type Permissao } from "./convivencia.ts";
 import {
   CIDADE_DOS_APARTAMENTOS, CIDADES_DE_MORADIA, EMPRESA_DO_HOTEL, MAX_NOITES, MORADIAS, PARTE_DA_VENDA, QUARTOS, type Qualidade, type TipoDeMoradia,
   type TipoDeQuarto,
 } from "../data/moradias.ts";
-import { cabeNoBau, comodosIniciais, espacoDoBau, iptuDe, maxMoradores, ocupadoNoBau, textoDoBau, valorDe } from "./casa-efeitos.ts";
+import { cabeNoBau, comodosIniciais, espacoDoBau, maxMoradores, ocupadoNoBau, semanalTotal, textoDoBau, valorDe } from "./casa-efeitos.ts";
 import { SemSaldo, mover, saldoDaConta } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, mochilaDe, semEspaco, transferirVarias, type Item, type Mochila } from "./mochila.ts";
@@ -41,6 +44,16 @@ export interface Moradia {
   posts?: Record<string, string>;
   /** Horta: o dia (Brasília, "AAAA-MM-DD") em que foi regada. */
   regadaEm?: string;
+  /** Moradores promovidos a 🔑 responsável (convivencia.ts). */
+  responsaveis?: string[];
+  /** O que cada cargo pode (ausente: o padrão de convivencia.ts). */
+  permissoes?: Partial<Record<CargoAjustavel, Permissao[]>>;
+  /** Convidados liberados para usar um tipo de cômodo: usuário → cômodo → até (ms). */
+  liberados?: Record<string, Partial<Record<TipoDeComodo, number>>>;
+  /** Pedidos de convidados para usar um cômodo. */
+  pedidos?: { de: string; comodo: TipoDeComodo; em: number }[];
+  /** Contas que não passaram (M¥): enquanto houver, a casa fica sem luz e água. */
+  devendo?: number;
   /** Chave da cidade do endereço. */
   cidade: string;
   /** Só o dono, os moradores e os convidados entram. */
@@ -87,8 +100,8 @@ export const nomeDaMoradia = (m: Moradia) =>
 export const cidadeDe = (m: Moradia) => CIDADES_DE_MORADIA.find((c) => c.chave === m.cidade)?.nome ?? m.cidade;
 // Baú, moradores e IPTU vêm dos cômodos (casa-efeitos.ts).
 export { espacoDoBau, maxMoradores, ocupadoNoBau };
-/** O IPTU semanal (só a mansão paga; pelos cômodos). */
-export const semanalDe = (m: Moradia) => iptuDe(m);
+/** O que sai por semana: contas da casa (todas) + IPTU (só a mansão). */
+export const semanalDe = (m: Moradia) => semanalTotal(m);
 
 function pagar(u: string, valor: number, descricao: string): void {
   mover(`banco:${u}`, "mibank", valor, "moradia", descricao);
@@ -101,13 +114,12 @@ export function comprar(u: string, tipo: TipoDeMoradia, cidadeEscolhida: string,
   if (moradiaDe(u, tipo)) return erro(`Você já tem um(a) ${MORADIAS[tipo].nome.toLowerCase()}. É uma de cada tipo.`);
   if (!CIDADES_DE_MORADIA.some((c) => c.chave === cidade)) return erro("Escolha uma cidade.");
   const valor = MORADIAS[tipo].compra;
-  const semanal = MORADIAS[tipo].iptu;
   try {
     transacao(() => {
       pagar(u, valor, `Compra: ${MORADIAS[tipo].nome}`);
       MORADIAS_.gravar(idDaMoradia(u, tipo), {
         dono: u, tipo, comodos: comodosIniciais(tipo), investido: 0, cidade, privada: true, moradores: [], convidados: [], bau: [], canal: null,
-        vence: semanal ? agora + SEMANA : 0, desde: agora,
+        vence: agora + SEMANA, desde: agora,
       });
     });
   } catch (e) {
@@ -152,75 +164,115 @@ export function sair(u: string, tipo: TipoDeMoradia): Resultado & { moradia?: Mo
   return { ok: true, frase: `Vendida: ${ienes(volta)} na sua conta. O baú voltou para a mochila.`, moradia: m };
 }
 
-/** Cobra as semanas vencidas. Devolve as moradias perdidas por atraso (o canal delas precisa sumir). */
+/**
+ * Cobra a semana (contas da casa + IPTU da mansão) e tenta quitar o que está devendo. Conta que não passa vira
+ * DÍVIDA (`devendo`): a casa fica sem luz e água até alguém pagar (a rotina cobra sozinha quando entra saldo).
+ * Só a MANSÃO é perdida: 3 dias de atraso. Moradia sem `vence` (as antigas sem cobrança) começa a pagar daqui a
+ * uma semana. Devolve as moradias perdidas (o canal delas precisa sumir) e os avisos para o celular.
+ */
 export function cobrarMoradias(agora = Date.now()): { perdidas: Moradia[]; avisos: { dono: string; frase: string }[] } {
   const perdidas: Moradia[] = [];
   const avisos: { dono: string; frase: string }[] = [];
-  for (const [id, m] of MORADIAS_.todos()) {
-    if (!m.vence || agora < m.vence) continue;
-    const valor = semanalDe(m);
-    const oque = "IPTU";
-    try {
-      pagar(m.dono, valor, `${oque} da semana: ${MORADIAS[m.tipo].nome}`);
-      const { atrasada: _, ...resto } = m;
-      MORADIAS_.gravar(id, { ...resto, vence: m.vence + SEMANA });
-    } catch (e) {
-      if (!(e instanceof SemSaldo)) throw e;
-      const desde = m.atrasada ?? agora;
-      if (agora - desde >= DIAS_DE_ATRASO * DIA) {
-        const fora = desocupar(id);
-        if (fora) {
-          perdidas.push(fora);
-          avisos.push({ dono: m.dono, frase: `🏚️ Você perdeu ${nomeDaMoradia(m)}: ${DIAS_DE_ATRASO} dias sem pagar o ${oque.toLowerCase()}. O baú voltou para a sua mochila.` });
-        }
-      } else if (!m.atrasada) {
-        MORADIAS_.gravar(id, { ...m, atrasada: agora });
-        avisos.push({ dono: m.dono, frase: `⚠️ O ${oque.toLowerCase()} de ${nomeDaMoradia(m)} (${ienes(valor)}) não passou: falta saldo na conta. Em ${DIAS_DE_ATRASO} dias sem pagar, você perde a moradia.` });
+  for (const [id, original] of MORADIAS_.todos()) {
+    let m = original;
+    if (!m.vence) {
+      MORADIAS_.gravar(id, { ...m, vence: agora + SEMANA });
+      continue;
+    }
+    // Quitar a dívida assim que der (do dono).
+    if (m.devendo) {
+      try {
+        pagar(m.dono, m.devendo, `Contas atrasadas: ${MORADIAS[m.tipo].nome}`);
+        const { devendo: _d, atrasada: _a, ...resto } = m;
+        m = MORADIAS_.gravar(id, resto);
+        avisos.push({ dono: m.dono, frase: `💡 As contas atrasadas de ${nomeDaMoradia(m)} foram pagas: a luz e a água voltaram.` });
+      } catch (e) {
+        if (!(e instanceof SemSaldo)) throw e;
+      }
+    }
+    if (agora >= m.vence) {
+      const valor = semanalDe(m);
+      try {
+        if (m.devendo) throw new SemSaldo("ainda devendo");
+        pagar(m.dono, valor, `Contas da semana: ${MORADIAS[m.tipo].nome}`);
+        m = MORADIAS_.gravar(id, { ...m, vence: m.vence + SEMANA });
+      } catch (e) {
+        if (!(e instanceof SemSaldo)) throw e;
+        const perde = MORADIAS[m.tipo].iptu > 0;
+        m = MORADIAS_.gravar(id, { ...m, vence: m.vence + SEMANA, devendo: (m.devendo ?? 0) + valor, atrasada: m.atrasada ?? agora });
+        avisos.push({ dono: m.dono, frase: `💡 As contas de ${nomeDaMoradia(m)} (${ienes(valor)}) não passaram: falta saldo na conta. A casa está sem luz e água até pagar (${ienes(m.devendo!)}; qualquer morador paga pelo painel).${perde ? ` Em ${DIAS_DE_ATRASO} dias sem pagar, a mansão é perdida.` : ""}` });
+      }
+    }
+    // Só a mansão é perdida por atraso.
+    if (MORADIAS[m.tipo].iptu > 0 && m.devendo && m.atrasada && agora - m.atrasada >= DIAS_DE_ATRASO * DIA) {
+      const fora = desocupar(id);
+      if (fora) {
+        perdidas.push(fora);
+        avisos.push({ dono: m.dono, frase: `🏚️ Você perdeu ${nomeDaMoradia(m)}: ${DIAS_DE_ATRASO} dias sem pagar o IPTU e as contas. O baú voltou para a sua mochila.` });
       }
     }
   }
   return { perdidas, avisos };
 }
 
-// ---------------- Moradores, convidados, privacidade ----------------
-
-function doDono(u: string, tipo: TipoDeMoradia): Moradia | null {
-  return moradiaDe(u, tipo);
+/** Quem mora (dono, responsável ou morador) paga as contas atrasadas com a PRÓPRIA conta: a luz volta. */
+export function pagarContas(quem: string, dono: string, tipo: TipoDeMoradia): Resultado {
+  const m = moradiaDe(dono, tipo);
+  if (!m || !moraEm(quem, m)) return erro("Só quem mora aqui paga as contas.");
+  if (!m.devendo) return erro("Não há conta atrasada.");
+  const valor = m.devendo;
+  try {
+    transacao(() => {
+      pagar(quem, valor, `Contas atrasadas: ${MORADIAS[tipo].nome}${quem === dono ? "" : " (pagou por quem mora)"}`);
+      const { devendo: _d, atrasada: _a, ...resto } = m;
+      MORADIAS_.gravar(idDaMoradia(dono, tipo), resto);
+    });
+  } catch (e) {
+    if (e instanceof SemSaldo) return erro(`As contas atrasadas são ${ienes(valor)} e saem da sua conta (você tem ${ienes(saldoDaConta(quem))}).`);
+    throw e;
+  }
+  return { ok: true, frase: `💡 Contas pagas (${ienes(valor)}): a luz e a água voltaram.` };
 }
 
-export function adicionarMorador(u: string, tipo: TipoDeMoradia, alvo: string): Resultado {
-  const m = doDono(u, tipo);
-  if (!m) return erro("Só o dono escolhe os moradores.");
-  if (alvo === u) return erro("Você já mora aqui.");
+// ---------------- Moradores, convidados, privacidade ----------------
+
+/** Adiciona um morador (o dono, ou quem tem a permissão "moradores"). */
+export function adicionarMorador(quem: string, dono: string, tipo: TipoDeMoradia, alvo: string): Resultado {
+  const m = moradiaDe(dono, tipo);
+  if (!m || !pode(quem, m, "moradores")) return erro("Você não escolhe os moradores desta casa.");
+  if (alvo === dono) return erro("O dono já mora aqui.");
   if (!FICHAS.pegar(alvo)) return erro("Essa pessoa não tem personagem.");
   if (m.moradores.includes(alvo)) return erro("Já mora aqui.");
   if (m.moradores.length >= maxMoradores(m)) return erro(`Cabem ${maxMoradores(m)} moradores: construa ou melhore um Quarto para caber mais.`);
-  MORADIAS_.gravar(idDaMoradia(u, tipo), { ...m, moradores: [...m.moradores, alvo], convidados: m.convidados.filter((x) => x !== alvo) });
+  const sem = semAPessoa(m, alvo);
+  MORADIAS_.gravar(idDaMoradia(dono, tipo), { ...sem, moradores: [...m.moradores, alvo] });
   return { ok: true, frase: `${FICHAS.pegar(alvo)!.nome} agora mora aqui.` };
 }
 
-export function convidar(u: string, tipo: TipoDeMoradia, alvo: string): Resultado {
-  const m = doDono(u, tipo);
-  if (!m) return erro("Só o dono convida.");
-  if (alvo === u || m.moradores.includes(alvo) || m.convidados.includes(alvo)) return erro("Essa pessoa já entra aqui.");
+/** Convida alguém (o dono, ou quem tem a permissão "convidar"). */
+export function convidar(quem: string, dono: string, tipo: TipoDeMoradia, alvo: string): Resultado {
+  const m = moradiaDe(dono, tipo);
+  if (!m || !pode(quem, m, "convidar")) return erro("Você não convida ninguém para esta casa.");
+  if (alvo === dono || m.moradores.includes(alvo) || m.convidados.includes(alvo)) return erro("Essa pessoa já entra aqui.");
   if (!FICHAS.pegar(alvo)) return erro("Essa pessoa não tem personagem.");
   if (m.convidados.length >= 25) return erro("Até 25 convidados: tire alguém antes.");
-  MORADIAS_.gravar(idDaMoradia(u, tipo), { ...m, convidados: [...m.convidados, alvo] });
+  MORADIAS_.gravar(idDaMoradia(dono, tipo), { ...m, convidados: [...m.convidados, alvo] });
   return { ok: true, frase: `${FICHAS.pegar(alvo)!.nome} foi convidado(a).` };
 }
 
-/** Tira um morador ou convidado (o dono tira qualquer um; a pessoa pode sair sozinha). */
+/** Tira um morador ou convidado (regras em convivencia.ts: a pessoa pode sair sozinha; ninguém tira o dono). */
 export function tirarPessoa(quem: string, dono: string, tipo: TipoDeMoradia, alvo: string): Resultado {
   const m = moradiaDe(dono, tipo);
-  if (!m || (quem !== dono && quem !== alvo)) return erro("Só o dono tira alguém.");
-  MORADIAS_.gravar(idDaMoradia(dono, tipo), { ...m, moradores: m.moradores.filter((x) => x !== alvo), convidados: m.convidados.filter((x) => x !== alvo) });
-  return { ok: true, frase: `${FICHAS.pegar(alvo)?.nome ?? "A pessoa"} não entra mais.` };
+  if (!m) return erro("Essa moradia não existe mais.");
+  if (!podeTirar(quem, m, alvo)) return erro(alvo === dono ? "Ninguém tira o dono." : "Você não pode tirar essa pessoa.");
+  MORADIAS_.gravar(idDaMoradia(dono, tipo), semAPessoa(m, alvo));
+  return { ok: true, frase: quem === alvo ? "Você saiu desta moradia." : `${FICHAS.pegar(alvo)?.nome ?? "A pessoa"} não entra mais.` };
 }
 
-export function mudarPrivacidade(u: string, tipo: TipoDeMoradia, privada: boolean): Resultado {
-  const m = doDono(u, tipo);
-  if (!m) return erro("Só o dono muda isso.");
-  MORADIAS_.gravar(idDaMoradia(u, tipo), { ...m, privada });
+export function mudarPrivacidade(quem: string, dono: string, tipo: TipoDeMoradia, privada: boolean): Resultado {
+  const m = moradiaDe(dono, tipo);
+  if (!m || !pode(quem, m, "privacidade")) return erro("Você não muda a privacidade desta casa.");
+  MORADIAS_.gravar(idDaMoradia(dono, tipo), { ...m, privada });
   return { ok: true, frase: privada ? "Agora é privada." : "Agora é aberta a visitas." };
 }
 
@@ -231,10 +283,10 @@ export const gravarCanal = (dono: string, tipo: TipoDeMoradia, canal: string | n
 
 // ---------------- Baú ----------------
 
-/** Guarda `qtd` do item `nome` da mochila no baú (dono ou morador). */
+/** Guarda `qtd` do item `nome` da mochila no baú (quem tem a permissão "bau_guardar"). */
 export function guardar(u: string, dono: string, tipo: TipoDeMoradia, nome: string, qtd: number): Resultado {
   const m = moradiaDe(dono, tipo);
-  if (!m || !moraEm(u, m)) return erro("Só quem mora aqui usa o baú.");
+  if (!m || !pode(u, m, "bau_guardar")) return erro("Você não guarda coisas no baú desta casa.");
   if (!naCidade(u, m)) return erro(`O baú fica em ${cidadeDe(m)}: viaje até lá.`);
   const item = mochilaDe(u).itens.find((x) => x.nome === nome);
   if (!item) return erro("Esse item não está na sua mochila.");
@@ -250,9 +302,10 @@ export function guardar(u: string, dono: string, tipo: TipoDeMoradia, nome: stri
   });
 }
 
+/** Pega do baú para a mochila (quem tem a permissão "bau_pegar"). */
 export function retirar(u: string, dono: string, tipo: TipoDeMoradia, nome: string, qtd: number): Resultado {
   const m = moradiaDe(dono, tipo);
-  if (!m || !moraEm(u, m)) return erro("Só quem mora aqui usa o baú.");
+  if (!m || !pode(u, m, "bau_pegar")) return erro("Você não pega coisas do baú desta casa.");
   if (!naCidade(u, m)) return erro(`O baú fica em ${cidadeDe(m)}: viaje até lá.`);
   const item = m.bau.find((x) => x.nome === nome);
   if (!item) return erro("Esse item não está no baú.");

@@ -1,5 +1,12 @@
-// /admin: o comando da equipe. Cada sistema é um GRUPO (src/comandos/tipos.ts).
-// Sistema novo ganha um arquivo aqui (admin/<sistema>.ts) e entra na lista abaixo.
+// Os comandos da EQUIPE, divididos por área (pedido do dono, 26/11/2026): o Discord recusa um comando raiz com mais
+// de 8000 caracteres (nomes + descrições + opções), e o /admin sozinho já estava no limite. Cada área tem o seu raiz,
+// e cada sistema é um GRUPO dentro da área dele (src/comandos/tipos.ts):
+//
+//   /admin           o personagem: ficha, aparencia, progresso, mochila, aniversario
+//   /admin-economia  dinheiro e trabalho: banco, empresas, lojas
+//   /admin-mundo     o mundo do RP: moradia, viagem, celular
+//
+// Sistema novo ganha um arquivo aqui (admin/<sistema>.ts) e entra na área dele abaixo. Área nova só com pedido do dono.
 
 import type { Comando } from "../tipos.ts";
 import { GRUPO_ANIVERSARIO } from "./aniversario.ts";
@@ -16,7 +23,24 @@ import { GRUPO_MORADIA } from "./moradia.ts";
 
 export const ADMIN: Comando = {
   nome: "admin",
-  descricao: "Ferramentas da equipe",
+  descricao: "Equipe: o personagem (ficha, aparência, progresso, mochila, aniversário)",
   soEquipe: true,
-  grupos: [GRUPO_FICHA, GRUPO_MOCHILA, GRUPO_APARENCIA, GRUPO_ANIVERSARIO, GRUPO_PROGRESSO, GRUPO_BANCO, GRUPO_EMPRESAS, GRUPO_LOJAS, GRUPO_CELULAR, GRUPO_VIAGEM, GRUPO_MORADIA],
+  grupos: [GRUPO_FICHA, GRUPO_MOCHILA, GRUPO_APARENCIA, GRUPO_ANIVERSARIO, GRUPO_PROGRESSO],
 };
+
+export const ADMIN_ECONOMIA: Comando = {
+  nome: "admin-economia",
+  descricao: "Equipe: dinheiro e trabalho (banco, empresas, lojas)",
+  soEquipe: true,
+  grupos: [GRUPO_BANCO, GRUPO_EMPRESAS, GRUPO_LOJAS],
+};
+
+export const ADMIN_MUNDO: Comando = {
+  nome: "admin-mundo",
+  descricao: "Equipe: o mundo do RP (moradia, viagem, celular)",
+  soEquipe: true,
+  grupos: [GRUPO_MORADIA, GRUPO_VIAGEM, GRUPO_CELULAR],
+};
+
+/** Os três, na ordem em que aparecem no Discord. */
+export const COMANDOS_DA_EQUIPE = [ADMIN, ADMIN_ECONOMIA, ADMIN_MUNDO];

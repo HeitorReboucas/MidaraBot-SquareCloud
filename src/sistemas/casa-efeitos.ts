@@ -9,7 +9,7 @@ import {
   ADEGA, ARMAZEM, COMODOS, ESCRITORIO, GARAGEM, HELIPONTO, PESO_NO_IPTU, PLANTAS, QUARTO, SALA, type Comodo, type TipoDeComodo,
 } from "../data/comodos.ts";
 import { itemPorId } from "../data/itens.ts";
-import { MORADIAS, precoDeCompra, type Qualidade, type TipoDeMoradia } from "../data/moradias.ts";
+import { CONTAS, MORADIAS, precoDeCompra, type Qualidade, type TipoDeMoradia } from "../data/moradias.ts";
 import type { Item } from "./mochila.ts";
 import type { Moradia } from "./moradia.ts";
 
@@ -60,6 +60,14 @@ export function iptuDe(m: Moradia): number {
   return Math.round(porPeso * comodosDe(m).reduce((s, c) => s + (PESO_NO_IPTU[c.nivel - 1] ?? 0), 0));
 }
 
+const pesoDosComodos = (m: Moradia) => comodosDe(m).reduce((s, c) => s + (PESO_NO_IPTU[c.nivel - 1] ?? 0), 0);
+/** Contas da casa (luz, água e gás) por semana: o peso dos cômodos × o valor do tipo + cada morador. Toda moradia paga. */
+export const contasDe = (m: Moradia) => Math.round(CONTAS.porPeso[m.tipo] * pesoDosComodos(m)) + CONTAS.porMorador * m.moradores.length;
+/** O que sai da conta do dono toda semana: contas + IPTU (só a mansão). */
+export const semanalTotal = (m: Moradia) => contasDe(m) + iptuDe(m);
+/** Contas atrasadas: a casa está sem luz e água (os cômodos param, o baú continua). */
+export const semLuz = (m: Moradia) => (m.devendo ?? 0) > 0;
+
 /** O que se pagou nas obras (moradia antiga: a diferença da qualidade). */
 export const investidoEm = (m: Moradia) => m.investido ?? (m.qualidade ? precoDeCompra(m.tipo, m.qualidade) - MORADIAS[m.tipo].compra : 0);
 /** Quanto a moradia vale: compra + obras (patrimônio; a venda devolve uma parte disto). */
@@ -71,7 +79,8 @@ export const espacosLivres = (m: Moradia) => PLANTAS[m.tipo].iniciais.length + P
 // ---------------- Efeitos para os outros sistemas ----------------
 
 const moraEm = (u: string, m: Moradia) => m.dono === u || m.moradores.includes(u);
-const ondeMora = (u: string) => MORADIAS_.todos().map(([, m]) => m).filter((m) => moraEm(u, m));
+/** Onde a pessoa mora e a casa está com luz (sem luz, os bônus dos cômodos param). */
+const ondeMora = (u: string) => MORADIAS_.todos().map(([, m]) => m).filter((m) => moraEm(u, m) && !semLuz(m));
 
 /** A moradia daquele canal (casa: o canal; mansão: o fórum, pai do post; apartamento: o tópico). */
 export const moradiaDoCanal = (canal: string, pai: string | null): Moradia | null =>
@@ -80,7 +89,7 @@ export const moradiaDoCanal = (canal: string, pai: string | null): Moradia | nul
 /** Sala: a parte do XP normal que o RP dentro da moradia dá (0: não é moradia, ou não tem sala). */
 export function fatorDeXpNoCanal(canal: string, pai: string | null): number {
   const m = moradiaDoCanal(canal, pai);
-  return m ? pelo(m, "sala", SALA) : 0;
+  return m && !semLuz(m) ? pelo(m, "sala", SALA) : 0;
 }
 
 /** Escritório: segundos a mais por rodada nos minigames do trabalho (o melhor das casas onde a pessoa mora). */

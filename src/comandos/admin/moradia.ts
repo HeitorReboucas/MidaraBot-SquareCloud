@@ -1,4 +1,4 @@
-// /admin moradia <ação>: a equipe na moradia (regra do dono: todo sistema tem o seu /admin), por comandos
+// /admin-mundo moradia <ação>: a equipe na moradia (regra do dono: todo sistema tem o seu /admin), por comandos
 // DIRETOS (sem painel, pedido do dono 25/11/2026):
 //   ver usuario                          — moradias, hospedagem e matrícula
 //   estudante usuario matriculado motivo — marca/desmarca estudante (o dormitório)
@@ -6,19 +6,22 @@
 //   refazer-canal usuario tipo motivo    — refaz permissões e membros do canal
 //   encerrar-hotel usuario motivo        — encerra a hospedagem do hotel e tranca o quarto
 //   comodo usuario tipo comodo nivel motivo [numero] — define o nível de um cômodo (cria se não existir)
-//   obra usuario tipo acao motivo        — conclui agora ou cancela a obra (cancelar devolve o dinheiro, da reserva)
+//   obra usuario tipo acao motivo        — conclui agora ou cancela a obra (cancelar devolve TUDO a quem pagou, da reserva)
+//   contas usuario tipo motivo           — perdoa as contas atrasadas (a luz volta; nenhum dinheiro se move)
+//   responsavel usuario tipo pessoa sim motivo — põe ou tira um morador de 🔑 responsável
 // Toda ação pede MOTIVO e vai para o 📋・logs.
 
 import { MessageFlags, type SlashCommandSubcommandBuilder } from "discord.js";
 import { COMODOS, TIPOS_DE_COMODO, ehComodo } from "../../data/comodos.ts";
 import { MORADIAS, QUARTOS, ehTipo } from "../../data/moradias.ts";
 import { cancelarObra, concluirObraAgora, definirNivel } from "../../sistemas/casa.ts";
-import { comodosDe, nomeDoComodo, textoDoBau, valorDe } from "../../sistemas/casa-efeitos.ts";
+import { comodosDe, iptuDe, nomeDoComodo, semanalTotal, textoDoBau, valorDe } from "../../sistemas/casa-efeitos.ts";
+import { definirResponsavel } from "../../sistemas/convivencia.ts";
 import { postsDosComodos } from "../../sistemas/casa-telas.ts";
 import { FICHAS } from "../../sistemas/ficha/dados.ts";
 import { retratoDe } from "../../sistemas/mochila.ts";
 import {
-  ESTUDANTES, HOSPEDAGENS, cidadeDe, desocupar, ehEstudante, hospedagemDe, idDaMoradia, moradiaDe, moradiasDe, nomeDaMoradia,
+  ESTUDANTES, HOSPEDAGENS, MORADIAS_, cidadeDe, desocupar, ehEstudante, hospedagemDe, idDaMoradia, moradiaDe, moradiasDe, nomeDaMoradia,
 } from "../../sistemas/moradia.ts";
 import { apagarCanal, fecharQuarto, garantirCanal, sincronizarMatricula } from "../../sistemas/moradia-canais.ts";
 import { registrar } from "../../sistemas/registro.ts";
@@ -42,11 +45,13 @@ async function telaDaMoradia(u: string): Promise<Payload> {
       ? minhas.map((m) => [
         `${MORADIAS[m.tipo].emoji} **${MORADIAS[m.tipo].nome}** ・ ${cidadeDe(m)} ・ ${m.privada ? "privada" : "aberta"} ・ baú ${textoDoBau(m)} ・ ${m.moradores.length} morador(es)${m.canal ? ` ・ <#${m.canal}>` : " ・ sem canal"}${m.atrasada ? " ・ ⚠️ atrasada" : ""}`,
         `-# ${comodosDe(m).map((c) => `${COMODOS[c.tipo].emoji} ${nomeDoComodo(c)} ${c.nivel}`).join(" ・ ")} ・ vale ${valorDe(m).toLocaleString("pt-BR")} M¥`,
-        m.obra ? `-# 🔨 Obra: ${COMODOS[m.obra.tipo].emoji} ${nomeDoComodo({ id: m.obra.comodo, tipo: m.obra.tipo })} → nível ${m.obra.nivel}, pronta <t:${Math.floor(m.obra.ate / 1000)}:R> (pagou ${m.obra.custo.toLocaleString("pt-BR")} M¥)` : null,
+        m.obra ? `-# 🔨 Obra: ${COMODOS[m.obra.tipo].emoji} ${nomeDoComodo({ id: m.obra.comodo, tipo: m.obra.tipo })} → nível ${m.obra.nivel}, pronta <t:${Math.floor(m.obra.ate / 1000)}:R> (${m.obra.custo.toLocaleString("pt-BR")} M¥, pagou ${nome(m.obra.pagou ?? m.dono)})` : null,
+        `-# 💡 Contas: ${semanalTotal(m).toLocaleString("pt-BR")} M¥/semana (IPTU ${iptuDe(m).toLocaleString("pt-BR")}), próximas <t:${Math.floor(m.vence / 1000)}:R>${m.devendo ? ` ・ ⚠️ SEM LUZ, devendo ${m.devendo.toLocaleString("pt-BR")} M¥` : ""}`,
+        (m.responsaveis ?? []).length ? `-# 🔑 Responsáveis: ${(m.responsaveis ?? []).map(nome).join(", ")}` : null,
       ].filter(Boolean).join("\n")).join("\n")
       : "-# Nenhuma moradia."),
     texto(h ? `🛎️ Hotel: ${QUARTOS[h.tipo].nome} ${ativo ? `até <t:${Math.floor(h.ate / 1000)}:f>` : "(vencido)"}` : "-# Sem hospedagem."),
-    texto("-# Mudar: /admin moradia estudante, tirar, refazer-canal, encerrar-hotel, comodo ou obra."),
+    texto("-# Mudar: /admin-mundo moradia estudante, tirar, refazer-canal, encerrar-hotel, comodo, obra, contas ou responsavel."),
   ], { anexos: a.lista, efemera: true });
 }
 
@@ -141,7 +146,7 @@ export const GRUPO_MORADIA: Grupo = {
     },
     {
       nome: "obra",
-      descricao: "Conclui ou cancela uma obra",
+      descricao: "Conclui ou cancela uma obra (cancelar devolve tudo)",
       opcoes: (s) => comMotivo(comTipo(s)
         .addStringOption((o) => o.setName("acao").setDescription("O que fazer").setRequired(true)
           .addChoices({ name: "Concluir agora", value: "concluir" }, { name: "Cancelar (devolve)", value: "cancelar" }))),
@@ -159,12 +164,50 @@ export const GRUPO_MORADIA: Grupo = {
           if (nova) await postsDosComodos(i.guild, nova).catch((e) => console.error("Mansão (cômodos):", e));
           depois = "obra concluída";
         } else {
-          const r = cancelarObra(u, tipo);
+          const r = cancelarObra(null, u, tipo, Date.now(), true);
           if (!r.ok) return responder(i, "erro", r.erro);
           depois = r.frase;
         }
         await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Moradia", acao: `Obra (${MORADIAS[tipo].nome})`, antes, depois, motivo: motivoDoComando(i) });
         await feito(i, depois, antes, depois);
+      },
+    },
+    {
+      nome: "contas",
+      descricao: "Perdoa as contas atrasadas (a luz volta)",
+      opcoes: (s) => comMotivo(comTipo(s)),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true).id;
+        const tipo = i.options.getString("tipo", true);
+        const m = ehTipo(tipo) ? moradiaDe(u, tipo) : null;
+        if (!ehTipo(tipo) || !m) return responder(i, "erro", `${nome(u)} não tem essa moradia.`);
+        if (!m.devendo) return responder(i, "info", "Não há conta atrasada.");
+        const antes = `devendo ${m.devendo.toLocaleString("pt-BR")} M¥ (sem luz)`;
+        const { devendo: _d, atrasada: _a, ...resto } = m;
+        MORADIAS_.gravar(idDaMoradia(u, tipo), resto);
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Moradia", acao: `Perdoar contas (${MORADIAS[tipo].nome})`, antes, depois: "sem dívida, com luz", motivo: motivoDoComando(i) });
+        await feito(i, "Contas perdoadas: a luz e a água voltaram.", antes, "sem dívida");
+      },
+    },
+    {
+      nome: "responsavel",
+      descricao: "Põe ou tira um morador de responsável",
+      opcoes: (s) => comMotivo(comTipo(s)
+        .addUserOption((o) => o.setName("pessoa").setDescription("O morador").setRequired(true))
+        .addBooleanOption((o) => o.setName("sim").setDescription("Sim: responsável; não: morador").setRequired(true))),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true).id;
+        const tipo = i.options.getString("tipo", true);
+        const alvo = i.options.getUser("pessoa", true).id;
+        const sim = i.options.getBoolean("sim", true);
+        if (!ehTipo(tipo) || !moradiaDe(u, tipo)) return responder(i, "erro", `${nome(u)} não tem essa moradia.`);
+        const r = definirResponsavel(u, u, tipo, alvo, sim);
+        if (!r.ok) return responder(i, "erro", r.erro);
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        const [antes, depois] = sim ? ["morador", "responsável"] : ["responsável", "morador"];
+        await registrar(i.guild, { quem: i.user.id, alvo, sistema: "Moradia", acao: `Responsável (${MORADIAS[tipo].nome} de ${nome(u)})`, antes, depois, motivo: motivoDoComando(i) });
+        await feito(i, `${nome(alvo)}: ${r.frase}`, antes, depois);
       },
     },
     {

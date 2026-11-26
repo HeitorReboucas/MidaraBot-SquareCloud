@@ -4,7 +4,7 @@
 import { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, type Interaction } from "discord.js";
 import { aviso, cartao } from "../ui/container.ts";
 import { ehEquipe } from "../sistemas/equipe.ts";
-import { ADMIN } from "./admin/index.ts";
+import { COMANDOS_DA_EQUIPE } from "./admin/index.ts";
 import { PERFIL } from "./perfil.ts";
 import { PING } from "./ping.ts";
 import { DAR } from "./dar.ts";
@@ -12,7 +12,7 @@ import { TROCAR } from "./trocar.ts";
 import { CELULAR } from "./celular.ts";
 import type { Comando, ComandoSimples } from "./tipos.ts";
 
-export const COMANDOS: Comando[] = [ADMIN, PERFIL, DAR, TROCAR, CELULAR, PING];
+export const COMANDOS: Comando[] = [...COMANDOS_DA_EQUIPE, PERFIL, DAR, TROCAR, CELULAR, PING];
 
 /** JSON que vai para o Discord. */
 export function comandosEmJson() {

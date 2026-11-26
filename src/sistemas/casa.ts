@@ -2,9 +2,11 @@
 // Catálogo e números em src/data/comodos.ts; o que eles fazem pelos outros sistemas em casa-efeitos.ts; telas em
 // casa-telas.ts.
 //
-//   - OBRA: só o dono; uma por moradia; paga da CONTA para a reserva do MiBank e leva tempo real (6 h a 4 dias).
-//     Durante a obra o cômodo continua funcionando no nível antigo. A rotina das moradias conclui (e avisa).
-//   - USO: quem mora (dono e moradores) e está na cidade da moradia; o Spa também para os convidados.
+//   - OBRA: o dono ou quem tem a permissão "obras" (🔑 responsável), pagando da PRÓPRIA conta para a reserva do
+//     MiBank; uma por moradia; tempo real (6 h a 4 dias). Durante a obra o cômodo funciona no nível antigo. A rotina
+//     das moradias conclui (e avisa). Quem pagou (ou o dono) CANCELA antes de acabar: volta a parte do tempo que falta.
+//   - USO: quem tem a permissão "comodos" e está na cidade; o convidado usa o Spa e o que o dono liberou (convivencia.ts).
+//     Casa com contas atrasadas fica sem luz e água: nenhum cômodo funciona até pagar.
 //   - Migração: a qualidade antiga vira o nível dos cômodos (simples 1, confortável 2, luxo 3), sem perder baú,
 //     moradores nem valor; o IPTU da mansão fica igual.
 
@@ -17,11 +19,12 @@ import { itemPorId } from "../data/itens.ts";
 import { MORADIAS, type TipoDeMoradia } from "../data/moradias.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import {
-  NIVEL_DA_QUALIDADE, comodosDe, espacoDoBau, espacosLivres, investidoEm, maxMoradores, nivelDo, nomeDoComodo,
+  NIVEL_DA_QUALIDADE, comodosDe, espacoDoBau, espacosLivres, investidoEm, maxMoradores, nivelDo, nomeDoComodo, semLuz,
 } from "./casa-efeitos.ts";
 import { SemSaldo, mover, saldoDaConta } from "./economia.ts";
 import { MOCHILAS, darDoCatalogo, ienes, mochilaDe, remover, semEspaco, type Mochila } from "./mochila.ts";
-import { MORADIAS_, cidadeDe, entraEm, idDaMoradia, moraEm, naCidade, type Moradia } from "./moradia.ts";
+import { MORADIAS_, cidadeDe, idDaMoradia, naCidade, type Moradia } from "./moradia.ts";
+import { LIBERAVEIS, pode, podeUsarComodo } from "./convivencia.ts";
 import {
   banhoAgora, descansarAgora, energiaDe, fraseDoBanho, fraseDoDescanso, gastarAgora, higieneDe, MAXIMO, necessidadesDe, vidaDe, vidaMaximaDe,
 } from "./necessidades.ts";
@@ -90,7 +93,7 @@ function comecarObra(u: string, m: Moradia, comodo: string, t: TipoDeComodo, niv
   try {
     transacao(() => {
       if (custo > 0) mover(`banco:${u}`, "mibank", custo, "moradia", `Obra: ${oque} (${MORADIAS[m.tipo].nome})`);
-      gravar({ ...m, comodos: comodosDe(m), obra: { comodo, tipo: t, nivel, ate: agora + horas * HORA, custo, desde: agora }, investido: investidoEm(m) + custo });
+      gravar({ ...m, comodos: comodosDe(m), obra: { comodo, tipo: t, nivel, ate: agora + horas * HORA, custo, desde: agora, pagou: u }, investido: investidoEm(m) + custo });
     });
   } catch (e) {
     if (e instanceof SemSaldo) return erro(`A obra custa ${ienes(custo)} e sai da conta (na conta: ${ienes(saldoDaConta(u))}).`);
@@ -102,10 +105,18 @@ function comecarObra(u: string, m: Moradia, comodo: string, t: TipoDeComodo, niv
 const obraEmAndamento = (m: Moradia) =>
   m.obra ? erro(`Já tem uma obra aqui (${COMODOS[m.obra.tipo].emoji} ${COMODOS[m.obra.tipo].nome}): fica pronta <t:${Math.floor(m.obra.ate / 1000)}:R>. É uma por vez.`) : null;
 
-/** Evolui um cômodo (só o dono). */
-export function evoluir(u: string, tipo: TipoDeMoradia, comodo: string, agora = Date.now()): Resultado {
-  const m = pegar(u, tipo);
-  if (!m) return erro("Só o dono faz obra na moradia.");
+/** Quem pode fazer obra aqui (o dono, ou quem tem a permissão "obras"), ou o erro. */
+function paraObra(u: string, dono: string, tipo: TipoDeMoradia): Moradia | { erro: string } {
+  const m = pegar(dono, tipo);
+  if (!m) return { erro: "Essa moradia não existe mais." };
+  if (!pode(u, m, "obras")) return { erro: "Você não faz obras nesta casa (o dono libera aos responsáveis)." };
+  return m;
+}
+
+/** Evolui um cômodo (o dono ou um responsável, pagando da própria conta). */
+export function evoluir(u: string, dono: string, tipo: TipoDeMoradia, comodo: string, agora = Date.now()): Resultado {
+  const m = paraObra(u, dono, tipo);
+  if ("erro" in m) return erro(m.erro);
   const ja = obraEmAndamento(m);
   if (ja) return ja;
   const c = comodoDe(m, comodo);
@@ -115,10 +126,10 @@ export function evoluir(u: string, tipo: TipoDeMoradia, comodo: string, agora = 
   return comecarObra(u, m, c.id, c.tipo, o.nivel, o.custo, o.horas, agora, `${COMODOS[c.tipo].emoji} ${nomeDoComodo(c)} para o nível ${o.nivel}`);
 }
 
-/** Constrói um cômodo novo num espaço livre (só o dono). */
-export function construir(u: string, tipo: TipoDeMoradia, t: TipoDeComodo, agora = Date.now()): Resultado {
-  const m = pegar(u, tipo);
-  if (!m) return erro("Só o dono faz obra na moradia.");
+/** Constrói um cômodo novo num espaço livre (o dono ou um responsável, pagando da própria conta). */
+export function construir(u: string, dono: string, tipo: TipoDeMoradia, t: TipoDeComodo, agora = Date.now()): Resultado {
+  const m = paraObra(u, dono, tipo);
+  if ("erro" in m) return erro(m.erro);
   const ja = obraEmAndamento(m);
   if (ja) return ja;
   if (!COMODOS[t].onde.includes(m.tipo)) return erro(`Um(a) ${MORADIAS[m.tipo].nome.toLowerCase()} não tem espaço para ${COMODOS[t].nome.toLowerCase()}.`);
@@ -157,14 +168,32 @@ export function concluirObraAgora(dono: string, tipo: TipoDeMoradia): Moradia | 
   return m?.obra ? gravar(aplicarObra(m)) : null;
 }
 
-/** A equipe cancela a obra: o dinheiro volta para a conta (da reserva). */
-export function cancelarObra(dono: string, tipo: TipoDeMoradia): Resultado {
+/** Quanto volta se cancelar a obra agora: a parte do tempo que falta (a parte feita se perdeu). */
+export function reembolsoDaObra(m: Moradia, agora = Date.now()): number {
+  const o = m.obra;
+  if (!o) return 0;
+  const total = Math.max(1, o.ate - o.desde);
+  const falta = Math.min(1, Math.max(0, (o.ate - agora) / total));
+  return Math.floor(o.custo * falta);
+}
+
+/** Quem pode cancelar a obra: quem pagou ou o dono. */
+export const podeCancelarObra = (u: string, m: Moradia) => !!m.obra && (u === m.dono || u === (m.obra.pagou ?? m.dono));
+
+/**
+ * Cancela a obra antes de acabar. Jogador: devolve a parte do tempo que falta. Equipe (`tudo`): devolve tudo.
+ * O dinheiro sai da reserva para quem pagou.
+ */
+export function cancelarObra(quem: string | null, dono: string, tipo: TipoDeMoradia, agora = Date.now(), tudo = false): Resultado {
   const m = pegar(dono, tipo);
   if (!m?.obra) return erro("Não há obra nessa moradia.");
+  if (quem !== null && !podeCancelarObra(quem, m)) return erro("Só quem pagou a obra (ou o dono) cancela.");
   const o = m.obra;
+  const pagou = o.pagou ?? dono;
+  const volta = tudo ? o.custo : reembolsoDaObra(m, agora);
   try {
     transacao(() => {
-      if (o.custo > 0) mover("mibank", `banco:${dono}`, o.custo, "moradia", `Obra cancelada: ${COMODOS[o.tipo].nome}`);
+      if (volta > 0) mover("mibank", `banco:${pagou}`, volta, "moradia", `Obra cancelada: ${COMODOS[o.tipo].nome}`);
       const { obra: _o, ...resto } = m;
       gravar({ ...resto, investido: Math.max(0, investidoEm(m) - o.custo) });
     });
@@ -172,7 +201,7 @@ export function cancelarObra(dono: string, tipo: TipoDeMoradia): Resultado {
     if (e instanceof SemSaldo) return erro("A reserva do MiBank não tem para devolver agora.");
     throw e;
   }
-  return { ok: true, frase: `Obra cancelada; ${ienes(o.custo)} voltaram para a conta.` };
+  return { ok: true, frase: `Obra cancelada; ${ienes(volta)} voltaram para a conta${pagou === quem || quem === null ? "" : " de quem pagou"}.` };
 }
 
 /** A equipe define o nível de um cômodo (cria se não existir). */
@@ -190,12 +219,17 @@ export function definirNivel(dono: string, tipo: TipoDeMoradia, t: TipoDeComodo,
 
 // ---------------- Uso ----------------
 
-/** Quem pode usar o cômodo agora (mora ali, ou convidado no Spa; está na cidade). */
+/** Quem pode usar o cômodo agora (permissão, Spa ou liberação de convidado; está na cidade; a casa tem luz). */
 function paraUsar(u: string, dono: string, tipo: TipoDeMoradia, t: TipoDeComodo): { m: Moradia; nivel: number } | { erro: string } {
   const m = pegar(dono, tipo);
   if (!m) return { erro: "Essa moradia não existe mais." };
-  if (!(COMODOS[t].convidados ? entraEm(u, m) : moraEm(u, m))) return { erro: `Só quem mora aqui usa ${COMODOS[t].nome === "Cozinha" ? "a" : "o"} ${COMODOS[t].nome.toLowerCase()}.` };
+  if (!podeUsarComodo(u, m, t)) {
+    return { erro: m.convidados.includes(u) && LIBERAVEIS.includes(t)
+      ? `Convidado(a) usa ${COMODOS[t].emoji} ${COMODOS[t].nome} só com permissão: peça pela página do cômodo.`
+      : `Você não usa ${COMODOS[t].emoji} ${COMODOS[t].nome} nesta casa.` };
+  }
   if (!naCidade(u, m)) return { erro: `A moradia fica em ${cidadeDe(m)}: viaje até lá.` };
+  if (semLuz(m)) return { erro: `💡 A casa está sem luz e água: as contas estão atrasadas (${ienes(m.devendo ?? 0)}). Quem mora aqui paga pelo painel.` };
   const nivel = nivelDo(m, t);
   if (!nivel) return { erro: `Esta moradia não tem ${COMODOS[t].nome.toLowerCase()}.` };
   return { m, nivel };

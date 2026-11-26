@@ -32,7 +32,7 @@ async function telaDaLoja(e: Empresa): Promise<Payload> {
       const padrao = precoPadrao(e.id, p.id);
       return `${p.item.emoji} **${p.item.nome}** ・ ${ienes(p.preco)}${p.preco !== padrao ? ` (padrão ${ienes(padrao)})` : ""} ・ 📦 ${p.estoque}/${p.maximo}\n-# repor 1 custa ${ienes(custoDeRepor(e.id, p.id))} ao caixa`;
     }).join("\n")),
-    texto("-# Mudar: /admin lojas item, repor ou atualizar-cartao."),
+    texto("-# Mudar: /admin-economia lojas item, repor ou atualizar-cartao."),
   ], { anexos: a.lista, efemera: true });
 }
 

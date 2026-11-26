@@ -279,8 +279,18 @@ Já funcionam (24/11/2026):
   conclui e avisa no MidaraHome. Vender devolve 50% de compra + obras; o patrimônio conta as obras. **IPTU da mansão** segue os
   cômodos (calibrado para quem já tinha pagar igual). Na mansão, **um post do fórum por cômodo**. **Móveis como item: NÃO** (decisão
   do dono: seria só dinheiro com um passo a mais). As moradias antigas migraram uma vez (`migrarParaComodos`: simples 1, confortável
-  2, luxo 3, sem perder baú, moradores nem valor). `/admin moradia comodo|obra`. Arte dos pratos e de 7 cômodos pedida
-  (`docs/pedidos-emoji/lote-30-casa.md`).
+  2, luxo 3, sem perder baú, moradores nem valor). `/admin-mundo moradia comodo|obra|contas|responsavel`. Obra: o dono ou
+  um responsável (do PRÓPRIO bolso); quem pagou (ou o dono) **cancela** e recebe a parte do tempo que falta. Arte dos pratos e de 7 cômodos pedida (`docs/pedidos-emoji/lote-30-casa.md`).
+- **Convivência** (`src/sistemas/convivencia.ts` regras, `convivencia-telas.ts` a tela 👥, 26/11/2026, pedido do dono): 👑 Dono (tudo;
+  só ele vende, nomeia responsáveis e muda permissões), 🔑 Responsável (morador promovido), 🫂 Morador, 💌 Convidado. Permissões:
+  cômodos, guardar no baú, pegar do baú, convidar (e responder pedidos), moradores, privacidade, obras; o dono liga e desliga as do
+  Responsável e do Morador. Convidado **pede** para usar Quarto, Banheiro, Cozinha, Horta ou Academia; o dono (ou quem convida)
+  libera por 24 h ou recusa, e corta quando quiser; o Spa é dele sem pedir; baú, adega, garagem etc. nunca. Ninguém tira o dono;
+  responsável não tira responsável; o dono tira qualquer um a qualquer hora; todo mundo sai sozinho.
+- **Contas da casa** (pedido do dono, 26/11/2026): **toda moradia** paga por semana luz, água e gás (`CONTAS` em `data/moradias.ts`:
+  peso dos cômodos × 50/80/150 por tipo + M¥ 40 por morador; apartamento novo M¥ 250, casa 400, mansão 750 + o IPTU). Não passou:
+  vira dívida (`devendo`) e a casa fica **sem luz e água** (cômodos e bônus param; baú continua); a rotina quita sozinha quando entra
+  saldo, e **qualquer morador** paga pelo painel. Só a mansão é perdida (3 dias). As antigas começam a pagar uma semana depois.
 - **Reajuste da economia** (pedido do dono, 25/11/2026: "caro demais, empregos pagam pouco"): salários ×8 (primeiro cargo
   M¥ 960-1.760 por turno, CEO até 5.600), reserva de 100 milhões, inicial de um salário mínimo (M¥ 1.000); comida, bebida, saúde,
   presentes, hotel e passagens IGUAIS; celulares II/III, veículos e moradias 30% mais baratos (apartamento 21 mil, casa 84 mil,
@@ -324,12 +334,15 @@ quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido d
   (`/admin mochila dar usuario item motivo [quantidade]`), com autocompletar para item/empresa/loja, e a ação
   acontece na hora. `motivo` é opção obrigatória (depois das outras obrigatórias). Só olhar é `ver`.
 
-- Poucos comandos raiz (hoje `/admin`, `/perfil`, `/dar`, `/trocar`, `/celular` e `/ping`). **Exceções** pedidas pelo dono
+- Poucos comandos raiz (hoje `/admin`, `/admin-economia`, `/admin-mundo`, `/perfil`, `/dar`, `/trocar`, `/celular` e `/ping`).
+  **A equipe tem 3 raízes por ÁREA** (pedido do dono, 26/11/2026: o Discord recusa um comando raiz acima de 8000 caracteres
+  e o /admin estava no limite): `/admin` (ficha, aparencia, progresso, mochila, aniversario), `/admin-economia` (banco,
+  empresas, lojas) e `/admin-mundo` (moradia, viagem, celular). Sistema novo entra na área dele; área nova só com pedido. **Exceções** pedidas pelo dono
   (25/11/2026): `/perfil`, `/dar`, `/trocar`, `/celular` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
-  `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`). Nunca comando raiz novo
-  para um sistema.
+  `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`; ou `/admin-economia`, `/admin-mundo`). Nunca
+  comando raiz novo para um sistema.
 - Cada grupo num arquivo: `src/comandos/admin/<sistema>.ts` exporta um `Grupo` (`comandos/tipos.ts`),
-  e entra na lista de `src/comandos/admin/index.ts`. O tipo `Comando` só aceita grupos.
+  e entra na área dele em `src/comandos/admin/index.ts` (o teste confere o limite de cada raiz). O tipo `Comando` só aceita grupos.
 - `/admin` só aparece para quem tem "Gerenciar mensagens" e confere o cargo da equipe ao usar.
 - Mudou comando, grupo ou opção: o bot registra sozinho ao ligar (deploy); `npm run comandos` faz na hora. O teste
   `tests/comandos.test.ts` confere o formato.

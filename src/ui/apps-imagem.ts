@@ -368,7 +368,7 @@ export async function desenharPay(cor: number, hora: string, p: PayNaTela): Prom
 
 export interface ImovelNaTela {
   nome: string; emoji: string; resumo: string; preco: string; cidade: string; bau: number; moradores: number;
-  /** "M¥ 3.000/semana" (mansão) ou null (sem conta semanal). */
+  /** "contas M¥ 250/semana" (o que sai por semana), ou null (nada por semana). */
   iptu: string | null; venda: string; saldo: string; podePagar: boolean;
   /** "Você já tem um apartamento" */
   aviso?: string;
@@ -387,7 +387,7 @@ export async function desenharImovel(cor: number, hora: string, d: ImovelNaTela)
   const preco = await texto(d.preco, 40, VERDE);
   t.pecas.push({ input: preco.input, left: Math.round(x + (l - preco.w) / 2), top: y });
   y += preco.h + 8;
-  const sub = await texto(semEmoji(d.iptu ? `+ IPTU de ${d.iptu}` : "Sem aluguel: é sua"), 19, t.suave);
+  const sub = await texto(semEmoji(d.iptu ? `+ ${d.iptu}` : "Sem aluguel: é sua"), 19, t.suave);
   t.pecas.push({ input: sub.input, left: Math.round(x + (l - sub.w) / 2), top: y });
   y = AREA.y + 414;
   y = (await resumo(t, y, [{ rotulo: "Cidade", valor: d.cidade }, { rotulo: "Na sua conta", valor: d.saldo, cor: d.podePagar ? VERDE : VERMELHO }], 88)) + 12;

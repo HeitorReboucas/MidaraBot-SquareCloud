@@ -65,6 +65,16 @@ export const ehQualidade = (x: string): x is Qualidade => x in QUALIDADES;
 export const precoDeCompra = (t: TipoDeMoradia, q: Qualidade = "simples") => MORADIAS[t].compra * QUALIDADES[q].fator;
 /** O IPTU ANTIGO por qualidade (a migração confere que o novo, pelos cômodos, bate com ele). */
 export const iptuSemanal = (t: TipoDeMoradia, q: Qualidade = "simples") => MORADIAS[t].iptu * QUALIDADES[q].fator;
+/**
+ * CONTAS DA CASA (luz, água e gás; pedido do dono, 26/11/2026): toda moradia paga por semana, da conta do dono para a
+ * reserva. Cada cômodo pesa pelo nível (PESO_NO_IPTU, src/data/comodos.ts) × o valor do tipo, mais um tanto por morador.
+ * A mansão paga isso E o IPTU. Conta que não passa: a casa fica sem luz e água (os cômodos param) até alguém pagar.
+ */
+export const CONTAS = {
+  porPeso: { apartamento: 50, casa: 80, mansao: 150 } as Record<TipoDeMoradia, number>,
+  porMorador: 40,
+} as const;
+
 /** Vender uma moradia comprada devolve esta parte do preço (da reserva). */
 export const PARTE_DA_VENDA = 0.5;
 

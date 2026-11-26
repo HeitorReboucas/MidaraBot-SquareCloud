@@ -202,4 +202,8 @@ export function efeitoDoNivel(t: TipoDeComodo, n: number): string {
 /** Um cômodo construído. `id`: o tipo, e "-2", "-3"... para o segundo Quarto, o segundo Banheiro... */
 export interface Comodo { id: string; tipo: TipoDeComodo; nivel: number }
 /** A obra em andamento (uma por moradia): `comodo` novo (ainda fora da lista) ou um que sobe para `nivel`. */
-export interface Obra { comodo: string; tipo: TipoDeComodo; nivel: number; ate: number; custo: number; desde: number }
+export interface Obra {
+  comodo: string; tipo: TipoDeComodo; nivel: number; ate: number; custo: number; desde: number;
+  /** Quem pagou (o dono ou um 🔑 responsável); o reembolso volta para essa pessoa. Ausente = o dono. */
+  pagou?: string;
+}

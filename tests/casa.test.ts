@@ -41,19 +41,20 @@ test("migração: a qualidade vira nível, sem perder baú, moradores, valor nem
     assert.ok(M.espacoDoBau(m) >= MORADIAS[tipo].bau[q], `${tipo}: baú`);
     assert.ok(M.maxMoradores(m) >= MORADIAS[tipo].moradores[q], `${tipo}: moradores`);
     assert.equal(F.valorDe(m), precoDeCompra(tipo, q), `${tipo}: vale o mesmo`);
-    assert.equal(M.semanalDe(m), iptuSemanal(tipo, q), `${tipo}: o mesmo IPTU`);
+    assert.equal(F.iptuDe(m), iptuSemanal(tipo, q), `${tipo}: o mesmo IPTU`);
+    assert.ok(F.contasDe(m) > 0, `${tipo}: paga contas da casa`);
   }
 });
 
 test("obras: evoluir paga da conta, leva tempo, uma por vez; conclui sozinha", () => {
   assert.ok(M.comprar("a", "casa", "tokyo", t0).ok);
   const conta = E.saldoDaConta("a");
-  const r = C.evoluir("a", "casa", "quarto", t0);
+  const r = C.evoluir("a", "a", "casa", "quarto", t0);
   assert.ok(r.ok, r.ok ? "" : r.erro);
   assert.equal(E.saldoDaConta("a"), conta - D.custoDaEvolucao("quarto", 2));
-  assert.equal(C.evoluir("a", "casa", "banheiro", t0).ok, false, "uma obra por vez");
-  assert.equal(C.construir("a", "casa", "horta", t0).ok, false, "nem construir durante a obra");
-  assert.equal(C.evoluir("b", "casa", "quarto", t0).ok, false, "só o dono");
+  assert.equal(C.evoluir("a", "a", "casa", "banheiro", t0).ok, false, "uma obra por vez");
+  assert.equal(C.construir("a", "a", "casa", "horta", t0).ok, false, "nem construir durante a obra");
+  assert.equal(C.evoluir("b", "a", "casa", "quarto", t0).ok, false, "quem não mora não faz obra");
   assert.equal(F.nivelDo(M.moradiaDe("a", "casa")!, "quarto"), 1, "funciona no nível antigo durante a obra");
   assert.equal(C.concluirObras(t0 + HORA).length, 0, "ainda não");
   const prontas = C.concluirObras(t0 + D.horasDaObra(2) * HORA);
@@ -67,17 +68,17 @@ test("obras: evoluir paga da conta, leva tempo, uma por vez; conclui sozinha", (
 
 test("construir: só no espaço livre, só o que o tipo permite, até o máximo; teto de nível do tipo", () => {
   assert.ok(M.comprar("a", "apartamento", "tokyo", t0).ok);
-  assert.equal(C.construir("a", "apartamento", "garagem", t0).ok, false, "apartamento não tem garagem");
-  assert.ok(C.construir("a", "apartamento", "escritorio", t0).ok);
+  assert.equal(C.construir("a", "a", "apartamento", "garagem", t0).ok, false, "apartamento não tem garagem");
+  assert.ok(C.construir("a", "a", "apartamento", "escritorio", t0).ok);
   C.concluirObras(t0 + 7 * HORA);
   assert.equal(F.espacosLivres(M.moradiaDe("a", "apartamento")!), 0);
-  assert.equal(C.construir("a", "apartamento", "quarto", t0 + 8 * HORA).ok, false, "sem espaço livre");
+  assert.equal(C.construir("a", "a", "apartamento", "quarto", t0 + 8 * HORA).ok, false, "sem espaço livre");
   C.definirNivel("a", "apartamento", "sala", 1, 3);
   const m = M.moradiaDe("a", "apartamento")!;
   assert.ok("erro" in C.proximoNivel(m, C.comodoDe(m, "sala")!), "apartamento vai até o nível 3");
   // Casa: segundo quarto ganha o id quarto-2 e soma moradores.
   const antes = M.maxMoradores(M.moradiaDe("a", "casa")!);
-  assert.ok(C.construir("a", "casa", "quarto", t0 + 10 * HORA).ok);
+  assert.ok(C.construir("a", "a", "casa", "quarto", t0 + 10 * HORA).ok);
   C.concluirObras(t0 + 20 * HORA);
   const casa = M.moradiaDe("a", "casa")!;
   assert.ok(C.comodoDe(casa, "quarto-2"));
@@ -88,9 +89,9 @@ test("construir: só no espaço livre, só o que o tipo permite, até o máximo;
 
 test("cancelar a obra devolve o dinheiro (da reserva)", () => {
   const conta = E.saldoDaConta("a");
-  assert.ok(C.construir("a", "casa", "horta", t0 + 30 * HORA).ok);
+  assert.ok(C.construir("a", "a", "casa", "horta", t0 + 30 * HORA).ok);
   assert.equal(E.saldoDaConta("a"), conta - D.COMODOS.horta.construir);
-  assert.ok(C.cancelarObra("a", "casa").ok);
+  assert.ok(C.cancelarObra("a", "a", "casa", t0 + 30 * HORA).ok, "cancelada logo no começo: volta tudo");
   assert.equal(E.saldoDaConta("a"), conta);
   assert.equal(M.moradiaDe("a", "casa")!.obra, undefined);
   bate();
@@ -143,7 +144,7 @@ test("horta: uma vez por dia por moradia; colhe pelo nível", () => {
 
 test("mansão: academia dá XP uma vez por dia e gasta o corpo; spa serve aos convidados", () => {
   assert.ok(M.comprar("a", "mansao", "tokyo", t0).ok);
-  assert.equal(C.construir("a", "casa", "academia", t0).ok, false, "academia é só na mansão");
+  assert.equal(C.construir("a", "a", "casa", "academia", t0).ok, false, "academia é só na mansão");
   C.definirNivel("a", "mansao", "academia", 1, 2);
   C.definirNivel("a", "mansao", "spa", 1, 1);
   N.NECESSIDADES.gravar("a", { fome: 100, sede: 100, energia: 100, higiene: 100, em: t0 });
@@ -153,7 +154,7 @@ test("mansão: academia dá XP uma vez por dia e gasta o corpo; spa serve aos co
   assert.equal(progressoDe("a").xp, xp + D.ACADEMIA.xp[1]);
   assert.ok(N.energiaDe(N.necessidadesDe("a", t0)) < 100, "treinar cansa");
   assert.equal(C.treinar("a", "a", "mansao", t0 + HORA).ok, false, "uma vez por dia");
-  assert.ok(M.convidar("a", "mansao", "v").ok);
+  assert.ok(M.convidar("a", "a", "mansao", "v").ok);
   N.NECESSIDADES.gravar("v", { fome: 100, sede: 100, energia: 20, higiene: 10, em: t0 });
   assert.ok(C.relaxar("v", "a", "mansao", t0).ok, "convidado usa o spa");
   assert.equal(N.energiaDe(N.necessidadesDe("v", t0)), 20 + D.SPA.energia[0]);
@@ -193,7 +194,7 @@ test("efeitos: Sala (XP no canal), Escritório (segundos), Garagem (combustível
 test("telas dos cômodos cabem no Discord (planta, cômodo, cozinha, post da mansão)", async () => {
   const { medirV2, foraDosLimitesV2 } = await import("../src/ui/container.ts");
   const T = await import("../src/sistemas/casa-telas.ts");
-  assert.ok(C.construir("a", "mansao", "quarto", t0 + 100 * HORA).ok);
+  assert.ok(C.construir("a", "a", "mansao", "quarto", t0 + 100 * HORA).ok);
   const m = M.moradiaDe("a", "mansao")!;
   const telas = [
     await T.telaPlanta("a", 0xffaacc, "a", "mansao"), await T.telaPlanta("a", 0xffaacc, "a", "apartamento", undefined, false),

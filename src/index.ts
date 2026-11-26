@@ -31,6 +31,7 @@ import { tratarCeo } from "./sistemas/ceo.ts";
 import { atualizarCartoesDasMoradias, rotinaDasMoradias, tratarMoradia } from "./sistemas/moradia-telas.ts";
 import { migrarParaComodos } from "./sistemas/casa.ts";
 import { tratarComodo } from "./sistemas/casa-telas.ts";
+import { tratarConvivencia } from "./sistemas/convivencia-telas.ts";
 import { sincronizarMoradiasDe } from "./sistemas/moradia-canais.ts";
 import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
 import { postarNoticiasPendentes, redesenharCanaisDoHub, tratarCelular } from "./sistemas/celular/telas.ts";
@@ -180,6 +181,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarCeo(interaction)) return;
     if (await tratarMoradia(interaction)) return;
     if (await tratarComodo(interaction)) return;
+    if (await tratarConvivencia(interaction)) return;
     if (await tratarLoja(interaction)) return;
     if (await tratarViagem(interaction)) return;
     if (await tratarCelular(interaction)) return;

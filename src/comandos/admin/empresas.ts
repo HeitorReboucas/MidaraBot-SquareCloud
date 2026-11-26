@@ -43,7 +43,7 @@ async function telaDaEmpresa(e: Empresa): Promise<Payload> {
     texto(cargos.map((c, n) => `**${n + 1}. ${c.nome}** ・ ${ienes(c.salario)}/turno ・ ${empregados(e.id, n).length}/${c.vagas} vaga(s)\n-# requisitos: atributo ${c.reqAtributo}, nível ${c.reqNivel}, ${c.reqTurnos} turno(s)`).join("\n")),
     divisoria(),
     texto(gente.length ? `**Funcionários**\n${gente.join("\n")}` : "-# Ninguém trabalha aqui ainda."),
-    texto("-# Mudar: /admin empresas editar-cargo ou caixa."),
+    texto("-# Mudar: /admin-economia empresas editar-cargo ou caixa."),
   ], { anexos: a.lista, efemera: true });
 }
 
@@ -70,7 +70,7 @@ async function telaDaPessoa(u: string): Promise<Payload> {
       ponto ? `${ponto.emoji} Ponto do turno aberto: **${ponto.nome}**` : null,
       `-# Últimas entrevistas: ${entrevistas.length ? entrevistas.join(", ") : "nenhuma"}`,
     ].filter(Boolean).join("\n")),
-    texto("-# Mudar: /admin empresas contratar, cargo, desligar, liberar ou ponto."),
+    texto("-# Mudar: /admin-economia empresas contratar, cargo, desligar, liberar ou ponto."),
   ], { anexos: a.lista, efemera: true });
 }
 
