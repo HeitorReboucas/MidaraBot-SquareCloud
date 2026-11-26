@@ -49,7 +49,8 @@ import { tratarAdminBanco } from "./comandos/admin/banco.ts";
 import { tratarEditorDeFicha } from "./comandos/admin/ficha-editor.ts";
 import { tratarOferta } from "./sistemas/trocas.ts";
 import { tratarBotaoDeTicket } from "./sistemas/tickets.ts";
-import { aviso, cartao } from "./ui/container.ts";
+import { aviso, cartao, texto } from "./ui/container.ts";
+import { lerEstado } from "./data/estado.ts";
 import { ARQUIVO_ESTADO } from "./data/estado.ts";
 import { ARQUIVO_BANCO } from "./data/banco.ts";
 import { AMBIENTE_REAL, ehOutroBot } from "./sistemas/instancia.ts";
@@ -220,6 +221,14 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (interaction.isButton() && (await tratarBotaoDeTicket(interaction))) return;
   } catch (err) {
     console.error("Erro ao tratar interação:", err);
+    // O detalhe vai para o 📋・logs da equipe (o console da hospedagem quase ninguém olha): o que foi clicado e o erro.
+    const qual = "customId" in interaction ? interaction.customId : interaction.isChatInputCommand() ? `/${interaction.commandName} ${interaction.options.getSubcommandGroup(false) ?? ""} ${interaction.options.getSubcommand(false) ?? ""}`.trim() : interaction.type;
+    const e = err as { message?: string; code?: unknown; stack?: string };
+    const onde = (e.stack ?? "").split("\n").find((l) => l.includes("src")) ?? "";
+    const logs = interaction.guild && lerEstado().canais.staff_logs ? await interaction.guild.channels.fetch(lerEstado().canais.staff_logs!).catch(() => null) : null;
+    if (logs?.isSendable()) {
+      await logs.send({ ...cartao("erro", [texto(`## ⚠️ Erro numa interação\n-# <@${interaction.user.id}> ・ \`${String(qual).slice(0, 100)}\`\n\`\`\`\n${String(e.message ?? err).slice(0, 900)}${e.code ? ` (código ${String(e.code)})` : ""}\n${onde.trim().slice(0, 300)}\n\`\`\``)]), allowedMentions: { parse: [] } }).catch(() => {});
+    }
     if (!interaction.isRepliable()) return;
     const p = cartao("erro", [aviso("erro", "Algo deu errado. Tente de novo ou fale com a equipe.")], { efemera: true });
     if (interaction.deferred || interaction.replied) await interaction.followUp(p).catch(() => {});
