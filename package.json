@@ -14,7 +14,8 @@
     "comandos": "node --env-file=.env scripts/registrar-comandos.ts",
     "start": "node --env-file=.env src/index.ts",
     "checar": "tsc",
-    "trailer": "node scripts/trailer/index.ts"
+    "trailer": "node scripts/trailer/index.ts",
+    "trailer:cozinha": "node scripts/trailer/cozinha.ts"
   },
   "dependencies": {
     "@twemoji/svg": "^15.0.0",

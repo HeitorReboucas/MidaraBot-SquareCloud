@@ -563,11 +563,15 @@ Referência do dono:
 
 ## Trailer das atualizações
 
-`npm run trailer` (`scripts/trailer/`, pedido do dono 26/11/2026) gera um vídeo Full HD deitado (~1 min) com as telas
+`npm run trailer` (`scripts/trailer/`, pedido do dono 26/11/2026) gera um vídeo Full HD deitado (~1 min e 25 s) com as telas
 DE VERDADE (as funções de `src/ui/`) e uma personagem de demonstração (Akemi Kurogane, retrato da mascote): perfil
-trocando de cor, celular nos 4 tiers, apps, celular em cada cor de cargo, mochila nas 4 bolsas e patrimônio da rua à
-mansão. `telas.ts` desenha as telas, `motor.ts` monta os quadros (sharp → ffmpeg), `index.ts` é a linha do tempo.
-Sai em `dados/trailer/`: `trailer.mp4` (master) e `trailer-discord.mp4` (até 10 MB). `-- --previa 5,20` gera só
+trocando de cor, celular nos 4 tiers, apps (MiBank, Gram, Map, mapa da cidade, Chat), postar no Gram (app e canal),
+News/Match/Market/Home, celular em cada cor de cargo, papel de parede (artes e foto do Gram), mochila nas 4 bolsas e
+patrimônio da rua à mansão. **Parte 2, a cozinha** (`npm run trailer:cozinha`, `cozinha.ts` + `telas-cozinha.ts`, ~54 s):
+a ficha da receita, as 6 etapas do capricho na mesa de preparo de verdade (GIFs tocando), a mascote provando (Excelente
+e queimado) e o nível de cozinheiro. `telas.ts` desenha as telas, `motor.ts` monta os quadros (sharp → ffmpeg),
+`pecas.ts` tem o que as duas partes dividem (placas, fundo, sakuras, GIF, render), `index.ts` é a linha do tempo.
+Sai em `dados/trailer/`: `trailer.mp4` (o principal: o dono tem Nitro) e `trailer-discord.mp4` (até 10 MB, para quem não tem). `-- --previa 5,20` gera só
 os quadros desses segundos. Banco em memória: não toca no `midara.db`. Música: Apple Cider (CC0, `assets/trailer/`).
 Precisa do ffmpeg no PATH.
 

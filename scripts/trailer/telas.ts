@@ -6,7 +6,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { desenharFicha } from "../../src/ui/ficha-imagem.ts";
 import { desenharTelaInicial, type AppNaTela } from "../../src/ui/celular-imagem.ts";
-import { desenharGram, desenharMapa, desenharPay } from "../../src/ui/apps-imagem.ts";
+import { desenharAnuncio, desenharGram, desenharImovel, desenharMapa, desenharMatch, desenharNews, desenharPapeis, desenharPay, desenharPost } from "../../src/ui/apps-imagem.ts";
+import { desenharPostDoGram } from "../../src/ui/redes-imagem.ts";
 import { desenharConversa, type MensagemNaTela } from "../../src/ui/chat-imagem.ts";
 import { desenharMapaDaCidade } from "../../src/ui/mapa-cidade.ts";
 import { desenharInventario, NOME_DO_FUNDO, type FundoDaBolsa, type ItemNaGrade } from "../../src/ui/mochila-imagem.ts";
@@ -20,7 +21,7 @@ import { COMODOS, type TipoDeComodo } from "../../src/data/comodos.ts";
 import { APPS, TIERS } from "../../src/sistemas/celular/dados.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const FOTO_MASCOTE = [
+export const FOTO_MASCOTE = [
   path.join(RAIZ, "assets/emojis/_bruto/ref_mascote/ref3.png"),
   path.join(RAIZ, "assets/emojis/rp_mascote.png"),
 ].find((f) => existsSync(f)) ?? null;
@@ -77,7 +78,8 @@ export function telaInicial(tier: 1 | 2 | 3 | 4, cor: number, papel: string | nu
       { emoji: "❤️", nome: "Vida", valor: 96, max: 124 }, { emoji: "🍙", nome: "Fome", valor: 72 }, { emoji: "💧", nome: "Sede", valor: 58 },
       { emoji: "⚡", nome: "Energia", valor: 84 }, { emoji: "🧼", nome: "Higiene", valor: 90 },
     ] : undefined,
-    papel: papel ? path.join(PAPEIS, papel) : null,
+    // Nome de um papel do catálogo (assets/celular/papeis) ou o caminho de uma foto (a do Gram).
+    papel: papel ? (path.isAbsolute(papel) ? papel : path.join(PAPEIS, papel)) : null,
   });
 }
 
@@ -132,6 +134,82 @@ export async function chat(cor: number, n: number): Promise<Buffer> {
   return r.png;
 }
 export const MENSAGENS_DO_CHAT = CONVERSA.length;
+
+// ---------------- Postar no Gram ----------------
+
+const POST = {
+  foto: path.join(PAPEIS, "sakura.webp"),
+  legenda: "Hanami com a Hana no parque. Primavera em Tokyo é outro nível!",
+  comentarios: [{ nome: "Hana Sato", texto: "que foto linda!!" }, { nome: "Ren Aoki", texto: "saudade de Tokyo..." }, { nome: "Yui Mori", texto: "me chama na próxima!" }],
+};
+/** A postagem aberta no app (celular em pé). */
+export function postNoApp(cor: number): Promise<Buffer> {
+  return desenharPost(cor, HORA, {
+    autor: NOME, retrato: FOTO_MASCOTE, emoji: "😈", onde: "Tokyo ・ agora", foto: POST.foto, legenda: POST.legenda,
+    curtidas: 42, curtiu: true, comentarios: POST.comentarios.slice(0, 2), totalDeComentarios: 3, posicao: "1 de 12",
+  });
+}
+/** O post como aparece no canal 📸・midaragram, com `curtidas` e os `n` primeiros comentários. */
+export function postNoCanal(cor: number, curtidas: number, n: number): Promise<Buffer> {
+  return desenharPostDoGram(cor, {
+    autor: NOME, retrato: FOTO_MASCOTE, emoji: "😈", onde: "Tokyo", foto: POST.foto, legenda: POST.legenda, curtidas,
+    comentarios: POST.comentarios.slice(Math.max(0, n - 2), n), totalDeComentarios: n, quando: "26 de novembro",
+  });
+}
+
+// ---------------- Os outros apps ----------------
+
+export function news(cor: number): Promise<Buffer> {
+  return desenharNews(cor, HORA, {
+    titulo: "Festival de inverno ilumina Shinjuku", foto: path.join(PAPEIS, "shinjuku.webp"), assinatura: "por Akemi Kurogane ・ Midara Shimbun", quando: "hoje, 18:20",
+    texto: "As ruas de Shinjuku ganharam luzes, barracas de comida e música ao vivo. O festival vai até domingo, e a estação está lotada desde cedo.",
+  }, ["Cafeteria Sakura lança bubble tea de morango", "Formatura na Universidade Seiran", "Moto Kaze em promoção"], "1 de 4", { inicio: 0, total: 4 });
+}
+
+export function match(cor: number): Promise<Buffer> {
+  return desenharMatch(cor, HORA, {
+    nome: "Ren Aoki", idade: 27, raca: "Elfo", cidade: "Yokohama", foto: null, emoji: "🧝",
+    bio: "Fotógrafo nas horas vagas, viciado em takoyaki. Procuro alguém para ver a roda-gigante da baía à noite.",
+  }, "Curta ou passe");
+}
+
+export function anuncio(cor: number): Promise<Buffer> {
+  return desenharAnuncio(cor, HORA, {
+    titulo: "Pelúcia de urso", emoji: itemPorId("pelucia")!.emoji, preco: "M¥ 900", efeito: itemPorId("pelucia")!.efeito,
+    texto: "Ganhei duas no festival, vendo uma! Super fofa e cheirosa.", vendedor: "Hana Sato", retrato: null, emojiDoVendedor: "🧝",
+    quando: "há 2 h", estado: "À venda",
+  });
+}
+
+export function casaAVenda(cor: number): Promise<Buffer> {
+  return desenharImovel(cor, HORA, {
+    nome: "Casa", emoji: "🏡", cidade: "Yokohama", preco: "M¥ 84.000", bau: 30, moradores: 3, venda: "50%",
+    resumo: "Um canal inteiro para a sua casa, com espaço para a família. Vem com quarto, banheiro, cozinha, sala e armazém, mais 3 espaços para construir.",
+    iptu: "contas de M¥ 400/semana", saldo: "M¥ 112.400", podePagar: true,
+  });
+}
+
+// ---------------- Papel de parede ----------------
+
+/** Os papéis que o trailer passa na tela inicial (o último é uma foto da própria pessoa no Gram). */
+export const PAPEIS_DO_TRAILER: { arquivo: string; nome: string; emoji: string }[] = [
+  { arquivo: "sakura.webp", nome: "Sakura no parque", emoji: "🌸" },
+  { arquivo: "shinjuku.webp", nome: "Neon de Shinjuku", emoji: "🌃" },
+  { arquivo: "praia.webp", nome: "Praia ao pôr do sol", emoji: "🏖️" },
+  { arquivo: "neve.webp", nome: "Cidade na neve", emoji: "❄️" },
+  { arquivo: "torii.webp", nome: "Torii no outono", emoji: "⛩️" },
+  { arquivo: "estrelas.webp", nome: "Céu estrelado", emoji: "🌌" },
+  ...(FOTO_MASCOTE ? [{ arquivo: FOTO_MASCOTE, nome: "Sua foto do Gram", emoji: "📸" }] : []),
+];
+
+export function gradeDePapeis(cor: number): Promise<Buffer> {
+  const catalogo = ["sakura", "shinjuku", "praia", "neve", "torii", "yokohama", "estrelas", "cafe"];
+  const nomes = ["Sakura no parque", "Neon de Shinjuku", "Praia ao pôr do sol", "Cidade na neve", "Torii no outono", "Roda-gigante na baía", "Céu estrelado", "Café num dia de chuva"];
+  return desenharPapeis(cor, HORA, [
+    { arquivo: null, emoji: "🎨", nome: "Cor pessoal", atual: false, numero: 1 },
+    ...catalogo.map((c, i) => ({ arquivo: path.join(PAPEIS, `${c}.webp`), emoji: "🖼️", nome: nomes[i]!, atual: c === "sakura", numero: i + 2 })),
+  ], { inicio: 0, total: 12 });
+}
 
 // ---------------- Mochila ----------------
 
