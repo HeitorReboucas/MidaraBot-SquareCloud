@@ -16,7 +16,7 @@ import { ehEquipe } from "../../sistemas/equipe.ts";
 import { aplicarPotencial, devolverCargos } from "../../sistemas/ficha/analise.ts";
 import { atualizarListaDeAparencias } from "../../sistemas/ficha/aparencias.ts";
 import { APARENCIAS, FICHAS, apagarImagemSemUso, chaveFinal, donoDe, salvarImagem } from "../../sistemas/ficha/dados.ts";
-import { GENEROS, LIMITES, generoPorChave, validarIdade, validarTexto, type Ficha } from "../../sistemas/ficha/regras.ts";
+import { GENEROS, LIMITES, SEXOS, generoEmTexto, generoPorChave, sexoPorChave, validarIdade, validarTexto, type Ficha } from "../../sistemas/ficha/regras.ts";
 import { origemEmTexto } from "../../sistemas/ficha/telas.ts";
 import { campoDeTexto, formularioDeAdmin, motivoDe, registrar } from "../../sistemas/registro.ts";
 import { aviso, cartao, opcoesDeMenu, type TipoAviso } from "../../ui/container.ts";
@@ -27,7 +27,7 @@ const cortar = (t: string, n = 150) => (t.length > n ? `${t.slice(0, n - 1)}…`
 /** Os campos editáveis, com o rótulo, o emoji e como mostrar o valor atual. */
 export const CAMPOS: Record<string, { nome: string; emoji: string; valor: (f: Ficha) => string }> = {
   nome: { nome: "Nome", emoji: "🌸", valor: (f) => f.nome },
-  genero: { nome: "Gênero", emoji: "🚻", valor: (f) => generoPorChave(f.genero)?.nome ?? "—" },
+  genero: { nome: "Sexo e gênero", emoji: "🚻", valor: (f) => `${sexoPorChave(f.sexo)?.nome ?? "—"} ・ ${generoEmTexto(f) ?? "—"}` },
   idade: { nome: "Idade", emoji: "🎂", valor: (f) => `${f.idade} anos` },
   cidade: { nome: "Cidade", emoji: "🏙️", valor: (f) => cidadePorChave(f.cidade).nome },
   atributos: { nome: "Atributos", emoji: "📊", valor: (f) => ATRIBUTOS.map((a) => `${a.nome} ${f.atributos[a.chave]}`).join(", ") },
@@ -52,7 +52,10 @@ export function formularioDoCampo(campo: string, f: Ficha) {
     case "idade": return formularioDeAdmin(id, titulo, [campoDeTexto("valor", "Idade", { valor: String(f.idade), max: 4, ajuda: `${racaPorChave(f.raca)?.nome}: de ${racaPorChave(f.raca)?.idade.join(" a ")} anos.` })]);
     case "personalidade": return formularioDeAdmin(id, titulo, [campoDeTexto("valor", "Personalidade", { valor: f.personalidade, min: LIMITES.personalidade[0], max: LIMITES.personalidade[1], longo: true })]);
     case "historia": return formularioDeAdmin(id, titulo, [campoDeTexto("valor", "História", { valor: f.historia, min: LIMITES.historia[0], max: LIMITES.historia[1], longo: true })]);
-    case "genero": return formularioDeAdmin(id, titulo, [menuNoFormulario("valor", "Gênero", GENEROS.map((g) => ({ valor: g.chave, rotulo: g.nome, emoji: g.emoji, padrao: g.chave === f.genero })))]);
+    case "genero": return formularioDeAdmin(id, titulo, [
+      menuNoFormulario("sexo", "Sexo biológico", SEXOS.map((x) => ({ valor: x.chave, rotulo: x.nome, emoji: x.emoji, padrao: x.chave === f.sexo }))),
+      menuNoFormulario("genero", "Identidade de gênero", GENEROS.map((g) => ({ valor: g.chave, rotulo: g.nome, emoji: g.emoji, padrao: g.chave === f.genero }))),
+    ]);
     case "cidade": return formularioDeAdmin(id, titulo, [menuNoFormulario("valor", "Cidade", CIDADES.map((c) => ({ valor: c.chave, rotulo: c.nome, emoji: c.emoji, padrao: c.chave === f.cidade })))]);
     case "atributos": return formularioDeAdmin(id, titulo, ATRIBUTOS.map((a) => campoDeTexto(a.chave, `${a.nome} (1 a ${f.potencial[a.chave]})`, { valor: String(f.atributos[a.chave]), max: 2 })));
     case "aparencia": return formularioDeAdmin(id, titulo, [new LabelBuilder().setLabel("Imagem nova").setDescription("Arte, nunca foto real. PNG, JPG, WEBP ou GIF.")
@@ -85,8 +88,9 @@ async function lerMudanca(i: ModalSubmitInteraction, campo: string, f: Ficha): P
       return v.ok ? { ok: true, ficha: { ...f, idade: v.valor } } : v;
     }
     case "genero": {
-      const g = generoPorChave(escolha());
-      return g ? { ok: true, ficha: { ...f, genero: g.chave } } : { ok: false, erro: "Gênero inválido." };
+      const s = sexoPorChave(i.fields.getStringSelectValues("sexo")[0]);
+      const g = generoPorChave(i.fields.getStringSelectValues("genero")[0]);
+      return s && g ? { ok: true, ficha: { ...f, sexo: s.chave, genero: g.chave } } : { ok: false, erro: "Escolha o sexo e o gênero." };
     }
     case "cidade": {
       const c = CIDADES.find((x) => x.chave === escolha());

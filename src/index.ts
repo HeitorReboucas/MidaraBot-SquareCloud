@@ -17,7 +17,7 @@ import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } f
 import { registrarRP } from "./sistemas/progresso.ts";
 import { abrirEmpresas, migrarCargosAntigos, reajustarCaixas, contarNoTurno, rotinaDosEmpregos } from "./sistemas/empregos.ts";
 import { prepararEconomia } from "./sistemas/economia.ts";
-import { fecharTopicosParados, migrarFichasSemPotencial } from "./sistemas/ficha/analise.ts";
+import { fecharTopicosParados, migrarFichasSemPotencial, migrarGenerosAntigos } from "./sistemas/ficha/analise.ts";
 import { consertarTelas, tratarFicha } from "./sistemas/ficha/fluxo.ts";
 import { tratarMochila } from "./sistemas/mochila.ts";
 import { tratarPerfil } from "./sistemas/perfil.ts";
@@ -94,6 +94,7 @@ client.once(Events.ClientReady, async (c) => {
   await guild.commands.set(comandosEmJson()).then((l) => console.log(`Comandos registrados: ${l.map((x) => `/${x.name}`).join(" ")}`))
     .catch((e) => console.error("Registrar comandos:", e));
   await migrarFichasSemPotencial(guild).catch((e) => console.error("Migrar fichas:", e));
+  await migrarGenerosAntigos(guild).catch((e) => console.error("Migrar sexo e gênero:", e));
   // Economia: reserva inicial do MiBank (uma vez) e os 2.000 M¥ de quem já tinha ficha (retroativo, uma vez).
   try {
     const e = prepararEconomia();

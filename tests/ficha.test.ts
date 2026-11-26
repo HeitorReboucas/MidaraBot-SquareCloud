@@ -96,7 +96,7 @@ test("textos têm mínimo e máximo", () => {
 // ---------------- Etapas e partes ----------------
 
 const completo: DadosDoPersonagem = {
-  nome: "Hana Sato", genero: "feminino", origem: "obra", personagem: "Frieren", obra: "Sousou no Frieren", chavePersonagem: "frieren",
+  nome: "Hana Sato", sexo: "feminino", genero: "mulher", origem: "obra", personagem: "Frieren", obra: "Sousou no Frieren", chavePersonagem: "frieren",
   aparencia: "nao-existe.png", personalidade: "p".repeat(900), historia: "h".repeat(1800), cidade: "tokyo", raca: "elfo", idade: 320,
   atributos: { corpo: 2, destreza: 4, mental: 4, social: 3 }, potencial: { corpo: 4, destreza: 9, mental: 10, social: 5 },
 };
@@ -216,13 +216,44 @@ test("potencial: 2 rolagens e o jogador escolhe uma", async () => {
   assert.notEqual(proximaEtapa({ ...sem, potencial: p2 }), "atributos");
 });
 
-test("gênero: só os três valem, vem logo depois do nome e falta em ficha antiga", async () => {
-  const { GENEROS, etapaFeita } = await import("../src/sistemas/ficha/regras.ts");
-  assert.deepEqual(GENEROS.map((g) => g.nome), ["Masculino", "Feminino", "Hermafrodita"]);
+test("sexo e gênero: duas escolhas no capítulo logo depois do nome; falta em ficha antiga", async () => {
+  const { GENEROS, SEXOS, etapaFeita, limparPartes } = await import("../src/sistemas/ficha/regras.ts");
+  assert.deepEqual(SEXOS.map((s) => s.nome), ["Masculino", "Feminino", "Intersexo"]);
+  assert.deepEqual(GENEROS.map((g) => g.nome), ["Homem", "Mulher", "Não binário", "Gênero fluido", "Agênero"]);
   assert.equal(ETAPAS.indexOf("genero"), ETAPAS.indexOf("nome") + 1);
-  assert.ok(etapaFeita({ genero: "hermafrodita" }, "genero"));
-  assert.equal(etapaFeita({ genero: "outro" as never }, "genero"), false);
-  // Ficha de antes da escolha: o gênero é a etapa que falta.
+  // O capítulo só fecha com as duas respostas.
+  assert.ok(etapaFeita({ sexo: "intersexo", genero: "nao-binario" }, "genero"));
+  assert.equal(etapaFeita({ sexo: "feminino" }, "genero"), false);
+  assert.equal(etapaFeita({ genero: "mulher" }, "genero"), false);
+  assert.equal(etapaFeita({ sexo: "feminino", genero: "outro" as never }, "genero"), false);
+  // Refazer a parte apaga as duas.
+  const limpo = limparPartes({ sexo: "feminino", genero: "mulher", nome: "x" }, ["genero"]);
+  assert.deepEqual(limpo, { nome: "x" });
+  // Ficha de antes da escolha: é a etapa que falta.
   const { genero: _g, ...antiga } = completo;
   assert.equal(proximaEtapa(antiga), "genero");
+});
+
+test("cis e trans saem sozinhos do sexo + gênero; fora do binário fica sem rótulo", async () => {
+  const { condicaoDeGenero, generoEmTexto } = await import("../src/sistemas/ficha/regras.ts");
+  assert.equal(condicaoDeGenero("masculino", "homem"), "cis");
+  assert.equal(condicaoDeGenero("feminino", "mulher"), "cis");
+  assert.equal(condicaoDeGenero("masculino", "mulher"), "trans");
+  assert.equal(condicaoDeGenero("feminino", "homem"), "trans");
+  assert.equal(condicaoDeGenero("intersexo", "mulher"), null);
+  assert.equal(condicaoDeGenero("feminino", "nao-binario"), null);
+  assert.equal(generoEmTexto({ sexo: "masculino", genero: "mulher" }), "Mulher trans");
+  assert.equal(generoEmTexto({ sexo: "feminino", genero: "fluido" }), "Gênero fluido");
+  assert.equal(generoEmTexto({ sexo: "feminino" }), null);
+});
+
+test("gênero antigo vira sexo + gênero (hermafrodita: intersexo, gênero a escolher)", async () => {
+  const { migrarGeneroAntigo } = await import("../src/sistemas/ficha/regras.ts");
+  const velho = (g: string) => ({ nome: "x", genero: g as never });
+  assert.deepEqual(migrarGeneroAntigo(velho("masculino")), { nome: "x", sexo: "masculino", genero: "homem" });
+  assert.deepEqual(migrarGeneroAntigo(velho("feminino")), { nome: "x", sexo: "feminino", genero: "mulher" });
+  assert.deepEqual(migrarGeneroAntigo(velho("hermafrodita")), { nome: "x", sexo: "intersexo" });
+  // Já no formato novo (ou sem nada): não mexe.
+  assert.equal(migrarGeneroAntigo({ sexo: "feminino", genero: "mulher" }), null);
+  assert.equal(migrarGeneroAntigo({}), null);
 });

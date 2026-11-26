@@ -61,7 +61,7 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   ficha_raca: { rotulo: "Capítulo 1 de 9", titulo: "Raça", jp: "種族", resumo: "Sorteada uma vez só. Quem será você?", cor: "personagens", emoji: "🧬" },
   ficha_atributos: { rotulo: "Capítulo 2 de 9", titulo: "Potencial", jp: "潜在能力", resumo: "Até onde cada atributo pode chegar.", cor: "personagens", emoji: "📊" },
   ficha_nome: { rotulo: "Capítulo 3 de 9", titulo: "Nome", jp: "名前", resumo: "Como o seu personagem se chama?", cor: "personagens", emoji: "🌸" },
-  ficha_genero: { rotulo: "Capítulo 4 de 9", titulo: "Gênero", jp: "性別", resumo: "Quem o seu personagem é.", cor: "personagens", emoji: "🚻" },
+  ficha_genero: { rotulo: "Capítulo 4 de 9", titulo: "Sexo e gênero", jp: "性別", resumo: "O corpo e como se reconhece.", cor: "personagens", emoji: "🚻" },
   ficha_idade: { rotulo: "Capítulo 5 de 9", titulo: "Idade", jp: "年齢", resumo: "Cada raça tem a sua faixa.", cor: "personagens", emoji: "🎂" },
   ficha_origem: { rotulo: "Capítulo 7 de 9", titulo: "Origem", jp: "出身", resumo: "Essa aparência é sua ou de outra obra?", cor: "personagens", emoji: "🎭" },
   ficha_aparencia: { rotulo: "Capítulo 6 de 9", titulo: "Aparência", jp: "外見", resumo: "A arte do seu personagem.", cor: "personagens", emoji: "🖼️" },

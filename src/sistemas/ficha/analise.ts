@@ -13,7 +13,7 @@ import type { ChaveCidade } from "../../data/cidades.ts";
 import { atualizarListaDeAparencias } from "./aparencias.ts";
 import { racaPorChave, type Atributos } from "../../data/racas.ts";
 import { APARENCIAS, ATIVIDADE, FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, donoDe, parecidosCom } from "./dados.ts";
-import { limparPartes, type DadosDoPersonagem, type Ficha, type Parte, type Rascunho } from "./regras.ts";
+import { limparPartes, migrarGeneroAntigo, type DadosDoPersonagem, type Ficha, type Parte, type Rascunho } from "./regras.ts";
 import { avisoDeDecisao, cartaoDaAnalise, cartaoDaFichaAprovada, cartaoDoResultado, telaDoTopico, type DecisaoDaStaff } from "./telas.ts";
 
 export type Resultado = { ok: true } | { ok: false; erro: string };
@@ -114,7 +114,7 @@ export async function devolverCargos(guild: Guild, usuario: string, cidade: stri
 }
 
 const DADOS: (keyof DadosDoPersonagem)[] = [
-  "nome", "genero", "origem", "personagem", "obra", "chavePersonagem", "aparencia", "personalidade", "historia", "cidade", "raca", "idade", "atributos", "potencial",
+  "nome", "sexo", "genero", "origem", "personagem", "obra", "chavePersonagem", "aparencia", "personalidade", "historia", "cidade", "raca", "idade", "atributos", "potencial",
 ];
 const soDados = (r: Partial<DadosDoPersonagem>) => Object.fromEntries(DADOS.filter((k) => r[k] !== undefined).map((k) => [k, r[k]])) as unknown as DadosDoPersonagem;
 
@@ -166,6 +166,25 @@ export async function migrarFichasSemPotencial(guild: Guild): Promise<void> {
     await publicarFicha(guild, nova).catch((e) => console.error("Cartão da ficha:", e));
     FICHAS.gravar(usuario, nova);
     console.log(`[ficha] ${f.nome}: atributos no formato novo${pot ? " (com o potencial sorteado)" : " (falta sortear o potencial)"}`);
+  }
+}
+
+/**
+ * Sexo e gênero viraram duas escolhas (26/11/2026): fichas e rascunhos com o "gênero" antigo
+ * (masculino/feminino/hermafrodita) passam para o formato novo (`migrarGeneroAntigo`). Roda ao ligar;
+ * o cartão da ficha no ✅ acompanha.
+ */
+export async function migrarGenerosAntigos(guild: Guild): Promise<void> {
+  for (const [usuario, r] of RASCUNHOS.todos()) {
+    const novo = migrarGeneroAntigo(r);
+    if (novo) RASCUNHOS.gravar(usuario, novo);
+  }
+  for (const [usuario, f] of FICHAS.todos()) {
+    const nova = migrarGeneroAntigo(f);
+    if (!nova) continue;
+    await publicarFicha(guild, nova).catch((e) => console.error("Cartão da ficha:", e));
+    FICHAS.gravar(usuario, nova);
+    console.log(`[ficha] ${f.nome}: sexo e gênero no formato novo`);
   }
 }
 

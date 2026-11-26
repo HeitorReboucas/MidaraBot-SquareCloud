@@ -13,7 +13,7 @@ import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, progresso,
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { desenharFicha } from "../ui/ficha-imagem.ts";
 import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
-import { generoPorChave, type Ficha } from "./ficha/regras.ts";
+import { generoEmTexto, type Ficha } from "./ficha/regras.ts";
 import { mochilaDe, telaMochila } from "./mochila.ts";
 import { necessidadesDe, textoDasNecessidades } from "./necessidades.ts";
 import { NIVEL_MAX, nivelDe, pontosLivres, progressoDe, tituloDe } from "./progresso.ts";
@@ -27,7 +27,7 @@ export function imagemDaFicha(f: Ficha, cor: number = COR.personagens): Promise<
   const cidade = cidadePorChave(f.cidade);
   return desenharFicha({
     nome: f.nome,
-    sub: [raca?.nome, generoPorChave(f.genero)?.nome, `${f.idade} anos`, cidade.nome].filter(Boolean).join(" ・ "),
+    sub: [raca?.nome, generoEmTexto(f), `${f.idade} anos`, cidade.nome].filter(Boolean).join(" ・ "),
     foto: caminhoDaImagem(f.aparencia),
     emojiSemFoto: raca?.emoji ?? "🌸",
     atributos: ATRIBUTOS.map((at) => ({ nome: at.nome, emoji: at.emoji, atual: f.atributos[at.chave], maximo: f.potencial[at.chave] })),

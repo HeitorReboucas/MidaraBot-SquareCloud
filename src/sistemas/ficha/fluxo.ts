@@ -30,7 +30,7 @@ import { ehEquipe } from "../equipe.ts";
 import { aplicarPotencial, aprovar, devolverCargos, enviarParaStaff, novaTela, pedirAjustes, recusar, topicoDe } from "./analise.ts";
 import { FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, chaveFinal, donoDe, salvarImagem } from "./dados.ts";
 import {
-  ETAPAS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, ehParte, etapaFeita, generoPorChave, limparPartes, partesMudadas, proximaEtapa,
+  ETAPAS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, ehParte, etapaFeita, generoPorChave, limparPartes, sexoPorChave, partesMudadas, proximaEtapa,
   validarIdade, validarTexto, type Etapa, type Ficha, type Rascunho,
 } from "./regras.ts";
 import { boasVindasDoTopico, telaDasRacas, telaDoTopico, telaMinhaFicha, telaRolando } from "./telas.ts";
@@ -347,10 +347,20 @@ async function tratarMenu(i: StringSelectMenuInteraction<"cached">, acao: string
   if (r.status === "pendente") return mostrar(i, r);
   const valor = i.values[0] ?? "";
 
-  if (acao === "genero") {
-    const g = generoPorChave(valor);
-    if (!g) return;
-    return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...r, genero: g.chave, confirmar: "genero" }));
+  // Sexo e gênero: dois menus no mesmo capítulo; com os dois respondidos, vai para o "Ficou assim?".
+  if (acao === "sexo" || acao === "genero") {
+    const novo = { ...r };
+    if (acao === "sexo") {
+      const s = sexoPorChave(valor);
+      if (!s) return;
+      novo.sexo = s.chave;
+    } else {
+      const g = generoPorChave(valor);
+      if (!g) return;
+      novo.genero = g.chave;
+    }
+    if (sexoPorChave(novo.sexo) && generoPorChave(novo.genero)) novo.confirmar = "genero";
+    return mostrar(i, RASCUNHOS.gravar(r.usuario, novo));
   }
   if (acao === "cidade") {
     if (!CIDADES.some((c) => c.chave === valor)) return;

@@ -62,7 +62,7 @@ Já funcionam (24/11/2026):
   com minigame (Diagnóstico de carro e de moto; Checklist de voo). Banner por categoria: motos, carros, luxo. A bicicleta
   é no Shopping. Veículo não ocupa a mochila. Arte dos 9 modelos pendente (`docs/pedidos-emoji/lote-16-veiculos.md`). `/admin viagem ver|levar|cancelar`.
 - **Ficha** (`src/sistemas/ficha/`, 25/11/2026, molde do Umamusume): painel só de botões no
-  📝・criação-de-fichas → tópico privado por capítulos (identidade, gênero: Masculino/Feminino/Hermafrodita, origem OC/outra obra, aparência,
+  📝・criação-de-fichas → tópico privado por capítulos (identidade, **sexo** (Masculino/Feminino/Intersexo) e **gênero** (Homem/Mulher/Não binário/Gênero fluido/Agênero) num capítulo só, com cis/trans CALCULADO pelas duas respostas (pedido do dono, 26/11/2026; o "gênero" antigo migra ao ligar), origem OC/outra obra, aparência,
   personalidade e história, cidade, 🎲 raça, idade pela raça, 🎲 atributos), staff analisa no
   📥・análise-de-fichas (aprovar, pedir ajustes por parte com motivo, recusar), edição de ficha
   aprovada, 🎭・aparências-em-uso com inatividade de 14 dias. Tópico parado há 2 h some e "Criar" retoma

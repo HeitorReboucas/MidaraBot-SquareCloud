@@ -6,19 +6,74 @@ import { racaPorChave, type Atributos, type ChaveRaca } from "../../data/racas.t
 
 export type Origem = "oc" | "obra";
 
-/** Gênero do personagem (pedido do dono, 25/11/2026). */
-export type Genero = "masculino" | "feminino" | "hermafrodita";
-export const GENEROS: readonly { chave: Genero; nome: string; emoji: string }[] = [
-  { chave: "masculino", nome: "Masculino", emoji: "♂️" },
-  { chave: "feminino", nome: "Feminino", emoji: "♀️" },
-  { chave: "hermafrodita", nome: "Hermafrodita", emoji: "🌗" },
+// Sexo e gênero são duas escolhas (pedido do dono, 26/11/2026; antes era um "gênero" só, com
+// Masculino/Feminino/Hermafrodita). SEXO é o biológico; GÊNERO é a identidade. Cisgênero/transgênero
+// NÃO se escolhe: sai das duas respostas (`condicaoDeGenero`).
+
+/** Sexo biológico. */
+export type Sexo = "masculino" | "feminino" | "intersexo";
+export const SEXOS: readonly { chave: Sexo; nome: string; emoji: string; descricao: string }[] = [
+  { chave: "masculino", nome: "Masculino", emoji: "♂️", descricao: "Características biológicas masculinas" },
+  { chave: "feminino", nome: "Feminino", emoji: "♀️", descricao: "Características biológicas femininas" },
+  { chave: "intersexo", nome: "Intersexo", emoji: "🌗", descricao: "Combinação que não se encaixa só em um dos dois" },
+];
+export const sexoPorChave = (s: string | null | undefined) => SEXOS.find((x) => x.chave === s) ?? null;
+
+/** Identidade de gênero: como o personagem se reconhece. */
+export type Genero = "homem" | "mulher" | "nao-binario" | "fluido" | "agenero";
+export const GENEROS: readonly { chave: Genero; nome: string; emoji: string; descricao: string }[] = [
+  { chave: "homem", nome: "Homem", emoji: "👨", descricao: "Se reconhece como homem" },
+  { chave: "mulher", nome: "Mulher", emoji: "👩", descricao: "Se reconhece como mulher" },
+  { chave: "nao-binario", nome: "Não binário", emoji: "✨", descricao: "Nem só homem, nem só mulher" },
+  { chave: "fluido", nome: "Gênero fluido", emoji: "🌈", descricao: "A identidade muda com o tempo" },
+  { chave: "agenero", nome: "Agênero", emoji: "🌫️", descricao: "Não se identifica com nenhum gênero" },
 ];
 export const generoPorChave = (g: string | null | undefined) => GENEROS.find((x) => x.chave === g) ?? null;
+
+/**
+ * Cis ou trans, calculado: homem de sexo masculino e mulher de sexo feminino são cis; homem de sexo
+ * feminino e mulher de sexo masculino são trans. Intersexo e as identidades fora do binário ficam sem
+ * rótulo (null): cada pessoa se nomeia, o bot não decide por ela.
+ */
+export function condicaoDeGenero(sexo: string | null | undefined, genero: string | null | undefined): "cis" | "trans" | null {
+  const par: Record<string, Sexo> = { homem: "masculino", mulher: "feminino" };
+  const esperado = genero ? par[genero] : undefined;
+  if (!esperado || (sexo !== "masculino" && sexo !== "feminino")) return null;
+  return sexo === esperado ? "cis" : "trans";
+}
+
+/** "Mulher trans", "Homem cis", "Não binário"; null sem gênero. */
+export function generoEmTexto(d: { sexo?: string | undefined; genero?: string | undefined }): string | null {
+  const g = generoPorChave(d.genero);
+  if (!g) return null;
+  const c = condicaoDeGenero(d.sexo, d.genero);
+  return c ? `${g.nome} ${c}` : g.nome;
+}
+
+/**
+ * Fichas e rascunhos de antes da divisão guardavam em `genero` o que hoje é o sexo. Masculino e
+ * feminino viram também homem e mulher (era o que a escolha queria dizer); hermafrodita vira intersexo
+ * e o gênero fica para a pessoa escolher. Devolve null quando não há o que mudar.
+ */
+export function migrarGeneroAntigo<T extends { sexo?: Sexo; genero?: Genero }>(d: T): T | null {
+  const antigo = d.genero as string | undefined;
+  if (d.sexo || !antigo || !["masculino", "feminino", "hermafrodita"].includes(antigo)) return null;
+  const novo = { ...d };
+  if (antigo === "masculino") Object.assign(novo, { sexo: "masculino", genero: "homem" });
+  else if (antigo === "feminino") Object.assign(novo, { sexo: "feminino", genero: "mulher" });
+  else {
+    novo.sexo = "intersexo";
+    delete novo.genero;
+  }
+  return novo;
+}
 
 /** O que forma o personagem (ficha aprovada, rascunho e edição usam os mesmos campos). */
 export interface DadosDoPersonagem {
   nome: string;
-  /** Ausente só em ficha aprovada antes de existir a escolha (a pessoa escolhe pela edição). */
+  /** Sexo biológico. Ausente só em ficha aprovada antes de existir a escolha (a pessoa escolhe pela edição). */
+  sexo?: Sexo;
+  /** Identidade de gênero (idem). */
   genero?: Genero;
   origem: Origem;
   /** Só com origem "obra". */
@@ -97,7 +152,7 @@ export interface AparenciaEmUso {
 
 // A raça vem primeiro: idade, aparência e o resto dependem dela (pedido do dono, 25/11/2026).
 // A origem (OC ou outra obra) vem DEPOIS da imagem: primeiro a arte, depois "de quem é?" (dono, 25/11/2026).
-// O gênero vem logo depois do nome: é identidade (pedido do dono, 25/11/2026).
+// Sexo e gênero (um capítulo, chave "genero") vêm logo depois do nome: é identidade (pedido do dono, 25/11/2026).
 export const ETAPAS = ["raca", "atributos", "nome", "genero", "idade", "aparencia", "origem", "textos", "cidade"] as const;
 export type Etapa = (typeof ETAPAS)[number];
 
@@ -105,7 +160,7 @@ export type Etapa = (typeof ETAPAS)[number];
 export function etapaFeita(r: Partial<DadosDoPersonagem>, etapa: Etapa): boolean {
   switch (etapa) {
     case "nome": return !!r.nome;
-    case "genero": return !!generoPorChave(r.genero);
+    case "genero": return !!sexoPorChave(r.sexo) && !!generoPorChave(r.genero);
     case "origem": return r.origem === "oc" || (r.origem === "obra" && !!r.personagem && !!r.chavePersonagem);
     case "aparencia": return !!r.aparencia;
     case "textos": return !!r.personalidade && !!r.historia;
@@ -130,7 +185,7 @@ export type Parte = (typeof PARTES)[number];
 
 export const ROTULO_DA_PARTE: Record<Parte, { nome: string; emoji: string }> = {
   nome: { nome: "Nome", emoji: "🌸" },
-  genero: { nome: "Gênero", emoji: "🚻" },
+  genero: { nome: "Sexo e gênero", emoji: "🚻" },
   aparencia: { nome: "Aparência e origem", emoji: "🖼️" },
   personalidade: { nome: "Personalidade", emoji: "💭" },
   historia: { nome: "História", emoji: "📜" },
@@ -139,7 +194,7 @@ export const ROTULO_DA_PARTE: Record<Parte, { nome: string; emoji: string }> = {
 };
 
 /** O que a pessoa pode mudar sozinha numa ficha aprovada (passa pela staff). */
-// Gênero entra: quem tinha ficha antes da escolha existir escolhe por aqui.
+// Sexo e gênero entram: quem tinha ficha antes da escolha existir escolhe por aqui.
 export const PARTES_EDITAVEIS: readonly Parte[] = ["nome", "genero", "aparencia", "personalidade", "historia"];
 
 export const ehParte = (p: string): p is Parte => (PARTES as readonly string[]).includes(p);
@@ -147,7 +202,7 @@ export const ehParte = (p: string): p is Parte => (PARTES as readonly string[]).
 /** Campos que cada parte apaga quando precisa ser refeita. */
 const CAMPOS_DA_PARTE: Record<Parte, (keyof DadosDoPersonagem)[]> = {
   nome: ["nome"],
-  genero: ["genero"],
+  genero: ["sexo", "genero"],
   aparencia: ["aparencia", "origem", "personagem", "obra", "chavePersonagem"],
   personalidade: ["personalidade"],
   historia: ["historia"],

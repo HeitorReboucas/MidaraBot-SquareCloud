@@ -57,7 +57,7 @@ test("títulos e cargos de nível", () => {
 
 test("pontos: 1 a cada 5 níveis, nunca acima do potencial, dois cliques não gastam dois", async () => {
   FICHAS.gravar("p1", {
-    usuario: "p1", nome: "Hana", genero: "feminino", origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "tokyo", raca: "elfo", idade: 120,
+    usuario: "p1", nome: "Hana", sexo: "feminino", genero: "mulher", origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "tokyo", raca: "elfo", idade: 120,
     atributos: { corpo: 2, destreza: 4, mental: 4, social: 3 }, potencial: { corpo: 3, destreza: 9, mental: 10, social: 5 },
     aprovadaEm: "2026-11-25", aprovadaPor: "0",
   });
