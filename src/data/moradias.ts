@@ -4,7 +4,9 @@
 //   🏡 Casa:        um CANAL de texto próprio na categoria 🏡 MORADIAS.
 //   🏰 Mansão:      um FÓRUM próprio na categoria 🏡 MORADIAS (só compra; paga IPTU semanal).
 //
-// Qualidade (simples, confortável, luxo) multiplica o preço e aumenta o baú e os moradores. Moradia SÓ SE COMPRA
+// CÔMODOS (26/11/2026): a qualidade (simples, confortável, luxo) saiu; agora a moradia é uma planta de cômodos com
+// nível (src/data/comodos.ts), e o baú e os moradores vêm do Armazém e dos Quartos. A qualidade abaixo ficou só para
+// a migração das moradias antigas (src/sistemas/casa.ts). Moradia SÓ SE COMPRA
 // (o dono tirou o aluguel: alugar é só no hotel); a mansão paga IPTU semanal. Tudo pelo celular (app MidaraHome), e o
 // dinheiro vai para a reserva do MiBank. Uma de cada tipo por personagem. O hotel (Hotel Lumière, Yokohama) aluga
 // quartos por noite; o dinheiro vai para o caixa dele.
@@ -19,13 +21,13 @@ export interface DefinicaoDeMoradia {
   nome: string;
   emoji: string;
   formato: Formato;
-  /** Compra na qualidade simples. */
+  /** Preço de compra (já vem com a planta inicial no nível 1). */
   compra: number;
-  /** IPTU por semana, na qualidade simples (0: sem taxa). */
+  /** IPTU por semana com os 5 cômodos iniciais no nível 1 (0: sem taxa). Com cômodos: src/sistemas/casa-efeitos.ts. */
   iptu: number;
-  /** Espaço do baú (unidades) por qualidade. */
+  /** ANTIGO (só a migração): espaço do baú por qualidade. */
   bau: Record<Qualidade, number>;
-  /** Moradores além do dono, por qualidade. */
+  /** ANTIGO (só a migração): moradores além do dono, por qualidade. */
   moradores: Record<Qualidade, number>;
   resumo: string;
 }
@@ -59,8 +61,10 @@ export const LISTA_DE_QUALIDADES = Object.keys(QUALIDADES) as Qualidade[];
 export const ehTipo = (x: string): x is TipoDeMoradia => x in MORADIAS;
 export const ehQualidade = (x: string): x is Qualidade => x in QUALIDADES;
 
-export const precoDeCompra = (t: TipoDeMoradia, q: Qualidade) => MORADIAS[t].compra * QUALIDADES[q].fator;
-export const iptuSemanal = (t: TipoDeMoradia, q: Qualidade) => MORADIAS[t].iptu * QUALIDADES[q].fator;
+/** O que a moradia ANTIGA custou (qualidade × preço; só a migração e o teste dela). */
+export const precoDeCompra = (t: TipoDeMoradia, q: Qualidade = "simples") => MORADIAS[t].compra * QUALIDADES[q].fator;
+/** O IPTU ANTIGO por qualidade (a migração confere que o novo, pelos cômodos, bate com ele). */
+export const iptuSemanal = (t: TipoDeMoradia, q: Qualidade = "simples") => MORADIAS[t].iptu * QUALIDADES[q].fator;
 /** Vender uma moradia comprada devolve esta parte do preço (da reserva). */
 export const PARTE_DA_VENDA = 0.5;
 

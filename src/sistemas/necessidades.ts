@@ -5,7 +5,8 @@
 //   - turno de trabalho que valeu: 120 de esforço (meio período 60; src/sistemas/empregos.ts, encerrarTurno);
 //   - estudo: 100 por aula (liga quando os estudos chegarem: ESFORCO.estudo).
 //   Por esforço: fome −0,10, sede −0,14, energia −0,12, higiene −0,08 (um post de 30 XP: −3 / −4,2 / −3,6 / −2,4).
-//   Comer e beber enchem fome e sede; DESCANSAR (casa, hotel, dormitório) enche a energia e dá banho (higiene 100).
+//   Comer e beber enchem fome e sede; DESCANSAR enche a energia (no hotel e no dormitório, com banho: higiene 100);
+//   em casa o banho é no 🚿 Banheiro e o Quarto dá bônus (cômodos: src/data/comodos.ts, src/sistemas/casa.ts).
 //
 // ❤️ VIDA: o máximo cresce com o Corpo e o nível (80 + 5 por Corpo + 2 por nível acima do 1). Guardamos o DANO
 // (o que falta): subir de nível ou de Corpo aumenta a vida junto. Cai por:
@@ -208,7 +209,7 @@ export const DEBUFFS: Record<Debuff, { nome: string; emoji: string; efeito: stri
   desidratacao: { nome: "Desidratação", emoji: "🥵", efeito: "−3 nas rolagens; a atividade tira vida; 24 h assim dá Doença", valor: 3 },
   cansaco: { nome: "Cansaço", emoji: "🥱", efeito: "−1 nas rolagens; descanse ou tome café", valor: 1 },
   exaustao: { nome: "Exaustão", emoji: "😵", efeito: "−3 nas rolagens até descansar", valor: 3 },
-  mal_cheiroso: { nome: "Mal cheiroso", emoji: "🦨", efeito: "−1 em Social; descanse (tem banho) ou use um item de higiene", valor: 1, so: "social" },
+  mal_cheiroso: { nome: "Mal cheiroso", emoji: "🦨", efeito: "−1 em Social; banho em casa, descanso no hotel ou no dormitório, ou um item de higiene", valor: 1, so: "social" },
   imundo: { nome: "Imundo(a)", emoji: "🪰", efeito: "−3 em Social; não trabalha até se limpar; 24 h assim dá Doença", valor: 3, so: "social" },
   ferido: { nome: "Ferido(a)", emoji: "🤕", efeito: "−2 nas rolagens; curativo, kit ou descanso", valor: 2 },
   inconsciente: { nome: "Inconsciente", emoji: "💫", efeito: "não trabalha nem viaja até ser tratado(a)", valor: 3 },
@@ -249,7 +250,7 @@ export function impedimento(usuario: string, para: "trabalhar" | "viajar", agora
   if (vidaDe(n, vidaMaximaDe(usuario)) === 0)
     return `Você está 💫 inconsciente (vida em 0): use um Curativo ou um Kit de primeiros socorros, ou descanse, antes de ${para}.`;
   if (para === "trabalhar" && higieneDe(n) === 0)
-    return "Você está 🪰 imundo(a) (higiene em 0): ninguém te deixa trabalhar assim. Descanse em casa, no hotel ou no dormitório (tem banho) ou use um item de higiene.";
+    return "Você está 🪰 imundo(a) (higiene em 0): ninguém te deixa trabalhar assim. Tome banho em casa (🚿 Banheiro), descanse no hotel ou no dormitório (tem banho) ou use um item de higiene.";
   return null;
 }
 
@@ -257,32 +258,77 @@ export function impedimento(usuario: string, para: "trabalhar" | "viajar", agora
 
 export type Descanso = { antes: Necessidades; depois: Necessidades; curou: number };
 
+/**
+ * Como é o descanso (o Quarto da casa muda isto; src/data/comodos.ts): `banho` (hotel e dormitório: sim; em casa o
+ * banho é no Banheiro), a parte da vida que volta e as horas de Bem descansado (sem Cansaço) depois.
+ */
+export interface JeitoDeDescansar { banho?: boolean; cura?: number; semCansacoHoras?: number }
+
 /** Descansar (pura): enche a energia, dá banho (higiene 100) e recupera vida (uma vez a cada 8 h). */
-export function descansar(n: Necessidades, agora: number, vidaMax: number): Descanso {
+export function descansar(n: Necessidades, agora: number, vidaMax: number, o: JeitoDeDescansar = {}): Descanso {
+  const { banho = true, cura = CURA_DO_DESCANSO, semCansacoHoras = 0 } = o;
   const antes = atualizar(n, agora);
   const podeCurar = !antes.curouDescansandoEm || agora - antes.curouDescansandoEm >= HORAS_ENTRE_CURAS * HORA;
-  const curou = podeCurar ? Math.min(danoDe(antes), Math.round(vidaMax * CURA_DO_DESCANSO)) : 0;
+  const curou = podeCurar ? Math.min(danoDe(antes), Math.round(vidaMax * cura)) : 0;
   const { dano: _d, ...resto } = antes;
   const dano = arredondar(danoDe(antes) - curou);
+  const semCansacoAte = Math.max(antes.semCansacoAte ?? 0, semCansacoHoras > 0 ? agora + semCansacoHoras * HORA : 0);
   const depois: Necessidades = {
-    ...resto, energia: MAXIMO, higiene: MAXIMO,
+    ...resto, energia: MAXIMO, ...(banho ? { higiene: MAXIMO } : {}),
     ...(dano > 0 ? { dano } : {}),
     ...(curou > 0 ? { curouDescansandoEm: agora } : {}),
+    ...(semCansacoAte > agora ? { semCansacoAte } : {}),
   };
   return { antes, depois: relogioDoZero(depois, antes.zeroDesde, agora), curou };
 }
 /** Grava o descanso de alguém. */
-export function descansarAgora(usuario: string, agora = Date.now()): Descanso {
-  const r = descansar(necessidadesDe(usuario, agora), agora, vidaMaximaDe(usuario));
+export function descansarAgora(usuario: string, agora = Date.now(), o: JeitoDeDescansar = {}): Descanso {
+  const r = descansar(necessidadesDe(usuario, agora), agora, vidaMaximaDe(usuario), o);
   NECESSIDADES.gravar(usuario, r.depois);
   return r;
 }
 /** "⚡ Energia 40 → 100 ・ 🧼 Higiene 30 → 100 ・ ❤️ Vida +28", para a resposta do descanso. */
 export function fraseDoDescanso(r: Descanso): string {
+  const banho = higieneDe(r.depois) !== higieneDe(r.antes);
+  const bem = r.depois.semCansacoAte && r.depois.semCansacoAte > (r.antes.semCansacoAte ?? 0) ? r.depois.semCansacoAte : 0;
   return [
     `⚡ Energia ${Math.floor(energiaDe(r.antes))} → 100`,
-    `🧼 Higiene ${Math.floor(higieneDe(r.antes))} → 100`,
+    banho ? `🧼 Higiene ${Math.floor(higieneDe(r.antes))} → 100` : null,
     r.curou > 0 ? `❤️ Vida +${Math.floor(r.curou)}` : danoDe(r.depois) > 0 ? `❤️ a vida volta no próximo descanso, ${HORAS_ENTRE_CURAS} h depois do último` : null,
+    bem ? `😌 Bem descansado(a) até <t:${Math.floor(bem / 1000)}:t>` : null,
+  ].filter(Boolean).join(" ・ ");
+}
+
+/** O banho da casa (Banheiro, Spa): higiene, e às vezes energia e vida (`vida` = parte da vida máxima). */
+export interface Banho { higiene: number; energia?: number; vida?: number }
+
+/** Tomar banho (pura). Devolve o antes e o depois; `curou` é a vida que voltou. */
+export function banho(n: Necessidades, agora: number, vidaMax: number, b: Banho): Descanso {
+  const antes = atualizar(n, agora);
+  const curou = Math.min(danoDe(antes), Math.round(vidaMax * (b.vida ?? 0)));
+  const { dano: _d, ...resto } = antes;
+  const dano = arredondar(danoDe(antes) - curou);
+  const depois: Necessidades = {
+    ...resto,
+    higiene: limitar(higieneDe(antes) + b.higiene),
+    energia: limitar(energiaDe(antes) + (b.energia ?? 0)),
+    ...(dano > 0 ? { dano } : {}),
+  };
+  return { antes, depois: relogioDoZero(depois, antes.zeroDesde, agora), curou };
+}
+/** Grava o banho de alguém. */
+export function banhoAgora(usuario: string, b: Banho, agora = Date.now()): Descanso {
+  const r = banho(necessidadesDe(usuario, agora), agora, vidaMaximaDe(usuario), b);
+  NECESSIDADES.gravar(usuario, r.depois);
+  return r;
+}
+/** "🧼 Higiene 40 → 100 ・ ⚡ Energia 60 → 80 ・ ❤️ Vida +12". */
+export function fraseDoBanho(r: Descanso): string {
+  const [e0, e1] = [energiaDe(r.antes), energiaDe(r.depois)];
+  return [
+    `🧼 Higiene ${Math.floor(higieneDe(r.antes))} → ${Math.floor(higieneDe(r.depois))}`,
+    e1 !== e0 ? `⚡ Energia ${Math.floor(e0)} → ${Math.floor(e1)}` : null,
+    r.curou > 0 ? `❤️ Vida +${Math.floor(r.curou)}` : null,
   ].filter(Boolean).join(" ・ ");
 }
 
@@ -307,7 +353,7 @@ export function textoDasNecessidades(n: Necessidades, vidaMax: number): string {
     linhaDe("🧼", "Higiene", higieneDe(n)),
     debuffs.length
       ? `-# ${debuffs.map((d) => `${DEBUFFS[d].emoji} **${DEBUFFS[d].nome}** (${DEBUFFS[d].efeito})`).join(" ・ ")}`
-      : "-# Tudo em dia. RP e trabalho gastam fome, sede, energia e higiene: coma e beba pela mochila; descanse (com banho) em casa, no hotel ou no dormitório.",
+      : "-# Tudo em dia. RP e trabalho gastam fome, sede, energia e higiene: coma e beba pela mochila; descanse e tome banho em casa, no hotel ou no dormitório.",
   ].join("\n");
 }
 

@@ -91,7 +91,12 @@ const item = (id: string, nome: string, emoji: string, categoria: ChaveCategoria
 
 export const ITENS: readonly ItemDoCatalogo[] = [
   // ---- Comida (fome) ----
-  item("ingredientes", "Ingredientes", "🥕", "comida", "comum", "Fome +5 crus (no fogão, viram refeição: quando a casa chegar)", { fome: 5, preco: 100 }),
+  item("ingredientes", "Ingredientes", "🥕", "comida", "comum", "Fome +5 crus; na 🍳 Cozinha de casa viram refeição caseira", { fome: 5, preco: 100 }),
+  // Feitos na 🍳 Cozinha de casa (src/data/comodos.ts, RECEITAS): não se vendem, saem dos Ingredientes.
+  item("refeicao_caseira", "Refeição caseira", "🍚", "comida", "comum", "Fome +50 (feita em casa: 2 Ingredientes)", { fome: 50 }),
+  item("marmita_caseira", "Marmita caseira", "🥡", "comida", "comum", "Fome +45, Sede +5 (cozinha nível 2: 3 Ingredientes, 2 porções)", { fome: 45, sede: 5 }),
+  item("curry_caseiro", "Curry caseiro", "🥘", "comida", "incomum", "Fome +60 (cozinha nível 3: 4 Ingredientes, 3 porções)", { fome: 60 }),
+  item("nabe", "Nabe", "🍲", "comida", "incomum", "Fome +55, Sede +15 (cozinha nível 4: 6 Ingredientes, 5 porções para dividir)", { fome: 55, sede: 15 }),
   item("onigiri", "Onigiri", "🍙", "comida", "comum", "Fome +20", { fome: 20, preco: 60 }),
   item("ramen_instantaneo", "Ramen instantâneo", "🍥", "comida", "comum", "Fome +35, Sede −10 (salgado)", { fome: 35, sede: -10, preco: 70 }),
   item("bento", "Bentô", "🍱", "comida", "incomum", "Fome +60", { fome: 60, preco: 220 }),

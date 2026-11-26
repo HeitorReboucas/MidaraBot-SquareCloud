@@ -16,6 +16,7 @@ import { colecao, transacao } from "../data/banco.ts";
 import { CIDADES, ESCOLAS, type ChaveCidade } from "../data/cidades.ts";
 import { lerEstado } from "../data/estado.ts";
 import { itemPorId } from "../data/itens.ts";
+import { descontoDaGaragem, descontoDoHeliponto } from "./casa-efeitos.ts";
 import { SemSaldo, mover } from "./economia.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { FICHAS } from "./ficha/dados.ts";
@@ -142,7 +143,7 @@ export function comprarPasse(u: string, pagamento: "carteira" | "banco"): { ok: 
   }
 }
 
-export type Cotacao = { ok: true; distancia: Distancia; minutos: number; custo: number } | { ok: false; erro: string };
+export type Cotacao = { ok: true; distancia: Distancia; minutos: number; custo: number; /** Desconto da Garagem (0 a 1). */ garagem?: number } | { ok: false; erro: string };
 export function cotar(origem: ChaveCidade, destino: ChaveCidade, meio: Meio): Cotacao {
   const d = distancia(origem, destino);
   if (!d) return { ok: false, erro: "Você já está nessa cidade." };
@@ -153,6 +154,20 @@ export function cotar(origem: ChaveCidade, destino: ChaveCidade, meio: Meio): Co
   if (minutos === null || custo === null) return { ok: false, erro: `${t.nome} não vai tão longe (${d === "muito" ? "Sapporo" : "outra região"}).` };
   return { ok: true, distancia: d, minutos, custo };
 }
+
+/**
+ * A cotação para ALGUÉM: com o veículo próprio, a 🅿️ Garagem de uma casa onde mora, na cidade de onde sai, dá
+ * desconto no combustível (cômodos, src/data/comodos.ts).
+ */
+export function cotarPara(u: string, origem: ChaveCidade, destino: ChaveCidade, meio: Meio): Cotacao {
+  const c = cotar(origem, destino, meio);
+  if (!c.ok || !c.custo || MEIOS[meio]?.publico) return c;
+  const desconto = descontoDaGaragem(u, origem);
+  return desconto ? { ...c, custo: Math.round(c.custo * (1 - desconto)), garagem: desconto } : c;
+}
+
+/** A manutenção semanal da aeronave de alguém (o 🛬 Heliponto da mansão dá desconto). */
+export const manutencaoDe = (u: string, modelo: Modelo) => Math.round((modelo.manutencao ?? 0) * (1 - descontoDoHeliponto(u)));
 
 export type Pagamento = "carteira" | "banco" | "passe";
 export type Partida = { ok: true; chega: number; viajantes: string[]; custo: number } | { ok: false; erro: string };
@@ -169,11 +184,11 @@ export function partir(u: string, destino: ChaveCidade, meio: Meio, pagamento: P
   if (l.viagem) return { ok: false, erro: "Você já está viajando." };
   const impede = impedimento(u, "viajar", agora);
   if (impede) return { ok: false, erro: impede };
-  const c = cotar(l.cidade, destino, meio);
+  const c = cotarPara(u, l.cidade, destino, meio);
   if (!c.ok) return c;
   if (!t) return { ok: false, erro: "Esse transporte não existe." };
   if (!t.publico && !veiculosDe(u).includes(meio)) return { ok: false, erro: `Você não tem ${t.nome.toLowerCase()}.` };
-  if (t.manutencao && parado(u, meio)) return { ok: false, erro: `${t.nome} está parado: pague a manutenção da semana (${t.manutencao.toLocaleString("pt-BR")} M¥).` };
+  if (t.manutencao && parado(u, meio)) return { ok: false, erro: `${t.nome} está parado: pague a manutenção da semana (${manutencaoDe(u, MODELOS[meio]!).toLocaleString("pt-BR")} M¥).` };
   const extras = [...new Set(passageiros)].filter((p) => p !== u);
   if (extras.length > t.passageiros) return { ok: false, erro: `${t.nome} leva no máximo ${t.passageiros} passageiro(s).` };
   for (const p of extras) {
@@ -242,7 +257,7 @@ export function cobrarManutencoes(agora = Date.now()): number {
       if (!reg) { MANUTENCOES.gravar(id, { semana, parado: false }); continue; }
       if (reg.semana === semana) continue;
       try {
-        mover(`banco:${u}`, "mibank", modelo.manutencao, "manutencao", `Manutenção da semana: ${modelo.nome}`);
+        mover(`banco:${u}`, "mibank", manutencaoDe(u, modelo), "manutencao", `Manutenção da semana: ${modelo.nome}`);
         MANUTENCOES.gravar(id, { semana, parado: false });
       } catch (e) {
         if (!(e instanceof SemSaldo)) throw e;
@@ -259,9 +274,9 @@ export function pagarManutencao(u: string, modelo: string, agora = Date.now()): 
   const m = MODELOS[modelo];
   if (!m?.manutencao || !parado(u, modelo)) return { ok: false, erro: "Não há manutenção pendente." };
   try {
-    mover(`banco:${u}`, "mibank", m.manutencao, "manutencao", `Manutenção atrasada: ${m.nome}`);
+    mover(`banco:${u}`, "mibank", manutencaoDe(u, m), "manutencao", `Manutenção atrasada: ${m.nome}`);
   } catch (e) {
-    if (e instanceof SemSaldo) return { ok: false, erro: `Saldo insuficiente na conta (a manutenção é ${m.manutencao.toLocaleString("pt-BR")} M¥).` };
+    if (e instanceof SemSaldo) return { ok: false, erro: `Saldo insuficiente na conta (a manutenção é ${manutencaoDe(u, m).toLocaleString("pt-BR")} M¥).` };
     throw e;
   }
   MANUTENCOES.gravar(`${u}:${modelo}`, { semana: semanaDe(agora), parado: false });

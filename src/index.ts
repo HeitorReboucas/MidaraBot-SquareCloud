@@ -29,6 +29,8 @@ import { tratarBanco } from "./sistemas/banco.ts";
 import { tratarTrabalho } from "./sistemas/trabalho.ts";
 import { tratarCeo } from "./sistemas/ceo.ts";
 import { atualizarCartoesDasMoradias, rotinaDasMoradias, tratarMoradia } from "./sistemas/moradia-telas.ts";
+import { migrarParaComodos } from "./sistemas/casa.ts";
+import { tratarComodo } from "./sistemas/casa-telas.ts";
 import { sincronizarMoradiasDe } from "./sistemas/moradia-canais.ts";
 import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
 import { postarNoticiasPendentes, redesenharCanaisDoHub, tratarCelular } from "./sistemas/celular/telas.ts";
@@ -112,7 +114,14 @@ client.once(Events.ClientReady, async (c) => {
   const rodarEmpregos = () => rotinaDosEmpregos(Date.now(), c).catch((e) => console.error("Empregos:", e));
   await rodarEmpregos();
   setInterval(rodarEmpregos, DEZ_MINUTOS);
-  // Moradia: aluguel e IPTU semanais (atraso de 3 dias = perde) e os quartos de hotel vencidos.
+  // Moradia: as antigas (qualidade) viram cômodos, uma vez (src/sistemas/casa.ts).
+  try {
+    const n = migrarParaComodos();
+    if (n) console.log(`Moradia: ${n} moradia(s) antiga(s) viraram cômodos.`);
+  } catch (e) {
+    console.error("Moradia (cômodos):", e);
+  }
+  // Moradia: IPTU semanal (atraso de 3 dias = perde), obras prontas e os quartos de hotel vencidos.
   const rodarMoradias = () => rotinaDasMoradias(guild).catch((e) => console.error("Moradias:", e));
   await rodarMoradias();
   setInterval(rodarMoradias, DEZ_MINUTOS);
@@ -170,6 +179,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarTrabalho(interaction)) return;
     if (await tratarCeo(interaction)) return;
     if (await tratarMoradia(interaction)) return;
+    if (await tratarComodo(interaction)) return;
     if (await tratarLoja(interaction)) return;
     if (await tratarViagem(interaction)) return;
     if (await tratarCelular(interaction)) return;

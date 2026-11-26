@@ -25,10 +25,10 @@ export async function telaDoMinigame(p: Partida, cor: number, recado?: Recado): 
 }
 
 /** Uma linha sobre a vantagem do atributo-chave (aparece antes da entrevista). */
-export function vantagemDoAtributo(empresa: string, valor: number): string {
+export function vantagemDoAtributo(empresa: string, valor: number, escritorio = 0): string {
   const e = empresaPorId(empresa);
   const at = ATRIBUTOS.find((a) => a.chave === e?.atributo);
   const margem = margemDeErro(valor);
-  return `${at?.emoji ?? "⭐"} Seu ${at?.nome ?? "atributo"} **${valor}**: **${segundosPorRodada(valor)} s** por rodada` +
+  return `${at?.emoji ?? "⭐"} Seu ${at?.nome ?? "atributo"} **${valor}**: **${segundosPorRodada(valor) + escritorio} s** por rodada${escritorio ? ` (+${escritorio} s do 💻 Escritório)` : ""}` +
     (margem ? ` e **${margem}** chance(s) extra se errar` : " (com 6 ganha uma chance extra se errar)");
 }

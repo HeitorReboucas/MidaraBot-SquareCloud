@@ -18,7 +18,7 @@ import {
 } from "discord.js";
 import { colecao } from "../data/banco.ts";
 import { lerEstado } from "../data/estado.ts";
-import { CANAL_DOS_QUARTOS, MORADIAS, QUALIDADES, QUARTOS } from "../data/moradias.ts";
+import { CANAL_DOS_QUARTOS, MORADIAS, QUARTOS } from "../data/moradias.ts";
 import { STAFF } from "../data/cargos.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { HOSPEDAGENS, MORADIAS_, cidadeDe, gravarCanal, hospedagemDe, moradiaDe, naCidade, nomeDaMoradia, type Moradia } from "./moradia.ts";
@@ -80,7 +80,7 @@ function permissoes(guild: Guild, m: Moradia): OverwriteResolvable[] {
 }
 
 const topico = (m: Moradia) =>
-  `${nomeDaMoradia(m)} ・ ${cidadeDe(m)} ・ ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome} ・ ${m.privada ? "🔒 privada" : "🚪 aberta a visitas"} ・ 📌 painel nos fixados`;
+  `${nomeDaMoradia(m)} ・ ${cidadeDe(m)} ・ ${m.privada ? "🔒 privada" : "🚪 aberta a visitas"} ・ 📌 painel nos fixados${MORADIAS[m.tipo].formato === "forum" ? " (post 🏠 Entrada) e um post por cômodo" : ""}`;
 
 /** Quem entra no tópico do apartamento. */
 const pessoas = (m: Moradia) => [m.dono, ...m.moradores, ...m.convidados];

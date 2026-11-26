@@ -1,5 +1,5 @@
 // Moradia: alugar/comprar (uma de cada tipo), cobrança semanal com atraso e despejo, venda, baú, moradores,
-// qualidade e hotel. A auditoria da economia tem que bater em todo passo.
+// cômodos (casa.test.ts) e hotel. A auditoria da economia tem que bater em todo passo.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -8,7 +8,7 @@ const E = await import("../src/sistemas/economia.ts");
 const M = await import("../src/sistemas/moradia.ts");
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { MOCHILAS, mochilaDe } = await import("../src/sistemas/mochila.ts");
-const { precoDeCompra, iptuSemanal } = await import("../src/data/moradias.ts");
+const { MORADIAS, iptuSemanal } = await import("../src/data/moradias.ts");
 
 const bate = () => assert.equal(E.auditoria().diferenca, 0, "a auditoria tem que bater");
 const ficha = (u: string) => FICHAS.gravar(u, {
@@ -21,11 +21,11 @@ for (const u of ["a", "b", "c"]) ficha(u);
 E.mover("mibank", "banco:a", 200_000, "admin", "teste");
 
 test("só compra: paga da conta, uma de cada tipo, sem saldo não compra", () => {
-  assert.ok(M.comprar("a", "apartamento", "simples", "tokyo", t0).ok);
-  assert.equal(E.saldoDaConta("a"), 200_000 - precoDeCompra("apartamento", "simples"));
-  assert.equal(M.comprar("a", "apartamento", "luxo", "tokyo", t0).ok, false, "um de cada tipo");
-  assert.equal(M.comprar("a", "mansao", "simples", "tokyo", t0).ok, false, "sem saldo para 1,5 milhão");
-  assert.ok(M.comprar("a", "casa", "simples", "osaka", t0).ok);
+  assert.ok(M.comprar("a", "apartamento", "tokyo", t0).ok);
+  assert.equal(E.saldoDaConta("a"), 200_000 - MORADIAS.apartamento.compra);
+  assert.equal(M.comprar("a", "apartamento", "tokyo", t0).ok, false, "um de cada tipo");
+  assert.equal(M.comprar("a", "mansao", "tokyo", t0).ok, false, "sem saldo para 1,5 milhão");
+  assert.ok(M.comprar("a", "casa", "osaka", t0).ok);
   assert.equal(M.moradiaDe("a", "casa")!.vence, 0, "casa não paga nada por semana");
   assert.ok(M.moradiaDe("a", "casa")!.privada, "começa privada");
   bate();
@@ -34,7 +34,7 @@ test("só compra: paga da conta, uma de cada tipo, sem saldo não compra", () =>
 test("mansão: IPTU semanal; sem saldo, 3 dias de atraso e perde (o baú volta para a mochila)", () => {
   ficha("m");
   E.mover("mibank", "banco:m", 1_600_000, "admin", "teste");
-  assert.ok(M.comprar("m", "mansao", "simples", "tokyo", t0).ok);
+  assert.ok(M.comprar("m", "mansao", "tokyo", t0).ok);
   const antes = E.saldoDaConta("m");
   M.cobrarMoradias(t0 + M.SEMANA);
   assert.equal(E.saldoDaConta("m"), antes - iptuSemanal("mansao", "simples"));
@@ -63,19 +63,19 @@ test("vender a comprada devolve 50%; moradores, convidados e baú", () => {
   assert.equal(M.convidar("b", "casa", "c").ok, false, "só o dono convida");
   assert.ok(M.tirarPessoa("c", "a", "casa", "c").ok, "o convidado pode sair sozinho");
   assert.ok(M.sair("a", "casa").ok);
-  assert.equal(E.saldoDaConta("a"), antes + precoDeCompra("casa", "simples") / 2);
+  assert.equal(E.saldoDaConta("a"), antes + MORADIAS.casa.compra / 2);
   bate();
 });
 
-test("qualidade: comprada paga a diferença; baú maior; só melhora", () => {
+test("compra: vem com a planta inicial no nível 1 (baú e moradores de antes da qualidade simples)", () => {
   E.mover("mibank", "banco:b", 4_000_000, "admin", "teste");
-  assert.ok(M.comprar("b", "mansao", "simples", "yokohama", t0).ok);
-  const antes = E.saldoDaConta("b");
-  assert.ok(M.melhorar("b", "mansao", "confortavel").ok);
-  assert.equal(E.saldoDaConta("b"), antes - (precoDeCompra("mansao", "confortavel") - precoDeCompra("mansao", "simples")));
-  assert.equal(M.espacoDoBau(M.moradiaDe("b", "mansao")!), 200);
-  assert.equal(M.melhorar("b", "mansao", "simples").ok, false);
-  assert.equal(M.semanalDe(M.moradiaDe("b", "mansao")!), iptuSemanal("mansao", "confortavel"), "mansão paga IPTU");
+  assert.ok(M.comprar("b", "mansao", "yokohama", t0).ok);
+  const m = M.moradiaDe("b", "mansao")!;
+  assert.equal(m.comodos!.length, 5);
+  assert.ok(m.comodos!.every((c) => c.nivel === 1));
+  assert.equal(M.espacoDoBau(m), 100, "como a mansão simples de antes");
+  assert.equal(M.maxMoradores(m), 8);
+  assert.equal(M.semanalDe(m), iptuSemanal("mansao", "simples"), "mansão paga o IPTU de antes");
   bate();
 });
 
@@ -99,11 +99,11 @@ test("telas da moradia cabem no Discord (painel cheio, vitrine e hotel)", async 
   const { telaHome } = T;
   for (const u of ["d", "e", "f", "g"]) ficha(u);
   E.mover("mibank", "banco:d", 1_000_000, "admin", "teste");
-  assert.ok(M.comprar("d", "casa", "luxo", "kyoto", t0).ok);
+  assert.ok(M.comprar("d", "casa", "kyoto", t0).ok);
   M.adicionarMorador("d", "casa", "e");
   M.convidar("d", "casa", "f");
   const telas = [await telaHome("d", 0xffaacc, null), T.cartaoDaMoradia(M.moradiaDe("d", "casa")!), await T.telaPainel("d", 0xffaacc, null, "d", "casa"),
-    await T.telaLoja("d", 0xffaacc, "mansao", "luxo", "sapporo"), await T.telaHotel("d", "suite", 7)];
+    await T.telaLoja("d", 0xffaacc, "mansao", "sapporo"), await T.telaHotel("d", "suite", 7)];
   for (const t of telas) assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);
 });
 
@@ -113,9 +113,9 @@ test("cidade: começa na cidade da ficha; apartamento é sempre em Tokyo; longe 
   FICHAS.gravar("n", { ...FICHAS.pegar("n")!, cidade: "osaka" });
   assert.equal(V.localDe("n").cidade, "osaka", "sem ter viajado, está na cidade da ficha");
   E.mover("mibank", "banco:n", 200_000, "admin", "teste");
-  assert.ok(M.comprar("n", "apartamento", "simples", "sapporo", t0).ok);
+  assert.ok(M.comprar("n", "apartamento", "sapporo", t0).ok);
   assert.equal(M.moradiaDe("n", "apartamento")!.cidade, "tokyo", "apartamento fica em Tokyo");
-  assert.ok(M.comprar("n", "casa", "simples", "osaka", t0).ok);
+  assert.ok(M.comprar("n", "casa", "osaka", t0).ok);
   MOCHILAS.gravar("n", { itens: [{ id: "agua", nome: "Água", emoji: "💧", qtd: 2 }] });
   assert.ok(M.guardar("n", "n", "casa", "Água", 1).ok, "em Osaka, usa a casa de Osaka");
   assert.equal(M.guardar("n", "n", "apartamento", "Água", 1).ok, false, "o apê é em Tokyo");

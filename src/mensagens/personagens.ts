@@ -71,8 +71,14 @@ export const PERSONAGENS: Record<string, Fixa> = {
       secao("🔑", "Como funciona", galhos([
         "Compre pelo **/celular → 🏠 MidaraHome**: o bot abre o seu tópico aqui (alugar, só quarto no Hotel Lumière)",
         "**Privado**: só você, os moradores e os convidados entram. **Aberto**: quem tem ficha visita",
-        "Pelo painel (no tópico ou no app): 😴 descansar, 📦 baú, convidar e escolher moradores",
+        "Pelo painel (no tópico ou no app): 😴 dormir, 🚿 banho, 📦 baú, convidar e escolher moradores",
       ], "coracao")),
+      secao("🏗️", "Cômodos e obras", galhos([
+        "Toda moradia vem com **quarto, banheiro, cozinha, sala e armazém**, e tem espaços livres para construir mais",
+        "Cada cômodo sobe de nível por **obra** (paga da conta, leva tempo real, uma por vez): apartamento até o 3, casa até o 4, mansão até o 5",
+        "Cada nível faz algo: quarto melhor cura mais, cozinha faz receitas, sala dá XP para o RP aqui dentro, armazém guarda mais...",
+        "Casas e mansões ainda podem ter garagem e horta; só a mansão tem spa, academia, adega e heliponto",
+      ], "estrela")),
       secao("🔞", "Toda moradia é +18", lista([
         "Apartamentos, casas e mansões são **restritos por idade**: só maiores de 18; menor aqui é banimento",
         "Os personagens são sempre maiores de idade, como em todo o servidor",

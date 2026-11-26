@@ -15,6 +15,7 @@ import type { AttachmentBuilder, ModalBuilder } from "discord.js";
 import { colecao } from "../../data/banco.ts";
 import { empresaPorId } from "../../data/empresas.ts";
 import type { Filho } from "../../ui/container.ts";
+import { segundosDoEscritorio } from "../casa-efeitos.ts";
 import { FICHAS } from "../ficha/dados.ts";
 
 export type Sorte = () => number;
@@ -99,7 +100,8 @@ export function iniciarPartida(usuario: string, empresa: string, modo: Modo, ago
   const e = empresaPorId(empresa);
   if (!jogo || !e) return null;
   const atributo = FICHAS.pegar(usuario)?.atributos[e.atributo] ?? 1;
-  const segundos = segundosPorRodada(atributo);
+  // O 💻 Escritório de casa dá segundos a mais por rodada (cômodos, casa-efeitos.ts).
+  const segundos = segundosPorRodada(atributo) + segundosDoEscritorio(usuario);
   return PARTIDAS.gravar(usuario, {
     empresa, modo, rodada: 0, acertos: 0, perdoes: margemDeErro(atributo), segundos,
     inicio: agora, prazo: agora + segundos * 1000, dados: jogo.sortear(sorte), escolhas: {},

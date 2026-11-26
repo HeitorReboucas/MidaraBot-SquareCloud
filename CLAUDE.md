@@ -258,14 +258,29 @@ Já funcionam (24/11/2026):
   vista, o bot refaz ao viajar; descansar e baú pedem estar lá); **apartamento é sempre em Tokyo**
   (decisão do dono). 🏢 **Apartamento** = tópico no 🏢・apartamentos (canal restrito por idade; mudar a privacidade recria o tópico e
   tranca o antigo); 🏡 **Casa** = canal; 🏰 **Mansão** = fórum (só compra, IPTU semanal); casa e mansão nascem restritas. O "+18" é dito **uma vez**, no fixado do 🏢・apartamentos (pedido do dono, 26/11/2026: nada de repetir no cartão, na descrição e no app de cada casa). O bot só
-  define o +18 NA CRIAÇÃO do canal; depois nem marca nem desmarca (erro 50307, testado). Qualidade simples/confortável/luxo (preço ×1/×2/×4, baú
-  e moradores maiores; só melhora). **Só compra** (o dono tirou o aluguel: alugar é só no hotel); **uma de cada tipo**; tudo pelo
+  define o +18 NA CRIAÇÃO do canal; depois nem marca nem desmarca (erro 50307, testado). A qualidade (simples/confortável/luxo)
+  virou **cômodos** (abaixo). **Só compra** (o dono tirou o aluguel: alugar é só no hotel); **uma de cada tipo**; tudo pelo
   **/celular → 🏠 MidaraHome**, da conta para a reserva; IPTU da mansão com 3 dias de atraso = perde (canal apagado, baú volta à mochila);
   vender devolve 50%. Começa **privada**; o dono
   convida, escolhe moradores (descansam e usam o **baú**) e abre a visitas. **Hotel Lumière**: quarto por noite (1-7) no cartão dos
   🛏️ Quartos do Lumière, tópico privado que tranca ao vencer e reabre ao pagar de novo; dinheiro para o caixa do hotel. **Dormitório**:
   só quem tem 🎓 Matriculado(a) (a equipe marca em `/admin moradia estudante` até os estudos existirem). **Energia** (`necessidades.ts`):
   descansar enche; queda desligada como fome/sede.
+- **Cômodos e obras** (`src/data/comodos.ts` catálogo e números, `src/sistemas/casa.ts` regras, `casa-efeitos.ts` efeitos para os
+  outros sistemas, `casa-telas.ts` telas, `src/ui/planta-imagem.ts` a planta; 26/11/2026, plano aprovado pelo dono): toda moradia é
+  uma **planta**: vem com Quarto, Banheiro, Cozinha, Sala e Armazém no nível 1 e tem espaços livres (apartamento 1, casa 3, mansão 7);
+  nível máximo 3 / 4 / 5. Cada nível tem função: 🛏️ Quarto (dormir: energia, vida 30-50%, 2-8 h sem Cansaço, moradores), 🚿 Banheiro
+  (banho: higiene; ofurô dá energia 1×/8 h; **em casa o descanso não dá banho**, no hotel e no dormitório continua dando), 🍳 Cozinha
+  (Ingredientes viram refeição caseira, 4 receitas por nível, itens `refeicao_caseira`... sem preço), 🛋️ Sala (**RP dentro da moradia dá
+  20-100% do XP**, `progresso.ts`), 📦 Armazém (o baú), 💻 Escritório (+1-5 s nos minigames), 🅿️ Garagem (combustível −10-50% saindo da
+  cidade da casa, `cotarPara`), 🌱 Horta (regar 1×/dia: Ingredientes e rosas), e só na mansão 🧖 Spa (convidados usam), 🏋️ Academia
+  (treino 1×/dia: XP, gasta o corpo), 🍷 Adega (baú só de bebidas), 🛬 Heliponto (manutenção das aeronaves −25-75%). **Obra**: só o
+  dono, uma por vez, da conta para a reserva, tempo real (6 h a 4 dias), o cômodo funciona no nível antigo até ficar pronta; a rotina
+  conclui e avisa no MidaraHome. Vender devolve 50% de compra + obras; o patrimônio conta as obras. **IPTU da mansão** segue os
+  cômodos (calibrado para quem já tinha pagar igual). Na mansão, **um post do fórum por cômodo**. **Móveis como item: NÃO** (decisão
+  do dono: seria só dinheiro com um passo a mais). As moradias antigas migraram uma vez (`migrarParaComodos`: simples 1, confortável
+  2, luxo 3, sem perder baú, moradores nem valor). `/admin moradia comodo|obra`. Arte dos pratos e de 7 cômodos pedida
+  (`docs/pedidos-emoji/lote-30-casa.md`).
 - **Reajuste da economia** (pedido do dono, 25/11/2026: "caro demais, empregos pagam pouco"): salários ×8 (primeiro cargo
   M¥ 960-1.760 por turno, CEO até 5.600), reserva de 100 milhões, inicial de um salário mínimo (M¥ 1.000); comida, bebida, saúde,
   presentes, hotel e passagens IGUAIS; celulares II/III, veículos e moradias 30% mais baratos (apartamento 21 mil, casa 84 mil,

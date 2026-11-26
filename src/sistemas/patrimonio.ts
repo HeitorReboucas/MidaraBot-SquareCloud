@@ -14,7 +14,8 @@ import { desenharCapa } from "../ui/banner-estilos.ts";
 import { anexos } from "../ui/icone.ts";
 import { kaomoji } from "../ui/enfeites.ts";
 import { itemPorId } from "../data/itens.ts";
-import { MORADIAS, QUALIDADES, QUARTOS, precoDeCompra } from "../data/moradias.ts";
+import { MORADIAS, QUARTOS } from "../data/moradias.ts";
+import { comodosDe, valorDe } from "./casa-efeitos.ts";
 import { empresaPorId } from "../data/empresas.ts";
 import type { Ficha } from "./ficha/regras.ts";
 import { corDeDestaque } from "./cor-pessoal.ts";
@@ -38,7 +39,7 @@ export interface Patrimonio {
   investido: number;
   imoveis: number;
   veiculos: number;
-  /** Tudo somado: dinheiro + o valor de compra dos imóveis (na qualidade atual) e dos veículos. */
+  /** Tudo somado: dinheiro + o valor dos imóveis (compra + obras) e o de compra dos veículos. */
   total: number;
 }
 
@@ -47,7 +48,7 @@ export function patrimonioDe(u: string): Patrimonio {
   const carteira = dinheiroDe(mochilaDe(u));
   const conta = saldoDaConta(u);
   const investido = investimentoDe(u).saldo;
-  const imoveis = moradiasDe(u).reduce((s, [, m]) => s + precoDeCompra(m.tipo, m.qualidade), 0);
+  const imoveis = moradiasDe(u).reduce((s, [, m]) => s + valorDe(m), 0);
   const veiculos = veiculosDe(u).reduce((s, v) => s + (itemPorId(v)?.preco ?? 0), 0);
   return { carteira, conta, investido, imoveis, veiculos, total: carteira + conta + investido + imoveis + veiculos };
 }
@@ -67,11 +68,10 @@ function blocoDoDinheiro(u: string, p: Patrimonio, dono: boolean): string {
 
 function blocoDosImoveis(u: string, agora: number): string {
   const linhas = moradiasDe(u).map(([, m]) => {
-    const q = QUALIDADES[m.qualidade];
     const taxa = semanalDe(m)
       ? m.atrasada ? ` ・ ⚠️ IPTU atrasado` : ` ・ IPTU ${ienes(semanalDe(m))}/semana, vence ${quando(m.vence)}`
       : "";
-    return `${MORADIAS[m.tipo].emoji} **${MORADIAS[m.tipo].nome}** em ${cidadeDe(m)} ・ ${q.emoji} ${q.nome}\n-# vale ${ienes(precoDeCompra(m.tipo, m.qualidade))}${taxa}`;
+    return `${MORADIAS[m.tipo].emoji} **${MORADIAS[m.tipo].nome}** em ${cidadeDe(m)} ・ ${comodosDe(m).length} cômodos\n-# vale ${ienes(valorDe(m))} (compra + obras)${taxa}`;
   });
   const morador = ondeEMorador(u).filter(([, m]) => m.dono !== u).map(([, m]) => `🛏️ Mora em: ${nomeDaMoradia(m)} (${cidadeDe(m)})`);
   const h = hospedagemDe(u);

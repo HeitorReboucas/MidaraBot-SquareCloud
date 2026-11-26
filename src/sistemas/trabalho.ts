@@ -7,6 +7,7 @@
 //      trab:vaga:<empresa> | trab:candidatar:<empresa> | trab:contratar:<empresa> (começa a entrevista)
 //      mg:* e o formulário "mgform": o MINIGAME do ponto e da entrevista (src/sistemas/minigames/).
 
+import { segundosDoEscritorio } from "./casa-efeitos.ts";
 import {
   AttachmentBuilder, ButtonStyle, MessageFlags, type ButtonInteraction, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
   type StringSelectMenuInteraction,
@@ -148,7 +149,7 @@ async function telaConfirmar(u: string, e: Empresa): Promise<Payload> {
     texto([
       `🎤 **A entrevista é o minigame da empresa${jogo ? `: ${jogo.nome}` : ""}.**`,
       "3 rodadas com tempo. Para ser contratado(a), faça **Bom** (2 acertos) ou **Excelente** (3).",
-      vantagemDoAtributo(e.id, FICHAS.pegar(u)?.atributos[e.atributo] ?? 1),
+      vantagemDoAtributo(e.id, FICHAS.pegar(u)?.atributos[e.atributo] ?? 1, segundosDoEscritorio(u)),
       "-# Uma tentativa por dia em cada empresa: começou, contou.",
     ].join("\n")),
     feita ? aviso("info", "Você já fez a entrevista daqui hoje. Volte amanhã!") : null,

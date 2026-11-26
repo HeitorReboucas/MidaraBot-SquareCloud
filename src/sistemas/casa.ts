@@ -1,0 +1,322 @@
+// Regras dos CÔMODOS da moradia (pedido do dono, 26/11/2026): obras (construir e evoluir) e o uso de cada cômodo.
+// Catálogo e números em src/data/comodos.ts; o que eles fazem pelos outros sistemas em casa-efeitos.ts; telas em
+// casa-telas.ts.
+//
+//   - OBRA: só o dono; uma por moradia; paga da CONTA para a reserva do MiBank e leva tempo real (6 h a 4 dias).
+//     Durante a obra o cômodo continua funcionando no nível antigo. A rotina das moradias conclui (e avisa).
+//   - USO: quem mora (dono e moradores) e está na cidade da moradia; o Spa também para os convidados.
+//   - Migração: a qualidade antiga vira o nível dos cômodos (simples 1, confortável 2, luxo 3), sem perder baú,
+//     moradores nem valor; o IPTU da mansão fica igual.
+
+import { colecao, transacao } from "../data/banco.ts";
+import {
+  ACADEMIA, BANHEIRO, COMODOS, ENERGIA_PARA_TREINAR, ESFORCO_DO_TREINO, HORAS_DO_BONUS, HORTA, ID_DA_ROSA, ID_DOS_INGREDIENTES, PLANTAS,
+  PORCAO_EXTRA_NO_NIVEL, QUARTO, RECEITAS, SPA, custoDaEvolucao, horasDaObra, type Comodo, type Receita, type TipoDeComodo,
+} from "../data/comodos.ts";
+import { itemPorId } from "../data/itens.ts";
+import { MORADIAS, type TipoDeMoradia } from "../data/moradias.ts";
+import { hojeEmBrasilia } from "./aniversarios.ts";
+import {
+  NIVEL_DA_QUALIDADE, comodosDe, espacoDoBau, espacosLivres, investidoEm, maxMoradores, nivelDo, nomeDoComodo,
+} from "./casa-efeitos.ts";
+import { SemSaldo, mover, saldoDaConta } from "./economia.ts";
+import { MOCHILAS, darDoCatalogo, ienes, mochilaDe, remover, semEspaco, type Mochila } from "./mochila.ts";
+import { MORADIAS_, cidadeDe, entraEm, idDaMoradia, moraEm, naCidade, type Moradia } from "./moradia.ts";
+import {
+  banhoAgora, descansarAgora, energiaDe, fraseDoBanho, fraseDoDescanso, gastarAgora, higieneDe, MAXIMO, necessidadesDe, vidaDe, vidaMaximaDe,
+} from "./necessidades.ts";
+import { PROGRESSO, nivelDe as nivelDoXp, progressoDe } from "./progresso.ts";
+
+export type Resultado = { ok: true; frase: string } | { ok: false; erro: string };
+const erro = (e: string) => ({ ok: false as const, erro: e });
+const HORA = 60 * 60 * 1000;
+
+/** Bônus com espera (banho de ofurô, spa) e o treino do dia, por pessoa. */
+export const USOS_DA_CASA = colecao<{ banho?: number; spa?: number; treino?: string }>("casa-usos");
+
+const pegar = (dono: string, tipo: TipoDeMoradia) => MORADIAS_.pegar(idDaMoradia(dono, tipo));
+const gravar = (m: Moradia) => MORADIAS_.gravar(idDaMoradia(m.dono, m.tipo), m);
+export const comodoDe = (m: Moradia, id: string): Comodo | null => comodosDe(m).find((c) => c.id === id) ?? null;
+
+// ---------------- Migração ----------------
+
+/** Moradias antigas (com qualidade, sem cômodos) viram cômodos. Uma vez; devolve quantas mudaram. */
+export function migrarParaComodos(): number {
+  let n = 0;
+  for (const [id, m] of MORADIAS_.todos()) {
+    if (m.comodos) continue;
+    const q = m.qualidade ?? "simples";
+    const nova: Moradia = { ...m, comodos: comodosDe(m), investido: investidoEm(m) };
+    delete nova.qualidade;
+    // Nunca com menos baú nem moradores do que a qualidade dava.
+    const antes = { bau: MORADIAS[m.tipo].bau[q], moradores: MORADIAS[m.tipo].moradores[q] };
+    if (antes.bau > espacoDoBau(nova) || antes.moradores > maxMoradores(nova)) nova.minimo = antes;
+    MORADIAS_.gravar(id, nova);
+    n++;
+  }
+  return n;
+}
+export { NIVEL_DA_QUALIDADE };
+
+// ---------------- Obras ----------------
+
+export interface Orcamento { nivel: number; custo: number; horas: number }
+
+/** O que custa subir o cômodo um nível (ou por que não dá). */
+export function proximoNivel(m: Moradia, c: Comodo): Orcamento | { erro: string } {
+  const teto = PLANTAS[m.tipo].nivelMaximo;
+  if (c.nivel >= teto) return { erro: `${nomeDoComodo(c)} já está no máximo de um(a) ${MORADIAS[m.tipo].nome.toLowerCase()} (nível ${teto}).` };
+  const nivel = c.nivel + 1;
+  return { nivel, custo: custoDaEvolucao(c.tipo, nivel), horas: horasDaObra(nivel) };
+}
+
+/** Os cômodos que ainda dá para construir aqui (tipo de moradia, máximo de cada um). */
+export function construiveis(m: Moradia): TipoDeComodo[] {
+  const tem = comodosDe(m);
+  return (Object.keys(COMODOS) as TipoDeComodo[]).filter((t) =>
+    COMODOS[t].onde.includes(m.tipo) && tem.filter((c) => c.tipo === t).length + (m.obra?.tipo === t && !comodoDe(m, m.obra.comodo) ? 1 : 0) < COMODOS[t].maximo);
+}
+
+/** O id do próximo cômodo daquele tipo ("quarto", "quarto-2"...). */
+function novoId(m: Moradia, t: TipoDeComodo): string {
+  const ids = new Set(comodosDe(m).map((c) => c.id));
+  if (!ids.has(t)) return t;
+  let n = 2;
+  while (ids.has(`${t}-${n}`)) n++;
+  return `${t}-${n}`;
+}
+
+function comecarObra(u: string, m: Moradia, comodo: string, t: TipoDeComodo, nivel: number, custo: number, horas: number, agora: number, oque: string): Resultado {
+  try {
+    transacao(() => {
+      if (custo > 0) mover(`banco:${u}`, "mibank", custo, "moradia", `Obra: ${oque} (${MORADIAS[m.tipo].nome})`);
+      gravar({ ...m, comodos: comodosDe(m), obra: { comodo, tipo: t, nivel, ate: agora + horas * HORA, custo, desde: agora }, investido: investidoEm(m) + custo });
+    });
+  } catch (e) {
+    if (e instanceof SemSaldo) return erro(`A obra custa ${ienes(custo)} e sai da conta (na conta: ${ienes(saldoDaConta(u))}).`);
+    throw e;
+  }
+  return { ok: true, frase: `🔨 Obra começou: ${oque} por ${ienes(custo)}. Fica pronta <t:${Math.floor((agora + horas * HORA) / 1000)}:R>.` };
+}
+
+const obraEmAndamento = (m: Moradia) =>
+  m.obra ? erro(`Já tem uma obra aqui (${COMODOS[m.obra.tipo].emoji} ${COMODOS[m.obra.tipo].nome}): fica pronta <t:${Math.floor(m.obra.ate / 1000)}:R>. É uma por vez.`) : null;
+
+/** Evolui um cômodo (só o dono). */
+export function evoluir(u: string, tipo: TipoDeMoradia, comodo: string, agora = Date.now()): Resultado {
+  const m = pegar(u, tipo);
+  if (!m) return erro("Só o dono faz obra na moradia.");
+  const ja = obraEmAndamento(m);
+  if (ja) return ja;
+  const c = comodoDe(m, comodo);
+  if (!c) return erro("Esse cômodo não existe aqui.");
+  const o = proximoNivel(m, c);
+  if ("erro" in o) return erro(o.erro);
+  return comecarObra(u, m, c.id, c.tipo, o.nivel, o.custo, o.horas, agora, `${COMODOS[c.tipo].emoji} ${nomeDoComodo(c)} para o nível ${o.nivel}`);
+}
+
+/** Constrói um cômodo novo num espaço livre (só o dono). */
+export function construir(u: string, tipo: TipoDeMoradia, t: TipoDeComodo, agora = Date.now()): Resultado {
+  const m = pegar(u, tipo);
+  if (!m) return erro("Só o dono faz obra na moradia.");
+  const ja = obraEmAndamento(m);
+  if (ja) return ja;
+  if (!COMODOS[t].onde.includes(m.tipo)) return erro(`Um(a) ${MORADIAS[m.tipo].nome.toLowerCase()} não tem espaço para ${COMODOS[t].nome.toLowerCase()}.`);
+  if (espacosLivres(m) <= 0) return erro("Não há espaço livre na planta: evolua os cômodos que já tem.");
+  if (!construiveis(m).includes(t)) return erro(`Já tem o máximo de ${COMODOS[t].nome.toLowerCase()} (${COMODOS[t].maximo}).`);
+  const id = novoId(m, t);
+  return comecarObra(u, m, id, t, 1, COMODOS[t].construir, horasDaObra(1), agora, `${COMODOS[t].emoji} ${nomeDoComodo({ id, tipo: t })} novo`);
+}
+
+/** Aplica a obra pronta (pura sobre a moradia). */
+function aplicarObra(m: Moradia): Moradia {
+  const o = m.obra!;
+  const lista = comodosDe(m);
+  const comodos = lista.some((c) => c.id === o.comodo)
+    ? lista.map((c) => (c.id === o.comodo ? { ...c, nivel: o.nivel } : c))
+    : [...lista, { id: o.comodo, tipo: o.tipo, nivel: o.nivel }];
+  const { obra: _o, ...resto } = m;
+  return { ...resto, comodos };
+}
+
+/** Conclui as obras que já passaram do prazo. Devolve as moradias que mudaram (para avisar e refazer o canal). */
+export function concluirObras(agora = Date.now()): { moradia: Moradia; frase: string }[] {
+  const prontas: { moradia: Moradia; frase: string }[] = [];
+  for (const [, m] of MORADIAS_.todos()) {
+    if (!m.obra || m.obra.ate > agora) continue;
+    const nova = gravar(aplicarObra(m));
+    const c = { id: m.obra.comodo, tipo: m.obra.tipo };
+    prontas.push({ moradia: nova, frase: `🔨 Obra pronta: ${COMODOS[c.tipo].emoji} ${nomeDoComodo(c)} no nível ${m.obra.nivel} (${cidadeDe(m)}).` });
+  }
+  return prontas;
+}
+
+/** A equipe conclui a obra agora. */
+export function concluirObraAgora(dono: string, tipo: TipoDeMoradia): Moradia | null {
+  const m = pegar(dono, tipo);
+  return m?.obra ? gravar(aplicarObra(m)) : null;
+}
+
+/** A equipe cancela a obra: o dinheiro volta para a conta (da reserva). */
+export function cancelarObra(dono: string, tipo: TipoDeMoradia): Resultado {
+  const m = pegar(dono, tipo);
+  if (!m?.obra) return erro("Não há obra nessa moradia.");
+  const o = m.obra;
+  try {
+    transacao(() => {
+      if (o.custo > 0) mover("mibank", `banco:${dono}`, o.custo, "moradia", `Obra cancelada: ${COMODOS[o.tipo].nome}`);
+      const { obra: _o, ...resto } = m;
+      gravar({ ...resto, investido: Math.max(0, investidoEm(m) - o.custo) });
+    });
+  } catch (e) {
+    if (e instanceof SemSaldo) return erro("A reserva do MiBank não tem para devolver agora.");
+    throw e;
+  }
+  return { ok: true, frase: `Obra cancelada; ${ienes(o.custo)} voltaram para a conta.` };
+}
+
+/** A equipe define o nível de um cômodo (cria se não existir). */
+export function definirNivel(dono: string, tipo: TipoDeMoradia, t: TipoDeComodo, numero: number, nivel: number): Resultado & { antes?: number } {
+  const m = pegar(dono, tipo);
+  if (!m) return erro("Essa pessoa não tem essa moradia.");
+  if (!Number.isInteger(nivel) || nivel < 1 || nivel > 5) return erro("Nível de 1 a 5.");
+  const id = numero > 1 ? `${t}-${numero}` : t;
+  const lista = comodosDe(m);
+  const c = lista.find((x) => x.id === id);
+  const comodos = c ? lista.map((x) => (x.id === id ? { ...x, nivel } : x)) : [...lista, { id, tipo: t, nivel }];
+  gravar({ ...m, comodos });
+  return { ok: true, frase: `${COMODOS[t].emoji} ${nomeDoComodo({ id, tipo: t })} no nível ${nivel}.`, antes: c?.nivel ?? 0 };
+}
+
+// ---------------- Uso ----------------
+
+/** Quem pode usar o cômodo agora (mora ali, ou convidado no Spa; está na cidade). */
+function paraUsar(u: string, dono: string, tipo: TipoDeMoradia, t: TipoDeComodo): { m: Moradia; nivel: number } | { erro: string } {
+  const m = pegar(dono, tipo);
+  if (!m) return { erro: "Essa moradia não existe mais." };
+  if (!(COMODOS[t].convidados ? entraEm(u, m) : moraEm(u, m))) return { erro: `Só quem mora aqui usa ${COMODOS[t].nome === "Cozinha" ? "a" : "o"} ${COMODOS[t].nome.toLowerCase()}.` };
+  if (!naCidade(u, m)) return { erro: `A moradia fica em ${cidadeDe(m)}: viaje até lá.` };
+  const nivel = nivelDo(m, t);
+  if (!nivel) return { erro: `Esta moradia não tem ${COMODOS[t].nome.toLowerCase()}.` };
+  return { m, nivel };
+}
+const i = (nivel: number) => nivel - 1;
+
+/** 🛏️ Dormir no melhor Quarto: energia cheia, vida e Bem descansado. Sem banho (é no Banheiro). */
+export function dormir(u: string, dono: string, tipo: TipoDeMoradia, agora = Date.now()): Resultado {
+  const p = paraUsar(u, dono, tipo, "quarto");
+  if ("erro" in p) return erro(p.erro);
+  const r = descansarAgora(u, agora, { banho: false, cura: QUARTO.cura[i(p.nivel)], semCansacoHoras: QUARTO.semCansaco[i(p.nivel)] });
+  return { ok: true, frase: `Você dormiu em casa. ${fraseDoDescanso(r)}.` };
+}
+
+/** 🚿 Banho no melhor Banheiro. A energia do ofurô vem uma vez a cada 8 h. */
+export function tomarBanho(u: string, dono: string, tipo: TipoDeMoradia, agora = Date.now()): Resultado {
+  const p = paraUsar(u, dono, tipo, "banheiro");
+  if ("erro" in p) return erro(p.erro);
+  const usos = USOS_DA_CASA.pegar(u) ?? {};
+  const bonus = !usos.banho || agora - usos.banho >= HORAS_DO_BONUS * HORA ? BANHEIRO.energia[i(p.nivel)] : 0;
+  const n = necessidadesDe(u, agora);
+  if (higieneDe(n) >= MAXIMO && !(bonus && energiaDe(n) < MAXIMO)) return erro("Você já está limpinho(a).");
+  const r = banhoAgora(u, { higiene: BANHEIRO.higiene[i(p.nivel)], energia: bonus }, agora);
+  if (bonus) USOS_DA_CASA.gravar(u, { ...usos, banho: agora });
+  return { ok: true, frase: `Banho tomado. ${fraseDoBanho(r)}.` };
+}
+
+/** 🧖 Spa (mansão): higiene cheia e, uma vez a cada 8 h, energia e vida. Convidados também. */
+export function relaxar(u: string, dono: string, tipo: TipoDeMoradia, agora = Date.now()): Resultado {
+  const p = paraUsar(u, dono, tipo, "spa");
+  if ("erro" in p) return erro(p.erro);
+  const usos = USOS_DA_CASA.pegar(u) ?? {};
+  const pode = !usos.spa || agora - usos.spa >= HORAS_DO_BONUS * HORA;
+  const n = necessidadesDe(u, agora);
+  if (!pode && higieneDe(n) >= MAXIMO) return erro(`Você já relaxou: o próximo spa com energia e vida é <t:${Math.floor((usos.spa! + HORAS_DO_BONUS * HORA) / 1000)}:R>.`);
+  const r = banhoAgora(u, { higiene: MAXIMO, ...(pode ? { energia: SPA.energia[i(p.nivel)], vida: SPA.vida[i(p.nivel)] } : {}) }, agora);
+  if (pode) USOS_DA_CASA.gravar(u, { ...usos, spa: agora });
+  return { ok: true, frase: `Que tarde no spa! ${fraseDoBanho(r)}.` };
+}
+
+/** As receitas que a cozinha deste nível faz. */
+export const receitasDa = (nivel: number) => RECEITAS.filter((r) => r.nivel <= nivel);
+export const porcoesDa = (r: Receita, nivel: number) => r.porcoes + (nivel >= PORCAO_EXTRA_NO_NIVEL ? 1 : 0);
+
+/** 🍳 Cozinhar: gasta Ingredientes da mochila e põe as porções nela. */
+export function cozinhar(u: string, dono: string, tipo: TipoDeMoradia, item: string): Resultado {
+  const p = paraUsar(u, dono, tipo, "cozinha");
+  if ("erro" in p) return erro(p.erro);
+  const r = RECEITAS.find((x) => x.item === item);
+  const prato = itemPorId(item);
+  if (!r || !prato) return erro("Essa receita não existe.");
+  if (r.nivel > p.nivel) return erro(`${prato.emoji} ${prato.nome} pede a cozinha no nível ${r.nivel}.`);
+  const ingredientes = itemPorId(ID_DOS_INGREDIENTES)!;
+  const antes = mochilaDe(u);
+  const tem = antes.itens.find((x) => x.id === ID_DOS_INGREDIENTES)?.qtd ?? 0;
+  if (tem < r.ingredientes) return erro(`${prato.emoji} ${prato.nome} pede ${r.ingredientes} ${ingredientes.emoji} Ingredientes (você tem ${tem}). Tem no Mercado.`);
+  const tirou = remover(antes, ingredientes.nome, r.ingredientes);
+  if (!tirou.ok) return erro(tirou.erro);
+  const porcoes = porcoesDa(r, p.nivel);
+  const pos = darDoCatalogo(tirou.mochila, item, porcoes);
+  if (!pos.ok) return erro(pos.erro);
+  const cheio = semEspaco(u, antes, pos.mochila);
+  if (cheio) return erro(cheio);
+  MOCHILAS.gravar(u, pos.mochila);
+  return { ok: true, frase: `Você cozinhou ${porcoes}× ${prato.emoji} ${prato.nome} (−${r.ingredientes} Ingredientes). Coma pela mochila.` };
+}
+
+/** 🌱 Regar a horta: uma vez por dia por moradia (qualquer morador); a colheita vai para a mochila de quem regou. */
+export function regar(u: string, dono: string, tipo: TipoDeMoradia, agora = Date.now()): Resultado {
+  const p = paraUsar(u, dono, tipo, "horta");
+  if ("erro" in p) return erro(p.erro);
+  const hoje = hojeEmBrasilia(new Date(agora)).chave;
+  if (p.m.regadaEm === hoje) return erro("A horta já foi regada hoje. Volte amanhã!");
+  const ing = HORTA.ingredientes[i(p.nivel)];
+  const rosas = HORTA.rosas[i(p.nivel)];
+  const antes = mochilaDe(u);
+  let depois: Mochila = antes;
+  for (const [id, qtd] of [[ID_DOS_INGREDIENTES, ing], [ID_DA_ROSA, rosas]] as const) {
+    if (!qtd) continue;
+    const r = darDoCatalogo(depois, id, qtd);
+    if (!r.ok) return erro(r.erro);
+    depois = r.mochila;
+  }
+  const cheio = semEspaco(u, antes, depois);
+  if (cheio) return erro(cheio);
+  transacao(() => {
+    MOCHILAS.gravar(u, depois);
+    gravar({ ...p.m, regadaEm: hoje });
+  });
+  return { ok: true, frase: `Horta regada! Você colheu ${ing}× 🥕 Ingredientes${rosas ? ` e ${rosas}× 🌹 Rosa` : ""}.` };
+}
+
+/** 🏋️ Treinar: uma vez por dia; gasta o corpo (como um esforço) e dá XP. Devolve o nível de antes e de depois. */
+export function treinar(u: string, dono: string, tipo: TipoDeMoradia, agora = Date.now()): Resultado & { niveis?: [number, number] } {
+  const p = paraUsar(u, dono, tipo, "academia");
+  if ("erro" in p) return erro(p.erro);
+  const usos = USOS_DA_CASA.pegar(u) ?? {};
+  const hoje = hojeEmBrasilia(new Date(agora)).chave;
+  if (usos.treino === hoje) return erro("Você já treinou hoje. O corpo precisa descansar!");
+  const n = necessidadesDe(u, agora);
+  if (vidaDe(n, vidaMaximaDe(u)) === 0) return erro("Você está 💫 inconsciente: trate-se antes de treinar.");
+  if (energiaDe(n) < ENERGIA_PARA_TREINAR) return erro(`Treinar pede ⚡ ${ENERGIA_PARA_TREINAR} de energia (você tem ${Math.floor(energiaDe(n))}). Durma antes.`);
+  const xp = ACADEMIA.xp[i(p.nivel)];
+  const antes = progressoDe(u);
+  transacao(() => {
+    PROGRESSO.gravar(u, { ...antes, xp: antes.xp + xp });
+    gastarAgora(u, ESFORCO_DO_TREINO, agora);
+    USOS_DA_CASA.gravar(u, { ...usos, treino: hoje });
+  });
+  const niveis: [number, number] = [nivelDoXp(antes.xp).nivel, nivelDoXp(antes.xp + xp).nivel];
+  return { ok: true, frase: `Treino feito! 🌟 +${xp} XP${niveis[1] > niveis[0] ? ` (nível ${niveis[1]}!)` : ""}. Fome, sede, energia e higiene caíram: coma, beba e tome banho.`, niveis };
+}
+
+/** Usa o cômodo pelo botão (o Quarto dorme, o Banheiro dá banho...). A Cozinha tem tela própria (receitas). */
+export function usar(u: string, dono: string, tipo: TipoDeMoradia, t: TipoDeComodo, agora = Date.now()): Resultado & { niveis?: [number, number] } {
+  switch (t) {
+    case "quarto": return dormir(u, dono, tipo, agora);
+    case "banheiro": return tomarBanho(u, dono, tipo, agora);
+    case "spa": return relaxar(u, dono, tipo, agora);
+    case "horta": return regar(u, dono, tipo, agora);
+    case "academia": return treinar(u, dono, tipo, agora);
+    default: return erro(`${COMODOS[t].emoji} ${COMODOS[t].nome} não tem botão: o efeito vale sozinho.`);
+  }
+}

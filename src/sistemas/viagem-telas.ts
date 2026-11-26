@@ -25,7 +25,7 @@ import { FICHAS } from "./ficha/dados.ts";
 import { ienes } from "./mochila.ts";
 import { saldoDe } from "./economia.ts";
 import {
-  MEIOS, MEIOS_PUBLICOS, PRECO_DO_PASSE, comprarPasse, cotar, distancia, localDe, nomeDaCidade, ondeEsta, pagarManutencao, parado, partir, passesDe, sincronizarLocalizacao, temPasse, veiculosDe,
+  MEIOS, MEIOS_PUBLICOS, MODELOS, PRECO_DO_PASSE, comprarPasse, cotar, cotarPara, distancia, manutencaoDe, localDe, nomeDaCidade, ondeEsta, pagarManutencao, parado, partir, passesDe, sincronizarLocalizacao, temPasse, veiculosDe,
   type Meio, type Pagamento,
 } from "./viagem.ts";
 
@@ -53,7 +53,7 @@ async function telaDestino(u: string, o: Origem, cor: number, recado?: Recado): 
   const meios = meiosDa(u, o);
   const opcoes = CIDADES.filter((c) => c.chave !== aqui).map((c) => {
     const d = distancia(aqui, c.chave)!;
-    const mais = meios.map((m) => [m, cotar(aqui, c.chave, m)] as const).filter(([, q]) => q.ok)
+    const mais = meios.map((m) => [m, cotarPara(u, aqui, c.chave, m)] as const).filter(([, q]) => q.ok)
       .map(([m, q]) => `${MEIOS[m].nome} ${(q as { minutos: number }).minutos} min`).join(" ・ ");
     return { valor: c.chave, rotulo: c.nome, descricao: `${DISTANCIA[d]} ・ ${mais || "nenhum transporte seu vai até lá"}`.slice(0, 100) };
   });
@@ -70,9 +70,9 @@ async function telaMeios(u: string, o: Origem, destino: ChaveCidade, cor: number
   const a = anexos();
   const aqui = localDe(u).cidade;
   const botoes = meiosDa(u, o).map((m) => {
-    const q = cotar(aqui, destino, m);
+    const q = cotarPara(u, aqui, destino, m);
     if (MEIOS[m]!.manutencao && parado(u, m)) {
-      return botao({ id: `via:pm:${o}:${destino}:${m}`, emoji: "💸", rotulo: `${MEIOS[m]!.nome} parado ・ pagar ${ienes(MEIOS[m]!.manutencao!)}`, estilo: ButtonStyle.Danger });
+      return botao({ id: `via:pm:${o}:${destino}:${m}`, emoji: "💸", rotulo: `${MEIOS[m]!.nome} parado ・ pagar ${ienes(manutencaoDe(u, MODELOS[m]!))}`, estilo: ButtonStyle.Danger });
     }
     return botao({
       id: `via:m:${o}:${destino}:${m}`, emoji: MEIOS[m]!.emoji, desativado: !q.ok,
@@ -120,7 +120,7 @@ function botoesDePagar(u: string, meio: Meio, custo: number, id: (p: Pagamento) 
 
 async function telaConfirmar(u: string, o: Origem, destino: ChaveCidade, meio: Meio, cor: number, recado?: Recado): Promise<Payload> {
   const a = anexos();
-  const q = cotar(localDe(u).cidade, destino, meio);
+  const q = cotarPara(u, localDe(u).cidade, destino, meio);
   if (!q.ok) return telaMeios(u, o, destino, cor, { tipo: "erro", frase: q.erro });
   const t = MEIOS[meio];
   return cartao(cor, [
@@ -129,7 +129,7 @@ async function telaConfirmar(u: string, o: Origem, destino: ChaveCidade, meio: M
     divisoria(),
     texto([
       t.instantaneo ? "✈️ **Chega na hora**: a cidade de destino aparece assim que você decola." : `🕐 Você chega em **${q.minutos} min** (tempo real). Durante a viagem, **nenhuma cidade aparece**.`,
-      t.publico ? "-# A passagem vai para o caixa da Estação." : t.manutencao ? `-# Sem combustível por viagem: a manutenção de ${ienes(t.manutencao)} sai da conta toda semana.` : q.custo ? "-# O combustível volta para a reserva do MiBank." : "-# Pedalando: não custa nada.",
+      t.publico ? "-# A passagem vai para o caixa da Estação." : t.manutencao ? `-# Sem combustível por viagem: a manutenção de ${ienes(manutencaoDe(u, MODELOS[meio]!))} sai da conta toda semana.` : q.custo ? `-# O combustível volta para a reserva do MiBank.${q.garagem ? ` 🅿️ Saindo de casa: −${Math.round(q.garagem * 100)}% pela Garagem.` : ""}` : "-# Pedalando: não custa nada.",
       t.passageiros ? `-# 👥 Quer levar alguém? Chame até ${t.passageiros} pessoa(s): o convite sai neste canal.` : null,
     ].filter(Boolean).join("\n")),
     linha(...botoesDePagar(u, meio, q.custo, (p) => `via:p:${o}:${destino}:${meio}:${p}`)),
@@ -166,7 +166,7 @@ function cartaoDaCarona(id: string, c: Carona, fim?: string): Payload {
 
 async function telaCarona(id: string, c: Carona, cor: number, recado?: Recado): Promise<Payload> {
   const a = anexos();
-  const q = cotar(localDe(c.motorista).cidade, c.destino, c.meio);
+  const q = cotarPara(c.motorista, localDe(c.motorista).cidade, c.destino, c.meio);
   return cartao(cor, [
     tituloComIcone(await a.icone("👥"), "👥", "Convite enviado", `${MEIOS[c.meio].nome} para ${nomeDaCidade(c.destino)}`, "brilho",
       `-# Embarcou: ${c.embarcados.length ? c.embarcados.map(nome).join(", ") : "ninguém ainda"} ・ quem não embarcar fica`),

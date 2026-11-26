@@ -17,6 +17,7 @@ import { colecao } from "../data/banco.ts";
 import { lerEstado } from "../data/estado.ts";
 import { TODOS_OS_CANAIS } from "../data/estrutura.ts";
 import type { Atributos, ChaveAtributo } from "../data/racas.ts";
+import { fatorDeXpNoCanal } from "./casa-efeitos.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { gastarAgora } from "./necessidades.ts";
 
@@ -161,11 +162,16 @@ export async function cargosDaFichaNova(guild: Guild, usuario: string): Promise<
  */
 export async function registrarRP(m: Message): Promise<{ canal: string; contados: number } | null> {
   if (m.author.bot || !m.inGuild() || !m.member) return null;
-  const canal = m.channel.isThread() ? m.channel.parentId : m.channelId;
-  if (!canal || !canaisDeRP().has(canal)) return null;
+  const pai = m.channel.isThread() ? m.channel.parentId : null;
+  const canal = pai ?? m.channelId;
+  // RP nas cidades e escolas vale inteiro; dentro de uma moradia, a 🛋️ Sala dá uma parte (cômodos, casa-efeitos.ts).
+  const fator = canaisDeRP().has(canal) ? 1 : fatorDeXpNoCanal(m.channelId, pai);
+  if (!fator) return null;
   if (!FICHAS.pegar(m.author.id)) return null;
   const antes = progressoDe(m.author.id);
-  const { xp, contados } = ganhoDaMensagem(textoUtil(m.content).length, m.createdTimestamp, antes.ultima);
+  const ganho = ganhoDaMensagem(textoUtil(m.content).length, m.createdTimestamp, antes.ultima);
+  const { contados } = ganho;
+  const xp = Math.round(ganho.xp * fator);
   if (!xp) return null;
   const depois = PROGRESSO.gravar(m.author.id, { ...antes, xp: antes.xp + xp, ultima: m.createdTimestamp });
   // Fazer RP cansa (pedido do dono, 26/11/2026): o XP ganho é o esforço (fome, sede, energia e higiene).

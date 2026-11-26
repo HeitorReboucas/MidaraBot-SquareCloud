@@ -6,17 +6,19 @@
 //   - IPTU vencido sem saldo: 3 dias de atraso e a mansão é perdida (o baú volta para a mochila do dono).
 //   - Vender devolve 50% (da reserva).
 //   - Começa PRIVADA (só o dono, os moradores e os convidados entram). Moradores também descansam e usam o baú.
-//   - Baú: guarda itens da mochila (veículo não), com espaço pela qualidade.
-//   - Melhorar a qualidade: paga a diferença do preço.
+//   - Baú: guarda itens da mochila (veículo não), com espaço pelos Armazéns (e a Adega, só bebidas).
+//   - Cômodos e obras (o que era a qualidade): src/sistemas/casa.ts; baú, moradores e IPTU vêm deles (casa-efeitos.ts).
 //   - Hotel: quarto por noite (1 a 7), pago ao caixa do hotel; renovar volta para o mesmo quarto.
 //   - Estudante (dormitório): a equipe marca até o sistema de estudos existir.
 
 import { colecao, transacao } from "../data/banco.ts";
 import { itemPorId } from "../data/itens.ts";
+import type { Comodo, Obra } from "../data/comodos.ts";
 import {
-  CIDADE_DOS_APARTAMENTOS, CIDADES_DE_MORADIA, EMPRESA_DO_HOTEL, MAX_NOITES, MORADIAS, PARTE_DA_VENDA, QUALIDADES, QUARTOS, iptuSemanal,
-  precoDeCompra, type Qualidade, type TipoDeMoradia, type TipoDeQuarto,
+  CIDADE_DOS_APARTAMENTOS, CIDADES_DE_MORADIA, EMPRESA_DO_HOTEL, MAX_NOITES, MORADIAS, PARTE_DA_VENDA, QUARTOS, type Qualidade, type TipoDeMoradia,
+  type TipoDeQuarto,
 } from "../data/moradias.ts";
+import { cabeNoBau, comodosIniciais, espacoDoBau, iptuDe, maxMoradores, ocupadoNoBau, textoDoBau, valorDe } from "./casa-efeitos.ts";
 import { SemSaldo, mover, saldoDaConta } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, mochilaDe, semEspaco, transferirVarias, type Item, type Mochila } from "./mochila.ts";
@@ -25,7 +27,20 @@ import { localDe } from "./viagem.ts";
 export interface Moradia {
   dono: string;
   tipo: TipoDeMoradia;
-  qualidade: Qualidade;
+  /** ANTIGO: a qualidade de antes dos cômodos (a migração, src/sistemas/casa.ts, troca por `comodos`). */
+  qualidade?: Qualidade;
+  /** Os cômodos (src/data/comodos.ts). Ausente = moradia de antes dos cômodos (lida pela qualidade). */
+  comodos?: Comodo[];
+  /** A obra em andamento (uma por vez). */
+  obra?: Obra;
+  /** Quanto já se pagou em obras (patrimônio e venda). */
+  investido?: number;
+  /** Moradia antiga: o baú e os moradores que ela tinha (nunca fica com menos). */
+  minimo?: { bau: number; moradores: number };
+  /** Mansão: o post do fórum de cada cômodo (id do cômodo → id do post). */
+  posts?: Record<string, string>;
+  /** Horta: o dia (Brasília, "AAAA-MM-DD") em que foi regada. */
+  regadaEm?: string;
   /** Chave da cidade do endereço. */
   cidade: string;
   /** Só o dono, os moradores e os convidados entram. */
@@ -70,29 +85,28 @@ export const naCidade = (u: string, m: Moradia) => { const l = localDe(u); retur
 export const nomeDaMoradia = (m: Moradia) =>
   `${MORADIAS[m.tipo].emoji} ${MORADIAS[m.tipo].nome} de ${FICHAS.pegar(m.dono)?.nome ?? "alguém"}`;
 export const cidadeDe = (m: Moradia) => CIDADES_DE_MORADIA.find((c) => c.chave === m.cidade)?.nome ?? m.cidade;
-export const espacoDoBau = (m: Moradia) => MORADIAS[m.tipo].bau[m.qualidade];
-export const ocupadoNoBau = (m: Moradia) => m.bau.reduce((s, x) => s + x.qtd, 0);
-export const maxMoradores = (m: Moradia) => MORADIAS[m.tipo].moradores[m.qualidade];
-/** O IPTU semanal (só a mansão paga). */
-export const semanalDe = (m: Moradia) => iptuSemanal(m.tipo, m.qualidade);
+// Baú, moradores e IPTU vêm dos cômodos (casa-efeitos.ts).
+export { espacoDoBau, maxMoradores, ocupadoNoBau };
+/** O IPTU semanal (só a mansão paga; pelos cômodos). */
+export const semanalDe = (m: Moradia) => iptuDe(m);
 
 function pagar(u: string, valor: number, descricao: string): void {
   mover(`banco:${u}`, "mibank", valor, "moradia", descricao);
 }
 
-/** Compra. Paga da CONTA do MiBank (pelo celular). */
-export function comprar(u: string, tipo: TipoDeMoradia, qualidade: Qualidade, cidadeEscolhida: string, agora = Date.now()): Resultado {
+/** Compra (vem com a planta inicial no nível 1; melhorar é por obra, src/sistemas/casa.ts). Paga da CONTA do MiBank. */
+export function comprar(u: string, tipo: TipoDeMoradia, cidadeEscolhida: string, agora = Date.now()): Resultado {
   const cidade = tipo === "apartamento" ? CIDADE_DOS_APARTAMENTOS : cidadeEscolhida;
   if (!FICHAS.pegar(u)) return erro("Você ainda não tem ficha aprovada.");
   if (moradiaDe(u, tipo)) return erro(`Você já tem um(a) ${MORADIAS[tipo].nome.toLowerCase()}. É uma de cada tipo.`);
   if (!CIDADES_DE_MORADIA.some((c) => c.chave === cidade)) return erro("Escolha uma cidade.");
-  const valor = precoDeCompra(tipo, qualidade);
-  const semanal = iptuSemanal(tipo, qualidade);
+  const valor = MORADIAS[tipo].compra;
+  const semanal = MORADIAS[tipo].iptu;
   try {
     transacao(() => {
-      pagar(u, valor, `Compra: ${MORADIAS[tipo].nome} ${QUALIDADES[qualidade].nome}`);
+      pagar(u, valor, `Compra: ${MORADIAS[tipo].nome}`);
       MORADIAS_.gravar(idDaMoradia(u, tipo), {
-        dono: u, tipo, qualidade, cidade, privada: true, moradores: [], convidados: [], bau: [], canal: null,
+        dono: u, tipo, comodos: comodosIniciais(tipo), investido: 0, cidade, privada: true, moradores: [], convidados: [], bau: [], canal: null,
         vence: semanal ? agora + SEMANA : 0, desde: agora,
       });
     });
@@ -100,24 +114,7 @@ export function comprar(u: string, tipo: TipoDeMoradia, qualidade: Qualidade, ci
     if (e instanceof SemSaldo) return erro(`${e.message} Custa ${ienes(valor)} (na conta: ${ienes(saldoDaConta(u))}).`);
     throw e;
   }
-  return { ok: true, frase: `Comprado: ${MORADIAS[tipo].emoji} ${MORADIAS[tipo].nome} ${QUALIDADES[qualidade].nome} por ${ienes(valor)}.` };
-}
-
-/** Melhora a qualidade (não dá para piorar). */
-export function melhorar(u: string, tipo: TipoDeMoradia, nova: Qualidade): Resultado {
-  const m = moradiaDe(u, tipo);
-  if (!m) return erro("Você não tem essa moradia.");
-  if (QUALIDADES[nova].fator <= QUALIDADES[m.qualidade].fator) return erro("Só dá para melhorar a qualidade.");
-  try {
-    transacao(() => {
-      pagar(u, precoDeCompra(tipo, nova) - precoDeCompra(tipo, m.qualidade), `Reforma: ${MORADIAS[tipo].nome} ${QUALIDADES[nova].nome}`);
-      MORADIAS_.gravar(idDaMoradia(u, tipo), { ...m, qualidade: nova });
-    });
-  } catch (e) {
-    if (e instanceof SemSaldo) return erro(e.message);
-    throw e;
-  }
-  return { ok: true, frase: `Reformada para ${QUALIDADES[nova].nome}!` };
+  return { ok: true, frase: `Comprado: ${MORADIAS[tipo].emoji} ${MORADIAS[tipo].nome} por ${ienes(valor)}.` };
 }
 
 /** Tira a moradia do dono (venda, devolução, despejo ou equipe): o baú volta para a mochila. Devolve o que era. */
@@ -138,11 +135,11 @@ export function desocupar(id: string): Moradia | null {
   return m;
 }
 
-/** Vende: recebe 50% do preço (da reserva). */
+/** Vende: recebe 50% do que ela vale (compra + obras; da reserva). */
 export function sair(u: string, tipo: TipoDeMoradia): Resultado & { moradia?: Moradia } {
   const m = moradiaDe(u, tipo);
   if (!m) return erro("Você não tem essa moradia.");
-  const volta = Math.floor(precoDeCompra(tipo, m.qualidade) * PARTE_DA_VENDA);
+  const volta = Math.floor(valorDe(m) * PARTE_DA_VENDA);
   try {
     transacao(() => {
       if (volta) mover("mibank", `banco:${u}`, volta, "moradia", `Venda: ${MORADIAS[tipo].nome}`);
@@ -197,7 +194,7 @@ export function adicionarMorador(u: string, tipo: TipoDeMoradia, alvo: string): 
   if (alvo === u) return erro("Você já mora aqui.");
   if (!FICHAS.pegar(alvo)) return erro("Essa pessoa não tem personagem.");
   if (m.moradores.includes(alvo)) return erro("Já mora aqui.");
-  if (m.moradores.length >= maxMoradores(m)) return erro(`Cabem ${maxMoradores(m)} moradores nesta qualidade.`);
+  if (m.moradores.length >= maxMoradores(m)) return erro(`Cabem ${maxMoradores(m)} moradores: construa ou melhore um Quarto para caber mais.`);
   MORADIAS_.gravar(idDaMoradia(u, tipo), { ...m, moradores: [...m.moradores, alvo], convidados: m.convidados.filter((x) => x !== alvo) });
   return { ok: true, frase: `${FICHAS.pegar(alvo)!.nome} agora mora aqui.` };
 }
@@ -243,7 +240,7 @@ export function guardar(u: string, dono: string, tipo: TipoDeMoradia, nome: stri
   if (!item) return erro("Esse item não está na sua mochila.");
   if (itemPorId(item.id)?.veiculo) return erro("Veículo não cabe no baú.");
   if (!Number.isInteger(qtd) || qtd < 1 || qtd > item.qtd) return erro(`Escolha de 1 a ${item.qtd}.`);
-  if (ocupadoNoBau(m) + qtd > espacoDoBau(m)) return erro(`O baú está cheio: ${ocupadoNoBau(m)}/${espacoDoBau(m)}.`);
+  if (!cabeNoBau(m, item, qtd)) return erro(`O baú está cheio: ${textoDoBau(m)}. Um Armazém maior (obra) guarda mais.`);
   return transacao(() => {
     const r = transferirVarias(mochilaDe(u), { itens: m.bau }, [{ tipo: "item", nome, qtd }]);
     if (!r.ok) return erro(r.erro);
