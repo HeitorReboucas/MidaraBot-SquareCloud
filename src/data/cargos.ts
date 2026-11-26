@@ -143,6 +143,9 @@ export const SECOES_DE_CARGOS: SecaoDeCargos[] = [
       cargo("manager", "🌸", "Manager", { cor: 0xf47fc0, separado: true, perms: PERM.manager, descricao: "Organiza eventos, canais e a equipe." }),
       cargo("moderator", "🛡️", "Moderator", { cor: 0xf6a2d0, separado: true, perms: PERM.moderator, descricao: "Mantém a paz: mensagens, silenciamentos e expulsões." }),
       cargo("helper", "🎀", "Helper", { cor: 0xf9c3e0, separado: true, perms: PERM.helper, descricao: "Ajuda novatos e organiza mensagens." }),
+      // Pedido do dono (26/11/2026): agrupa os bots próprios (não oficiais). Sem permissão: cada bot
+      // já tem o cargo da integração dele com o que precisa.
+      cargo("bots", "🤖", "Bots", { cor: 0xfcdcee, separado: true, descricao: "Nossos bots próprios (não oficiais)." }),
     ],
   },
   {
