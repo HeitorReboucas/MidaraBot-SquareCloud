@@ -71,8 +71,13 @@ export interface ItemDoCatalogo {
   semCansacoHoras?: number;
   /** Tier do celular: 1 Hub + Link, 2 + joguinhos, 3 + Midara-Match. */
   tier?: 1 | 2 | 3 | 4;
-  /** Dar de presente sobe a afinidade nisto (relacionamentos, quando existir). */
+  /** Dar de presente (pelo /dar) sobe a afinidade entre os dois nisto (src/sistemas/afinidade.ts). */
   afinidade?: number;
+  /**
+   * Efeito com prazo ao consumir (pedido do dono, 26/11/2026): `xp` = +valor% de XP de RP; `minigame` = +valor segundos em
+   * cada rodada dos minigames (ponto, entrevista, prova, cozinha). Um de cada tipo por vez: o mais forte vale.
+   */
+  buff?: { tipo: "xp" | "minigame"; valor: number; horas: number };
   /** Abrir sorteia um item do catálogo (caixa misteriosa). */
   sorteia?: boolean;
   /** Veículo próprio (viagem): o MODELO (src/sistemas/viagem.ts, MODELOS). Fica no patrimônio, não ocupa a mochila. */
@@ -117,7 +122,32 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("tigela_de_ramen", "Tigela de ramen", "🍜", "comida", "incomum", "Fome +55, Sede +5 (caldo quente)", { fome: 55, sede: 5, preco: 280 }),
   item("teishoku", "Teishoku", "🍛", "comida", "incomum", "Fome +70 (refeição completa)", { fome: 70, preco: 320 }),
   item("combinado_de_sushi", "Combinado de sushi", "🍣", "comida", "incomum", "Fome +65", { fome: 65, preco: 380 }),
-  item("bolo_de_morango", "Bolo de morango", "🍰", "comida", "incomum", "Fome +25; de presente, afinidade +8 (quando os relacionamentos chegarem)", { fome: 25, afinidade: 8, preco: 260 }),
+  item("bolo_de_morango", "Bolo de morango", "🍰", "comida", "incomum", "Fome +25; de presente, afinidade +8", { fome: 25, afinidade: 8, preco: 260 }),
+  // ---- Leva de 26/11/2026 (pedido do dono: 20+ comidas; os efeitos com prazo ficam nos caros) ----
+  item("taiyaki", "Taiyaki", "🎏", "comida", "comum", "Fome +20 (peixinho de massa com feijão doce)", { fome: 20, preco: 110 }),
+  item("yakisoba", "Yakisoba", "🍝", "comida", "comum", "Fome +45, Sede −5", { fome: 45, sede: -5, preco: 180 }),
+  item("okonomiyaki", "Okonomiyaki", "🫓", "comida", "incomum", "Fome +50 (a panqueca de Osaka)", { fome: 50, preco: 240 }),
+  item("katsu_sando", "Katsu sando", "🥪", "comida", "incomum", "Fome +35; +2 s nos minigames por 2 h (\"katsu\" = vencer)", { fome: 35, buff: { tipo: "minigame", valor: 2, horas: 2 }, preco: 260 }),
+  item("nikuman", "Nikuman", "🫔", "comida", "comum", "Fome +30 (pãozinho de carne no vapor)", { fome: 30, preco: 120 }),
+  item("oden", "Oden", "🍢", "comida", "comum", "Fome +35, Sede +10 (caldo quente)", { fome: 35, sede: 10, preco: 160 }),
+  item("udon", "Udon", "🫕", "comida", "incomum", "Fome +50, Sede +10", { fome: 50, sede: 10, preco: 260 }),
+  item("yakiniku", "Yakiniku", "🥩", "comida", "incomum", "Fome +55, Vida +5 (churrasco na mesa)", { fome: 55, vida: 5, preco: 380 }),
+  item("edamame", "Edamame", "🫛", "comida", "comum", "Fome +15", { fome: 15, preco: 90 }),
+  item("senbei", "Senbei", "🍘", "comida", "comum", "Fome +10, Sede −5 (biscoito de arroz)", { fome: 10, sede: -5, preco: 50 }),
+  item("kare_pan", "Karê pan", "🥯", "comida", "comum", "Fome +30 (pão frito recheado de curry)", { fome: 30, preco: 110 }),
+  item("morangos", "Morangos", "🍓", "comida", "comum", "Fome +10, Sede +10, Vida +5", { fome: 10, sede: 10, vida: 5, preco: 120 }),
+  item("pessego_branco", "Pêssego branco", "🍑", "comida", "raro", "Fome +10, Sede +15; +5% de XP de RP por 2 h", { fome: 10, sede: 15, buff: { tipo: "xp", valor: 5, horas: 2 }, preco: 400 }),
+  item("melao_premium", "Melão premium", "🍈", "comida", "lendario", "Fome +15, Sede +20; +10% de XP de RP por 3 h (o melão de presente do Japão)", { fome: 15, sede: 20, buff: { tipo: "xp", valor: 10, horas: 3 }, afinidade: 15, preco: 1500 }),
+  item("sorvete", "Sorvete de casquinha", "🍦", "comida", "comum", "Fome +10, Sede +10", { fome: 10, sede: 10, preco: 100 }),
+  item("kakigori", "Kakigōri", "🍧", "comida", "comum", "Sede +25 (raspadinha de gelo)", { sede: 25, preco: 120 }),
+  item("pudim", "Pudim", "🍮", "comida", "comum", "Fome +15", { fome: 15, preco: 140 }),
+  item("cupcake", "Cupcake", "🧁", "comida", "comum", "Fome +15; de presente, afinidade +6", { fome: 15, afinidade: 6, preco: 160 }),
+  item("donut", "Donut", "🍩", "comida", "comum", "Fome +15", { fome: 15, preco: 90 }),
+  item("waffle", "Waffle", "🧇", "comida", "comum", "Fome +20", { fome: 20, preco: 160 }),
+  item("pizza", "Fatia de pizza", "🍕", "comida", "comum", "Fome +30, Sede −5", { fome: 30, sede: -5, preco: 150 }),
+  item("yaki_imo", "Yaki-imo", "🍠", "comida", "comum", "Fome +25, Vida +5 (batata-doce assada)", { fome: 25, vida: 5, preco: 130 }),
+  item("unaju", "Unajū", "🐟", "comida", "raro", "Fome +70, Vida +10; +3 s nos minigames por 3 h (enguia: energia para o dia)", { fome: 70, vida: 10, buff: { tipo: "minigame", valor: 3, horas: 3 }, preco: 650 }),
+  item("caranguejo", "Caranguejo de Hokkaido", "🦀", "comida", "raro", "Fome +40, Vida +10; +8% de XP de RP por 2 h", { fome: 40, vida: 10, buff: { tipo: "xp", valor: 8, horas: 2 }, preco: 900 }),
 
   // ---- Bebidas (sede) ----
   item("agua", "Água", "💧", "bebidas", "comum", "Sede +40", { sede: 40, preco: 30 }),
@@ -129,6 +159,29 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("shake_de_proteina", "Shake de proteína", "🥤", "bebidas", "comum", "Sede +25, Fome +15", { sede: 25, fome: 15, preco: 140 }),
   item("cerveja", "Cerveja", "🍺", "bebidas", "comum", "Sede +20 (só 20 anos ou mais)", { sede: 20, alcool: true, preco: 120 }),
   item("sake", "Sake", "🍶", "bebidas", "incomum", "Sede +10 (só 20 anos ou mais)", { sede: 10, alcool: true, preco: 180 }),
+  // ---- Leva de 26/11/2026 (pedido do dono: 20+ bebidas) ----
+  item("ramune", "Ramune", "🫧", "bebidas", "comum", "Sede +30 (refrigerante da bolinha)", { sede: 30, preco: 90 }),
+  item("calpis", "Calpis", "🥛", "bebidas", "comum", "Sede +30, Fome +5", { sede: 30, fome: 5, preco: 100 }),
+  item("mugicha", "Mugicha", "🫖", "bebidas", "comum", "Sede +35 (chá de cevada gelado)", { sede: 35, preco: 60 }),
+  item("matcha_latte", "Matcha latte", "🍃", "bebidas", "incomum", "Sede +25, Fome +5; +2 s nos minigames por 2 h (foco)", { sede: 25, fome: 5, buff: { tipo: "minigame", valor: 2, horas: 2 }, preco: 280 }),
+  item("leite_com_mel", "Leite com mel", "🍯", "bebidas", "comum", "Sede +20, Vida +5", { sede: 20, vida: 5, preco: 120 }),
+  item("suco_de_laranja", "Suco de laranja", "🍊", "bebidas", "comum", "Sede +30, Vida +5", { sede: 30, vida: 5, preco: 90 }),
+  item("suco_de_maca", "Suco de maçã", "🍎", "bebidas", "comum", "Sede +30", { sede: 30, preco: 80 }),
+  item("agua_de_coco", "Água de coco", "🥥", "bebidas", "comum", "Sede +45", { sede: 45, preco: 120 }),
+  item("limonada", "Limonada", "🍋", "bebidas", "comum", "Sede +35", { sede: 35, preco: 100 }),
+  item("milkshake", "Milkshake", "🍨", "bebidas", "comum", "Sede +20, Fome +15", { sede: 20, fome: 15, preco: 150 }),
+  item("refrigerante", "Refrigerante em lata", "🥫", "bebidas", "comum", "Sede +25", { sede: 25, preco: 80 }),
+  item("iogurte_de_beber", "Iogurte de beber", "🍼", "bebidas", "comum", "Sede +20, Vida +5", { sede: 20, vida: 5, preco: 90 }),
+  item("cha_de_jasmim", "Chá de jasmim", "🌼", "bebidas", "comum", "Sede +25", { sede: 25, preco: 120 }),
+  item("sakura_latte", "Sakura latte", "💮", "bebidas", "incomum", "Sede +25, Fome +5; +5% de XP de RP por 2 h (da primavera)", { sede: 25, fome: 5, buff: { tipo: "xp", valor: 5, horas: 2 }, preco: 320 }),
+  item("highball", "Highball", "🥂", "bebidas", "comum", "Sede +15 (só 20 anos ou mais)", { sede: 15, alcool: true, preco: 220 }),
+  item("umeshu", "Umeshu", "🍸", "bebidas", "incomum", "Sede +15 (licor de ameixa; só 20 anos ou mais)", { sede: 15, alcool: true, preco: 250 }),
+  item("champanhe", "Champanhe", "🍾", "bebidas", "raro", "Sede +10; de presente, afinidade +20 (só 20 anos ou mais)", { sede: 10, alcool: true, afinidade: 20, preco: 1800 }),
+  item("chuhai", "Chūhai", "🍹", "bebidas", "comum", "Sede +20 (só 20 anos ou mais)", { sede: 20, alcool: true, preco: 180 }),
+  item("isotonico", "Isotônico", "🧊", "bebidas", "comum", "Sede +40, Vida +5 (repõe depois do treino)", { sede: 40, vida: 5, preco: 130 }),
+  item("energetico_duplo", "Energético duplo", "🔋", "bebidas", "incomum", "Sede +10, tira o Cansaço por 12 h", { sede: 10, semCansacoHoras: 12, preco: 320 }),
+  item("sopa_de_milho", "Sopa de milho em lata", "🌽", "bebidas", "comum", "Sede +15, Fome +15 (quentinha, da máquina)", { sede: 15, fome: 15, preco: 100 }),
+  item("cafe_coado", "Café coado especial", "☕", "bebidas", "incomum", "Sede +15, tira o Cansaço por 6 h; +2 s nos minigames por 2 h", { sede: 15, semCansacoHoras: 6, buff: { tipo: "minigame", valor: 2, horas: 2 }, preco: 300 }),
 
   // ---- Saúde ----
   item("remedio", "Remédio", "💉", "saude", "incomum", "Cura a Doença (de fome, sede ou higiene zeradas por muito tempo)", { cura: "doenca", preco: 350 }),
@@ -147,13 +200,31 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("celular_top", "Celular Ginga", "📳", "celulares", "raro", "Tier IV: + MiHome (moradia), ranking do banco, entrega mais barata", { tier: 4, preco: 12600 }),
 
   // ---- Presentes (afinidade) ----
-  item("carta", "Carta", "💌", "presentes", "comum", "Presente: afinidade +5 (quando os relacionamentos chegarem)", { afinidade: 5, preco: 40 }),
-  item("chocolate", "Chocolate", "🍫", "presentes", "comum", "Presente: afinidade +10 (quando os relacionamentos chegarem)", { afinidade: 10, preco: 100 }),
-  item("flores", "Buquê de flores", "💐", "presentes", "incomum", "Presente: afinidade +15 (quando os relacionamentos chegarem)", { afinidade: 15, preco: 400 }),
-  item("alianca", "Aliança", "💒", "presentes", "lendario", "Pedido de noivado ou casamento (afinidade alta; quando os relacionamentos chegarem)", { preco: 25000 }),
-  item("rosa", "Rosa", "🌹", "presentes", "comum", "Presente: afinidade +6 (quando os relacionamentos chegarem)", { afinidade: 6, preco: 120 }),
-  item("caixa_de_bombons", "Caixa de bombons", "💝", "presentes", "incomum", "Presente: afinidade +18 (quando os relacionamentos chegarem)", { afinidade: 18, preco: 450 }),
-  item("pelucia", "Pelúcia", "🧸", "presentes", "incomum", "Presente: afinidade +20 (quando os relacionamentos chegarem)", { afinidade: 20, preco: 600 }),
+  item("carta", "Carta", "💌", "presentes", "comum", "Presente: afinidade +5", { afinidade: 5, preco: 40 }),
+  item("chocolate", "Chocolate", "🍫", "presentes", "comum", "Presente: afinidade +10", { afinidade: 10, preco: 100 }),
+  item("flores", "Buquê de flores", "💐", "presentes", "incomum", "Presente: afinidade +15", { afinidade: 15, preco: 400 }),
+  item("alianca", "Aliança", "💒", "presentes", "lendario", "Pedido de noivado ou casamento (afinidade alta)", { preco: 25000 }),
+  item("rosa", "Rosa", "🌹", "presentes", "comum", "Presente: afinidade +6", { afinidade: 6, preco: 120 }),
+  item("caixa_de_bombons", "Caixa de bombons", "💝", "presentes", "incomum", "Presente: afinidade +18", { afinidade: 18, preco: 450 }),
+  item("pelucia", "Pelúcia", "🧸", "presentes", "incomum", "Presente: afinidade +20", { afinidade: 20, preco: 600 }),
+  // ---- Leva de 26/11/2026 (pedido do dono: 15+ presentes; afinidade pelo /dar, src/sistemas/afinidade.ts) ----
+  item("cartao_postal", "Cartão-postal", "🗾", "presentes", "comum", "Presente: afinidade +4", { afinidade: 4, preco: 60 }),
+  item("marcador_de_livro", "Marcador de livro", "🔖", "presentes", "comum", "Presente: afinidade +5", { afinidade: 5, preco: 80 }),
+  item("grou_de_papel", "Grou de papel", "🕊️", "presentes", "comum", "Presente: afinidade +8 (origami de boa sorte)", { afinidade: 8, preco: 120 }),
+  item("caixa_de_balas", "Caixa de balas", "🍬", "presentes", "comum", "Presente: afinidade +7", { afinidade: 7, preco: 150 }),
+  item("chaveiro", "Chaveiro fofo", "🗝️", "presentes", "comum", "Presente: afinidade +6", { afinidade: 6, preco: 150 }),
+  item("suculenta", "Vaso de suculenta", "🪴", "presentes", "comum", "Presente: afinidade +8", { afinidade: 8, preco: 200 }),
+  item("tulipas", "Buquê de tulipas", "🌷", "presentes", "comum", "Presente: afinidade +10", { afinidade: 10, preco: 280 }),
+  item("leque", "Leque", "🪭", "presentes", "incomum", "Presente: afinidade +9", { afinidade: 9, preco: 280 }),
+  item("omamori", "Omamori", "🧿", "presentes", "incomum", "Presente: afinidade +10 (amuleto do templo)", { afinidade: 10, preco: 300 }),
+  item("furin", "Fūrin", "🎐", "presentes", "incomum", "Presente: afinidade +11 (sininho de vento)", { afinidade: 11, preco: 350 }),
+  item("girassois", "Buquê de girassóis", "🌻", "presentes", "incomum", "Presente: afinidade +12", { afinidade: 12, preco: 350 }),
+  item("ingressos_de_cinema", "Ingressos de cinema", "🎞️", "presentes", "incomum", "Presente: afinidade +14 (um par)", { afinidade: 14, preco: 400 }),
+  item("livro_de_poesia", "Livro de poesia", "📖", "presentes", "incomum", "Presente: afinidade +12", { afinidade: 12, preco: 450 }),
+  item("perfume", "Perfume de lavanda", "🪻", "presentes", "raro", "Presente: afinidade +16", { afinidade: 16, preco: 900 }),
+  item("pelucia_gigante", "Pelúcia gigante", "🐻", "presentes", "raro", "Presente: afinidade +30", { afinidade: 30, preco: 2200 }),
+  item("colar", "Colar delicado", "📿", "presentes", "raro", "Presente: afinidade +20", { afinidade: 20, preco: 2500 }),
+  item("relogio", "Relógio de pulso", "⌚", "presentes", "raro", "Presente: afinidade +25", { afinidade: 25, preco: 6000 }),
 
   // ---- Especiais ----
   // Bolsas (pedido do dono, 25/11/2026): aumentam o espaço da mochila, mas pouco; só a maior conta.
@@ -184,4 +255,4 @@ export const categoriaPorChave = (c: string | null | undefined): CategoriaDeItem
 
 /** Dá para CONSUMIR agora (botão Consumir da mochila): muda fome, sede, higiene ou vida, ou cura Doença. */
 export const consumivel = (x: ItemDoCatalogo) =>
-  x.fome !== undefined || x.sede !== undefined || x.higiene !== undefined || x.vida !== undefined || x.cura === "doenca";
+  x.fome !== undefined || x.sede !== undefined || x.higiene !== undefined || x.vida !== undefined || x.cura === "doenca" || !!x.buff;

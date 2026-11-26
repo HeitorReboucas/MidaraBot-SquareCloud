@@ -11,6 +11,7 @@
 //
 // IDs: oferta:<aceitar|recusar>:<id da proposta>
 
+import { registrarPresente } from "./afinidade.ts";
 import { randomUUID } from "node:crypto";
 import { ButtonStyle, type ButtonInteraction, type Interaction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
@@ -142,12 +143,16 @@ export function concluirOferta(id: string): { ok: true; oferta: Oferta } | { ok:
       const o = OFERTAS.pegar(id);
       if (!o || o.estado !== "aberta" || !Array.isArray(o.itens)) throw new Desfeita("Essa proposta já foi resolvida.");
       OFERTAS.apagar(id);
+      // Afinidade (presentes): os ids saem da mochila de quem deu, antes de passar; cada unidade conta.
+      const daMochila = mochilaDe(o.de).itens;
+      const ids = o.itens.flatMap((c) => (c.tipo === "item" ? Array<string | undefined>(c.qtd).fill(daMochila.find((x) => x.nome === c.nome)?.id) : []));
       const r = transferirVarias(mochilaDe(o.de), mochilaDe(o.para), o.itens);
       if (!r.ok) throw new Desfeita(r.erro);
       const cheia = semEspaco(o.para, mochilaDe(o.para), r.para);
       if (cheia) throw new Desfeita(cheia);
       MOCHILAS.gravar(o.de, r.de);
       MOCHILAS.gravar(o.para, r.para);
+      registrarPresente(o.de, o.para, ids);
       for (const c of o.itens) {
         if (c.tipo === "dinheiro") lancar({ de: `carteira:${o.de}`, para: `carteira:${o.para}`, valor: c.valor, tipo: "presente", descricao: "Presente (/dar)" });
       }

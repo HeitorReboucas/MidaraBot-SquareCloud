@@ -483,8 +483,10 @@ function numerosDoItem(c: ItemDoCatalogo): string[] {
     c.higiene !== undefined ? medidor("🧼", "Higiene", c.higiene) : null,
     c.cura === "doenca" ? "💊 **Cura:** Doença" : null,
     c.semCansacoHoras ? `☕ **Sem Cansaço:** ${c.semCansacoHoras} h` : null,
-    c.tier ? `📶 **Tier** ${progresso(c.tier, 3)}` : null,
-    c.afinidade ? `💗 **Afinidade** +${c.afinidade}` : null,
+    c.buff?.tipo === "xp" ? `✨ **XP de RP** +${c.buff.valor}% por ${c.buff.horas} h` : null,
+    c.buff?.tipo === "minigame" ? `🎯 **Minigames** +${c.buff.valor} s por rodada, por ${c.buff.horas} h` : null,
+    c.tier ? `📶 **Tier** ${progresso(c.tier, 4)}` : null,
+    c.afinidade ? `💗 **Afinidade** +${c.afinidade} (dando pelo /dar)` : null,
     c.sorteia ? "🎲 **Abrir:** sorteia um item" : null,
   ].filter((x): x is string => !!x);
 }

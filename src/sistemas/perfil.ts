@@ -5,6 +5,7 @@
 //
 // IDs dos botões: perfil:mochila:<usuário dono da ficha> | perfil:patrimonio:<usuário dono da ficha>
 
+import { PRESENTES_POR_SEMANA, afinidadeEntre, textoDeCoracoes } from "./afinidade.ts";
 import { localDe, MEIOS, nomeDaCidade, ondeEsta, veiculosDe } from "./viagem.ts";
 import { botaoDoVeiculo } from "./viagem-telas.ts";
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
@@ -93,7 +94,7 @@ function avisosDoPerfil(f: Ficha): string | null {
   ].filter(Boolean).join("\n") || null;
 }
 
-export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono = false): Promise<Payload> {
+export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono = false, quemVe?: string): Promise<Payload> {
   const arquivo = new AttachmentBuilder(await imagemDaFicha(f, cor), { name: "perfil.png" });
   const cidade = cidadePorChave(f.cidade);
   const avisos = avisosDoPerfil(f);
@@ -103,6 +104,9 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     rodape("Bolinhas cheias: atributo atual ・ vazadas: até o potencial (o máximo que ele alcança)", "fofo", f.usuario),
     // A imagem já mostra nível, XP, corpo e onde está: no texto, só o que ela não mostra.
     ...(avisos ? [divisoria(), texto(avisos)] : []),
+    // Afinidade com quem está olhando (presentes pelo /dar, src/sistemas/afinidade.ts).
+    ...(!dono && quemVe && FICHAS.pegar(quemVe) ? [texto(`💞 **Afinidade com você** ${textoDeCoracoes(afinidadeEntre(quemVe, f.usuario))}
+-# Sobe com presentes pelo \`/dar\` (até ${PRESENTES_POR_SEMANA} por semana; no aniversário vale o dobro).`)] : []),
     divisoria(),
     linha(
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
@@ -122,7 +126,7 @@ export const semFicha = (usuario: string, proprio: boolean): Payload =>
 /** Tela do perfil de `usuario` (ou o aviso de que não tem ficha). `cor`: a do cargo de cor do dono (corDoMembro). */
 export async function perfilDe(usuario: string, quemVe: string, cor: number = COR.personagens): Promise<Payload> {
   const f = FICHAS.pegar(usuario);
-  return f ? telaPerfil(f, cor, usuario === quemVe) : semFicha(usuario, usuario === quemVe);
+  return f ? telaPerfil(f, cor, usuario === quemVe, quemVe) : semFicha(usuario, usuario === quemVe);
 }
 
 /** Botões do perfil. Devolve true se era nosso. */

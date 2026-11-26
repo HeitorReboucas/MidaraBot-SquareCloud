@@ -38,6 +38,8 @@ export interface Aniversario {
 }
 
 const ANIVERSARIOS = colecao<Aniversario>("aniversarios");
+/** O aniversário marcado de alguém (null se não marcou). */
+export const aniversarioDe = (usuario: string) => ANIVERSARIOS.pegar(usuario);
 /** "dia": último dia (AAAA-MM-DD, Brasília) já processado; "cargo": quem está com o cargo hoje. */
 const CONTROLE = colecao<{ dia: string; comCargo: string[] }>("aniversarios-controle");
 

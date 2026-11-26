@@ -1,5 +1,6 @@
 // Guias do personagem: níveis e XP, corpo (vida, fome, sede, energia, higiene) e mochila.
 
+import { MAX_AFINIDADE, POR_CORACAO, PRESENTES_POR_SEMANA } from "../sistemas/afinidade.ts";
 import { SALA } from "../data/comodos.ts";
 import { CATEGORIAS_DE_ITEM, ITENS, RARIDADES, consumivel, type ItemDoCatalogo } from "../data/itens.ts";
 import { ESPACO_BASE, ESPACO_POR_CORPO, capacidade, extraDaBolsa, mochilaDe, ocupado } from "../sistemas/mochila.ts";
@@ -212,6 +213,16 @@ export const MOCHILA: Guia = {
           "`/dar` monta um presente (itens, Mi-Yens e um bilhete); o outro aceita.",
           "`/trocar` abre a mesa de troca ao vivo: os dois montam, marcam ✅ Pronto e a troca sai de uma vez.",
           "Descartar é pelo botão da mochila.",
+        ]),
+      },
+      {
+        emoji: "💞",
+        titulo: "Afinidade e efeitos",
+        texto: lista([
+          `Presente com 💗 afinidade dado pelo \`/dar\` sobe a afinidade de vocês dois (até ${num(MAX_AFINIDADE / POR_CORACAO)} corações).`,
+          `Até ${num(PRESENTES_POR_SEMANA)} presentes por semana para a mesma pessoa contam (os mais valiosos primeiro); no aniversário dela, vale o dobro e sem limite.`,
+          "A afinidade aparece no `/perfil` da pessoa e na conversa do MiChat.",
+          "Algumas comidas e bebidas dão ✨ mais XP de RP ou 🎯 segundos a mais nos minigames por algumas horas: um efeito de cada tipo por vez, vale o mais forte.",
         ]),
       },
     ];

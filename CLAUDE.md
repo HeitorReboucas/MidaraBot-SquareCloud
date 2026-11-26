@@ -105,6 +105,14 @@ Já funcionam (24/11/2026):
   catálogo): **ninguém cria item pelo comando**. A mochila mostra uma categoria por vez (menu +
   páginas), cada uma com emoji próprio; item antigo sem ID cai em "Outros". Efeito de sistema que ainda não
   existe fica descrito e liga quando o sistema chegar.
+- **Afinidade e efeitos de comida** (`src/sistemas/afinidade.ts`, `buff` em `src/data/itens.ts`, 26/11/2026, pedido do dono): a
+  **afinidade** é do PAR (0 a 1.000 = 10 corações) e sobe quando um dá ao outro, pelo **/dar**, um item com `afinidade`; **2
+  presentes por semana** de quem dá para quem recebe (os mais valiosos contam; semana de domingo, Brasília); no **aniversário** de
+  quem recebe vale o dobro e fora do teto; não cai com o tempo; aparece no `/perfil` de quem você olha e na conversa do MiChat.
+  **Buff** de comida/bebida: `xp` (+% de XP de RP) ou `minigame` (+segundos por rodada em todo minigame), com prazo em horas;
+  um de cada tipo por vez, vale o mais forte (`buffXp`/`buffMinigame` nas necessidades). Leva de itens (26/11): 24 comidas, 22
+  bebidas e 17 presentes novos, nas lojas que combinam; os buffs só nos caros (pêssego, melão premium, caranguejo, unajū, katsu
+  sando, matcha e sakura latte, café coado). Arte pedida no `docs/pedidos-emoji/lote-34-itens.md` (53 itens em `AGUARDANDO_ARTE`).
 - **Espaço da mochila** (pedido do dono, 25/11/2026): cada UNIDADE ocupa 1; espaço = **10 + 2 por Corpo** + a maior bolsa
   (👜 Bolsa +4, Mochila escolar +8, 🧳 Mala de viagem +12; só a maior conta e bolsa não ocupa; vendidas no Shopping).
   Encher além do espaço é bloqueado (comprar, /dar, /trocar, equipe dar item); quem já passou pode tirar coisas.

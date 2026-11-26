@@ -51,7 +51,12 @@ export interface Necessidades {
   semCansacoAte?: number;
   /** Último descanso que recuperou vida (ms): descansar cura uma vez a cada 8 h. */
   curouDescansandoEm?: number;
+  /** Efeitos de comida e bebida com prazo (`buff` do item): +% de XP e +segundos nos minigames. */
+  buffXp?: Buff;
+  buffMinigame?: Buff;
 }
+export interface Buff { valor: number; ate: number }
+const ativo = (b: Buff | undefined, agora: number) => (b && b.ate > agora ? b : undefined);
 
 export const NECESSIDADES = colecao<Necessidades>("necessidades");
 
@@ -137,8 +142,15 @@ export function atualizar(n: Necessidades, agora: number, queda: Queda = quedaAt
     ...(doente ? { doente } : {}),
     ...(n.semCansacoAte && n.semCansacoAte > agora ? { semCansacoAte: n.semCansacoAte } : {}),
     ...(n.curouDescansandoEm ? { curouDescansandoEm: n.curouDescansandoEm } : {}),
+    ...(ativo(n.buffXp, agora) ? { buffXp: n.buffXp } : {}),
+    ...(ativo(n.buffMinigame, agora) ? { buffMinigame: n.buffMinigame } : {}),
   };
 }
+
+/** +% de XP de RP agora (0 sem efeito). */
+export const bonusDeXp = (usuario: string, agora = Date.now()) => ativo(NECESSIDADES.pegar(usuario)?.buffXp, agora)?.valor ?? 0;
+/** +segundos por rodada nos minigames agora (0 sem efeito). */
+export const segundosDoBuff = (usuario: string, agora = Date.now()) => ativo(NECESSIDADES.pegar(usuario)?.buffMinigame, agora)?.valor ?? 0;
 
 /**
  * Uma ATIVIDADE (RP, turno, estudo) gasta as barras (pura). Com a fome ou a sede em 0, o que faltava sai da
@@ -172,7 +184,7 @@ export type Consumo = { ok: true; antes: Necessidades; depois: Necessidades } | 
 /** Comer, beber, se limpar, fazer curativo ou tomar remédio (pura). */
 export function consumir(n: Necessidades, item: ItemDoCatalogo, agora: number): Consumo {
   const antes = atualizar(n, agora);
-  const mexe = item.fome !== undefined || item.sede !== undefined || item.higiene !== undefined || item.vida !== undefined || item.cura === "doenca";
+  const mexe = item.fome !== undefined || item.sede !== undefined || item.higiene !== undefined || item.vida !== undefined || item.cura === "doenca" || !!item.buff;
   if (!mexe) return { ok: false, erro: `${item.emoji} ${item.nome} não é de consumir.` };
   if (item.cura === "doenca" && !antes.doente) return { ok: false, erro: "Você não está doente: guarde o remédio." };
   const so = (campo: "vida" | "higiene") => item[campo] !== undefined && item.fome === undefined && item.sede === undefined && item.cura !== "doenca";
@@ -193,6 +205,12 @@ export function consumir(n: Necessidades, item: ItemDoCatalogo, agora: number): 
   const semCansaco = item.semCansacoHoras ? agora + item.semCansacoHoras * HORA : antes.semCansacoAte;
   if (semCansaco && semCansaco > agora) depois.semCansacoAte = semCansaco;
   else delete depois.semCansacoAte;
+  // Efeito com prazo: não acumula; vale o mais forte (o novo, se for maior ou igual ao que ainda está ativo).
+  if (item.buff) {
+    const campo = item.buff.tipo === "xp" ? "buffXp" : "buffMinigame";
+    const atual = ativo(antes[campo], agora);
+    if (!atual || item.buff.valor >= atual.valor) depois[campo] = { valor: item.buff.valor, ate: agora + item.buff.horas * HORA };
+  }
   // Saiu do zero: o relógio da Doença zera.
   return { ok: true, antes, depois: relogioDoZero(depois, antes.zeroDesde, agora) };
 }
@@ -345,6 +363,10 @@ export function textoDasNecessidades(n: Necessidades, vidaMax: number): string {
   const linhaDe = (emoji: string, nome: string, v: number, max = MAXIMO) =>
     `${emoji} **${nome}** ${barra(v / max)} **${Math.floor(v)}**${max !== MAXIMO ? `/${max}` : ""}`;
   const debuffs = debuffsDe(n, vidaMax);
+  const efeitos = [
+    ativo(n.buffXp, n.em) ? `✨ **+${n.buffXp!.valor}% de XP** até <t:${Math.floor(n.buffXp!.ate / 1000)}:t>` : null,
+    ativo(n.buffMinigame, n.em) ? `🎯 **+${n.buffMinigame!.valor} s nos minigames** até <t:${Math.floor(n.buffMinigame!.ate / 1000)}:t>` : null,
+  ].filter(Boolean);
   return [
     linhaDe("❤️", "Vida", vidaDe(n, vidaMax), vidaMax),
     linhaDe("🍙", "Fome", n.fome),
@@ -354,7 +376,8 @@ export function textoDasNecessidades(n: Necessidades, vidaMax: number): string {
     debuffs.length
       ? `-# ${debuffs.map((d) => `${DEBUFFS[d].emoji} **${DEBUFFS[d].nome}** (${DEBUFFS[d].efeito})`).join(" ・ ")}`
       : "-# Tudo em dia. RP e trabalho gastam fome, sede, energia e higiene: coma e beba pela mochila; descanse e tome banho em casa, no hotel ou no dormitório.",
-  ].join("\n");
+    efeitos.length ? `-# ${efeitos.join(" ・ ")}` : null,
+  ].filter(Boolean).join("\n");
 }
 
 /** As barras de alguém agora (a vida máxima pela ficha). */

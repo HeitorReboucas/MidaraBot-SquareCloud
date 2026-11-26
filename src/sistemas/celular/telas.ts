@@ -18,6 +18,7 @@
 //      formulários celform:<gram|comentar:<post>|comentapp:<post>|nova|resp:<conversa>|bio|noticia|anuncio|contato>
 // A conversa "a:b" vai nos IDs como "a-b" (o ":" separa as partes do ID).
 
+import { afinidadeEntre, textoDeCoracoes } from "../afinidade.ts";
 import {
   AttachmentBuilder, ButtonStyle, PermissionFlagsBits, FileUploadBuilder, LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder,
   type Attachment, type Collection, type Guild, type GuildMember, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
@@ -683,6 +684,7 @@ async function telaConversa(u: string, cor: number, id: string, ancora?: Ancora,
   return cartao(cor, [
     imagem("attachment://conversa.png", `Conversa com ${nomeDe(outro)}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
+    afinidadeEntre(u, outro) ? texto(`-# 💞 Afinidade ${textoDeCoracoes(afinidadeEntre(u, outro))}`) : null,
     tudo ? null : linha(
       botao({ id: `cel:chat:i:${conv}:0`, rotulo: "Começo", emoji: "⏫", desativado: r.de === 0 }),
       botao({ id: `cel:chat:f:${conv}:${Math.max(1, r.ate - 3)}:s`, rotulo: "Subir", emoji: "🔼", desativado: r.de === 0 }),

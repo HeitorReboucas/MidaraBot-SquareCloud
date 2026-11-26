@@ -160,3 +160,16 @@ test("descansar: energia e higiene cheias e 30% da vida, uma vez a cada 8 h", ()
   assert.equal(descansar(r.depois, t0 + H, 100).curou, 0, "logo depois não cura de novo");
   assert.equal(descansar(r.depois, t0 + 8 * H, 100).curou, 30);
 });
+
+test("buffs de comida: +% de XP e +s nos minigames com prazo; não acumulam, vale o mais forte", () => {
+  const t = Date.UTC(2026, 10, 26, 12);
+  const r1 = consumir(novas(t), itemPorId("pessego_branco")!, t);
+  assert.ok(r1.ok && r1.depois.buffXp?.valor === 5 && r1.depois.buffXp.ate === t + 2 * H);
+  const r2 = consumir(r1.ok ? r1.depois : novas(t), itemPorId("melao_premium")!, t + H);
+  assert.ok(r2.ok && r2.depois.buffXp?.valor === 10, "o mais forte substitui");
+  const r3 = consumir(r2.ok ? r2.depois : novas(t), itemPorId("pessego_branco")!, t + 2 * H);
+  assert.ok(r3.ok && r3.depois.buffXp?.valor === 10, "o mais fraco não derruba o ativo");
+  assert.equal(atualizar(r3.ok ? r3.depois : novas(t), t + 5 * H).buffXp, undefined, "acabou o prazo, some");
+  const r4 = consumir(novas(t), itemPorId("unaju")!, t);
+  assert.ok(r4.ok && r4.depois.buffMinigame?.valor === 3);
+});

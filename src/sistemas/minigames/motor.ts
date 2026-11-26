@@ -19,6 +19,7 @@ import { empresaPorId } from "../../data/empresas.ts";
 import type { ChaveAtributo } from "../../data/racas.ts";
 import type { Filho } from "../../ui/container.ts";
 import { segundosDoEscritorio } from "../casa-efeitos.ts";
+import { segundosDoBuff } from "../necessidades.ts";
 import { FICHAS } from "../ficha/dados.ts";
 
 export type Sorte = () => number;
@@ -121,7 +122,7 @@ export function iniciarPartida(usuario: string, empresa: string, modo: Modo, ago
   if (!jogo || !dono) return null;
   const atributo = FICHAS.pegar(usuario)?.atributos[dono.atributo] ?? 1;
   // O 💻 Escritório de casa dá segundos a mais por rodada (cômodos, casa-efeitos.ts).
-  const segundos = segundosPorRodada(atributo) + segundosDoEscritorio(usuario) + segundosExtra;
+  const segundos = segundosPorRodada(atributo) + segundosDoEscritorio(usuario) + segundosDoBuff(usuario) + segundosExtra;
   return PARTIDAS.gravar(usuario, {
     empresa, modo, rodada: 0, acertos: 0, perdoes: margemDeErro(atributo), segundos,
     inicio: agora, prazo: agora + segundos * 1000, dados: jogo.sortear(sorte), escolhas: {}, resultados: [],
