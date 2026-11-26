@@ -163,13 +163,16 @@ test("repasse do dia 1: cada empresa recebe o que pagou no mês anterior, uma ve
   bate();
 });
 
-test("crachá e cartaz saem como PNG 1200x560", async () => {
-  const cracha = await desenharCracha({ nome: "A", foto: null, emojiSemFoto: "🧑", empresa: "Prefeitura", emojiDaEmpresa: "🏢", cargo: "Servidor(a)", desde: "25/11/2026", turnos: 3, salario: 250, hoje: "Pode bater o ponto hoje", proximo: null, xpProfissional: 30, cor: 0xffffff });
-  const cartaz = await desenharCartaz({ empresa: "Prefeitura", emoji: "🏢", tipo: "Pública", resumo: "x", cor: 0xd9659f, cargos: [0, 1, 2].map(() => ({ nome: "C", salario: 1, vagasLivres: 0, vagas: 1, requisitos: [{ texto: "🌟 Nível 1", ok: true }] })) });
-  for (const png of [cracha, cartaz]) {
-    const m = await sharp(png).metadata();
-    assert.deepEqual([m.format, m.width, m.height], ["png", 1200, 560]);
-  }
+test("crachá 1200x560; cartaz da carreira cresce com os cargos e cabe na largura", async () => {
+  const cracha = await desenharCracha({ nome: "A", foto: null, emojiSemFoto: "🧑", empresa: "Prefeitura", emojiDaEmpresa: "🏢", cargo: "Servidor(a)", desde: "25/11/2026", turnos: 3, salario: 250, hoje: "Pode bater o ponto hoje", proximo: null, xpProfissional: 30, degrau: { n: 2, total: 6 }, cor: 0xffffff });
+  assert.deepEqual(await sharp(cracha).metadata().then((m) => [m.format, m.width, m.height]), ["png", 1200, 560]);
+  const cartaz = (n: number) => desenharCartaz({ empresa: "Prefeitura", emoji: "🏢", tipo: "Pública", resumo: "x", cor: 0xd9659f,
+    cargos: Array.from({ length: n }, () => ({ nome: "Um nome de cargo bem comprido mesmo", salario: 1, vagasLivres: 0, vagas: 1,
+      requisitos: [{ texto: "🧠 Mental 10", ok: false }, { texto: "🌟 Nível 50", ok: true }, { texto: "🕐 180 turnos na empresa", ok: false }, { texto: "🎓 Faculdade (em breve)", ok: true }] })) });
+  const [quatro, seis] = await Promise.all([cartaz(4), cartaz(6)].map((p) => p.then((b) => sharp(b).metadata())));
+  assert.equal(quatro.width, 1200);
+  assert.equal(seis.width, 1200);
+  assert.ok(seis.height! > quatro.height!, "6 cargos: cartaz mais alto");
 });
 
 test("menus de empresas cabem no Discord: até 25 opções por menu (públicas e comércios separados)", async () => {

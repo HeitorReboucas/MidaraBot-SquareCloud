@@ -3,8 +3,9 @@
 // cor do cargo de cor do jogador:
 //   - CRACHÁ do emprego: faixa da empresa, furo do cordão, foto, cargo numa etiqueta, turnos, salário,
 //     a barra até a próxima promoção, XP profissional e um código de barras de enfeite;
-//   - CARTAZ da vaga: a empresa no topo e os 3 cargos lado a lado (salário, vagas livres e cada
-//     requisito marcado ✓ ou ✗ para quem está vendo).
+//   - CARTAZ da vaga: a empresa no topo e a ESCADA da carreira (de 4 a 6 cargos, um por linha, o CEO no topo
+//     da escada): salário, vagas livres e cada requisito marcado ✓ ou ✗ para quem está vendo. A altura
+//     acompanha o número de cargos.
 
 import { readFileSync } from "node:fs";
 import sharp from "sharp";
@@ -12,7 +13,8 @@ import { brilho, caber, coracao, hex, sakura, texto, tom } from "./banner.ts";
 import { pngDoEmoji } from "./icone.ts";
 
 const L = 1200;
-const A = 560;
+const ALTURA = 560;
+const A = ALTURA;
 const VERDE = "#3FA37A";
 const VERMELHO = "#D9485F";
 
@@ -29,7 +31,7 @@ function paleta(corNumero: number) {
 }
 
 /** Fundo pastel com poá, o cartão branco e os enfeites (igual ao do perfil). */
-function fundo(cor: string, extra = ""): string {
+function fundo(cor: string, extra = "", A = ALTURA): string {
   return `<svg width="${L}" height="${A}" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="${tom(cor, 0.86)}"/><stop offset="0.55" stop-color="${tom(cor, 0.95)}"/><stop offset="1" stop-color="${tom(cor, 0.8)}"/>
@@ -40,7 +42,7 @@ function fundo(cor: string, extra = ""): string {
     <rect x="36" y="36" width="${L - 72}" height="${A - 72}" rx="28" fill="#FFFFFF" opacity="0.9"/>
     ${extra}
     ${sakura(1150, 70, 22, 12, tom(cor, 0.55), "#FFFFFF")}${brilho(1110, 110, 10, "#FFFFFF")}
-    ${coracao(1150, 510, 20, -12, tom(cor, 0.6))}${sakura(54, 520, 16, 20, tom(cor, 0.65), "#FFFFFF")}
+    ${coracao(1150, A - 50, 20, -12, tom(cor, 0.6))}${sakura(54, A - 40, 16, 20, tom(cor, 0.65), "#FFFFFF")}
   </svg>`;
 }
 
@@ -91,6 +93,8 @@ export interface DadosDoCracha {
   /** Próximo cargo e quantos turnos ele pede (null: já é o último). */
   proximo: { nome: string; turnos: number } | null;
   xpProfissional: number;
+  /** Em que degrau da carreira está (cargo 2 de 6). */
+  degrau?: { n: number; total: number };
   cor: number;
 }
 
@@ -118,10 +122,10 @@ export async function desenharCracha(d: DadosDoCracha): Promise<Buffer> {
     caber(d.cargo, 28, 420, "#FFFFFF"),
   ]);
   const linhas = await Promise.all([
-    texto(`Desde ${d.desde}`, 26, suave),
+    texto(`Desde ${d.desde}${d.degrau ? ` ・ cargo ${d.degrau.n} de ${d.degrau.total}` : ""}`, 26, suave),
     texto(`${d.turnos} turno(s) ・ M¥ ${d.salario.toLocaleString("pt-BR")} por turno`, 26, suave),
     texto(d.hoje, 26, escuro),
-    texto(d.proximo ? `Próximo: ${d.proximo.nome} (${d.turnos}/${d.proximo.turnos} turnos)` : "Topo da carreira nesta empresa!", 22, suave),
+    texto(d.proximo ? `Próximo: ${d.proximo.nome} (${d.turnos}/${d.proximo.turnos} turnos)` : "Topo da carreira: CEO da empresa!", 22, suave),
     texto(`XP profissional ${d.xpProfissional.toLocaleString("pt-BR")}`, 22, suave),
   ]);
   const icone = await pngDoEmoji(d.emojiDaEmpresa, 64).catch(() => null);
@@ -163,43 +167,70 @@ export interface DadosDoCartaz {
   cor: number;
 }
 
+const semEmoji = (t: string) => t.replace(/\p{Extended_Pictographic}️?/gu, "").trim();
+
 export async function desenharCartaz(d: DadosDoCartaz): Promise<Buffer> {
   const { cor, escuro, suave, claro } = paleta(d.cor);
-  const COL = { y: 200, l: 340, a: 300, gap: 24 };
-  const x0 = (L - (3 * COL.l + 2 * COL.gap)) / 2;
-  const caixas = d.cargos.map((_, i) => {
-    const x = x0 + i * (COL.l + COL.gap);
-    return `<rect x="${x}" y="${COL.y}" width="${COL.l}" height="${COL.a}" rx="22" fill="${claro}"/>
-      <rect x="${x}" y="${COL.y}" width="${COL.l}" height="58" rx="22" fill="${cor}"/><rect x="${x}" y="${COL.y + 36}" width="${COL.l}" height="22" fill="${cor}"/>`;
+  const TOPO = 214;
+  const LINHA = 82;
+  const altura = TOPO + d.cargos.length * LINHA + 50;
+  const X = 70;
+  const LARG = L - 140;
+  const ESQ = 330; // coluna do nome + salário; os requisitos vão à direita
+  // A escada: do inicial (em baixo) ao CEO (em cima).
+  const ordem = [...d.cargos.entries()].reverse();
+  const yDe = (pos: number) => TOPO + pos * LINHA;
+  const caixas = ordem.map(([n], pos) => {
+    const y = yDe(pos);
+    const ceo = n === d.cargos.length - 1;
+    return `<rect x="${X}" y="${y}" width="${LARG}" height="${LINHA - 12}" rx="20" fill="${ceo ? tom(cor, 0.62) : claro}"/>
+      <circle cx="${X + 38}" cy="${y + (LINHA - 12) / 2}" r="24" fill="${cor}"/>`;
   }).join("");
+  const trilho = `<rect x="${X + 36}" y="${yDe(0) + 35}" width="4" height="${(d.cargos.length - 1) * LINHA}" fill="${tom(cor, 0.3)}"/>`;
   const icone = await pngDoEmoji(d.emoji, 96).catch(() => null);
-  const [titulo, tipo, resumo] = await Promise.all([
+  const [titulo, tipo, resumo, legenda] = await Promise.all([
     caber(d.empresa, 50, 820, escuro),
     texto(`${d.tipo.toUpperCase()} ・ VAGAS ABERTAS`, 18, cor, 4),
     caber(d.resumo, 24, 820, suave),
+    texto(`CARREIRA ・ ${d.cargos.length} CARGOS ・ ENTRA-SE PELO PRIMEIRO`, 16, suave, 3),
   ]);
   const camadas: sharp.OverlayOptions[] = [
-    ...(icone ? [{ input: icone, left: 84, top: 62 }] : []),
-    { input: tipo.input, left: 200, top: 66 },
-    { input: titulo.input, left: 200, top: 92 },
-    { input: resumo.input, left: 200, top: 100 + titulo.h },
+    ...(icone ? [{ input: icone, left: 84, top: 56 }] : []),
+    { input: tipo.input, left: 200, top: 60 },
+    { input: titulo.input, left: 200, top: 86 },
+    { input: resumo.input, left: 200, top: 94 + titulo.h },
+    { input: legenda.input, left: X, top: TOPO - 30 },
   ];
-  for (const [i, c] of d.cargos.entries()) {
-    const x = x0 + i * (COL.l + COL.gap);
-    const [nome, salario, vagas] = await Promise.all([
-      caber(c.nome, 26, COL.l - 40, "#FFFFFF"),
-      texto(`M¥ ${c.salario.toLocaleString("pt-BR")} / turno`, 26, escuro),
-      texto(c.vagasLivres ? `${c.vagasLivres} de ${c.vagas} vaga(s) livre(s)` : "Sem vaga agora", 20, c.vagasLivres ? suave : VERMELHO),
+  const coroa = await pngDoEmoji("👑", 30).catch(() => null);
+  for (const [pos, [n, c]] of ordem.entries()) {
+    const y = yDe(pos);
+    const meio = y + (LINHA - 12) / 2;
+    const ceo = n === d.cargos.length - 1;
+    if (ceo && coroa) camadas.push({ input: coroa, left: X + 23, top: Math.round(meio - 15) });
+    else {
+      const num = await texto(String(n + 1), 24, "#FFFFFF");
+      camadas.push({ input: num.input, left: Math.round(X + 38 - num.w / 2), top: Math.round(meio - num.h / 2) });
+    }
+    const [nome, info] = await Promise.all([
+      caber(ceo ? `${c.nome}` : c.nome, 26, ESQ - 20, escuro),
+      caber(`M¥ ${c.salario.toLocaleString("pt-BR")}/turno ・ ${c.vagasLivres ? `${c.vagasLivres} de ${c.vagas} vaga(s)` : "sem vaga"}`, 18, ESQ - 20, c.vagasLivres ? suave : VERMELHO),
     ]);
-    camadas.push({ input: nome.input, left: x + 20, top: COL.y + 14 });
-    camadas.push({ input: salario.input, left: x + 20, top: COL.y + 76 });
-    camadas.push({ input: vagas.input, left: x + 20, top: COL.y + 114 });
-    for (const [j, r] of c.requisitos.entries()) {
-      // Emoji no texto sai monocromático (fonte do sistema): o ✓/✗ colorido já diz tudo.
-      const semEmoji = r.texto.replace(/\p{Extended_Pictographic}️?/gu, "").trim();
-      const linha = await caber(`${r.ok ? "✓" : "✗"} ${semEmoji}`, 22, COL.l - 40, r.ok ? VERDE : VERMELHO);
-      camadas.push({ input: linha.input, left: x + 20, top: COL.y + 156 + j * 34 });
+    camadas.push({ input: nome.input, left: X + 76, top: y + 8 }, { input: info.input, left: X + 76, top: y + 14 + nome.h });
+    // Requisitos: em linha, cada um com a sua cor; quebra na segunda linha se não couber.
+    let rx = X + 76 + ESQ;
+    let ry = y + 10;
+    const fim = X + LARG - 20;
+    for (const r of c.requisitos) {
+      const breve = /em breve/i.test(r.texto);
+      const t = await texto(`${breve ? "◇" : r.ok ? "✓" : "✗"} ${semEmoji(r.texto)}`, 19, breve ? suave : r.ok ? VERDE : VERMELHO);
+      if (rx + t.w > fim && rx > X + 76 + ESQ) { rx = X + 76 + ESQ; ry += 28; }
+      camadas.push({ input: t.input, left: rx, top: ry });
+      rx += t.w + 22;
+    }
+    if (!c.requisitos.length) {
+      const t = await texto("Sem requisitos", 19, suave);
+      camadas.push({ input: t.input, left: rx, top: ry });
     }
   }
-  return sharp(Buffer.from(fundo(cor, caixas))).composite(camadas).png().toBuffer();
+  return sharp(Buffer.from(fundo(cor, trilho + caixas, altura))).composite(camadas).png().toBuffer();
 }

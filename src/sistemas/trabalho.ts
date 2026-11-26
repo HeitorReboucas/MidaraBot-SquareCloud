@@ -147,7 +147,7 @@ export async function imagemDoCracha(u: string, cor: number): Promise<Buffer | n
     desde: new Date(emp.desde).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }),
     turnos: emp.turnos, salario: cargos[emp.cargo].salario, hoje,
     proximo: emp.cargo < cargos.length - 1 ? { nome: cargos[emp.cargo + 1]!.nome, turnos: cargos[emp.cargo + 1]!.reqTurnos } : null,
-    xpProfissional: CARREIRAS.pegar(u)?.xp ?? 0, cor,
+    xpProfissional: CARREIRAS.pegar(u)?.xp ?? 0, degrau: { n: emp.cargo + 1, total: cargos.length }, cor,
   });
 }
 
