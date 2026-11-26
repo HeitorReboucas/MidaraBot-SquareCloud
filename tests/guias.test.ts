@@ -16,27 +16,31 @@ const json = (p: { components: { toJSON(): unknown }[] }) => p.components.map((c
 const textoDoGuia = (id: string) => paginas(guiaPorId(id)!).flat().map((b) => `${b.titulo ?? ""}\n${b.texto}`).join("\n");
 const ids = (n: No): string[] => [...(n.custom_id ? [n.custom_id] : []), ...(n.components ?? []).flatMap(ids), ...(n.accessory ? ids(n.accessory) : [])];
 
-test("todo guia tem id único e toda página cabe num container", () => {
+test("todo guia tem id único e toda página cabe num container, com ícone grande no título e nas seções", async () => {
   assert.equal(new Set(GUIAS.map((g) => g.id)).size, GUIAS.length);
   for (const g of GUIAS) {
     assert.ok(!g.id.includes(":"), `${g.id}: o id vai no customId`);
     assert.ok(g.resumo.length <= 100, `${g.id}: resumo maior que a descrição do menu`);
     const lista = paginas(g);
     assert.ok(lista.length > 0, g.id);
-    lista.forEach((_, i) => {
-      const tela = telaDoGuia(g, i);
+    for (const [i, pagina] of lista.entries()) {
+      const tela = await telaDoGuia(g, i);
       const j = json(tela) as No[];
       const erros = foraDosLimitesV2(medirV2(j));
       assert.deepEqual(erros, [], `${g.id} p${i + 1}: ${erros.join(", ")}`);
       const cids = j.flatMap(ids);
       assert.equal(new Set(cids).size, cids.length, `${g.id} p${i + 1}: customId repetido`);
       for (const c of cids) assert.ok(c.length <= 100, c);
-    });
+      // Hierarquia: o título e cada seção com título levam a arte grande à direita (seção = tipo 9 com thumbnail).
+      const secoes = (j[0] as { components: { type: number; accessory?: { type: number } }[] }).components.filter((c) => c.type === 9 && c.accessory?.type === 11);
+      assert.equal(secoes.length, 1 + pagina.filter((b) => b.titulo).length, `${g.id} p${i + 1}: falta ícone à direita`);
+      assert.ok((tela.files?.length ?? 0) >= 1, `${g.id} p${i + 1}: os ícones vão anexados`);
+    }
   }
 });
 
-test("o menu tem uma opção para cada guia e cabe no container", () => {
-  const tela = telaDoMenu();
+test("o menu tem uma opção para cada guia e cabe no container", async () => {
+  const tela = await telaDoMenu();
   const t = JSON.stringify(json(tela));
   assert.ok(t.includes('"custom_id":"guia:abrir"'));
   for (const g of GUIAS) assert.ok(t.includes(`"value":"${g.id}"`), g.id);
@@ -68,14 +72,14 @@ test("o guia de comandos lista os de membro (com o /guia) e esconde os da equipe
   assert.ok(!t.includes("/admin"));
 });
 
-test("guia longo vira várias páginas, com setas e o menu Ir para", () => {
+test("guia longo vira várias páginas, com setas e o menu Ir para", async () => {
   const longo = {
     id: "longo", titulo: "Longo", emoji: "📜", resumo: "teste", grupo: "comeco" as const,
     secoes: () => Array.from({ length: 12 }, (_, i) => ({ emoji: "📜", titulo: `Parte ${i + 1}`, texto: "x".repeat(900) })),
   };
   const lista = paginas(longo);
   assert.ok(lista.length >= 3);
-  const t = JSON.stringify(json(telaDoGuia(longo, 0)));
+  const t = JSON.stringify(json(await telaDoGuia(longo, 0)));
   assert.ok(t.includes("guia:ver:longo:1"));
   assert.ok(t.includes('"custom_id":"guia:ir:longo"'));
   assert.ok(t.includes("guia:menu"));

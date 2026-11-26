@@ -2,7 +2,9 @@
 // exceção pedida pelo dono em 26/11/2026, como /perfil, /celular e /ping. Resposta efêmera: só quem usou vê.
 // Os guias se montam dos dados dos sistemas na hora (src/guias/): mudou o número no código, mudou o guia.
 
+import { MessageFlags } from "discord.js";
 import { telaDoMenu } from "../guias/telas.ts";
+import { edicao } from "../ui/container.ts";
 import type { ComandoSimples } from "./tipos.ts";
 
 export const GUIA: ComandoSimples = {
@@ -10,6 +12,7 @@ export const GUIA: ComandoSimples = {
   descricao: "Como funcionam os sistemas: ficha, XP, corpo, empregos, lojas, viagem, moradia e celular",
   soEquipe: false,
   async executar(i) {
-    await i.reply(telaDoMenu());
+    await i.deferReply({ flags: MessageFlags.Ephemeral }); // os ícones grandes levam um instante
+    await i.editReply(edicao(await telaDoMenu()));
   },
 };

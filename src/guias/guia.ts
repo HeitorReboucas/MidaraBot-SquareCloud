@@ -6,6 +6,7 @@
 // A paginação é automática: seções demais (ou longas demais) para um container viram páginas.
 
 import { emTexto } from "../data/emojis.ts";
+import { lista as listaAmino } from "../ui/enfeites.ts";
 
 /** Uma seção do guia: vira um bloco do container (cabeçalho + texto), separado dos outros por divisória. */
 export interface Secao {
@@ -106,8 +107,8 @@ export const horas = (ms: number) => `${num(Math.round((ms / 3_600_000) * 10) / 
 export const dias = (ms: number) => `${num(Math.round(ms / 86_400_000))} dias`;
 /** "8 a 15" (ou só "8" quando os dois são iguais). */
 export const faixa = ([a, b]: readonly [number, number], fmt: (n: number) => string = num) => (a === b ? fmt(a) : `${fmt(a)} a ${fmt(b)}`);
-/** Lista com marcadores ("- item" vira um ponto no Discord). */
-export const lista = (itens: readonly (string | false | null | undefined)[]) => itens.filter(Boolean).map((i) => `- ${i}`).join("\n");
+/** Lista com o marcador Amino (♡), não a bolinha cinza do markdown. Itens vazios saem. */
+export const lista = (itens: readonly (string | false | null | undefined)[]) => listaAmino(itens.filter((i): i is string => !!i), "coracao");
 /** Observação em letra pequena. */
 export const nota = (texto: string) => `-# ${texto}`;
 /** "a, b e c". */
