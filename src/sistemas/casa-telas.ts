@@ -171,7 +171,7 @@ export function telaReceita(u: string, cor: number, dono: string, tipo: TipoDeMo
     divisoria(),
     texto([
       `⚡ **Rápido:** sai na hora, ${p(porcoes)}.`,
-      "👩‍🍳 **Com capricho:** a mesa de preparo em 3 etapas: separar os ingredientes na cesta, pôr na panela e mexer, e tirar do fogo no ponto.",
+      "👩‍🍳 **Com capricho:** a mesa de preparo em 3 etapas, sorteadas entre as da receita: 🧺 separar na cesta, 🔪 cortar, 🥄 panela e mexer, 🧂 temperar, 🔥 fogo ou 🍳 frigideira. No fim, a mascote prova.",
       `🌟 Excelente: **${p(porcoesPeloPlacar(porcoes, "excelente"))}** ・ ✨ Bom e 😅 Raspando: ${p(porcoes)} ・ 💦 Mal: ${porcoesPeloPlacar(porcoes, "mal") ? `**${p(porcoesPeloPlacar(porcoes, "mal"))}** (uma queima)` : "**queima tudo**"}`,
     ].join("\n")),
     texto(`-# ${vantagemDoAtributo(idDoJogo(item), destreza, segundosDoEscritorio(u))}. Os Ingredientes vão para a panela quando você começa: largar no meio conta como Mal.`),
@@ -188,16 +188,17 @@ export async function telaDoPratoPronto(cor: number, servido: PratoServido | nul
   const res = RESULTADOS[nivel];
   if (!servido) return cartao("aviso", [aviso("info", `${res.emoji} ${res.nome}, mas a panela já tinha saído do fogo.`)], { efemera: true, modulo: "celular" });
   const prato = itemPorId(servido.item);
-  const png = await desenharPrato({ nome: prato?.nome ?? servido.item, emoji: prato?.emoji ?? "🍳" }, servido.porcoes, `${res.nome} (${acertos}/3)`, servido.queimou);
+  const img = await desenharPrato({ nome: prato?.nome ?? servido.item, emoji: prato?.emoji ?? "🍳" }, servido.porcoes, nivel, `${res.nome} (${acertos}/3)`, servido.queimou);
+  const nome = img.gif ? "prato.gif" : "prato.png";
   const id = `${servido.dono}:${servido.tipo}`;
   return cartao(cor, [
-    imagem("attachment://prato.png", servido.queimou ? "O prato queimou" : "Prato pronto"),
+    imagem(`attachment://${nome}`, servido.queimou ? "O prato queimou" : "Prato pronto"),
     aviso(servido.queimou || nivel === "mal" ? "aviso" : "sucesso", `${res.emoji} **${res.nome}** (${acertos}/3). ${servido.frase}`),
     linha(
       botao({ id: `comodo:cap:${id}:${servido.item}`, rotulo: "Cozinhar de novo", emoji: "👩‍🍳", estilo: ButtonStyle.Success }),
       botao({ id: `comodo:c:${id}:cozinha`, rotulo: "Voltar à cozinha", emoji: "↩️" }),
     ),
-  ], { anexos: [new AttachmentBuilder(png, { name: "prato.png" })], efemera: true, modulo: "celular" });
+  ], { anexos: [new AttachmentBuilder(img.imagem, { name: nome })], efemera: true, modulo: "celular" });
 }
 
 // ---------------- Confirmar a obra ----------------

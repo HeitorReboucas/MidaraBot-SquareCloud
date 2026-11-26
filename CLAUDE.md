@@ -285,9 +285,12 @@ Já funcionam (24/11/2026):
   nível máximo 3 / 4 / 5. Cada nível tem função: 🛏️ Quarto (dormir: energia, vida 30-50%, 2-8 h sem Cansaço, moradores), 🚿 Banheiro
   (banho: higiene; ofurô dá energia 1×/8 h; **em casa o descanso não dá banho**, no hotel e no dormitório continua dando), 🍳 Cozinha
   (Ingredientes viram refeição caseira, 4 receitas por nível, itens `refeicao_caseira`... sem preço; cada receita sai ⚡ **rápido** ou
-  👩‍🍳 **com capricho**: minigame da **mesa de preparo em imagem** redesenhada a cada clique, 26/11/2026, `minigames/jogos-cozinha.ts` +
-  `ui/cozinha-imagem.ts`: 🧺 separar na cesta, 🥄 panela na ordem e mexer até o ponto, 🔥 tirar do fogo no ponto; Destreza; Excelente
-  +1 porção, Mal queima uma; os Ingredientes saem ao começar e a panela largada conta Mal), 🛋️ Sala (**RP dentro da moradia dá
+  👩‍🍳 **com capricho**: minigame da **mesa de preparo em imagem** (GIF onde há movimento: mexer, fogo, frigideira e o prato) redesenhada
+  a cada clique, 26/11/2026, `minigames/jogos-cozinha.ts` + `ui/cozinha-imagem.ts`: 3 etapas sorteadas entre as da receita (🧺 cesta,
+  🔪 cortar, 🥄 panela e mexer, 🧂 temperar, 🔥 fogo, 🍳 frigideira); os GIFs do relógio seguem o tempo (brilham no ponto); no fim a
+  **mascote** prova e reage pela nota; panelas de **inox** (o dono não quer rosa nelas); Destreza; Excelente +1 porção, Mal queima uma;
+  os Ingredientes saem ao começar e a panela largada conta Mal. Arte própria de ingrediente/tempero em `rp_ing_<id>.png`, da mascote em
+  `rp_mascote_encantada`/`rp_mascote_decepcionada` (sem ela, Twemoji e a mascote de sempre). GIF pede sharp 0.34+), 🛋️ Sala (**RP dentro da moradia dá
   20-100% do XP**, `progresso.ts`), 📦 Armazém (o baú), 💻 Escritório (+1-5 s nos minigames), 🅿️ Garagem (combustível −10-50% saindo da
   cidade da casa, `cotarPara`), 🌱 Horta (regar 1×/dia: Ingredientes e rosas), e só na mansão 🧖 Spa (convidados usam), 🏋️ Academia
   (treino 1×/dia: XP, gasta o corpo), 🍷 Adega (baú só de bebidas), 🛬 Heliponto (manutenção das aeronaves −25-75%). **Obra**: só o
