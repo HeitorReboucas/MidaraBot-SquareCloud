@@ -21,7 +21,7 @@ import {
 } from "../data/moradias.ts";
 import { ARMAZEM, COMODOS, PLANTAS, QUARTO } from "../data/comodos.ts";
 import { comodosDe, espacosLivres, iptuDe, nomeDoComodo, textoDoBau, valorDe } from "./casa-efeitos.ts";
-import { dormir } from "./casa.ts";
+import { dormir, pratosEsquecidos } from "./casa.ts";
 import { CARGOS, cargoNaCasa, pedidosDe, pode, podeUsarComodo } from "./convivencia.ts";
 import { concluirEAvisar, postsDosComodos, usarAvisos } from "./casa-telas.ts";
 import { AttachmentBuilder } from "discord.js";
@@ -58,6 +58,8 @@ usarAvisos((dono, frase) => avisarNaCasa(dono, frase));
 export async function rotinaDasMoradias(guild: Guild, agora = Date.now()): Promise<void> {
   // Obras prontas (cômodos): aviso no celular e, na mansão, o post do cômodo.
   await concluirEAvisar(guild, (dono, frase) => avisarNaCasa(dono, frase, agora), agora);
+  // Panela esquecida (o minigame da cozinha largado no meio): conta como Mal e avisa no MidaraHome.
+  for (const { usuario, prato } of pratosEsquecidos(agora)) avisarNaCasa(usuario, `🍳 Você largou a panela no fogo. ${prato.frase}`, agora);
   const { perdidas, avisos } = cobrarMoradias(agora);
   for (const m of perdidas) await apagarCanal(guild, m);
   for (const a of avisos) avisarNaCasa(a.dono, a.frase, agora);

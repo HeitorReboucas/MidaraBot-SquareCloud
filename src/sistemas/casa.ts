@@ -29,6 +29,8 @@ import {
   banhoAgora, descansarAgora, energiaDe, fraseDoBanho, fraseDoDescanso, gastarAgora, higieneDe, MAXIMO, necessidadesDe, vidaDe, vidaMaximaDe,
 } from "./necessidades.ts";
 import { PROGRESSO, nivelDe as nivelDoXp, progressoDe } from "./progresso.ts";
+import { idDoJogo } from "./minigames/jogos-cozinha.ts";
+import { PARTIDAS, TOLERANCIA_MS, iniciarPartida, type Nivel, type Partida } from "./minigames/motor.ts";
 
 export type Resultado = { ok: true; frase: string } | { ok: false; erro: string };
 const erro = (e: string) => ({ ok: false as const, erro: e });
@@ -274,27 +276,102 @@ export function relaxar(u: string, dono: string, tipo: TipoDeMoradia, agora = Da
 export const receitasDa = (nivel: number) => RECEITAS.filter((r) => r.nivel <= nivel);
 export const porcoesDa = (r: Receita, nivel: number) => r.porcoes + (nivel >= PORCAO_EXTRA_NO_NIVEL ? 1 : 0);
 
-/** 🍳 Cozinhar: gasta Ingredientes da mochila e põe as porções nela. */
-export function cozinhar(u: string, dono: string, tipo: TipoDeMoradia, item: string): Resultado {
+/**
+ * Confere a receita e separa os Ingredientes: devolve a mochila SEM eles. `reservar` porções a mais precisam caber
+ * (o capricho pode dar +1 e as porções só entram no fim do jogo).
+ */
+function separarIngredientes(u: string, dono: string, tipo: TipoDeMoradia, item: string, reservar: number):
+  { mochila: Mochila; porcoes: number; prato: NonNullable<ReturnType<typeof itemPorId>>; receita: Receita } | { erro: string } {
   const p = paraUsar(u, dono, tipo, "cozinha");
-  if ("erro" in p) return erro(p.erro);
+  if ("erro" in p) return { erro: p.erro };
   const r = RECEITAS.find((x) => x.item === item);
   const prato = itemPorId(item);
-  if (!r || !prato) return erro("Essa receita não existe.");
-  if (r.nivel > p.nivel) return erro(`${prato.emoji} ${prato.nome} pede a cozinha no nível ${r.nivel}.`);
+  if (!r || !prato) return { erro: "Essa receita não existe." };
+  if (r.nivel > p.nivel) return { erro: `${prato.emoji} ${prato.nome} pede a cozinha no nível ${r.nivel}.` };
   const ingredientes = itemPorId(ID_DOS_INGREDIENTES)!;
   const antes = mochilaDe(u);
   const tem = antes.itens.find((x) => x.id === ID_DOS_INGREDIENTES)?.qtd ?? 0;
-  if (tem < r.ingredientes) return erro(`${prato.emoji} ${prato.nome} pede ${r.ingredientes} ${ingredientes.emoji} Ingredientes (você tem ${tem}). Tem no Mercado.`);
+  if (tem < r.ingredientes) return { erro: `${prato.emoji} ${prato.nome} pede ${r.ingredientes} ${ingredientes.emoji} Ingredientes (você tem ${tem}). Tem no Mercado.` };
   const tirou = remover(antes, ingredientes.nome, r.ingredientes);
-  if (!tirou.ok) return erro(tirou.erro);
+  if (!tirou.ok) return { erro: tirou.erro };
   const porcoes = porcoesDa(r, p.nivel);
-  const pos = darDoCatalogo(tirou.mochila, item, porcoes);
-  if (!pos.ok) return erro(pos.erro);
+  const pos = darDoCatalogo(tirou.mochila, item, porcoes + reservar);
+  if (!pos.ok) return { erro: pos.erro };
   const cheio = semEspaco(u, antes, pos.mochila);
-  if (cheio) return erro(cheio);
+  if (cheio) return { erro: cheio };
+  return { mochila: tirou.mochila, porcoes, prato, receita: r };
+}
+
+/** 🍳 Cozinhar (rápido): gasta Ingredientes da mochila e põe as porções nela, na hora. */
+export function cozinhar(u: string, dono: string, tipo: TipoDeMoradia, item: string): Resultado {
+  const s = separarIngredientes(u, dono, tipo, item, 0);
+  if ("erro" in s) return erro(s.erro);
+  const pos = darDoCatalogo(s.mochila, item, s.porcoes);
+  if (!pos.ok) return erro(pos.erro);
   MOCHILAS.gravar(u, pos.mochila);
-  return { ok: true, frase: `Você cozinhou ${porcoes}× ${prato.emoji} ${prato.nome} (−${r.ingredientes} Ingredientes). Coma pela mochila.` };
+  return { ok: true, frase: `Você cozinhou ${s.porcoes}× ${s.prato.emoji} ${s.prato.nome} (−${s.receita.ingredientes} Ingredientes). Coma pela mochila.` };
+}
+
+// ---------------- 👩‍🍳 Cozinhar com capricho (minigame) ----------------
+// Os Ingredientes saem ao COMEÇAR (já estão na panela: largar o jogo no meio não devolve) e as porções entram no fim,
+// pelo placar. O espaço da porção extra fica reservado desde o começo, então no fim elas entram sem conferir de novo.
+
+/** Coleção "cozinhando": a receita no fogo de cada pessoa (uma por vez), até o minigame acabar. */
+export const COZINHANDO = colecao<{ dono: string; tipo: TipoDeMoradia; item: string; porcoes: number; em: number }>("cozinhando");
+
+/** 🌟 Excelente +1 porção ・ ✨ Bom e 😅 Raspando: as de sempre ・ 💦 Mal: queima uma (a receita de 1 porção queima toda). */
+export const porcoesPeloPlacar = (base: number, n: Nivel) => Math.max(0, base + (n === "excelente" ? 1 : n === "mal" ? -1 : 0));
+
+export function comecarComCapricho(u: string, dono: string, tipo: TipoDeMoradia, item: string, agora = Date.now()): { ok: true; partida: Partida } | { ok: false; erro: string } {
+  const atual = PARTIDAS.pegar(u);
+  if (atual && agora <= atual.prazo + TOLERANCIA_MS) return erro("Você está no meio de outro minigame: termine antes de ir para o fogão.");
+  if (COZINHANDO.pegar(u)) servirPrato(u, "mal"); // panela esquecida de antes (a rotina ainda não tinha passado)
+  const s = separarIngredientes(u, dono, tipo, item, 1);
+  if ("erro" in s) return erro(s.erro);
+  MOCHILAS.gravar(u, s.mochila);
+  COZINHANDO.gravar(u, { dono, tipo, item, porcoes: s.porcoes, em: agora });
+  const partida = iniciarPartida(u, idDoJogo(item), "cozinha", agora);
+  if (!partida) {
+    // Sem jogo para a receita (não deveria acontecer): cozinha do jeito rápido.
+    servirPrato(u, "bom");
+    return erro("Essa receita não tem o modo com capricho: ela foi feita do jeito rápido.");
+  }
+  return { ok: true, partida };
+}
+
+export interface PratoServido { dono: string; tipo: TipoDeMoradia; item: string; porcoes: number; queimou: boolean; frase: string }
+
+/** Fim do capricho: as porções do placar entram na mochila. Null se não havia nada no fogo. */
+export function servirPrato(u: string, nivel: Nivel): PratoServido | null {
+  const c = COZINHANDO.pegar(u);
+  if (!c) return null;
+  COZINHANDO.apagar(u);
+  const prato = itemPorId(c.item);
+  const porcoes = porcoesPeloPlacar(c.porcoes, nivel);
+  if (porcoes > 0) {
+    const pos = darDoCatalogo(mochilaDe(u), c.item, porcoes);
+    if (pos.ok) MOCHILAS.gravar(u, pos.mochila);
+  }
+  const nome = `${prato?.emoji ?? "🍳"} ${prato?.nome ?? c.item}`;
+  const frase = porcoes === 0
+    ? `O ${nome} queimou: não sobrou nada na panela.`
+    : nivel === "excelente" ? `Ficou perfeito! ${porcoes}× ${nome} (uma porção a mais pelo capricho). Coma pela mochila.`
+    : nivel === "mal" ? `Passou do ponto: ${porcoes}× ${nome} (uma porção queimou). Coma pela mochila.`
+    : `${porcoes}× ${nome} na mochila. Coma pela mochila.`;
+  return { dono: c.dono, tipo: c.tipo, item: c.item, porcoes, queimou: porcoes === 0, frase };
+}
+
+/** Panelas esquecidas (o minigame foi largado ou trocado por outro): contam como Mal. A rotina das moradias chama. */
+export function pratosEsquecidos(agora = Date.now()): { usuario: string; prato: PratoServido }[] {
+  const lista: { usuario: string; prato: PratoServido }[] = [];
+  for (const [u] of COZINHANDO.todos()) {
+    const p = PARTIDAS.pegar(u);
+    if (p?.modo === "cozinha" && agora <= p.prazo + TOLERANCIA_MS) continue;
+    if (p?.modo === "cozinha") PARTIDAS.apagar(u);
+    const prato = servirPrato(u, "mal");
+    if (prato) lista.push({ usuario: u, prato });
+  }
+  return lista;
 }
 
 /** 🌱 Regar a horta: uma vez por dia por moradia (qualquer morador); a colheita vai para a mochila de quem regou. */

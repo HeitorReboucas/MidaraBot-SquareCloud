@@ -21,6 +21,7 @@ import { CONFIG, EMPREGOS, ENTREVISTAS, PENDENTES, cargosDe, contratar, desligar
 import { PARTIDAS, RESULTADOS, donoDoJogo, iniciarPartida, jogoDa, type Nivel } from "../../sistemas/minigames/motor.ts";
 import { telaDoMinigame } from "../../sistemas/minigames/tela.ts";
 import { JOGOS_DE_ESTUDO } from "../../sistemas/minigames/jogos-estudo.ts";
+import { JOGOS_DA_COZINHA } from "../../sistemas/minigames/jogos-cozinha.ts";
 import { CURSOS } from "../../data/estudos.ts";
 import { corDoUsuario } from "../../sistemas/cor-pessoal.ts";
 import { FICHAS } from "../../sistemas/ficha/dados.ts";
@@ -115,7 +116,7 @@ async function empresaEscolhida(i: ChatInputCommandInteraction): Promise<Empresa
 const log = (i: ChatInputCommandInteraction, acao: string, alvo: string, antes: string, depois: string) =>
   registrar(i.guild, { quem: i.user.id, alvo, sistema: "Empresas", acao, antes, depois, motivo: motivoDoComando(i) });
 
-/** Os minigames que a equipe pode testar: o de cada empresa e o de cada curso. */
+/** Os minigames que a equipe pode testar: o de cada empresa, o de cada curso e o de cada receita da cozinha. */
 function jogosParaTestar(): { name: string; value: string }[] {
   const cursos = Object.keys(JOGOS_DE_ESTUDO).map((id) => {
     const nomes = CURSOS.filter((c) => c.jogo === id).map((c) => c.nome);
@@ -123,7 +124,8 @@ function jogosParaTestar(): { name: string; value: string }[] {
     return { name: `${d.emoji} ${jogoDa(id)!.nome}: vestibular/prova (${nomes.join(", ")})`, value: id };
   });
   const empresas = EMPRESAS.filter((e) => jogoDa(e.id)).map((e) => ({ name: `${e.emoji} ${jogoDa(e.id)!.nome}: entrevista/ponto (${e.nome})`, value: e.id }));
-  return [...cursos, ...empresas];
+  const cozinha = Object.keys(JOGOS_DA_COZINHA).map((id) => ({ name: `🍳 ${jogoDa(id)!.nome}: cozinhar com capricho (Cozinha de casa)`, value: id }));
+  return [...cursos, ...empresas, ...cozinha];
 }
 
 export const GRUPO_EMPRESAS: Grupo = {

@@ -179,3 +179,39 @@ test("📰 Revisão do jornal: o erro sempre muda a manchete; marcar só as erra
   assert.deepEqual(JOGOS.jornal!.julgar(d, { tipo: "form", campos: { erradas } }, 0, ctx()), { fim: true, certo: true });
   assert.deepEqual(JOGOS.jornal!.julgar(d, { tipo: "form", campos: { erradas: ["0", "1", "2", "3", "4"] } }, 0, ctx()), { fim: true, certo: false });
 });
+
+test("cozinha de casa: um jogo por receita, as 3 etapas julgadas e as telas nos limites", async () => {
+  const K = await import("../src/sistemas/minigames/jogos-cozinha.ts");
+  const { RECEITAS } = await import("../src/data/comodos.ts");
+  assert.deepEqual(Object.keys(K.JOGOS_DA_COZINHA).sort(), RECEITAS.map((r) => K.idDoJogo(r.item)).sort());
+  const jogo = K.JOGOS_DA_COZINHA[K.idDoJogo("curry_caseiro")]!;
+  const pedidos = K.NA_RECEITA.curry_caseiro!;
+  const r0 = (rodada: number, inicio = 0) => ({ rodada, inicio, prazo: inicio + 30_000, escolhas: {} });
+  let d = jogo.sortear(Math.random);
+  assert.equal(d.mesa.length, K.PRATINHOS);
+  // 1. Cesta: um errado estraga; os certos enchem.
+  const errado = d.mesa.findIndex((id: string) => !pedidos.includes(id));
+  assert.deepEqual(jogo.julgar(d, botao(`p${errado}`), 0, r0(0)), { fim: true, certo: false });
+  const certos = d.mesa.map((id: string, k: number) => (pedidos.includes(id) ? k : -1)).filter((k: number) => k >= 0);
+  let v: any;
+  for (const k of certos) { v = jogo.julgar(d, botao(`p${k}`), 0, r0(0)); if (!v.fim) d = v.dados; }
+  assert.deepEqual(v, { fim: true, certo: true });
+  // 2. Preparo: na ordem, mexer até o ponto (nem uma a mais), tampar.
+  d = jogo.sortear(Math.random);
+  assert.deepEqual(jogo.julgar(d, botao("o1"), 0, r0(1)), { fim: true, certo: false }, "fora da ordem");
+  assert.deepEqual(jogo.julgar(d, botao("tampar"), 0, r0(1)), { fim: true, certo: false }, "tampar vazia");
+  for (let k = 0; k < d.ordem.length; k++) d = (jogo.julgar(d, botao(`o${k}`), 0, r0(1)) as any).dados;
+  for (let k = 0; k < d.precisa; k++) d = (jogo.julgar(d, botao("mexer"), 0, r0(1)) as any).dados;
+  assert.deepEqual(jogo.julgar(d, botao("mexer"), 0, r0(1)), { fim: true, certo: false }, "mexeu demais");
+  assert.deepEqual(jogo.julgar(d, botao("tampar"), 0, r0(1)), { fim: true, certo: true });
+  // 3. Fogo: no ponto, com a folga do forno.
+  const alvo = 1000 + d.espera * 1000;
+  assert.deepEqual(jogo.julgar(d, botao("tirar"), alvo + FOLGA_DO_FORNO_MS - 1, r0(2, 1000)), { fim: true, certo: true });
+  assert.deepEqual(jogo.julgar(d, botao("tirar"), alvo - FOLGA_DO_FORNO_MS - 1, r0(2, 1000)), { fim: true, certo: false });
+  // As telas das 3 etapas cabem no Discord.
+  ficha("cozinheira", 5);
+  for (const rodada of [0, 1, 2]) {
+    const p = { ...M.iniciarPartida("cozinheira", K.idDoJogo("nabe"), "cozinha")!, rodada };
+    assert.deepEqual(foraDosLimitesV2(medirV2((await telaDoMinigame(p, 0xd9659f)).components)), [], `etapa ${rodada + 1}`);
+  }
+});

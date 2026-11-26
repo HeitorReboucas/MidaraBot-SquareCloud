@@ -3,7 +3,8 @@
 // fórum para cada cômodo. Regras em casa.ts; números em src/data/comodos.ts.
 //
 // IDs: comodo:planta:<dono>:<tipo> | comodo:ver:<dono>:<tipo> (menu, valor = cômodo) | comodo:c:<dono>:<tipo>:<cômodo>
-//      comodo:usar:<dono>:<tipo>:<cômodo> | comodo:coz:<dono>:<tipo> (menu, valor = receita)
+//      comodo:usar:<dono>:<tipo>:<cômodo> | comodo:coz:<dono>:<tipo> (menu, valor = receita) → a página da receita, com
+//      comodo:rap:<dono>:<tipo>:<receita> (rápido) e comodo:cap:<dono>:<tipo>:<receita> (com capricho: o minigame)
 //      comodo:ev:<dono>:<tipo>:<cômodo> (confirma) → comodo:okev:… | comodo:con:<dono>:<tipo> (menu, valor = tipo) → comodo:okco:<dono>:<tipo>:<tipo do cômodo>
 //      comodo:cancelar:<dono>:<tipo> (confirma) → comodo:okcancelar:… | comodo:pedir:<dono>:<tipo>:<cômodo> (convidado pede para usar)
 
@@ -15,9 +16,16 @@ import { desenharLista } from "../ui/apps-imagem.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, rodape, texto, type Payload, type TipoAviso } from "../ui/container.ts";
 import { desenharPlanta } from "../ui/planta-imagem.ts";
 import {
-  cancelarObra, comodoDe, concluirObras, construiveis, construir, cozinhar, evoluir, podeCancelarObra, porcoesDa, proximoNivel, receitasDa, reembolsoDaObra, usar,
+  cancelarObra, comecarComCapricho, comodoDe, concluirObras, construiveis, construir, cozinhar, evoluir, podeCancelarObra, porcoesDa, porcoesPeloPlacar,
+  proximoNivel, receitasDa, reembolsoDaObra, usar, type PratoServido,
 } from "./casa.ts";
-import { comodosDe, espacoDaAdega, espacoDoBau, espacosLivres, maxMoradores, nomeDoComodo, ocupadoNoBau, semLuz } from "./casa-efeitos.ts";
+import { comodosDe, espacoDaAdega, espacoDoBau, espacosLivres, maxMoradores, nivelDo, nomeDoComodo, ocupadoNoBau, segundosDoEscritorio, semLuz } from "./casa-efeitos.ts";
+import { RECEITAS, ID_DOS_INGREDIENTES } from "../data/comodos.ts";
+import { desenharPrato } from "../ui/cozinha-imagem.ts";
+import { idDoJogo } from "./minigames/jogos-cozinha.ts";
+import { RESULTADOS, type Nivel } from "./minigames/motor.ts";
+import { telaDoMinigame, vantagemDoAtributo } from "./minigames/tela.ts";
+import { mochilaDe } from "./mochila.ts";
 import { horaDeBrasilia, navegacao } from "./celular/nav.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { saldoDaConta } from "./economia.ts";
@@ -135,10 +143,61 @@ export async function telaComodo(u: string, cor: number, dono: string, tipo: Tip
       const prato = itemPorId(r.item)!;
       return { valor: r.item, rotulo: `${prato.nome} ・ ${porcoesDa(r, c.nivel)} porção(ões)`, emoji: prato.emoji, descricao: `${r.ingredientes} Ingredientes ・ ${prato.efeito}`.slice(0, 100) };
     })) : null,
-    receitas.length && usa ? texto("-# Os Ingredientes saem da sua mochila e as porções entram nela (coma pela mochila). Tem Ingredientes no Mercado.") : null,
+    receitas.length && usa ? texto("-# Escolha a receita: ⚡ rápido ou 👩‍🍳 com capricho (um minigame que pode dar uma porção a mais). Os Ingredientes saem da sua mochila e as porções entram nela. Tem Ingredientes no Mercado.") : null,
     botoes.length ? linha(...botoes) : null,
     rodapeNav(noCelular, { id: `comodo:planta:${id}`, rotulo: "Planta" }),
   ], { anexos: [new AttachmentBuilder(img, { name: "app.png" })], efemera: true, modulo: "celular" });
+}
+
+// ---------------- 🍳 A receita (rápido ou com capricho) ----------------
+
+export function telaReceita(u: string, cor: number, dono: string, tipo: TipoDeMoradia, item: string, recado?: Recado, noCelular = true): Payload {
+  const m = moradiaDe(dono, tipo);
+  const r = RECEITAS.find((x) => x.item === item);
+  const prato = itemPorId(item);
+  const id = `${dono}:${tipo}`;
+  const voltar = { id: `comodo:c:${id}:cozinha`, rotulo: "Cozinha" };
+  if (!m || !r || !prato || !entraEm(u, m)) return cartao("aviso", [aviso("erro", "Essa receita não está mais aqui."), rodapeNav(noCelular, voltar)], { efemera: true, modulo: "celular" });
+  const nivel = nivelDo(m, "cozinha");
+  const porcoes = porcoesDa(r, nivel);
+  const tem = mochilaDe(u).itens.find((x) => x.id === ID_DOS_INGREDIENTES)?.qtd ?? 0;
+  const falta = tem < r.ingredientes;
+  const destreza = FICHAS.pegar(u)?.atributos.destreza ?? 1;
+  const p = (n: number) => `${n} porç${n === 1 ? "ão" : "ões"}`;
+  return cartao(cor, [
+    texto(`## ${prato.emoji} ${prato.nome}
+-# 🍳 Cozinha nível ${nivel} ・ ${r.ingredientes} 🥕 Ingredientes (você tem ${tem}) ・ ${p(porcoes)} ・ ${prato.efeito}`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    texto([
+      `⚡ **Rápido:** sai na hora, ${p(porcoes)}.`,
+      "👩‍🍳 **Com capricho:** a mesa de preparo em 3 etapas: separar os ingredientes na cesta, pôr na panela e mexer, e tirar do fogo no ponto.",
+      `🌟 Excelente: **${p(porcoesPeloPlacar(porcoes, "excelente"))}** ・ ✨ Bom e 😅 Raspando: ${p(porcoes)} ・ 💦 Mal: ${porcoesPeloPlacar(porcoes, "mal") ? `**${p(porcoesPeloPlacar(porcoes, "mal"))}** (uma queima)` : "**queima tudo**"}`,
+    ].join("\n")),
+    texto(`-# ${vantagemDoAtributo(idDoJogo(item), destreza, segundosDoEscritorio(u))}. Os Ingredientes vão para a panela quando você começa: largar no meio conta como Mal.`),
+    linha(
+      botao({ id: `comodo:rap:${id}:${item}`, rotulo: "Rápido", emoji: "⚡", estilo: ButtonStyle.Primary, desativado: falta }),
+      botao({ id: `comodo:cap:${id}:${item}`, rotulo: "Com capricho", emoji: "👩‍🍳", estilo: ButtonStyle.Success, desativado: falta }),
+    ),
+    rodapeNav(noCelular, voltar),
+  ], { efemera: true, modulo: "celular" });
+}
+
+/** O fim do capricho: o prato pronto (ou queimado) em imagem, com o placar. trabalho.ts chama quando o minigame acaba. */
+export async function telaDoPratoPronto(cor: number, servido: PratoServido | null, nivel: Nivel, acertos: number): Promise<Payload> {
+  const res = RESULTADOS[nivel];
+  if (!servido) return cartao("aviso", [aviso("info", `${res.emoji} ${res.nome}, mas a panela já tinha saído do fogo.`)], { efemera: true, modulo: "celular" });
+  const prato = itemPorId(servido.item);
+  const png = await desenharPrato({ nome: prato?.nome ?? servido.item, emoji: prato?.emoji ?? "🍳" }, servido.porcoes, `${res.nome} (${acertos}/3)`, servido.queimou);
+  const id = `${servido.dono}:${servido.tipo}`;
+  return cartao(cor, [
+    imagem("attachment://prato.png", servido.queimou ? "O prato queimou" : "Prato pronto"),
+    aviso(servido.queimou || nivel === "mal" ? "aviso" : "sucesso", `${res.emoji} **${res.nome}** (${acertos}/3). ${servido.frase}`),
+    linha(
+      botao({ id: `comodo:cap:${id}:${servido.item}`, rotulo: "Cozinhar de novo", emoji: "👩‍🍳", estilo: ButtonStyle.Success }),
+      botao({ id: `comodo:c:${id}:cozinha`, rotulo: "Voltar à cozinha", emoji: "↩️" }),
+    ),
+  ], { anexos: [new AttachmentBuilder(png, { name: "prato.png" })], efemera: true, modulo: "celular" });
 }
 
 // ---------------- Confirmar a obra ----------------
@@ -250,9 +309,15 @@ export async function tratarComodo(i: Interaction): Promise<boolean> {
       if (publico) return void (await mostrar(cartao("aviso", [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true }))), true;
       return void (await mostrar(await telaComodo(u, cor, dono, tipo, c.id, res(r)))), true;
     }
-    case "coz": {
-      const r = cozinhar(u, dono, tipo, valor);
+    case "coz": return void (await mostrar(telaReceita(u, cor, dono, tipo, valor, undefined, noCelular))), true;
+    case "rap": {
+      const r = cozinhar(u, dono, tipo, extra);
       return void (await mostrar(await telaComodo(u, cor, dono, tipo, "cozinha", res(r), noCelular))), true;
+    }
+    case "cap": {
+      const r = comecarComCapricho(u, dono, tipo, extra);
+      if (!r.ok) return void (await mostrar(telaReceita(u, cor, dono, tipo, extra, { tipo: "erro", frase: r.erro }, noCelular))), true;
+      return void (await mostrar(await telaDoMinigame(r.partida, cor))), true;
     }
     case "ev": {
       const c = m ? comodoDe(m, extra) : null;

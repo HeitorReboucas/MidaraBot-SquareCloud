@@ -5,6 +5,7 @@ import { ATRIBUTOS } from "../../data/racas.ts";
 import { aviso, cartao, divisoria, texto, type Payload, type TipoAviso } from "../../ui/container.ts";
 import "./jogos.ts";
 import "./jogos-estudo.ts";
+import "./jogos-cozinha.ts";
 import { RODADAS, contexto, donoDoJogo, jogoDa, margemDeErro, segundosPorRodada, type Modo, type Partida } from "./motor.ts";
 
 const QUAL: Record<Modo, (nome: string) => string> = {
@@ -13,6 +14,7 @@ const QUAL: Record<Modo, (nome: string) => string> = {
   vestibular: (n) => `Vestibular ・ ${n}`,
   prova: (n) => `Prova ・ ${n}`,
   teste: (n) => `🧪 Teste da equipe ・ ${n}`,
+  cozinha: () => "Cozinhando com capricho",
 };
 
 export type Recado = { tipo: TipoAviso; frase: string };

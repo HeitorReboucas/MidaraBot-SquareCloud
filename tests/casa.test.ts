@@ -132,6 +132,35 @@ test("cozinha: Ingredientes viram porções na mochila; receita pede o nível", 
   assert.equal(C.cozinhar("a", "a", "casa", "nabe").ok, false, "faltam ingredientes");
 });
 
+test("cozinha com capricho: Ingredientes saem ao começar, porções pelo placar, panela esquecida é Mal", async () => {
+  const { PARTIDAS } = await import("../src/sistemas/minigames/motor.ts");
+  const qtd = (id: string) => mochilaDe("a").itens.find((x) => x.id === id)?.qtd ?? 0;
+  MOCHILAS.gravar("a", { itens: [{ id: "ingredientes", nome: "Ingredientes", emoji: "🥕", qtd: 10 }] });
+  C.definirNivel("a", "casa", "cozinha", 1, 3);
+  assert.deepEqual([4, 3, 3, 2].map((_, k) => C.porcoesPeloPlacar(3, (["excelente", "bom", "raspando", "mal"] as const)[k]!)), [4, 3, 3, 2]);
+  assert.equal(C.porcoesPeloPlacar(1, "mal"), 0, "a receita de 1 porção queima toda");
+
+  const r = C.comecarComCapricho("a", "a", "casa", "curry_caseiro", t0);
+  assert.ok(r.ok);
+  assert.equal(r.ok && r.partida.modo, "cozinha");
+  assert.equal(qtd("ingredientes"), 6, "os 4 Ingredientes já foram para a panela");
+  assert.equal(C.comecarComCapricho("a", "a", "casa", "refeicao_caseira", t0).ok, false, "um minigame por vez");
+  PARTIDAS.apagar("a");
+  assert.equal(C.servirPrato("a", "excelente")!.porcoes, 4, "Excelente: +1 porção");
+  assert.equal(qtd("curry_caseiro"), 4);
+  assert.equal(C.servirPrato("a", "bom"), null, "a panela já saiu do fogo");
+
+  assert.ok(C.comecarComCapricho("a", "a", "casa", "refeicao_caseira", t0).ok);
+  assert.deepEqual(C.pratosEsquecidos(t0 + 10_000), [], "o jogo ainda está valendo");
+  const esquecidos = C.pratosEsquecidos(t0 + 10 * 60_000);
+  assert.equal(esquecidos.length, 1);
+  assert.ok(esquecidos[0]!.prato.queimou, "largou a refeição de 1 porção: queimou");
+  assert.equal(PARTIDAS.pegar("a"), null);
+  assert.equal(qtd("refeicao_caseira"), 0);
+  assert.equal(qtd("ingredientes"), 4);
+  assert.equal(C.comecarComCapricho("b", "a", "casa", "curry_caseiro", t0).ok, false, "quem não mora não cozinha");
+});
+
 test("horta: uma vez por dia por moradia; colhe pelo nível", () => {
   MOCHILAS.gravar("a", { itens: [] });
   C.definirNivel("a", "casa", "horta", 1, 4);
@@ -200,6 +229,9 @@ test("telas dos cômodos cabem no Discord (planta, cômodo, cozinha, post da man
     await T.telaPlanta("a", 0xffaacc, "a", "mansao"), await T.telaPlanta("a", 0xffaacc, "a", "apartamento", undefined, false),
     await T.telaComodo("a", 0xffaacc, "a", "casa", "cozinha"), await T.telaComodo("a", 0xffaacc, "a", "mansao", "quarto"),
     T.cartaoDoComodo(m, C.comodoDe(m, "spa")!),
+    T.telaReceita("a", 0xffaacc, "a", "casa", "curry_caseiro"), T.telaReceita("a", 0xffaacc, "a", "casa", "nabe", undefined, false),
+    await T.telaDoPratoPronto(0xffaacc, { dono: "a", tipo: "casa", item: "nabe", porcoes: 6, queimou: false, frase: "Ficou perfeito!" }, "excelente", 3),
+    await T.telaDoPratoPronto(0xffaacc, null, "mal", 0),
   ];
   for (const t of telas) assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);
 });

@@ -35,11 +35,13 @@ const cache = new Map<string, Buffer>();
  * (assets/emojis/rp_<nome>.png, skill pedir-emoji) quando existe; senão, o
  * Twemoji. Lança se não houver nenhuma das duas.
  */
-export async function pngDoEmoji(emoji: string, tamanho = 160): Promise<Buffer> {
-  const chave = `${emoji}@${tamanho}`;
+export async function pngDoEmoji(emoji: string, tamanho = 160, soTwemoji = false): Promise<Buffer> {
+  const chave = `${emoji}@${tamanho}${soTwemoji ? "@tw" : ""}`;
   const pronto = cache.get(chave);
   if (pronto) return pronto;
-  const propria = arteDoEmoji(emoji);
+  // soTwemoji: o desenho "cru" do emoji, sem a arte própria (🥕 é o cesto de Ingredientes no catálogo, mas na
+  // mesa da cozinha tem que ser uma cenoura).
+  const propria = soTwemoji ? null : arteDoEmoji(emoji);
   const twemoji = path.join(PASTA_TWEMOJI, `${codigoTwemoji(emoji)}.svg`);
   if (!propria && !existsSync(twemoji)) throw new Error(`sem arte para ${emoji} (${codigoTwemoji(emoji)})`);
   const entrada = propria

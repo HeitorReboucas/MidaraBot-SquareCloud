@@ -38,6 +38,8 @@ import { ienes, retratoDe } from "./mochila.ts";
 import { enxergaCanal } from "./viagem.ts";
 import { estudando } from "./estudos-dados.ts";
 import { fimDoEstudo, linhaDosEstudos } from "./estudos-telas.ts";
+import { servirPrato } from "./casa.ts";
+import { telaDoPratoPronto } from "./casa-telas.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 
@@ -374,6 +376,8 @@ async function seguir(i: MessageComponentInteraction | ModalSubmitInteraction, a
   }
   // Vestibular e prova são dos estudos (src/sistemas/estudos-telas.ts); o teste da equipe só mostra o placar.
   if (a.modo === "vestibular" || a.modo === "prova") return fimDoEstudo(i, a, cor);
+  // A 🍳 Cozinha de casa: as porções entram pelo placar (antes de qualquer await, para a rotina não servir junto).
+  if (a.modo === "cozinha") return mostrar(await telaDoPratoPronto(cor, servirPrato(u, a.nivel), a.nivel, a.acertos));
   if (a.modo === "teste") return mostrar(fimDoTeste(a));
   const res = RESULTADOS[a.nivel];
   const placar = `${res.emoji} **${res.nome}** (${a.acertos}/3)`;

@@ -54,8 +54,9 @@ export interface Jogo<D = any> {
   dono?: { nome: string; emoji: string; atributo: ChaveAtributo };
 }
 
-/** "teste": a equipe jogando para ver como é (`/admin-economia empresas testar`); no fim, só o placar. */
-export type Modo = "turno" | "entrevista" | "vestibular" | "prova" | "teste";
+/** "teste": a equipe jogando para ver como é (`/admin-economia empresas testar`); no fim, só o placar.
+ *  "cozinha": cozinhar com capricho na 🍳 Cozinha de casa (jogos-cozinha.ts; o fim em casa.ts). */
+export type Modo = "turno" | "entrevista" | "vestibular" | "prova" | "teste" | "cozinha";
 
 export interface Partida {
   empresa: string;
