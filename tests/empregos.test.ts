@@ -230,3 +230,32 @@ test("CEO 7 dias sem turno volta um cargo; quem era chefe (3 cargos) vai para an
   assert.equal(J.EMPREGOS.pegar("velho")!.cargo, indiceDoCeo(empresaPorId("hospital")!) - 1);
   assert.equal(J.migrarCargosAntigos(), 0, "só uma vez");
 });
+
+test("meio período: segundo emprego em outra empresa, metade do salário, 150 caracteres, até o 2º cargo, um turno por vez", () => {
+  ficha("mp", 9);
+  nivel("mp", 50);
+  celular("mp");
+  const konbini = empresaPorId("salao")!; // atributo Social, como o da ficha de teste
+  E.mover("mibank", "empresa:salao", 1_000_000, "caixa", "teste");
+  E.mover("mibank", "empresa:prefeitura", 1_000_000, "caixa", "teste");
+  assert.match((J.podeContratar("mp", konbini, "meio") as { erro: string }).erro, /principal antes/);
+  assert.ok(J.contratar("mp", "prefeitura").ok);
+  assert.match((J.podeContratar("mp", prefeitura, "meio") as { erro: string }).erro, /OUTRA empresa/);
+  assert.ok(J.contratar("mp", "salao", { vaga: "meio" }).ok);
+  assert.equal(J.podeContratar("mp", empresaPorId("cafeteria")!, "meio").ok, false, "no máximo dois");
+  const dia = Date.UTC(2026, 11, 2, 15);
+  assert.ok(J.baterPonto("mp", dia, "meio").ok);
+  assert.equal(J.baterPonto("mp", dia).ok, false, "um turno aberto por vez");
+  J.contarNoTurno("mp", lerEstado().canais[konbini.canal]!, J.MINIMO_MEIO_PERIODO);
+  const antes = E.saldoDaConta("mp");
+  const r = J.encerrarTurno("mp", dia + 1000);
+  assert.ok(r.ok && r.valido);
+  assert.equal(r.base, Math.round(konbini.cargos[0]!.salario * J.FATOR_MEIO_PERIODO), "metade do salário");
+  assert.equal(E.saldoDaConta("mp") - antes, r.salario);
+  J.MEIO_PERIODO.gravar("mp", { ...J.empregoDe("mp", "meio")!, cargo: J.CARGO_MAXIMO_MEIO, turnos: 999 });
+  assert.ok(J.baterPonto("mp", dia + 24 * 60 * 60 * 1000, "meio").ok);
+  J.contarNoTurno("mp", lerEstado().canais[konbini.canal]!, 200);
+  const r2 = J.encerrarTurno("mp", dia + 24 * 60 * 60 * 1000 + 1000);
+  assert.ok(r2.ok && r2.valido && !r2.promovidoPara, "meio período não passa do 2º cargo");
+  bate();
+});

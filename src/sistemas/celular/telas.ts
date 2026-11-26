@@ -38,7 +38,7 @@ import { ehEquipe } from "../equipe.ts";
 import { FICHAS, caminhoDaImagem } from "../ficha/dados.ts";
 import { ienes, retratoDe } from "../mochila.ts";
 import { telaDoTrabalho } from "../trabalho.ts";
-import { MINIMO_DO_TURNO, empregoDe } from "../empregos.ts";
+import { MINIMO_DO_TURNO, empregoDe, trabalhaEm } from "../empregos.ts";
 import { localDe, ondeEsta, veiculosDe } from "../viagem.ts";
 import { botaoDoVeiculo } from "../viagem-telas.ts";
 import { hojeEmBrasilia } from "../aniversarios.ts";
@@ -191,7 +191,7 @@ async function telaMapa(u: string, cor: number, membro: GuildMember | null, chav
 // ---------------- MidaraNews (imagem) ----------------
 
 /** Quem pode escrever no jornal: quem trabalha no 📰 Midara Shimbun (jornalista é emprego, pedido do dono) ou a equipe. */
-export const podeEscrever = (u: string, m: GuildMember | null) => empregoDe(u)?.empresa === "jornal" || (!!m && ehEquipe(m));
+export const podeEscrever = (u: string, m: GuildMember | null) => trabalhaEm(u, "jornal") || (!!m && ehEquipe(m));
 const SO_JORNALISTA = "Só quem trabalha no 📰 Midara Shimbun escreve no jornal: as vagas estão no 💼 MidaraJobs.";
 const assinatura = (n: Noticia) => (n.tipo === "jornal" ? `Por ${nomeDe(n.autor ?? "")} (Jornal)` : n.tipo === "equipe" ? "Equipe Midara" : "Automática");
 const quando = (ms: number) => new Date(ms).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });

@@ -55,6 +55,17 @@ export interface Emprego {
 }
 
 export const EMPREGOS = colecao<Emprego>("empregos");
+/**
+ * Segundo emprego, de MEIO PERÍODO (pedido do dono, 25/11/2026: no máximo dois empregos). Em outra empresa, depois do
+ * principal: paga metade do salário, o turno pede 150 caracteres de RP e não passa do 2º cargo. Um turno aberto por vez.
+ */
+export const MEIO_PERIODO = colecao<Emprego>("empregos-meio");
+export type Vaga = "principal" | "meio";
+export const tabelaDa = (v: Vaga) => (v === "meio" ? MEIO_PERIODO : EMPREGOS);
+export const MINIMO_MEIO_PERIODO = 150;
+export const CARGO_MAXIMO_MEIO = 1;
+export const FATOR_MEIO_PERIODO = 0.5;
+export const minimoDoTurno = (v: Vaga) => (v === "meio" ? MINIMO_MEIO_PERIODO : MINIMO_DO_TURNO);
 /** XP profissional (a carreira), por pessoa: continua mesmo trocando de emprego. */
 export const CARREIRAS = colecao<{ xp: number }>("carreiras");
 /** Salários devidos por caixa vazio (id = uuid). */
@@ -119,9 +130,20 @@ export function migrarCargosAntigos(agora = Date.now()): number {
   return n;
 }
 
-export const empregoDe = (u: string) => EMPREGOS.pegar(u);
-export const empregados = (empresa: string, cargo?: number) =>
-  EMPREGOS.todos().filter(([, e]) => e.empresa === empresa && (cargo === undefined || e.cargo === cargo));
+export const empregoDe = (u: string, v: Vaga = "principal") => tabelaDa(v).pegar(u);
+/** Quem trabalha na empresa (principal e meio período): [usuário, emprego, vaga]. */
+export const empregados = (empresa: string, cargo?: number): [string, Emprego, Vaga][] =>
+  [...EMPREGOS.todos().map(([u, e]) => [u, e, "principal"] as [string, Emprego, Vaga]), ...MEIO_PERIODO.todos().map(([u, e]) => [u, e, "meio"] as [string, Emprego, Vaga])]
+    .filter(([, e]) => e.empresa === empresa && (cargo === undefined || e.cargo === cargo));
+/** O emprego da pessoa nesta empresa (qualquer das duas vagas). */
+export function empregoNa(u: string, empresa: string): { emp: Emprego; vaga: Vaga } | null {
+  for (const v of ["principal", "meio"] as const) { const emp = empregoDe(u, v); if (emp?.empresa === empresa) return { emp, vaga: v }; }
+  return null;
+}
+/** Trabalha nesta empresa (qualquer vaga)? */
+export const trabalhaEm = (u: string, empresa: string) => !!empregoNa(u, empresa);
+/** Qual das duas vagas está com o turno aberto. */
+export const turnoAberto = (u: string): Vaga | null => (empregoDe(u)?.turno ? "principal" : empregoDe(u, "meio")?.turno ? "meio" : null);
 export const vagasLivres = (e: Empresa, cargo: number) => Math.max(0, cargosDe(e)[cargo]!.vagas - empregados(e.id, cargo).length);
 
 /** Tem um celular (qualquer tier) na mochila: o MidaraJobs é um app. */
@@ -147,10 +169,13 @@ export function requisitos(u: string, e: Empresa, cargo: number, turnosNaEmpresa
 
 export type Resultado = { ok: true } | { ok: false; erro: string };
 
-/** Pode se candidatar ao cargo inicial dessa empresa? */
-export function podeContratar(u: string, e: Empresa): Resultado {
+/** Pode se candidatar ao cargo inicial dessa empresa (no emprego principal ou no de meio período)? */
+export function podeContratar(u: string, e: Empresa, vaga: Vaga = "principal"): Resultado {
   if (!FICHAS.pegar(u)) return { ok: false, erro: "Você ainda não tem ficha aprovada." };
-  if (empregoDe(u)) return { ok: false, erro: "Você já tem um emprego. Peça demissão antes de trocar." };
+  if (vaga === "principal" && empregoDe(u)) return { ok: false, erro: "Você já tem um emprego. Dá para ter um segundo, de meio período." };
+  if (vaga === "meio" && !empregoDe(u)) return { ok: false, erro: "O meio período é o segundo emprego: arrume o principal antes." };
+  if (vaga === "meio" && empregoDe(u, "meio")) return { ok: false, erro: "Você já tem um emprego de meio período (o máximo são dois)." };
+  if (vaga === "meio" && empregoDe(u)!.empresa === e.id) return { ok: false, erro: "O meio período é em OUTRA empresa." };
   if (!temCelular(u)) return { ok: false, erro: "O MidaraJobs é um app: precisa de um celular na mochila." };
   if (!vagasLivres(e, 0)) return { ok: false, erro: "Não tem vaga aberta agora." };
   const falta = requisitos(u, e, 0).filter((r) => !r.ok);
@@ -160,45 +185,48 @@ export function podeContratar(u: string, e: Empresa): Resultado {
 }
 
 /** Contrata (o jogador, conferindo tudo; ou a equipe, com `forcar`, no cargo que quiser). */
-export function contratar(u: string, empresa: string, { cargo = 0, forcar = false }: { cargo?: number; forcar?: boolean } = {}): Resultado {
+export function contratar(u: string, empresa: string, { cargo = 0, forcar = false, vaga = "principal" }: { cargo?: number; forcar?: boolean; vaga?: Vaga } = {}): Resultado {
   const e = empresaPorId(empresa);
   if (!e) return { ok: false, erro: "Empresa desconhecida." };
   return transacao(() => {
     if (!forcar) {
-      const pode = podeContratar(u, e);
+      const pode = podeContratar(u, e, vaga);
       if (!pode.ok) return pode;
     } else if (!FICHAS.pegar(u)) return { ok: false as const, erro: "Essa pessoa não tem ficha aprovada." };
     if (!Number.isInteger(cargo) || cargo < 0 || cargo >= e.cargos.length) return { ok: false as const, erro: `A ${e.nome} tem ${e.cargos.length} cargos.` };
-    EMPREGOS.gravar(u, { empresa, cargo, desde: Date.now(), turnos: 0 });
+    if (vaga === "meio" && cargo > CARGO_MAXIMO_MEIO) return { ok: false as const, erro: "Meio período vai até o 2º cargo." };
+    tabelaDa(vaga).gravar(u, { empresa, cargo, desde: Date.now(), turnos: 0 });
     return { ok: true as const };
   });
 }
 
 /** Sai do emprego (pedido, inatividade ou equipe). Salários pendentes continuam devidos. */
-export function desligar(u: string): Emprego | null {
-  const e = empregoDe(u);
-  if (e) EMPREGOS.apagar(u);
+export function desligar(u: string, vaga: Vaga = "principal"): Emprego | null {
+  const e = empregoDe(u, vaga);
+  if (e) tabelaDa(vaga).apagar(u);
   return e;
 }
 
 // ---------------- Turno ----------------
 
-export function baterPonto(u: string, agora = Date.now()): Resultado {
+export function baterPonto(u: string, agora = Date.now(), vaga: Vaga = "principal"): Resultado {
   return transacao(() => {
-    const emp = empregoDe(u);
+    const emp = empregoDe(u, vaga);
     if (!emp) return { ok: false as const, erro: "Você não tem emprego." };
     if (emp.turno) return { ok: false as const, erro: "Seu turno já está aberto." };
+    if (turnoAberto(u)) return { ok: false as const, erro: "Feche o turno do outro emprego antes." };
     if (emp.diaDoTurno === hojeEmBrasilia(new Date(agora)).chave) return { ok: false as const, erro: "Você já fez o turno de hoje. Volte amanhã!" };
-    EMPREGOS.gravar(u, { ...emp, turno: { inicio: agora, caracteres: 0, nivel: "mal" } });
+    tabelaDa(vaga).gravar(u, { ...emp, turno: { inicio: agora, caracteres: 0, nivel: "mal" } });
     return { ok: true as const };
   });
 }
 
 /** O resultado do minigame do ponto entra no turno aberto. Devolve false se o turno já fechou. */
 export function resultadoDoPonto(u: string, nivel: Nivel): boolean {
-  const emp = empregoDe(u);
-  if (!emp?.turno) return false;
-  EMPREGOS.gravar(u, { ...emp, turno: { ...emp.turno, nivel } });
+  const v = turnoAberto(u);
+  const emp = v && empregoDe(u, v);
+  if (!v || !emp?.turno) return false;
+  tabelaDa(v).gravar(u, { ...emp, turno: { ...emp.turno, nivel } });
   return true;
 }
 
@@ -211,11 +239,12 @@ export const marcarEntrevista = (u: string, empresa: string, agora = Date.now())
 
 /** RP no canal (chamado a cada mensagem de RP): soma no turno aberto, se for no canal da empresa. */
 export function contarNoTurno(u: string, canal: string, caracteres: number): void {
-  const emp = empregoDe(u);
-  if (!emp?.turno || caracteres < 1) return;
+  const v = turnoAberto(u);
+  const emp = v && empregoDe(u, v);
+  if (!v || !emp?.turno || caracteres < 1) return;
   const e = empresaPorId(emp.empresa);
   if (!e || lerEstado().canais[e.canal] !== canal) return;
-  EMPREGOS.gravar(u, { ...emp, turno: { ...emp.turno, caracteres: emp.turno.caracteres + caracteres } });
+  tabelaDa(v).gravar(u, { ...emp, turno: { ...emp.turno, caracteres: emp.turno.caracteres + caracteres } });
 }
 
 /** Paga um salário: do caixa para a conta; sem caixa, fica pendente. Devolve se pagou agora. */
@@ -237,9 +266,9 @@ function somarFolha(empresa: string, valor: number, agora: number): void {
 }
 
 /** Sobe de cargo se der: turnos, requisitos do próximo cargo e vaga. Devolve o cargo novo ou null. */
-function tentarPromover(u: string, emp: Emprego): Emprego | null {
+function tentarPromover(u: string, emp: Emprego, vaga: Vaga = "principal"): Emprego | null {
   const e = empresaPorId(emp.empresa);
-  if (!e || emp.cargo >= indiceDoCeo(e)) return null;
+  if (!e || emp.cargo >= (vaga === "meio" ? CARGO_MAXIMO_MEIO : indiceDoCeo(e))) return null;
   const proximo = emp.cargo + 1;
   if (!vagasLivres(e, proximo)) return null;
   if (!requisitos(u, e, proximo, emp.turnos).every((r) => r.ok)) return null;
@@ -252,30 +281,30 @@ export type FimDoTurno =
   | { ok: false; erro: string };
 
 /** Fecha o turno aberto: com o mínimo de RP, paga e conta; sem, não vale (e não gasta o dia). */
-export function encerrarTurno(u: string, agora = Date.now()): FimDoTurno {
+export function encerrarTurno(u: string, agora = Date.now(), vaga: Vaga = turnoAberto(u) ?? "principal"): FimDoTurno {
   return transacao(() => {
-    const emp = empregoDe(u);
+    const emp = empregoDe(u, vaga);
     if (!emp?.turno) return { ok: false as const, erro: "Você não está em turno." };
     const { turno, ...sem } = emp;
-    if (turno.caracteres < MINIMO_DO_TURNO) {
-      EMPREGOS.gravar(u, sem);
+    if (turno.caracteres < minimoDoTurno(vaga)) {
+      tabelaDa(vaga).gravar(u, sem);
       return { ok: true as const, valido: false as const, caracteres: turno.caracteres };
     }
     const e = empresaPorId(emp.empresa)!;
-    const base = cargosDe(e)[emp.cargo].salario;
+    const base = Math.round(cargosDe(e)[emp.cargo]!.salario * (vaga === "meio" ? FATOR_MEIO_PERIODO : 1));
     // Bônus (ou desconto) do minigame do ponto: o bônus sai do caixa; o desconto fica nele.
     const salario = Math.round(base * (1 + (turno.nivel ? RESULTADOS[turno.nivel].bonus : 0)));
     const pago = pagarSalario(u, e.id, salario, agora);
     CARREIRAS.gravar(u, { xp: (CARREIRAS.pegar(u)?.xp ?? 0) + XP_PROFISSIONAL_POR_TURNO });
     reporPorTurno(e.id); // loja: o turno repõe o estoque (pago pelo caixa ao fornecedor)
     let novo: Emprego = { ...sem, turnos: emp.turnos + 1, ultimoTurno: agora, diaDoTurno: hojeEmBrasilia(new Date(agora)).chave, avisado: false };
-    const promovido = tentarPromover(u, novo);
+    const promovido = tentarPromover(u, novo, vaga);
     if (promovido) {
       novo = promovido;
       // MidaraNews automática (decisão do dono): a cidade fica sabendo das promoções.
       publicarNoticia({ titulo: "🎉 Promoção na cidade", texto: `**${FICHAS.pegar(u)?.nome ?? "Alguém"}** agora é **${cargosDe(e)[promovido.cargo].nome}** na ${e.nome}. Parabéns!`, tipo: "auto" }, agora);
     }
-    EMPREGOS.gravar(u, novo);
+    tabelaDa(vaga).gravar(u, novo);
     return { ok: true as const, valido: true as const, salario, base, nivel: turno.nivel ?? null, pago, ...(promovido ? { promovidoPara: cargosDe(e)[promovido.cargo].nome } : {}) };
   });
 }
@@ -363,22 +392,22 @@ export const pagoNoMes = (empresa: string, agora = Date.now()) => FOLHA.pegar(`$
  * pendências que os caixas cobrem. `avisar`: manda a DM (o bot passa o client; os testes não).
  */
 export async function rotinaDosEmpregos(agora = Date.now(), client?: Client): Promise<void> {
-  for (const [u, emp] of EMPREGOS.todos()) {
-    if (emp.turno && agora - emp.turno.inicio >= TURNO_MAXIMO_MS) encerrarTurno(u, agora);
+  for (const [u, emp, vaga] of [...EMPREGOS.todos().map(([u, e]) => [u, e, "principal"] as const), ...MEIO_PERIODO.todos().map(([u, e]) => [u, e, "meio"] as const)]) {
+    if (emp.turno && agora - emp.turno.inicio >= TURNO_MAXIMO_MS) encerrarTurno(u, agora, vaga);
     const desde = emp.ultimoTurno ?? emp.desde;
     const dias = (agora - desde) / DIA;
     const e = empresaPorId(emp.empresa);
-    if (e && emp.cargo === indiceDoCeo(e) && dias >= DIAS_CEO_INATIVO && dias < DIAS_PARA_DESLIGAR) {
+    if (vaga === "principal" && e && emp.cargo === indiceDoCeo(e) && dias >= DIAS_CEO_INATIVO && dias < DIAS_PARA_DESLIGAR) {
       // CEO parado: volta um cargo e a vaga de CEO abre para o próximo que cumprir os requisitos.
       EMPREGOS.gravar(u, { ...emp, cargo: emp.cargo - 1 });
       publicarNoticia({ titulo: "🪑 Cadeira de CEO vaga", texto: `A ${e.nome} está sem CEO: ${FICHAS.pegar(u)?.nome ?? "quem ocupava"} ficou ${DIAS_CEO_INATIVO} dias sem turno e voltou a ${cargosDe(e)[emp.cargo - 1]!.nome}.`, tipo: "auto" }, agora);
       continue;
     }
     if (dias >= DIAS_PARA_DESLIGAR) {
-      desligar(u);
+      desligar(u, vaga);
       await dm(client, u, `Você foi desligado(a) de **${e?.nome ?? emp.empresa}** por ${DIAS_PARA_DESLIGAR} dias sem turno. A vaga voltou a abrir; procure outra no MidaraJobs (/celular → 💼).`);
     } else if (dias >= DIAS_PARA_AVISO && !emp.avisado) {
-      EMPREGOS.gravar(u, { ...emp, avisado: true });
+      tabelaDa(vaga).gravar(u, { ...emp, avisado: true });
       await dm(client, u, `Faz ${DIAS_PARA_AVISO} dias sem turno em **${e?.nome ?? emp.empresa}**. Em ${DIAS_PARA_DESLIGAR - DIAS_PARA_AVISO} dias você é desligado(a): bata o ponto pelo /celular → 💼 MidaraJobs.`);
     }
   }

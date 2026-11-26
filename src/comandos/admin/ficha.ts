@@ -110,7 +110,8 @@ export const GRUPO_FICHA: Grupo = {
         const edicao = RASCUNHOS.pegar(u.id);
         if (edicao) RASCUNHOS.apagar(u.id);
         const devolvido = devolverAoMiBank(u.id);
-        desligar(u.id); // a vaga volta a abrir
+        desligar(u.id); // a vaga volta a abrir (as duas: principal e meio período)
+        desligar(u.id, "meio");
         FICHAS.apagar(u.id);
         apagarImagemSemUso(f.aparencia);
         if (edicao) apagarImagemSemUso(edicao.aparencia);

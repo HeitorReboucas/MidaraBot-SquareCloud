@@ -19,7 +19,7 @@ import { avisoNaConversa } from "./celular/dados.ts";
 import { atualizarPainelDaLoja } from "./compras.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { saldoDe } from "./economia.ts";
-import { EMPREGOS, PENDENTES, cargosDe, desligar, empregados, empregoDe, pagoNoMes, requisitos, vagasLivres, type Emprego } from "./empregos.ts";
+import { CARGO_MAXIMO_MEIO, PENDENTES, cargosDe, desligar, empregados, empregoDe, empregoNa, pagoNoMes, requisitos, tabelaDa, vagasLivres, type Emprego, type Vaga } from "./empregos.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { LOJAS_CONFIG, prateleira, repor } from "./lojas.ts";
 import { ienes } from "./mochila.ts";
@@ -41,13 +41,13 @@ export function empresaDoCeo(u: string): Empresa | null {
 }
 
 /** O funcionário `alvo` da empresa do CEO (não o próprio CEO). */
-function funcionario(ceo: string, alvo: string): { e: Empresa; emp: Emprego } | { erro: string } {
+function funcionario(ceo: string, alvo: string): { e: Empresa; emp: Emprego; vaga: Vaga } | { erro: string } {
   const e = empresaDoCeo(ceo);
   if (!e) return { erro: "Só o CEO administra a empresa." };
   if (alvo === ceo) return { erro: "Essa ação não vale para você mesmo(a)." };
-  const emp = empregoDe(alvo);
-  if (!emp || emp.empresa !== e.id) return { erro: "Essa pessoa não trabalha na sua empresa." };
-  return { e, emp };
+  const na = empregoNa(alvo, e.id);
+  if (!na) return { erro: "Essa pessoa não trabalha na sua empresa." };
+  return { e, emp: na.emp, vaga: na.vaga };
 }
 
 export function promover(ceo: string, alvo: string): Resultado {
@@ -55,10 +55,11 @@ export function promover(ceo: string, alvo: string): Resultado {
   if ("erro" in f) return { ok: false, erro: f.erro };
   const novo = f.emp.cargo + 1;
   if (novo >= indiceDoCeo(f.e)) return { ok: false, erro: "Ninguém é promovido a CEO: a vaga é sua." };
+  if (f.vaga === "meio" && novo > CARGO_MAXIMO_MEIO) return { ok: false, erro: "Meio período vai até o 2º cargo." };
   if (!vagasLivres(f.e, novo)) return { ok: false, erro: `Sem vaga de ${cargosDe(f.e)[novo]!.nome}.` };
   const falta = requisitos(alvo, f.e, novo, f.emp.turnos).filter((r) => !r.ok);
   if (falta.length) return { ok: false, erro: `Falta para ${cargosDe(f.e)[novo]!.nome}: ${falta.map((r) => r.texto).join(", ")}.` };
-  EMPREGOS.gravar(alvo, { ...f.emp, cargo: novo });
+  tabelaDa(f.vaga).gravar(alvo, { ...f.emp, cargo: novo });
   return { ok: true, frase: `${nome(alvo)} agora é **${cargosDe(f.e)[novo]!.nome}**.` };
 }
 
@@ -66,14 +67,14 @@ export function rebaixar(ceo: string, alvo: string): Resultado {
   const f = funcionario(ceo, alvo);
   if ("erro" in f) return { ok: false, erro: f.erro };
   if (f.emp.cargo === 0) return { ok: false, erro: "Já está no primeiro cargo." };
-  EMPREGOS.gravar(alvo, { ...f.emp, cargo: f.emp.cargo - 1 });
+  tabelaDa(f.vaga).gravar(alvo, { ...f.emp, cargo: f.emp.cargo - 1 });
   return { ok: true, frase: `${nome(alvo)} agora é **${cargosDe(f.e)[f.emp.cargo - 1]!.nome}**.` };
 }
 
 export function demitir(ceo: string, alvo: string): Resultado {
   const f = funcionario(ceo, alvo);
   if ("erro" in f) return { ok: false, erro: f.erro };
-  desligar(alvo);
+  desligar(alvo, f.vaga);
   return { ok: true, frase: `${nome(alvo)} foi demitido(a).` };
 }
 
@@ -112,7 +113,7 @@ async function telaPainel(u: string, cor: number, recado?: Recado): Promise<Payl
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(gente.length
-      ? gente.slice(0, 20).map(([x, emp]) => `**${nome(x)}** ・ ${cargos[emp.cargo]!.nome} ・ ${emp.turnos} turno(s)${emp.ultimoTurno ? ` ・ último <t:${Math.floor(emp.ultimoTurno / 1000)}:R>` : " ・ sem turno ainda"}${emp.turno ? " ・ 🕐" : ""}`).join("\n")
+      ? gente.slice(0, 20).map(([x, emp, v]) => `**${nome(x)}** ・ ${cargos[emp.cargo]!.nome}${v === "meio" ? " (meio período)" : ""} ・ ${emp.turnos} turno(s)${emp.ultimoTurno ? ` ・ último <t:${Math.floor(emp.ultimoTurno / 1000)}:R>` : " ・ sem turno ainda"}${emp.turno ? " ・ 🕐" : ""}`).join("\n")
       : "-# Ninguém trabalha aqui além de você."),
     texto(`-# Vagas: ${cargos.slice(0, -1).map((c, n) => `${c.nome} ${vagasLivres(e, n)}/${c.vagas}`).join(" ・ ")}`),
     gente.length ? menu("ceo:pessoa", "👥 Escolha um funcionário", gente.slice(0, 25).map(([x, emp]) => ({ valor: x, rotulo: nome(x), descricao: cargos[emp.cargo]!.nome }))) : null,
@@ -207,11 +208,11 @@ async function formulario(i: ModalSubmitInteraction, e: Empresa, acao: string, a
     return telaPainel(u, cor, r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro });
   }
   if (!(acao in ACOES)) return telaPainel(u, cor);
-  const emp = empregoDe(arg);
+  const emp = empregoNa(arg, e.id)?.emp;
   const antes = emp ? cargosDe(e)[emp.cargo]?.nome ?? "-" : "-";
   const r = acao === "promover" ? promover(u, arg) : acao === "rebaixar" ? rebaixar(u, arg) : demitir(u, arg);
   if (!r.ok) return telaPainel(u, cor, { tipo: "erro", frase: r.erro });
-  const depois = acao === "demitir" ? "demitido(a)" : cargosDe(e)[empregoDe(arg)!.cargo]!.nome;
+  const depois = acao === "demitir" ? "demitido(a)" : cargosDe(e)[empregoNa(arg, e.id)!.emp.cargo]!.nome;
   await registrar(i.guild, { quem: u, alvo: arg, sistema: "Empregos (CEO)", acao: `${ACOES[acao as Acao]} (${e.nome})`, antes, depois, motivo });
   avisoNaConversa(u, arg, acao === "demitir"
     ? `🚪 ${nome(u)} (CEO) demitiu você da ${e.nome}. Motivo: ${motivo}`

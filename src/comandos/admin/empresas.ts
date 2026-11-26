@@ -80,6 +80,7 @@ async function painelDaPessoa(u: string, recado?: Recado): Promise<Payload> {
     texto(emp && e
       ? `**${e.emoji} ${e.nome}** ・ ${cargosDe(e)[emp.cargo].nome}\n-# ${emp.turnos} turno(s) ・ desde <t:${Math.floor(emp.desde / 1000)}:d>${emp.turno ? ` ・ 🕐 em turno (${emp.turno.caracteres} car.)` : ""}`
       : "Sem emprego."),
+    (() => { const m = empregoDe(u, "meio"); const em = m && empresaPorId(m.empresa); return em ? texto(`⏱️ Meio período: **${em.emoji} ${em.nome}** ・ ${cargosDe(em)[m.cargo]!.nome} ・ ${m.turnos} turno(s)`) : null; })(),
     pendentes.length ? texto(`-# Salários pendentes: ${pendentes.length} (${ienes(pendentes.reduce((s, [, p]) => s + p.valor, 0))})`) : null,
     texto([
       `🎮 **Minigame:** ${partida ? `${partida.modo === "entrevista" ? "entrevista" : "ponto"} na ${empresaPorId(partida.empresa)?.nome}, rodada ${partida.rodada + 1}` : "nenhum agora"}`,
@@ -94,6 +95,7 @@ async function painelDaPessoa(u: string, recado?: Recado): Promise<Payload> {
       botao({ id: `admemp:liberar:${u}`, rotulo: "Liberar entrevistas", emoji: "🎤", desativado: !entrevistas.length && !partida }),
       botao({ id: `admemp:ponto:${u}`, rotulo: "Ponto do turno", emoji: "🎮", desativado: !emp?.turno }),
     ),
+    empregoDe(u, "meio") ? linha(botao({ id: `admemp:desligarmeio:${u}`, rotulo: "Desligar do meio período", emoji: "🚪" })) : null,
   ], { anexos: a.lista, efemera: true });
 }
 
@@ -152,8 +154,8 @@ export async function tratarAdminEmpresas(i: Interaction): Promise<boolean> {
       return true;
     }
     await i.showModal(formularioDeAdmin(`admempform:cargopessoa:${alvo}`, "Mudar cargo", [seletor("cargo", "Cargo novo", cargosComoOpcoes(ee, emp.cargo))]));
-  } else if (acao === "desligar") {
-    await i.showModal(formularioDeAdmin(`admempform:desligar:${alvo}`, `Desligar ${nome(alvo)}`.slice(0, 45)));
+  } else if (acao === "desligar" || acao === "desligarmeio") {
+    await i.showModal(formularioDeAdmin(`admempform:${acao}:${alvo}`, `Desligar ${nome(alvo)}${acao === "desligarmeio" ? " (meio período)" : ""}`.slice(0, 45)));
   } else if (acao === "liberar") {
     await i.showModal(formularioDeAdmin(`admempform:liberar:${alvo}`, "Liberar entrevistas e minigame"));
   } else if (acao === "ponto") {
@@ -216,7 +218,10 @@ async function formulario(i: ModalSubmitInteraction<"cached">, acao: string, alv
     await log("Ponto do turno", alvo, antes ? RESULTADOS[antes].nome : "-", RESULTADOS[nivel].nome);
     return void (await tela(await painelDaPessoa(alvo, { tipo: "sucesso", frase: `Ponto do turno: ${RESULTADOS[nivel].nome}.` })));
   }
-  const descrever = (u: string) => { const emp = empregoDe(u); const x = emp && empresaPorId(emp.empresa); return emp && x ? `${x.nome} (${cargosDe(x)[emp.cargo].nome})` : "sem emprego"; };
+  const descrever = (u: string) => {
+    const um = (v: "principal" | "meio") => { const emp = empregoDe(u, v); const x = emp && empresaPorId(emp.empresa); return emp && x ? `${x.nome} (${cargosDe(x)[emp.cargo]!.nome})${v === "meio" ? " meio período" : ""}` : null; };
+    return [um("principal"), um("meio")].filter(Boolean).join(" + ") || "sem emprego";
+  };
   const antes = descrever(alvo);
   if (acao === "contratar") {
     const escolhidas = gruposDeEmpresas().flatMap((g) => i.fields.getStringSelectValues(`empresa_${g.id}`));
@@ -233,7 +238,8 @@ async function formulario(i: ModalSubmitInteraction<"cached">, acao: string, alv
     const emp = empregoDe(alvo);
     if (emp) EMPREGOS.gravar(alvo, { ...emp, cargo: Number(i.fields.getStringSelectValues("cargo")[0]) });
   } else if (acao === "desligar") desligar(alvo);
-  const nomes: Record<string, string> = { contratar: "Contratar", cargopessoa: "Mudar cargo", desligar: "Desligar" };
+  else if (acao === "desligarmeio") desligar(alvo, "meio");
+  const nomes: Record<string, string> = { contratar: "Contratar", cargopessoa: "Mudar cargo", desligar: "Desligar", desligarmeio: "Desligar do meio período" };
   await log(nomes[acao] ?? acao, alvo, antes, descrever(alvo));
   await tela(await painelDaPessoa(alvo, { tipo: "sucesso", frase: `${nomes[acao]}: feito.` }));
 }

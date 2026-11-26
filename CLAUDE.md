@@ -152,6 +152,10 @@ Já funcionam (24/11/2026):
   (70% a 150% do padrão; item tabelado não) e **repõe** pelo caixa. Cargos com **🛠️ curso técnico / 🎓 faculdade** (`@t`/`@f`
   no nome) estão **só marcados** ("em breve"), sem bloquear, até existir o sistema de estudos. Quem era chefe (3 cargos) foi
   para o cargo antes do CEO (`migrarCargosAntigos`, uma vez).
+- **Dois empregos no máximo** (pedido do dono, 25/11/2026): o segundo é de **meio período** (`MEIO_PERIODO`, coleção
+  "empregos-meio"): em OUTRA empresa e só depois do principal, com entrevista; paga **metade** do salário, o turno pede **150**
+  caracteres e não passa do **2º cargo**; um turno aberto por vez; 1 turno por dia em cada; inatividade separada. Saiu do
+  principal: o meio período vira o principal. MidaraJobs mostra um crachá para cada (🔁 troca).
 - **Minigames do trabalho** (`src/sistemas/minigames/`, 25/11/2026, pedido do dono): um jogo por empresa (30, cada um com
   um recurso do Discord: imagem gerada, menu, spoiler, formulário com texto/caixas/escolha única, sequência de botões,
   vários menus, contagem `<t:R>`). 3 rodadas com tempo; o **atributo-chave ajuda**: 15 s + 2 s por ponto e margem de erro
