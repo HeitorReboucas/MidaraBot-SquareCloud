@@ -91,19 +91,24 @@ export async function desenharNews(cor: number, hora: string, principal: Noticia
 export interface FotoNaGrade { arquivo: string | null; curtidas: number; numero: number }
 export const GRAM_COLUNAS = 3;
 export const GRAM_LINHAS = 4;
-export async function desenharGram(cor: number, hora: string, eu: { nome: string; foto: string | null; emoji: string; posts: number; curtidas: number },
-  grade: FotoNaGrade[], posicao: { inicio: number; total: number }): Promise<Buffer> {
-  const t = await telaDeApp(cor, hora, { nome: "MidaraGram", emoji: "📸" }, "O que a cidade está postando");
+/** O topo do perfil (posts, curtidas, seguidores, seguindo) e a grade. `o`: o subtítulo, o rótulo da grade e o texto de vazio. */
+export async function desenharGram(cor: number, hora: string,
+  eu: { nome: string; foto: string | null; emoji: string; posts: number; curtidas: number; seguidores?: number; seguindo?: number },
+  grade: FotoNaGrade[], posicao: { inicio: number; total: number },
+  o: { subtitulo?: string; rotulo?: string; vazio?: string } = {}): Promise<Buffer> {
+  const t = await telaDeApp(cor, hora, { nome: "MidaraGram", emoji: "📸" }, o.subtitulo ?? "O que a cidade está postando");
   const { x, l } = AREA;
   let y = AREA.y;
   t.svg.push(cartaoBranco(x, y, l, 124, 26));
   t.pecas.push({ input: await recorte(eu.foto, eu.emoji, t.cor, 96, 96, 48), left: x + 14, top: y + 14 });
-  await escrever(t, eu.nome, 30, t.escuro, x + 126, y + 22, l - 140);
-  await escrever(t, `${eu.posts} post(s) ・ ${eu.curtidas} curtida(s)`, 20, t.suave, x + 128, y + 68, l - 140);
+  await escrever(t, eu.nome, 30, t.escuro, x + 126, y + 16, l - 140);
+  await escrever(t, `${eu.posts} post(s) ・ ${eu.curtidas} curtida(s)`, 20, t.suave, x + 128, y + 58, l - 140);
+  await escrever(t, `${eu.seguidores ?? 0} seguidor(es) ・ ${eu.seguindo ?? 0} seguindo`, 20, t.suave, x + 128, y + 86, l - 140);
   y += 140;
-  y += (await rotulo(t, posicao.total ? `Feed ・ ${posicao.inicio + 1}-${posicao.inicio + grade.length} de ${posicao.total}` : "Feed", x + 4, y)) + 10;
+  const nome = o.rotulo ?? "Feed";
+  y += (await rotulo(t, posicao.total ? `${nome} ・ ${posicao.inicio + 1}-${posicao.inicio + grade.length} de ${posicao.total}` : nome, x + 4, y)) + 10;
   if (!grade.length) {
-    await vazio(t, "📸", "Ninguém postou ainda. Seja o primeiro!", y + 40);
+    await vazio(t, "📸", o.vazio ?? "Ninguém postou ainda. Seja o primeiro!", y + 40);
     return fecharTela(t);
   }
   const largura = l - (posicao.total > grade.length ? 16 : 0);

@@ -223,6 +223,31 @@ test("MidaraGram: apagar a postagem tira o registro (e o post do canal tem o bot
   assert.equal(await apagarPostDoGram(null, "px"), null, "apagar de novo não faz nada");
 });
 
+test("MidaraGram: seguir alterna, avisa só no seguir, conta seguidores; o perfil tem Seguir e o post do canal, Perfil", async () => {
+  const { telaPerfilGram } = await import("../src/sistemas/celular/telas.ts");
+  C.zerarAvisos("c", "gram");
+  assert.equal(C.alternarSeguir("a", "c"), true);
+  assert.ok(C.segue("a", "c") && !C.segue("c", "a"));
+  assert.equal(C.alternarSeguir("b", "c"), true);
+  assert.deepEqual(C.seguidoresDe("c").sort(), ["a", "b"]);
+  assert.equal(C.notificacoes("c").gram, 2);
+  assert.equal(C.alternarSeguir("b", "c"), false, "seguir de novo deixa de seguir");
+  assert.equal(C.notificacoes("c").gram, 2, "deixar de seguir não avisa");
+  assert.deepEqual(C.seguidoresDe("c"), ["a"]);
+  assert.equal(C.alternarSeguir("a", "a"), null, "a si mesmo(a), não");
+  assert.equal(C.alternarSeguir("a", "ninguem"), null, "precisa de personagem");
+  const json = (p: { components: { toJSON(): unknown }[] }) => JSON.stringify(p.components.map((c) => c.toJSON()));
+  const perfil = await telaPerfilGram("b", 0xd9659f, "c");
+  assert.ok(json(perfil).includes("cel:gram:sg:c"));
+  assert.deepEqual(foraDosLimitesV2(medirV2(perfil.components)), []);
+  assert.ok(!json(await telaPerfilGram("c", 0xd9659f, "c")).includes("cel:gram:sg:"), "no próprio perfil não tem Seguir");
+  C.POSTS.gravar("ps", { autor: "c", legenda: "oi", foto: null, canal: "1", mensagem: "2", curtidas: [], comentarios: [], em: 1 });
+  const post = await cartaoDoPost("ps", C.POSTS.pegar("ps")!, 0xd9659f);
+  assert.ok(json(post).includes("cel:gram:perfil:ps"));
+  assert.deepEqual(foraDosLimitesV2(medirV2(post.components)), []);
+  C.POSTS.apagar("ps");
+});
+
 test("navegação do celular: 🏠 Início na última linha; rolagem com IDs diferentes e só quando não cabe", async () => {
   const N = await import("../src/sistemas/celular/nav.ts");
   const ultima = (p: { components: { toJSON(): unknown }[] }) => {

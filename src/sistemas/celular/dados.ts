@@ -288,6 +288,25 @@ export function comentar(id: string, u: string, texto: string, agora = Date.now(
   });
 }
 
+// Seguir pessoas (26/11/2026): cada um guarda QUEM SEGUE; os seguidores saem dessa lista. O feed tem a aba
+// "Seguindo" (só os posts de quem você segue) e cada personagem tem o perfil dele no app.
+export const SEGUINDO = colecao<{ lista: string[] }>("gram-seguindo");
+export const seguindoDe = (u: string) => SEGUINDO.pegar(u)?.lista ?? [];
+export const segue = (u: string, outro: string) => seguindoDe(u).includes(outro);
+export const seguidoresDe = (u: string) => SEGUINDO.todos().filter(([id, s]) => id !== u && s.lista.includes(u) && FICHAS.pegar(id)).map(([id]) => id);
+
+/** Segue ou deixa de seguir. Devolve se ficou seguindo (null: não dá, é você ou não tem personagem). Avisa só no seguir. */
+export function alternarSeguir(u: string, outro: string): boolean | null {
+  if (u === outro || !FICHAS.pegar(outro)) return null;
+  return transacao(() => {
+    const lista = seguindoDe(u);
+    const seguiu = !lista.includes(outro);
+    SEGUINDO.gravar(u, { lista: seguiu ? [...lista, outro] : lista.filter((x) => x !== outro) });
+    if (seguiu) avisar(outro, "gram");
+    return seguiu;
+  });
+}
+
 // ---------------- MidaraMatch ----------------
 
 export interface PerfilDoMatch { bio: string; ativo: boolean; curtiu: string[]; passou: string[] }

@@ -211,7 +211,10 @@ Já funcionam (24/11/2026):
   5/15/25/50, mensagens guardadas 20/50/100/200 (o melhor celular dos dois), legenda do Gram 200/350/500, foto na matéria do jornal
   no III, classificados 1 (III) / 3 (IV), entrega do Market 10% (5% no IV), MiBank: transferir no II, investir no III (teto
   60 mil / 150 mil), ranking no IV. Notificação só no celular (NADA de DM). **MidaraGram**: foto + legenda pelo formulário (upload),
-  o post vai para o canal 📸・midaragram (curtir/comentar pelos botões, avisa o autor; o **autor apaga** pelo 🗑️ do post ou pelo menu do app, `apagarPostDoGram`). **MidaraChat**: conversa entre
+  o post vai para o canal 📸・midaragram (curtir/comentar pelos botões, avisa o autor; o **autor apaga** pelo 🗑️ do post ou pelo menu do app, `apagarPostDoGram`). **Seguir** (26/11/2026, coleção
+  "gram-seguindo", `alternarSeguir`): perfil de cada personagem no app (👤 Perfil na postagem e no post do canal, `telaPerfilGram`:
+  fotos dele, seguidores/seguindo, ➕ Seguir), aba 👥 **Seguindo** no feed (só os posts de quem você segue), menu com quem
+  segue e quem é seguido; seguir avisa no contador do Gram. **MidaraChat**: conversa entre
   personagens (últimas 100 guardadas), bloqueio, anti-spam de 2 s; cada personagem tem um **número** (090-XXXX-XXXX) e uma
   agenda de até 25 **contatos**: a PRIMEIRA mensagem só vai para quem está nos seus contatos (pedido do dono; match e "Tenho
   interesse" salvam sozinhos; quem recebeu responde sem salvar). **MidaraMatch**: perfil com bio, curtir/passar, match só

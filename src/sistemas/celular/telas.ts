@@ -8,7 +8,9 @@
 //      cel:anuncio... (classificados: market.ts) | cel:papel | cel:papel:l:<início>:<k> | cel:papel:x (menu: usar)
 //      cel:gram:feed:<início>:<k> | cel:gram:abrir (menu) | cel:gram:p:<post> (a postagem) | cel:gram:pc:<post> (curtir no app)
 //      cel:gram:pm:<post> (comentar no app) | cel:gram:cs:<post>:<início>:<k> (comentários no app) | cel:gram:publicar
-//      no canal: cel:gram:curtir|comentar|ver|apagar:<post> | cel:gram:apagarok:<post> | cel:gram:apagarmenu (menu)
+//      no canal: cel:gram:curtir|comentar|ver|apagar|perfil:<post> | cel:gram:apagarok:<post> | cel:gram:apagarmenu (menu)
+//      seguir: cel:gram:seg:<início>:<k> (feed Seguindo) | cel:gram:u:<pessoa>:<início>:<k> (perfil) | cel:gram:pessoa (menu)
+//      cel:gram:sg:<pessoa> (seguir no perfil) | cel:gram:sp:<post> (seguir na postagem)
 //      cel:chat | cel:chat:l:<início>:<k> | cel:chat:abrir (menu) | cel:chat:c:<conversa> (o fim) | cel:chat:f:<conversa>:<até>:<k>
 //      cel:chat:i:<conversa>:<de> (do começo) | cel:chat:nova | cel:chat:resp:<conversa> | cel:chat:bloq:<conversa>
 //      cel:chat:agenda | cel:chat:ag:<início>:<k> | cel:chat:add | cel:chat:tirar (menu)
@@ -44,6 +46,8 @@ import { ehEquipe } from "../equipe.ts";
 import { FICHAS, caminhoDaImagem } from "../ficha/dados.ts";
 import { ienes, retratoDe } from "../mochila.ts";
 import { telaDoTrabalho } from "../trabalho.ts";
+import { MINIMO_DA_AULA, cursoPorId } from "../../data/estudos.ts";
+import { matriculaAtiva } from "../estudos-dados.ts";
 import { empregoDe, minimoDoTurno, trabalhaEm } from "../empregos.ts";
 import { localDe, veiculosDe } from "../viagem.ts";
 import { botaoDoVeiculo } from "../viagem-telas.ts";
@@ -53,7 +57,7 @@ import { saldoDe } from "../economia.ts";
 import {
   ANUNCIOS, APPS, CONVERSAS, MATCH, MAX_BIO, MAX_COMENTARIO, MAX_LEGENDA, MAX_MENSAGEM, NOTICIAS, POSTS, TIERS, alternarBloqueio,
   alternarCurtida, appPorId, comentar, conversasDe, decidir, lerConversa, mandarMensagem, marcarNewsLido, matchesDe, nomeDe, naoLidas,
-  noticiasRecentes, noticiasSemPost, notificacoes, TIER_DA_FOTO_NO_JORNAL, maxContatos, maxLegenda, adicionarPorNumero, contatosDe, numeroDe, salvarContato, temContato, tirarContato, outroDa, podeUsar, postsRecentes, proximoPerfil, publicarNoticia, salvarBio, tierDe, zerarAvisos,
+  noticiasRecentes, noticiasSemPost, notificacoes, alternarSeguir, segue, seguidoresDe, seguindoDe, TIER_DA_FOTO_NO_JORNAL, maxContatos, maxLegenda, adicionarPorNumero, contatosDe, numeroDe, salvarContato, temContato, tirarContato, outroDa, podeUsar, postsRecentes, proximoPerfil, publicarNoticia, salvarBio, tierDe, zerarAvisos,
   idDaConversa, aoMudarConversa, vistaPor, type App, type Noticia, type Post,
 } from "./dados.ts";
 import { atualizarCartaoNoCanal, comprarPeloApp, encerrarAnuncio, formularioDeAnuncio, publicarAnuncio, telaAnuncio, telaClassificados, telaConfirmarCompra } from "./market.ts";
@@ -130,7 +134,9 @@ function ondeCurto(u: string): string {
 /** Como está o trabalho hoje (o widget). */
 function textoDoTurno(u: string): string {
   const emp = empregoDe(u);
-  if (!emp) return "Sem emprego ・ vagas no MidaraJobs";
+  const aula = matriculaAtiva(u)?.aula;
+  if (aula) return `Aula aberta: ${aula.caracteres}/${MINIMO_DA_AULA} caracteres`;
+  if (!emp) return matriculaAtiva(u) ? `Estudando: ${cursoPorId(matriculaAtiva(u)!.curso)!.nome}` : "Sem emprego ・ vagas no MidaraJobs";
   if (emp.turno) return `Turno aberto: ${emp.turno.caracteres}/${minimoDoTurno("principal")} caracteres`;
   return emp.diaDoTurno === hojeEmBrasilia().chave ? "Turno de hoje feito" : "Pode bater o ponto hoje";
 }
@@ -304,31 +310,92 @@ export async function postarNoticiasPendentes(guild: Guild): Promise<number> {
 export const linkDaMensagem = (guild: string, canal: string, msg: string) => `https://discord.com/channels/${guild}/${canal}/${msg}`;
 const GRAM_JANELA = GRAM_COLUNAS * GRAM_LINHAS;
 
-async function telaGram(u: string, cor: number, inicio: number, recado?: Recado): Promise<Payload> {
-  zerarAvisos(u, "gram");
-  const todos = postsRecentes();
-  const meus = todos.filter(([, p]) => p.autor === u);
-  const curtidas = meus.reduce((s, [, p]) => s + p.curtidas.length, 0);
-  // A grade anda de linha em linha (3 fotos).
+/** Quem a pessoa segue (só quem ainda tem personagem). */
+const seguidosDe = (u: string) => seguindoDe(u).filter((x) => FICHAS.pegar(x));
+/** Posts, curtidas, seguidores e seguindo de alguém: o topo da tela do Gram. */
+function perfilNoTopo(u: string, posts: [string, Post][]) {
+  return {
+    nome: nomeDe(u), foto: retrato(u), emoji: emojiDe(u), posts: posts.length, curtidas: posts.reduce((s, [, p]) => s + p.curtidas.length, 0),
+    seguidores: seguidoresDe(u).length, seguindo: seguidosDe(u).length,
+  };
+}
+/** A grade de fotos (anda de linha em linha, 3 fotos): o início certo e as fotos que aparecem. */
+function janelaDaGrade(todos: [string, Post][], inicio: number) {
   const ultimo = Math.max(0, Math.ceil((todos.length - GRAM_JANELA) / GRAM_COLUNAS) * GRAM_COLUNAS);
   const i = Math.min(Math.max(0, Math.floor((Number.isFinite(inicio) ? inicio : 0) / GRAM_COLUNAS) * GRAM_COLUNAS), ultimo);
   const visiveis = todos.slice(i, i + GRAM_JANELA);
-  const png = await desenharGram(cor, fmtData().hora,
-    { nome: nomeDe(u), foto: retrato(u), emoji: emojiDe(u), posts: meus.length, curtidas },
-    visiveis.map(([id, p], n) => ({ arquivo: miniatura(id), curtidas: p.curtidas.length, numero: i + n + 1 })), { inicio: i, total: todos.length });
+  return { i, visiveis, grade: visiveis.map(([id, p], n) => ({ arquivo: miniatura(id), curtidas: p.curtidas.length, numero: i + n + 1 })) };
+}
+const menuDeAbrir = (i: number, visiveis: [string, Post][]) => visiveis.length ? menu("cel:gram:abrir", "📸 Abrir uma postagem", visiveis.map(([id, p], n) => ({
+  valor: id, rotulo: `${i + n + 1}. ${nomeDe(p.autor)}`.slice(0, 100), emoji: "📸",
+  descricao: `❤️ ${p.curtidas.length} ・ 💬 ${p.comentarios.length} ・ ${(p.legenda || "(sem legenda)").slice(0, 70)}`.slice(0, 100),
+}))) : null;
+/** Menu com quem a pessoa segue e quem segue ela (abre o perfil). */
+function menuDePessoas(dono: string, u: string) {
+  const seguidos = seguidosDe(dono);
+  const seguidores = new Set(seguidoresDe(dono));
+  const todos = [...new Set([...seguidos, ...seguidores])].slice(0, 25);
+  if (!todos.length) return null;
+  const meu = dono === u;
+  return menu("cel:gram:pessoa", meu ? "👥 Seguindo e seguidores" : `👥 Quem ${nomeDe(dono)} segue e quem segue`.slice(0, 150), todos.map((x) => ({
+    valor: x, rotulo: nomeDe(x).slice(0, 100), emoji: "👤",
+    descricao: seguidos.includes(x) && seguidores.has(x) ? "Seguem um ao outro" : seguidos.includes(x) ? (meu ? "Você segue" : "Segue") : (meu ? "Segue você" : "Seguidor(a)"),
+  })));
+}
+const botaoSeguir = (id: string, seguindo: boolean) =>
+  botao({ id, rotulo: seguindo ? "Seguindo" : "Seguir", emoji: seguindo ? "✅" : "➕", estilo: seguindo ? ButtonStyle.Secondary : ButtonStyle.Primary });
+const recadoDeSeguir = (r: boolean | null, outro: string): Recado =>
+  r === null ? { tipo: "erro", frase: "Não dá para seguir essa pessoa." }
+    : r ? { tipo: "sucesso", frase: `Agora você segue **${nomeDe(outro)}**: os posts aparecem na aba 👥 Seguindo.` }
+    : { tipo: "info", frase: `Você deixou de seguir **${nomeDe(outro)}**.` };
+
+/** O feed: todos os posts, ou só os de quem você segue (aba Seguindo). */
+async function telaGram(u: string, cor: number, inicio: number, recado?: Recado, modo: "todos" | "seguindo" = "todos"): Promise<Payload> {
+  zerarAvisos(u, "gram");
+  const seguidos = new Set(seguidosDe(u));
+  const todos = modo === "seguindo" ? postsRecentes().filter(([, p]) => seguidos.has(p.autor)) : postsRecentes();
+  const meus = postsRecentes().filter(([, p]) => p.autor === u);
+  const { i, visiveis, grade } = janelaDaGrade(todos, inicio);
+  const png = await desenharGram(cor, fmtData().hora, perfilNoTopo(u, meus), grade, { inicio: i, total: todos.length },
+    modo === "seguindo" ? {
+      subtitulo: "Quem você segue", rotulo: "Seguindo",
+      vazio: seguidos.size ? "Quem você segue ainda não postou." : "Abra o perfil de alguém e toque em Seguir.",
+    } : {});
   return cartao(cor, [
-    imagem("attachment://app.png", "MidaraGram"),
+    imagem("attachment://app.png", modo === "seguindo" ? "MidaraGram: Seguindo" : "MidaraGram"),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    visiveis.length ? menu("cel:gram:abrir", "📸 Abrir uma postagem", visiveis.map(([id, p], n) => ({
-      valor: id, rotulo: `${i + n + 1}. ${nomeDe(p.autor)}`.slice(0, 100), emoji: "📸",
-      descricao: `❤️ ${p.curtidas.length} ・ 💬 ${p.comentarios.length} ・ ${(p.legenda || "(sem legenda)").slice(0, 70)}`.slice(0, 100),
-    }))) : null,
+    menuDeAbrir(i, visiveis),
+    menuDePessoas(u, u),
     meus.length ? menu("cel:gram:apagarmenu", "🗑️ Apagar uma postagem sua", meus.slice(0, 25).map(([id, p]) => ({
       valor: id, rotulo: (p.legenda || "(sem legenda)").slice(0, 80), emoji: "📸",
       descricao: `❤️ ${p.curtidas.length} ・ 💬 ${p.comentarios.length} ・ ${new Date(p.em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`,
     }))) : null,
-    rolagem("cel:gram:feed", i, todos.length, GRAM_JANELA, GRAM_COLUNAS, { topo: "Mais novos", fim: "Mais antigos" }),
-    navegacao(null, botao({ id: "cel:gram:publicar", rotulo: "Publicar", emoji: "📸", estilo: ButtonStyle.Primary })),
+    rolagem(modo === "seguindo" ? "cel:gram:seg" : "cel:gram:feed", i, todos.length, GRAM_JANELA, GRAM_COLUNAS, { topo: "Mais novos", fim: "Mais antigos" }),
+    navegacao(null,
+      botao({ id: "cel:gram:publicar", rotulo: "Publicar", emoji: "📸", estilo: ButtonStyle.Primary }),
+      modo === "seguindo" ? botao({ id: "cel:gram:feed:0:v", rotulo: "Todos", emoji: "🌐" }) : botao({ id: "cel:gram:seg:0:v", rotulo: "Seguindo", emoji: "👥" }),
+      botao({ id: `cel:gram:u:${u}:0:v`, rotulo: "Meu perfil", emoji: "👤" })),
+  ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
+}
+
+/** O perfil de um personagem no Gram: as fotos dele, seguidores e o botão Seguir. */
+export async function telaPerfilGram(u: string, cor: number, alvo: string, inicio = 0, recado?: Recado): Promise<Payload> {
+  if (!FICHAS.pegar(alvo)) return telaGram(u, cor, 0, { tipo: "erro", frase: "Esse perfil não existe mais." });
+  const posts = postsRecentes().filter(([, p]) => p.autor === alvo);
+  const { i, visiveis, grade } = janelaDaGrade(posts, inicio);
+  const eu = alvo === u;
+  const nome = nomeDe(alvo);
+  const png = await desenharGram(cor, fmtData().hora, perfilNoTopo(alvo, posts), grade, { inicio: i, total: posts.length }, {
+    subtitulo: eu ? "Seu perfil" : segue(alvo, u) ? "Segue você" : "Perfil", rotulo: "Postagens",
+    vazio: eu ? "Você ainda não postou nada." : `${nome} ainda não postou nada.`,
+  });
+  return cartao(cor, [
+    imagem("attachment://app.png", `Perfil de ${nome} no MidaraGram`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    menuDeAbrir(i, visiveis),
+    menuDePessoas(alvo, u),
+    rolagem(`cel:gram:u:${alvo}`, i, posts.length, GRAM_JANELA, GRAM_COLUNAS, { topo: "Mais novos", fim: "Mais antigos" }),
+    navegacao({ id: "cel:gram:feed:0:v", rotulo: "Feed" }, ...(eu ? [] : [botaoSeguir(`cel:gram:sg:${alvo}`, segue(u, alvo))])),
   ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
 }
 
@@ -379,7 +446,8 @@ async function telaPost(u: string, cor: number, id: string, guild: Guild | null,
     linha(
       botao({ id: `cel:gram:p:${nova ?? "x"}:n`, rotulo: "Mais nova", emoji: "◀️", desativado: !nova }),
       botao({ id: `cel:gram:p:${antiga ?? "y"}:a`, rotulo: "Mais antiga", emoji: "▶️", desativado: !antiga }),
-      ...(p.autor === u ? [botao({ id: `cel:gram:apagar:${id}`, rotulo: "Apagar", emoji: "🗑️", estilo: ButtonStyle.Danger })] : []),
+      botao({ id: `cel:gram:u:${p.autor}:0:v`, rotulo: "Perfil", emoji: "👤" }),
+      p.autor === u ? botao({ id: `cel:gram:apagar:${id}`, rotulo: "Apagar", emoji: "🗑️", estilo: ButtonStyle.Danger }) : botaoSeguir(`cel:gram:sp:${id}`, segue(u, p.autor)),
     ),
     navegacao({ id: `cel:gram:feed:${Math.max(0, n)}:v`, rotulo: "Feed" }),
   ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
@@ -442,6 +510,7 @@ export async function cartaoDoPost(id: string, p: Post, cor: number, guild: Guil
       botao({ id: `cel:gram:curtir:${id}`, rotulo: "Curtir", emoji: "❤️" }),
       botao({ id: `cel:gram:comentar:${id}`, rotulo: "Comentar", emoji: "💬" }),
       botao({ id: `cel:gram:ver:${id}`, rotulo: "Ver comentários", emoji: "👀", desativado: !p.comentarios.length }),
+      botao({ id: `cel:gram:perfil:${id}`, rotulo: "Perfil", emoji: "👤" }),
       botao({ id: `cel:gram:apagar:${id}`, rotulo: "Apagar", emoji: "🗑️", estilo: ButtonStyle.Danger }),
     ),
   ], { anexos: [new AttachmentBuilder(png, { name: "post.png" })] });
@@ -873,6 +942,13 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
       await i.deferReply({ flags: MessageFlags.Ephemeral });
       return void (await i.editReply(edicao(await telaComentarios(u, await corDoUsuario(i.guild, u), a3, 0)))), true;
     }
+    // Perfil de quem postou (seguir), no post do canal: abre numa resposta nova, só para quem clicou.
+    if (a1 === "gram" && a2 === "perfil") {
+      const p = POSTS.pegar(a3);
+      if (!p) return void (await erro("Esse post não existe mais.")), true;
+      await i.deferReply({ flags: MessageFlags.Ephemeral });
+      return void (await i.editReply(edicao(await telaPerfilGram(u, await corDoUsuario(i.guild, u), p.autor)))), true;
+    }
     // Curtir: no próprio post do canal (público), atualiza a contagem.
     if (a1 === "gram" && a2 === "curtir") {
       const curtiu = alternarCurtida(a3, u);
@@ -1010,6 +1086,15 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
       return void (await mostrar(await telaPost(u, cor, a3, i.guild))), true;
     }
     if (a2 === "cs") return void (await mostrar(await telaComentarios(u, cor, a3, Number(a4)))), true;
+    if (a2 === "seg") return void (await mostrar(await telaGram(u, cor, Number(a3), undefined, "seguindo"))), true;
+    if (a2 === "u") return void (await mostrar(await telaPerfilGram(u, cor, a3, Number(a4)))), true;
+    if (a2 === "pessoa" && i.isStringSelectMenu()) return void (await mostrar(await telaPerfilGram(u, cor, i.values[0] ?? ""))), true;
+    if (a2 === "sg") return void (await mostrar(await telaPerfilGram(u, cor, a3, 0, recadoDeSeguir(alternarSeguir(u, a3), a3)))), true;
+    if (a2 === "sp") {
+      const autor = POSTS.pegar(a3)?.autor;
+      const r = autor ? alternarSeguir(u, autor) : null;
+      return void (await mostrar(await telaPost(u, cor, a3, i.guild, autor ? recadoDeSeguir(r, autor) : undefined))), true;
+    }
     return void (await mostrar(await telaGram(u, cor, a2 === "feed" ? Number(a3) : 0))), true;
   }
   if (a1 === "chat") {
