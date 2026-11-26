@@ -692,6 +692,8 @@ export interface Prova {
   queimou: boolean;
   /** Embaixo das estrelas: o nível de cozinheiro (e se subiu). */
   cozinheiro?: { nome: string; subiu: boolean };
+  /** Cozinhando junto: a linha das porções vira a divisão ("3 para Akemi ・ 2 para Ren"). */
+  divisao?: string;
 }
 
 const NOME_DA_NOTA: Record<NotaDoPrato, string> = { excelente: "Excelente", bom: "Bom", raspando: "Raspando", mal: "Mal" };
@@ -714,7 +716,7 @@ export async function desenharPrato(prato: { nome: string; emoji: string }, p: P
   const meio = kx + kl / 2;
   await escrever(c, p.queimou ? "QUEIMOU..." : "PRATO PRONTO", 16, p.queimou ? "#8A5A5A" : DESTAQUE, meio, ky + 34, undefined, true);
   await escrever(c, prato.nome, 30, TINTA, meio, ky + 62, kl - 40, true);
-  await escrever(c, p.queimou ? "Nada se salvou" : `${p.porcoes} porç${p.porcoes > 1 ? "ões" : "ão"} na mochila`, 21, p.queimou ? "#8A5A5A" : VERDE, meio, ky + 116, kl - 40, true);
+  await escrever(c, p.queimou ? "Nada se salvou" : p.divisao ?? `${p.porcoes} porç${p.porcoes > 1 ? "ões" : "ão"} na mochila`, 21, p.queimou ? "#8A5A5A" : VERDE, meio, ky + 116, kl - 40, true);
   const linha = p.cozinheiro ? (p.cozinheiro.subiu ? `Subiu: ${p.cozinheiro.nome}!` : `${NOME_DA_NOTA[p.nota]} ・ ${p.cozinheiro.nome}`) : NOME_DA_NOTA[p.nota];
   await escrever(c, linha, 18, p.cozinheiro?.subiu ? DESTAQUE : SUAVE, meio, ky + 236, kl - 40, true);
   // O balão da fala da mascote.

@@ -187,6 +187,48 @@ test("prática na cozinha: pontos pela nota, níveis de cozinheiro dão segundos
   C.servirPrato("a", "bom");
 });
 
+test("cozinhar junto: quem pode, divisão das porções (+1), prática para os dois e ninguém em dois jogos", async () => {
+  const MO = await import("../src/sistemas/minigames/motor.ts");
+  const qtd = (u: string, id: string) => mochilaDe(u).itens.find((x) => x.id === id)?.qtd ?? 0;
+  const m = M.moradiaDe("a", "casa")!;
+  M.MORADIAS_.gravar("a:casa", { ...m, moradores: [...new Set([...m.moradores, "b"])] });
+  MOCHILAS.gravar("a", { itens: [{ id: "ingredientes", nome: "Ingredientes", emoji: "🥕", qtd: 20 }] });
+  MOCHILAS.gravar("b", { itens: [] });
+  C.definirNivel("a", "casa", "cozinha", 1, 3);
+  assert.deepEqual(C.divisaoJunto(3), { quemChamou: 2, quemAjudou: 2 }, "3 + 1 de ajuda");
+  assert.deepEqual(C.divisaoJunto(0), { quemChamou: 0, quemAjudou: 0 }, "queimou: não ganha a de ajuda");
+  assert.ok(C.parceirosPossiveis("a", "a", "casa", t0).includes("b"), "o morador pode");
+  assert.ok(!C.parceirosPossiveis("a", "a", "casa", t0).includes("c"), "quem não mora não pode");
+  assert.equal(C.comecarComCapricho("a", "a", "casa", "curry_caseiro", t0, "c").ok, false);
+
+  const pb = C.PRATICA.pegar("b")?.pontos ?? 0;
+  const r = C.comecarComCapricho("a", "a", "casa", "curry_caseiro", t0, "b");
+  assert.ok(r.ok, r.ok ? "" : r.erro);
+  assert.equal(qtd("a", "ingredientes"), 16, "quem chamou paga");
+  assert.ok(C.cozinhandoAgora("b"), "quem ajuda está ocupado");
+  assert.equal(C.comecarComCapricho("b", "a", "casa", "curry_caseiro", t0).ok, false, "quem ajuda não abre outra panela");
+  assert.ok(!C.parceirosPossiveis("c", "a", "casa", t0).includes("b"));
+  MO.PARTIDAS.apagar("a");
+  const s = C.servirPrato("a", "excelente")!;
+  assert.equal(s.porcoes + s.junto!.porcoes, 5, "3 porções + 1 do Excelente + 1 de ajuda");
+  assert.equal(qtd("a", "curry_caseiro") >= 3, true);
+  assert.equal(qtd("b", "curry_caseiro"), 2);
+  assert.equal(C.PRATICA.pegar("b")!.pontos, pb + 3, "quem ajudou também pratica");
+  assert.ok(!C.cozinhandoAgora("b"));
+});
+
+test("receitas novas: cada uma no nível certo, com cena na mesa e jogo", async () => {
+  const K = await import("../src/sistemas/minigames/jogos-cozinha.ts");
+  for (const id of ["tamagoyaki", "missoshiro", "gyudon", "legumes_salteados", "gyoza", "tempura"]) {
+    const r = D.RECEITAS.find((x) => x.item === id);
+    assert.ok(r, id);
+    assert.ok(K.NA_RECEITA[id], `${id}: cena`);
+    assert.ok(K.JOGOS_DA_COZINHA[K.idDoJogo(id)], `${id}: jogo`);
+  }
+  assert.ok(C.receitasDa(1).length >= 3, "o nível 1 já tem 3 receitas");
+  assert.match(D.efeitoDoNivel("cozinha", 1), /Tamagoyaki/);
+});
+
 test("horta: uma vez por dia por moradia; colhe pelo nível", () => {
   MOCHILAS.gravar("a", { itens: [] });
   C.definirNivel("a", "casa", "horta", 1, 4);

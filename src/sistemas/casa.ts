@@ -30,7 +30,8 @@ import {
 } from "./necessidades.ts";
 import { PROGRESSO, nivelDe as nivelDoXp, progressoDe } from "./progresso.ts";
 import { idDoJogo } from "./minigames/jogos-cozinha.ts";
-import { PARTIDAS, TOLERANCIA_MS, iniciarPartida, type Nivel, type Partida } from "./minigames/motor.ts";
+import { PARTIDAS, TOLERANCIA_MS, iniciarPartida, margemDeErro, segundosPorRodada, type Nivel, type Partida } from "./minigames/motor.ts";
+import { FICHAS } from "./ficha/dados.ts";
 
 export type Resultado = { ok: true; frase: string } | { ok: false; erro: string };
 const erro = (e: string) => ({ ok: false as const, erro: e });
@@ -316,9 +317,6 @@ export function cozinhar(u: string, dono: string, tipo: TipoDeMoradia, item: str
 // Os Ingredientes saem ao COMEÇAR (já estão na panela: largar o jogo no meio não devolve) e as porções entram no fim,
 // pelo placar. O espaço da porção extra fica reservado desde o começo, então no fim elas entram sem conferir de novo.
 
-/** Coleção "cozinhando": a receita no fogo de cada pessoa (uma por vez), até o minigame acabar. */
-export const COZINHANDO = colecao<{ dono: string; tipo: TipoDeMoradia; item: string; porcoes: number; em: number }>("cozinhando");
-
 /** Coleção "cozinha-pratica": os pontos de prática de cada um (e quantos pratos e Excelentes). */
 export const PRATICA = colecao<{ pontos: number; pratos: number; excelentes: number }>("cozinha-pratica");
 export interface NivelDeCozinheiro { indice: number; nome: string; pontos: number; proximo: { nome: string; pontos: number } | null }
@@ -331,22 +329,70 @@ export function cozinheiroDe(u: string): NivelDeCozinheiro {
 /** Segundos a mais por rodada no minigame da cozinha, pelo nível de cozinheiro. */
 export const segundosDoCozinheiro = (u: string) => cozinheiroDe(u).indice;
 
+/** Coleção "cozinhando": a receita no fogo de cada pessoa (uma por vez), até o minigame acabar. `junto`: quem está
+ *  ajudando (cozinhar junto); a partida e a panela ficam no nome de quem chamou. */
+export const COZINHANDO = colecao<{ dono: string; tipo: TipoDeMoradia; item: string; porcoes: number; em: number; junto?: string }>("cozinhando");
+
 /** 🌟 Excelente +1 porção ・ ✨ Bom e 😅 Raspando: as de sempre ・ 💦 Mal: queima uma (a receita de 1 porção queima toda). */
 export const porcoesPeloPlacar = (base: number, n: Nivel) => Math.max(0, base + (n === "excelente" ? 1 : n === "mal" ? -1 : 0));
+/** Cozinhar junto (pedido do dono, 26/11/2026): +1 porção pela ajuda (se sobrou alguma), e o total se divide entre os dois. */
+export const PORCAO_DE_QUEM_AJUDA = 1;
+export function divisaoJunto(total: number): { quemChamou: number; quemAjudou: number } {
+  const soma = total > 0 ? total + PORCAO_DE_QUEM_AJUDA : 0;
+  return { quemChamou: Math.ceil(soma / 2), quemAjudou: Math.floor(soma / 2) };
+}
 
-export function comecarComCapricho(u: string, dono: string, tipo: TipoDeMoradia, item: string, agora = Date.now()): { ok: true; partida: Partida } | { ok: false; erro: string } {
+/** Está cozinhando (chamou ou está ajudando alguém)? */
+export function cozinhandoAgora(u: string): boolean {
+  if (COZINHANDO.pegar(u)) return true;
+  for (const [, c] of COZINHANDO.todos()) if (c.junto === u) return true;
+  return false;
+}
+
+/** Quem pode cozinhar junto com `u` nesta moradia agora: quem usa a cozinha daqui, está na cidade e não está em outro jogo. */
+export function parceirosPossiveis(u: string, dono: string, tipo: TipoDeMoradia, agora = Date.now()): string[] {
+  const m = pegar(dono, tipo);
+  if (!m) return [];
+  const gente = [...new Set([m.dono, ...m.moradores, ...m.convidados])].filter((x) => x !== u);
+  return gente.filter((x) => {
+    if (!podeUsarComodo(x, m, "cozinha") || !naCidade(x, m)) return false;
+    const p = PARTIDAS.pegar(x);
+    return !(p && agora <= p.prazo + TOLERANCIA_MS) && !cozinhandoAgora(x);
+  });
+}
+
+export function comecarComCapricho(u: string, dono: string, tipo: TipoDeMoradia, item: string, agora = Date.now(), junto?: string): { ok: true; partida: Partida } | { ok: false; erro: string } {
   const atual = PARTIDAS.pegar(u);
   if (atual && agora <= atual.prazo + TOLERANCIA_MS) return erro("Você está no meio de outro minigame: termine antes de ir para o fogão.");
+  if ([...COZINHANDO.todos()].some(([, c]) => c.junto === u)) return erro("Você está ajudando alguém na cozinha: termine antes.");
   if (COZINHANDO.pegar(u)) servirPrato(u, "mal"); // panela esquecida de antes (a rotina ainda não tinha passado)
+  if (junto && !parceirosPossiveis(u, dono, tipo, agora).includes(junto)) return erro("Essa pessoa não pode cozinhar aqui agora (precisa usar a cozinha, estar na cidade e não estar em outro jogo).");
   const s = separarIngredientes(u, dono, tipo, item, 1);
   if ("erro" in s) return erro(s.erro);
+  // Junto: quem ajuda precisa de espaço para a parte dele (no melhor caso).
+  if (junto) {
+    const parte = divisaoJunto(porcoesPeloPlacar(s.porcoes, "excelente")).quemAjudou;
+    const dele = mochilaDe(junto);
+    const pos = darDoCatalogo(dele, item, parte);
+    const cheio = pos.ok ? semEspaco(junto, dele, pos.mochila) : pos.erro;
+    if (cheio) return erro(`Falta espaço na mochila de quem vai ajudar: ${cheio}`);
+  }
   MOCHILAS.gravar(u, s.mochila);
-  COZINHANDO.gravar(u, { dono, tipo, item, porcoes: s.porcoes, em: agora });
-  const partida = iniciarPartida(u, idDoJogo(item), "cozinha", agora, Math.random, segundosDoCozinheiro(u));
+  COZINHANDO.gravar(u, { dono, tipo, item, porcoes: s.porcoes, em: agora, ...(junto ? { junto } : {}) });
+  // Junto: vale o melhor dos dois (tempo pela Destreza e pelo nível de cozinheiro, e as chances extras).
+  const destreza = (x: string) => FICHAS.pegar(x)?.atributos.destreza ?? 1;
+  const extra = junto
+    ? Math.max(0, segundosPorRodada(destreza(junto)) - segundosPorRodada(destreza(u))) + Math.max(segundosDoCozinheiro(u), segundosDoCozinheiro(junto))
+    : segundosDoCozinheiro(u);
+  const partida = iniciarPartida(u, idDoJogo(item), "cozinha", agora, Math.random, extra);
   if (!partida) {
     // Sem jogo para a receita (não deveria acontecer): cozinha do jeito rápido.
     servirPrato(u, "bom");
     return erro("Essa receita não tem o modo com capricho: ela foi feita do jeito rápido.");
+  }
+  if (junto) {
+    const perdoes = Math.max(partida.perdoes, margemDeErro(destreza(junto)));
+    return { ok: true, partida: PARTIDAS.gravar(u, { ...partida, perdoes }) };
   }
   return { ok: true, partida };
 }
@@ -355,32 +401,57 @@ export interface PratoServido {
   dono: string; tipo: TipoDeMoradia; item: string; porcoes: number; queimou: boolean; frase: string;
   /** A prática: pontos ganhos e, se subiu, o nível novo. */
   pratica: { ganhou: number; nivel: NivelDeCozinheiro; subiu: boolean };
+  /** Cozinhando junto: quem ajudou, quantas porções foram para ele e a prática dele. */
+  junto?: { quem: string; porcoes: number; pratica: { ganhou: number; nivel: NivelDeCozinheiro; subiu: boolean } };
 }
 
-/** Fim do capricho: as porções do placar entram na mochila. Null se não havia nada no fogo. */
-export function servirPrato(u: string, nivel: Nivel): PratoServido | null {
-  const c = COZINHANDO.pegar(u);
-  if (!c) return null;
-  COZINHANDO.apagar(u);
+/** Pontos de prática para um (devolve o antes e o depois). */
+function praticar(u: string, nivel: Nivel): { ganhou: number; nivel: NivelDeCozinheiro; subiu: boolean } {
   const antes = cozinheiroDe(u);
   const ganhou = PONTOS_DE_PRATICA[nivel];
   const p = PRATICA.pegar(u) ?? { pontos: 0, pratos: 0, excelentes: 0 };
   PRATICA.gravar(u, { pontos: p.pontos + ganhou, pratos: p.pratos + 1, excelentes: p.excelentes + (nivel === "excelente" ? 1 : 0) });
   const depois = cozinheiroDe(u);
+  return { ganhou, nivel: depois, subiu: depois.indice > antes.indice };
+}
+const darPorcoes = (u: string, item: string, qtd: number) => {
+  if (qtd <= 0) return;
+  const pos = darDoCatalogo(mochilaDe(u), item, qtd);
+  if (pos.ok) MOCHILAS.gravar(u, pos.mochila);
+};
+
+/** Fim do capricho: as porções do placar entram na mochila (junto: divididas). Null se não havia nada no fogo. */
+export function servirPrato(u: string, nivel: Nivel): PratoServido | null {
+  const c = COZINHANDO.pegar(u);
+  if (!c) return null;
+  COZINHANDO.apagar(u);
+  const pratica = praticar(u, nivel);
   const prato = itemPorId(c.item);
-  const porcoes = porcoesPeloPlacar(c.porcoes, nivel);
-  if (porcoes > 0) {
-    const pos = darDoCatalogo(mochilaDe(u), c.item, porcoes);
-    if (pos.ok) MOCHILAS.gravar(u, pos.mochila);
-  }
+  const total = porcoesPeloPlacar(c.porcoes, nivel);
   const nome = `${prato?.emoji ?? "🍳"} ${prato?.nome ?? c.item}`;
-  const frase = porcoes === 0
+  const subiu = (quem: string, p: { nivel: NivelDeCozinheiro; subiu: boolean }) => (p.subiu ? ` 🎉 ${quem} agora é **${p.nivel.nome}** na cozinha.` : "");
+  if (c.junto) {
+    const d = divisaoJunto(total);
+    darPorcoes(u, c.item, d.quemChamou);
+    darPorcoes(c.junto, c.item, d.quemAjudou);
+    const dele = praticar(c.junto, nivel);
+    const nomeDe = (x: string) => FICHAS.pegar(x)?.nome ?? "alguém";
+    const frase = total === 0
+      ? `O ${nome} queimou: não sobrou nada na panela.`
+      : `${nome} feito a quatro mãos: **${d.quemChamou}** para ${nomeDe(u)} e **${d.quemAjudou}** para ${nomeDe(c.junto)} (uma porção a mais por cozinharem juntos).`;
+    return {
+      dono: c.dono, tipo: c.tipo, item: c.item, porcoes: d.quemChamou, queimou: total === 0,
+      frase: frase + subiu(nomeDe(u), pratica) + subiu(nomeDe(c.junto), dele), pratica,
+      junto: { quem: c.junto, porcoes: d.quemAjudou, pratica: dele },
+    };
+  }
+  darPorcoes(u, c.item, total);
+  const frase = total === 0
     ? `O ${nome} queimou: não sobrou nada na panela.`
-    : nivel === "excelente" ? `Ficou perfeito! ${porcoes}× ${nome} (uma porção a mais pelo capricho). Coma pela mochila.`
-    : nivel === "mal" ? `Passou do ponto: ${porcoes}× ${nome} (uma porção queimou). Coma pela mochila.`
-    : `${porcoes}× ${nome} na mochila. Coma pela mochila.`;
-  const subiu = depois.indice > antes.indice;
-  return { dono: c.dono, tipo: c.tipo, item: c.item, porcoes, queimou: porcoes === 0, frase: subiu ? `${frase} 🎉 Agora você é **${depois.nome}** na cozinha (+1 s por etapa).` : frase, pratica: { ganhou, nivel: depois, subiu } };
+    : nivel === "excelente" ? `Ficou perfeito! ${total}× ${nome} (uma porção a mais pelo capricho). Coma pela mochila.`
+    : nivel === "mal" ? `Passou do ponto: ${total}× ${nome} (uma porção queimou). Coma pela mochila.`
+    : `${total}× ${nome} na mochila. Coma pela mochila.`;
+  return { dono: c.dono, tipo: c.tipo, item: c.item, porcoes: total, queimou: total === 0, frase: pratica.subiu ? `${frase} 🎉 Agora você é **${pratica.nivel.nome}** na cozinha (+1 s por etapa).` : frase, pratica };
 }
 
 /** Panelas esquecidas (o minigame foi largado ou trocado por outro): contam como Mal. A rotina das moradias chama. */

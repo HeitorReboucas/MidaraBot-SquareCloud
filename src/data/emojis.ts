@@ -324,6 +324,13 @@ export const EMOJIS: Record<string, readonly string[]> = {
   marmita_caseira: ["🥡"],
   curry_caseiro: ["🥘"],
   nabe: ["🍲"],
+  // Lote 32 (26/11/2026): receitas novas da cozinha.
+  tamagoyaki: ["🥞"],
+  missoshiro: ["🥣"],
+  gyudon: ["🍖"],
+  legumes_salteados: ["🥗"],
+  gyoza: ["🥟"],
+  tempura: ["🍤"],
 };
 
 const semVariacao = (e: string) => e.replace(/️/g, "");

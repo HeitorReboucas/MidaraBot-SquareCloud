@@ -19,11 +19,12 @@ const QUAL: Record<Modo, (nome: string) => string> = {
 
 export type Recado = { tipo: TipoAviso; frase: string };
 
-export async function telaDoMinigame(p: Partida, cor: number, recado?: Recado): Promise<Payload> {
+/** `subtitulo`: troca a linha de baixo do título (o cozinhar junto diz de quem é a vez). */
+export async function telaDoMinigame(p: Partida, cor: number, recado?: Recado, subtitulo?: string): Promise<Payload> {
   const jogo = jogoDa(p.empresa)!;
   const e = donoDoJogo(p.empresa)!;
   const { filhos, anexos } = await jogo.corpo(p.dados, contexto(p));
-  const qual = QUAL[p.modo](e.nome);
+  const qual = subtitulo ?? QUAL[p.modo](e.nome);
   const extras = p.perdoes ? ` ・ 🛡️ ${p.perdoes} chance(s) extra` : "";
   return cartao(cor, [
     texto(`## ${e.emoji} ${jogo.nome}\n-# ${qual} ・ rodada **${p.rodada + 1}/${RODADAS}** ・ ✅ ${p.acertos}${extras}`),

@@ -182,6 +182,7 @@ export async function telaReceita(u: string, cor: number, dono: string, tipo: Ti
     linha(
       botao({ id: `comodo:rap:${id}:${item}`, rotulo: "Rápido", emoji: "⚡", estilo: ButtonStyle.Primary, desativado: falta }),
       botao({ id: `comodo:cap:${id}:${item}`, rotulo: "Com capricho", emoji: "👩‍🍳", estilo: ButtonStyle.Success, desativado: falta }),
+      botao({ id: `cozj:convidar:${id}:${item}`, rotulo: "Cozinhar junto", emoji: "👫", estilo: ButtonStyle.Success, desativado: falta }),
     ),
     rodapeNav(noCelular, voltar),
   ], { anexos: [new AttachmentBuilder(png, { name: "receita.png" })], efemera: true, modulo: "celular" });
@@ -321,6 +322,7 @@ export async function tratarComodo(i: Interaction): Promise<boolean> {
       return void (await mostrar(await telaComodo(u, cor, dono, tipo, c.id, res(r)))), true;
     }
     case "coz": return void (await mostrar(await telaReceita(u, cor, dono, tipo, valor, undefined, noCelular))), true;
+    case "coz-volta": return void (await mostrar(await telaReceita(u, cor, dono, tipo, extra, undefined, noCelular))), true;
     case "rap": {
       const r = cozinhar(u, dono, tipo, extra);
       return void (await mostrar(await telaComodo(u, cor, dono, tipo, "cozinha", res(r), noCelular))), true;

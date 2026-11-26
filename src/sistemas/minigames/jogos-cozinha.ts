@@ -54,6 +54,12 @@ export const NA_RECEITA: Record<string, DaReceita> = {
   marmita_caseira: { ingredientes: ["arroz", "frango", "brocolis", "cenoura"], etapas: [["cesta", "cortar"], ["temperar", "panela"], ["frigideira", "fogo"]], frigideira: "frango" },
   curry_caseiro: { ingredientes: ["batata", "cenoura", "cebola", "carne"], etapas: [["cesta", "cortar"], ["panela", "temperar"], ["fogo"]] },
   nabe: { ingredientes: ["repolho", "cogumelo", "camarao", "peixe"], etapas: [["cesta", "cortar"], ["panela", "temperar"], ["fogo"]] },
+  tamagoyaki: { ingredientes: ["ovo", "cebola", "cenoura"], etapas: [["cesta", "cortar"], ["temperar"], ["frigideira"]], frigideira: "ovo" },
+  missoshiro: { ingredientes: ["cebola", "cogumelo", "repolho"], etapas: [["cesta", "cortar"], ["panela"], ["fogo"]] },
+  gyudon: { ingredientes: ["arroz", "carne", "cebola"], etapas: [["cesta", "cortar"], ["temperar", "panela"], ["frigideira"]], frigideira: "carne" },
+  legumes_salteados: { ingredientes: ["repolho", "cenoura", "cebola", "cogumelo"], etapas: [["cesta", "cortar"], ["temperar"], ["frigideira"]], frigideira: "cogumelo" },
+  gyoza: { ingredientes: ["repolho", "carne", "cebola", "cenoura"], etapas: [["cortar"], ["temperar", "panela"], ["frigideira"]], frigideira: "carne" },
+  tempura: { ingredientes: ["camarao", "cenoura", "batata", "cogumelo"], etapas: [["cesta", "cortar"], ["temperar"], ["frigideira"]], frigideira: "camarao" },
 };
 const NAS_RECEITAS = new Set(Object.values(NA_RECEITA).flatMap((r) => r.ingredientes));
 const DISTRACOES = Object.keys(INGREDIENTES_DA_MESA).filter((id) => !NAS_RECEITAS.has(id));

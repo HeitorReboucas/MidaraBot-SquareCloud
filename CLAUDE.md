@@ -298,7 +298,13 @@ Já funcionam (24/11/2026):
   Aprendiz → Ajudante (15) → Cozinheiro(a) (40) → Chef da casa (90) → Mestre-cuca (160), cada nível +1 s por etapa. Arte: ingredientes
   e temperos em `assets/emojis/rp_ing_<id>.png` (lote 31), mascote `rp_mascote_encantada`/`_decepcionada` (31b), **utensílios e o
   tampo da mesa** em `assets/cozinha/<nome>.png` (31c: tábua, faca, colher, cesta, pratinho, panela de cima/de lado, tampa, fogão,
-  boca, frigideira, tigela, prato); sem a arte, o desenho de código entra. GIF pede sharp 0.34+), 🛋️ Sala (**RP dentro da moradia dá
+  boca, frigideira, tigela, prato); sem a arte, o desenho de código entra. GIF pede sharp 0.34+. **10 receitas** (lote 32, pedido do
+  dono): nível 1 Refeição, 🥞 Tamagoyaki, 🥣 Missoshiro (a sopa mata a sede) ・ 2 Marmita, 🍖 Gyudon, 🥗 Legumes salteados ・ 3 Curry,
+  🥟 Gyoza ・ 4 Nabe, 🍤 Tempurá; as fritas dão um pouco de vida. **👫 Cozinhar junto** (`cozinha-junto.ts`, pedido do dono): da página
+  da receita, chama alguém que usa a cozinha daqui e está na cidade; o convite sai no canal da casa (o post da Cozinha na mansão),
+  vale 10 min; a mesa vira essa mensagem PÚBLICA e os dois jogam nela (quem chamou faz as etapas 1 e 3, quem ajuda a 2; os botões
+  são `cozj:mg:<quem chamou>:…`); vale o melhor tempo e margem dos dois, sai +1 porção dividida (`divisaoJunto`), os dois praticam;
+  quem chamou paga os Ingredientes), 🛋️ Sala (**RP dentro da moradia dá
   20-100% do XP**, `progresso.ts`), 📦 Armazém (o baú), 💻 Escritório (+1-5 s nos minigames), 🅿️ Garagem (combustível −10-50% saindo da
   cidade da casa, `cotarPara`), 🌱 Horta (regar 1×/dia: Ingredientes e rosas), e só na mansão 🧖 Spa (convidados usam), 🏋️ Academia
   (treino 1×/dia: XP, gasta o corpo), 🍷 Adega (baú só de bebidas), 🛬 Heliponto (manutenção das aeronaves −25-75%). **Obra**: só o

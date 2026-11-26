@@ -167,6 +167,13 @@ export const RECEITAS: readonly Receita[] = [
   { item: "marmita_caseira", nivel: 2, ingredientes: 3, porcoes: 2 },
   { item: "curry_caseiro", nivel: 3, ingredientes: 4, porcoes: 3 },
   { item: "nabe", nivel: 4, ingredientes: 6, porcoes: 5 },
+  // Receitas novas (pedido do dono, 26/11/2026).
+  { item: "tamagoyaki", nivel: 1, ingredientes: 2, porcoes: 2 },
+  { item: "missoshiro", nivel: 1, ingredientes: 2, porcoes: 2 },
+  { item: "gyudon", nivel: 2, ingredientes: 3, porcoes: 2 },
+  { item: "legumes_salteados", nivel: 2, ingredientes: 3, porcoes: 3 },
+  { item: "gyoza", nivel: 3, ingredientes: 4, porcoes: 4 },
+  { item: "tempura", nivel: 4, ingredientes: 5, porcoes: 4 },
 ];
 /** Prática na cozinha (pedido do dono, 26/11/2026): cada prato COM CAPRICHO dá pontos pela nota; o nível de cozinheiro
  *  dá segundos a mais por rodada no minigame (o índice do nível: Aprendiz 0 ... Mestre-cuca +4 s). O rápido não conta. */
@@ -189,8 +196,8 @@ export function efeitoDoNivel(t: TipoDeComodo, n: number): string {
     case "banheiro": return `Higiene ${BANHEIRO.higiene[i] >= 100 ? "cheia" : `+${BANHEIRO.higiene[i]}`}${BANHEIRO.energia[i] ? `, energia +${BANHEIRO.energia[i]} (ofurô)` : ""}`;
     case "cozinha": {
       if (n >= PORCAO_EXTRA_NO_NIVEL) return "+1 porção em todas as receitas";
-      const r = RECEITAS.find((x) => x.nivel === n);
-      return r ? `Libera ${itemPorId(r.item)?.nome ?? r.item} (${r.porcoes} porç${r.porcoes > 1 ? "ões" : "ão"})` : `${RECEITAS.filter((x) => x.nivel <= n).length} receitas`;
+      const novas = RECEITAS.filter((x) => x.nivel === n).map((x) => itemPorId(x.item)?.nome ?? x.item);
+      return novas.length ? `Libera ${novas.length > 1 ? `${novas.slice(0, -1).join(", ")} e ${novas.at(-1)}` : novas[0]}` : `${RECEITAS.filter((x) => x.nivel <= n).length} receitas`;
     }
     case "sala": return `RP aqui dentro dá ${pct(SALA[i])} do XP`;
     case "armazem": return `Baú +${ARMAZEM[i]} de espaço`;

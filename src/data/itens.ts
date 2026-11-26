@@ -97,6 +97,13 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("marmita_caseira", "Marmita caseira", "🥡", "comida", "comum", "Fome +45, Sede +5 (cozinha nível 2: 3 Ingredientes, 2 porções)", { fome: 45, sede: 5 }),
   item("curry_caseiro", "Curry caseiro", "🥘", "comida", "incomum", "Fome +60 (cozinha nível 3: 4 Ingredientes, 3 porções)", { fome: 60 }),
   item("nabe", "Nabe", "🍲", "comida", "incomum", "Fome +55, Sede +15 (cozinha nível 4: 6 Ingredientes, 5 porções para dividir)", { fome: 55, sede: 15 }),
+  // Receitas novas (pedido do dono, 26/11/2026): cada uma com um jeito próprio (a sopa mata a sede; as fritas dão vida).
+  item("tamagoyaki", "Tamagoyaki", "🥞", "comida", "comum", "Fome +30, Vida +5 (cozinha nível 1: 2 Ingredientes, 2 porções)", { fome: 30, vida: 5 }),
+  item("missoshiro", "Missoshiro", "🥣", "comida", "comum", "Fome +15, Sede +35 (cozinha nível 1: 2 Ingredientes, 2 porções)", { fome: 15, sede: 35 }),
+  item("gyudon", "Gyudon", "🍖", "comida", "comum", "Fome +55, Vida +5 (cozinha nível 2: 3 Ingredientes, 2 porções)", { fome: 55, vida: 5 }),
+  item("legumes_salteados", "Legumes salteados", "🥗", "comida", "comum", "Fome +35, Vida +10 (cozinha nível 2: 3 Ingredientes, 3 porções)", { fome: 35, vida: 10 }),
+  item("gyoza", "Gyoza", "🥟", "comida", "incomum", "Fome +40, Sede +5, Vida +5 (cozinha nível 3: 4 Ingredientes, 4 porções)", { fome: 40, sede: 5, vida: 5 }),
+  item("tempura", "Tempurá", "🍤", "comida", "incomum", "Fome +50, Vida +10 (cozinha nível 4: 5 Ingredientes, 4 porções)", { fome: 50, vida: 10 }),
   item("onigiri", "Onigiri", "🍙", "comida", "comum", "Fome +20", { fome: 20, preco: 60 }),
   item("ramen_instantaneo", "Ramen instantâneo", "🍥", "comida", "comum", "Fome +35, Sede −10 (salgado)", { fome: 35, sede: -10, preco: 70 }),
   item("bento", "Bentô", "🍱", "comida", "incomum", "Fome +60", { fome: 60, preco: 220 }),
