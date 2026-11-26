@@ -240,7 +240,8 @@ try {
         return [
           { id: everyone, type: OverwriteType.Role, deny: [P.ViewChannel, ...ESCREVER] },
           { id: exigirCargo("celular"), type: OverwriteType.Role, allow: [P.ViewChannel, P.ReadMessageHistory, P.AddReactions], deny: ESCREVER },
-          ...staffEscreve, bot,
+          // O bot abre os tópicos privados do 🔞・mifans e libera o criador a escrever no dele.
+          ...staffEscreve, { ...bot, allow: [...bot.allow, P.CreatePrivateThreads, P.ManageThreads, P.SendMessagesInThreads, P.ManageRoles] },
         ];
       }
       case "moradia": {

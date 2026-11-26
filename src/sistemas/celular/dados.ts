@@ -19,7 +19,7 @@ const AVISOS_DA_CASA = colecao<{ lista: { frase: string; em: number }[] }>("mora
 
 // ---------------- Apps e tiers ----------------
 
-export type IdDoApp = "gram" | "chat" | "news" | "map" | "pay" | "jobs" | "home" | "market" | "match";
+export type IdDoApp = "gram" | "chat" | "news" | "map" | "pay" | "jobs" | "home" | "market" | "match" | "fans";
 export interface App { id: IdDoApp; nome: string; emoji: string; tier: 1 | 2 | 3 | 4; resumo: string }
 export const APPS: readonly App[] = [
   { id: "gram", nome: "MiGram", emoji: "📷", tier: 2, resumo: "Fotos, curtidas e comentários" },
@@ -31,6 +31,7 @@ export const APPS: readonly App[] = [
   { id: "home", nome: "MiHome", emoji: "🏠", tier: 4, resumo: "Alugar, comprar e cuidar da sua moradia" },
   { id: "market", nome: "MiMarket", emoji: "🛒", tier: 3, resumo: "Compre de longe (entrega +10%)" },
   { id: "match", nome: "MiMatch", emoji: "💘", tier: 2, resumo: "Conhecer gente, só com match" },
+  { id: "fans", nome: "MiFans", emoji: "💋", tier: 2, resumo: "Assinaturas de criadores (🔞 +18)" },
 ];
 export const appPorId = (id: string | null | undefined) => APPS.find((a) => a.id === id) ?? null;
 export const TIERS = ["", "Celular Hoshi", "Celular Tsuki", "Celular Taiyo", "Celular Ginga"] as const;

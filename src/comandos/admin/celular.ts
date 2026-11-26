@@ -8,6 +8,8 @@
 // notícia, post e anúncio vêm pelo autocompletar. Toda ação pede MOTIVO e vai para o 📋・logs. As conversas
 // do MiChat são privadas: a equipe não lê (denúncia vai pelo 🎫・suporte).
 
+import { encerrarCriador, sincronizarTopico } from "../../sistemas/celular/fans.ts";
+import { ienes } from "../../sistemas/mochila.ts";
 import { MessageFlags, type ChatInputCommandInteraction } from "discord.js";
 import { ANUNCIOS, MATCH, NOTICIAS, anunciosAtivos, nomeDe, noticiasRecentes, postsRecentes, publicarNoticia } from "../../sistemas/celular/dados.ts";
 import { apagarPostDoGram, encerrarAnuncio, postarNoticiasPendentes } from "../../sistemas/celular/telas.ts";
@@ -86,6 +88,20 @@ export const GRUPO_CELULAR: Grupo = {
         if (!fim || !a) return responder(i, "erro", "Esse anúncio já acabou.");
         await log(i, "Encerrar anúncio do MiMarket", a.autor, a.titulo, "encerrado");
         await feito(i, "Anúncio encerrado (o cartão do canal mostra).", a.titulo, "encerrado");
+      },
+    },
+    {
+      nome: "encerrar-fans",
+      descricao: "Encerra o perfil de alguém no MiFans (tranca o tópico, corta as renovações)",
+      opcoes: (s) => comMotivo(comUsuario(s)),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true).id;
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        const c = encerrarCriador(u);
+        if (!c) return responder(i, "erro", `<@${u}> não tem perfil ativo no MiFans.`);
+        if (i.guild) await sincronizarTopico(i.guild, u).catch(() => null);
+        await log(i, "Encerrar perfil do MiFans", u, `${ienes(c.preco)}/mês`, "encerrado");
+        await feito(i, `Perfil de ${nomeDe(u)} no MiFans encerrado.`, `${ienes(c.preco)}/mês`, "encerrado");
       },
     },
     {

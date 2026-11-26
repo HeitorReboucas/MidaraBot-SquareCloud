@@ -1,6 +1,8 @@
 // Guias da vida em casa e social: cozinha, convivência na moradia, redes do celular (Chat, Gram, Match, News,
 // classificados) e aniversários. Mesma regra dos outros: número do código é lido, nunca digitado.
 
+import { ienes } from "../sistemas/mochila.ts";
+import { PRECO_MAX, PRECO_MIN, TAXA_DA_PLATAFORMA } from "../sistemas/celular/fans.ts";
 import { COMODOS, HORTA, ID_DOS_INGREDIENTES, PLANTAS, PORCAO_EXTRA_NO_NIVEL, RECEITAS } from "../data/comodos.ts";
 import { empresaPorId } from "../data/empresas.ts";
 import { itemPorId } from "../data/itens.ts";
@@ -109,6 +111,7 @@ export const REDES: Guia = {
     const chat = app("chat");
     const gram = app("gram");
     const match = app("match");
+    const fans = app("fans");
     const jornal = empresaPorId("jornal");
     const f = fichaDoLeitor(ctx);
     const u = f?.usuario;
@@ -142,6 +145,7 @@ export const REDES: Guia = {
           `Foto + legenda pelo app${gram ? ` (pede ${tier(gram.tier)})` : ""}; o post aparece no ${canal("midaragram", "canal do MiGram")}.`,
           `Legenda de até ${POR_TIER.legenda.slice(1).filter(Boolean).map((n) => num(n)).join(" / ")} caracteres pelo tier (máximo ${num(MAX_LEGENDA)}); comentário de até ${num(MAX_COMENTARIO)}.`,
           "Curtir, comentar e **seguir**: a aba 👥 Seguindo mostra só quem você segue. Só o autor apaga o post.",
+          "🚫 Nada sensual no MiGram (isso é do 💋 MiFans, +18). Viu algo errado? 🚩 **Denunciar** no post manda para a equipe.",
         ]),
       },
       {
@@ -150,6 +154,15 @@ export const REDES: Guia = {
         texto: lista([
           `Perfil com bio de até ${num(MAX_BIO)} caracteres. Curtir ou passar.`,
           "Match só quando os dois curtem: abre a conversa no Chat e salva o contato.",
+        ]),
+      },
+      {
+        emoji: "💋",
+        titulo: "MiFans (🔞 +18)",
+        texto: lista([
+          `Crie um perfil com preço (${ienes(PRECO_MIN)} a ${ienes(PRECO_MAX)} por mês) e bio, ou assine o de alguém${fans ? ` (pede ${tier(fans.tier)})` : ""}.`,
+          `O conteúdo fica só no ${canal("mifans", "canal 🔞 mifans")} (restrito por idade), num tópico privado de cada criador: só ele posta.`,
+          `A assinatura dura 30 dias e renova pela conta; ${Math.round((1 - TAXA_DA_PLATAFORMA) * 100)}% vai para o criador e ${Math.round(TAXA_DA_PLATAFORMA * 100)}% é a taxa. Cancelar só desliga a renovação.`,
         ]),
       },
       {

@@ -190,6 +190,8 @@ export const CATEGORIAS: Categoria[] = [
     canal("midaragram", "📸", "migram", "As fotos dos personagens: publique pelo /celular → MiGram. Curta e comente pelos botões. 📌 Como funciona nos fixados.", { fixar: true }),
     canal("midaranews", "📰", "minews", "O jornal da cidade: notícias da equipe, dos jornalistas e do que acontece no mundo. 📌 Como funciona nos fixados.", { fixar: true }),
     canal("midaramarket", "🛍️", "mimarket", "Classificados: anuncie pelo /celular → MiMarket e combine pelo MiChat. 📌 Como funciona nos fixados.", { fixar: true }),
+    // MiFans (pedido do dono, 26/11/2026): nasce restrito por idade; cada criador tem um tópico privado (src/sistemas/celular/fans.ts).
+    canal("mifans", "🔞", "mifans", "🔞 +18 ・ Os tópicos privados dos criadores do MiFans: assine pelo /celular → 💋 MiFans. 📌 Regras nos fixados.", { fixar: true, adulto: true }),
   ]),
   // Moradias (pedido do dono, 25/11/2026): uma categoria por tipo, para todas as cidades, TODA +18 (decisão do dono).
   // Apartamento é um tópico no canal de apartamentos; casas (canais) e mansões (fóruns) o bot cria na categoria

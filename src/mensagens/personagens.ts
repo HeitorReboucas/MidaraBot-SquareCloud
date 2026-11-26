@@ -42,7 +42,28 @@ export const PERSONAGENS: Record<string, Fixa> = {
         "Cada publicação aparece aqui, com ❤️ **Curtir** e 💬 **Comentar**",
         "Quem publicou fica sabendo pelas notificações do celular",
       ], "coracao")),
-      texto(`-# Precisa de um celular (qualquer um). Só o bot posta neste canal ${kaomoji("feliz", "gram")}`),
+      secao("🚫", "Proibido no MiGram", lista([
+        "Conteúdo sensual ou sexual, mesmo \"de leve\": isso é do 💋 MiFans, no canal +18",
+        "Foto de pessoa real, assédio e exposição de alguém",
+        "Viu algo assim? Use 🚩 **Denunciar** no post: vai direto para a equipe",
+      ], "flor")),
+      texto(`-# Precisa de um Celular Tsuki ou melhor. Só o bot posta neste canal ${kaomoji("feliz", "gram")}`),
+    ]),
+
+  mifans: () =>
+    tela("personagens", ["🔞", "MiFans", "Assinaturas dos criadores ・ +18", "brilho"], [
+      secao("💋", "Como funciona", galhos([
+        "Pelo **/celular → 💋 MiFans**: crie o seu perfil (preço e bio) ou assine o de alguém",
+        "Cada criador tem um **tópico privado** aqui: só ele posta; quem assina lê e reage",
+        "A assinatura dura 30 dias e renova pela conta; cancelar só desliga a renovação",
+        "80% do valor vai para o criador; 20% é a taxa da plataforma",
+      ], "coracao")),
+      secao("📏", "Regras", lista([
+        "Só **maiores de 18** (o canal é restrito por idade); menor aqui é banimento",
+        "Personagens sempre maiores de idade, como em todo o servidor; nada de pessoa real",
+        "Só o que o assinante pagou para ver: não repasse o conteúdo para fora do tópico",
+      ], "flor")),
+      texto(`-# Conteúdo nenhum aparece no app: tudo fica nos tópicos deste canal ${kaomoji("aviso", "fans")}`),
     ]),
 
   midaranews: () =>

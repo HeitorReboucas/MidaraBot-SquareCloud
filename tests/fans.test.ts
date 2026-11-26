@@ -1,0 +1,66 @@
+// MiFans: perfil de criador, assinatura paga pela conta (80% criador, 20% reserva), cancelar só desliga a renovação,
+// renovação automática sem saldo encerra. A auditoria da economia tem que bater em todo passo.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+process.env.MIDARA_BANCO = ":memory:";
+const E = await import("../src/sistemas/economia.ts");
+const F = await import("../src/sistemas/celular/fans.ts");
+const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
+
+const bate = () => assert.equal(E.auditoria().diferenca, 0, "a auditoria tem que bater");
+const ficha = (u: string) => FICHAS.gravar(u, {
+  usuario: u, nome: u.toUpperCase(), origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "tokyo", raca: "humano", idade: 25,
+  atributos: { corpo: 3, destreza: 3, mental: 3, social: 3 }, potencial: { corpo: 7, destreza: 7, mental: 7, social: 7 }, aprovadaEm: "x", aprovadaPor: "0",
+});
+const t0 = Date.UTC(2026, 10, 26, 15);
+E.ligarEconomia();
+for (const u of ["cria", "fa", "pobre"]) ficha(u);
+E.mover("mibank", "banco:fa", 5_000, "admin", "teste");
+
+test("perfil: preço e bio validados", () => {
+  assert.equal(F.salvarCriador("cria", 50, "uma bio boa").ok, false, "abaixo do mínimo");
+  assert.equal(F.salvarCriador("cria", 1_000, "curta").ok, false, "bio curta");
+  assert.ok(F.salvarCriador("cria", 1_000, "Fotos exclusivas da Cria", t0).ok);
+  assert.equal(F.criadoresAtivos().length, 1);
+});
+
+test("assinar: 80% para o criador, 20% para a reserva; não assina a si mesmo nem duas vezes", () => {
+  const reserva = E.saldoDe("mibank");
+  assert.ok(F.assinar("fa", "cria", t0).ok);
+  assert.equal(E.saldoDaConta("fa"), 4_000);
+  assert.equal(E.saldoDaConta("cria"), 800);
+  assert.equal(E.saldoDe("mibank"), reserva + 200);
+  assert.deepEqual(F.assinantesDe("cria", t0 + 1), ["fa"]);
+  assert.equal(F.assinar("fa", "cria", t0).ok, false, "já assina");
+  assert.equal(F.assinar("cria", "cria", t0).ok, false);
+  assert.equal(F.assinar("pobre", "cria", t0).ok, false, "sem saldo");
+  bate();
+});
+
+test("renovação: cobra de novo no vencimento; cancelada, acaba; sem saldo, acaba", () => {
+  F.renovarAssinaturas(t0 + F.MES);
+  assert.equal(E.saldoDaConta("fa"), 3_000, "renovou");
+  assert.ok(F.assinaturaDe("fa", "cria", t0 + F.MES + 1));
+  assert.ok(F.cancelar("fa", "cria", t0 + F.MES + 1).ok);
+  const fim = F.renovarAssinaturas(t0 + 2 * F.MES);
+  assert.ok(fim.has("cria"), "o tópico precisa tirar o fã");
+  assert.equal(F.assinaturaDe("fa", "cria", t0 + 2 * F.MES), null);
+  assert.equal(E.saldoDaConta("fa"), 3_000, "cancelada não cobra");
+  // Sem saldo na renovação.
+  assert.ok(F.assinar("fa", "cria", t0 + 2 * F.MES).ok);
+  E.mover("banco:fa", "mibank", E.saldoDaConta("fa"), "admin", "teste: zera");
+  assert.ok(F.renovarAssinaturas(t0 + 3 * F.MES + 1).has("cria"));
+  assert.equal(F.assinantesDe("cria", t0 + 3 * F.MES + 1).length, 0);
+  bate();
+});
+
+test("encerrar o perfil corta as renovações e some da lista", () => {
+  E.mover("mibank", "banco:fa", 5_000, "admin", "teste");
+  assert.ok(F.assinar("fa", "cria", t0 + 4 * F.MES).ok);
+  assert.ok(F.encerrarCriador("cria"));
+  assert.equal(F.assinaturaDe("fa", "cria", t0 + 4 * F.MES + 1)?.renovar, false);
+  assert.equal(F.criadoresAtivos().length, 0);
+  assert.equal(F.assinar("fa", "cria", t0 + 6 * F.MES).ok, false);
+  bate();
+});

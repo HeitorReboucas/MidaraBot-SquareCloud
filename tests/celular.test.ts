@@ -27,7 +27,7 @@ test("tiers: I o essencial; II o social; III o Market; IV a moradia; e os limite
   assert.deepEqual(abertos(), ["chat", "jobs", "map", "pay"]);
   assert.equal(C.maxContatos("a"), 5);
   celular("a", "celular_popular");
-  assert.deepEqual(abertos(), ["chat", "gram", "jobs", "map", "match", "news", "pay"]);
+  assert.deepEqual(abertos(), ["chat", "fans", "gram", "jobs", "map", "match", "news", "pay"]);
   celular("a", "celular_intermediario");
   assert.ok(pode("market") && !pode("home"));
   assert.equal(C.maxAnuncios("a"), 1);

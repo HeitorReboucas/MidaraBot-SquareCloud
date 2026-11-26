@@ -32,6 +32,7 @@ import { tratarTrabalho } from "./sistemas/trabalho.ts";
 import { tratarEstudos } from "./sistemas/estudos-telas.ts";
 import { contarNaAula, rotinaDosEstudos } from "./sistemas/estudos.ts";
 import { tratarCeo } from "./sistemas/ceo.ts";
+import { rotinaDoFans, tratarFans } from "./sistemas/celular/fans.ts";
 import { atualizarCartoesDasMoradias, rotinaDasMoradias, tratarMoradia } from "./sistemas/moradia-telas.ts";
 import { migrarParaComodos } from "./sistemas/casa.ts";
 import { tratarComodo } from "./sistemas/casa-telas.ts";
@@ -141,6 +142,10 @@ client.once(Events.ClientReady, async (c) => {
   const rodarMoradias = () => rotinaDasMoradias(guild).catch((e) => console.error("Moradias:", e));
   await rodarMoradias();
   setInterval(rodarMoradias, DEZ_MINUTOS);
+  // MiFans: assinaturas vencidas renovam (ou acabam, e a pessoa sai do tópico).
+  const rodarFans = () => rotinaDoFans(guild).catch((e) => console.error("MiFans:", e));
+  await rodarFans();
+  setInterval(rodarFans, DEZ_MINUTOS);
   // Lojas: o painel fixado no canal de cada uma (posta se faltar, atualiza se já existir).
   await garantirPaineisDasLojas(guild).catch((e) => console.error("Painéis das lojas:", e));
   // MiNews: as notícias (automáticas, da equipe e do jornal) também vão para o canal 📰・minews.
@@ -200,6 +205,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarTrabalho(interaction)) return;
     if (await tratarEstudos(interaction)) return;
     if (await tratarCeo(interaction)) return;
+    if (await tratarFans(interaction)) return;
     if (await tratarMoradia(interaction)) return;
     if (await tratarComodo(interaction)) return;
     if (await tratarCozinhaJunto(interaction)) return;

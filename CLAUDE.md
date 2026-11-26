@@ -228,7 +228,10 @@ Já funcionam (24/11/2026):
 - **Celular e os apps do MiHub** (`src/sistemas/celular/`, imagem em `src/ui/celular-imagem.ts`, 25/11/2026, decidido com
   o dono). **`/celular`** abre a tela inicial em imagem (papel de parede na cor pessoal, relógio, ícones com contador de
   notificação, cadeado no que o tier não libera) e um menu de apps. **4 tiers** (pedido do dono, 25/11/2026: o ☎️ Popular, M¥ 1.800, entrou entre o básico e o intermediário): I = Chat, Pay, Jobs, Map ・
-  II = + News, Gram, Match ・ III = + Market ・ IV = + Home (moradia). Dentro dos apps (`POR_TIER` em `celular/dados.ts`): contatos
+  II = + News, Gram, Match, **Fans** ・ III = + Market ・ IV = + Home (moradia). Os celulares se chamam (pedido do dono, 26/11/2026)
+  **Hoshi** (I), **Tsuki** (II), **Taiyo** (III) e **Ginga** (IV); os apps têm "Mi" no nome (MiGram, MiChat, MiNews, MiMap, MiBank,
+  MiJobs, MiHome, MiMarket, MiMatch, MiFans), os canais são 📸・migram, 📰・minews, 🛍️・mimarket e 🔞・mifans (as CHAVES continuam
+  midaragram/midaranews/midaramarket) e a categoria é 📱 MIHUB. Dentro dos apps (`POR_TIER` em `celular/dados.ts`): contatos
   5/15/25/50, mensagens guardadas 20/50/100/200 (o melhor celular dos dois), legenda do Gram 200/350/500, foto na matéria do jornal
   no III, classificados 1 (III) / 3 (IV), entrega do Market 10% (5% no IV), MiBank: transferir no II, investir no III (teto
   60 mil / 150 mil), ranking no IV. Notificação só no celular (NADA de DM). **MiGram**: foto + legenda pelo formulário (upload),
@@ -277,6 +280,15 @@ Já funcionam (24/11/2026):
   (padrão), 10 do catálogo (Codex, lote 27, `assets/celular/papeis/`) ou uma foto que a PRÓPRIA pessoa postou no Gram (o dono
   liberou: já passou pelo canal público; post apagado volta à cor). Só a tela inicial usa (véu escuro e texto branco; no
   básico sai pixelado); dentro dos apps o fundo continua liso.
+- **💋 MiFans** (`src/sistemas/celular/fans.ts`, pedido do dono, 26/11/2026: um "OnlyFans" dos personagens; app do tier II). O
+  conteúdo **nunca** aparece no app (as telas do celular são efêmeras e aparecem em qualquer canal, inclusive para menores): fica no
+  canal **🔞・mifans** (MIHUB, criado restrito por idade), num **tópico privado por criador**; só o criador escreve (o bot dá
+  SendMessagesInThreads só a ele no canal), quem assina lê e reage. Perfil: preço M¥ 100-20.000/mês e bio. Assinatura de **30 dias**
+  pela CONTA: **80% para o criador, 20% para a reserva** (taxa da plataforma, um sumidouro); renova sozinha; sem saldo, acaba e a
+  pessoa sai do tópico (rotina de 10 min); cancelar só desliga a renovação; encerrar o perfil tranca o tópico, sem reembolso.
+  `/admin-mundo celular encerrar-fans`. **MiGram sem sensualidade**: regra no fixado e no guia, e **🚩 Denunciar** no post (canal e
+  app) manda um cartão para o 🚨・denúncias (uma denúncia por pessoa por post, coleção "gram-denuncias"); a equipe apaga com
+  `/admin-mundo celular apagar-post`.
 - **Moradia** (`src/data/moradias.ts`, `src/sistemas/moradia.ts` regras, `moradia-canais.ts` Discord, `moradia-telas.ts` telas,
   25/11/2026, decidido com o dono): uma categoria por tipo: **🏢 APARTAMENTOS** (chave "moradias"), **🏡 CASAS** e **🏰 MANSÕES** (cheia com 50 canais, o bot abre "CASAS 2"). **TODA moradia é +18** e **só aparece para quem está na cidade dela** (cargo `loc_`; dono/moradores/convidados longe perdem a
   vista, o bot refaz ao viajar; descansar e baú pedem estar lá); **apartamento é sempre em Tokyo**

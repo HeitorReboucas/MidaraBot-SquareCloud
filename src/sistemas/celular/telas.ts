@@ -18,6 +18,8 @@
 //      formulários celform:<gram|comentar:<post>|comentapp:<post>|nova|resp:<conversa>|bio|noticia|anuncio|contato>
 // A conversa "a:b" vai nos IDs como "a-b" (o ":" separa as partes do ID).
 
+import { telaFans } from "./fans.ts";
+import { colecao } from "../../data/banco.ts";
 import { afinidadeEntre, textoDeCoracoes } from "../afinidade.ts";
 import {
   AttachmentBuilder, ButtonStyle, PermissionFlagsBits, FileUploadBuilder, LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder,
@@ -449,7 +451,8 @@ async function telaPost(u: string, cor: number, id: string, guild: Guild | null,
       botao({ id: `cel:gram:p:${nova ?? "x"}:n`, rotulo: "Mais nova", emoji: "◀️", desativado: !nova }),
       botao({ id: `cel:gram:p:${antiga ?? "y"}:a`, rotulo: "Mais antiga", emoji: "▶️", desativado: !antiga }),
       botao({ id: `cel:gram:u:${p.autor}:0:v`, rotulo: "Perfil", emoji: "👤" }),
-      p.autor === u ? botao({ id: `cel:gram:apagar:${id}`, rotulo: "Apagar", emoji: "🗑️", estilo: ButtonStyle.Danger }) : botaoSeguir(`cel:gram:sp:${id}`, segue(u, p.autor)),
+      ...(p.autor === u ? [botao({ id: `cel:gram:apagar:${id}`, rotulo: "Apagar", emoji: "🗑️", estilo: ButtonStyle.Danger })]
+        : [botaoSeguir(`cel:gram:sp:${id}`, segue(u, p.autor)), botao({ id: `cel:gram:denunciar:${id}`, rotulo: "Denunciar", emoji: "🚩" })]),
     ),
     navegacao({ id: `cel:gram:feed:${Math.max(0, n)}:v`, rotulo: "Feed" }),
   ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
@@ -469,6 +472,30 @@ async function telaComentarios(u: string, cor: number, id: string, inicio: numbe
     rolagem(`cel:gram:cs:${id}`, i, total, janela, Math.max(1, janela - 1), { topo: "Primeiros", fim: "Últimos" }),
     tierDe(u) ? navegacao({ id: `cel:gram:p:${id}:v`, rotulo: "Postagem" }, botao({ id: `cel:gram:pm:${id}`, rotulo: "Comentar", emoji: "💬" })) : null,
   ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
+}
+
+/** Uma denúncia por pessoa por post (id "<post>:<quem>"). */
+const DENUNCIAS = colecao<{ em: number }>("gram-denuncias");
+
+/** Manda a denúncia de um post para o 🚨・denúncias da equipe. */
+export async function denunciarPost(guild: Guild | null, post: string, quem: string, motivo: string): Promise<{ ok: boolean; frase: string }> {
+  const p = POSTS.pegar(post);
+  if (!p) return { ok: false, frase: "Esse post não existe mais." };
+  if (DENUNCIAS.pegar(`${post}:${quem}`)) return { ok: false, frase: "Você já denunciou esse post: a equipe vai olhar." };
+  const id = lerEstado().canais.staff_denuncias;
+  const canal = guild && id ? await guild.channels.fetch(id).catch(() => null) : null;
+  if (!canal?.isSendable()) return { ok: false, frase: "Não consegui avisar a equipe agora. Tente de novo ou abra um ticket." };
+  DENUNCIAS.gravar(`${post}:${quem}`, { em: Date.now() });
+  const total = DENUNCIAS.todos().filter(([k]) => k.startsWith(`${post}:`)).length;
+  await canal.send({
+    ...cartao("staff", [
+      texto(`## 🚩 Denúncia no MiGram\n-# Post de **${nomeDe(p.autor)}** (<@${p.autor}>) ・ denunciado por **${nomeDe(quem)}** (<@${quem}>) ・ ${total} denúncia(s) neste post`),
+      texto(`> ${motivo.split("\n").join("\n> ")}`),
+      texto(`-# Legenda: ${p.legenda.slice(0, 200) || "(sem legenda)"}${guild && p.mensagem ? ` ・ [ver o post](${linkDaMensagem(guild.id, p.canal, p.mensagem)})` : ""}\n-# Para tirar: \`/admin-mundo celular apagar-post\` (com motivo).`),
+    ]),
+    allowedMentions: { parse: [] },
+  }).catch((e) => console.error("Denúncia do Gram:", e));
+  return { ok: true, frase: "Denúncia enviada para a equipe. Obrigado por ajudar a manter o MiGram seguro." };
 }
 
 /** Apaga um post do MiGram: a mensagem do canal, o registro e as fotos do app. Devolve o post (ou null). */
@@ -515,6 +542,7 @@ export async function cartaoDoPost(id: string, p: Post, cor: number, guild: Guil
       botao({ id: `cel:gram:perfil:${id}`, rotulo: "Perfil", emoji: "👤" }),
       botao({ id: `cel:gram:apagar:${id}`, rotulo: "Apagar", emoji: "🗑️", estilo: ButtonStyle.Danger }),
     ),
+    linha(botao({ id: `cel:gram:denunciar:${id}`, rotulo: "Denunciar", emoji: "🚩" })),
   ], { anexos: [new AttachmentBuilder(png, { name: "post.png" })] });
 }
 /** A edição do post: troca a imagem e mantém só a foto original (escondida) dos anexos que já estão lá. */
@@ -836,7 +864,7 @@ async function telaPerfilDoMatch(u: string, cor: number, recado?: Recado): Promi
 
 /** O guia de cada app (o "❓ Como funciona" da tela de entrada do app; src/guias/). */
 const GUIA_DO_APP: Record<App["id"], string> = {
-  pay: "dinheiro", jobs: "empregos", home: "moradia", market: "lojas", map: "viagem", news: "redes", gram: "redes", chat: "redes", match: "redes",
+  pay: "dinheiro", jobs: "empregos", home: "moradia", market: "lojas", map: "viagem", news: "redes", gram: "redes", chat: "redes", match: "redes", fans: "redes",
 };
 
 /** A tela de entrada do app, com o "❓ Como funciona" (o Voltar do guia é `cel:app:<app>`, que reabre esta tela). */
@@ -855,6 +883,7 @@ async function telaDeEntrada(u: string, cor: number, app: App, guild: Guild | nu
     case "gram": return telaGram(u, cor, 0);
     case "chat": return telaChat(u, cor);
     case "match": return telaMatch(u, cor);
+    case "fans": return telaFans(u, cor);
   }
 }
 
@@ -886,6 +915,22 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
     const recado: Recado = ok ? { tipo: "sucesso", frase: "Postagem apagada do canal e do app." } : { tipo: "erro", frase: "Essa postagem não é sua ou já foi apagada." };
     const tela = tierDe(u) >= (appPorId("gram")?.tier ?? 1) ? await telaGram(u, await corDoUsuario(i.guild, u), 0, recado) : cartao("aviso", [aviso(recado.tipo, recado.frase)], { efemera: true, modulo: "celular" });
     return void (await i.editReply(edicao(tela))), true;
+  }
+  // 🚩 Denúncia de post do MiGram (pedido do dono, 26/11/2026: sensualidade é proibida no MiGram; o lugar é o MiFans).
+  if (id.startsWith("cel:gram:denunciar:") && i.isButton()) {
+    const post = id.slice("cel:gram:denunciar:".length);
+    if (!POSTS.pegar(post)) return void (await erro("Esse post não existe mais.")), true;
+    if (POSTS.pegar(post)!.autor === u) return void (await erro("Esse post é seu: para tirar, use 🗑️ Apagar.")), true;
+    return void (await i.showModal(new ModalBuilder().setCustomId(`celform:denuncia:${post}`).setTitle("Denunciar postagem").addLabelComponents(
+      new LabelBuilder().setLabel("O que há de errado?").setDescription("Vai para a equipe, que decide. Denúncia falsa também é falta.")
+        .setTextInputComponent(new TextInputBuilder().setCustomId("motivo").setStyle(TextInputStyle.Paragraph).setRequired(true).setMinLength(5).setMaxLength(300)
+          .setPlaceholder("Ex.: conteúdo sensual (proibido no MiGram), assédio, imagem de pessoa real...")),
+    ))), true;
+  }
+  if (id.startsWith("celform:denuncia:") && i.isModalSubmit()) {
+    const post = id.slice("celform:denuncia:".length);
+    const r = await denunciarPost(i.guild, post, u, i.fields.getTextInputValue("motivo").trim());
+    return void (await i.reply(cartao("aviso", [aviso(r.ok ? "sucesso" : "info", r.frase)], { efemera: true, modulo: "celular" }))), true;
   }
   if (!tierDe(u)) return void (await erro("Você não tem celular. Compre um no balcão do 🛍️ Shopping Hoshizora.")), true;
   const partes = id.split(":");
