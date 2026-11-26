@@ -55,22 +55,23 @@ test("títulos e cargos de nível", () => {
   assert.deepEqual(cargosDoNivel(20), { novato: false, veterano: true });
 });
 
-test("pontos: 1 a cada 5 níveis, nunca acima do potencial, dois cliques não gastam dois", async () => {
+test("pontos: 1 a cada 3 níveis, nunca acima do potencial, dois cliques não gastam dois", async () => {
   FICHAS.gravar("p1", {
     usuario: "p1", nome: "Hana", sexo: "feminino", genero: "mulher", origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "tokyo", raca: "elfo", idade: 120,
     atributos: { corpo: 2, destreza: 4, mental: 4, social: 3 }, potencial: { corpo: 3, destreza: 9, mental: 10, social: 5 },
     aprovadaEm: "2026-11-25", aprovadaPor: "0",
   });
-  // Nível 10 (4.500 XP): 2 pontos.
+  // Nível 10 (4.500 XP): 3 pontos.
   PROGRESSO.gravar("p1", { xp: 4500, pontosGastos: 0 });
-  assert.equal(pontosLivres(PROGRESSO.pegar("p1")!), 2);
+  assert.equal(pontosLivres(PROGRESSO.pegar("p1")!), 3);
   assert.ok(porPonto("p1", "corpo").ok);
   assert.equal(porPonto("p1", "corpo").ok, false, "corpo chegou no potencial 3");
   assert.ok(porPonto("p1", "mental").ok);
+  assert.ok(porPonto("p1", "mental").ok);
   assert.equal(porPonto("p1", "social").ok, false, "acabaram os pontos");
   const f = FICHAS.pegar("p1")!;
-  assert.deepEqual(f.atributos, { corpo: 3, destreza: 4, mental: 5, social: 3 });
-  assert.equal(PROGRESSO.pegar("p1")!.pontosGastos, 2);
+  assert.deepEqual(f.atributos, { corpo: 3, destreza: 4, mental: 6, social: 3 });
+  assert.equal(PROGRESSO.pegar("p1")!.pontosGastos, 3);
 
   const tela = await telaPontos(f);
   assert.ok(tela.flags & MessageFlags.IsComponentsV2);

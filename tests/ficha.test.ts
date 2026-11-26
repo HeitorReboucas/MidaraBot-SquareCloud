@@ -32,11 +32,11 @@ test("toda raça é maior de idade e tem atributos iniciais válidos", () => {
   assert.ok(total("anjo") > total("humano") && total("demonio") > total("humano"));
 });
 
-test("potencial vai do inicial até 2,5× (para baixo)", () => {
-  assert.deepEqual(faixaDoPotencial(3), [3, 7]);
-  assert.deepEqual(faixaDoPotencial(4), [4, 10]);
-  assert.deepEqual(faixaDoPotencial(5), [5, 12]);
-  assert.deepEqual(faixaDoPotencial(1), [1, 2]);
+test("potencial vai do inicial até 3× (para baixo)", () => {
+  assert.deepEqual(faixaDoPotencial(3), [3, 9]);
+  assert.deepEqual(faixaDoPotencial(4), [4, 12]);
+  assert.deepEqual(faixaDoPotencial(5), [5, 15]);
+  assert.deepEqual(faixaDoPotencial(1), [1, 3]);
 });
 
 test("sorteio da raça segue as chances", () => {
@@ -49,13 +49,13 @@ test("sorteio da raça segue as chances", () => {
   assert.equal(sortearRaca(() => 0.9999).chave, "demonio");
 });
 
-test("potencial sorteado fica entre o inicial e 2,5× o inicial", () => {
+test("potencial sorteado fica entre o inicial e 3× o inicial", () => {
   for (const r of RACAS) {
     const menor = rolarPotencial(r, () => 0);
     const maior = rolarPotencial(r, () => 0.9999);
     for (const a of ATRIBUTOS) {
       assert.equal(menor[a.chave], r.inicial[a.chave], `${r.nome}/${a.nome}: o pior sorteio é o próprio inicial`);
-      assert.equal(maior[a.chave], Math.floor(r.inicial[a.chave] * 2.5), `${r.nome}/${a.nome}: o melhor é 2,5×`);
+      assert.equal(maior[a.chave], Math.floor(r.inicial[a.chave] * 3), `${r.nome}/${a.nome}: o melhor é 3×`);
     }
   }
 });

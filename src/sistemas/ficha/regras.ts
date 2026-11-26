@@ -90,7 +90,7 @@ export interface DadosDoPersonagem {
   idade: number;
   /** Valor ATUAL de cada atributo (começa no inicial da raça e sobe evoluindo). */
   atributos: Atributos;
-  /** POTENCIAL: o máximo de cada atributo, sorteado na criação (inicial até 2,5×). */
+  /** POTENCIAL: o máximo de cada atributo, sorteado na criação (inicial até 3×). */
   potencial: Atributos;
 }
 

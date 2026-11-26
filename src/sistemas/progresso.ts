@@ -40,7 +40,8 @@ export const NIVEL_MAX = 50;
 export const MINIMO_DE_CARACTERES = 50;
 export const XP_MAX_POR_MENSAGEM = 60;
 export const CARACTERES_POR_MINUTO = 250;
-export const NIVEIS_POR_PONTO = 5;
+/** 1 ponto de atributo a cada 3 níveis (pedido do dono, 26/11/2026; era 5): 16 pontos até o 50. */
+export const NIVEIS_POR_PONTO = 3;
 
 // ---------------- Regras (puras) ----------------
 

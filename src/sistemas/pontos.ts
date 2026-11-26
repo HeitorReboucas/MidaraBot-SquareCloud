@@ -5,12 +5,12 @@
 // IDs: nivel:abrir (botão do /perfil) | nivel:pontos (voltar) | nivel:attr (menu) | nivel:ok:<atributo> (confirma)
 
 import { ButtonStyle, type Interaction } from "discord.js";
-import { transacao } from "../data/banco.ts";
-import { ATRIBUTOS, racaPorChave, type ChaveAtributo } from "../data/racas.ts";
+import { colecao, transacao } from "../data/banco.ts";
+import { ATRIBUTOS, racaPorChave, reescalarPotencial, type ChaveAtributo } from "../data/racas.ts";
 import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
 import { aplicarPotencial } from "./ficha/analise.ts";
-import { FICHAS } from "./ficha/dados.ts";
+import { FICHAS, RASCUNHOS, ROLAGENS } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
 import { atributosEmTexto } from "./ficha/telas.ts";
 import { retratoDe } from "./mochila.ts";
@@ -110,4 +110,42 @@ export async function tratarPontos(i: Interaction): Promise<boolean> {
     await i.update(edicao(await telaPontos(r.ficha, { tipo: "sucesso", frase: `${nome} subiu para **${r.ficha.atributos[at]}**!` })));
   }
   return true;
+}
+
+/**
+ * Potencial 2,5× → 3× (pedido do dono, 26/11/2026), uma vez: reescala o potencial das fichas, das fichas em criação e das
+ * rolagens guardadas, mantendo a sorte de cada um. Devolve quantos documentos mudaram.
+ */
+export function migrarPotencial3x(): number {
+  const MIGRACOES = colecao<{ em: number }>("migracoes");
+  if (MIGRACOES.pegar("potencial-3x")) return 0;
+  let n = 0;
+  transacao(() => {
+    for (const [u, f] of FICHAS.todos()) {
+      const r = racaPorChave(f.raca);
+      if (r && f.potencial) { FICHAS.gravar(u, { ...f, potencial: reescalarPotencial(r, f.potencial) }); n++; }
+    }
+    for (const [u, x] of RASCUNHOS.todos()) {
+      const r = racaPorChave(x.raca);
+      if (!r || (!x.potencial && !x.potenciais)) continue;
+      RASCUNHOS.gravar(u, {
+        ...x,
+        ...(x.potencial ? { potencial: reescalarPotencial(r, x.potencial) } : {}),
+        ...(x.potenciais ? { potenciais: x.potenciais.map((p) => reescalarPotencial(r, p)) } : {}),
+      });
+      n++;
+    }
+    for (const [u, x] of ROLAGENS.todos()) {
+      const r = racaPorChave(x.raca);
+      if (!r || (!x.potencial && !x.potenciais)) continue;
+      ROLAGENS.gravar(u, {
+        ...x,
+        ...(x.potencial ? { potencial: reescalarPotencial(r, x.potencial) } : {}),
+        ...(x.potenciais ? { potenciais: x.potenciais.map((p) => reescalarPotencial(r, p)) } : {}),
+      });
+      n++;
+    }
+    MIGRACOES.gravar("potencial-3x", { em: Date.now() });
+  });
+  return n;
 }

@@ -3,7 +3,7 @@
 // - A raça é SORTEADA (botão na ficha), uma vez só por pessoa: não se refaz.
 // - Atributos (pedido do dono, 25/11/2026): o valor INICIAL é fixo, definido pela raça. O que
 //   se sorteia é o POTENCIAL: o máximo que cada atributo pode alcançar evoluindo, entre o
-//   inicial e 2,5× o inicial (arredondado para baixo). São os 2 sorteios da ficha: raça e
+//   inicial e 3× o inicial (arredondado para baixo; era 2,5× até 26/11/2026, pedido do dono). São os 2 sorteios da ficha: raça e
 //   potencial. Combate: d20 + atributo.
 // - Só o humano é equilibrado. As outras têm ponto forte e ponto fraco; anjo e demônio,
 //   os mais raros, começam mais fortes.
@@ -31,7 +31,9 @@ export const ATRIBUTOS: readonly Atributo[] = [
 
 export const ATRIBUTO_MIN = 1;
 /** O potencial vai do inicial até inicial × POTENCIAL_X (arredondado para baixo). */
-export const POTENCIAL_X = 2.5;
+export const POTENCIAL_X = 3;
+/** O teto de antes (a migração reescala o potencial já sorteado). */
+export const POTENCIAL_X_ANTIGO = 2.5;
 export const IDADE_MINIMA = 18;
 
 export type Faixa = readonly [min: number, max: number];
@@ -118,7 +120,7 @@ export function sortearRaca(sorte: Sorte = Math.random): Raca {
 /** Inteiro entre min e max (inclusive). */
 export const rolar = ([min, max]: Faixa, sorte: Sorte = Math.random) => min + Math.floor(sorte() * (max - min + 1));
 
-/** Faixa do potencial de um atributo: do inicial até 2,5× o inicial (para baixo). */
+/** Faixa do potencial de um atributo: do inicial até 3× o inicial (para baixo). */
 export const faixaDoPotencial = (inicial: number): Faixa => [inicial, Math.floor(inicial * POTENCIAL_X)];
 
 /** Sorteia o POTENCIAL (máximo) de cada atributo, a partir dos iniciais da raça. */
@@ -129,6 +131,22 @@ export function rolarPotencial(raca: Raca, sorte: Sorte = Math.random): Atributo
     mental: rolar(faixaDoPotencial(raca.inicial.mental), sorte),
     social: rolar(faixaDoPotencial(raca.inicial.social), sorte),
   };
+}
+
+/**
+ * Potencial sorteado no teto ANTIGO (2,5×) levado para o novo (3×), mantendo a sorte: quem tirou o máximo continua no
+ * máximo, quem tirou o meio continua no meio, quem tirou o mínimo continua no inicial.
+ */
+export function reescalarPotencial(raca: Raca, pot: Atributos): Atributos {
+  const um = (k: ChaveAtributo) => {
+    const ini = raca.inicial[k];
+    const antes = Math.floor(ini * POTENCIAL_X_ANTIGO) - ini;
+    const agora = Math.floor(ini * POTENCIAL_X) - ini;
+    const v = pot[k];
+    if (v < ini || v > ini + antes) return v; // já fora da faixa antiga (equipe mexeu): não toca
+    return antes ? ini + Math.round(((v - ini) * agora) / antes) : v;
+  };
+  return { corpo: um("corpo"), destreza: um("destreza"), mental: um("mental"), social: um("social") };
 }
 
 /** Texto curto da chance: "80%", "7,5%". */

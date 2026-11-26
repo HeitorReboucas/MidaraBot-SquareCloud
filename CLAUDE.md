@@ -163,8 +163,9 @@ Já funcionam (24/11/2026):
 - **Níveis e XP** (`src/sistemas/progresso.ts`, `pontos.ts`, 25/11/2026): só **RP** dá XP (canais de RP das cidades
   e escolas); OFF entre `(( ))`, `[[ ]]` ou depois de `//` não conta, nem link/menção/emoji; mínimo 50 caracteres;
   XP = 1,4 × √caracteres (teto 60); **tempo de escrita** a 250 car/min (texto colado vale só a parte); sem teto
-  diário. Nível n pede 100 × n XP, até o 50; 1 ponto de atributo a cada 5 níveis, distribuído pelo `/perfil`
-  (nunca acima do potencial). Títulos do canal 🌟 Níveis; Novato até o 4, Veterano do 20. Aviso de nível só no
+  diário. Nível n pede 100 × n XP, até o 50; **1 ponto de atributo a cada 3 níveis** (16 até o 50; era a cada 5, subiu a pedido do
+  dono em 26/11/2026; quem já tinha nível ganhou os pontos na hora), distribuído pelo `/perfil` (nunca acima do potencial; os
+  acessórios passam dele). Títulos do canal 🌟 Níveis; Novato até o 4, Veterano do 20. Aviso de nível só no
   `/perfil`. Edição de ficha aprovada não desfaz pontos.
 
 - **Ferramentas da equipe + registro** (`src/sistemas/registro.ts`, 25/11/2026, pedido do dono): **todo sistema tem o
@@ -419,7 +420,9 @@ Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
 ### Especificação do Midara (PDF "Sistemas Fundamentais", 25/11/2026)
 
 O dono mandou implementar o documento **por fases, perguntando cada decisão**. Já decidido com ele:
-- Escala de atributos: a ATUAL (inicial da raça + potencial até 2,5×), não a 1–10 do documento.
+- Escala de atributos: a ATUAL (inicial da raça + potencial até **3×**; era 2,5×, subiu a pedido do dono em 26/11/2026: o potencial
+  já sorteado foi reescalado uma vez mantendo a sorte, `reescalarPotencial` em racas.ts e `migrarPotencial3x` em pontos.ts, nas
+  fichas, fichas em criação e rolagens guardadas), não a 1–10 do documento.
 - Economia: **reserva do MiBank** (quantia fixa criada uma vez; salários/recompensas saem dela, compras e contas
   voltam): Mi-Yens nunca nascem nem somem. Carteira × banco ainda não feitos.
 - **Um personagem por conta.**

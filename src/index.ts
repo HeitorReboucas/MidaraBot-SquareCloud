@@ -37,6 +37,7 @@ import { tratarCeo } from "./sistemas/ceo.ts";
 import { rotinaDoFans, tratarFans } from "./sistemas/celular/fans.ts";
 import { atualizarCartoesDasMoradias, rotinaDasMoradias, tratarMoradia } from "./sistemas/moradia-telas.ts";
 import { migrarParaComodos } from "./sistemas/casa.ts";
+import { migrarPotencial3x } from "./sistemas/pontos.ts";
 import { tratarComodo } from "./sistemas/casa-telas.ts";
 import { tratarCozinhaJunto } from "./sistemas/cozinha-junto.ts";
 import { tratarConvivencia } from "./sistemas/convivencia-telas.ts";
@@ -112,6 +113,12 @@ client.once(Events.ClientReady, async (c) => {
     .catch((e) => console.error("Registrar comandos:", e));
   await migrarFichasSemPotencial(guild).catch((e) => console.error("Migrar fichas:", e));
   await migrarGenerosAntigos(guild).catch((e) => console.error("Migrar sexo e gênero:", e));
+  try {
+    const n = migrarPotencial3x();
+    if (n) console.log(`Potencial 2,5× → 3×: ${n} ficha(s)/rolagem(ns) reescalada(s).`);
+  } catch (e) {
+    console.error("Migrar potencial:", e);
+  }
   // Economia: reserva inicial do MiBank (uma vez) e os 2.000 M¥ de quem já tinha ficha (retroativo, uma vez).
   try {
     const e = prepararEconomia();

@@ -46,7 +46,7 @@ test("baixar o XP abaixo dos pontos usados devolve os pontos; subir não", () =>
   const sobe = comXp(atrib, p, xpNoComecoDo(20));
   assert.equal(sobe.devolveu, false);
   assert.equal(nivelDe(sobe.progresso.xp).nivel, 20);
-  const desce = comXp(atrib, p, xpNoComecoDo(7)); // nível 7 dá 1 ponto, foram usados 2
+  const desce = comXp(atrib, p, xpNoComecoDo(4)); // nível 4 dá 1 ponto, foram usados 2
   assert.equal(desce.devolveu, true);
   assert.deepEqual(desce.atributos, base);
   assert.equal(desce.progresso.pontosGastos, 0);
