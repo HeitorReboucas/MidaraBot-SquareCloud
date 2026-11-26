@@ -88,6 +88,12 @@ export async function desenharNews(cor: number, hora: string, principal: Noticia
 
 // ---------------- 📸 MidaraGram: perfil e grade de fotos ----------------
 
+/** O texto recortado só no desenho das letras (sem a folga da linha), para centralizar de verdade num selo. */
+async function tinta(t: { input: Buffer; w: number; h: number }): Promise<{ input: Buffer; w: number; h: number }> {
+  const { data, info } = await sharp(t.input).trim({ threshold: 1 }).png().toBuffer({ resolveWithObject: true }).catch(() => ({ data: t.input, info: { width: t.w, height: t.h } }));
+  return { input: data, w: info.width, h: info.height };
+}
+
 export interface FotoNaGrade { arquivo: string | null; curtidas: number; numero: number }
 export const GRAM_COLUNAS = 3;
 export const GRAM_LINHAS = 4;
@@ -118,13 +124,15 @@ export async function desenharGram(cor: number, hora: string,
     const cx = x + (n % GRAM_COLUNAS) * (lado + gap);
     const cy = y + Math.floor(n / GRAM_COLUNAS) * (lado + gap);
     if (cy + lado > FIM) break;
-    // Número (para abrir pelo menu) e curtidas, por cima da foto (na própria miniatura).
-    const num = await texto(String(f.numero), 16, "#FFFFFF");
-    const c = f.curtidas ? await texto(`♡ ${f.curtidas}`, 17, VERMELHO) : null;
-    const selos = `<svg width="${lado}" height="${lado}" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="15" fill="${t.escuro}" opacity="0.85"/>${c ? `<rect x="8" y="${lado - 34}" width="${c.w + 20}" height="26" rx="13" fill="#FFFFFF" opacity="0.9"/>` : ""}</svg>`;
+    // Número (para abrir pelo menu) e curtidas, por cima da foto (na própria miniatura). O texto vai recortado pelo
+    // desenho (`tinta`): a caixa da fonte tem a altura da linha e deixava tudo alto e torto dentro da pílula.
+    const num = await tinta(await texto(String(f.numero), 16, "#FFFFFF"));
+    const c = f.curtidas ? await tinta(await texto(`♡ ${f.curtidas}`, 17, VERMELHO)) : null;
+    const pw = c ? c.w + 22 : 0, ph = 26, px = 8, py = lado - 8 - ph;
+    const selos = `<svg width="${lado}" height="${lado}" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="15" fill="${t.escuro}" opacity="0.85"/>${c ? `<rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="${ph / 2}" fill="#FFFFFF" opacity="0.9"/>` : ""}</svg>`;
     const mini = await sharp(await recorte(f.arquivo, "📸", t.cor, lado, lado, 18)).composite([
       { input: Buffer.from(selos), left: 0, top: 0 }, { input: num.input, left: Math.round(20 - num.w / 2), top: Math.round(20 - num.h / 2) },
-      ...(c ? [{ input: c.input, left: 18, top: lado - 32 }] : []),
+      ...(c ? [{ input: c.input, left: Math.round(px + (pw - c.w) / 2), top: Math.round(py + (ph - c.h) / 2) }] : []),
     ]).png().toBuffer();
     t.pecas.push({ input: mini, left: cx, top: cy });
   }
