@@ -297,6 +297,16 @@ export const EMOJIS: Record<string, readonly string[]> = {
   suor: ["💦"],
   teclado: ["⌨️"],
   soroban: ["🔢"],
+
+  // Lote 29 (26/11/2026): higiene e debuffs novos; os que mostram rosto são a mascote.
+  lenco_umedecido: ["🧻"],
+  desodorante: ["🧴"],
+  kit_de_higiene: ["🪥"],
+  higiene: ["🧼"],
+  ferido: ["🤕"],
+  inconsciente: ["💫"],
+  mal_cheiroso: ["🦨"],
+  imundo: ["🪰"],
 };
 
 const semVariacao = (e: string) => e.replace(/️/g, "");
