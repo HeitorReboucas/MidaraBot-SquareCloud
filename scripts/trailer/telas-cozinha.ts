@@ -1,10 +1,15 @@
 // Telas da COZINHA para a parte 2 do trailer: a mesa de preparo de verdade (src/ui/cozinha-imagem.ts) em cada etapa,
 // passo a passo, com duas receitas que juntas mostram as 6 etapas: Curry caseiro (cesta, panela, fogo) e Marmita
-// caseira (cortar, temperar, frigideira). Também a ficha da receita e o prato pronto com a mascote.
+// caseira (cortar, temperar, frigideira). Também a ficha de cada receita e o prato pronto com a mascote.
+// As animações vêm a 30 quadros por segundo e soltas (`ANIMACAO`), em vez do GIF leve do Discord.
 
-import { desenharMesa, desenharPrato, desenharReceita, type CenaDaCozinha, type Desenho, type Faixa } from "../../src/ui/cozinha-imagem.ts";
-import { EMOJI_DA_ETAPA, INGREDIENTES_DA_MESA, TEMPEROS, type Etapa } from "../../src/sistemas/minigames/jogos-cozinha.ts";
+import { desenharMesa, desenharPrato, desenharReceita, type Animacao, type CenaDaCozinha, type Desenho, type Faixa } from "../../src/ui/cozinha-imagem.ts";
+import { EMOJI_DA_ETAPA, INGREDIENTES_DA_MESA, NA_RECEITA, TEMPEROS, type Etapa } from "../../src/sistemas/minigames/jogos-cozinha.ts";
+import { RECEITAS } from "../../src/data/comodos.ts";
 import { itemPorId } from "../../src/data/itens.ts";
+
+/** O vídeo roda a 30 quadros por segundo: as animações da cozinha vêm assim, lisas. */
+const ANIMACAO: Animacao = { fps: 30, soltos: true };
 
 const ing = (id: string) => INGREDIENTES_DA_MESA[id]!;
 const prato = (id: string) => ({ nome: itemPorId(id)!.nome, emoji: itemPorId(id)!.emoji });
@@ -24,15 +29,15 @@ export const cesta = (pegos: number): Promise<Desenho> => desenharMesa(CURRY, {
   etapa: "cesta", faixa: faixa(ETAPAS_DO_CURRY, 0), pedidos: DO_CURRY.map(ing), mesa: MESA.map(ing), pegos: [1, 3, 5, 7].slice(0, pegos),
 });
 
-/** 🥄 A panela: os ingredientes entrando na ordem e depois as mexidas. */
+/** 🥄 A panela: os ingredientes entrando na ordem e depois as mexidas (a colher girando). */
 export const panela = (naPanela: number, mexidas: number): Promise<Desenho> => desenharMesa(CURRY, {
   etapa: "panela", faixa: faixa(ETAPAS_DO_CURRY, 1), ordem: DO_CURRY.map(ing), naPanela, mexidas, precisa: 4,
-});
+}, ANIMACAO);
 
-/** 🔥 A panela tampada no fogo (GIF que segue o relógio até o ponto). */
+/** 🔥 A panela tampada no fogo, seguindo o relógio até o ponto. */
 export const fogo = (): Promise<Desenho> => desenharMesa(CURRY, {
   etapa: "fogo", faixa: faixa(ETAPAS_DO_CURRY, 2), ingredientes: DO_CURRY.map(ing), espera: 4, desde: 0,
-});
+}, ANIMACAO);
 
 // ---------------- Marmita: cortar, temperar, frigideira ----------------
 
@@ -52,29 +57,36 @@ const PEDE = [2, 0, 1, 0, 0, 1];
 export const PASSOS_DO_TEMPERO = 4;
 export function temperar(n: number): Promise<Desenho> {
   const postos = PEDE.map(() => 0);
-  const ordem = [0, 0, 2, 5];
-  for (const k of ordem.slice(0, n)) postos[k]!++;
+  for (const k of [0, 0, 2, 5].slice(0, n)) postos[k]!++;
   const cena: CenaDaCozinha = { etapa: "temperar", faixa: faixa(ETAPAS_DA_MARMITA, 1), base: DA_MARMITA.map(ing), prateleira: TEMPEROS, pede: PEDE, postos };
   return desenharMesa(MARMITA, cena);
 }
 
-/** 🍳 A frigideira: antes de virar e depois de virar (GIFs que seguem o relógio). */
+/** 🍳 A frigideira: antes de virar e depois de virar, seguindo o relógio. */
 export const frigideira = (virou: boolean): Promise<Desenho> => desenharMesa(MARMITA, {
   etapa: "frigideira", faixa: faixa(ETAPAS_DA_MARMITA, 2), ing: ing("frango"), virou, espera: 3, desde: 0,
-});
+}, ANIMACAO);
 
-// ---------------- Receita e prato ----------------
+// ---------------- Receitas e prato ----------------
 
-export const receita = (): Promise<Buffer> => desenharReceita(CURRY, {
-  ingredientes: DO_CURRY.map(ing),
-  etapas: [["🧺", "🔪"], ["🥄", "🧂"], ["🔥"]],
-  porcoes: { rapido: 3, excelente: 4, normal: 3, mal: 2 },
-  tem: 12, gasta: 4, nivelDaCozinha: 3,
-  cozinheiro: { nome: "Cozinheiro(a)", pontos: 52, proximo: { nome: "Chef da casa", pontos: 90 }, segundos: 2 },
-});
+/** Todas as receitas do jogo, na ordem do catálogo (src/data/comodos.ts). */
+export const TODAS_AS_RECEITAS = RECEITAS.map((r) => r.item);
+
+/** A ficha de uma receita, como o jogador vê ao escolher (com a cozinha no nível que ela pede). */
+export function receita(item = "curry_caseiro"): Promise<Buffer> {
+  const r = RECEITAS.find((x) => x.item === item)!;
+  const cena = NA_RECEITA[item]!;
+  return desenharReceita(prato(item), {
+    ingredientes: cena.ingredientes.map(ing),
+    etapas: cena.etapas.map((ops) => ops.map((e) => EMOJI_DA_ETAPA[e])),
+    porcoes: { rapido: r.porcoes, excelente: r.porcoes + 1, normal: r.porcoes, mal: Math.max(0, r.porcoes - 1) },
+    tem: 12, gasta: r.ingredientes, nivelDaCozinha: r.nivel,
+    cozinheiro: { nome: "Cozinheiro(a)", pontos: 52, proximo: { nome: "Chef da casa", pontos: 90 }, segundos: 2 },
+  });
+}
 
 /** O prato pronto: Excelente (mascote encantada) ou queimado (mascote decepcionada). */
 export const pratoPronto = (queimou: boolean): Promise<Desenho> => desenharPrato(queimou ? MARMITA : CURRY, queimou
   ? { porcoes: 0, nota: "mal", acertos: 0, queimou: true, cozinheiro: { nome: "Cozinheiro(a)", subiu: false } }
   : { porcoes: 4, nota: "excelente", acertos: 3, queimou: false, cozinheiro: { nome: "Chef da casa", subiu: true } },
-  () => 0.1);
+  () => 0.1, ANIMACAO);

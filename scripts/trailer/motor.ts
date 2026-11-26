@@ -18,6 +18,8 @@ export interface Camada {
   opac?: number;
   giro?: number;
   sombra?: boolean;
+  /** Camadas que mudam a cada quadro mas têm o mesmo contorno (a mesa da cozinha) dividem a sombra por este id. */
+  sombraId?: string;
 }
 
 let contador = 0;
@@ -42,7 +44,7 @@ export const mix = (a: number, b: number, p: number) => a + (b - a) * p;
 
 interface Pronta { buf: Buffer; w: number; h: number }
 const cache = new Map<string, Pronta>();
-const MAX_CACHE = 600;
+const MAX_CACHE = 400;
 
 async function preparar(c: Camada): Promise<{ img: Pronta; sombra: Pronta | null }> {
   const escala = c.escala ?? 1;
@@ -62,7 +64,7 @@ async function preparar(c: Camada): Promise<{ img: Pronta; sombra: Pronta | null
   }
   let sombra: Pronta | null = null;
   if (c.sombra) {
-    const ch = `${chave}|sombra`;
+    const ch = c.sombraId ? `${c.sombraId}|${w}|${h}|${giro}|${opac}|sombra` : `${chave}|sombra`;
     sombra = cache.get(ch) ?? null;
     if (!sombra) {
       const pad = 40;

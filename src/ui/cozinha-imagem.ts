@@ -34,7 +34,18 @@ type Peca = sharp.OverlayOptions;
 interface Cena { fundo?: Buffer; svg: string[]; pecas: Peca[] }
 
 export interface IngredienteNaMesa { emoji: string; nome: string }
-export interface Desenho { imagem: Buffer; gif: boolean }
+export interface Desenho {
+  imagem: Buffer;
+  gif: boolean;
+  /** Só com `soltos` (Animacao): os quadros em PNG e quanto cada um dura (ms). */
+  quadros?: { png: Buffer; ms: number }[];
+}
+/**
+ * Como animar. O padrão é o do Discord: poucos quadros, GIF leve (relógio de meio em meio segundo, colher e prato em
+ * 8 quadros). O trailer (scripts/trailer/) pede `fps: 30` e `soltos: true`: o mesmo desenho, liso, sem montar o GIF.
+ * As animações são contínuas no tempo (vapor, chamas, bolhas, brilhos), então nos quadros do padrão saem como antes.
+ */
+export interface Animacao { fps?: number; soltos?: boolean }
 
 /** A faixa das 3 etapas, no pé da ficha: ✓ acertou, ✗ errou, a da vez em destaque. */
 export interface Faixa { emojis: readonly string[]; atual: number; resultados: readonly boolean[] }
@@ -161,11 +172,14 @@ async function pratoDeServir(c: Cena, cx: number, cy: number, lado: number): Pro
   c.svg.push(`<circle cx="${cx}" cy="${cy}" r="${lado / 2}" fill="#FFFFFF"/><circle cx="${cx}" cy="${cy}" r="${lado / 2 - 30}" fill="none" stroke="#F2D6E0" stroke-width="5"/>`);
 }
 
-/** Junta quadros (o fundo pronto + as camadas de cada quadro) num GIF. `loop` 0 = sem fim; 1 = uma vez. */
-async function animar(fundo: Buffer, quadros: Peca[][], delay: number | number[], loop = 0): Promise<Buffer> {
+/** Junta quadros (o fundo pronto + as camadas de cada quadro) num GIF. `loop` 0 = sem fim; 1 = uma vez. Com `o.soltos`, devolve os quadros. */
+async function animar(fundo: Buffer, quadros: Peca[][], delay: number | number[], loop = 0, o: Animacao = {}): Promise<Desenho> {
   const imagens = await Promise.all(quadros.map((q) => (q.length ? sharp(fundo).composite(q).png().toBuffer() : fundo)));
-  return sharp(imagens, { join: { animated: true } }).gif({ delay, loop, effort: 7, dither: 0 }).toBuffer();
+  if (o.soltos) return { imagem: imagens[0]!, gif: true, quadros: imagens.map((png, k) => ({ png, ms: Array.isArray(delay) ? delay[k]! : delay })) };
+  return { imagem: await sharp(imagens, { join: { animated: true } }).gif({ delay, loop, effort: 7, dither: 0 }).toBuffer(), gif: true };
 }
+/** Vai e volta: 0 nos quadros pares do padrão e 1 nos ímpares; entre eles, liso. */
+const vaivem = (fase: number) => (1 - Math.cos(Math.PI * fase)) / 2;
 
 /** Sorteio repetível (posição das bolhas, pitadas...). */
 function semente(n: number): () => number {
@@ -294,7 +308,7 @@ function vapor(cx: number, y: number, forca: number, fase: number, cor = "#FFFFF
   const alto = 60 + 90 * forca;
   return Array.from({ length: n }, (_, k) => {
     const dx = (k - (n - 1) / 2) * larg;
-    const ond = (fase + k) % 2 ? 14 : -14;
+    const ond = -14 * Math.cos(Math.PI * (fase + k));
     return `<path d="M${cx + dx} ${y} C${cx + dx - ond} ${y - alto * 0.3} ${cx + dx + ond} ${y - alto * 0.6} ${cx + dx} ${y - alto} " stroke="${cor}" stroke-width="10" fill="none" stroke-linecap="round" opacity="${0.35 + 0.4 * forca}"/>`;
   }).join("");
 }
@@ -303,16 +317,20 @@ function vapor(cx: number, y: number, forca: number, fase: number, cor = "#FFFFF
 const brilhos = (cx: number, cy: number, raio: number, fase: number) =>
   [0, 1, 2, 3, 4, 5].map((k) => {
     const ang = ((k * 60 + fase * 20) * Math.PI) / 180;
-    return brilho(cx + Math.cos(ang) * raio, cy + Math.sin(ang) * raio * 0.8, (k + fase) % 2 ? 14 : 9, "#FFF3A6");
+    return brilho(cx + Math.cos(ang) * raio, cy + Math.sin(ang) * raio * 0.8, 9 + 5 * vaivem(k + fase), "#FFF3A6");
   }).join("");
 
 // ---------------- As cenas ----------------
 
-/** Quadros do relógio: de `desde` até um pouco depois do ponto, de meio em meio segundo; o último fica parado. */
-function relogio(espera: number, desde: number): { t: number[]; delay: number[] } {
+/**
+ * Quadros do relógio: de `desde` até um pouco depois do ponto (de meio em meio segundo no padrão); o último fica parado.
+ * `fase`: o quadro na contagem do padrão (2 por segundo), contínua com mais fps.
+ */
+function relogio(espera: number, desde: number, fps = 2): { t: number[]; fase: number[]; delay: number[] } {
   const t: number[] = [];
-  for (let s = Math.max(0, desde); s <= espera + 4; s += 0.5) t.push(s);
-  return { t, delay: t.map((_, k) => (k === t.length - 1 ? 20_000 : 500)) };
+  const inicio = Math.max(0, desde);
+  for (let i = 0; inicio + i / fps <= espera + 4; i++) t.push(inicio + i / fps);
+  return { t, fase: t.map((s) => (s - inicio) * 2), delay: t.map((_, k) => (k === t.length - 1 ? 20_000 : Math.round(1000 / fps))) };
 }
 /** Onde o relógio está: antes do ponto, no ponto (com a folga) ou passou. */
 const fase = (s: number, espera: number) => (s < espera - 1.5 ? "antes" : s <= espera + 1.5 ? "ponto" : "passou");
@@ -353,7 +371,7 @@ async function colherGirada(cx: number, cy: number, giro: number): Promise<Peca 
   return { input: girado, left: Math.round(cx - rx - (g.width ?? w) / 2), top: Math.round(cy - ry - (g.height ?? h) / 2) };
 }
 
-export async function desenharMesa(prato: { nome: string; emoji: string }, e: CenaDaCozinha): Promise<Desenho> {
+export async function desenharMesa(prato: { nome: string; emoji: string }, e: CenaDaCozinha, o: Animacao = {}): Promise<Desenho> {
   const c: Cena = { svg: [], pecas: [] };
   await fundoDaMesa(c);
   if (e.faixa) await faixa(c, e.faixa);
@@ -508,8 +526,10 @@ export async function desenharMesa(prato: { nome: string; emoji: string }, e: Ce
     // Mexendo: GIF com a colher dando a volta na panela. Antes disso, imagem parada.
     if (e.mexidas > 0 && todos) {
       const fundo = await fechar(c);
-      const quadros = await Promise.all(Array.from({ length: 8 }, (_, k) => quadro(giro + k * 45, true)));
-      return { imagem: await animar(fundo, quadros, 110), gif: true };
+      // Uma volta em 0,88 s: 8 quadros no padrão, mais com fps.
+      const n = o.fps ? Math.max(8, Math.round(0.88 * o.fps)) : 8;
+      const quadros = await Promise.all(Array.from({ length: n }, (_, k) => quadro(giro + (k * 360) / n, true)));
+      return animar(fundo, quadros, o.fps ? Math.round(1000 / o.fps) : 110, 0, o);
     }
     c.pecas.push(...(await quadro(giro, false)));
     return png();
@@ -584,20 +604,23 @@ export async function desenharMesa(prato: { nome: string; emoji: string }, e: Ce
     }
     const fundo = await fechar(c);
     const pecaCorpo = comArte ? await pecaDoUtensilio("panela_lado", cx, topo + corpo.a / 2, 400, 240) : null;
-    const { t, delay } = relogio(e.espera, e.desde);
-    const quadros = await Promise.all(t.map(async (s, k): Promise<Peca[]> => {
+    const { t, fase: fases, delay } = relogio(e.espera, e.desde, o.fps);
+    const quadros = await Promise.all(t.map(async (s, i): Promise<Peca[]> => {
+      const k = fases[i]!;
       const f = fase(s, e.espera);
       const nivel = Math.min(1, s / e.espera);
-      const pulo = f === "ponto" ? (k % 2 ? -10 : 0) : nivel > 0.6 && k % 2 ? -3 : 0;
+      const pulo = f === "ponto" ? -10 * vaivem(k) : nivel > 0.6 ? -3 * vaivem(k) : 0;
       const chamas = [-110, -66, -22, 22, 66, 110].map((dx, j) => {
-        const h = 30 + ((j + k) % 3) * 8 + (f === "passou" ? 14 : 0);
+        const h = 30 + 8 * (1 - Math.cos((2 * Math.PI * (j + k)) / 3)) + (f === "passou" ? 14 : 0);
         return `<path d="M${cx + dx - 16} ${base} Q${cx + dx - 18} ${base - h * 0.6} ${cx + dx} ${base - h} Q${cx + dx + 18} ${base - h * 0.6} ${cx + dx + 16} ${base} Z" fill="#FF8A3D"/>
           <path d="M${cx + dx - 8} ${base} Q${cx + dx - 8} ${base - h * 0.35} ${cx + dx} ${base - h * 0.6} Q${cx + dx + 8} ${base - h * 0.35} ${cx + dx + 8} ${base} Z" fill="#FFD45E"/>`;
       }).join("");
-      // Bolhas escapando pela beirada da tampa: mais bolhas quanto mais perto do ponto.
-      const sorte = semente(k + 1);
-      const bolhas = Array.from({ length: Math.round(2 + 9 * nivel) }, () =>
-        `<circle cx="${cx - 170 + sorte() * 340}" cy="${topo - 10 - sorte() * 30 + pulo}" r="${4 + sorte() * 7}" fill="#FFFFFF" opacity="0.8"/>`).join("");
+      // Bolhas escapando pela beirada da tampa e subindo: mais bolhas quanto mais perto do ponto.
+      const bolhas = Array.from({ length: Math.round(2 + 9 * nivel) }, (_, j) => {
+        const sorte = semente(j + 1);
+        const x = cx - 170 + sorte() * 340, r = 4 + sorte() * 7, sobe = (sorte() * 30 + s * (14 + sorte() * 10)) % 34;
+        return `<circle cx="${x}" cy="${topo - 6 - sobe + pulo}" r="${r}" fill="#FFFFFF" opacity="${(0.85 * (1 - sobe / 40)).toFixed(2)}"/>`;
+      }).join("");
       const fumaca = f === "passou" ? vapor(cx, topo - 80 + pulo, 1, k, "#4A4650", 110) : vapor(cx, topo - 80 + pulo, nivel, k);
       const brilho_ = f === "ponto" ? brilhos(cx, topo + 40, 230, k) : "";
       if (comArte) {
@@ -609,7 +632,7 @@ export async function desenharMesa(prato: { nome: string; emoji: string }, e: Ce
         <rect x="${cx - 196}" y="258" width="392" height="16" rx="8" fill="#9AA2AD"/><rect x="${cx - 26}" y="192" width="52" height="26" rx="13" fill="#2F2C33"/></g>`;
       return [camada(chamas + bolhas + tampaSvg + fumaca + brilho_)];
     }));
-    return { imagem: await animar(fundo, quadros, delay, 1), gif: true };
+    return animar(fundo, quadros, delay, 1, o);
   }
 
   // Frigideira: vista de cima; o lado de baixo doura até a hora de virar, depois o outro até a hora de tirar.
@@ -636,19 +659,22 @@ export async function desenharMesa(prato: { nome: string; emoji: string }, e: Ce
   c.pecas.push(camada(`<circle cx="${cx}" cy="${cy}" r="${raio * 0.95}" fill="#E9C46A" opacity="0.18"/>`));
   await porIcone(c, e.ing.emoji, 250, cx, cy, 0, e.virou);
   const fundo = await fechar(c);
-  const { t, delay } = relogio(e.espera, e.desde);
-  const quadros = t.map((s, k): Peca[] => {
+  const { t, fase: fases, delay } = relogio(e.espera, e.desde, o.fps);
+  const quadros = t.map((s, i): Peca[] => {
+    const k = fases[i]!;
     const f = fase(s, e.espera);
     const nivel = Math.min(1, s / e.espera);
-    const sorte = semente(k + 11);
-    const chiado = Array.from({ length: Math.round(4 + 14 * nivel) }, () => {
+    // O chiado: bolhinhas de óleo em volta, cada uma no seu lugar, crescendo e sumindo.
+    const chiado = Array.from({ length: Math.round(4 + 14 * nivel) }, (_, j) => {
+      const sorte = semente(j + 11);
       const ang = sorte() * 2 * Math.PI, dist = raio * 0.7 + sorte() * raio * 0.3;
-      return `<circle cx="${cx + Math.cos(ang) * dist}" cy="${cy + Math.sin(ang) * dist}" r="${2 + sorte() * 5}" fill="#FFF6D6" opacity="0.85"/>`;
+      const pulsa = 0.55 + 0.45 * Math.sin(Math.PI * (k * 0.9 + sorte() * 2));
+      return `<circle cx="${cx + Math.cos(ang) * dist}" cy="${cy + Math.sin(ang) * dist}" r="${((2 + sorte() * 5) * pulsa).toFixed(1)}" fill="#FFF6D6" opacity="0.85"/>`;
     }).join("");
     const fumaca = f === "passou" ? vapor(cx, cy - 90, 1, k, "#3E3A44", 100) : vapor(cx, cy - 90, nivel * 0.8, k);
     return [camada(chiado + fumaca + (f === "ponto" ? brilhos(cx, cy, raio + 40, k) : ""))];
   });
-  return { imagem: await animar(fundo, quadros, delay, 1), gif: true };
+  return animar(fundo, quadros, delay, 1, o);
 }
 
 // ---------------- O prato pronto, com a mascote julgando ----------------
@@ -698,7 +724,7 @@ export interface Prova {
 
 const NOME_DA_NOTA: Record<NotaDoPrato, string> = { excelente: "Excelente", bom: "Bom", raspando: "Raspando", mal: "Mal" };
 
-export async function desenharPrato(prato: { nome: string; emoji: string }, p: Prova, sorte: () => number = Math.random): Promise<Desenho> {
+export async function desenharPrato(prato: { nome: string; emoji: string }, p: Prova, sorte: () => number = Math.random, o: Animacao = {}): Promise<Desenho> {
   const l = 1000, a = 460;
   const c: Cena = { svg: [], pecas: [] };
   await fundoDaMesa(c, l, a);
@@ -731,15 +757,19 @@ export async function desenharPrato(prato: { nome: string; emoji: string }, p: P
   const mascote = arteDaMascote(p.nota);
   const cara = mascote ? await sharp(mascote).resize(270, 270, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer() : null;
   const triste = p.queimou || p.nota === "mal";
-  const quadros = Array.from({ length: 8 }, (_, k): Peca[] => {
+  // Um ciclo em 1,04 s: 8 quadros no padrão, mais com fps (k vai de 0 a 8, contínuo).
+  const n = o.fps ? Math.max(8, Math.round(1.04 * o.fps)) : 8;
+  const quadros = Array.from({ length: n }, (_, q): Peca[] => {
+    const k = (q * 8) / n;
+    const v = vaivem(k);
     const sobe = Math.round(Math.sin((k / 8) * 2 * Math.PI) * 6);
     const enfeite = triste
       ? vapor(cx, cy - 70, 1, k, "#6E6A70", 70)
-      : vapor(cx, cy - 70, 0.7, k) + ((k % 2) ? brilho(cx + 130, cy - 120, 11, "#FFFFFF") + brilho(cx - 140, cy + 110, 8, "#FFFFFF") : brilho(cx + 140, cy - 100, 7, "#FFFFFF")) +
-        (p.nota === "excelente" ? brilhos(858, 330, 120, k) + brilho(meio - 122, ky + 176 + (k % 2) * 10, k % 2 ? 11 : 7, "#FFE38A") + brilho(meio + 122, ky + 200 - (k % 2) * 10, k % 2 ? 7 : 11, "#FFE38A") : "");
+      : vapor(cx, cy - 70, 0.7, k) + brilho(cx + 130, cy - 120, 11, "#FFFFFF", v) + brilho(cx - 140, cy + 110, 8, "#FFFFFF", v) + brilho(cx + 140, cy - 100, 7, "#FFFFFF", 1 - v) +
+        (p.nota === "excelente" ? brilhos(858, 330, 120, k) + brilho(meio - 122, ky + 176 + v * 10, 7 + 4 * v, "#FFE38A") + brilho(meio + 122, ky + 200 - v * 10, 11 - 4 * v, "#FFE38A") : "");
     return [camada(enfeite + sakura(cx + 150, cy + 140, 14, k * 8, "#F7B6C8", "#FFFFFF"), l, a), ...(cara ? [{ input: cara, left: 724, top: 178 + sobe }] : [])];
   });
-  return { imagem: await animar(fundo, quadros, 130), gif: true };
+  return animar(fundo, quadros, o.fps ? Math.round(1000 / o.fps) : 130, 0, o);
 }
 
 // ---------------- A página da receita ----------------

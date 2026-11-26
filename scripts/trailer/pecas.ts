@@ -143,6 +143,15 @@ export async function quadrosDoGif(buf: Buffer, id: string): Promise<Gif> {
   }
   return { quadros, inicios, total: tempo };
 }
+/** Os quadros de um desenho da cozinha: os soltos (pedidos com `soltos`), o GIF ou a imagem parada. */
+export async function quadrosDoDesenho(d: { imagem: Buffer; quadros?: { png: Buffer; ms: number }[] }, id: string): Promise<Gif> {
+  if (!d.quadros?.length) return quadrosDoGif(d.imagem, id);
+  const quadros = await Promise.all(d.quadros.map((q, i) => img(q.png, `${id}#${i}`)));
+  const inicios: number[] = [];
+  let tempo = 0;
+  for (const q of d.quadros) { inicios.push(tempo); tempo += q.ms / 1000; }
+  return { quadros, inicios, total: tempo };
+}
 /** O quadro do GIF `s` segundos depois de aparecer (sem repetir: para no último, como o relógio da panela). */
 export function quadroDoGif(g: Gif, s: number, repetir = false): Img {
   const tt = repetir ? ((s % g.total) + g.total) % g.total : Math.max(0, s);

@@ -331,6 +331,8 @@ export const EMOJIS: Record<string, readonly string[]> = {
   legumes_salteados: ["🥗"],
   gyoza: ["🥟"],
   tempura: ["🍤"],
+  // Lote 33 (26/11/2026): nível de cozinheiro e "Com capricho" (chapéu de chef, sem rosto).
+  cozinheiro: ["👩‍🍳", "🧑‍🍳"],
 };
 
 const semVariacao = (e: string) => e.replace(/️/g, "");
@@ -386,11 +388,16 @@ export function emTexto(texto: string): string {
     .join("");
 }
 
+/**
+ * Todos os Unicode do mapa numa expressão só, do MAIS LONGO para o mais curto: emoji composto (👩‍🍳 = 👩 + ZWJ + 🍳)
+ * casa inteiro antes do pedaço (🍳), senão "👩‍🍳" virava "👩‍" + o emoji da cozinha.
+ */
+const QUALQUER_EMOJI = new RegExp(
+  [...PELO_UNICODE.keys()].sort((a, b) => b.length - a.length).map((u) => `${u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\ufe0f?`).join("|"),
+  "gu",
+);
+
 function trocarEmojis(texto: string): string {
-  let saida = texto;
-  for (const [u] of PELO_UNICODE) {
-    const bot = emojiDoBot(u);
-    if (bot !== u) saida = saida.replaceAll(new RegExp(`${u}\\ufe0f?`, "gu"), bot);
-  }
-  return saida;
+  // O que casou e ainda não foi enviado (sem id) fica como está, inteiro.
+  return texto.replace(QUALQUER_EMOJI, (achado) => emojiDoBot(achado));
 }

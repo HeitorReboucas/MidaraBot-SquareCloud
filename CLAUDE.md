@@ -298,7 +298,7 @@ Já funcionam (24/11/2026):
   Aprendiz → Ajudante (15) → Cozinheiro(a) (40) → Chef da casa (90) → Mestre-cuca (160), cada nível +1 s por etapa. Arte: ingredientes
   e temperos em `assets/emojis/rp_ing_<id>.png` (lote 31), mascote `rp_mascote_encantada`/`_decepcionada` (31b), **utensílios e o
   tampo da mesa** em `assets/cozinha/<nome>.png` (31c: tábua, faca, colher, cesta, pratinho, panela de cima/de lado, tampa, fogão,
-  boca, frigideira, tigela, prato); sem a arte, o desenho de código entra. GIF pede sharp 0.34+. **10 receitas** (lote 32, pedido do
+  boca, frigideira, tigela, prato); sem a arte, o desenho de código entra. GIF pede sharp 0.34+. As animações (vapor, chamas, bolhas, brilhos, colher, prato) são contínuas no tempo: o padrão é o GIF leve do Discord, e `desenharMesa`/`desenharPrato` aceitam `{ fps, soltos }` (o trailer pede 30 quadros por segundo, soltos). O 👩‍🍳/🧑‍🍳 (Com capricho e nível de cozinheiro) é o `rp_cozinheiro`, chapéu de chef (lote 33). **10 receitas** (lote 32, pedido do
   dono): nível 1 Refeição, 🥞 Tamagoyaki, 🥣 Missoshiro (a sopa mata a sede) ・ 2 Marmita, 🍖 Gyudon, 🥗 Legumes salteados ・ 3 Curry,
   🥟 Gyoza ・ 4 Nabe, 🍤 Tempurá; as fritas dão um pouco de vida. **👫 Cozinhar junto** (`cozinha-junto.ts`, pedido do dono): da página
   da receita, chama alguém que usa a cozinha daqui e está na cidade; o convite sai no canal da casa (o post da Cozinha na mansão),
@@ -572,7 +572,7 @@ a ficha da receita, as 6 etapas do capricho na mesa de preparo de verdade (GIFs 
 e queimado) e o nível de cozinheiro. `telas.ts` desenha as telas, `motor.ts` monta os quadros (sharp → ffmpeg),
 `pecas.ts` tem o que as duas partes dividem (placas, fundo, sakuras, GIF, render), `index.ts` é a linha do tempo.
 Sai em `dados/trailer/`: `trailer.mp4` (o principal: o dono tem Nitro) e `trailer-discord.mp4` (até 10 MB, para quem não tem). `-- --previa 5,20` gera só
-os quadros desses segundos. Banco em memória: não toca no `midara.db`. Música: Apple Cider (CC0, `assets/trailer/`).
+os quadros desses segundos. A Parte 2 abre com as 10 receitas passando e anima a cozinha a 30 quadros por segundo. Banco em memória: não toca no `midara.db`. Música: Apple Cider (CC0, `assets/trailer/`).
 Precisa do ffmpeg no PATH.
 
 ## Skills do projeto
