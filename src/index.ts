@@ -23,6 +23,7 @@ import { fecharTopicosParados, migrarFichasSemPotencial, migrarGenerosAntigos } 
 import { consertarTelas, tratarFicha } from "./sistemas/ficha/fluxo.ts";
 import { tratarMochila } from "./sistemas/mochila.ts";
 import { tratarAcessorios } from "./sistemas/acessorios.ts";
+import { enviarResumos, tratarHoje } from "./sistemas/hoje.ts";
 import { tratarPerfil } from "./sistemas/perfil.ts";
 import { tratarPainelDeMochila } from "./comandos/admin/mochila.ts";
 import { tratarMontagem } from "./sistemas/montagem.ts";
@@ -172,6 +173,8 @@ client.once(Events.ClientReady, async (c) => {
   const rodarCelulares = () => sincronizarCelulares(guild).catch((e) => console.error("Cargo do celular:", e));
   await rodarCelulares();
   setInterval(rodarCelulares, DEZ_MINUTOS);
+  // Resumo do dia por DM (só para quem ligou na tela 📅 Hoje), uma vez por dia a partir das 10h.
+  setInterval(() => enviarResumos(c).catch((e) => console.error("Resumo do dia:", e)), DEZ_MINUTOS);
   // Viagem: ao ligar, cada personagem fica só com o cargo da cidade onde está; de 30 em 30 s, quem chegou muda de cidade.
   await sincronizarLocalizacao(guild).catch((e) => console.error("Localização:", e));
   await sincronizarMoradiasDe(guild).catch((e) => console.error("Moradias (cidade):", e));
@@ -212,6 +215,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarPerfil(interaction)) return;
     if (await tratarMochila(interaction)) return;
     if (await tratarAcessorios(interaction)) return;
+    if (await tratarHoje(interaction)) return;
     if (await tratarOferta(interaction)) return;
     if (await tratarMontagem(interaction)) return;
     if (await tratarMesa(interaction)) return;

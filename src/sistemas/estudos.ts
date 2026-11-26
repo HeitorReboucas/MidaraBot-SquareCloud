@@ -37,6 +37,7 @@ import { iniciarPartida, passouNaEntrevista, type Nivel, type Partida } from "./
 import { ESFORCO, gastarAgora, impedimento } from "./necessidades.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
 import { localDe } from "./viagem.ts";
+import { registrarAcao } from "./missoes.ts";
 
 export type Resultado = { ok: true } | { ok: false; erro: string };
 export type Pagamento = "carteira" | "banco";
@@ -292,6 +293,7 @@ export function encerrarAula(u: string, agora = Date.now()): FimDaAula {
     MATRICULAS.gravar(u, { ...sem, aulas, diaDaAula: dia, aulasNoDia: aulasHoje(m, agora) + 1, ultimaAula: agora, avisado: false });
     // Estudar cansa (necessidades.ts): fome, sede, energia e higiene.
     gastarAgora(u, ESFORCO.estudo, agora);
+    registrarAcao(u, "aula", 1, agora);
     return { ok: true as const, valido: true as const, aulas, total: c.aulasPorPeriodo, prova: aulas >= c.aulasPorPeriodo };
   });
 }

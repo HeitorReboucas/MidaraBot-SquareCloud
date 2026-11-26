@@ -16,7 +16,7 @@
 //      formulários bancoform:<depositar|sacar|transferir|chave>
 
 import { randomUUID } from "node:crypto";
-import { AttachmentBuilder, ButtonStyle, ModalBuilder, type ButtonInteraction, type Interaction, type ModalSubmitInteraction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, MessageFlags, ModalBuilder, type ButtonInteraction, type Interaction, type ModalSubmitInteraction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import { COR, aviso, botao, cabecalho, cartao, divisoria, edicao, imagem, linha, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { desenharLista, desenharPay, linhasDaLista } from "../ui/apps-imagem.ts";
@@ -286,7 +286,11 @@ async function clique(i: ButtonInteraction, [acao = "", a1 = ""]: string[]) {
   const u = i.user.id;
   const cor = await corDoUsuario(i.guild, u);
   const inicioDoBanco = (r?: Recado) => telaBanco(u, r, cor);
-  const tela = async (p: Promise<Payload>) => void (await i.update(edicao(await p)));
+  // Responde ao clique ANTES de desenhar a imagem: o Discord dá 3 s, e desenhar num servidor lento passa disso.
+  const tela = async (p: Promise<Payload>) => {
+    await i.deferUpdate();
+    await i.editReply(edicao(await p));
+  };
   if (acao === "abrir") return void (await i.reply(await inicioDoBanco()));
   // Botão antigo (celular trocado): o tier manda.
   // Quem trocou para um celular mais simples ainda resgata o que já aplicou; só não aplica mais.
@@ -336,7 +340,11 @@ async function formularioEnviado(i: ModalSubmitInteraction, acao: string) {
   const u = i.user.id;
   const cor = await corDoUsuario(i.guild, u);
   const inicioDoBanco = (r?: Recado) => telaBanco(u, r, cor);
-  const tela = async (p: Promise<Payload>) => void (await (i.isFromMessage() ? i.update(edicao(await p)) : i.reply(await p)));
+  const tela = async (p: Promise<Payload>) => {
+    if (i.isFromMessage()) await i.deferUpdate();
+    else await i.deferReply({ flags: MessageFlags.Ephemeral });
+    await i.editReply(edicao(await p));
+  };
   const erro = (frase: string) => tela(inicioDoBanco({ tipo: "erro", frase }));
   if (acao === "chave") {
     const v = validarChave(i.fields.getTextInputValue("chave"), u);

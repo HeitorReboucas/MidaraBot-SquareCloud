@@ -13,6 +13,7 @@ import { cidadePorChave } from "../data/cidades.ts";
 import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
 import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
 import { textoDosAcessorios } from "./acessorios-dados.ts";
+import { conquistasDe } from "./missoes.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { desenharFicha, type DadosDaImagem } from "../ui/ficha-imagem.ts";
 import { semEmoji } from "../ui/banner.ts";
@@ -107,6 +108,8 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     ...(avisos ? [divisoria(), texto(avisos)] : []),
     // Acessórios limpos somam no atributo (a imagem mostra só a ficha): src/sistemas/acessorios-dados.ts.
     ...(textoDosAcessorios(f.usuario) ? [texto(textoDosAcessorios(f.usuario)!)] : []),
+    // Conquistas (src/sistemas/missoes.ts): os selos de quem é dono da ficha.
+    ...(conquistasDe(f.usuario).length ? [texto(`🏅 ${conquistasDe(f.usuario).map((c) => c.emoji).join(" ")} ・ ${conquistasDe(f.usuario).length} conquista(s)`)] : []),
     // Afinidade com quem está olhando (presentes pelo /dar, src/sistemas/afinidade.ts).
     ...(!dono && quemVe && FICHAS.pegar(quemVe) ? [texto(`💞 **Afinidade com você** ${textoDeCoracoes(afinidadeEntre(quemVe, f.usuario))}
 -# Sobe com presentes pelo \`/dar\` (até ${PRESENTES_POR_SEMANA} por semana; no aniversário vale o dobro).`)] : []),
@@ -115,10 +118,14 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
       botao({ id: `perfil:patrimonio:${f.usuario}`, rotulo: "Patrimônio", emoji: EMOJI_PATRIMONIO, estilo: ButtonStyle.Primary }),
       // Banco, trabalho e lojas ficam só no /celular (MiBank, MiJobs, MiMarket): pedido do dono, 25/11/2026.
-      ...(dono ? [botao({ id: "aces:ver", rotulo: "Acessórios", emoji: "🎀" })] : []),
       ...(dono && veiculosDe(f.usuario).length ? [botaoDoVeiculo()] : []),
-      ...(dono && pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
     ),
+    // Do dono: a segunda linha (uma linha do Discord leva no máximo 5 botões).
+    dono ? linha(
+      botao({ id: "hoje:ver", rotulo: "Hoje", emoji: "📅", estilo: ButtonStyle.Success }),
+      botao({ id: "aces:ver", rotulo: "Acessórios", emoji: "🎀" }),
+      ...(pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
+    ) : null,
   ], { anexos: [arquivo], efemera: true, modulo: "perfil" });
 }
 

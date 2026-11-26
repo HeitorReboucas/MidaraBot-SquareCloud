@@ -33,6 +33,7 @@ import { idDoJogo } from "./minigames/jogos-cozinha.ts";
 import { PARTIDAS, TOLERANCIA_MS, iniciarPartida, margemDeErro, segundosPorRodada, type Nivel, type Partida } from "./minigames/motor.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { atributoDe } from "./acessorios-dados.ts";
+import { registrarAcao } from "./missoes.ts";
 
 export type Resultado = { ok: true; frase: string } | { ok: false; erro: string };
 const erro = (e: string) => ({ ok: false as const, erro: e });
@@ -311,6 +312,7 @@ export function cozinhar(u: string, dono: string, tipo: TipoDeMoradia, item: str
   const pos = darDoCatalogo(s.mochila, item, s.porcoes);
   if (!pos.ok) return erro(pos.erro);
   MOCHILAS.gravar(u, pos.mochila);
+  registrarAcao(u, "cozinhar");
   return { ok: true, frase: `Você cozinhou ${s.porcoes}× ${s.prato.emoji} ${s.prato.nome} (−${s.receita.ingredientes} Ingredientes). Coma pela mochila.` };
 }
 
@@ -426,6 +428,8 @@ export function servirPrato(u: string, nivel: Nivel): PratoServido | null {
   const c = COZINHANDO.pegar(u);
   if (!c) return null;
   COZINHANDO.apagar(u);
+  registrarAcao(u, "cozinhar");
+  registrarAcao(u, "capricho");
   const pratica = praticar(u, nivel);
   const prato = itemPorId(c.item);
   const total = porcoesPeloPlacar(c.porcoes, nivel);

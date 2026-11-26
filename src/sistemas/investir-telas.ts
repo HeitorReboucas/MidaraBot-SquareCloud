@@ -5,7 +5,7 @@
 //      inv:ativo:<ativo> | inv:vtudo:<ativo> | inv:<guardar|retirar|novo:<dias>|comprar:<ativo>|vender:<ativo>> (abrem formulário)
 //      formulários invform:<guardar|retirar|cdb:<dias>|comprar:<ativo>|vender:<ativo>>
 
-import { AttachmentBuilder, ButtonStyle, ModalBuilder, type ButtonInteraction, type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, MessageFlags, ModalBuilder, type ButtonInteraction, type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction } from "discord.js";
 import { empresaPorId } from "../data/empresas.ts";
 import { desenharLista, linhasDaLista } from "../ui/apps-imagem.ts";
 import { aviso, botao, cartao, edicao, imagem, linha, menu, texto, type Payload, type TipoAviso } from "../ui/container.ts";
@@ -213,7 +213,11 @@ export async function tratarInvestir(i: Interaction): Promise<boolean> {
 
 async function clique(i: ButtonInteraction | StringSelectMenuInteraction, u: string, cor: number, [acao = "", ...resto]: string[]) {
   const arg = resto.join(":");
-  const mostrar = async (p: Promise<Payload>) => void (await i.update(edicao(await p)));
+  // Responde ao clique ANTES de desenhar a imagem: o Discord dá 3 s, e desenhar num servidor lento passa disso.
+  const mostrar = async (p: Promise<Payload>) => {
+    await i.deferUpdate();
+    await i.editReply(edicao(await p));
+  };
   if (acao === "hub") return mostrar(telaInvestir(u, cor));
   if (acao === "poup") return mostrar(telaPoupanca(u, cor));
   if (acao === "cdb") return mostrar(telaCdb(u, cor));
@@ -243,7 +247,11 @@ async function clique(i: ButtonInteraction | StringSelectMenuInteraction, u: str
 async function enviado(i: ModalSubmitInteraction, u: string, cor: number, [acao = "", ...resto]: string[]) {
   const arg = resto.join(":");
   const v = numero(i.fields.getTextInputValue("valor"));
-  const mostrar = async (p: Promise<Payload>) => void (await (i.isFromMessage() ? i.update(edicao(await p)) : i.reply(await p)));
+  const mostrar = async (p: Promise<Payload>) => {
+    if (i.isFromMessage()) await i.deferUpdate();
+    else await i.deferReply({ flags: MessageFlags.Ephemeral });
+    await i.editReply(edicao(await p));
+  };
   if (acao === "guardar") return mostrar(telaPoupanca(u, cor, recadoDe(guardarNaPoupanca(u, v))));
   if (acao === "retirar") return mostrar(telaPoupanca(u, cor, recadoDe(tirarDaPoupanca(u, v))));
   if (acao === "cdb") return mostrar(telaCdb(u, cor, recadoDe(abrirCdb(u, v, Number(arg) as PrazoDoCdb))));

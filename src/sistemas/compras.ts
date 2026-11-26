@@ -35,6 +35,19 @@ const LETRA: Record<Via, string> = { balcao: "b", app: "a" };
 const PAGA: Record<string, Pagamento> = { c: "carteira", b: "banco" };
 const LETRA_PAGA: Record<Pagamento, string> = { carteira: "c", banco: "b" };
 
+/** A última compra de cada um em cada loja (id `${u}:${empresa}`): vira o botão 🔁 Comprar de novo. */
+const ULTIMAS = colecao<{ item: string; qtd: number; pg: Pagamento }>("ultimas-compras");
+function botaoDeRepetir(u: string, e: Empresa, via: Via) {
+  const x = ULTIMAS.pegar(`${u}:${e.id}`);
+  const p = x && prateleira(e.id).find((y) => y.id === x.item);
+  if (!x || !p || (via === "app" && x.pg !== "banco")) return null;
+  const pagar = conta(e.id, x.item, x.qtd, via, tierDoCelular(u)).pagar;
+  return linha(botao({
+    id: `loja:c:${e.id}:${LETRA[via]}:${x.item}:${x.qtd}:${LETRA_PAGA[x.pg]}`, rotulo: `Comprar de novo: ${x.qtd}× ${p.item.nome} (${ienes(pagar)})`.slice(0, 80),
+    emoji: "🔁", estilo: ButtonStyle.Primary, desativado: p.estoque < x.qtd || saldoDe(`${x.pg}:${u}`) < pagar,
+  }));
+}
+
 /** Banner das concessionárias (pedido do dono: um por categoria de veículo). */
 const BANNER_DA_LOJA: Record<string, string> = { motokaze: "motos", concessionaria: "carros", hangar: "luxo" };
 
@@ -142,6 +155,7 @@ async function telaLojaNoApp(u: string, e: Empresa, cor: number, inicio = 0, rec
       valor: p.id, rotulo: `${p.item.nome} ・ ${ienes(p.preco)}`.slice(0, 100), emoji: p.item.emoji,
       descricao: (p.estoque ? `${p.estoque} em estoque ・ ${p.item.efeito}` : "Esgotado").slice(0, 100),
     }))),
+    botaoDeRepetir(u, e, "app"),
     rolagem(`loja:pl:${e.id}`, i, itens.length, janela, Math.max(1, janela - 2)),
     navegacao({ id: "loja:app", rotulo: "Lojas" }),
   ], { anexos: png(img), efemera: true, modulo: "celular" });
@@ -164,6 +178,7 @@ async function telaLoja(u: string, e: Empresa, via: Via, recado?: Recado, cor = 
       valor: p.id, rotulo: `${p.item.nome} ・ ${ienes(p.preco)}`.slice(0, 100), emoji: p.item.emoji,
       descricao: (p.estoque ? `${p.estoque} em estoque ・ ${p.item.efeito}` : "Esgotado").slice(0, 100),
     }))),
+    botaoDeRepetir(u, e, via),
   ], { anexos: a.lista, efemera: true, modulo: "colecao", banner: BANNER_DA_LOJA[e.id] ?? null });
 }
 
@@ -287,6 +302,7 @@ export async function tratarLoja(i: Interaction): Promise<boolean> {
         const r = comprar(u, e.id, item, Number(n) || 1, via, PAGA[pg] ?? "carteira");
         // Comprou celular: já libera a 📱 MIHUB (o cargo do celular).
         if (r.ok && r.item.tier && i.guild) await sincronizarCelulares(i.guild, u).catch(() => 0);
+        if (r.ok) ULTIMAS.gravar(`${u}:${e.id}`, { item, qtd: r.qtd, pg: PAGA[pg] ?? "carteira" });
         await mostrar(r.ok
           ? await telaLoja(u, e, via, { tipo: "sucesso", frase: `Comprou **${r.qtd}× ${r.item.nome}** por ${ienes(r.pago)}. Já está na sua 🎒 mochila!` }, cor)
           : await telaItem(u, e, via, item, Number(n) || 1, { tipo: "erro", frase: r.erro }));

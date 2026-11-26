@@ -28,11 +28,12 @@ export const BONUS_MAXIMO = 3;
 export const SUJEIRA_POR_ESFORCO = 0.05;
 
 /** `espacos`: ids do catálogo (null = vazio). `sujeira`: por id (shortcut: duas peças iguais dividem a sujeira; separar se um dia houver item único por instância). */
-export interface Acessorios { espacos: (string | null)[]; sujeira: Record<string, number> }
+/** `conjuntos`: até 3 combinações salvas (ids nos espaços), trocadas com um clique. */
+export interface Acessorios { espacos: (string | null)[]; sujeira: Record<string, number>; conjuntos?: ((string | null)[] | null)[] }
 export const ACESSORIOS = colecao<Acessorios>("acessorios");
 export const acessoriosDe = (u: string): Acessorios => {
   const a = ACESSORIOS.pegar(u);
-  return { espacos: [...(a?.espacos ?? []), null, null, null].slice(0, ESPACOS), sujeira: a?.sujeira ?? {} };
+  return { espacos: [...(a?.espacos ?? []), null, null, null].slice(0, ESPACOS), sujeira: a?.sujeira ?? {}, conjuntos: a?.conjuntos ?? [] };
 };
 export const equipados = (u: string) => acessoriosDe(u).espacos.filter((x): x is string => !!x);
 export const sujeiraDe = (a: Acessorios, id: string) => a.sujeira[id] ?? 0;

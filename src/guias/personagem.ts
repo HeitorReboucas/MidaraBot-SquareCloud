@@ -5,6 +5,8 @@ import { SALA } from "../data/comodos.ts";
 import { CATEGORIAS_DE_ITEM, ITENS, MARCAS, RARIDADES, TIERS_DE_ACESSORIO, consumivel, type EstiloDeAcessorio, type ItemDoCatalogo, type TierDeAcessorio } from "../data/itens.ts";
 import { BONUS_MAXIMO, ESPACOS, ESTILOS, SUJO, textoDosAcessorios } from "../sistemas/acessorios-dados.ts";
 import { BANHEIRO_QUE_LIMPA, PRECO_DA_LIMPEZA } from "../sistemas/acessorios.ts";
+import { HORA_DO_RESUMO } from "../sistemas/hoje.ts";
+import { CONQUISTAS_LISTA, DIARIAS, POR_DIA, POR_SEMANA } from "../sistemas/missoes.ts";
 import { ESPACO_BASE, ESPACO_POR_CORPO, capacidade, extraDaBolsa, mochilaDe, ocupado } from "../sistemas/mochila.ts";
 import {
   CURA_DO_DESCANSO, DEBUFFS, ESFORCO, GASTO_POR_ESFORCO, HORAS_ATE_DOENCA, HORAS_ENTRE_CURAS, LIMITE_DEBUFF, LIMITE_FERIDO,
@@ -276,6 +278,42 @@ export const ACESSORIOS: Guia = {
           `**🧺 Lavanderia Bolhas** (Hanazono): ${my(PRECO_DA_LIMPEZA)} por peça suja, pelo botão do cartão fixado.`,
           `**Em casa, de graça**: numa moradia onde você mora, estando na cidade dela, com 🚿 Banheiro nível ${num(BANHEIRO_QUE_LIMPA)}+ e luz.`,
         ]),
+      },
+    ];
+  },
+};
+
+// 📅 Hoje, missões e conquistas (pedido do dono, 26/11/2026).
+export const HOJE: Guia = {
+  id: "hoje",
+  titulo: "Hoje, missões e conquistas",
+  emoji: "📅",
+  resumo: "A agenda do dia, as missões que pagam XP e Mi-Yens, as conquistas e o resumo por DM.",
+  grupo: "personagem",
+  secoes() {
+    return [
+      {
+        emoji: "📅",
+        titulo: "A tela Hoje (`/perfil` → 📅 ou tela inicial do `/celular`)",
+        texto: lista([
+          "Junta o que dá para fazer e o que vence: turno, aulas, parcela do empréstimo, contas e obras da casa, fome e sede.",
+          "🍙 **Consumo rápido**: consome o item da mochila que mais repõe a fome ou a sede, a que estiver mais baixa.",
+          `🔔 **Resumo por DM** (desligado por padrão): uma mensagem por dia, a partir das ${num(HORA_DO_RESUMO)}h, só quando houver algo.`,
+        ]),
+      },
+      {
+        emoji: "🎯",
+        titulo: "Missões",
+        texto: lista([
+          `**${num(POR_DIA)} do dia e ${num(POR_SEMANA)} da semana**, sorteadas entre as que você consegue fazer (turno pede emprego, aula pede matrícula...).`,
+          "Cumpriu: 🎁 **Resgatar** na tela Hoje dá XP e Mi-Yens (da reserva do MiBank).",
+          `Do dia: ${DIARIAS.map((m) => `${m.emoji} ${m.texto.toLowerCase()} (+${num(m.xp)} XP, ${my(m.ienes)})`).join(" · ")}.`,
+        ]),
+      },
+      {
+        emoji: "🏅",
+        titulo: "Conquistas",
+        texto: lista(CONQUISTAS_LISTA.map((c) => `${c.emoji} **${c.nome}** · ${c.texto}`)) + "\n" + nota("Ligam sozinhas e aparecem como selos no seu /perfil."),
       },
     ];
   },

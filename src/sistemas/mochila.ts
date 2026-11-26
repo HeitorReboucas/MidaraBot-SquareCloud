@@ -312,7 +312,7 @@ const num = (n: number) => n.toLocaleString("pt-BR");
 const vezes = (n: number) => (n > 1 ? ` ×${num(n)}` : "");
 const itens = (n: number) => `${num(n)} ${n === 1 ? "item" : "itens"}`;
 /** Itens da mochila que dá para consumir agora. */
-const consumiveisDe = (m: Mochila) => ordenados(m).filter((x) => { const c = itemPorId(x.id); return c ? consumivel(c) : false; });
+export const consumiveisDe = (m: Mochila) => ordenados(m).filter((x) => { const c = itemPorId(x.id); return c ? consumivel(c) : false; });
 
 export interface OpcoesDaMochila {
   /** Quem está vendo é o dono (aparecem Consumir e Descartar). */
@@ -565,7 +565,7 @@ async function telaConsumir(f: Ficha, m: Mochila, cor: number): Promise<Payload>
 type Consumido = { ok: true; c: ItemDoCatalogo; mochila: Mochila; sobrou: number; frase: string } | { ok: false; erro: string };
 
 /** Gasta 1 do item `nome` da mochila de `usuario` e aplica nas necessidades. */
-function consumirUm(usuario: string, nome: string): Consumido {
+export function consumirUm(usuario: string, nome: string): Consumido {
   const agora = Date.now();
   const r = transacao(() => {
     const m = mochilaDe(usuario);

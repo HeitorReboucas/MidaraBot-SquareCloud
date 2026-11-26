@@ -10,6 +10,7 @@
 import { colecao } from "../data/banco.ts";
 import { itemPorId } from "../data/itens.ts";
 import { aniversarioDe, fazAniversario, hojeEmBrasilia } from "./aniversarios.ts";
+import { registrarAcao } from "./missoes.ts";
 
 export const MAX_AFINIDADE = 1_000;
 export const POR_CORACAO = 100;
@@ -37,6 +38,7 @@ export interface Ganho { pontos: number; contados: number; foraDoTeto: number; a
 
 /** Quem deu (`de`) mandou estes itens para `para` pelo /dar: soma a afinidade. Chame dentro da transação do presente. */
 export function registrarPresente(de: string, para: string, ids: (string | undefined)[], agora = Date.now()): Ganho {
+  registrarAcao(de, "presente", 1, agora);
   const valores = ids.map((id) => itemPorId(id)?.afinidade ?? 0).filter((v) => v > 0);
   if (!valores.length || de === para) return { pontos: 0, contados: 0, foraDoTeto: 0, aniversario: false };
   const h = hojeEmBrasilia(new Date(agora));
