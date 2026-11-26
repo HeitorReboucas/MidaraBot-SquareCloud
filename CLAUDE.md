@@ -113,6 +113,17 @@ Já funcionam (24/11/2026):
   um de cada tipo por vez, vale o mais forte (`buffXp`/`buffMinigame` nas necessidades). Leva de itens (26/11): 24 comidas, 22
   bebidas e 17 presentes novos, nas lojas que combinam; os buffs só nos caros (pêssego, melão premium, caranguejo, unajū, katsu
   sando, matcha e sakura latte, café coado). Arte pedida no `docs/pedidos-emoji/lote-34-itens.md` (53 itens em `AGUARDANDO_ARTE`).
+- **💞 Relacionamentos** (`src/sistemas/relacionamentos.ts` regras, `relacionamentos-telas.ts` telas `rel:*`; decidido com o dono em
+  26/11/2026; fase 2 = família, árvore, filhos, troca de personagem e híbridos). A barra é a **afinidade** do par; além dos presentes
+  sobe com ✍️ **RP juntos** (mesmo canal em até 10 min, `rpNoCanal` no `registrarRP`), 🌸 **encontros** e 💬 **MiChat**, cada fonte com
+  teto por dia (`somarAfinidade`, `TETO_POR_DIA` em afinidade.ts). **Status** do par, um passo por vez e cada um é um PEDIDO aceito:
+  🤝 Amizade → 💓 Interesse (200) → 💑 Namoro (400) → 💍 Noivado (700 + gasta a 💍 Aliança de quem pede) → 💒 Casamento (900 + 3 dias de
+  noivado; notícia no MiNews). **Poliamor permitido com consentimento**: Namoro+ com outra pessoa precisa do sim dos parceiros Namoro+
+  que os dois já têm. Terminar: romance volta para Amizade e a afinidade cai 200. Amizade 600+ = 🫶 Melhores amigos. **Encontro**:
+  convite para um lugar da cidade de quem convida; aceito, vale 2 h; os dois escrevendo RP lá = +60 de afinidade e +10% de XP por 3 h
+  para os dois. **Ships**: casal (Interesse+) tem nome de ship (gerado, os dois mudam); **torcida**: qualquer um shippa qualquer par
+  (menu de usuário no 💞 Relação) e há ranking. Avisos pelo MiChat (mensagem do sistema). Telas: `/perfil` → 💞 Relações (as suas,
+  pedidos, convites) e o `/perfil` de alguém → 💞 Relação. `/admin-mundo relacao ver|status|afinidade`. Guia 💞 no grupo Social.
 - **Acessórios** (`src/sistemas/acessorios-dados.ts` dados e contas, `acessorios.ts` equipar/tirar/limpar e a tela 🎀; pedido do
   dono, 26/11/2026: "só acessórios, 3 espaços", sem roupa). Cada um tem **estilo** (👔 Formal = Social, 🏃 Esportivo = Corpo, 👓
   Intelectual = Mental, 🛠️ Trabalho = Destreza) e **tier** (`TIERS_DE_ACESSORIO` em itens.ts: ☆ Comum +1, suja 1,5× ・ ✦ De marca +1, 1× ・

@@ -53,3 +53,27 @@ export function registrarPresente(de: string, para: string, ids: (string | undef
   if (pontos) AFINIDADES.gravar(par(de, para), { pontos: Math.min(MAX_AFINIDADE, afinidadeEntre(de, para) + pontos) });
   return { pontos, contados: contam.length, foraDoTeto: valores.length - contam.length, aniversario };
 }
+
+// ---------------- Outras fontes (relacionamentos, 26/11/2026) ----------------
+
+/** Teto por DIA de cada fonte, por par (pedido do dono: RP juntos, encontros e conversa no MiChat também sobem a barra). */
+export const TETO_POR_DIA = { rp: 40, encontro: 80, chat: 10 } as const;
+export type Fonte = keyof typeof TETO_POR_DIA;
+const DO_DIA = colecao<{ pontos: number }>("afinidade-dia");
+
+/** Soma afinidade de uma fonte, respeitando o teto do dia (Brasília). Devolve quanto somou. */
+export function somarAfinidade(a: string, b: string, pontos: number, fonte: Fonte, agora = Date.now()): number {
+  if (a === b || pontos <= 0) return 0;
+  const chave = `${par(a, b)}:${fonte}:${hojeEmBrasilia(new Date(agora)).chave}`;
+  const ja = DO_DIA.pegar(chave)?.pontos ?? 0;
+  const soma = Math.min(pontos, TETO_POR_DIA[fonte] - ja, MAX_AFINIDADE - afinidadeEntre(a, b));
+  if (soma <= 0) return 0;
+  DO_DIA.gravar(chave, { pontos: ja + soma });
+  AFINIDADES.gravar(par(a, b), { pontos: afinidadeEntre(a, b) + soma });
+  return soma;
+}
+
+/** Tira afinidade (término de relacionamento). */
+export function tirarAfinidade(a: string, b: string, pontos: number): void {
+  AFINIDADES.gravar(par(a, b), { pontos: Math.max(0, afinidadeEntre(a, b) - pontos) });
+}

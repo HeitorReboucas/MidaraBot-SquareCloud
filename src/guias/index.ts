@@ -6,7 +6,7 @@ import { DINHEIRO, EMPREGOS, ESTUDOS, LOJAS_E_COMPRAS } from "./economia.ts";
 import type { Guia } from "./guia.ts";
 import { CELULAR, CIDADES_E_ESCOLAS, MORADIA, VIAGEM } from "./mundo.ts";
 import { ACESSORIOS, CORPO, HOJE, MOCHILA, NIVEIS } from "./personagem.ts";
-import { ANIVERSARIOS, CONVIVENCIA, COZINHA, REDES } from "./social.ts";
+import { ANIVERSARIOS, CONVIVENCIA, COZINHA, REDES, RELACOES } from "./social.ts";
 
 export const GUIAS: readonly Guia[] = [
   PRIMEIROS_PASSOS,
@@ -27,6 +27,7 @@ export const GUIAS: readonly Guia[] = [
   COZINHA,
   CONVIVENCIA,
   CELULAR,
+  RELACOES,
   REDES,
   ANIVERSARIOS,
 ];

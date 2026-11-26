@@ -2,6 +2,8 @@
 // classificados) e aniversários. Mesma regra dos outros: número do código é lido, nunca digitado.
 
 import { ienes } from "../sistemas/mochila.ts";
+import { MAX_AFINIDADE, POR_CORACAO, TETO_POR_DIA } from "../sistemas/afinidade.ts";
+import { AFINIDADE_DO_ENCONTRO, BUFF_DO_ENCONTRO, ENCONTRO_VALE_MS, JANELA_DO_RP_JUNTOS, MELHORES_AMIGOS, NOIVADO_MINIMO_MS, ORDEM, QUEDA_AO_TERMINAR, STATUS } from "../sistemas/relacionamentos.ts";
 import { PRECO_MAX, PRECO_MIN, TAXA_DA_PLATAFORMA } from "../sistemas/celular/fans.ts";
 import { COMODOS, HORTA, ID_DOS_INGREDIENTES, PLANTAS, PORCAO_EXTRA_NO_NIVEL, RECEITAS } from "../data/comodos.ts";
 import { empresaPorId } from "../data/empresas.ts";
@@ -193,6 +195,49 @@ export const ANIVERSARIOS: Guia = {
           "À meia-noite de Brasília do seu dia, parabéns no canal e o cargo 🎂 Aniversariante por 24 h.",
           "Todo dia 1º sai a lista dos aniversariantes do mês.",
         ]) + "\n" + nota("É o aniversário da pessoa, não do personagem."),
+      },
+    ];
+  },
+};
+
+// 💞 Relacionamentos (pedido do dono, 26/11/2026).
+export const RELACOES: Guia = {
+  id: "relacoes",
+  titulo: "Relacionamentos e ships",
+  emoji: "💞",
+  resumo: "Amizade, interesse, namoro, noivado e casamento; a barra de afinidade, encontros e ships.",
+  grupo: "social",
+  secoes() {
+    return [
+      {
+        emoji: "💗",
+        titulo: "A barra (afinidade)",
+        texto: lista([
+          `Vai de 0 a ${num(MAX_AFINIDADE)} (${num(MAX_AFINIDADE / POR_CORACAO)} corações) e é do par.`,
+          `Sobe com 🎁 presentes pelo \`/dar\`, ✍️ **RP juntos** (escrever no mesmo canal em até ${num(JANELA_DO_RP_JUNTOS / 60_000)} min um do outro, até ${num(TETO_POR_DIA.rp)} por dia), 🌸 **encontros** (até ${num(TETO_POR_DIA.encontro)} por dia) e 💬 **MiChat** (até ${num(TETO_POR_DIA.chat)} por dia).`,
+        ]),
+      },
+      {
+        emoji: "💍",
+        titulo: "Os passos (cada um é um pedido que o outro aceita)",
+        texto: lista(ORDEM.map((s) => `${STATUS[s].emoji} **${STATUS[s].nome}** · afinidade ${num(STATUS[s].afinidade)}${s === "noivado" ? " e uma 💍 Aliança" : s === "casamento" ? ` e ${num(NOIVADO_MINIMO_MS / 86_400_000)} dias de noivado` : ""}`)) + "\n" +
+          nota(`Poliamor é permitido: Namoro ou mais com outra pessoa precisa do sim de quem já namora/é casado(a) com vocês. Terminar volta para Amizade e a afinidade cai ${num(QUEDA_AO_TERMINAR)}. Amizade com afinidade ${num(MELHORES_AMIGOS)}+ vira 🫶 Melhores amigos.`),
+      },
+      {
+        emoji: "🌸",
+        titulo: "Encontros",
+        texto: lista([
+          "No `/perfil` da pessoa → 💞 Relação, escolha um lugar da sua cidade. Ela aceita em 💞 Relações.",
+          `Valem ${num(ENCONTRO_VALE_MS / 3_600_000)} h: quando os dois escrevem RP lá, a afinidade sobe ${num(AFINIDADE_DO_ENCONTRO)} e os dois ganham +${num(BUFF_DO_ENCONTRO.valor)}% de XP por ${num(BUFF_DO_ENCONTRO.horas)} h.`,
+        ]),
+      },
+      {
+        emoji: "💘",
+        titulo: "Ships",
+        texto: lista([
+          "Casais (Interesse ou mais) ganham um **nome de ship**, que os dois podem mudar.",
+          "Qualquer um **shippa** qualquer par pelo 💞 Relação do `/perfil` de alguém; o ranking fica em 💞 Relações → 🏆.",
+        ]),
       },
     ];
   },

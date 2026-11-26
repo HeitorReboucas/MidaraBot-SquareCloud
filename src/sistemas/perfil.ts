@@ -119,11 +119,14 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
       botao({ id: `perfil:patrimonio:${f.usuario}`, rotulo: "Patrimônio", emoji: EMOJI_PATRIMONIO, estilo: ButtonStyle.Primary }),
       // Banco, trabalho e lojas ficam só no /celular (MiBank, MiJobs, MiMarket): pedido do dono, 25/11/2026.
       ...(dono && veiculosDe(f.usuario).length ? [botaoDoVeiculo()] : []),
+      // Relação com quem está olhando (relacionamentos-telas.ts).
+      ...(!dono && quemVe && FICHAS.pegar(quemVe) ? [botao({ id: `rel:par:${f.usuario}`, rotulo: "Relação", emoji: "💞", estilo: ButtonStyle.Success })] : []),
     ),
     // Do dono: a segunda linha (uma linha do Discord leva no máximo 5 botões).
     dono ? linha(
       botao({ id: "hoje:ver", rotulo: "Hoje", emoji: "📅", estilo: ButtonStyle.Success }),
       botao({ id: "aces:ver", rotulo: "Acessórios", emoji: "🎀" }),
+      botao({ id: "rel:ver", rotulo: "Relações", emoji: "💞" }),
       ...(pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
     ) : null,
   ], { anexos: [arquivo], efemera: true, modulo: "perfil" });

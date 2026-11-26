@@ -13,6 +13,7 @@ import { colecao, transacao } from "../../data/banco.ts";
 import { itemPorId } from "../../data/itens.ts";
 import { FICHAS } from "../ficha/dados.ts";
 import { mochilaDe } from "../mochila.ts";
+import { somarAfinidade } from "../afinidade.ts";
 
 /** Avisos do 🏠 MiHome (cobrança, despejo, hotel): a mesma coleção que moradia-telas.ts grava. */
 const AVISOS_DA_CASA = colecao<{ lista: { frase: string; em: number }[] }>("moradias-avisos");
@@ -219,6 +220,7 @@ export function mandarMensagem(de: string, para: string, texto: string, agora = 
     const c = existe ?? nova(de, para, agora);
     if (c.bloqueou.length) return { ok: false as const, erro: c.bloqueou.includes(de) ? "Você bloqueou essa conversa: desbloqueie para mandar." : "Não dá para mandar mensagem para essa pessoa." };
     CONVERSAS.gravar(id, juntar(c, { de, texto: limpo, em: agora }));
+    somarAfinidade(de, para, 2, "chat", agora); // conversar no MiChat sobe um pouco a afinidade (teto por dia)
     return { ok: true as const, conversa: id };
   });
   if (r.ok) mudou(id);
