@@ -29,7 +29,7 @@ npm test
 | `npm test` | regras dos enfeites e da mensagem em container |
 | `npm run checar` | confere os tipos (TypeScript); tem que passar antes de commit |
 
-`.env`: `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID`.
+`.env`: `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID` e `DISCORD_CLIENT_SECRET` (OAuth2 do Developer Portal; só a Activity da cozinha usa).
 
 ## Hospedar na Square Cloud
 

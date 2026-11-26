@@ -9,8 +9,9 @@
 //   ponto usuario resultado motivo                    — define o ponto do turno aberto
 //   editar-cargo empresa cargo motivo [vagas] [salario] [atributo] [nivel] [turnos]
 //   caixa empresa valor motivo                        — positivo: sai da reserva para o caixa; negativo: volta à reserva
-//   testar jogo                                       — a equipe joga qualquer minigame (entrevista/ponto de uma empresa,
-//                                                       vestibular/prova de um curso) para ver como é; nada muda
+//   testar jogo [atividade]                           — a equipe joga qualquer minigame (entrevista/ponto de uma empresa,
+//                                                       vestibular/prova de um curso) para ver como é; nada muda.
+//                                                       atividade: abre na Activity do Discord (só a cozinha, por enquanto)
 // empresa e cargo vêm pelo autocompletar. Toda ação pede MOTIVO e vai para o 📋・logs. Dinheiro só muda de
 // lugar (nada nasce).
 
@@ -30,6 +31,7 @@ import { registrar } from "../../sistemas/registro.ts";
 import { cartao, divisoria, edicao, texto, tituloComIcone, type Payload } from "../../ui/container.ts";
 import { anexos } from "../../ui/icone.ts";
 import type { Grupo } from "../tipos.ts";
+import { abreNaAtividade, comecarTesteNaAtividade } from "../../atividade/cozinha.ts";
 import { comMotivo, comUsuario, feito, motivoDoComando, responder, sugerir, usuarioDigitado } from "./comum.ts";
 
 const nome = (u: string) => FICHAS.pegar(u)?.nome ?? `<@${u}>`;
@@ -135,13 +137,28 @@ export const GRUPO_EMPRESAS: Grupo = {
     {
       nome: "testar",
       descricao: "Joga um minigame (entrevista, ponto, vestibular, prova) para ver como é: nada muda",
-      opcoes: (s) => s.addStringOption((o) => o.setName("jogo").setDescription("Empresa ou curso").setRequired(true).setAutocomplete(true)),
+      opcoes: (s) => s.addStringOption((o) => o.setName("jogo").setDescription("Empresa ou curso").setRequired(true).setAutocomplete(true))
+        .addBooleanOption((o) => o.setName("atividade").setDescription("Abrir na Activity do Discord (por enquanto, só as receitas da cozinha)")),
       autocompletar: (i) => sugerir(i, jogosParaTestar()),
       async executar(i) {
         const id = i.options.getString("jogo", true);
         if (!jogoDa(id) || !donoDoJogo(id)) return responder(i, "erro", "Esse minigame não existe: escolha um da lista.");
         const atual = PARTIDAS.pegar(i.user.id);
         if (atual && atual.modo !== "teste") return responder(i, "aviso", "Você está no meio de um minigame de verdade (ponto, entrevista, vestibular ou prova): termine antes de testar.");
+        // Na Activity (src/atividade/): a resposta do comando É abrir a Activity (sem adiar: o Discord só aceita na 1ª resposta).
+        if (i.options.getBoolean("atividade")) {
+          if (!abreNaAtividade(id)) return responder(i, "aviso", "Por enquanto só as receitas da 🍳 cozinha abrem na Activity.");
+          comecarTesteNaAtividade(i.user.id, id);
+          const abriu = await i.launchActivity().then(() => true, (e: { code?: unknown; message?: string }) => {
+            console.error("Abrir a Activity:", e);
+            return false;
+          });
+          if (!abriu) {
+            PARTIDAS.apagar(i.user.id);
+            return responder(i, "erro", "O Discord não abriu a Activity. Confira no Developer Portal se as Activities estão ligadas no app (Activities → Settings) e o URL Mapping \"/\" aponta para o site do bot.");
+          }
+          return;
+        }
         await i.deferReply({ flags: MessageFlags.Ephemeral });
         // Usa os atributos da sua ficha (sem ficha, 1): o tempo e as chances extra saem como para qualquer jogador.
         const p = iniciarPartida(i.user.id, id, "teste")!;

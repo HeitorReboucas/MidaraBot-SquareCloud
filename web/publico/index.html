@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Cozinha Midara</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- A Activity da 🍳 cozinha (web/cozinha/main.ts, montado em cozinha.js por `npm run atividade`). -->
+  <div id="palco">
+    <canvas id="cena" width="1280" height="720"></canvas>
+
+    <header id="topo">
+      <img id="prato-img" alt="">
+      <div class="titulo">
+        <strong id="prato-nome">Cozinha</strong>
+        <small id="prato-sub">♡ MIDARA KITCHEN ♡</small>
+      </div>
+      <div class="selos">
+        <span id="rodada" class="selo"></span>
+        <span id="acertos" class="selo"></span>
+        <span id="chances" class="selo" hidden></span>
+      </div>
+      <div class="tempo">
+        <div class="trilho"><div id="tempo-barra"></div></div>
+        <span id="tempo-num"></span>
+      </div>
+      <button id="som" title="Som">🔊</button>
+    </header>
+
+    <aside id="ficha">
+      <div class="ficha-topo">♡ FICHA DA RECEITA ♡</div>
+      <div id="faixa"></div>
+      <p id="instrucao"></p>
+      <div class="divisoria">────── ♡ ──────</div>
+      <ul id="pede"></ul>
+    </aside>
+
+    <nav id="botoes"></nav>
+    <div id="aviso" class="aviso"></div>
+    <div id="etapa"></div>
+  </div>
+  <div id="por-cima" hidden></div>
+  <script type="module" src="cozinha.js"></script>
+</body>
+</html>

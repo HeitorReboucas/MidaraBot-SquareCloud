@@ -78,6 +78,8 @@ export interface Partida {
   escolhas: Record<string, string>;
   /** Como foram as rodadas já jogadas (partidas antigas não têm). */
   resultados?: boolean[];
+  /** Aberta na Activity do Discord (src/atividade/): o relógio só começa quando a página carrega (`armarRelogio`). */
+  esperando?: boolean;
 }
 
 /** Coleção "partidas": a partida em andamento de cada pessoa (uma por vez). */
@@ -162,6 +164,15 @@ export function responder(usuario: string, r: Resposta, agora = Date.now(), sort
   return { estado: "continua", partida: PARTIDAS.gravar(usuario, prox), recado, acertou: v.certo && !atrasou };
 }
 
+/** A Activity abriu: o relógio da partida que estava `esperando` começa agora (o tempo de carregar a página não conta).
+ *  Só a primeira vez; depois devolve a partida como está. */
+export function armarRelogio(usuario: string, agora = Date.now()): Partida | null {
+  const p = PARTIDAS.pegar(usuario);
+  if (!p?.esperando) return p;
+  const { esperando: _, ...resto } = p;
+  return PARTIDAS.gravar(usuario, { ...resto, inicio: agora, prazo: agora + p.segundos * 1000 });
+}
+
 /** Escolha num menu mg:m:<chave> (fica guardada até o mg:ok). */
 export function guardarEscolha(usuario: string, chave: string, valor: string): Partida | null {
   const p = PARTIDAS.pegar(usuario);
@@ -172,7 +183,8 @@ export function guardarEscolha(usuario: string, chave: string, valor: string): P
 export function abandonadas(agora = Date.now()): { usuario: string; empresa: string; modo: Modo }[] {
   const lista: { usuario: string; empresa: string; modo: Modo }[] = [];
   for (const [usuario, p] of PARTIDAS.todos()) {
-    if (agora <= p.prazo + TOLERANCIA_MS) continue;
+    // Esperando a Activity carregar: mais 2 min de folga (o relógio nem começou).
+    if (agora <= p.prazo + TOLERANCIA_MS + (p.esperando ? 2 * 60_000 : 0)) continue;
     PARTIDAS.apagar(usuario);
     lista.push({ usuario, empresa: p.empresa, modo: p.modo });
   }

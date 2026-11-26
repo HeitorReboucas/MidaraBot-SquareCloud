@@ -13,10 +13,12 @@
     "comunidade": "node --env-file=.env scripts/comunidade.ts",
     "comandos": "node --env-file=.env scripts/registrar-comandos.ts",
     "start": "node --env-file=.env src/index.ts",
-    "checar": "tsc",
+    "checar": "tsc && tsc -p web",
     "trailer": "node scripts/trailer/index.ts",
     "trailer:cozinha": "node scripts/trailer/cozinha.ts",
-    "anuncio": "node --env-file=.env scripts/anunciar-atualizacao.ts"
+    "anuncio": "node --env-file=.env scripts/anunciar-atualizacao.ts",
+    "atividade": "node scripts/montar-atividade.ts",
+    "atividade:demo": "node scripts/atividade-demo.ts"
   },
   "dependencies": {
     "@twemoji/svg": "^15.0.0",
@@ -24,7 +26,9 @@
     "sharp": "^0.34.5"
   },
   "devDependencies": {
+    "@discord/embedded-app-sdk": "2.5.0",
     "@types/node": "^24.19.2",
+    "esbuild": "0.28.2",
     "typescript": "5.9"
   },
   "engines": {

@@ -58,6 +58,7 @@ import { lerEstado } from "./data/estado.ts";
 import { ARQUIVO_ESTADO } from "./data/estado.ts";
 import { ARQUIVO_BANCO } from "./data/banco.ts";
 import { AMBIENTE_REAL, ehOutroBot } from "./sistemas/instancia.ts";
+import { ligarAtividade } from "./atividade/servidor.ts";
 
 // UMA cópia só: duas ligadas respondem o mesmo clique (tela velha + "Unknown interaction")
 // e brigam pelo banco. dados/bot.pid guarda o processo que está no ar.
@@ -249,5 +250,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     else await interaction.reply(p).catch(() => {});
   }
 });
+
+// O site da Activity do Discord (a 🍳 cozinha; src/atividade/servidor.ts), no mesmo processo.
+ligarAtividade();
 
 await client.login(process.env.DISCORD_TOKEN);

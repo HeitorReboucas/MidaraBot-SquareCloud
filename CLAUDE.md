@@ -422,6 +422,18 @@ Já funcionam (24/11/2026):
   sujo** (sem empréstimo nem investimento novo) até pagar o vencido. **Quitar** paga o resto (sem desconto). Ficha apagada ou reset:
   a dívida some (o dinheiro já está no livro-razão). `/admin-economia banco ver` mostra o empréstimo; `perdoar-emprestimo` apaga a
   dívida (com motivo e registro).
+- **Activity do Discord: a 🍳 cozinha** (`src/atividade/` servidor e API, `web/cozinha/` a página; 26/11/2026, pedido do dono: PILOTO,
+  depois vêm trabalhos, vestibular e provas). O mesmo processo do bot serve um site (`servidor.ts`, porta `PORT` ou 80; na Square
+  Cloud o `SUBDOMAIN` do `squarecloud.app`). A página só DESENHA (canvas ao vivo: chamas, vapor, faca, colher girada com o dedo,
+  virar no ar, sons da Web Audio) e manda os cliques; **quem julga é o motor dos minigames** (`responder`, os mesmos valores dos
+  botões: p3, cortar, o1, mexer, t2, provar, tirar, virar, sair; "tempo" quando o relógio acaba), então a partida é a mesma do
+  Discord e não dá para trapacear. Login: o SDK pede o código, o bot troca com o `DISCORD_CLIENT_SECRET` e abre uma sessão
+  (memória, 6 h). A partida aberta na Activity fica `esperando` e o relógio só começa quando a página carrega (`armarRelogio`).
+  Hoje abre pela equipe: `/admin-economia empresas testar jogo:<receita> atividade:true` (a resposta do comando É abrir a Activity).
+  Jogador: ainda não (Activity não distribuída só abre para o time do app no Developer Portal); cozinhar junto continua só no Discord.
+  **Mudou web/cozinha/: `npm run atividade`** (esbuild monta `web/publico/cozinha.js`, que VAI para o Git; o teste confere que está em
+  dia). `npm run atividade:demo` abre a cozinha num navegador comum (banco em memória, `?etapa=fogo` começa numa etapa). Portal:
+  Activities ligadas, URL Mapping "/" → o site, OAuth2 redirect `https://127.0.0.1`.
 
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
 
