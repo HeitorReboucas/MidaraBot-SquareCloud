@@ -113,16 +113,15 @@ export async function desenharGram(cor: number, hora: string, eu: { nome: string
     const cx = x + (n % GRAM_COLUNAS) * (lado + gap);
     const cy = y + Math.floor(n / GRAM_COLUNAS) * (lado + gap);
     if (cy + lado > FIM) break;
-    t.pecas.push({ input: await recorte(f.arquivo, "📸", t.cor, lado, lado, 18), left: cx, top: cy });
-    // Número (para abrir pelo menu) e curtidas.
-    t.svg.push(`<circle cx="${cx + 20}" cy="${cy + 20}" r="15" fill="${t.escuro}" opacity="0.85"/>`);
+    // Número (para abrir pelo menu) e curtidas, por cima da foto (na própria miniatura).
     const num = await texto(String(f.numero), 16, "#FFFFFF");
-    t.pecas.push({ input: num.input, left: Math.round(cx + 20 - num.w / 2), top: Math.round(cy + 20 - num.h / 2) });
-    if (f.curtidas) {
-      const c = await texto(`♡ ${f.curtidas}`, 17, VERMELHO);
-      t.svg.push(`<rect x="${cx + 8}" y="${cy + lado - 34}" width="${c.w + 20}" height="26" rx="13" fill="#FFFFFF" opacity="0.9"/>`);
-      t.pecas.push({ input: c.input, left: cx + 18, top: cy + lado - 32 });
-    }
+    const c = f.curtidas ? await texto(`♡ ${f.curtidas}`, 17, VERMELHO) : null;
+    const selos = `<svg width="${lado}" height="${lado}" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="15" fill="${t.escuro}" opacity="0.85"/>${c ? `<rect x="8" y="${lado - 34}" width="${c.w + 20}" height="26" rx="13" fill="#FFFFFF" opacity="0.9"/>` : ""}</svg>`;
+    const mini = await sharp(await recorte(f.arquivo, "📸", t.cor, lado, lado, 18)).composite([
+      { input: Buffer.from(selos), left: 0, top: 0 }, { input: num.input, left: Math.round(20 - num.w / 2), top: Math.round(20 - num.h / 2) },
+      ...(c ? [{ input: c.input, left: 18, top: lado - 32 }] : []),
+    ]).png().toBuffer();
+    t.pecas.push({ input: mini, left: cx, top: cy });
   }
   const linhas = Math.ceil(Math.min(grade.length, GRAM_COLUNAS * GRAM_LINHAS) / GRAM_COLUNAS);
   if (posicao.total > grade.length) barraDeRolagem(t, y, linhas * (lado + gap) - gap, posicao.inicio, grade.length, posicao.total);
@@ -458,5 +457,40 @@ export async function desenharLugar(cor: number, hora: string, d: LugarNaTela): 
       y += (await escreverParagrafo(t, g, 18, TINTA, x + 26, y, l - 30, Math.min(48, FIM - y))) + 8;
     }
   }
+  return fecharTela(t);
+}
+
+// ---------------- 🖼️ Papel de parede: a escolha ----------------
+
+export interface PapelNaGrade { arquivo: string | null; emoji: string; nome: string; atual: boolean; numero: number }
+export const PAPEL_COLUNAS = 3;
+export const PAPEL_LINHAS = 3;
+/** A grade de papéis de parede (miniaturas em pé, o atual marcado), com rolagem de linha em linha. */
+export async function desenharPapeis(cor: number, hora: string, grade: PapelNaGrade[], posicao: { inicio: number; total: number }): Promise<Buffer> {
+  const t = await telaDeApp(cor, hora, { nome: "Papel de parede", emoji: "🖼️" }, "Da tela inicial ・ todos grátis");
+  const { x, l } = AREA;
+  let y = AREA.y;
+  y += (await rotulo(t, `Escolha ・ ${posicao.inicio + 1}-${posicao.inicio + grade.length} de ${posicao.total}`, x + 4, y)) + 10;
+  const rolar = posicao.total > grade.length;
+  const largura = l - (rolar ? 16 : 0);
+  const gap = 12;
+  const lado = Math.floor((largura - gap * (PAPEL_COLUNAS - 1)) / PAPEL_COLUNAS);
+  const alto = Math.round(lado * 1.75);
+  const passo = alto + 44;
+  for (const [n, p] of grade.slice(0, PAPEL_COLUNAS * PAPEL_LINHAS).entries()) {
+    const cx = x + (n % PAPEL_COLUNAS) * (lado + gap);
+    const cy = y + Math.floor(n / PAPEL_COLUNAS) * passo;
+    if (cy + alto > FIM) break;
+    if (p.atual) t.svg.push(`<rect x="${cx - 5}" y="${cy - 5}" width="${lado + 10}" height="${alto + 10}" rx="22" fill="none" stroke="${t.escuro}" stroke-width="5"/>`);
+    // A miniatura com o número (para achar no menu) e, no atual, o ✓, por cima da foto.
+    const num = await texto(String(p.numero), 16, "#FFFFFF");
+    const selos = `<svg width="${lado}" height="${alto}" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="15" fill="${t.escuro}" opacity="0.85"/>${p.atual ? `<circle cx="${lado - 20}" cy="20" r="16" fill="${VERDE}" stroke="#FFFFFF" stroke-width="3"/><path d="M${lado - 28},20 l6,6 l11,-12" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>` : ""}</svg>`;
+    const mini = await sharp(await recorte(p.arquivo, p.emoji, t.cor, lado, alto, 18))
+      .composite([{ input: Buffer.from(selos), left: 0, top: 0 }, { input: num.input, left: Math.round(20 - num.w / 2), top: Math.round(20 - num.h / 2) }]).png().toBuffer();
+    t.pecas.push({ input: mini, left: cx, top: cy });
+    await escrever(t, p.nome, 16, p.atual ? t.escuro : t.suave, cx + 2, cy + alto + 8, lado - 4);
+  }
+  const linhas = Math.ceil(Math.min(grade.length, PAPEL_COLUNAS * PAPEL_LINHAS) / PAPEL_COLUNAS);
+  if (rolar) barraDeRolagem(t, y, linhas * passo - 44, posicao.inicio, grade.length, posicao.total);
   return fecharTela(t);
 }

@@ -306,3 +306,27 @@ test("📖 Guia das cidades: todo lugar tem seção, a página do lugar sai em p
     for (const t of telas) assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), [], `${r.chave}: tela fora dos limites`);
   }
 });
+
+test("papel de parede: cor pessoal por padrão, catálogo e só as PRÓPRIAS fotos do Gram; o que some volta para a cor", async () => {
+  const P = await import("../src/sistemas/celular/papel.ts");
+  assert.equal(P.papelEscolhido("a"), "cor");
+  assert.equal(P.papelDaTela("a"), null, "cor pessoal: sem arquivo");
+  const opcoes = P.opcoesDePapel("a");
+  assert.equal(opcoes[0]!.papel, "cor");
+  for (const o of opcoes.filter((x) => x.papel.startsWith("arte:"))) assert.ok(o.arquivo, `arte ${o.papel} existe`);
+  assert.equal(P.escolherPapel("a", "arte:nao-existe").ok, false);
+  // Post de outra pessoa não vira papel de parede.
+  C.POSTS.gravar("pb", { autor: "b", legenda: "do b", foto: null, canal: "1", mensagem: "2", curtidas: [], comentarios: [], em: 1 });
+  assert.equal(P.escolherPapel("a", "gram:pb").ok, false);
+  const arte = opcoes.find((x) => x.papel.startsWith("arte:"));
+  if (arte) {
+    assert.ok(P.escolherPapel("a", arte.papel).ok);
+    assert.equal(P.papelDaTela("a"), arte.arquivo);
+  }
+  assert.ok(P.escolherPapel("a", "cor").ok);
+  assert.equal(P.papelEscolhido("a"), "cor");
+  // Escolhido e depois sumiu (post apagado): a tela volta para a cor pessoal.
+  P.PAPEIS_DE_PAREDE.gravar("a", { papel: "gram:sumiu" });
+  assert.equal(P.papelDaTela("a"), null);
+  C.POSTS.apagar("pb");
+});

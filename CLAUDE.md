@@ -237,6 +237,10 @@ Já funcionam (24/11/2026):
   Instagram (curtir/comentar redesenha; a foto original fica anexada sem aparecer), a matéria do 📰 MidaraNews é a página de
   um portal de notícias e o anúncio do 🛍️ MidaraMarket é o de um app de classificados (carimbo VENDIDO). Os antigos são
   redesenhados uma vez ao ligar (`redesenharCanaisDoHub`, marca `img`). O app do banco se chama **MiBank** (era MidaraPay).
+  **Papel de parede** (pedido do dono, 26/11/2026; `celular/papel.ts`): botão 🖼️ na tela inicial, todos GRÁTIS: a cor pessoal
+  (padrão), 10 do catálogo (Codex, lote 27, `assets/celular/papeis/`) ou uma foto que a PRÓPRIA pessoa postou no Gram (o dono
+  liberou: já passou pelo canal público; post apagado volta à cor). Só a tela inicial usa (véu escuro e texto branco; no
+  básico sai pixelado); dentro dos apps o fundo continua liso.
 - **Moradia** (`src/data/moradias.ts`, `src/sistemas/moradia.ts` regras, `moradia-canais.ts` Discord, `moradia-telas.ts` telas,
   25/11/2026, decidido com o dono): uma categoria por tipo: **🏢 APARTAMENTOS** (chave "moradias"), **🏡 CASAS** e **🏰 MANSÕES** (cheia com 50 canais, o bot abre "CASAS 2"). **TODA moradia é +18** e **só aparece para quem está na cidade dela** (cargo `loc_`; dono/moradores/convidados longe perdem a
   vista, o bot refaz ao viajar; descansar e baú pedem estar lá); **apartamento é sempre em Tokyo**

@@ -5,7 +5,7 @@
 // sempre [↩️ Voltar] [🏠 Início]; lista que não cabe numa tela tem a linha de rolagem ⏫ 🔼 🔽 ⏬.
 //
 // IDs: cel:inicio | cel:app (menu dos apps) | cel:map (menu de cidades) | cel:map:c:<região> | cel:guia:* (guia.ts) | cel:news:l:<n>:<k> | cel:news:escrever (jornalista)
-//      cel:anuncio... (classificados: market.ts)
+//      cel:anuncio... (classificados: market.ts) | cel:papel | cel:papel:l:<início>:<k> | cel:papel:x (menu: usar)
 //      cel:gram:feed:<início>:<k> | cel:gram:abrir (menu) | cel:gram:p:<post> (a postagem) | cel:gram:pc:<post> (curtir no app)
 //      cel:gram:pm:<post> (comentar no app) | cel:gram:cs:<post>:<início>:<k> (comentários no app) | cel:gram:publicar
 //      no canal: cel:gram:curtir|comentar|ver|apagar:<post> | cel:gram:apagarok:<post> | cel:gram:apagarmenu (menu)
@@ -31,7 +31,7 @@ import { lojaDa } from "../../data/lojas.ts";
 import { racaPorChave } from "../../data/racas.ts";
 import { aviso, botao, botaoLink, cartao, edicao, imagem, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../../ui/container.ts";
 import { desenharTelaInicial } from "../../ui/celular-imagem.ts";
-import { desenharComentarios, desenharGram, desenharLista, desenharMapa, desenharMatch, desenharNews, desenharPost, linhasDaLista, GRAM_COLUNAS, GRAM_LINHAS } from "../../ui/apps-imagem.ts";
+import { desenharComentarios, desenharGram, desenharLista, desenharMapa, desenharMatch, desenharNews, desenharPapeis, desenharPost, linhasDaLista, GRAM_COLUNAS, GRAM_LINHAS, PAPEL_COLUNAS, PAPEL_LINHAS } from "../../ui/apps-imagem.ts";
 import { desenharConversa, type Ancora } from "../../ui/chat-imagem.ts";
 import { desenharMateria, desenharPostDoGram } from "../../ui/redes-imagem.ts";
 import { desenharMapaDaCidade } from "../../ui/mapa-cidade.ts";
@@ -58,6 +58,7 @@ import {
 } from "./dados.ts";
 import { atualizarCartaoNoCanal, comprarPeloApp, encerrarAnuncio, formularioDeAnuncio, publicarAnuncio, telaAnuncio, telaClassificados, telaConfirmarCompra } from "./market.ts";
 import { horaDeBrasilia, inicioValido, navegacao, rolagem } from "./nav.ts";
+import { escolherPapel, opcoesDePapel, papelDaTela, papelEscolhido } from "./papel.ts";
 import { regiaoPorChave, telaGuia, telaLugar, telaSecao } from "./guia.ts";
 import { SECOES, type SecaoDoGuia } from "../../data/guia.ts";
 
@@ -158,6 +159,7 @@ export async function telaInicial(u: string, cor: number, recado?: Recado): Prom
     nome: nomeDe(u), cor, hora, data, modelo: TIERS[tier], tier: tier as 1 | 2 | 3 | 4, widget,
     barras: tier >= 4 ? [{ emoji: "🍙", nome: "Fome", valor: n.fome }, { emoji: "💧", nome: "Sede", valor: n.sede }, { emoji: "⚡", nome: "Energia", valor: energiaDe(n) }] : undefined,
     apps: APPS.map((a) => ({ emoji: a.emoji, nome: a.nome, contador: notif[a.id] ?? 0, bloqueado: !podeUsar(u, a) })),
+    papel: papelDaTela(u),
   });
   return cartao(cor, [
     imagem("attachment://celular.png", `Celular de ${nomeDe(u)}`),
@@ -167,7 +169,33 @@ export async function telaInicial(u: string, cor: number, recado?: Recado): Prom
       valor: a.id, rotulo: a.nome, emoji: a.emoji,
       descricao: (podeUsar(u, a) ? `${a.resumo}${notif[a.id] ? ` ・ ${notif[a.id]} nova(s)` : ""}` : `🔒 Precisa de ${TIERS[a.tier].toLowerCase()} ou melhor`).slice(0, 100),
     }))),
+    linha(botao({ id: "cel:papel", rotulo: "Papel de parede", emoji: "🖼️" })),
   ], { anexos: [new AttachmentBuilder(png, { name: "celular.png" })], efemera: true });
+}
+
+// ---------------- Papel de parede ----------------
+
+const PAPEL_JANELA = PAPEL_COLUNAS * PAPEL_LINHAS;
+/** A escolha do papel de parede: grade de miniaturas (o atual marcado) e o menu com as que aparecem. */
+async function telaPapel(u: string, cor: number, inicio: number, recado?: Recado): Promise<Payload> {
+  const todas = opcoesDePapel(u);
+  const atual = papelEscolhido(u);
+  const ultimo = Math.max(0, Math.ceil((todas.length - PAPEL_JANELA) / PAPEL_COLUNAS) * PAPEL_COLUNAS);
+  const i = Math.min(Math.max(0, Math.floor((Number.isFinite(inicio) ? inicio : 0) / PAPEL_COLUNAS) * PAPEL_COLUNAS), ultimo);
+  const visiveis = todas.slice(i, i + PAPEL_JANELA);
+  const png = await desenharPapeis(cor, fmtData().hora,
+    visiveis.map((o, n) => ({ arquivo: o.arquivo, emoji: o.emoji, nome: o.nome, atual: o.papel === atual, numero: i + n + 1 })), { inicio: i, total: todas.length });
+  return cartao(cor, [
+    imagem("attachment://app.png", "Papéis de parede"),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    texto("-# 📸 Suas fotos do MidaraGram também aparecem aqui (só as que você postou)."),
+    menu("cel:papel:x", "🖼️ Usar como papel de parede", visiveis.map((o, n) => ({
+      valor: o.papel, rotulo: `${i + n + 1}. ${o.nome}`.slice(0, 100), emoji: o.emoji, padrao: o.papel === atual,
+      descricao: o.papel === "cor" ? "O fundo na cor do seu cargo de cor" : o.papel.startsWith("gram:") ? "Uma foto sua do MidaraGram" : "Do catálogo",
+    }))),
+    rolagem("cel:papel:l", i, todas.length, PAPEL_JANELA, PAPEL_COLUNAS),
+    navegacao(null),
+  ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
 }
 
 // ---------------- MidaraMap (imagem) ----------------
@@ -921,6 +949,13 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
   }
 
   if (a1 === "inicio") return void (await mostrar(await telaInicial(u, cor))), true;
+  if (a1 === "papel") {
+    if (a2 === "x" && i.isStringSelectMenu()) {
+      const r = escolherPapel(u, i.values[0] ?? "");
+      return void (await mostrar(r.ok ? await telaInicial(u, cor, { tipo: "sucesso", frase: `Papel de parede: **${r.nome}**.` }) : await telaPapel(u, cor, 0, { tipo: "erro", frase: r.erro }))), true;
+    }
+    return void (await mostrar(await telaPapel(u, cor, a2 === "l" ? Number(a3) : 0))), true;
+  }
   if (a1 === "app" && i.isStringSelectMenu()) {
     const escolhido = appPorId(i.values[0]);
     if (!escolhido) return true;

@@ -7,6 +7,8 @@
 //   - IV Top de linha:  borda dourada, ilha dinâmica, papel de parede escuro com brilhos, WIDGET completo, barras de
 //                        fome/sede/energia e uma DOCA com os apps principais.
 // O que a tela mostra não se repete em texto no chat (pedido do dono).
+// PAPEL DE PAREDE (pedido do dono, 26/11/2026): com `papel` (arte do catálogo ou foto do Gram do próprio jogador), a
+// imagem toma o lugar do fundo, com um véu para o texto continuar legível; no básico, ela sai pixelada (tela antiga).
 
 import sharp from "sharp";
 import { brilho, caber, sakura, semEmoji, texto, tom } from "./banner.ts";
@@ -25,7 +27,25 @@ export interface DadosDaTelaInicial {
   widget?: string[];
   /** Fome, sede e energia (top de linha). */
   barras?: BarraNaTela[];
+  /** Arquivo do papel de parede (null: o fundo na cor pessoal). */
+  papel?: string | null;
 }
+
+/** O papel de parede como <image> do SVG (embutido), cobrindo a tela. Pixelado no básico. */
+async function imagemDoPapel(arquivo: string, x: number, y: number, l: number, a: number, pixel = false): Promise<string> {
+  try {
+    let img = sharp(arquivo, { animated: false }).resize(l, a, { fit: "cover", position: "centre" });
+    if (pixel) img = sharp(await img.resize(Math.round(l / 6), Math.round(a / 6), { fit: "cover" }).png().toBuffer()).resize(l, a, { kernel: "nearest" });
+    const b = await img.jpeg({ quality: 84 }).toBuffer();
+    return `<image x="${x}" y="${y}" width="${l}" height="${a}" preserveAspectRatio="xMidYMid slice" href="data:image/jpeg;base64,${b.toString("base64")}"/>`;
+  } catch {
+    return "";
+  }
+}
+/** Véu escuro (em cima e embaixo) para o texto branco ler sobre qualquer foto. */
+const veuEscuro = (x: number, y: number, l: number, a: number) =>
+  `<defs><linearGradient id="veu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.5"/><stop offset="0.38" stop-color="#000" stop-opacity="0.18"/><stop offset="0.7" stop-color="#000" stop-opacity="0.12"/><stop offset="1" stop-color="#000" stop-opacity="0.42"/></linearGradient></defs>` +
+  `<rect x="${x}" y="${y}" width="${l}" height="${a}" fill="url(#veu)"/>`;
 
 type Peca = sharp.OverlayOptions;
 interface Celula { x: number; y: number; lado: number }
@@ -87,6 +107,7 @@ async function basico(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
   const cel = grade(82, 436, 404, 100, 196);
   const quadros: string[] = [];
   for (const [n, a] of d.apps.entries()) quadros.push(await app(a, cel(n), pecas, escuro, "#FFFFFF", 0.85, true));
+  const papel = d.papel ? await imagemDoPapel(d.papel, 82, 110, 436, 948, true) : "";
   pecas.push({ input: (await texto("MidaraNet 3G", 18, escuro)).input, left: 94, top: 122 });
   await centro(d.hora, 80, escuro, 172, pecas);
   await centro(d.data, 22, escuro, 272, pecas);
@@ -101,7 +122,7 @@ async function basico(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
     <rect x="250" y="70" width="100" height="10" rx="5" fill="#2E3138"/><circle cx="214" cy="75" r="7" fill="#2E3138"/>
     <rect x="76" y="104" width="448" height="960" rx="12" fill="#2E3138"/>
     <rect x="82" y="110" width="436" height="948" rx="8" fill="${tom(cor, 0.72)}"/>
-    <rect x="82" y="110" width="436" height="948" rx="8" fill="url(#po)"/>
+    ${papel ? `${papel}<rect x="82" y="110" width="436" height="948" fill="#FFFFFF" opacity="0.42"/>` : `<rect x="82" y="110" width="436" height="948" rx="8" fill="url(#po)"/>`}
     ${bateria(470, 124, escuro)}${sinal(432, 122, escuro)}
     ${quadros.join("")}
     <circle cx="300" cy="1120" r="34" fill="#5B606C" stroke="#3E424B" stroke-width="3"/>
@@ -118,15 +139,18 @@ function coracao(x: number, y: number, r: number, cor: string, giro = 0): string
 
 async function popular(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
   const escuro = tom(cor, -0.65);
+  const papel = d.papel ? await imagemDoPapel(d.papel, 72, 66, 456, 1024) : "";
+  // Sobre foto, o texto fica branco (com o véu escuro por baixo).
+  const tinta = papel ? "#FFFFFF" : escuro;
   const pecas: Peca[] = [];
   const cel = grade(72, 456, 416, 100, 196);
   const quadros: string[] = [];
-  for (const [n, a] of d.apps.entries()) quadros.push(await app(a, cel(n), pecas, escuro, "#FFFFFF", 0.9));
-  pecas.push({ input: (await texto("MidaraNet 4G", 18, escuro)).input, left: 92, top: 82 });
+  for (const [n, a] of d.apps.entries()) quadros.push(await app(a, cel(n), pecas, tinta, "#FFFFFF", 0.9));
+  pecas.push({ input: (await texto("MidaraNet 4G", 18, tinta)).input, left: 92, top: 82 });
   await centro(d.hora, 90, "#FFFFFF", 140, pecas);
-  await centro(d.data, 23, escuro, 252, pecas);
-  await centro(`Oi, ${d.nome}!`, 25, escuro, 294, pecas);
-  for (const [n, l] of (d.widget ?? []).slice(0, 2).entries()) await centro(l, 19, escuro, 334 + n * 28, pecas);
+  await centro(d.data, 23, tinta, 252, pecas);
+  await centro(`Oi, ${d.nome}!`, 25, tinta, 294, pecas);
+  for (const [n, l] of (d.widget ?? []).slice(0, 2).entries()) await centro(l, 19, tinta, 334 + n * 28, pecas);
   const mod = await texto(d.modelo, 19, "#FFFFFF");
   pecas.push({ input: mod.input, left: Math.round((L - mod.w) / 2), top: 1131 - Math.round(mod.h / 2) });
   const listras = Array.from({ length: 16 }, (_, n) => `<rect x="${-300 + n * 70}" y="-100" width="30" height="1600" fill="#FFFFFF" opacity="0.13" transform="rotate(25 300 600)"/>`).join("");
@@ -137,10 +161,10 @@ async function popular(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
     <circle cx="300" cy="44" r="7" fill="${escuro}"/>
     <rect x="66" y="60" width="468" height="1036" rx="30" fill="${escuro}"/>
     <g clip-path="url(#tela)">
-      <rect x="72" y="66" width="456" height="1024" fill="${tom(cor, 0.5)}"/>${listras}
+      ${papel ? `${papel}${veuEscuro(72, 66, 456, 1024)}` : `<rect x="72" y="66" width="456" height="1024" fill="${tom(cor, 0.5)}"/>${listras}
       ${coracao(470, 340, 26, tom(cor, -0.1), 15)}${coracao(120, 1050, 20, "#FFFFFF", -12)}${coracao(140, 350, 14, "#FFFFFF", -20)}
-      ${sakura(480, 1040, 22, 10, "#FFFFFF", tom(cor, 0.2), 0.8)}${brilho(420, 120, 9, "#FFFFFF")}
-      ${bateria(470, 82, escuro)}${sinal(432, 80, escuro)}
+      ${sakura(480, 1040, 22, 10, "#FFFFFF", tom(cor, 0.2), 0.8)}${brilho(420, 120, 9, "#FFFFFF")}`}
+      ${bateria(470, 82, tinta)}${sinal(432, 80, tinta)}
       ${quadros.join("")}
     </g>
     <rect x="200" y="1114" width="200" height="34" rx="17" fill="${tom(cor, -0.35)}"/>
@@ -152,16 +176,18 @@ async function popular(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
 
 async function intermediario(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
   const escuro = tom(cor, -0.62);
+  const papel = d.papel ? await imagemDoPapel(d.papel, 56, 36, 488, 1128) : "";
+  const tinta = papel ? "#FFFFFF" : escuro;
   const pecas: Peca[] = [];
   const linhas = (d.widget ?? []).slice(0, 2);
   const y0 = linhas.length ? 470 : 400;
   const cel = grade(56, 488, y0, 100, 184);
   const quadros: string[] = [];
-  for (const [n, a] of d.apps.entries()) quadros.push(await app(a, cel(n), pecas, escuro, "#FFFFFF", 0.92));
-  pecas.push({ input: (await texto(d.hora, 22, escuro)).input, left: 92, top: 56 });
+  for (const [n, a] of d.apps.entries()) quadros.push(await app(a, cel(n), pecas, tinta, "#FFFFFF", 0.92));
+  pecas.push({ input: (await texto(d.hora, 22, tinta)).input, left: 92, top: 56 });
   await centro(d.hora, 104, "#FFFFFF", 104, pecas);
-  await centro(d.data, 26, escuro, 240, pecas);
-  await centro(`Oi, ${d.nome}!`, 28, escuro, 288, pecas);
+  await centro(d.data, 26, tinta, 240, pecas);
+  await centro(`Oi, ${d.nome}!`, 28, tinta, 288, pecas);
   const w = linhas.length ? await widget(linhas, 84, 346, 432, escuro, "#FFFFFF", 0.6, pecas) : "";
   const mod = await texto(d.modelo, 22, escuro);
   pecas.push({ input: mod.input, left: Math.round((L - mod.w) / 2), top: 1086 - Math.round(mod.h / 2) });
@@ -176,12 +202,12 @@ async function intermediario(d: DadosDaTelaInicial, cor: string): Promise<Buffer
     <rect x="36" y="16" width="528" height="1168" rx="64" fill="${tom(cor, -0.7)}"/>
     <rect x="42" y="22" width="516" height="1156" rx="60" fill="${tom(cor, -0.55)}"/>
     <g clip-path="url(#tela)">
-      <rect x="56" y="36" width="488" height="1128" fill="url(#g)"/><rect x="56" y="36" width="488" height="1128" fill="url(#po)"/>
+      ${papel ? `${papel}${veuEscuro(56, 36, 488, 1128)}` : `<rect x="56" y="36" width="488" height="1128" fill="url(#g)"/><rect x="56" y="36" width="488" height="1128" fill="url(#po)"/>
       ${sakura(500, 300, 34, 15, "#FFFFFF", tom(cor, 0.3), 0.8)}${sakura(100, 330, 22, -10, "#FFFFFF", tom(cor, 0.3), 0.7)}
-      ${sakura(470, 1030, 26, 30, "#FFFFFF", tom(cor, 0.3), 0.7)}${brilho(130, 170, 10, "#FFFFFF")}${brilho(470, 200, 8, "#FFFFFF")}
+      ${sakura(470, 1030, 26, 30, "#FFFFFF", tom(cor, 0.3), 0.7)}${brilho(130, 170, 10, "#FFFFFF")}${brilho(470, 200, 8, "#FFFFFF")}`}
       <rect x="236" y="48" width="128" height="30" rx="15" fill="#1E1820"/>
       <rect x="96" y="1050" width="408" height="72" rx="36" fill="#FFFFFF" opacity="0.55"/>
-      ${bateria(452, 58, escuro)}${sinal(412, 58, escuro)}
+      ${bateria(452, 58, tinta)}${sinal(412, 58, tinta)}
       ${w}${quadros.join("")}
       <rect x="230" y="1146" width="140" height="6" rx="3" fill="${escuro}" opacity="0.6"/>
     </g>
@@ -196,6 +222,7 @@ const DOCA = ["MidaraChat", "MidaraGram", "MiBank", "MidaraMatch"];
 async function topDeLinha(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
   const pecas: Peca[] = [];
   const branco = "#FFFFFF";
+  const papel = d.papel ? await imagemDoPapel(d.papel, 52, 30, 496, 1140) : "";
   const grade_ = d.apps.filter((a) => !DOCA.includes(a.nome));
   const doca = d.apps.filter((a) => DOCA.includes(a.nome));
   const linhas = (d.widget ?? []).slice(0, 4);
@@ -237,10 +264,10 @@ async function topDeLinha(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
     <rect x="34" y="12" width="532" height="1176" rx="72" fill="url(#ouro)"/>
     <rect x="44" y="22" width="512" height="1156" rx="64" fill="#141116"/>
     <g clip-path="url(#tela)">
-      <rect x="52" y="30" width="496" height="1140" fill="url(#g)"/>
+      ${papel ? `${papel}${veuEscuro(52, 30, 496, 1140)}` : `<rect x="52" y="30" width="496" height="1140" fill="url(#g)"/>
       <circle cx="140" cy="200" r="170" fill="url(#luz)"/><circle cx="480" cy="800" r="220" fill="url(#luz)"/>
       ${sakura(480, 470, 30, 15, tom(cor, 0.6), "#FFFFFF", 0.5)}${sakura(110, 900, 22, -10, tom(cor, 0.6), "#FFFFFF", 0.45)}
-      ${brilho(150, 150, 10, branco)}${brilho(470, 120, 7, branco)}${brilho(440, 740, 8, branco)}
+      ${brilho(150, 150, 10, branco)}${brilho(470, 120, 7, branco)}${brilho(440, 740, 8, branco)}`}
       <rect x="240" y="44" width="120" height="34" rx="17" fill="#000000"/>
       ${sinal(410, 54, branco)}${bateria(452, 54, branco)}
       ${w}${barras}
