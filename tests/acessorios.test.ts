@@ -69,3 +69,15 @@ test("sujeira pelo tier: o luxo suja menos; sujo perde o bônus; lavanderia cobr
   assert.equal(D.bonusDeAcessorios("ana", "corpo"), 1);
   assert.equal(E.auditoria().diferenca, 0);
 });
+
+test("tirar acessório de Corpo com a mochila cheia: não passa do espaço", () => {
+  const a = D.acessoriosDe("ana");
+  const n = a.espacos.findIndex((id) => id === "bone_esportivo");
+  assert.ok(n >= 0, "o teste de cima equipou o boné");
+  D.ACESSORIOS.gravar("ana", { ...a, sujeira: {} }); // limpo: o boné dá +1 Corpo
+  const m = mochilaDe("ana");
+  const livre = capacidade("ana", m) - m.itens.reduce((s, x) => s + x.qtd, 0);
+  if (livre > 0) dar("agua", livre);
+  assert.equal(A.tirar("ana", n).ok, false, "sem o boné o espaço cai 2 e a mochila não cabe");
+  assert.equal(D.acessoriosDe("ana").espacos[n], "bone_esportivo", "o boné continua equipado");
+});

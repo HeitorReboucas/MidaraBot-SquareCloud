@@ -1,17 +1,17 @@
-// Distribuir PONTOS DE ATRIBUTO (1 a cada 5 níveis, src/sistemas/progresso.ts). Pelo /perfil, só o
+// Distribuir PONTOS DE ATRIBUTO (1 a cada 3 níveis, src/sistemas/progresso.ts). Pelo /perfil, só o
 // dono: escolhe o atributo no menu, confirma, e ele sobe 1, nunca acima do potencial.
 // Tudo numa transação (dois cliques não gastam dois pontos).
 //
 // IDs: nivel:abrir (botão do /perfil) | nivel:pontos (voltar) | nivel:attr (menu) | nivel:ok:<atributo> (confirma)
 
 import { ButtonStyle, type Interaction } from "discord.js";
-import { colecao, transacao } from "../data/banco.ts";
+import { colecao, transacao, type Colecao } from "../data/banco.ts";
 import { ATRIBUTOS, racaPorChave, reescalarPotencial, type ChaveAtributo } from "../data/racas.ts";
 import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
 import { aplicarPotencial } from "./ficha/analise.ts";
 import { FICHAS, RASCUNHOS, ROLAGENS } from "./ficha/dados.ts";
-import type { Ficha } from "./ficha/regras.ts";
+import type { Ficha, Rolagem } from "./ficha/regras.ts";
 import { atributosEmTexto } from "./ficha/telas.ts";
 import { retratoDe } from "./mochila.ts";
 import { NIVEIS_POR_PONTO, PROGRESSO, nivelDe, pontosLivres, progressoDe } from "./progresso.ts";
@@ -125,25 +125,18 @@ export function migrarPotencial3x(): number {
       const r = racaPorChave(f.raca);
       if (r && f.potencial) { FICHAS.gravar(u, { ...f, potencial: reescalarPotencial(r, f.potencial) }); n++; }
     }
-    for (const [u, x] of RASCUNHOS.todos()) {
-      const r = racaPorChave(x.raca);
-      if (!r || (!x.potencial && !x.potenciais)) continue;
-      RASCUNHOS.gravar(u, {
-        ...x,
-        ...(x.potencial ? { potencial: reescalarPotencial(r, x.potencial) } : {}),
-        ...(x.potenciais ? { potenciais: x.potenciais.map((p) => reescalarPotencial(r, p)) } : {}),
-      });
-      n++;
-    }
-    for (const [u, x] of ROLAGENS.todos()) {
-      const r = racaPorChave(x.raca);
-      if (!r || (!x.potencial && !x.potenciais)) continue;
-      ROLAGENS.gravar(u, {
-        ...x,
-        ...(x.potencial ? { potencial: reescalarPotencial(r, x.potencial) } : {}),
-        ...(x.potenciais ? { potenciais: x.potenciais.map((p) => reescalarPotencial(r, p)) } : {}),
-      });
-      n++;
+    // Fichas em criação e rolagens guardadas têm os mesmos campos (raça, potencial escolhido e as rolagens).
+    for (const col of [RASCUNHOS, ROLAGENS] as Colecao<Rolagem>[]) {
+      for (const [u, x] of col.todos()) {
+        const r = racaPorChave(x.raca);
+        if (!r || (!x.potencial && !x.potenciais)) continue;
+        col.gravar(u, {
+          ...x,
+          ...(x.potencial ? { potencial: reescalarPotencial(r, x.potencial) } : {}),
+          ...(x.potenciais ? { potenciais: x.potenciais.map((p) => reescalarPotencial(r, p)) } : {}),
+        });
+        n++;
+      }
     }
     MIGRACOES.gravar("potencial-3x", { em: Date.now() });
   });

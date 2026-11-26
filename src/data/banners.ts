@@ -51,7 +51,7 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   // Economia: o painel do banco (/celular → 💳 MiBank), 25/11/2026. Estilo cartão (é um cartão de banco).
   banco: { rotulo: "Banco central", titulo: "MiBank", jp: "銀行", resumo: "Sua conta, sua chave e o extrato.", cor: "personagens", emoji: "🏦" },
   // Progressão: a tela de distribuir pontos de atributo (/perfil → Distribuir pontos), 25/11/2026.
-  pontos: { rotulo: "Progressão", titulo: "Pontos de Atributo", jp: "能力", resumo: "A cada 5 níveis, um passo além.", cor: "personagens", emoji: "✨" },
+  pontos: { rotulo: "Progressão", titulo: "Pontos de Atributo", jp: "能力", resumo: "A cada 3 níveis, um passo além.", cor: "personagens", emoji: "✨" },
   // Economia, etapa 3: as lojas (balcão no canal e o app MiMarket pelo /celular → 🛒), 25/11/2026.
   lojas: { rotulo: "MiMarket", titulo: "Lojas", jp: "お店", resumo: "Compre no balcão ou receba em casa.", cor: "personagens", emoji: "🛒" },
   // Veículos (pedido do dono, 25/11/2026): um banner por categoria, nas telas de viagem e nas concessionárias.

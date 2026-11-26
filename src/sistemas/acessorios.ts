@@ -58,12 +58,16 @@ export function tirar(u: string, espaco: number): Resultado {
     const antes = mochilaDe(u);
     const r = darDoCatalogo(antes, id, 1);
     if (!r.ok) return erro(r.erro);
-    const cheia = semEspaco(u, antes, r.mochila);
-    if (cheia) return erro(cheia);
-    MOCHILAS.gravar(u, r.mochila);
+    // Tira ANTES de medir: um acessório de Corpo dá espaço, e sem ele a mochila pode não caber.
     const espacos = [...a.espacos];
     espacos[espaco] = null;
     ACESSORIOS.gravar(u, { ...a, espacos });
+    const cheia = semEspaco(u, antes, r.mochila);
+    if (cheia) {
+      ACESSORIOS.gravar(u, a);
+      return erro(cheia);
+    }
+    MOCHILAS.gravar(u, r.mochila);
     return { ok: true as const, frase: `${c.emoji} ${c.nome} voltou para a mochila.` };
   });
 }

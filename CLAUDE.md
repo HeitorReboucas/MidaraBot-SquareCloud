@@ -180,8 +180,9 @@ Já funcionam (24/11/2026):
   **Reset total** (pedido do dono, 26/11/2026): `/admin ficha resetar usuario confirmar motivo` (`confirmar` = RESETAR; não tem
   volta), em `src/sistemas/reset.ts`: o dinheiro volta à reserva pelo livro-razão, desliga dos empregos, apaga moradias, tópico do
   hotel, posts do MiGram e o cartão da ficha, encerra o MiFans, tira os cargos do personagem e varre TODAS as coleções (menos as
-  `PROTEGIDAS`: livro-razão, logs, caixas...): documento com o id da pessoa sai; documento de outro que a cita num campo de cima
-  (de, para, autor...) sai; nos demais ela sai das listas (moradores, contatos, seguidores). Coleção nova de algo do servidor (não
+  `PROTEGIDAS`: livro-razão, logs, caixas...): documento com o id da pessoa sai; nas coleções de coisas dela com id aleatório
+  (`APAGA_SE_CITA`: ofertas, anúncios, posts...) o que a cita num campo de cima sai; nos demais ela só sai das listas (moradores,
+  contatos, seguidores) e o documento fica (a ficha que ela aprovou como equipe continua). Coleção nova de algo do servidor (não
   de uma pessoa) que cite usuários: ponha em `PROTEGIDAS`. O teste de comandos confere que
   nenhum subcomando de admin se chama "painel", que toda ação tem `motivo` obrigatório e que o /admin cabe nos 8000
   caracteres do Discord.

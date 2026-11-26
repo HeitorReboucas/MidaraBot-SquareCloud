@@ -7,7 +7,7 @@
 //   - TEMPO DE ESCRITA: a mensagem só vale inteira se, desde a última que valeu, deu tempo de
 //     escrevê-la a 250 caracteres por minuto (alguém rápido; composição média é ~95/min). Mais
 //     rápido que isso (texto colado), vale só a parte que daria tempo. Sem teto diário (pedido do dono).
-//   - Nível n → n+1 pede 100 × n XP, até o 50. A cada 5 níveis, 1 ponto de atributo que o jogador
+//   - Nível n → n+1 pede 100 × n XP, até o 50. A cada 3 níveis, 1 ponto de atributo que o jogador
 //     põe onde quiser pelo /perfil, nunca acima do potencial.
 //   - Títulos do canal 🌟 Níveis; o cargo Novato fica até o nível 4 e o Veterano entra no 20.
 //   - Sem aviso no canal: o nível aparece só no /perfil (pedido do dono).

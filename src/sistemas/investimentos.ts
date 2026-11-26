@@ -23,7 +23,7 @@ import { EMPRESAS, empresaPorId, type Empresa } from "../data/empresas.ts";
 import { sorteador } from "../ui/banner.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { tierDe } from "./celular/dados.ts";
-import { INVESTIMENTOS, LANCAMENTOS, SemSaldo, investimentoDe, mover, saldoDe, type Investimento } from "./economia.ts";
+import { INVESTIMENTOS, SemSaldo, investimentoDe, lancamentosDesde, mover, saldoDe, type Investimento } from "./economia.ts";
 
 const DIA = 24 * 60 * 60 * 1000;
 export const TETO_POR_TIER = [0, 0, 10_000, 60_000, 150_000] as const;
@@ -195,7 +195,7 @@ export function movimentoDasEmpresas(agora = Date.now()): Map<string, { dia: num
   const r = new Map<string, { dia: number; media: number }>();
   const ontem = agora - DIA;
   const semana = agora - 8 * DIA;
-  for (const [, l] of LANCAMENTOS.todos()) {
+  for (const l of lancamentosDesde(semana)) {
     const t = Date.parse(l.em);
     if (t < semana || t > agora) continue;
     for (const c of [l.de, l.para]) {
@@ -320,7 +320,8 @@ export function renderInvestimentos(agora = Date.now()): number {
   atualizarCotacoes(agora);
   const hoje = hojeEmBrasilia(new Date(agora));
   const domingo = new Date(agora - 3 * 60 * 60 * 1000).getUTCDay() === 0;
-  const mov = domingo ? movimentoDasEmpresas(agora) : null;
+  // Só calcula se alguém ainda for receber hoje (a rotina roda a cada 10 min e o cálculo lê a semana do livro-razão).
+  let mov: ReturnType<typeof movimentoDasEmpresas> | undefined;
   let total = 0;
   for (const [u, inv] of INVESTIMENTOS.todos() as [string, InvestimentoNovo][]) {
     if (inv.ultimoDia === hoje.chave) continue;
@@ -347,7 +348,8 @@ export function renderInvestimentos(agora = Date.now()): number {
         gravarCarteira(u, { ...d, cdbs: d.cdbs.filter((x) => x.id !== cdb.id) });
       }
       // Dividendo (domingo): 0,3% do valor, direto na conta, de empresa que teve movimento na semana.
-      if (mov && inv.ultimoDividendo !== hoje.chave) {
+      if (domingo && inv.ultimoDividendo !== hoje.chave) {
+        mov ??= movimentoDasEmpresas(agora);
         for (const [e, p] of Object.entries(carteiraDe(u).acoes)) {
           if (!(mov.get(e)?.media || mov.get(e)?.dia)) continue;
           const d = Math.floor(valorDaPosicao(p, ativoDaAcao(e)) * DIVIDENDO_SEMANAL);

@@ -10,6 +10,7 @@ import { painelDeAniversarios } from "../sistemas/aniversarios.ts";
 import { painelDeTickets } from "../sistemas/tickets.ts";
 import { COMANDOS } from "../comandos/index.ts";
 import { tela } from "./tela.ts";
+import { NIVEIS_POR_PONTO } from "../sistemas/progresso.ts";
 
 // Cargos e cores já funcionam pela Integração nativa do Discord (scripts/comunidade.ts).
 const JA_FUNCIONA = texto(`✅ **Já funciona!** Escolha em **Canais e Cargos**, no menu do servidor ${kaomoji("animado", "ja-funciona")}`);
@@ -83,7 +84,7 @@ export const CENTRAL: Record<string, Fixa> = {
       texto(`-# Exemplo: **Nível 7** ・ ${progresso(420, 700)} XP`),
       divisoria(),
       secao("✨", "Pontos de atributo", lista([
-        "A cada **5 níveis**, 1 ponto para pôr no atributo que quiser",
+        `A cada **${NIVEIS_POR_PONTO} níveis**, 1 ponto para pôr no atributo que quiser`,
         "Nunca passa do **potencial** sorteado na ficha",
         "Distribua pelo botão **Distribuir pontos** do /perfil",
       ], "fita")),

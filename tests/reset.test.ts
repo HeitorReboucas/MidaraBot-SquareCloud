@@ -30,6 +30,8 @@ test("reset total: some de tudo, dinheiro na reserva, os outros intactos", () =>
   AFINIDADES.gravar(`${A}:${B}`, { pontos: 300 });
   // A é morador(a) na casa de B: B continua com a casa, A sai da lista.
   MORADIAS_.gravar(`${B}:casa`, { dono: B, tipo: "casa", moradores: [A], convidados: [], canal: null } as never);
+  // B foi aprovado(a) por A (equipe): resetar A não pode apagar a ficha de B.
+  FICHAS.gravar(B, { ...FICHAS.pegar(B)!, aprovadaPor: A });
   const ofertas = colecao<{ de: string; para: string }>("ofertas");
   ofertas.gravar("x1", { de: B, para: A });
   const lancamentosAntes = E.LANCAMENTOS.todos().length;
@@ -46,6 +48,6 @@ test("reset total: some de tudo, dinheiro na reserva, os outros intactos", () =>
   assert.equal(AFINIDADES.pegar(`${A}:${B}`), null);
   assert.equal(ofertas.pegar("x1"), null, "oferta para a pessoa sai");
   assert.deepEqual(MORADIAS_.pegar(`${B}:casa`)?.moradores, [], "saiu da casa do outro, a casa ficou");
-  assert.ok(FICHAS.pegar(B), "o outro continua");
+  assert.equal(FICHAS.pegar(B)?.aprovadaPor, A, "a ficha que A aprovou continua");
   assert.ok(E.LANCAMENTOS.todos().length > lancamentosAntes, "o livro-razão guarda o histórico (e a devolução)");
 });

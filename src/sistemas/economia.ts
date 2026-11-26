@@ -14,7 +14,7 @@
 // emitido = carteiras + contas + reserva (+ caixas).
 
 import { randomUUID } from "node:crypto";
-import { colecao, transacao } from "../data/banco.ts";
+import { banco, colecao, transacao } from "../data/banco.ts";
 import { empresaPorId } from "../data/empresas.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, ienes } from "./mochila.ts";
@@ -214,7 +214,19 @@ export const saldoDaConta = (usuario: string) => contaDe(usuario).saldo;
 
 /** Lançamentos de uma conta, do mais novo ao mais velho. shortcut: lê o livro inteiro; indexar por conta se passar de ~100 mil lançamentos. */
 export function extratoDe(c: Conta): (Lancamento & { id: string })[] {
-  return LANCAMENTOS.todos().filter(([, l]) => l.de === c || l.para === c).map(([id, l]) => ({ ...l, id })).reverse();
+  // Filtra no SQL: o livro-razão só cresce, e ler tudo a cada abertura do MiBank travaria o bot (o banco é síncrono).
+  return banco()
+    .prepare("SELECT id, dados FROM docs WHERE colecao = 'lancamentos' AND (json_extract(dados, '$.de') = ? OR json_extract(dados, '$.para') = ?) ORDER BY atualizado DESC, rowid DESC")
+    .all(c, c)
+    .map((l) => ({ ...(JSON.parse(String(l.dados)) as Lancamento), id: String(l.id) }));
+}
+
+/** Os lançamentos gravados a partir de `desde` (ms), sem ler o livro-razão inteiro. */
+export function lancamentosDesde(desde: number): Lancamento[] {
+  return banco()
+    .prepare("SELECT dados FROM docs WHERE colecao = 'lancamentos' AND atualizado >= ?")
+    .all(desde)
+    .map((l) => JSON.parse(String(l.dados)) as Lancamento);
 }
 
 export interface Auditoria {

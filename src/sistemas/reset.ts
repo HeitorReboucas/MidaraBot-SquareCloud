@@ -8,8 +8,9 @@
 //   3. DISCORD: apaga as moradias dela (canal, tópico ou fórum), o tópico do hotel, os posts do MiGram, encerra o MiFans
 //      (tranca o tópico), apaga a ficha do arquivo e tira os cargos do personagem (ficha, base, cidade, celular, estudante).
 //   4. BANCO: varre TODAS as coleções (menos as protegidas: livro-razão, logs, caixas, cotações...). Documento cujo id tem
-//      a pessoa (o id dela, ou um par "a:b") é apagado; documento de outro que a cita num campo de cima (de, para, autor,
-//      vendedor, usuario...) também; nos outros, ela sai das listas (moradores, contatos, seguidores, comentários...).
+//      a pessoa (o id dela, ou um par "a:b") é apagado; nas coleções de coisas dela com id aleatório (`APAGA_SE_CITA`:
+//      ofertas, anúncios, posts...) o que a cita num campo de cima também; nos outros documentos ela só sai das listas
+//      (moradores, contatos, seguidores, comentários) e o documento fica (a ficha que ela aprovou continua).
 // O que fica de propósito: o histórico do livro-razão e os 📋 logs (auditoria), e as mensagens dela no RP.
 
 import type { Guild } from "discord.js";
@@ -31,8 +32,11 @@ export const PROTEGIDAS = new Set([
   "lancamentos", "registros", "economia", "caixas", "migracoes", "cotacoes", "noticias", "empresas-abertas", "paineis-lojas",
   "moradias-categorias", "geral", "repasses", "folha", "lojas-config", "vendas", "reposicoes",
 ]);
-/** Nestas, citar a pessoa num campo NÃO apaga o documento (é de outra pessoa): só tira ela das listas. */
-const SO_LIMPAR = new Set(["moradias"]);
+/**
+ * Só nestas (coisas da pessoa guardadas com id aleatório) citar a pessoa num campo de cima apaga o documento. Nas outras, o
+ * documento é de OUTRA pessoa (ex.: ficha com `aprovadaPor` = quem foi resetado): ela só sai das listas.
+ */
+const APAGA_SE_CITA = new Set(["ofertas", "mesas", "anuncios", "caronas", "transferencias", "gram-posts", "gram-denuncias", "aparencias", "cozinha-convites"]);
 
 /** Os ids de usuário dentro de um id de documento ("123", "123:456", "post-123"...). */
 const idsDe = (id: string) => id.split(/[^0-9]+/).filter((x) => x.length >= 15);
@@ -85,7 +89,7 @@ export function resetarDados(u: string): Omit<ResultadoDoReset, "moradias" | "po
       if (PROTEGIDAS.has(l.colecao)) continue;
       const doc = JSON.parse(l.dados) as unknown;
       const deCima = !!doc && typeof doc === "object" && !Array.isArray(doc) && Object.values(doc).some((x) => x === u);
-      if (idsDe(l.id).includes(u) || (deCima && !SO_LIMPAR.has(l.colecao))) {
+      if (idsDe(l.id).includes(u) || (deCima && APAGA_SE_CITA.has(l.colecao))) {
         apagar.run(l.colecao, l.id);
         apagados++;
         continue;
