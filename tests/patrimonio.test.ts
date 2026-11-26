@@ -9,6 +9,8 @@ const { MOCHILAS, telaMochila } = await import("../src/sistemas/mochila.ts");
 const { CONTAS, INVESTIMENTOS } = await import("../src/sistemas/economia.ts");
 const { MORADIAS_ } = await import("../src/sistemas/moradia.ts");
 const { patrimonioDe, telaPatrimonio } = await import("../src/sistemas/patrimonio.ts");
+const { itemPorId } = await import("../src/data/itens.ts");
+const { MORADIAS } = await import("../src/data/moradias.ts");
 const { foraDosLimitesV2, medirV2 } = await import("../src/ui/container.ts");
 import type { Ficha } from "../src/sistemas/ficha/regras.ts";
 import type { Payload } from "../src/ui/container.ts";
@@ -36,9 +38,10 @@ const textoDe = (p: Payload) => JSON.stringify(p.components[0]!.toJSON());
 test("patrimônio: soma dinheiro, imóveis e veículos pelo preço de compra", () => {
   const p = patrimonioDe("1");
   assert.deepEqual([p.carteira, p.conta, p.investido], [500, 2_000, 10_000]);
-  assert.equal(p.imoveis, 1_050_000);
-  assert.equal(p.veiculos, 49_000 + 1_400_000);
-  assert.equal(p.total, 500 + 2_000 + 10_000 + 1_050_000 + 1_449_000);
+  const veiculos = itemPorId("carro")!.preco! + itemPorId("jato")!.preco!;
+  assert.equal(p.imoveis, MORADIAS.mansao.compra);
+  assert.equal(p.veiculos, veiculos);
+  assert.equal(p.total, 500 + 2_000 + 10_000 + MORADIAS.mansao.compra + veiculos);
 });
 
 test("patrimônio: um container V2 dentro dos limites; conta e investimento só para o dono", async () => {

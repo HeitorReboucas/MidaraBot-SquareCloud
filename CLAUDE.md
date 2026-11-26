@@ -369,6 +369,13 @@ Já funcionam (24/11/2026):
   presentes, hotel e passagens IGUAIS; celulares II/III, veículos e moradias 30% mais baratos (apartamento 21 mil, casa 84 mil,
   mansão 1,05 milhão). **Continua havendo desigualdade e esforço** (pedido do dono): faixas largas por empresa e cargo, e bem
   grande pede semanas de turno. Os caixas das empresas completaram uma vez para a folha nova (`reajustarCaixas`).
+- **Preços +25%** (pedido do dono, 26/11/2026: "todos os preços aumentam em 25%, arredondados para um número não muito
+  quebrado"; `src/data/reajuste.ts`): as tabelas guardam o valor de ANTES e passam por `reajustado` (× `REAJUSTE` e `redondo`: passo
+  1/5/10/50/500/5.000 pelo tamanho). Vale para itens (no `item()` do catálogo), preço fixo de loja, cômodos e obras, moradias, IPTU,
+  contas da casa, hotel, passagens, combustível, manutenção das aeronaves, passe, mensalidades e lavanderia. **Só preços**: salários,
+  investimentos, reserva e dinheiro inicial ficaram. O preço que a equipe/CEO fixou numa loja subiu junto uma vez
+  (`reajustarPrecosDasLojas`, marca "precos-25"). Os números escritos neste arquivo são os de ANTES do reajuste. Teste lê o preço
+  da tabela, nunca o número. Reajuste novo: mude só o `REAJUSTE`.
 - **Estudos** (`src/data/estudos.ts` catálogo, `src/sistemas/estudos.ts` regras, `estudos-dados.ts` dados, `estudos-telas.ts` telas,
   minigames em `minigames/jogos-estudo.ts`; 26/11/2026, decidido com o dono, a escada do técnico foi ideia de um amigo dele).
   **Estudante é a profissão PRINCIPAL**: quem estuda só tem o emprego de **meio período** (ao matricular, o principal vira meio

@@ -18,8 +18,9 @@ import { SemSaldo, mover } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MORADIAS_, moraEm, naCidade } from "./moradia.ts";
 import { MOCHILAS, darDoCatalogo, ienes, mochilaDe, remover, semEspaco } from "./mochila.ts";
+import { reajustado } from "../data/reajuste.ts";
 
-export const PRECO_DA_LIMPEZA = 60;
+export const PRECO_DA_LIMPEZA = reajustado(60);
 export const EMPRESA_DA_LAVANDERIA = "lavanderia";
 export const BANHEIRO_QUE_LIMPA = 2;
 export const CANAL_DA_LAVANDERIA = "hanazono_lavanderia-bolhas";

@@ -7,6 +7,7 @@ process.env.MIDARA_BANCO = ":memory:";
 const E = await import("../src/sistemas/economia.ts");
 const J = await import("../src/sistemas/empregos.ts");
 const V = await import("../src/sistemas/viagem.ts");
+const { reajustado } = await import("../src/data/reajuste.ts");
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { MOCHILAS, ocupado } = await import("../src/sistemas/mochila.ts");
 
@@ -24,7 +25,7 @@ test("distância por região e a tabela aprovada", () => {
   assert.equal(V.distancia("tokyo", "osaka"), "longe");
   assert.equal(V.distancia("kyoto", "sapporo"), "muito");
   assert.equal(V.distancia("tokyo", "tokyo"), null);
-  assert.deepEqual(V.cotar("hanazono", "tokyo", "trem"), { ok: true, distancia: "perto", minutos: 10, custo: 40 });
+  assert.deepEqual(V.cotar("hanazono", "tokyo", "trem"), { ok: true, distancia: "perto", minutos: 10, custo: V.MEIOS.trem!.custo.perto });
   assert.equal(V.cotar("tokyo", "sapporo", "taxi").ok, false, "táxi não vai a Sapporo");
   assert.equal(V.cotar("tokyo", "osaka", "bicicleta").ok, false, "bicicleta só perto");
 });
@@ -35,7 +36,7 @@ test("trem: começa em Hanazono, passagem vai para a Estação, em trânsito nã
   const caixa = E.saldoDe("empresa:estacao");
   const r = V.partir("a", "tokyo", "trem", "carteira", [], t0);
   assert.ok(r.ok);
-  assert.equal(E.saldoDe("empresa:estacao"), caixa + 40);
+  assert.equal(E.saldoDe("empresa:estacao"), caixa + V.MEIOS.trem!.custo.perto!);
   assert.deepEqual(V.cargosDeLocal("a"), [], "em trânsito, nenhuma cidade");
   assert.equal(V.partir("a", "kyoto", "trem", "carteira", [], t0).ok, false, "já viajando");
   assert.deepEqual(V.chegadas(t0 + 9 * 60_000), []);
@@ -80,7 +81,7 @@ test("carro: combustível vai para a reserva, leva passageiros da mesma cidade; 
   const reserva = E.saldoDe("mibank");
   const r = V.partir("c", "osaka", "carro", "carteira", ["a"], t0);
   assert.ok(r.ok && r.viajantes.length === 2);
-  assert.equal(E.saldoDe("mibank"), reserva + 150);
+  assert.equal(E.saldoDe("mibank"), reserva + (V.cotar("tokyo", "osaka", "carro") as { custo: number }).custo);
   V.chegadas(t0 + 22 * 60_000);
   assert.equal(V.localDe("a").cidade, "osaka");
   assert.equal(V.partir("a", "kyoto", "moto", "carteira", [], t0 + 23 * 60_000).ok, false, "a não tem moto");
@@ -89,7 +90,7 @@ test("carro: combustível vai para a reserva, leva passageiros da mesma cidade; 
 
 test("modelos: velocidade, consumo, lugares e alcance mudam a viagem", () => {
   const q = (m: string) => V.cotar("tokyo", "osaka", m) as { ok: true; minutos: number; custo: number };
-  assert.deepEqual([q("carro").minutos, q("carro").custo], [22, 150], "Sedã: a base");
+  assert.deepEqual([q("carro").minutos, q("carro").custo], [22, reajustado(150)], "Sedã: a base");
   assert.ok(q("esportivo_luxo").minutos < q("carro").minutos && q("esportivo_luxo").custo > q("carro").custo, "esportivo: mais rápido, gasta mais");
   assert.ok(q("carro_compacto").custo < q("carro").custo, "compacto gasta menos");
   assert.equal(V.MEIOS.minivan!.passageiros, 6);
@@ -112,7 +113,7 @@ test("aeronave: chega na hora, leva passageiros, e a manutenção semanal deixa 
   assert.equal(V.cobrarManutencoes(t0 + 8 * 24 * 60 * 60_000), 1);
   assert.ok(V.parado("rico", "helicoptero"));
   assert.match((V.partir("rico", "tokyo", "helicoptero", "carteira", [], t0 + 8 * 24 * 60 * 60_000) as { erro: string }).erro, /parado/);
-  E.mover("mibank", "banco:rico", 3000, "admin", "teste");
+  E.mover("mibank", "banco:rico", V.MODELOS.helicoptero!.manutencao!, "admin", "teste");
   assert.ok(V.pagarManutencao("rico", "helicoptero").ok);
   assert.equal(V.parado("rico", "helicoptero"), false);
   bate();

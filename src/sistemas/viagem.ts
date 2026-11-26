@@ -22,6 +22,7 @@ import { hojeEmBrasilia } from "./aniversarios.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, darDoCatalogo, mochilaDe, remover, semEspaco } from "./mochila.ts";
 import { impedimento } from "./necessidades.ts";
+import { reajustado, reajustarTabela } from "../data/reajuste.ts";
 
 export type Distancia = "perto" | "longe" | "muito";
 /** Transporte público ("trem", "onibus", "taxi") ou o MODELO de um veículo próprio (o ID do item). */
@@ -35,17 +36,17 @@ export interface Transporte {
 
 /** A tabela aprovada pelo dono para o transporte público (minutos e M¥ por distância; null = não vai). */
 const PUBLICOS: Record<string, Transporte> = {
-  trem: { nome: "Trem/metrô", emoji: "🚇", publico: true, minutos: { perto: 10, longe: 20, muito: 35 }, custo: { perto: 40, longe: 300, muito: 600 }, passageiros: 0 },
-  onibus: { nome: "Ônibus", emoji: "🚌", publico: true, minutos: { perto: 15, longe: 35, muito: 60 }, custo: { perto: 25, longe: 180, muito: 350 }, passageiros: 0 },
-  taxi: { nome: "Táxi", emoji: "🚕", publico: true, minutos: { perto: 8, longe: 25, muito: null }, custo: { perto: 400, longe: 4000, muito: null }, passageiros: 3 },
+  trem: { nome: "Trem/metrô", emoji: "🚇", publico: true, minutos: { perto: 10, longe: 20, muito: 35 }, custo: reajustarTabela({ perto: 40, longe: 300, muito: 600 }), passageiros: 0 },
+  onibus: { nome: "Ônibus", emoji: "🚌", publico: true, minutos: { perto: 15, longe: 35, muito: 60 }, custo: reajustarTabela({ perto: 25, longe: 180, muito: 350 }), passageiros: 0 },
+  taxi: { nome: "Táxi", emoji: "🚕", publico: true, minutos: { perto: 8, longe: 25, muito: null }, custo: reajustarTabela({ perto: 400, longe: 4000, muito: null }), passageiros: 3 },
 };
 
 /** Base de cada classe de veículo próprio (o modelo multiplica pela velocidade e pelo consumo). */
 const BASE: Record<Classe, { minutos: PorDistancia; custo: PorDistancia }> = {
-  bicicleta: { minutos: { perto: 25, longe: null, muito: null }, custo: { perto: 0, longe: null, muito: null } },
-  moto: { minutos: { perto: 8, longe: 22, muito: 45 }, custo: { perto: 30, longe: 90, muito: 180 } },
-  carro: { minutos: { perto: 8, longe: 22, muito: 45 }, custo: { perto: 50, longe: 150, muito: 300 } },
-  aeronave: { minutos: { perto: 0, longe: 0, muito: 0 }, custo: { perto: 0, longe: 0, muito: 0 } },
+  bicicleta: { minutos: { perto: 25, longe: null, muito: null }, custo: reajustarTabela({ perto: 0, longe: null, muito: null }) },
+  moto: { minutos: { perto: 8, longe: 22, muito: 45 }, custo: reajustarTabela({ perto: 30, longe: 90, muito: 180 }) },
+  carro: { minutos: { perto: 8, longe: 22, muito: 45 }, custo: reajustarTabela({ perto: 50, longe: 150, muito: 300 }) },
+  aeronave: { minutos: { perto: 0, longe: 0, muito: 0 }, custo: reajustarTabela({ perto: 0, longe: 0, muito: 0 }) },
 };
 
 /**
@@ -63,8 +64,8 @@ export const MODELOS: Record<string, Modelo> = {
   carro: { nome: "Sedã", emoji: "🚗", classe: "carro", velocidade: 1, consumo: 1, passageiros: 4 },
   minivan: { nome: "Minivan", emoji: "🚐", classe: "carro", velocidade: 1.15, consumo: 1.3, passageiros: 6 },
   esportivo_luxo: { nome: "Esportivo de luxo", emoji: "🏎️", classe: "carro", velocidade: 0.6, consumo: 2, passageiros: 2 },
-  helicoptero: { nome: "Helicóptero", emoji: "🚁", classe: "aeronave", velocidade: 0, consumo: 0, passageiros: 3, manutencao: 3000 },
-  jato: { nome: "Jato particular", emoji: "🛩️", classe: "aeronave", velocidade: 0, consumo: 0, passageiros: 8, manutencao: 8000 },
+  helicoptero: { nome: "Helicóptero", emoji: "🚁", classe: "aeronave", velocidade: 0, consumo: 0, passageiros: 3, manutencao: reajustado(3000) },
+  jato: { nome: "Jato particular", emoji: "🛩️", classe: "aeronave", velocidade: 0, consumo: 0, passageiros: 8, manutencao: reajustado(8000) },
 };
 
 const ORDEM: Distancia[] = ["perto", "longe", "muito"];
@@ -122,7 +123,7 @@ export const passesDe = (u: string) => mochilaDe(u).itens.find((x) => x.id === "
  * O Passe de trem se compra na BILHETERIA (pedido do dono, 26/11/2026: a "loja" da estação só vendia ele, ao lado
  * do botão de passagem). Preço que a loja cobrava; o dinheiro vai para o caixa da Estação, como a passagem.
  */
-export const PRECO_DO_PASSE = 345;
+export const PRECO_DO_PASSE = reajustado(345);
 export function comprarPasse(u: string, pagamento: "carteira" | "banco"): { ok: true } | { ok: false; erro: string } {
   if (!FICHAS.pegar(u)) return { ok: false, erro: "Você ainda não tem ficha aprovada." };
   try {

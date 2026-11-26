@@ -16,6 +16,8 @@
 // não tenha outro sentido no bot (o 🎁 é "presente" no /dar, o 💍 é o cargo Rose Gold, o 💊 é a farmácia),
 // senão a arte do item apareceria lá também.
 
+import { reajustado } from "./reajuste.ts";
+
 export type ChaveCategoria = "comida" | "bebidas" | "saude" | "celulares" | "presentes" | "acessorios" | "especiais";
 export type Raridade = "comum" | "incomum" | "raro" | "lendario";
 
@@ -98,7 +100,7 @@ export interface ItemDoCatalogo {
 }
 
 const item = (id: string, nome: string, emoji: string, categoria: ChaveCategoria, raridade: Raridade, efeito: string, mecanica: Partial<ItemDoCatalogo> = {}): ItemDoCatalogo =>
-  ({ id, nome, emoji, categoria, raridade, efeito, ...mecanica });
+  ({ id, nome, emoji, categoria, raridade, efeito, ...mecanica, ...(mecanica.preco ? { preco: reajustado(mecanica.preco) } : {}) });
 
 // ---- Acessórios: estilos, tiers e marcas (pedido do dono, 26/11/2026) ----
 export type EstiloDeAcessorio = "formal" | "esportivo" | "intelectual" | "trabalho";

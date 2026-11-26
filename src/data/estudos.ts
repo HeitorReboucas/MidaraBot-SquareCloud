@@ -13,6 +13,7 @@
 // (as empresas é que importam daqui).
 
 import type { ChaveAtributo } from "./racas.ts";
+import { reajustado } from "./reajuste.ts";
 
 export type Area = "exatas" | "humanas" | "saude" | "geral";
 export type NivelTecnico = 1 | 2 | 3;
@@ -60,12 +61,12 @@ export const DIAS_DA_APROVACAO = 7;
 const tecnico = (n: NivelTecnico, aulas: number, nivelMinimo: number): Curso => ({
   id: `tecnico${n}`, tipo: "tecnico", nome: `Técnico Geral ${n}`, emoji: "🛠️",
   resumo: n === 1 ? "O começo: oficina, bancada e as bases de todo ofício." : n === 2 ? "A prática de verdade: o que o cargo de efetivo pede." : "O nível de mestre: o que os cargos do topo pedem.",
-  escola: "colegio", empresa: "escola", periodos: 1, aulasPorPeriodo: aulas, mensalidade: 1_500, nivelMinimo,
+  escola: "colegio", empresa: "escola", periodos: 1, aulasPorPeriodo: aulas, mensalidade: reajustado(1_500), nivelMinimo,
   ...(n > 1 ? { pede: `tecnico${n - 1}` as IdDoCurso } : {}), vestibular: false, atributo: "destreza", jogo: "curso:tecnico",
 });
 const faculdade = (area: Area, nome: string, emoji: string, atributo: ChaveAtributo, resumo: string): Curso => ({
   id: area, tipo: "faculdade", nome: `Faculdade de ${nome}`, emoji, resumo, escola: "universidade", empresa: "universidade",
-  periodos: 4, aulasPorPeriodo: 8, mensalidade: 4_000, nivelMinimo: 10, vestibular: true, atributo, jogo: `curso:${area}`,
+  periodos: 4, aulasPorPeriodo: 8, mensalidade: reajustado(4_000), nivelMinimo: 10, vestibular: true, atributo, jogo: `curso:${area}`,
 });
 
 export const CURSOS: readonly Curso[] = [

@@ -8,7 +8,7 @@ const E = await import("../src/sistemas/economia.ts");
 const M = await import("../src/sistemas/moradia.ts");
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { MOCHILAS, mochilaDe } = await import("../src/sistemas/mochila.ts");
-const { MORADIAS, iptuSemanal } = await import("../src/data/moradias.ts");
+const { MORADIAS, QUARTOS, iptuSemanal } = await import("../src/data/moradias.ts");
 const F = await import("../src/sistemas/casa-efeitos.ts");
 
 const bate = () => assert.equal(E.auditoria().diferenca, 0, "a auditoria tem que bater");
@@ -86,7 +86,7 @@ test("hotel: paga ao caixa do hotel; renovar soma as noites e guarda o tópico",
   E.mover("mibank", "carteira:c", 5_000, "admin", "teste");
   assert.equal(M.alugarQuarto("c", "standard", 8, "carteira", t0).ok, false, "até 7 noites");
   assert.ok(M.alugarQuarto("c", "standard", 2, "carteira", t0).ok);
-  assert.equal(E.saldoDe("empresa:hotel"), 300);
+  assert.equal(E.saldoDe("empresa:hotel"), 2 * QUARTOS.standard.noite);
   assert.ok(M.hospedado("c", t0 + M.DIA));
   M.HOSPEDAGENS.gravar("c", { ...M.hospedagemDe("c")!, topico: "123" });
   assert.equal(M.hospedagensVencidas(t0 + 2 * M.DIA).length, 1);

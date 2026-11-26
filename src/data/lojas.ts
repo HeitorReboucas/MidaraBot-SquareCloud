@@ -6,6 +6,7 @@
 
 import { sorteador } from "../ui/banner.ts";
 import { itemPorId, type ItemDoCatalogo } from "./itens.ts";
+import { reajustado } from "./reajuste.ts";
 
 export interface Loja {
   /** ID da empresa (src/data/empresas.ts). */
@@ -15,7 +16,7 @@ export interface Loja {
 }
 
 const l = (empresa: string, ...itens: (string | [string, number] | [string, number, number])[]): Loja =>
-  ({ empresa, itens: itens.map((x) => (typeof x === "string" ? { id: x } : { id: x[0], maximo: x[1], ...(x[2] ? { preco: x[2] } : {}) })) });
+  ({ empresa, itens: itens.map((x) => (typeof x === "string" ? { id: x } : { id: x[0], maximo: x[1], ...(x[2] ? { preco: reajustado(x[2]) } : {}) })) });
 
 export const LOJAS: readonly Loja[] = [
   // Empresas que já existiam e passam a vender
@@ -30,7 +31,7 @@ export const LOJAS: readonly Loja[] = [
   l("academia", "agua", "energetico", "shake_de_proteina", "isotonico", "energetico_duplo", "agua_de_coco", "faixa_de_cabeca", "munhequeira", "oculos_esportivos", "relogio_de_corrida", "fones_esportivos"),
   // Lojas novas
   l("farmacia", "remedio", "kit_primeiros_socorros", "curativo", "lenco_umedecido", "desodorante", "kit_de_higiene"),
-  // Celular Hoshi com preço FIXO de 450: cabe nos M¥ 500 iniciais (sem celular não há emprego).
+  // Celular Hoshi com preço FIXO (450 + o reajuste de 25%): cabe nos M¥ 1.000 iniciais (sem celular não há emprego).
   l("shopping", ["celular_basico", 10, 450], ["celular_popular", 6], ["celular_intermediario", 4], ["celular_top", 2], ["alianca", 1], "bolsa", "mochila_escolar", "mala_de_viagem", "bicicleta",
     "leque", "omamori", "furin", "perfume", "colar", "relogio", "ingressos_de_cinema", "laco_de_cetim", "bone_esportivo", "oculos_de_leitura"),
   l("concessionaria", ["carro_compacto", 4], ["carro", 3], ["minivan", 2], ["esportivo_luxo", 1]),

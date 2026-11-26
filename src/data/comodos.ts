@@ -22,6 +22,7 @@
 
 import { itemPorId } from "./itens.ts";
 import type { TipoDeMoradia } from "./moradias.ts";
+import { reajustado, redondo } from "./reajuste.ts";
 
 export type TipoDeComodo =
   | "quarto" | "banheiro" | "cozinha" | "sala" | "armazem" | "escritorio" | "garagem" | "horta"
@@ -54,18 +55,18 @@ const CASA_E_MANSAO: readonly TipoDeMoradia[] = ["casa", "mansao"];
 const MANSAO: readonly TipoDeMoradia[] = ["mansao"];
 
 export const COMODOS: Record<TipoDeComodo, DefinicaoDeComodo> = {
-  quarto: { nome: "Quarto", emoji: "🛏️", resumo: "Dormir enche a energia e cura; abriga moradores.", construir: 4_000, evoluir: 3_000, maximo: 5, onde: TODAS, uso: { rotulo: "Dormir", emoji: "😴" } },
-  banheiro: { nome: "Banheiro", emoji: "🚿", resumo: "Banho: higiene (e energia, com ofurô).", construir: 4_000, evoluir: 3_000, maximo: 3, onde: TODAS, uso: { rotulo: "Tomar banho", emoji: "🚿" } },
-  cozinha: { nome: "Cozinha", emoji: "🍳", resumo: "Ingredientes viram refeição caseira.", construir: 0, evoluir: 3_000, maximo: 1, onde: [], uso: { rotulo: "Cozinhar", emoji: "🍳" } },
-  sala: { nome: "Sala", emoji: "🛋️", resumo: "RP aqui dentro dá XP.", construir: 0, evoluir: 3_000, maximo: 1, onde: [] },
-  armazem: { nome: "Armazém", emoji: "📦", resumo: "O baú da casa.", construir: 3_000, evoluir: 3_000, maximo: 2, onde: TODAS },
-  escritorio: { nome: "Escritório", emoji: "💻", resumo: "Mais tempo nos minigames do trabalho.", construir: 6_000, evoluir: 3_000, maximo: 1, onde: TODAS },
-  garagem: { nome: "Garagem", emoji: "🅿️", resumo: "Combustível mais barato saindo daqui.", construir: 8_000, evoluir: 4_000, maximo: 1, onde: CASA_E_MANSAO },
-  horta: { nome: "Horta", emoji: "🌱", resumo: "Regar todo dia: colhe Ingredientes.", construir: 5_000, evoluir: 3_000, maximo: 1, onde: CASA_E_MANSAO, uso: { rotulo: "Regar e colher", emoji: "🌱" } },
-  spa: { nome: "Spa", emoji: "🧖", resumo: "Banho e descanso de uma vez, para os convidados também.", construir: 60_000, evoluir: 15_000, maximo: 1, onde: MANSAO, uso: { rotulo: "Relaxar no spa", emoji: "🧖" }, convidados: true },
-  academia: { nome: "Academia", emoji: "🏋️", resumo: "Treino diário: XP (gasta o corpo).", construir: 40_000, evoluir: 10_000, maximo: 1, onde: MANSAO, uso: { rotulo: "Treinar", emoji: "🏋️" } },
-  adega: { nome: "Adega", emoji: "🍷", resumo: "Espaço a mais no baú, só para bebidas.", construir: 30_000, evoluir: 8_000, maximo: 1, onde: MANSAO },
-  heliponto: { nome: "Heliponto", emoji: "🛬", resumo: "Manutenção de helicóptero e jato mais barata.", construir: 120_000, evoluir: 30_000, maximo: 1, onde: MANSAO },
+  quarto: { nome: "Quarto", emoji: "🛏️", resumo: "Dormir enche a energia e cura; abriga moradores.", construir: reajustado(4_000), evoluir: reajustado(3_000), maximo: 5, onde: TODAS, uso: { rotulo: "Dormir", emoji: "😴" } },
+  banheiro: { nome: "Banheiro", emoji: "🚿", resumo: "Banho: higiene (e energia, com ofurô).", construir: reajustado(4_000), evoluir: reajustado(3_000), maximo: 3, onde: TODAS, uso: { rotulo: "Tomar banho", emoji: "🚿" } },
+  cozinha: { nome: "Cozinha", emoji: "🍳", resumo: "Ingredientes viram refeição caseira.", construir: reajustado(0), evoluir: reajustado(3_000), maximo: 1, onde: [], uso: { rotulo: "Cozinhar", emoji: "🍳" } },
+  sala: { nome: "Sala", emoji: "🛋️", resumo: "RP aqui dentro dá XP.", construir: reajustado(0), evoluir: reajustado(3_000), maximo: 1, onde: [] },
+  armazem: { nome: "Armazém", emoji: "📦", resumo: "O baú da casa.", construir: reajustado(3_000), evoluir: reajustado(3_000), maximo: 2, onde: TODAS },
+  escritorio: { nome: "Escritório", emoji: "💻", resumo: "Mais tempo nos minigames do trabalho.", construir: reajustado(6_000), evoluir: reajustado(3_000), maximo: 1, onde: TODAS },
+  garagem: { nome: "Garagem", emoji: "🅿️", resumo: "Combustível mais barato saindo daqui.", construir: reajustado(8_000), evoluir: reajustado(4_000), maximo: 1, onde: CASA_E_MANSAO },
+  horta: { nome: "Horta", emoji: "🌱", resumo: "Regar todo dia: colhe Ingredientes.", construir: reajustado(5_000), evoluir: reajustado(3_000), maximo: 1, onde: CASA_E_MANSAO, uso: { rotulo: "Regar e colher", emoji: "🌱" } },
+  spa: { nome: "Spa", emoji: "🧖", resumo: "Banho e descanso de uma vez, para os convidados também.", construir: reajustado(60_000), evoluir: reajustado(15_000), maximo: 1, onde: MANSAO, uso: { rotulo: "Relaxar no spa", emoji: "🧖" }, convidados: true },
+  academia: { nome: "Academia", emoji: "🏋️", resumo: "Treino diário: XP (gasta o corpo).", construir: reajustado(40_000), evoluir: reajustado(10_000), maximo: 1, onde: MANSAO, uso: { rotulo: "Treinar", emoji: "🏋️" } },
+  adega: { nome: "Adega", emoji: "🍷", resumo: "Espaço a mais no baú, só para bebidas.", construir: reajustado(30_000), evoluir: reajustado(8_000), maximo: 1, onde: MANSAO },
+  heliponto: { nome: "Heliponto", emoji: "🛬", resumo: "Manutenção de helicóptero e jato mais barata.", construir: reajustado(120_000), evoluir: reajustado(30_000), maximo: 1, onde: MANSAO },
 };
 
 export const TIPOS_DE_COMODO = Object.keys(COMODOS) as TipoDeComodo[];
@@ -100,7 +101,7 @@ export const FATOR_DA_EVOLUCAO: Tabela = [0, 1, 2.5, 6, 15];
 /** Horas de obra para chegar ao nível n (o nível 1 é construir um cômodo novo). */
 export const HORAS_DE_OBRA: Tabela = [6, 6, 24, 48, 96];
 
-export const custoDaEvolucao = (t: TipoDeComodo, nivelNovo: number) => Math.round(COMODOS[t].evoluir * (FATOR_DA_EVOLUCAO[nivelNovo - 1] ?? 0));
+export const custoDaEvolucao = (t: TipoDeComodo, nivelNovo: number) => redondo(COMODOS[t].evoluir * (FATOR_DA_EVOLUCAO[nivelNovo - 1] ?? 0));
 export const horasDaObra = (nivelNovo: number) => HORAS_DE_OBRA[nivelNovo - 1] ?? 0;
 
 /** IPTU da mansão: cada cômodo pesa pelo nível (5 cômodos no nível 1 = os 5.000 de antes; no 2 = 10.000; no 3 = 20.000). */

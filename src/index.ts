@@ -43,6 +43,7 @@ import { tratarConvivencia } from "./sistemas/convivencia-telas.ts";
 import { sincronizarMatricula, sincronizarMoradiasDe } from "./sistemas/moradia-canais.ts";
 import { ehEstudante } from "./sistemas/moradia.ts";
 import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
+import { reajustarPrecosDasLojas } from "./sistemas/lojas.ts";
 import { postarNoticiasPendentes, redesenharCanaisDoHub, tratarCelular } from "./sistemas/celular/telas.ts";
 import { sincronizarCelulares } from "./sistemas/celular/cargo.ts";
 import { chegadas, sincronizarLocalizacao } from "./sistemas/viagem.ts";
@@ -121,6 +122,8 @@ client.once(Events.ClientReady, async (c) => {
     if (abertas) console.log(`Economia: ${abertas} empresa(s) abriram o caixa.`);
     const reajuste = reajustarCaixas();
     if (reajuste) console.log(`Economia: reajuste dos salários, M¥ ${reajuste.toLocaleString("pt-BR")} da reserva para os caixas.`);
+    const precos = reajustarPrecosDasLojas();
+    if (precos) console.log(`Lojas: ${precos} preço(s) fixado(s) subiram 25%.`);
   } catch (e) {
     console.error("Economia:", e);
   }

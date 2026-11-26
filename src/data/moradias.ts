@@ -12,6 +12,7 @@
 // quartos por noite; o dinheiro vai para o caixa dele.
 
 import { CIDADES } from "./cidades.ts";
+import { reajustado, reajustarTabela } from "./reajuste.ts";
 
 export type TipoDeMoradia = "apartamento" | "casa" | "mansao";
 export type Qualidade = "simples" | "confortavel" | "luxo";
@@ -34,17 +35,17 @@ export interface DefinicaoDeMoradia {
 
 export const MORADIAS: Record<TipoDeMoradia, DefinicaoDeMoradia> = {
   apartamento: {
-    nome: "Apartamento", emoji: "🏢", formato: "topico", compra: 21_000, iptu: 0,
+    nome: "Apartamento", emoji: "🏢", formato: "topico", compra: reajustado(21_000), iptu: reajustado(0),
     bau: { simples: 10, confortavel: 20, luxo: 40 }, moradores: { simples: 1, confortavel: 2, luxo: 3 },
     resumo: "Um tópico só seu no prédio: compacto, prático e barato.",
   },
   casa: {
-    nome: "Casa", emoji: "🏡", formato: "canal", compra: 84_000, iptu: 0,
+    nome: "Casa", emoji: "🏡", formato: "canal", compra: reajustado(84_000), iptu: reajustado(0),
     bau: { simples: 30, confortavel: 60, luxo: 120 }, moradores: { simples: 3, confortavel: 5, luxo: 8 },
     resumo: "Um canal inteiro para a sua casa, com espaço para a família.",
   },
   mansao: {
-    nome: "Mansão", emoji: "🏰", formato: "forum", compra: 1_050_000, iptu: 5_000,
+    nome: "Mansão", emoji: "🏰", formato: "forum", compra: reajustado(1_050_000), iptu: reajustado(5_000),
     bau: { simples: 100, confortavel: 200, luxo: 400 }, moradores: { simples: 8, confortavel: 12, luxo: 20 },
     resumo: "Um fórum só seu: um post para cada cômodo, do salão ao jardim.",
   },
@@ -71,8 +72,8 @@ export const iptuSemanal = (t: TipoDeMoradia, q: Qualidade = "simples") => MORAD
  * A mansão paga isso E o IPTU. Conta que não passa: a casa fica sem luz e água (os cômodos param) até alguém pagar.
  */
 export const CONTAS = {
-  porPeso: { apartamento: 50, casa: 80, mansao: 150 } as Record<TipoDeMoradia, number>,
-  porMorador: 40,
+  porPeso: reajustarTabela({ apartamento: 50, casa: 80, mansao: 150 }) as Record<TipoDeMoradia, number>,
+  porMorador: reajustado(40),
 } as const;
 
 /** Vender uma moradia comprada devolve esta parte do preço (da reserva). */
@@ -88,9 +89,9 @@ export const CIDADES_DE_MORADIA = CIDADES.map((c) => ({ chave: c.chave, nome: c.
 
 export type TipoDeQuarto = "standard" | "luxo" | "suite";
 export const QUARTOS: Record<TipoDeQuarto, { nome: string; emoji: string; noite: number }> = {
-  standard: { nome: "Standard", emoji: "🛏️", noite: 150 },
-  luxo: { nome: "Luxo", emoji: "🛋️", noite: 400 },
-  suite: { nome: "Suíte", emoji: "👑", noite: 1_000 },
+  standard: { nome: "Standard", emoji: "🛏️", noite: reajustado(150) },
+  luxo: { nome: "Luxo", emoji: "🛋️", noite: reajustado(400) },
+  suite: { nome: "Suíte", emoji: "👑", noite: reajustado(1_000) },
 };
 export const ehQuarto = (x: string): x is TipoDeQuarto => x in QUARTOS;
 export const MAX_NOITES = 7;

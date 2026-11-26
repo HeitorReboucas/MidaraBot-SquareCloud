@@ -17,6 +17,7 @@ import { hojeEmBrasilia } from "./aniversarios.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
+import { reajustado } from "../data/reajuste.ts";
 
 export const PARTE_DA_LOJA = 0.7;
 export const TAXA_DO_APP = 0.1;
@@ -41,6 +42,23 @@ export type Via = "balcao" | "app";
 export type Pagamento = "carteira" | "banco";
 
 export const precoDe = (empresa: string, id: string) => LOJAS_CONFIG.pegar(empresa)?.precos?.[id] ?? precoPadrao(empresa, id);
+
+/** Reajuste de 25% (26/11/2026): o preço que a equipe ou o CEO fixou numa loja sobe junto, uma vez. */
+export function reajustarPrecosDasLojas(): number {
+  const MIGRACOES = colecao<{ em: number }>("migracoes");
+  if (MIGRACOES.pegar("precos-25")) return 0;
+  let mudados = 0;
+  transacao(() => {
+    for (const [empresa, c] of LOJAS_CONFIG.todos()) {
+      if (!c.precos) continue;
+      const precos = Object.fromEntries(Object.entries(c.precos).map(([id, v]) => [id, reajustado(v)]));
+      mudados += Object.keys(precos).length;
+      LOJAS_CONFIG.gravar(empresa, { ...c, precos });
+    }
+    MIGRACOES.gravar("precos-25", { em: Date.now() });
+  });
+  return mudados;
+}
 export const maximoDe = (loja: Loja, id: string) => LOJAS_CONFIG.pegar(loja.empresa)?.maximos?.[id] ?? maximoPadrao(loja, id);
 export const estoqueDe = (loja: Loja, id: string) => ESTOQUES.pegar(loja.empresa)?.itens[id] ?? maximoDe(loja, id);
 

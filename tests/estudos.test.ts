@@ -90,8 +90,9 @@ test("matrícula no técnico: paga ao caixa da escola, o emprego vira meio perí
   J.contratar("ana", "konbini", { forcar: true });
   const caixa = E.saldoDe("empresa:escola");
   const r = S.matricular("ana", "tecnico1", "carteira", { agora: T0 });
-  assert.ok(r.ok && r.viraMeio && r.valor === 1_500);
-  assert.equal(E.saldoDe("empresa:escola"), caixa + 1_500);
+  const tecnico = cursoPorId("tecnico1")!.mensalidade;
+  assert.ok(r.ok && r.viraMeio && r.valor === tecnico);
+  assert.equal(E.saldoDe("empresa:escola"), caixa + tecnico);
   assert.equal(J.empregoDe("ana"), null);
   assert.equal(J.empregoDe("ana", "meio")?.empresa, "konbini", "o emprego foi para o meio período, com os turnos");
   assert.ok(ehEstudante("ana"), "matriculado(a) usa o dormitório");
@@ -170,14 +171,14 @@ test("faculdade: vestibular (Excelente dá bolsa), 4 períodos pagos um a um, di
   assert.deepEqual(S.resultadoDoVestibular("eva", saude, "excelente", T0), { passou: true, bolsa: 0.5 });
   const caixa = E.saldoDe("empresa:universidade");
   const r = S.matricular("eva", "saude", "carteira", { agora: T0 });
-  assert.ok(r.ok && r.valor === 2_000 && r.bolsa === 0.5);
-  assert.equal(E.saldoDe("empresa:universidade"), caixa + 2_000);
+  assert.ok(r.ok && r.valor === saude.mensalidade / 2 && r.bolsa === 0.5);
+  assert.equal(E.saldoDe("empresa:universidade"), caixa + saude.mensalidade / 2);
   for (let periodo = 0; periodo < 4; periodo++) {
     const base = T0 + periodo * 10 * DIA;
     for (let d = 0; d < 4; d++) { aula("eva", base + d * DIA, salaUni); aula("eva", base + d * DIA + 1000, salaUni); }
     const fim = S.resultadoDaProva("eva", "bom", base + 5 * DIA);
     if (periodo < 3) {
-      assert.deepEqual(fim, { passou: true, proximoPeriodo: periodo + 2, valor: 2_000 });
+      assert.deepEqual(fim, { passou: true, proximoPeriodo: periodo + 2, valor: saude.mensalidade / 2 });
       assert.match((S.abrirAula("eva", base + 6 * DIA) as { erro: string }).erro, /mensalidade/);
       assert.ok(S.pagarPeriodo("eva", "carteira", base + 6 * DIA).ok);
     } else assert.ok(fim && "concluiu" in fim);

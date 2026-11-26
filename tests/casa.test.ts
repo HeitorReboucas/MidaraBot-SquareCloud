@@ -285,7 +285,7 @@ test("efeitos: Sala (XP no canal), Escritório (segundos), Garagem (combustível
   const deOsaka = V.cotarPara("a", "osaka", "tokyo", "carro_compacto");
   if (deOsaka.ok && normal.ok) assert.equal(deOsaka.custo, normal.custo, "a garagem fica em Tokyo");
   C.definirNivel("a", "mansao", "heliponto", 1, 1);
-  assert.equal(V.manutencaoDe("a", V.MODELOS.helicoptero!), Math.round(3000 * (1 - D.HELIPONTO[0])));
+  assert.equal(V.manutencaoDe("a", V.MODELOS.helicoptero!), Math.round(V.MODELOS.helicoptero!.manutencao! * (1 - D.HELIPONTO[0])));
 });
 
 test("telas dos cômodos cabem no Discord (planta, cômodo, cozinha, post da mansão)", async () => {
