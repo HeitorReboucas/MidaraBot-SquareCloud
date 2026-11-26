@@ -13,7 +13,8 @@
     "comunidade": "node --env-file=.env scripts/comunidade.ts",
     "comandos": "node --env-file=.env scripts/registrar-comandos.ts",
     "start": "node --env-file=.env src/index.ts",
-    "checar": "tsc"
+    "checar": "tsc",
+    "trailer": "node scripts/trailer/index.ts"
   },
   "dependencies": {
     "@twemoji/svg": "^15.0.0",

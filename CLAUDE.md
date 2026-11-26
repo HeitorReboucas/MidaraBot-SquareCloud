@@ -548,6 +548,16 @@ Referência do dono:
 ♡ あなたの物語を紡ごう ♡
 ```
 
+## Trailer das atualizações
+
+`npm run trailer` (`scripts/trailer/`, pedido do dono 26/11/2026) gera um vídeo Full HD deitado (~1 min) com as telas
+DE VERDADE (as funções de `src/ui/`) e uma personagem de demonstração (Akemi Kurogane, retrato da mascote): perfil
+trocando de cor, celular nos 4 tiers, apps, celular em cada cor de cargo, mochila nas 4 bolsas e patrimônio da rua à
+mansão. `telas.ts` desenha as telas, `motor.ts` monta os quadros (sharp → ffmpeg), `index.ts` é a linha do tempo.
+Sai em `dados/trailer/`: `trailer.mp4` (master) e `trailer-discord.mp4` (até 10 MB). `-- --previa 5,20` gera só
+os quadros desses segundos. Banco em memória: não toca no `midara.db`. Música: Apple Cider (CC0, `assets/trailer/`).
+Precisa do ffmpeg no PATH.
+
 ## Skills do projeto
 
 - `container-discord`: como toda tela/mensagem do bot deve ficar (hierarquia, enfeites Amino,
