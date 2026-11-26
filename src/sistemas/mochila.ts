@@ -21,6 +21,7 @@ import {
   type Filho, type Payload, type TipoAviso,
 } from "../ui/container.ts";
 import { anexos, type Anexos } from "../ui/icone.ts";
+import { botaoDoGuia } from "../guias/atalho.ts";
 import { NOME_DO_FUNDO, POR_TELA, desenharInventario, type FundoDaBolsa } from "../ui/mochila-imagem.ts";
 import { desenharCapa } from "../ui/banner-estilos.ts";
 import { CATEGORIAS_DE_ITEM, RARIDADES, categoriaPorChave, consumivel, itemPorId, type ChaveCategoria, type ItemDoCatalogo, type Raridade } from "../data/itens.ts";
@@ -437,7 +438,8 @@ export async function telaMochila(
           ? raros.length ? `${cabecalho("✦", "Mais raros")}\n${raros.map(linhaDoItem).join("\n")}` : null
           : `-# Nada aqui ainda ${kaomoji("timido", f.usuario)} Itens chegam por eventos e cenas, ou de outros jogadores.`,
       ].filter(Boolean).join("\n\n")),
-      ...fim(...comer),
+      // "❓ Como funciona" só na mochila do próprio jogador (o painel da equipe usa outro `nav`); o Voltar do guia reabre esta tela.
+      ...fim(...comer, ...(dono && nav === `mochila:nav:${f.usuario}` ? [botaoDoGuia("mochila", `${nav}:geral:0`)] : [])),
     ], { anexos: a.lista, efemera: true, modulo: "mochila" });
   }
 

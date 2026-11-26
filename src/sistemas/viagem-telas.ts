@@ -20,6 +20,7 @@ import { colecao } from "../data/banco.ts";
 import { CIDADES, type ChaveCidade } from "../data/cidades.ts";
 import { aviso, botao, cartao, divisoria, edicao, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
+import { botaoDoGuia } from "../guias/atalho.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { ienes } from "./mochila.ts";
@@ -63,6 +64,8 @@ async function telaDestino(u: string, o: Origem, cor: number, recado?: Recado): 
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     menu(`via:dest:${o}`, "🧭 Para onde?", opcoes),
+    // O Voltar do guia reabre esta tela (via:b:<cidade> ou via:v).
+    linha(botaoDoGuia("viagem", o === "b" ? `via:b:${aqui}` : "via:v")),
   ], { anexos: a.lista, efemera: true, modulo: "viagem" });
 }
 

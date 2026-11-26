@@ -7,8 +7,11 @@ import { ATRIBUTOS, IDADE_MINIMA, POTENCIAL_X, RACAS, chanceEmTexto, faixaDeIdad
 import { POR_PERSONAGEM } from "../sistemas/economia.ts";
 import { CIDADE_NATAL, nomeDaCidade } from "../sistemas/viagem.ts";
 import { MINIMO_DE_CARACTERES } from "../sistemas/progresso.ts";
-import { canal, menorPreco, ondeFica } from "./dados.ts";
-import { lista, my, nota, num, type Guia } from "./guia.ts";
+import { canal, fichaDoLeitor, menorPreco, ondeFica } from "./dados.ts";
+import { empregoDe, temCelular } from "../sistemas/empregos.ts";
+import { estudando } from "../sistemas/estudos-dados.ts";
+import { nivelDe, progressoDe } from "../sistemas/progresso.ts";
+import { lista, my, nota, num, type Contexto, type Guia, type Secao } from "./guia.ts";
 
 export const PRIMEIROS_PASSOS: Guia = {
   id: "comecar",
@@ -16,10 +19,11 @@ export const PRIMEIROS_PASSOS: Guia = {
   emoji: "🌸",
   resumo: "Do zero ao primeiro emprego: ficha, cidade, dinheiro e celular.",
   grupo: "comeco",
-  secoes() {
+  secoes(ctx) {
     const celular = menorPreco("celular_basico");
     const shopping = empresaPorId("shopping");
     return [
+      ...seuComeco(ctx),
       {
         emoji: "📝",
         titulo: "1. Crie a ficha",
@@ -62,15 +66,43 @@ export const PRIMEIROS_PASSOS: Guia = {
   },
 };
 
+/** O checklist do leitor: o que ele já fez dos primeiros passos. */
+function seuComeco(ctx: Contexto): Secao[] {
+  const f = fichaDoLeitor(ctx);
+  if (!f) return [];
+  const u = ctx.usuario!;
+  const marca = (ok: boolean, texto: string) => `${ok ? "✅" : "⬜"} ${texto}`;
+  const nivel = nivelDe(progressoDe(u).xp).nivel;
+  const trabalha = !!empregoDe(u) || !!empregoDe(u, "meio");
+  return [{
+    emoji: "📌",
+    titulo: `Onde ${f.nome} está`,
+    texto: [
+      marca(true, "Ficha aprovada"),
+      marca(temCelular(u), "Ter um celular"),
+      marca(trabalha || estudando(u), "Arrumar um emprego (ou estudar)"),
+      marca(nivel > 1, `Subir de nível (agora: nível **${num(nivel)}**)`),
+    ].join("\n"),
+  }];
+}
+
 export const FICHA_E_RACAS: Guia = {
   id: "ficha",
   titulo: "Ficha, raças e atributos",
   emoji: "🧬",
   resumo: "As raças do sorteio, as chances, as idades e o que cada atributo faz.",
   grupo: "comeco",
-  secoes() {
+  secoes(ctx) {
     const nomes = (a: Record<string, number>) => ATRIBUTOS.map((x) => `${x.emoji} ${a[x.chave]}`).join(" · ");
+    const f = fichaDoLeitor(ctx);
+    const raca = f ? RACAS.find((r) => r.chave === f.raca) : null;
     return [
+      ...(f ? [{
+        emoji: "📌",
+        titulo: `${f.nome}${raca ? ` · ${raca.emoji} ${raca.nome}` : ""}`,
+        texto: lista(ATRIBUTOS.map((a) => `${a.emoji} **${a.nome}** ${num(f.atributos[a.chave])} de ${num(f.potencial[a.chave])}${f.atributos[a.chave] >= f.potencial[a.chave] ? " (no potencial)" : ""}`)) +
+          "\n" + nota("O primeiro número é o atual; o segundo, o potencial (o teto). Os pontos de nível sobem o atual, pelo `/perfil`."),
+      }] : []),
       {
         emoji: "📊",
         titulo: "Atributos",

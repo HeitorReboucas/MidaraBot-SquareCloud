@@ -7,23 +7,35 @@ import { itemPorId } from "../data/itens.ts";
 import { LOJAS } from "../data/lojas.ts";
 import { ATRIBUTOS, type ChaveAtributo } from "../data/racas.ts";
 import { POR_PAGINA_DO_EXTRATO, TIER_PARA } from "../sistemas/banco.ts";
-import { TIERS } from "../sistemas/celular/dados.ts";
+import { TIERS, tierDe } from "../sistemas/celular/dados.ts";
 import { PRECO_MAXIMO, PRECO_MINIMO } from "../sistemas/ceo.ts";
-import { CHAVE, POR_PERSONAGEM } from "../sistemas/economia.ts";
+import { CHAVE, POR_PERSONAGEM, investimentoDe, saldoDaConta } from "../sistemas/economia.ts";
 import {
   CARGO_MAXIMO_MEIO, DIAS_CEO_INATIVO, DIAS_PARA_AVISO, DIAS_PARA_DESLIGAR, FATOR_MEIO_PERIODO, MINIMO_DO_TURNO, MINIMO_MEIO_PERIODO,
-  TURNO_MAXIMO_MS, XP_PROFISSIONAL_POR_TURNO, cargosDe,
+  TURNO_MAXIMO_MS, XP_PROFISSIONAL_POR_TURNO, cargosDe, empregoDe, requisitos, type Emprego, type Vaga,
 } from "../sistemas/empregos.ts";
-import { DIAS_PARA_TRANCAR, DIAS_PARA_AVISO as AVISO_DOS_ESTUDOS } from "../sistemas/estudos.ts";
+import { DIAS_PARA_TRANCAR, DIAS_PARA_AVISO as AVISO_DOS_ESTUDOS, requisitosDoCurso } from "../sistemas/estudos.ts";
+import { matriculaAtiva } from "../sistemas/estudos-dados.ts";
+import { dinheiroDe, mochilaDe } from "../sistemas/mochila.ts";
 import { MULTA, PRAZO_MS, TAXA_POR_DIA, TETO_POR_TIER } from "../sistemas/investimentos.ts";
 import { IDADE_PARA_ALCOOL, REPOSICAO_DIARIA, REPOSICAO_POR_TURNO, TAXA_DO_APP, TIER_DO_APP, precoDe, taxaDaEntrega } from "../sistemas/lojas.ts";
 import { RESULTADOS, RODADAS, margemDeErro, segundosPorRodada, type Nivel as Placar } from "../sistemas/minigames/motor.ts";
-import { ondeFica } from "./dados.ts";
-import { dias, faixa, horas, lista, my, nota, num, ordinal, pct, type Guia } from "./guia.ts";
+import { cidadeDaChaveDoCanal, cidadeDoLeitor, fichaDoLeitor, filtrosDeCidade, ondeFica } from "./dados.ts";
+import { progresso } from "../ui/container.ts";
+import { dias, faixa, horas, lista, my, nota, num, ordinal, pct, type Contexto, type Guia, type Secao } from "./guia.ts";
+import { CIDADES } from "../data/cidades.ts";
 
 const atributo = (c: ChaveAtributo) => ATRIBUTOS.find((a) => a.chave === c)!;
 const tier = (n: number) => `${TIERS[n] ?? `tier ${n}`} (tier ${["", "I", "II", "III", "IV"][n] ?? n})`;
 const sinalPct = (f: number) => (f > 0 ? `+${pct(f)}` : f < 0 ? `−${pct(-f)}` : "0%");
+const nomeDaCidade = (chave: string | undefined) => CIDADES.find((c) => c.chave === chave)?.nome ?? chave ?? "";
+/** Guia com lista por cidade: o menu "Ver de…" e, sem escolha, a cidade onde o leitor está. */
+const porCidade = { filtros: filtrosDeCidade, filtroPadrao: (ctx: Contexto) => cidadeDoLeitor(ctx) ?? "tokyo" };
+/** "✅ você pode" ou "falta: 🌟 Nível 12 · 💬 Social 6". */
+function marcaDosRequisitos(reqs: readonly { texto: string; ok: boolean }[]): string {
+  const falta = reqs.filter((r) => !r.ok).map((r) => r.texto);
+  return falta.length ? `🔒 falta: ${falta.join(" · ")}` : "✅ você já pode";
+}
 
 export const DINHEIRO: Guia = {
   id: "dinheiro",
@@ -31,9 +43,23 @@ export const DINHEIRO: Guia = {
   emoji: "💳",
   resumo: "Carteira, conta, chave, transferências, investimentos e ranking.",
   grupo: "economia",
-  secoes() {
+  secoes(ctx) {
     const tetos = TETO_POR_TIER.map((t, i) => [i, t] as const).filter(([, t]) => t > 0);
+    const f = fichaDoLeitor(ctx);
+    const voce: Secao[] = [];
+    if (f) {
+      const u = f.usuario;
+      const t = tierDe(u);
+      const libera = (nome: string, precisa: number) => `${t >= precisa ? "✅" : "🔒"} ${nome}`;
+      voce.push({
+        emoji: "📌",
+        titulo: `O dinheiro de ${f.nome}`,
+        texto: `💴 Carteira ${my(dinheiroDe(mochilaDe(u)))} · 💳 Conta ${my(saldoDaConta(u))}${investimentoDe(u).saldo ? ` · 📈 Investido ${my(investimentoDe(u).saldo)}` : ""}\n` +
+          nota([libera("transferir", TIER_PARA.transferir), libera("investir", TIER_PARA.investir), libera("ranking", TIER_PARA.ranking)].join(" · ") + ` (pelo seu ${t ? TIERS[t]!.toLowerCase() : "celular: você ainda não tem um"})`),
+      });
+    }
     return [
+      ...voce,
       {
         emoji: "💴",
         titulo: "Onde o dinheiro fica",
@@ -70,13 +96,30 @@ export const DINHEIRO: Guia = {
 /** "M¥ 960 a 1.600 (comércio) · M¥ 1.120 a 1.760 (público)". */
 const salarios = (n: Nivel) => `comércio ${faixa(n.salario.comercio, (x) => `M¥ ${num(x)}`)} · público ${faixa(n.salario.publica, (x) => `M¥ ${num(x)}`)}`;
 
+/** Os empregos do leitor: empresa, cargo, turnos e o que falta para a próxima promoção. */
+function seusEmpregos(u: string, nome: string): Secao[] {
+  const linhas: string[] = [];
+  for (const [vaga, emp] of [["principal", empregoDe(u)], ["meio", empregoDe(u, "meio")]] as [Vaga, Emprego | undefined | null][]) {
+    if (!emp) continue;
+    const e = empresaPorId(emp.empresa);
+    if (!e) continue;
+    const cargos = cargosDe(e);
+    const teto = vaga === "meio" ? Math.min(CARGO_MAXIMO_MEIO, cargos.length - 1) : cargos.length - 1;
+    const proximo = emp.cargo < teto ? cargos[emp.cargo + 1] : null;
+    linhas.push(`${e.emoji} **${e.nome}** · ${cargos[emp.cargo]?.nome ?? "?"}${vaga === "meio" ? " (meio período)" : ""} · ${num(emp.turnos)} turnos`);
+    linhas.push(nota(proximo ? `Próximo: ${proximo.nome} · ${marcaDosRequisitos(requisitos(u, e, emp.cargo + 1, emp.turnos)).replace("você já pode", "falta só a vaga")}` : "No cargo mais alto que esta vaga permite."));
+  }
+  return [{ emoji: "📌", titulo: `O trabalho de ${nome}`, texto: linhas.join("\n") || "Sem emprego ainda. Veja abaixo as empresas da cidade e o que cada uma pede." }];
+}
+
 export const EMPREGOS: Guia = {
   id: "empregos",
   titulo: "Empregos",
   emoji: "💼",
-  resumo: "Como entrar, os salários, o turno, os minigames, o meio período e o CEO.",
+  resumo: "As vagas da sua cidade, como entrar, os salários, o turno, os minigames e o CEO.",
   grupo: "economia",
-  secoes() {
+  ...porCidade,
+  secoes(ctx) {
     const margem1 = Array.from({ length: 20 }, (_, i) => i).find((a) => margemDeErro(a) >= 1);
     const margem2 = Array.from({ length: 20 }, (_, i) => i).find((a) => margemDeErro(a) >= 2);
     const degraus = [
@@ -88,7 +131,20 @@ export const EMPREGOS: Guia = {
     const publicas = EMPRESAS.filter((e) => e.tipo === "publica").length;
     const tamanhos = EMPRESAS.map((e) => cargosDe(e).length);
     const qtdCargos = [Math.min(...tamanhos), Math.max(...tamanhos)] as const;
+    const f = fichaDoLeitor(ctx);
+    const daCidade = EMPRESAS.filter((e) => cidadeDaChaveDoCanal(e.canal) === ctx.filtro);
     return [
+      ...(f ? seusEmpregos(f.usuario, f.nome) : []),
+      {
+        emoji: "🏢",
+        titulo: `Empresas de ${nomeDaCidade(ctx.filtro)} e o primeiro cargo`,
+        texto: daCidade.map((e) => {
+          const c = cargosDe(e)[0]!;
+          const a = atributo(e.atributo);
+          const marca = f ? `\n${nota(marcaDosRequisitos(requisitos(f.usuario, e, 0)))}` : "";
+          return `${ondeFica(e)} · ${a.emoji} ${a.nome}\n${nota(`${c.nome}: M¥ ${num(c.salario)} por turno · pede ${a.nome} ${num(c.reqAtributo)} e nível ${num(c.reqNivel)}${c.estudo ? ` · ${textoDaExigencia(c.estudo)}` : ""} · ${num(cargosDe(e).length)} cargos`)}${marca}`;
+        }).join("\n") || "Nenhuma empresa nesta cidade.",
+      },
       {
         emoji: "📋",
         titulo: "Como entrar",
@@ -146,15 +202,6 @@ export const EMPREGOS: Guia = {
           `${num(DIAS_CEO_INATIVO)} dias sem turno: volta um cargo.`,
         ]),
       },
-      {
-        emoji: "🏢",
-        titulo: "As empresas e o primeiro cargo",
-        texto: EMPRESAS.map((e) => {
-          const c = cargosDe(e)[0]!;
-          const a = atributo(e.atributo);
-          return `${ondeFica(e)} · ${a.emoji} ${a.nome}\n${nota(`${c.nome}: M¥ ${num(c.salario)} por turno · pede ${a.nome} ${num(c.reqAtributo)} e nível ${num(c.reqNivel)}${c.estudo ? ` · ${textoDaExigencia(c.estudo)}` : ""} · ${num(cargosDe(e).length)} cargos`)}`;
-        }).join("\n"),
-      },
     ];
   },
 };
@@ -163,10 +210,24 @@ export const LOJAS_E_COMPRAS: Guia = {
   id: "lojas",
   titulo: "Lojas e compras",
   emoji: "🛒",
-  resumo: "Balcão e app, estoque, álcool e o que cada loja vende, com o preço de agora.",
+  resumo: "O que cada loja da cidade vende, com o preço de agora; balcão, app e estoque.",
   grupo: "economia",
-  secoes() {
+  ...porCidade,
+  secoes(ctx) {
+    const daCidade = LOJAS.filter((l) => { const e = empresaPorId(l.empresa); return e && cidadeDaChaveDoCanal(e.canal) === ctx.filtro; });
     return [
+      {
+        emoji: "🏪",
+        titulo: `Lojas de ${nomeDaCidade(ctx.filtro)}`,
+        texto: daCidade.map((l) => {
+          const e = empresaPorId(l.empresa)!;
+          const itens = l.itens.map((x) => {
+            const it = itemPorId(x.id);
+            return it ? `${it.emoji} ${it.nome} M¥ ${num(precoDe(l.empresa, x.id))}` : "";
+          }).filter(Boolean);
+          return `${ondeFica(e)}\n${nota(itens.join(" · "))}`;
+        }).join("\n") || "Nenhuma loja nesta cidade.",
+      },
       {
         emoji: "🛒",
         titulo: "Como comprar",
@@ -185,19 +246,6 @@ export const LOJAS_E_COMPRAS: Guia = {
           "O preço muda de loja para loja, e o CEO de cada uma pode ajustar.",
         ]),
       },
-      {
-        emoji: "🏪",
-        titulo: "O que cada loja vende",
-        texto: LOJAS.map((l) => {
-          const e = empresaPorId(l.empresa);
-          if (!e) return "";
-          const itens = l.itens.map((x) => {
-            const it = itemPorId(x.id);
-            return it ? `${it.emoji} ${it.nome} M¥ ${num(precoDe(l.empresa, x.id))}` : "";
-          }).filter(Boolean);
-          return `${ondeFica(e)}\n${nota(itens.join(" · "))}`;
-        }).filter(Boolean).join("\n"),
-      },
     ];
   },
 };
@@ -208,9 +256,19 @@ export const ESTUDOS: Guia = {
   emoji: "🎓",
   resumo: "Curso técnico e faculdade: preço, aulas, vestibular, provas e diploma.",
   grupo: "economia",
-  secoes() {
+  secoes(ctx) {
     const escola = (chave: string) => ESCOLAS.find((x) => x.chave === chave);
+    const f = fichaDoLeitor(ctx);
+    const mat = f ? matriculaAtiva(f.usuario) : null;
+    const curso = mat ? cursoPorId(mat.curso) : null;
     return [
+      ...(f ? [{
+        emoji: "📌",
+        titulo: `Os estudos de ${f.nome}`,
+        texto: mat && curso
+          ? `${curso.emoji} **${curso.nome}**${curso.periodos > 1 ? ` · ${ordinal(mat.periodo + 1)} período de ${num(curso.periodos)}` : ""}\n${progresso(mat.aulas, curso.aulasPorPeriodo)} aulas${mat.pago ? "" : "\n-# ⚠️ A mensalidade deste período ainda não foi paga."}`
+          : "Sem matrícula agora. Abaixo, cada curso diz se você já pode entrar.",
+      }] : []),
       {
         emoji: "📚",
         titulo: "Cursos",
@@ -224,7 +282,7 @@ export const ESTUDOS: Guia = {
             `nível ${num(c.nivelMinimo)}+`,
             pede ? `depois do ${pede}` : null,
             c.vestibular ? `vestibular de ${atributo(c.atributo).nome}` : null,
-          ].filter(Boolean).join(" · "))}`;
+          ].filter(Boolean).join(" · "))}${f && mat?.curso !== c.id ? `\n${nota(marcaDosRequisitos(requisitosDoCurso(f.usuario, c)))}` : ""}`;
         }).join("\n"),
       },
       {

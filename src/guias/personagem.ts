@@ -2,17 +2,18 @@
 
 import { SALA } from "../data/comodos.ts";
 import { CATEGORIAS_DE_ITEM, ITENS, RARIDADES, consumivel, type ItemDoCatalogo } from "../data/itens.ts";
-import { ESPACO_BASE, ESPACO_POR_CORPO } from "../sistemas/mochila.ts";
+import { ESPACO_BASE, ESPACO_POR_CORPO, capacidade, extraDaBolsa, mochilaDe, ocupado } from "../sistemas/mochila.ts";
 import {
   CURA_DO_DESCANSO, DEBUFFS, ESFORCO, GASTO_POR_ESFORCO, HORAS_ATE_DOENCA, HORAS_ENTRE_CURAS, LIMITE_DEBUFF, LIMITE_FERIDO,
-  MAXIMO, QUEDA_LIGADA, QUEDA_POR_HORA, VIDA_BASE, VIDA_POR_CORPO, VIDA_POR_NIVEL, type Debuff,
+  MAXIMO, QUEDA_LIGADA, QUEDA_POR_HORA, VIDA_BASE, VIDA_POR_CORPO, VIDA_POR_NIVEL, textoDoCorpo, vidaMaximaDe, type Debuff,
 } from "../sistemas/necessidades.ts";
 import {
   CARACTERES_POR_MINUTO, MINIMO_DE_CARACTERES, NIVEIS_POR_PONTO, NIVEL_MAX, TITULOS, XP_MAX_POR_MENSAGEM, cargosDoNivel,
-  pontosDoNivel, xpNoComecoDo, xpParaSubir, xpPorCaracteres,
+  nivelDe, pontosDoNivel, pontosLivres, progressoDe, tituloDe, xpNoComecoDo, xpParaSubir, xpPorCaracteres,
 } from "../sistemas/progresso.ts";
-import { menorPreco, ondeVende } from "./dados.ts";
-import { lista, my, nota, num, pct, type Guia } from "./guia.ts";
+import { fichaDoLeitor, menorPreco, ondeVende } from "./dados.ts";
+import { progresso } from "../ui/container.ts";
+import { lista, my, nota, num, pct, type Guia, type Secao } from "./guia.ts";
 
 export const NIVEIS: Guia = {
   id: "niveis",
@@ -20,7 +21,24 @@ export const NIVEIS: Guia = {
   emoji: "🌟",
   resumo: "Quanto XP cada mensagem de RP dá, quanto cada nível pede e os títulos.",
   grupo: "personagem",
-  secoes() {
+  secoes(ctx) {
+    const f = fichaDoLeitor(ctx);
+    const voce: Secao[] = [];
+    if (f) {
+      const p = progressoDe(f.usuario);
+      const n = nivelDe(p.xp);
+      const t = tituloDe(n.nivel);
+      const proximo = TITULOS.find((x) => x.nivel > n.nivel);
+      voce.push({
+        emoji: "📌",
+        titulo: `${f.nome} · nível ${num(n.nivel)}`,
+        texto: [
+          n.nivel < NIVEL_MAX ? `${progresso(n.noNivel, n.precisa)} XP para o nível ${num(n.nivel + 1)}` : `Nível máximo (${num(p.xp)} XP)`,
+          `${t.emoji} Título: **${t.nome}**${proximo ? ` · ${proximo.emoji} ${proximo.nome} no nível ${num(proximo.nivel)}` : ""}`,
+          pontosLivres(p) ? `✨ **${num(pontosLivres(p))} ponto(s) de atributo** para distribuir no \`/perfil\`` : null,
+        ].filter(Boolean).join("\n"),
+      });
+    }
     // Onde a mensagem bate no teto de XP (o primeiro tamanho que já dá o máximo).
     let teto = MINIMO_DE_CARACTERES;
     while (xpPorCaracteres(teto) < XP_MAX_POR_MENSAGEM && teto < 100_000) teto++;
@@ -28,6 +46,7 @@ export const NIVEIS: Guia = {
     const primeiroSemNovato = Array.from({ length: NIVEL_MAX }, (_, i) => i + 1).find((n) => !cargosDoNivel(n).novato);
     const primeiroVeterano = Array.from({ length: NIVEL_MAX }, (_, i) => i + 1).find((n) => cargosDoNivel(n).veterano);
     return [
+      ...voce,
       {
         emoji: "✍️",
         titulo: "XP por mensagem",
@@ -98,11 +117,17 @@ export const CORPO: Guia = {
   emoji: "❤️",
   resumo: "O que gasta o corpo, os debuffs e o que cada comida, bebida e remédio recupera.",
   grupo: "personagem",
-  secoes() {
+  secoes(ctx) {
     const gasto = (esforco: number) =>
       `fome −${dec(esforco * GASTO_POR_ESFORCO.fome)}, sede −${dec(esforco * GASTO_POR_ESFORCO.sede)}, energia −${dec(esforco * GASTO_POR_ESFORCO.energia)}, higiene −${dec(esforco * GASTO_POR_ESFORCO.higiene)}`;
     const consumiveis = (cat: string) => ITENS.filter((x) => x.categoria === cat && consumivel(x) && ondeVende(x.id).length);
+    const f = fichaDoLeitor(ctx);
     return [
+      ...(f ? [{
+        emoji: "📌",
+        titulo: `O corpo de ${f.nome} agora`,
+        texto: `${textoDoCorpo(f.usuario)}\n${nota(`Vida máxima ${num(vidaMaximaDe(f.usuario))}: ${num(VIDA_BASE)} + ${num(VIDA_POR_CORPO)} × Corpo ${num(f.atributos.corpo)} + ${num(VIDA_POR_NIVEL)} × ${num(Math.max(0, nivelDe(progressoDe(f.usuario).xp).nivel - 1))} níveis.`)}`,
+      }] : []),
       {
         emoji: "❤️",
         titulo: "Vida",
@@ -146,10 +171,17 @@ export const MOCHILA: Guia = {
   emoji: "🎒",
   resumo: "Espaço, bolsas, categorias, raridades e como passar itens a outros.",
   grupo: "personagem",
-  secoes() {
+  secoes(ctx) {
     const bolsas = ITENS.filter((x) => x.espaco).sort((a, b) => a.espaco! - b.espaco!);
     const espacos = bolsas.map((b) => b.espaco!);
+    const f = fichaDoLeitor(ctx);
+    const m = f ? mochilaDe(f.usuario) : null;
     return [
+      ...(f && m ? [{
+        emoji: "📌",
+        titulo: `A mochila de ${f.nome}`,
+        texto: `${progresso(ocupado(m), capacidade(f.usuario, m))} de espaço\n${nota(`${num(ESPACO_BASE)} + ${num(ESPACO_POR_CORPO)} × Corpo ${num(f.atributos.corpo)}${extraDaBolsa(m) ? ` + ${num(extraDaBolsa(m))} da bolsa` : " (sem bolsa)"}.`)}`,
+      }] : []),
       {
         emoji: "📦",
         titulo: "Espaço",

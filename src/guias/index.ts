@@ -6,6 +6,7 @@ import { DINHEIRO, EMPREGOS, ESTUDOS, LOJAS_E_COMPRAS } from "./economia.ts";
 import type { Guia } from "./guia.ts";
 import { CELULAR, CIDADES_E_ESCOLAS, MORADIA, VIAGEM } from "./mundo.ts";
 import { CORPO, MOCHILA, NIVEIS } from "./personagem.ts";
+import { ANIVERSARIOS, CONVIVENCIA, COZINHA, REDES } from "./social.ts";
 
 export const GUIAS: readonly Guia[] = [
   PRIMEIROS_PASSOS,
@@ -21,7 +22,11 @@ export const GUIAS: readonly Guia[] = [
   CIDADES_E_ESCOLAS,
   VIAGEM,
   MORADIA,
+  COZINHA,
+  CONVIVENCIA,
   CELULAR,
+  REDES,
+  ANIVERSARIOS,
 ];
 
 export const guiaPorId = (id: string | undefined) => GUIAS.find((g) => g.id === id) ?? null;

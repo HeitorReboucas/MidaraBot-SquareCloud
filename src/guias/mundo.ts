@@ -8,13 +8,13 @@ import { LOJAS } from "../data/lojas.ts";
 import { CIDADE_DOS_APARTAMENTOS, CONTAS, EMPRESA_DO_HOTEL, MAX_NOITES, MORADIAS, PARTE_DA_VENDA, QUARTOS, TIPOS, type TipoDeMoradia } from "../data/moradias.ts";
 import { TIER_PARA } from "../sistemas/banco.ts";
 import { contasDe, comodosIniciais, iptuDe } from "../sistemas/casa-efeitos.ts";
-import { APPS, POR_TIER, TIERS, TIER_DA_FOTO_NO_JORNAL } from "../sistemas/celular/dados.ts";
+import { APPS, POR_TIER, TIERS, TIER_DA_FOTO_NO_JORNAL, tierDe } from "../sistemas/celular/dados.ts";
 import { TETO_POR_TIER } from "../sistemas/investimentos.ts";
 import { TIER_DO_APP, taxaDaEntrega } from "../sistemas/lojas.ts";
-import { DIAS_DE_ATRASO, type Moradia } from "../sistemas/moradia.ts";
-import { MEIOS, MEIOS_PROPRIOS, MEIOS_PUBLICOS, PRECO_DO_PASSE, REGIAO, TERMINAIS, distancia, nomeDaCidade, type Distancia } from "../sistemas/viagem.ts";
-import { canal, cidadeDaEmpresa, menorPreco, ondeFica } from "./dados.ts";
-import { faixa, juntar, lista, my, nota, num, pct, qtd, type Guia } from "./guia.ts";
+import { DIAS_DE_ATRASO, hospedado, moradiasDe, nomeDaMoradia, ondeEMorador, semanalDe, type Moradia } from "../sistemas/moradia.ts";
+import { MEIOS, MEIOS_PROPRIOS, MEIOS_PUBLICOS, PRECO_DO_PASSE, REGIAO, TERMINAIS, cotarPara, distancia, localDe, nomeDaCidade, veiculosDe, type Distancia } from "../sistemas/viagem.ts";
+import { canal, cidadeDaEmpresa, cidadeDoLeitor, fichaDoLeitor, menorPreco, ondeFica } from "./dados.ts";
+import { faixa, juntar, lista, my, nota, num, pct, qtd, type Guia, type Secao } from "./guia.ts";
 
 const NOME_DA_REGIAO = { kanto: "Kanto", kansai: "Kansai", hokkaido: "Hokkaido" } as const;
 const NOME_DA_DISTANCIA: Record<Distancia, string> = { perto: "perto", longe: "longe", muito: "muito longe" };
@@ -26,7 +26,8 @@ export const CIDADES_E_ESCOLAS: Guia = {
   emoji: "🗾",
   resumo: "As cidades do mapa, as escolas e o que tem em cada uma.",
   grupo: "mundo",
-  secoes() {
+  secoes(ctx) {
+    const aqui = cidadeDoLeitor(ctx);
     const naCidade = (nome: string) => EMPRESAS.filter((e) => cidadeDaEmpresa(e) === nome);
     const lojas = new Set(LOJAS.map((l) => l.empresa));
     return [
@@ -36,7 +37,7 @@ export const CIDADES_E_ESCOLAS: Guia = {
         texto: CIDADES.map((c) => {
           const emp = naCidade(c.nome);
           const comLoja = emp.filter((e) => lojas.has(e.id)).length;
-          return `${c.emoji} **${c.nome}** (${c.jp}) · ${NOME_DA_REGIAO[REGIAO[c.chave]]}\n${nota(`${c.lema} · ${num(c.lugares.length)} lugares · ${num(emp.length)} empresas, ${num(comLoja)} com loja`)}`;
+          return `${c.emoji} **${c.nome}** (${c.jp}) · ${NOME_DA_REGIAO[REGIAO[c.chave]]}${c.chave === aqui ? " · 📍 você está aqui" : ""}\n${nota(`${c.lema} · ${num(c.lugares.length)} lugares · ${num(emp.length)} empresas, ${num(comLoja)} com loja`)}`;
         }).join("\n"),
       },
       {
@@ -63,7 +64,7 @@ export const VIAGEM: Guia = {
   emoji: "🚆",
   resumo: "Distâncias, trem, ônibus, táxi e veículos próprios, com tempo e preço.",
   grupo: "mundo",
-  secoes() {
+  secoes(ctx) {
     const regioes = [...new Set(Object.values(REGIAO))];
     const cidadesDa = (r: string) => CIDADES.filter((c) => REGIAO[c.chave] === r).map((c) => c.nome);
     const umaDa = (r: string) => CIDADES.find((c) => REGIAO[c.chave] === r)!.chave as ChaveCidade;
@@ -82,7 +83,26 @@ export const VIAGEM: Guia = {
       }).join(" ・ ");
     };
     const bilheterias = Object.entries(TERMINAIS).map(([chave, cidade]) => `${canal(chave, chave.split("_")[1] ?? chave)} (${nomeDaCidade(cidade)})`);
+    const f = fichaDoLeitor(ctx);
+    const voce: Secao[] = [];
+    if (f) {
+      const u = f.usuario;
+      const l = localDe(u);
+      const meus = veiculosDe(u);
+      const linhas = CIDADES.filter((c) => c.chave !== l.cidade).map((c) => {
+        const d = distancia(l.cidade, c.chave)!;
+        const cotas = [...MEIOS_PUBLICOS, ...meus].map((m) => [m, cotarPara(u, l.cidade, c.chave, m)] as const).filter(([, q]) => q.ok)
+          .map(([m, q]) => `${MEIOS[m]!.emoji} ${MEIOS[m]!.instantaneo ? "na hora" : `${num((q as { minutos: number }).minutos)} min`}${(q as { custo: number }).custo ? ` M¥ ${num((q as { custo: number }).custo)}` : ""}`);
+        return `${c.emoji} **${c.nome}** · ${NOME_DA_DISTANCIA[d]}\n${nota(cotas.join(" · "))}`;
+      });
+      voce.push({
+        emoji: "📌",
+        titulo: l.viagem ? `${f.nome} está viajando para ${nomeDaCidade(l.viagem.destino)}` : `Saindo de ${nomeDaCidade(l.cidade)}`,
+        texto: l.viagem ? `Chega <t:${Math.floor(l.viagem.chega / 1000)}:R>.` : `${linhas.join("\n")}${meus.length ? "" : `\n${nota("Sem veículo próprio: só o transporte público.")}`}`,
+      });
+    }
     return [
+      ...voce,
       {
         emoji: "📍",
         titulo: "Distâncias",
@@ -131,11 +151,21 @@ export const MORADIA: Guia = {
   emoji: "🏠",
   resumo: "Apartamento, casa e mansão: preço, contas, cômodos, obras e o hotel.",
   grupo: "mundo",
-  secoes() {
+  secoes(ctx) {
     const app = APPS.find((a) => a.id === "home");
+    const f = fichaDoLeitor(ctx);
+    const voce: Secao[] = [];
+    if (f) {
+      const u = f.usuario;
+      const minhas = moradiasDe(u).map(([, m]) => `👑 **${nomeDaMoradia(m)}** · contas M¥ ${num(semanalDe(m))} por semana${m.devendo ? ` · ⚠️ devendo M¥ ${num(m.devendo)} (sem luz e água)` : ""}`);
+      const moro = ondeEMorador(u).map(([, m]) => `🫂 Morador(a) em **${nomeDaMoradia(m)}**`);
+      const hotel = hospedado(u) ? ["🏨 Hospedado(a) no hotel"] : [];
+      voce.push({ emoji: "📌", titulo: `Onde ${f.nome} mora`, texto: [...minhas, ...moro, ...hotel].join("\n") || "Ainda sem moradia. O hotel aluga quartos por noite; para comprar, o MidaraHome." });
+    }
     const hotel = empresaPorId(EMPRESA_DO_HOTEL);
     const horasDeObra = [Math.min(...HORAS_DE_OBRA.slice(1)), Math.max(...HORAS_DE_OBRA)] as const;
     return [
+      ...voce,
       {
         emoji: "🏘️",
         titulo: "Tipos",
@@ -187,8 +217,10 @@ export const CELULAR: Guia = {
   emoji: "📱",
   resumo: "Os tiers de celular, o preço, os apps e o que cada um libera.",
   grupo: "mundo",
-  secoes() {
+  secoes(ctx) {
     const romano = ["", "I", "II", "III", "IV"];
+    const f = fichaDoLeitor(ctx);
+    const meu = f ? tierDe(f.usuario) : -1;
     const tiers = [1, 2, 3, 4].map((t) => {
       const item = ITENS.find((x) => x.tier === t);
       const loja = item ? menorPreco(item.id) : null;
@@ -204,9 +236,10 @@ export const CELULAR: Guia = {
         TIER_DA_FOTO_NO_JORNAL === t ? "foto nas matérias do jornal" : null,
         t >= TIER_DO_APP ? `entrega do Market ${pct(taxaDaEntrega(t))}` : null,
       ].filter(Boolean).join(" · ");
-      return `${item?.emoji ?? "📱"} **${TIERS[t]}** (tier ${romano[t]})${loja ? ` · ${my(loja.preco)} no ${loja.empresa.emoji} ${loja.empresa.nome}` : ""}\n${apps.length ? `${t > 1 ? "+ " : ""}${apps.join(", ")}\n` : ""}${nota(extras)}`;
+      return `${item?.emoji ?? "📱"} **${TIERS[t]}** (tier ${romano[t]})${t === meu ? " · 📍 o seu" : ""}${loja ? ` · ${my(loja.preco)} no ${loja.empresa.emoji} ${loja.empresa.nome}` : ""}\n${apps.length ? `${t > 1 ? "+ " : ""}${apps.join(", ")}\n` : ""}${nota(extras)}`;
     });
     return [
+      ...(f && meu === 0 ? [{ emoji: "📌", titulo: `${f.nome} ainda não tem celular`, texto: "Sem celular não há emprego, banco pelo app nem MidaraHub. O mais barato está logo abaixo." }] : []),
       { emoji: "📶", titulo: "Tiers", texto: tiers.join("\n") + "\n" + nota("Vale o melhor celular da mochila; cada tier tem tudo o dos de baixo.") },
       {
         emoji: "📲",

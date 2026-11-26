@@ -1,6 +1,7 @@
 // Mensagens fixas da categoria INFORMAÇÕES (intensidade Festa, skill container-discord).
 import type { Fixa } from "./tipos.ts";
-import { cartao, divisoria, rodape, secao, texto } from "../ui/container.ts";
+import { ButtonStyle } from "discord.js";
+import { botao, cartao, divisoria, linha, rodape, secao, texto } from "../ui/container.ts";
 import { tela } from "./tela.ts";
 import { DIVISORIAS, fancy, galhos, kaomoji, lista, moldura } from "../ui/enfeites.ts";
 import { CORES } from "../data/cargos.ts";
@@ -64,8 +65,8 @@ export const INFO: Record<string, Fixa> = {
     cartao("info", [
       texto(
         `Aqui cada **categoria** é uma cidade do Japão e cada **canal** é um lugar físico dela. ` +
-          `Você só **vê** a cidade onde seu personagem está (cargo 📍 de localização) e começa em **Hanazono**. ` +
-          `O sistema de viagem (em breve) leva você às outras; até lá, peça à equipe ${kaomoji("animado", "guia1")}`,
+          `Você só **vê** a cidade onde seu personagem está (cargo 📍 de localização) e começa na cidade escolhida na ficha. ` +
+          `Para ir às outras, compre a passagem na bilheteria da estação ${kaomoji("animado", "guia1")}`,
       ),
       divisoria(),
       secao("🗾", "As cidades", (["hanazono", "tokyo", "kyoto", "osaka", "yokohama", "sapporo"] as const).map((k) => {
@@ -98,8 +99,10 @@ export const INFO: Record<string, Fixa> = {
           `${ctx.c("niveis")}, ${ctx.c("sugestoes")} e ${ctx.c("aniversarios")}`,
           `${ctx.c("midaranews")} com as notícias e os eventos da cidade (pelo /celular)`,
         ], "fita"),
-        "Os sistemas estão sendo construídos: cada canal explica como vai funcionar."),
+        "Como cada sistema funciona, com os números de verdade: o botão aqui embaixo (ou /guia)."),
       texto(`${DIVISORIAS.cerejeira}\n-# Boa estadia ${kaomoji("tchau", "guia2")}`),
+      // Abre o /guia só para quem clicou (src/guias/telas.ts: clique em mensagem pública vira resposta efêmera).
+      linha(botao({ id: "guia:menu", rotulo: "Abrir os guias", emoji: "📖", estilo: ButtonStyle.Primary })),
     ], { banner: "guia" }),
 
   anuncios: (ctx) =>

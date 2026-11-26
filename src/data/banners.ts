@@ -25,6 +25,12 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   boas_vindas: { rotulo: "Bem-vindo(a) a", titulo: MARCA.nome, jp: "ようこそ", resumo: "Uma cidade japonesa viva, feita de pequenos momentos.", cor: "info", emoji: "🌸" },
   regras: { rotulo: "Antes de tudo", titulo: "Regras", jp: "ルール", resumo: "Combinados para uma convivência fofa e segura.", cor: "info", emoji: "📜" },
   guia: { rotulo: "Primeiros passos", titulo: "Guia do Servidor", jp: "案内", resumo: "Cidades, lugares e como começar a sua história.", cor: "info", emoji: "🗺️" },
+  // Capa das páginas do /guia, uma por grupo (src/guias/guia.ts, GRUPOS; a cor é a mesma do grupo).
+  guia_comeco: { rotulo: "Guia de Midara", titulo: "Começo", jp: "はじめに", resumo: "Ficha, raças, primeiros passos e comandos.", cor: "info", emoji: "🌸" },
+  guia_personagem: { rotulo: "Guia de Midara", titulo: "Personagem", jp: "キャラクター", resumo: "XP e níveis, o corpo e a mochila.", cor: "personagens", emoji: "🧸" },
+  guia_economia: { rotulo: "Guia de Midara", titulo: "Economia", jp: "経済", resumo: "MiBank, empregos, lojas e estudos.", cor: "central", emoji: "💴" },
+  guia_mundo: { rotulo: "Guia de Midara", titulo: "Mundo", jp: "世界", resumo: "Cidades, viagem, moradia, cozinha e celular.", cor: "yokohama", emoji: "🗺️" },
+  guia_social: { rotulo: "Guia de Midara", titulo: "Social", jp: "つながり", resumo: "Chat, Gram, Match, jornal e aniversários.", cor: "comunidade", emoji: "💬" },
   anuncios: { rotulo: "Novidades", titulo: "Anúncios", jp: "お知らせ", resumo: "Tudo o que acontece na cidade passa por aqui.", cor: "info", emoji: "📢" },
   // Update log (pedido do dono, 25/11/2026): o que chegou na cidade em cada atualização.
   atualizacao: { rotulo: "Update log", titulo: "Atualização", jp: "アップデート", resumo: "Tudo o que chegou na cidade nesta leva.", cor: "info", emoji: "🆕" },
@@ -119,7 +125,7 @@ function estiloDe(id: string, b: DefinicaoDeBanner): Partial<DefinicaoDeBanner> 
   if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada", "dar", "trocar", "pontos", "trabalho", "lojas", "motos", "carros", "luxo", "atualizacao"].includes(id)) return { estilo: "scrapbook" };
   if (id === "suporte" || id === "banco") return { estilo: "cartao" };
   if (b.cor === "eventos") return { estilo: "cartaz" };
-  if (["regras", "guia", "anuncios", "staff"].includes(id)) return { estilo: "minimalista", tema: undefined };
+  if (["regras", "guia", "anuncios", "staff"].includes(id) || id.startsWith("guia_")) return { estilo: "minimalista", tema: undefined };
   return {};
 }
 

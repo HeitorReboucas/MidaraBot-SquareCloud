@@ -341,11 +341,18 @@ Já funcionam (24/11/2026):
   como marca manual. `/admin-economia estudos ver|matricular|aulas|periodo|diploma|trancar|cancelar|liberar`. **Pós-graduação: fica
   para depois** (decisão do dono).
 - **Guias** (`/guia`, `src/guias/`, pedido do dono 26/11/2026, molde do /guias do Umamusume): menu efêmero com os guias por
-  grupo (Começo, Personagem, Economia, Mundo), páginas automáticas com setas e "Ir para…". **Todo número sai dos dados dos
-  sistemas na hora** (constantes, catálogos, preço atual das lojas, `cargosDe`): número que existe no código NUNCA é digitado
-  no guia. Mudou regra ou sistema novo: ajuste o texto do guia dele (ou crie um em `src/guias/` + uma linha em `index.ts`);
-  o teste confere que toda página cabe no container. Comando escrito entre crases (`` `/perfil` ``) vira menção clicável
-  (ids guardados ao registrar, `comandos/mencoes.ts`).
+  grupo (Começo, Personagem, Economia, Mundo, Social), cada grupo com o seu banner (`guia_<grupo>`), páginas automáticas com
+  setas e "Ir para…", ícone grande à direita no título e em cada seção. **Todo número sai dos dados dos sistemas na hora**
+  (constantes, catálogos, preço atual das lojas, `cargosDe`): número que existe no código NUNCA é digitado no guia.
+  **Guia do leitor**: com ficha, cada guia mostra também os números DELE na seção 📌 (checklist do começo, atributos, nível,
+  corpo, mochila, dinheiro, empregos e o que falta para a promoção, matrícula, cidade, moradias, celular) e marca ✅/🔒 o que
+  ele já pode (cada empresa da cidade, cada curso). Empregos e lojas têm o menu **"Ver de…"** por cidade (começa na cidade
+  onde o personagem está). **Atalho "❓ Como funciona"** (`guias/atalho.ts`) na entrada de cada app do celular, na mochila
+  e na bilheteria: abre o guia na mesma tela e o "↩️ Voltar" reabre a tela de origem (o customId de volta vai no fim do id
+  do guia). O fixado do 🗺️・guia-do-servidor tem o botão "📖 Abrir os guias" (clique em mensagem pública abre resposta
+  efêmera). Mudou regra ou sistema novo: ajuste o texto do guia dele (ou crie um em `src/guias/` + uma linha em `index.ts`);
+  o teste confere que toda página cabe no container, com leitor e em todo filtro. Comando escrito entre crases
+  (`` `/perfil` ``) vira menção clicável (ids guardados ao registrar, `comandos/mencoes.ts`).
 - **Próxima etapa da economia:** empréstimos.
 
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.

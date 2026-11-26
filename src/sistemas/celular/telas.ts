@@ -62,6 +62,7 @@ import {
 } from "./dados.ts";
 import { atualizarCartaoNoCanal, comprarPeloApp, encerrarAnuncio, formularioDeAnuncio, publicarAnuncio, telaAnuncio, telaClassificados, telaConfirmarCompra } from "./market.ts";
 import { horaDeBrasilia, inicioValido, navegacao, rolagem } from "./nav.ts";
+import { comAtalhoDoGuia } from "../../guias/atalho.ts";
 import { escolherPapel, opcoesDePapel, papelDaTela, papelEscolhido } from "./papel.ts";
 import { regiaoPorChave, telaGuia, telaLugar, telaSecao } from "./guia.ts";
 import { SECOES, type SecaoDoGuia } from "../../data/guia.ts";
@@ -831,7 +832,17 @@ async function telaPerfilDoMatch(u: string, cor: number, recado?: Recado): Promi
 
 // ---------------- Abrir um app ----------------
 
+/** O guia de cada app (o "❓ Como funciona" da tela de entrada do app; src/guias/). */
+const GUIA_DO_APP: Record<App["id"], string> = {
+  pay: "dinheiro", jobs: "empregos", home: "moradia", market: "lojas", map: "viagem", news: "redes", gram: "redes", chat: "redes", match: "redes",
+};
+
+/** A tela de entrada do app, com o "❓ Como funciona" (o Voltar do guia é `cel:app:<app>`, que reabre esta tela). */
 async function abrirApp(u: string, cor: number, app: App, guild: Guild | null, escreve: boolean): Promise<Payload> {
+  return comAtalhoDoGuia(await telaDeEntrada(u, cor, app, guild, escreve), GUIA_DO_APP[app.id], `cel:app:${app.id}`);
+}
+
+async function telaDeEntrada(u: string, cor: number, app: App, guild: Guild | null, escreve: boolean): Promise<Payload> {
   switch (app.id) {
     case "pay": return telaBanco(u, undefined, cor);
     case "home": return telaHome(u, cor, guild);
@@ -1037,8 +1048,9 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
     }
     return void (await mostrar(await telaPapel(u, cor, a2 === "l" ? Number(a3) : 0))), true;
   }
-  if (a1 === "app" && i.isStringSelectMenu()) {
-    const escolhido = appPorId(i.values[0]);
+  // O menu da tela inicial (valor = o app) ou o botão `cel:app:<app>` (o Voltar do guia).
+  if (a1 === "app" && (i.isStringSelectMenu() || i.isButton())) {
+    const escolhido = appPorId(i.isStringSelectMenu() ? i.values[0] : a2);
     if (!escolhido) return true;
     if (!podeUsar(u, escolhido)) return void (await mostrar(await telaInicial(u, cor, { tipo: "bloqueio", frase: `O ${escolhido.nome} pede ${TIERS[escolhido.tier].toLowerCase()} ou melhor.` }))), true;
     return void (await mostrar(await abrirApp(u, cor, escolhido, i.guild, escreve))), true;
