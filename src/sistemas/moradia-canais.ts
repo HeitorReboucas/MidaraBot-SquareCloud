@@ -80,7 +80,7 @@ function permissoes(guild: Guild, m: Moradia): OverwriteResolvable[] {
 }
 
 const topico = (m: Moradia) =>
-  `🔞 ${nomeDaMoradia(m)} ・ ${cidadeDe(m)} ・ ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome} ・ ${m.privada ? "🔒 privada" : "🚪 aberta a visitas"} ・ 📌 painel nos fixados`;
+  `${nomeDaMoradia(m)} ・ ${cidadeDe(m)} ・ ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome} ・ ${m.privada ? "🔒 privada" : "🚪 aberta a visitas"} ・ 📌 painel nos fixados`;
 
 /** Quem entra no tópico do apartamento. */
 const pessoas = (m: Moradia) => [m.dono, ...m.moradores, ...m.convidados];

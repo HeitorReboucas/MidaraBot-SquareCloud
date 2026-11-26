@@ -7,7 +7,7 @@ import { iconeAnexo } from "../ui/icone.ts";
 import { CIDADES, ESCOLAS, type Lugar, type Regiao } from "../data/cidades.ts";
 import { EMPRESAS } from "../data/empresas.ts";
 import { lojaDa } from "../data/lojas.ts";
-import { prateleira, TAXA_DO_APP } from "../sistemas/lojas.ts";
+import { TAXA_DO_APP } from "../sistemas/lojas.ts";
 import { ienes } from "../sistemas/mochila.ts";
 import { ButtonStyle } from "discord.js";
 import { botao, linha } from "../ui/container.ts";
@@ -47,7 +47,7 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     )
     .setThumbnailAccessory(new ThumbnailBuilder().setURL(ic.url).setDescription(l.titulo));
 
-  // Lugar com loja (economia, etapa 3): o balcão vai neste cartão fixado, com o botão 🛒 Comprar (pedido do dono).
+  // Lugar com loja (economia, etapa 3): o balcão vai neste cartão fixado, com o botão 🛒 Abrir loja (pedido do dono).
   const loja = EMPRESAS.find((e) => e.canal === `${cidade.chave}_${l.slug}` && lojaDa(e.id));
   // Canal de transporte (viagem): a bilheteria vai neste cartão fixado.
   const terminal = TERMINAIS[`${cidade.chave}_${l.slug}`];
@@ -55,7 +55,6 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
   const chave = `${cidade.chave}_${l.slug}`;
   const hotel = chave === CANAL_DOS_QUARTOS;
   const dormitorio = chave === CANAL_DO_DORMITORIO;
-  const itens = loja ? prateleira(loja.id).map((p) => `${p.item.emoji} **${p.item.nome}** ・ ${ienes(p.preco)}`) : [];
   return cartao(cidade.chave, [
     cabeca,
     divisoria(),
@@ -64,7 +63,8 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     secao("💭", "Ideias de cena", lista(l.ganchos, marcador)),
     l.vinte ? texto("🍶 **Somente personagens com 20 anos ou mais** consomem bebida alcoólica aqui (lei japonesa).") : null,
     loja ? divisoria() : null,
-    loja ? secao("🛒", `Balcão: ${loja.nome}`, itens, "Estoque limitado: volta um pouco todo dia e muito a cada turno de quem trabalha aqui") : null,
+    // Pedido do dono (26/11/2026): a lista de produtos não fica no cartão fixado; o 🛒 Abrir loja mostra tudo só para quem clicou.
+    loja ? secao("🛒", `Balcão: ${loja.nome}`, "Toque em **🛒 Abrir loja** para ver os produtos, os preços e o estoque e comprar (só você vê).") : null,
     loja ? texto(`-# 📱 De longe? Com celular tier III ou mais: /celular → 🛒 MidaraMarket (entrega +${TAXA_DO_APP * 100}%; no top de linha, +5%).`) : null,
     terminal ? divisoria() : null,
     terminal ? secao("🎫", "Bilheteria", MEIOS_PUBLICOS.map((m) => `${MEIOS[m]!.emoji} **${MEIOS[m]!.nome}**: ${MEIOS[m]!.minutos.perto} a ${MEIOS[m]!.minutos.muito ?? MEIOS[m]!.minutos.longe} min`),
@@ -76,7 +76,7 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     dormitorio ? secao("😴", "Descanso", "Só estudantes matriculados (🎓 Matriculado(a), dado pela equipe) escrevem e descansam aqui.") : null,
     // O rodapé fecha o cartão (depois do balcão e da bilheteria); os botões vêm por último.
     rodape(`📍 ${cidade.nome} ・ ${l.titulo}`, humor, l.slug),
-    loja ? linha(botao({ id: `loja:v:${loja.id}:b`, rotulo: "Comprar", emoji: "🛒", estilo: ButtonStyle.Primary })) : null,
+    loja ? linha(botao({ id: `loja:v:${loja.id}:b`, rotulo: "Abrir loja", emoji: "🛒", estilo: ButtonStyle.Primary })) : null,
     terminal ? linha(botaoDaBilheteria(terminal)) : null,
     hotel ? linha(botao({ id: "hotel:menu", rotulo: "Alugar um quarto", emoji: "🛎️", estilo: ButtonStyle.Primary }), botao({ id: "hotel:desc", rotulo: "Descansar", emoji: "😴" })) : null,
     dormitorio ? linha(botao({ id: "dorm:desc", rotulo: "Descansar", emoji: "😴", estilo: ButtonStyle.Primary })) : null,

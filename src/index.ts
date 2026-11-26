@@ -28,7 +28,7 @@ import { tratarPontos } from "./sistemas/pontos.ts";
 import { tratarBanco } from "./sistemas/banco.ts";
 import { tratarTrabalho } from "./sistemas/trabalho.ts";
 import { tratarCeo } from "./sistemas/ceo.ts";
-import { rotinaDasMoradias, tratarMoradia } from "./sistemas/moradia-telas.ts";
+import { atualizarCartoesDasMoradias, rotinaDasMoradias, tratarMoradia } from "./sistemas/moradia-telas.ts";
 import { sincronizarMoradiasDe } from "./sistemas/moradia-canais.ts";
 import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
 import { postarNoticiasPendentes, redesenharCanaisDoHub, tratarCelular } from "./sistemas/celular/telas.ts";
@@ -131,6 +131,8 @@ client.once(Events.ClientReady, async (c) => {
   // Viagem: ao ligar, cada personagem fica só com o cargo da cidade onde está; de 30 em 30 s, quem chegou muda de cidade.
   await sincronizarLocalizacao(guild).catch((e) => console.error("Localização:", e));
   await sincronizarMoradiasDe(guild).catch((e) => console.error("Moradias (cidade):", e));
+  // Cartão fixado e descrição das moradias antigas: refeitos uma vez quando o cartão muda.
+  void atualizarCartoesDasMoradias(guild).catch((e) => console.error("Moradias (cartões):", e));
   setInterval(() => {
     const chegaram = chegadas();
     if (chegaram.length) {

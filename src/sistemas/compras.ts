@@ -1,6 +1,6 @@
 // Telas das LOJAS (economia, etapa 3). As regras ficam em lojas.ts.
-//   - BALCÃO: o cartão do lugar fixado no canal (src/mensagens/lugares.ts) mostra itens e preços + 🛒 Comprar.
-//     O bot atualiza os preços ao ligar (garantirPaineisDasLojas) e quando a equipe muda um preço.
+//   - BALCÃO: o cartão do lugar fixado no canal (src/mensagens/lugares.ts) tem só o botão 🛒 Abrir loja (os produtos abrem só para quem clicou).
+//     O bot refaz o cartão ao ligar (garantirPaineisDasLojas) e quando a equipe muda um preço.
 //   - App MIDARAMARKET (/celular → 🛒): escolhe a loja e compra de longe (tier III+, conta, +10%; tier IV +5%).
 //   - Telas efêmeras: a loja → o item (quantidade, de onde paga) → confirmar (valor por extenso).
 //
@@ -44,7 +44,7 @@ const mencao = (e: Empresa) => (canalDa(e) ? `<#${canalDa(e)}>` : e.nome);
 const saldos = (u: string) => `-# 💴 Carteira **${ienes(saldoDe(`carteira:${u}`))}** ・ 🏦 Conta **${ienes(saldoDe(`banco:${u}`))}**`;
 
 // ---------------- O balcão: o cartão do lugar, já fixado no canal ----------------
-// Pedido do dono (25/11/2026): o botão 🛒 Comprar e os itens vão no CARTÃO DO LUGAR que o montar-servidor
+// Pedido do dono (25/11/2026): o botão 🛒 Abrir loja vai no CARTÃO DO LUGAR que o montar-servidor
 // fixou no canal (src/mensagens/lugares.ts), não numa mensagem à parte.
 
 /** Onde ficavam os painéis à parte da primeira versão (id = empresa): o bot apaga ao ligar. */

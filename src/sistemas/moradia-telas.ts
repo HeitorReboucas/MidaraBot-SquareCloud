@@ -11,7 +11,7 @@
 //      dorm:desc
 
 import {
-  ActionRowBuilder, ButtonStyle, MessageFlags, UserSelectMenuBuilder, type Guild, type Interaction, type MessageComponentInteraction,
+  ActionRowBuilder, ButtonStyle, ChannelType, MessageFlags, UserSelectMenuBuilder, type Guild, type Interaction, type MessageComponentInteraction,
   type ModalSubmitInteraction,
 } from "discord.js";
 import { colecao } from "../data/banco.ts";
@@ -31,7 +31,7 @@ import { ienes, mochilaDe, formularioDeQuantidade, quantidadeDoFormulario } from
 import {
   DIAS_DE_ATRASO, adicionarMorador, comprar, alugarQuarto, cidadeDe, convidar, ehEstudante, entraEm, espacoDoBau, guardar, hospedado,
   hospedagemDe, maxMoradores, melhorar, moradiaDe, moradiasDe, moraEm, mudarPrivacidade, naCidade, nomeDaMoradia, ocupadoNoBau, ondeEMorador, retirar, sair,
-  HOSPEDAGENS, cobrarMoradias, hospedagensVencidas, semanalDe, tirarPessoa, type Moradia,
+  HOSPEDAGENS, MORADIAS_, cobrarMoradias, hospedagensVencidas, semanalDe, tirarPessoa, type Moradia,
 } from "./moradia.ts";
 import { abrirQuarto, apagarCanal, fecharQuarto, garantirCanal } from "./moradia-canais.ts";
 import { descansarAgora } from "./necessidades.ts";
@@ -69,7 +69,7 @@ export async function telaHome(u: string, cor: number, guild: Guild | null, reca
   const h = hospedagemDe(u);
   const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraHome", emoji: "🏠" }, "Apartamentos, casas, mansões e o hotel", {
     resumo: [{ rotulo: "Na sua conta", valor: ienes(saldoDaConta(u)) }, { rotulo: "Suas moradias", valor: `${minhas.length}/${TIPOS.length}` }],
-    rotulo: "Onde você mora ・ toda moradia é +18",
+    rotulo: "Onde você mora",
     linhas: [
       ...minhas.map((m) => {
         const semana = semanalDe(m);
@@ -149,7 +149,7 @@ export async function telaPainel(u: string, cor: number, guild: Guild | null, do
         { rotulo: "Baú", valor: `${ocupadoNoBau(m)}/${espacoDoBau(m)}` }, { rotulo: "Moradores", valor: `${m.moradores.length}/${maxMoradores(m)}` },
         { rotulo: semana ? "IPTU/semana" : "Cobrança", valor: semana ? ienes(semana) : "nenhuma", cor: m.atrasada ? "#C2415B" : undefined },
       ],
-      frase: naCidade(u, m) ? (semana ? `IPTU vence ${new Date(m.vence).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" })}${m.atrasada ? " (atrasado!)" : ""}. Toda moradia é +18.` : "Comprada: é sua, sem cobrança semanal. Toda moradia é +18.")
+      frase: naCidade(u, m) ? (semana ? `IPTU vence ${new Date(m.vence).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" })}${m.atrasada ? " (atrasado!)" : ""}.` : "Comprada: é sua, sem cobrança semanal.")
         : `Fica em ${cidadeDe(m)}: viaje até lá para entrar, descansar e usar o baú.`,
       rotulo: "Quem entra",
       linhas: [
@@ -161,7 +161,7 @@ export async function telaPainel(u: string, cor: number, guild: Guild | null, do
   return cartao(cor, [
     ...(img ? [imagem("attachment://app.png", nomeDaMoradia(m))] : [
       tituloComIcone(await a.icone(MORADIAS[tipo].emoji), MORADIAS[tipo].emoji, nomeDaMoradia(m).replace(/^\S+ /, ""), `${cidadeDe(m)} ・ ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome}`, "brilho",
-        `-# ${m.privada ? "🔒 Privada: só quem mora e quem foi convidado" : "🚪 Aberta a visitas (quem tem ficha)"} ・ 🔞 +18`),
+        `-# ${m.privada ? "🔒 Privada: só quem mora e quem foi convidado" : "🚪 Aberta a visitas (quem tem ficha)"}`),
     ]),
     recado ? aviso(recado.tipo, recado.frase) : null,
     ...(img ? [] : [divisoria(), texto([
@@ -234,7 +234,6 @@ export function cartaoDaMoradia(m: Moradia): Payload {
     secao("🏠", "Como funciona", [
       "**😴 Descansar**: enche a energia (quem mora aqui)",
       "**🏠 Painel**: baú, moradores, convidados, privacidade e mais",
-      "🔞 Toda moradia é **+18**: só maiores de 18, com o consentimento de todos",
     ]),
     rodape("Lar, doce lar", "fofo", id),
     linha(
@@ -260,6 +259,36 @@ async function prepararCanal(guild: Guild | null, dono: string, tipo: TipoDeMora
     }
   }
   return linkDoCanal(guild, r.canal.id);
+}
+
+/** Versão do cartão fixado e da descrição das moradias. 2: sem o "+18" repetido (pedido do dono, 26/11/2026). */
+const VERSAO_DO_CARTAO = 2;
+const CARTOES_EM_DIA = colecao<{ v: number }>("moradias-cartao");
+
+/** Ao ligar: refaz uma vez, por versão, o cartão fixado (e a descrição) das moradias que já existiam. */
+export async function atualizarCartoesDasMoradias(guild: Guild): Promise<void> {
+  const eu = guild.client.user.id;
+  for (const [id, m] of MORADIAS_.todos()) {
+    if (!m.canal || (CARTOES_EM_DIA.pegar(id)?.v ?? 1) >= VERSAO_DO_CARTAO) continue;
+    const c = await guild.channels.fetch(m.canal).catch(() => null);
+    if (!c) continue; // sumiu: não recria aqui
+    // Casa e mansão: o garantirCanal reescreve a descrição do canal (apartamento é tópico, sem descrição).
+    if (!c.isThread()) await garantirCanal(guild, m.dono, m.tipo).catch((e) => console.error("Moradia (descrição):", e));
+    const marca = `casa:p:${m.dono}:${m.tipo}:c`;
+    let msg: import("discord.js").Message | null = null;
+    if (c.type === ChannelType.GuildForum) {
+      const ativos = await c.threads.fetchActive().catch(() => null);
+      const antigos = await c.threads.fetchArchived().catch(() => null);
+      const entrada = [...(ativos?.threads.values() ?? []), ...(antigos?.threads.values() ?? [])].find((t) => t.ownerId === eu);
+      if (entrada?.archived) await entrada.setArchived(false).catch(() => {});
+      msg = entrada ? await entrada.fetchStarterMessage().catch(() => null) : null;
+    } else if (c.isTextBased()) {
+      const fixadas = await c.messages.fetchPinned().catch(() => null);
+      msg = fixadas?.find((x) => x.author.id === eu && JSON.stringify(x.components).includes(marca)) ?? null;
+    }
+    if (msg) await msg.edit(edicao(cartaoDaMoradia(m))).catch((e) => console.error("Moradia (cartão):", e));
+    CARTOES_EM_DIA.gravar(id, { v: VERSAO_DO_CARTAO });
+  }
 }
 
 // ---------------- Hotel e dormitório ----------------

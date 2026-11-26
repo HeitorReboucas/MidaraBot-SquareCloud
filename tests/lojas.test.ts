@@ -127,7 +127,7 @@ test("reposição: paga 40% ao fornecedor, limitada ao caixa; o turno repõe; a 
   bate();
 });
 
-test("o cartão fixado de todo lugar com loja tem os itens e o botão Comprar, dentro dos limites", async () => {
+test("o cartão fixado de todo lugar com loja tem só o botão Abrir loja (sem a lista de itens), dentro dos limites", async () => {
   for (const l of LOJAS) {
     const e = empresaPorId(l.empresa)!;
     const lugar = lugarDoCanal(e.canal);
@@ -135,8 +135,8 @@ test("o cartão fixado de todo lugar com loja tem os itens e o botão Comprar, d
     const p = await cartaoDoLugar(lugar.cidade, lugar.lugar);
     assert.deepEqual(foraDosLimitesV2(medirV2(p.components)), [], l.empresa);
     const json = JSON.stringify(p.components[0]!.toJSON());
-    assert.ok(json.includes(`loja:v:${e.id}:b`), `${e.id}: botão Comprar`);
-    assert.ok(json.includes(itemPorId(l.itens[0]!.id)!.nome), `${e.id}: itens`);
+    assert.ok(json.includes(`loja:v:${e.id}:b`), `${e.id}: botão Abrir loja`);
+    assert.ok(!json.includes(`**${itemPorId(l.itens[0]!.id)!.nome}**`), `${e.id}: a lista de itens fica na tela da loja, não no cartão`);
   }
 });
 

@@ -173,7 +173,7 @@ Já funcionam (24/11/2026):
   aprovada pelo dono). 22 lojas: 8 empresas que já existiam passam a vender e 14 lugares de RP viraram empresas (Farmácia,
   Shopping, Mercado, Estação, Floricultura, Chocolateria, Doceria, Confeitaria, Bubble tea, Lanchonete, Izakaya, Restaurante,
   Pet shop, Brinquedos), com emprego e minigame (as 4 grandes com jogo próprio; as pequenas reusam os MOLDES de jogos.ts com o
-  conteúdo delas). **Balcão**: painel fixado no canal da loja (o bot posta/atualiza ao ligar), paga com carteira ou conta.
+  conteúdo delas). **Balcão**: o cartão fixado no canal da loja só tem o botão **🛒 Abrir loja** (a lista de produtos abre só para quem clicou; pedido do dono, 26/11/2026: lista no fixado "dá agonia"), paga com carteira ou conta.
   **App MidaraMarket** (/celular → 🛒): só celular tier II+, só conta, +10% de entrega (para a reserva). Preço: 70% caixa
   da loja, 30% reserva; cada loja cobra 85-130% do preço base do item (sorteado com semente; celular básico FIXO em 450 para
   caber nos 500 iniciais). **Estoque limitado**: +20% por dia sozinho, +50% por turno de funcionário; repor custa ao caixa
@@ -231,7 +231,7 @@ Já funcionam (24/11/2026):
   25/11/2026, decidido com o dono): uma categoria por tipo: **🏢 APARTAMENTOS** (chave "moradias"), **🏡 CASAS** e **🏰 MANSÕES** (cheia com 50 canais, o bot abre "CASAS 2"). **TODA moradia é +18** e **só aparece para quem está na cidade dela** (cargo `loc_`; dono/moradores/convidados longe perdem a
   vista, o bot refaz ao viajar; descansar e baú pedem estar lá); **apartamento é sempre em Tokyo**
   (decisão do dono). 🏢 **Apartamento** = tópico no 🏢・apartamentos (canal restrito por idade; mudar a privacidade recria o tópico e
-  tranca o antigo); 🏡 **Casa** = canal; 🏰 **Mansão** = fórum (só compra, IPTU semanal); casa e mansão nascem restritas. O bot só
+  tranca o antigo); 🏡 **Casa** = canal; 🏰 **Mansão** = fórum (só compra, IPTU semanal); casa e mansão nascem restritas. O "+18" é dito **uma vez**, no fixado do 🏢・apartamentos (pedido do dono, 26/11/2026: nada de repetir no cartão, na descrição e no app de cada casa). O bot só
   define o +18 NA CRIAÇÃO do canal; depois nem marca nem desmarca (erro 50307, testado). Qualidade simples/confortável/luxo (preço ×1/×2/×4, baú
   e moradores maiores; só melhora). **Só compra** (o dono tirou o aluguel: alugar é só no hotel); **uma de cada tipo**; tudo pelo
   **/celular → 🏠 MidaraHome**, da conta para a reserva; IPTU da mansão com 3 dias de atraso = perde (canal apagado, baú volta à mochila);
