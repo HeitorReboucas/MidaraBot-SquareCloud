@@ -1,4 +1,4 @@
-// INVESTIMENTOS no MidaraPay (pedido do dono, 25/11/2026: renda passiva MUITO baixa, pelo celular).
+// INVESTIMENTOS no MiBank (pedido do dono, 25/11/2026: renda passiva MUITO baixa, pelo celular).
 //
 //   - O dinheiro aplicado sai da conta e vai para a conta `investimento:<usuário>` do livro-razão (a
 //     auditoria conta ele): nada nasce nem some.
@@ -35,7 +35,7 @@ export function aplicar(u: string, valor: number, agora = Date.now()): Resultado
   if (inv.saldo + valor > teto) return { ok: false, erro: `O teto do seu celular é M¥ ${teto.toLocaleString("pt-BR")} aplicados (você já tem M¥ ${inv.saldo.toLocaleString("pt-BR")}).` };
   try {
     transacao(() => {
-      mover(`banco:${u}`, `investimento:${u}`, valor, "aplicacao", "Aplicação no MidaraPay");
+      mover(`banco:${u}`, `investimento:${u}`, valor, "aplicacao", "Aplicação no MiBank");
       const depois = investimentoDe(u);
       INVESTIMENTOS.gravar(u, { ...depois, principal: depois.principal + valor, desde: agora });
     });

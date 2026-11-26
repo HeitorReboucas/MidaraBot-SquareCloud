@@ -329,12 +329,12 @@ export async function desenharMapa(cor: number, hora: string, cidades: CidadeNoM
   return fecharTela(t);
 }
 
-// ---------------- 💳 MidaraPay: o cartão do MiBank ----------------
+// ---------------- 💳 MiBank: o cartão do banco ----------------
 
 export interface MovimentoNaTela { descricao: string; valor: string; entrou: boolean }
 export interface PayNaTela { nome: string; conta: string; carteira: string; investido: string; chave: string | null; movimentos: MovimentoNaTela[] }
 export async function desenharPay(cor: number, hora: string, p: PayNaTela): Promise<Buffer> {
-  const t = await telaDeApp(cor, hora, { nome: "MidaraPay", emoji: "💳" }, "MiBank ・ o banco da cidade");
+  const t = await telaDeApp(cor, hora, { nome: "MiBank", emoji: "💳" }, "O banco da cidade");
   const { x, l } = AREA;
   let y = AREA.y;
   const claro = "#FFFFFF";
@@ -361,6 +361,42 @@ export async function desenharPay(cor: number, hora: string, p: PayNaTela): Prom
     await escrever(t, mv.descricao, 19, TINTA, x + 18, y, l - 52 - v.w);
     y += 42;
     t.svg.push(`<rect x="${x + 18}" y="${y - 11}" width="${l - 36}" height="1" fill="${t.escuro}" opacity="0.12"/>`);
+  }
+  return fecharTela(t);
+}
+
+// ---------------- 🏠 MidaraHome: a vitrine de uma moradia ----------------
+
+export interface ImovelNaTela {
+  nome: string; emoji: string; resumo: string; preco: string; cidade: string; bau: number; moradores: number;
+  /** "M¥ 3.000/semana" (mansão) ou null (sem conta semanal). */
+  iptu: string | null; venda: string; saldo: string; podePagar: boolean;
+  /** "Você já tem um apartamento" */
+  aviso?: string;
+}
+export async function desenharImovel(cor: number, hora: string, d: ImovelNaTela): Promise<Buffer> {
+  const t = await telaDeApp(cor, hora, { nome: "MidaraHome", emoji: "🏠" }, "Comprar uma moradia");
+  const { x, l } = AREA;
+  let y = AREA.y;
+  t.svg.push(cartaoBranco(x - 8, y - 6, l + 16, 404, 26, 0.94));
+  t.svg.push(`<circle cx="${x + l / 2}" cy="${y + 118}" r="108" fill="${tom(t.cor, 0.75)}"/>`, sakura(x + l / 2 + 96, y + 26, 20, 15, tom(t.cor, 0.35), "#FFFFFF", 0.85), brilho(x + l / 2 - 104, y + 190, 8, "#FFFFFF"));
+  await porIcone(t, d.emoji, 170, x + l / 2 - 85, y + 32);
+  y += 240;
+  const nome = await paragrafo(semEmoji(d.nome), 32, t.escuro, l - 20);
+  t.pecas.push({ input: nome.input, left: Math.round(x + (l - nome.w) / 2), top: y });
+  y += nome.h + 12;
+  const preco = await texto(d.preco, 40, VERDE);
+  t.pecas.push({ input: preco.input, left: Math.round(x + (l - preco.w) / 2), top: y });
+  y += preco.h + 8;
+  const sub = await texto(semEmoji(d.iptu ? `+ IPTU de ${d.iptu}` : "Sem aluguel: é sua"), 19, t.suave);
+  t.pecas.push({ input: sub.input, left: Math.round(x + (l - sub.w) / 2), top: y });
+  y = AREA.y + 414;
+  y = (await resumo(t, y, [{ rotulo: "Cidade", valor: d.cidade }, { rotulo: "Na sua conta", valor: d.saldo, cor: d.podePagar ? VERDE : VERMELHO }], 88)) + 12;
+  y = (await resumo(t, y, [{ rotulo: "Baú", valor: `${d.bau} itens` }, { rotulo: "Moradores", valor: `até ${d.moradores}` }, { rotulo: "Vender", valor: d.venda }], 88)) + 16;
+  y += (await escreverParagrafo(t, d.resumo, 20, TINTA, x + 4, y, l - 8, 120)) + 14;
+  if (d.aviso && y < FIM - 40) {
+    t.svg.push(`<rect x="${x}" y="${y}" width="${l}" height="56" rx="18" fill="${tom(VERMELHO, 0.8)}"/>`);
+    await escrever(t, d.aviso, 19, tom(VERMELHO, -0.3), x + 18, y + 16, l - 36);
   }
   return fecharTela(t);
 }

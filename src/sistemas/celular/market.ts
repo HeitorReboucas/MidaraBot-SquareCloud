@@ -13,6 +13,8 @@ import { lerEstado } from "../../data/estado.ts";
 import { racaPorChave } from "../../data/racas.ts";
 import { aviso, botao, botaoLink, cartao, edicao, imagem, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../../ui/container.ts";
 import { desenharAnuncio, desenharLista, linhasDaLista } from "../../ui/apps-imagem.ts";
+import { desenharClassificado } from "../../ui/redes-imagem.ts";
+import { corDoUsuario } from "../cor-pessoal.ts";
 import { anexos } from "../../ui/icone.ts";
 import { saldoDe } from "../economia.ts";
 import { FICHAS, caminhoDaImagem } from "../ficha/dados.ts";
@@ -34,20 +36,24 @@ const emojiDoAnuncio = (a: Anuncio) => (a.item ? itemPorId(a.item)?.emoji : null
 
 // ---------------- No canal 🛍️・midaramarket ----------------
 
-/** O anúncio no canal. Com item: 🛒 Comprar (pelo app) e 💬 Tenho interesse. */
-export async function cartaoDoAnuncio(id: string, a: Anuncio): Promise<Payload> {
-  const an = anexos();
-  const vendido = !!a.comprador;
-  return cartao("personagens", [
-    tituloComIcone(await an.icone(emojiDoAnuncio(a)), emojiDoAnuncio(a), a.titulo, `Por ${nomeDe(a.autor)} ・ <t:${Math.floor(a.em / 1000)}:R>`, "brilho"),
-    a.texto ? texto(a.texto) : null,
-    texto(a.preco ? `💴 **${ienes(a.preco)}**${a.item ? " ・ compra direta pelo 🛒 MidaraMarket (sai da conta do MiBank)" : ""}` : "-# 💴 Preço a combinar"),
-    a.ativo ? null : aviso("info", vendido ? `Vendido para ${nomeDe(a.comprador!)}.` : "Anúncio encerrado."),
+/** O anúncio no canal, em imagem (como num app de classificados). Com item: 🛒 Comprar (pelo app) e 💬 Tenho interesse. */
+export async function cartaoDoAnuncio(id: string, a: Anuncio, guild: Guild | null = null): Promise<Payload> {
+  const cor = await corDoUsuario(guild, a.autor);
+  const c = a.item ? itemPorId(a.item) : null;
+  const img = await desenharClassificado(cor, {
+    titulo: a.titulo, emoji: emojiDoAnuncio(a), preco: a.preco ? ienes(a.preco) : null, qtd: a.qtd ?? null, texto: a.texto, efeito: c?.efeito ?? null,
+    vendedor: nomeDe(a.autor), retrato: retrato(a.autor), emojiDoVendedor: emojiDe(a.autor),
+    quando: `em ${new Date(a.em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" })}`,
+    estado: a.comprador ? "vendido" : a.ativo ? "venda" : "encerrado", direta: !!a.item,
+  });
+  return cartao(cor, [
+    imagem("attachment://anuncio.png", `${a.titulo}${a.preco ? ` por ${ienes(a.preco)}` : ""}, de ${nomeDe(a.autor)}`),
+    a.comprador ? texto(`-# 🛒 Vendido para ${nomeDe(a.comprador)}.`) : null,
     linha(
       ...(a.item ? [botao({ id: `cel:anuncio:c:${id}`, rotulo: "Comprar", emoji: "🛒", estilo: ButtonStyle.Success, desativado: !a.ativo })] : []),
       botao({ id: `cel:anuncio:quero:${id}`, rotulo: "Tenho interesse", emoji: "💬", estilo: a.item ? ButtonStyle.Secondary : ButtonStyle.Primary, desativado: !a.ativo }),
     ),
-  ], { anexos: an.lista, modulo: "colecao" });
+  ], { anexos: [new AttachmentBuilder(img, { name: "anuncio.png" })] });
 }
 
 /** Encerra o anúncio e atualiza o cartão no canal. */
@@ -63,7 +69,7 @@ export async function atualizarCartaoNoCanal(guild: Guild | null, id: string): P
   if (!guild || !a) return;
   const canal = await guild.channels.fetch(a.canal).catch(() => null);
   const msg = canal?.isTextBased() ? await canal.messages.fetch(a.mensagem).catch(() => null) : null;
-  await msg?.edit(edicao(await cartaoDoAnuncio(id, a))).catch(() => {});
+  await msg?.edit(edicao(await cartaoDoAnuncio(id, a, guild))).catch(() => {});
 }
 
 // ---------------- No app ----------------
@@ -139,7 +145,7 @@ export async function telaConfirmarCompra(u: string, cor: number, id: string): P
       `Sai da sua **conta do MiBank** (tem ${ienes(conta)}) e vai para a conta de ${nomeDe(a.autor)}.`,
       "-# O item cai na sua 🎒 mochila na hora. Compra feita não volta.",
     ].join("\n")),
-    conta < a.preco ? aviso("bloqueio", "Saldo insuficiente na conta. Deposite pelo 💳 MidaraPay.") : null,
+    conta < a.preco ? aviso("bloqueio", "Saldo insuficiente na conta. Deposite pelo 💳 MiBank.") : null,
     linha(botao({ id: `cel:anuncio:ok:${id}`, rotulo: "Confirmar compra", emoji: "✅", estilo: ButtonStyle.Success, desativado: conta < a.preco })),
     navegacao({ id: `cel:anuncio:v:${id}`, rotulo: "Voltar" }),
   ], { anexos: an.lista, efemera: true, modulo: "celular" });
@@ -186,7 +192,7 @@ export async function publicarAnuncio(i: ModalSubmitInteraction, u: string): Pro
   if (!canal?.isTextBased()) return { tipo: "erro", frase: "O canal do MidaraMarket ainda não existe. Avise a equipe." };
   const id = `${Date.now().toString(36)}${u.slice(-4)}`;
   const anuncio: Anuncio = { ...v.anuncio, canal: canal.id, mensagem: "" };
-  const msg = await canal.send(await cartaoDoAnuncio(id, anuncio));
+  const msg = await canal.send(await cartaoDoAnuncio(id, anuncio, i.guild));
   ANUNCIOS.gravar(id, { ...anuncio, mensagem: msg.id });
   return { tipo: "sucesso", frase: `Anúncio publicado! [Ver no canal](${link(i.guild.id, canal.id, msg.id)}). O item continua na sua mochila até alguém comprar.` };
 }

@@ -115,7 +115,7 @@ async function telaPainel(u: string, cor: number, recado?: Recado): Promise<Payl
       { rotulo: "Pendente", valor: ienes(pendente), cor: pendente ? "#C2415B" : undefined },
     ],
     rotulo: `Equipe ・ ${gente.length} pessoa(s) ・ vagas ${cargos.slice(0, -1).map((c, n) => `${vagasLivres(e, n)}/${c.vagas}`).join(" ")}`,
-    altura: 80,
+    altura: 92,
     linhas: [
       ...gente.slice(0, 20).map(([x, emp, v]) => ({
         foto: caminhoDaImagem(FICHAS.pegar(x)?.aparencia), emoji: "👤", titulo: nome(x), destaque: !!emp.turno,

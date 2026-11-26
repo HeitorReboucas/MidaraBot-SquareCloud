@@ -133,7 +133,7 @@ Já funcionam (24/11/2026):
   etapa 2) e toda mudança é um **lançamento** no livro-razão (coleção "lancamentos"); a única função que move
   dinheiro é `mover` (o /dar e a mesa lançam por `lancar`). **Emissão só em dois momentos:** 100.000.000 M¥ na reserva (reajuste do dono, 25/11/2026; era 10 milhões; quem ligou antes recebe a diferença uma vez)
   ao ligar a economia (uma vez) e +21.000 por personagem novo (um salário mínimo, 1.000, na carteira e 20.000 na reserva; era 2.000 + 3.000 por um tempo; quem recebeu os valores antigos
-  ganha a diferença uma vez, `versaoInicial`). Ficha apagada devolve carteira e conta à reserva. Banco pelo **/celular → 💳 MidaraPay** (saiu do
+  ganha a diferença uma vez, `versaoInicial`). Ficha apagada devolve carteira e conta à reserva. Banco pelo **/celular → 💳 MiBank** (saiu do
   /perfil, pedido do dono): depositar, sacar, transferir pela **chave** (escolhida pelo jogador, 3-20, **não troca nunca**;
   confirmação mostra o personagem e o valor por extenso; ordem de uso único), extrato de 10 em 10. Tudo grátis.
   Salário e empréstimo caem na conta; compra escolhe carteira ou conta; /dar e mesa usam a carteira.
@@ -181,7 +181,7 @@ Já funcionam (24/11/2026):
   estoque, máximo, repor e painel do canal, com motivo e registro. 7 itens novos estão com emoji Unicode aguardando arte
   (pedido pronto em `docs/pedidos-emoji/lote-14-lojas.md`).
 - **Investimentos** (`src/sistemas/investimentos.ts`, pedido do dono, 25/11/2026: renda passiva MUITO baixa, pelo celular):
-  botão 📈 no MidaraPay. O aplicado vai para a conta `investimento:<usuário>` do livro-razão (a auditoria conta). Rende
+  botão 📈 no MiBank. O aplicado vai para a conta `investimento:<usuário>` do livro-razão (a auditoria conta). Rende
   **0,1% ao dia**, uma vez por dia, **pago pela reserva** (reserva vazia: não rende). Prazo de **7 dias** desde a última
   aplicação; antes dele, só resgate total, perdendo o rendimento e com **2% de multa** (os dois voltam à reserva). Teto
   pelo celular: básico M¥ 20.000, intermediário 60.000, top 120.000 (subiu a pedido do dono). Ficha apagada devolve o investimento à reserva.
@@ -192,7 +192,7 @@ Já funcionam (24/11/2026):
   notificação, cadeado no que o tier não libera) e um menu de apps. **4 tiers** (pedido do dono, 25/11/2026: o ☎️ Popular, M¥ 1.800, entrou entre o básico e o intermediário): I = Chat, Pay, Jobs, Map ・
   II = + News, Gram, Match ・ III = + Market ・ IV = + Home (moradia). Dentro dos apps (`POR_TIER` em `celular/dados.ts`): contatos
   5/15/25/50, mensagens guardadas 20/50/100/200 (o melhor celular dos dois), legenda do Gram 200/350/500, foto na matéria do jornal
-  no III, classificados 1 (III) / 3 (IV), entrega do Market 10% (5% no IV), MidaraPay: transferir no II, investir no III (teto
+  no III, classificados 1 (III) / 3 (IV), entrega do Market 10% (5% no IV), MiBank: transferir no II, investir no III (teto
   60 mil / 150 mil), ranking no IV. Notificação só no celular (NADA de DM). **MidaraGram**: foto + legenda pelo formulário (upload),
   o post vai para o canal 📸・midaragram (curtir/comentar pelos botões, avisa o autor; o **autor apaga** pelo 🗑️ do post ou pelo menu do app, `apagarPostDoGram`). **MidaraChat**: conversa entre
   personagens (últimas 100 guardadas), bloqueio, anti-spam de 2 s; cada personagem tem um **número** (090-XXXX-XXXX) e uma
@@ -210,13 +210,23 @@ Já funcionam (24/11/2026):
   de quem anunciou, item e dinheiro numa transação; o item fica na mochila até vender e, se sumir, a compra falha e o
   anúncio fecha; tier III para anunciar e comprar; vendedor avisado no MidaraChat; "💬 Tenho interesse" continua).
   **Telas do celular em IMAGEM** (pedido do dono, 26/11/2026; antes era "visual misto"): toda tela de app tem imagem de
-  celular **em pé, 1:2** (600 × 1200; kit `src/ui/celular-kit.ts`: moldura, `lista()` padrão, `resumo()`, `vazio()`), e a
-  **conversa do Chat é deitada** (`src/ui/chat-imagem.ts`, bolhas). O que a imagem mostra **não se repete em texto** no
-  chat. **Navegação padrão** (`celular/nav.ts`): a última linha é sempre [↩️ Voltar] [🏠 Início], em todos os apps
-  (Jobs, CEO, Pay, Home e lojas incluídos); lista que não cabe tem a linha de **rolagem** ⏫ 🔼 🔽 ⏬ (Chat sobe e desce a
-  conversa). Só o **minigame** não tem Início (sair no meio conta como Mal). Gram: abrir uma **postagem** no app (foto
-  grande em `dados/gram/<post>-g.jpg`, curtir, comentar, comentários com rolagem). Map: **mapa ilustrado** do Codex
-  (`assets/celular/mapa.webp`, lote 22; pinos em `PINOS` de `apps-imagem.ts`).
+  celular **em pé** (desenhado em 600 × 1200 e **cortado sem a margem em volta**: sai 528 × 1168, pedido do dono "tela meio
+  pequena"; letras da lista maiores, `ALTURA_DA_LINHA`; kit `src/ui/celular-kit.ts`: moldura, `lista()` padrão, `resumo()`,
+  `vazio()`, `recortarCelular`/`recortarDeitado`), e a **conversa do Chat é deitada** (`src/ui/chat-imagem.ts`, bolhas, 1168 × 648).
+  O que a imagem mostra **não se repete em texto** no chat. **Navegação padrão** (`celular/nav.ts`): a última linha é sempre
+  [↩️ Voltar] [🏠 Início], em todos os apps (Jobs, CEO, MiBank, Home e lojas incluídos); lista que não cabe tem a linha de
+  **rolagem** ⏫ 🔼 🔽 ⏬ (Chat sobe e desce a conversa). Só o **minigame** não tem Início (sair no meio conta como Mal). Gram:
+  abrir uma **postagem** no app (foto grande em `dados/gram/<post>-g.jpg`, curtir, comentar, comentários com rolagem). Map:
+  **mapa ilustrado** do Japão (`assets/celular/mapa.webp`, lote 22) e, ao escolher uma cidade/escola, o **mapa dela de cima
+  (satélite)**, deitado, com um pino por lugar (verde loja, azul empresa) e a legenda (`src/ui/mapa-cidade.ts`, arte
+  `assets/celular/cidades/<chave>.webp` do lote 23, posições em `PINOS_DA_CIDADE`; lugar novo precisa de pino, o teste confere).
+  **Chat ao vivo** (pedido do dono, 26/11/2026): ✓ enviada / ✓✓ azul **visualizada** (pelo `lida` da conversa, `vistaPor`) e
+  "Visualizada" embaixo da sua última; a conversa aberta **se atualiza sozinha** (mensagem nova, visto, bloqueio:
+  `aoMudarConversa` em dados.ts, "vigias" em telas.ts) por até 14 min (limite do Discord para editar a resposta); depois
+  aparece 🔄 Continuar. **Posts dos canais em imagem** (`src/ui/redes-imagem.ts`): o do 📸 MidaraGram é como um post do
+  Instagram (curtir/comentar redesenha; a foto original fica anexada sem aparecer), a matéria do 📰 MidaraNews é a página de
+  um portal de notícias e o anúncio do 🛍️ MidaraMarket é o de um app de classificados (carimbo VENDIDO). Os antigos são
+  redesenhados uma vez ao ligar (`redesenharCanaisDoHub`, marca `img`). O app do banco se chama **MiBank** (era MidaraPay).
 - **Moradia** (`src/data/moradias.ts`, `src/sistemas/moradia.ts` regras, `moradia-canais.ts` Discord, `moradia-telas.ts` telas,
   25/11/2026, decidido com o dono): uma categoria por tipo: **🏢 APARTAMENTOS** (chave "moradias"), **🏡 CASAS** e **🏰 MANSÕES** (cheia com 50 canais, o bot abre "CASAS 2"). **TODA moradia é +18** e **só aparece para quem está na cidade dela** (cargo `loc_`; dono/moradores/convidados longe perdem a
   vista, o bot refaz ao viajar; descansar e baú pedem estar lá); **apartamento é sempre em Tokyo**

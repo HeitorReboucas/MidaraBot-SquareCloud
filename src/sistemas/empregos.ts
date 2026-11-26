@@ -413,7 +413,7 @@ export async function rotinaDosEmpregos(agora = Date.now(), client?: Client): Pr
   }
   abandonadas(agora); // minigame largado: o turno fica com o "mal" com que abriu
   reposicaoDiaria(agora);
-  renderInvestimentos(agora); // investimentos do MidaraPay: 0,1% ao dia, pagos pela reserva
+  renderInvestimentos(agora); // investimentos do MiBank: 0,1% ao dia, pagos pela reserva
   cobrarManutencoes(agora); // aeronaves: manutenção da semana (sem saldo, fica parada)
   repasseDoMes(agora);
   pagarPendentes(agora);

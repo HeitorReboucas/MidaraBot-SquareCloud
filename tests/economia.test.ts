@@ -103,7 +103,7 @@ test("ficha apagada: carteira e conta voltam à reserva; o próximo personagem r
   bate();
 });
 
-test("tela do banco (MidaraPay) é um container dentro dos limites, com a tela do celular", async () => {
+test("tela do banco (MiBank) é um container dentro dos limites, com a tela do celular", async () => {
   MOCHILAS.gravar("u2", { ...(MOCHILAS.pegar("u2") ?? { itens: [] }) });
   const t = await telaBanco("u2");
   assert.ok(t.flags & MessageFlags.IsComponentsV2);

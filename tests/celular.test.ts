@@ -122,7 +122,7 @@ test("telas: a tela inicial (imagem retrato) e o post do Gram cabem nos limites 
   const inicial = await telaInicial("a", 0xd9659f);
   assert.deepEqual(foraDosLimitesV2(medirV2(inicial.components)), []);
   const m = await sharp(inicial.files![0]!.attachment as Buffer).metadata();
-  assert.deepEqual([m.width, m.height], [600, 1200], "celular em pé: 1:2");
+  assert.deepEqual([m.width, m.height], [528, 1168], "celular em pé, sem margem em volta");
   const post = await cartaoDoPost("p1", C.POSTS.pegar("p1")!, 0xd9659f);
   assert.deepEqual(foraDosLimitesV2(medirV2(post.components)), []);
   const sem = await telaInicial("ninguem", 0xd9659f);
@@ -138,8 +138,8 @@ test("ranking do banco: carteira + conta, do maior para o menor", () => {
   assert.deepEqual(r.map((x) => [x.usuario, x.total]), [["a", ini + 300], ["b", ini], ["c", ini - 300]]);
 });
 
-test("apps em imagem: em pé saem em 1:2 (600x1200); a conversa sai deitada", async () => {
-  const { desenharNews, desenharGram, desenharMatch, desenharMapa, desenharPost, desenharComentarios, desenharLista, desenharAnuncio } = await import("../src/ui/apps-imagem.ts");
+test("apps em imagem: em pé saem em 528x1168 (sem margem); a conversa e o mapa da cidade saem deitados", async () => {
+  const { desenharNews, desenharGram, desenharMatch, desenharMapa, desenharPost, desenharComentarios, desenharLista, desenharAnuncio, desenharImovel } = await import("../src/ui/apps-imagem.ts");
   const { desenharConversa } = await import("../src/ui/chat-imagem.ts");
   const telas = [
     await desenharNews(0xd9659f, "21:45", { titulo: "🎉 Festival", texto: "Sábado tem matsuri.", assinatura: "Equipe Midara", quando: "25/11 21:00" }, ["Outra"], "1/2"),
@@ -153,10 +153,11 @@ test("apps em imagem: em pé saem em 1:2 (600x1200); a conversa sai deitada", as
     await desenharLista(0xd9659f, "21:45", { nome: "MidaraChat", emoji: "🗨️" }, "Conversas", { resumo: [{ rotulo: "x", valor: "1" }], linhas: [{ emoji: "💬", titulo: "B", sub: "oi", selo: 2 }], posicao: { inicio: 0, total: 30 } }),
     await desenharLista(0xd9659f, "21:45", { nome: "MidaraChat", emoji: "🗨️" }, "Conversas", { linhas: [], vazio: { emoji: "💬", frase: "Nada" } }),
     await desenharAnuncio(0xd9659f, "21:45", { titulo: "3× Onigiri", emoji: "🍙", preco: "M¥ 50", texto: "fresquinhos", efeito: "+fome", vendedor: "A", retrato: null, emojiDoVendedor: "🧑", quando: "agora", estado: "À venda" }),
+    await desenharImovel(0xd9659f, "21:45", { nome: "Mansão Luxo", emoji: "🏰", resumo: "Grande.", preco: "M¥ 4.200.000", cidade: "Kyoto", bau: 200, moradores: 8, iptu: "M¥ 3.000/semana", venda: "50%", saldo: "M¥ 10", podePagar: false, aviso: "Você já tem uma mansão." }),
   ];
   for (const png of telas) {
     const m = await sharp(png).metadata();
-    assert.deepEqual([m.format, m.width, m.height], ["png", 600, 1200]);
+    assert.deepEqual([m.format, m.width, m.height], ["png", 528, 1168]);
   }
   const msgs = Array.from({ length: 30 }, (_, n) => ({ minha: n % 2 === 0, sistema: false, texto: `mensagem ${n}`, quando: "21:00" }));
   const conv = { nome: "B", numero: "090-0000-0000", retrato: null, emoji: "🧝", hora: "21:45", msgs };
@@ -168,6 +169,34 @@ test("apps em imagem: em pé saem em 1:2 (600x1200); a conversa sai deitada", as
   const comeco = await desenharConversa(0xd9659f, conv, { de: 0 });
   assert.equal(comeco.de, 0);
   assert.ok(comeco.ate < 30);
+  // O mapa de cada cidade e escola: deitado, e todo lugar tem pino.
+  const { desenharMapaDaCidade, PINOS_DA_CIDADE } = await import("../src/ui/mapa-cidade.ts");
+  const { CIDADES, ESCOLAS } = await import("../src/data/cidades.ts");
+  for (const r of [...CIDADES, ...ESCOLAS]) {
+    for (const l of r.lugares) assert.ok(PINOS_DA_CIDADE[r.chave]?.[l.slug], `pino de ${r.chave}/${l.slug}`);
+  }
+  const mapa = await sharp(await desenharMapaDaCidade(0xd9659f, { chave: "tokyo", nome: "Tokyo", jp: "東京", aqui: true, hora: "21:45", lugares: CIDADES[0]!.lugares.map((l) => ({ slug: l.slug, emoji: l.emoji, nome: l.titulo })) })).metadata();
+  assert.deepEqual([mapa.width, mapa.height], [1168, 648]);
+});
+
+test("MidaraChat: visualizada (lida pelo total) e a conversa avisa quem está com ela aberta", () => {
+  C.salvarContato("a", "b");
+  const avisos: string[] = [];
+  const parar = C.aoMudarConversa((id) => avisos.push(id));
+  const r = C.mandarMensagem("a", "b", "oi, viu?");
+  assert.ok(r.ok);
+  const id = C.idDaConversa("a", "b");
+  let c = C.CONVERSAS.pegar(id)!;
+  const k = c.msgs.length - 1;
+  assert.equal(C.vistaPor(c, k, "b"), false, "b ainda não abriu");
+  C.lerConversa(id, "b");
+  c = C.CONVERSAS.pegar(id)!;
+  assert.equal(C.vistaPor(c, k, "b"), true, "b abriu: visualizada");
+  assert.ok(avisos.filter((x) => x === id).length >= 2, "avisou na mensagem e na leitura");
+  const antes = avisos.length;
+  C.lerConversa(id, "b");
+  assert.equal(avisos.length, antes, "abrir de novo sem nada novo não avisa");
+  parar();
 });
 
 test("MidaraNews no canal: só as que faltam postar, da mais antiga; cartão e anúncio cabem no Discord", async () => {

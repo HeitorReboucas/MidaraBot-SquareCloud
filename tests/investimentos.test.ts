@@ -1,4 +1,4 @@
-// Investimentos do MidaraPay: teto pelo celular, 0,1% ao dia pago pela reserva (uma vez por dia), prazo de
+// Investimentos do MiBank: teto pelo celular, 0,1% ao dia pago pela reserva (uma vez por dia), prazo de
 // 7 dias, resgate antecipado só total (perde o rendimento, multa de 2%). A auditoria bate em todo passo.
 import { test } from "node:test";
 import assert from "node:assert/strict";

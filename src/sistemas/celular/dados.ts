@@ -26,7 +26,7 @@ export const APPS: readonly App[] = [
   { id: "chat", nome: "MidaraChat", emoji: "🗨️", tier: 1, resumo: "Mensagens entre personagens" },
   { id: "news", nome: "MidaraNews", emoji: "📰", tier: 2, resumo: "Notícias e eventos da cidade" },
   { id: "map", nome: "MidaraMap", emoji: "🗺️", tier: 1, resumo: "Cidades, lugares, lojas e empresas" },
-  { id: "pay", nome: "MidaraPay", emoji: "💳", tier: 1, resumo: "Sua conta do MiBank" },
+  { id: "pay", nome: "MiBank", emoji: "💳", tier: 1, resumo: "Sua conta no banco" },
   { id: "jobs", nome: "MidaraJobs", emoji: "💼", tier: 1, resumo: "Vagas, crachá e o ponto" },
   { id: "home", nome: "MidaraHome", emoji: "🏠", tier: 4, resumo: "Alugar, comprar e cuidar da sua moradia" },
   { id: "market", nome: "MidaraMarket", emoji: "🛒", tier: 3, resumo: "Compre de longe (entrega +10%)" },
@@ -90,7 +90,7 @@ export function notificacoes(u: string): Partial<Record<IdDoApp, number>> {
 
 /** "jornal": matéria de quem tem o cargo 📰 Jornalista. `mensagem`: o post no canal 📰・midaranews (vazio = falta postar). */
 /** `foto`: arquivo em dados/news/ (matéria com imagem, pelo formulário). */
-export interface Noticia { titulo: string; texto: string; tipo: "equipe" | "auto" | "jornal"; autor?: string; em: number; canal?: string; mensagem?: string; foto?: string }
+export interface Noticia { titulo: string; texto: string; tipo: "equipe" | "auto" | "jornal"; autor?: string; em: number; canal?: string; mensagem?: string; foto?: string; /** Já está em imagem no canal. */ img?: boolean }
 export const NOTICIAS = colecao<Noticia>("noticias");
 
 export function publicarNoticia(n: Omit<Noticia, "em">, agora = Date.now()): string {
@@ -113,6 +113,8 @@ export const noticiasSemPost = () => NOTICIAS.todos().filter(([, n]) => !n.mensa
 export interface Anuncio {
   autor: string; titulo: string; texto: string; preco: number | null; ativo: boolean; canal: string; mensagem: string; em: number;
   item?: string; qtd?: number; comprador?: string; vendidoEm?: number;
+  /** O cartão do canal já está em imagem. */
+  img?: boolean;
 }
 export const ANUNCIOS = colecao<Anuncio>("anuncios");
 export const MAX_ANUNCIOS_ATIVOS = 3;
@@ -134,6 +136,21 @@ export const idDaConversa = (a: string, b: string) => [a, b].sort().join(":");
 export const outroDa = (c: Conversa, u: string) => (c.membros[0] === u ? c.membros[1] : c.membros[0]);
 export const naoLidas = (c: Conversa, u: string) => Math.max(0, c.total - (c.lida[u] ?? 0));
 export const conversasDe = (u: string) => CONVERSAS.todos().filter(([, c]) => c.membros.includes(u)).sort(([, a], [, b]) => b.em - a.em);
+
+// Quem está com a conversa aberta na tela (telas.ts) ouve as mudanças para atualizar sozinho
+// (pedido do dono, 26/11/2026: "em vez do botão Atualizar").
+const ouvintes = new Set<(id: string) => void>();
+export function aoMudarConversa(f: (id: string) => void): () => void {
+  ouvintes.add(f);
+  return () => void ouvintes.delete(f);
+}
+function mudou(id: string): void {
+  for (const f of ouvintes) {
+    try { f(id); } catch (e) { console.error("MidaraChat:", e); }
+  }
+}
+/** A mensagem de índice `k` em `c.msgs` já foi vista por `u`? (lida conta pelo total, e as antigas saem de msgs) */
+export const vistaPor = (c: Conversa, k: number, u: string) => (c.lida[u] ?? 0) >= c.total - c.msgs.length + k + 1;
 
 const nova = (a: string, b: string, agora: number): Conversa => ({ membros: [a, b].sort() as [string, string], msgs: [], total: 0, lida: {}, bloqueou: [], em: agora });
 
@@ -195,7 +212,7 @@ export function mandarMensagem(de: string, para: string, texto: string, agora = 
   if (de === para) return { ok: false, erro: "Não dá para mandar mensagem para si mesmo(a)." };
   if (!FICHAS.pegar(de) || !FICHAS.pegar(para)) return { ok: false, erro: "Essa pessoa não tem personagem." };
   const id = idDaConversa(de, para);
-  return transacao(() => {
+  const r: Envio = transacao(() => {
     const existe = CONVERSAS.pegar(id);
     if (!existe && !temContato(de, para)) return { ok: false as const, erro: "Para mandar a primeira mensagem, salve o número dessa pessoa nos 📇 Contatos." };
     const c = existe ?? nova(de, para, agora);
@@ -203,12 +220,15 @@ export function mandarMensagem(de: string, para: string, texto: string, agora = 
     CONVERSAS.gravar(id, juntar(c, { de, texto: limpo, em: agora }));
     return { ok: true as const, conversa: id };
   });
+  if (r.ok) mudou(id);
+  return r;
 }
 
 /** Aviso do sistema numa conversa entre duas pessoas (ex.: o match). */
 export function avisoNaConversa(a: string, b: string, texto: string, agora = Date.now()): string {
   const id = idDaConversa(a, b);
   CONVERSAS.gravar(id, juntar(CONVERSAS.pegar(id) ?? nova(a, b, agora), { de: "midara", texto, em: agora }));
+  mudou(id);
   return id;
 }
 
@@ -216,7 +236,10 @@ export function avisoNaConversa(a: string, b: string, texto: string, agora = Dat
 export function lerConversa(id: string, u: string): Conversa | null {
   const c = CONVERSAS.pegar(id);
   if (!c || !c.membros.includes(u)) return null;
-  return naoLidas(c, u) ? CONVERSAS.gravar(id, { ...c, lida: { ...c.lida, [u]: c.total } }) : c;
+  if (!naoLidas(c, u)) return c;
+  const lida = CONVERSAS.gravar(id, { ...c, lida: { ...c.lida, [u]: c.total } });
+  mudou(id); // quem mandou vê o "Visualizada"
+  return lida;
 }
 
 /** Bloqueia ou desbloqueia a conversa (quem bloqueou é quem desbloqueia). Devolve se ficou bloqueada. */
@@ -225,13 +248,14 @@ export function alternarBloqueio(id: string, u: string): boolean {
   if (!c || !c.membros.includes(u)) return false;
   const bloqueou = c.bloqueou.includes(u) ? c.bloqueou.filter((x) => x !== u) : [...c.bloqueou, u];
   CONVERSAS.gravar(id, { ...c, bloqueou });
+  mudou(id);
   return bloqueou.includes(u);
 }
 
 // ---------------- MidaraGram ----------------
 
 export interface Comentario { de: string; texto: string; em: number }
-export interface Post { autor: string; legenda: string; /** Nome do anexo da foto no post do canal. */ foto: string | null; canal: string; mensagem: string; curtidas: string[]; comentarios: Comentario[]; em: number }
+export interface Post { autor: string; legenda: string; /** Nome do anexo da foto no post do canal. */ foto: string | null; canal: string; mensagem: string; curtidas: string[]; comentarios: Comentario[]; em: number; /** Já está em imagem no canal. */ img?: boolean }
 export const POSTS = colecao<Post>("gram-posts");
 export const MAX_LEGENDA = 500;
 export const maxLegenda = (u: string) => POR_TIER.legenda[tierDe(u)] ?? 0;

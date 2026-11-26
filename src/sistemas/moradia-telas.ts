@@ -21,7 +21,7 @@ import {
 } from "../data/moradias.ts";
 import { AttachmentBuilder } from "discord.js";
 import { aviso, botao, botaoLink, cartao, divisoria, edicao, imagem, linha, menu, rodape, secao, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
-import { desenharLista } from "../ui/apps-imagem.ts";
+import { desenharImovel, desenharLista } from "../ui/apps-imagem.ts";
 import { barraDoApp, horaDeBrasilia, navegacao } from "./celular/nav.ts";
 import { anexos } from "../ui/icone.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
@@ -102,30 +102,28 @@ export async function telaHome(u: string, cor: number, guild: Guild | null, reca
 
 /** A vitrine: escolhe tipo, qualidade e cidade; mostra o preço e paga. */
 export async function telaLoja(u: string, cor: number, tipo: TipoDeMoradia, q: Qualidade, cidade: string, recado?: Recado): Promise<Payload> {
-  const a = anexos();
   const d = MORADIAS[tipo];
   const compra = precoDeCompra(tipo, q);
   const iptu = iptuSemanal(tipo, q);
   const ja = moradiaDe(u, tipo);
   const est = `${tipo}:${q}:${cidade}`;
+  const saldo = saldoDaConta(u);
+  const img = await desenharImovel(cor, horaDeBrasilia(), {
+    nome: `${d.nome} ${QUALIDADES[q].nome}`, emoji: d.emoji, resumo: `${d.resumo} Só aparece para quem está na cidade dela.`,
+    preco: ienes(compra), iptu: iptu ? `${ienes(iptu)}/semana` : null, venda: `${PARTE_DA_VENDA * 100}%`,
+    cidade: tipo === "apartamento" ? "Tokyo" : CIDADES_DE_MORADIA.find((c) => c.chave === cidade)?.nome ?? cidade,
+    bau: d.bau[q], moradores: d.moradores[q], saldo: ienes(saldo), podePagar: saldo >= compra,
+    aviso: ja ? `Você já tem um(a) ${d.nome.toLowerCase()}: é uma de cada tipo.` : undefined,
+  });
   return cartao(cor, [
-    barraDoApp("MidaraHome", "comprar"),
-    tituloComIcone(await a.icone(d.emoji), d.emoji, `${d.nome} ${QUALIDADES[q].nome}`, d.resumo, "brilho", `-# 🏦 Na conta: **${ienes(saldoDaConta(u))}**`),
+    imagem("attachment://app.png", `${d.nome} ${QUALIDADES[q].nome} por ${ienes(compra)}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto([
-      tipo === "apartamento" ? "📍 **Cidade:** Tokyo (todo apartamento fica lá)" : `📍 **Cidade:** ${CIDADES_DE_MORADIA.find((c) => c.chave === cidade)?.nome ?? cidade}`,
-      "-# A moradia só aparece para quem está na cidade dela: para entrar, viaje até lá.",
-      `📦 **Baú:** ${d.bau[q]} itens ・ 🫂 **Moradores:** até ${d.moradores[q]} além de você`,
-      `🏷️ **Preço:** ${ienes(compra)}${iptu ? ` + IPTU de ${ienes(iptu)} por semana` : ""} ・ vender devolve ${PARTE_DA_VENDA * 100}%`,
-      iptu ? `-# IPTU sem saldo na conta: ${DIAS_DE_ATRASO} dias de atraso e a mansão é perdida (o baú volta para a mochila).` : "-# Sem aluguel: a moradia é sua. Quer só uma noite? O Hotel Lumière aluga quartos.",
-    ].join("\n")),
+    iptu ? texto(`-# IPTU sem saldo na conta: ${DIAS_DE_ATRASO} dias de atraso e a mansão é perdida (o baú volta para a mochila).`) : null,
     menu(`casa:sel:tipo:${est}`, "🏠 Tipo", TIPOS.map((t) => ({ valor: t, rotulo: MORADIAS[t].nome, emoji: MORADIAS[t].emoji, padrao: t === tipo, descricao: `${MORADIAS[t].formato === "topico" ? "Tópico" : MORADIAS[t].formato === "canal" ? "Canal" : "Fórum"} ・ a partir de ${ienes(MORADIAS[t].compra)}` }))),
     menu(`casa:sel:qualidade:${est}`, "✨ Qualidade", LISTA_DE_QUALIDADES.map((x) => ({ valor: x, rotulo: QUALIDADES[x].nome, emoji: QUALIDADES[x].emoji, padrao: x === q, descricao: `Preço ×${QUALIDADES[x].fator}` }))),
     tipo === "apartamento" ? null : menu(`casa:sel:cidade:${est}`, "📍 Cidade", CIDADES_DE_MORADIA.map((c) => ({ valor: c.chave, rotulo: c.nome, padrao: c.chave === cidade }))),
-    ja ? texto(`-# Você já tem um(a) ${d.nome.toLowerCase()}: é uma de cada tipo.`) : null,
     navegacao({ id: "casa:app", rotulo: "MidaraHome" }, botao({ id: `casa:co:${est}`, rotulo: `Comprar (${ienes(compra)})`, emoji: "🏷️", estilo: ButtonStyle.Success, desativado: !!ja })),
-  ], { anexos: a.lista, efemera: true, modulo: "celular" });
+  ], { anexos: [new AttachmentBuilder(img, { name: "app.png" })], efemera: true, modulo: "celular" });
 }
 
 // ---------------- Painel da moradia ----------------
@@ -211,15 +209,20 @@ async function telaBau(u: string, cor: number, dono: string, tipo: TipoDeMoradia
   if (!m || !moraEm(u, m)) return cartao("aviso", [aviso("bloqueio", "Só quem mora aqui usa o baú.")], { efemera: true });
   const id = `${dono}:${tipo}`;
   const mochila = mochilaDe(u).itens;
+  // O baú em imagem (lista do celular): o que tem, com a quantidade.
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "Baú", emoji: "📦" }, nomeDaMoradia(m).replace(/^\S+ /, ""), {
+    resumo: [{ rotulo: "Ocupado", valor: `${ocupadoNoBau(m)}/${espacoDoBau(m)}` }, { rotulo: "Na mochila", valor: `${mochila.reduce((s, x) => s + x.qtd, 0)} itens` }],
+    rotulo: "Guardado ・ moradores também usam",
+    linhas: m.bau.map((x) => ({ emoji: x.emoji ?? "📦", titulo: x.nome, direita: `×${x.qtd}` })),
+    vazio: { emoji: "📦", frase: "O baú está vazio. Guarde coisas da mochila pelo menu." },
+  });
   return cartao(cor, [
-    texto(`## 📦 Baú de ${nomeDaMoradia(m).replace(/^\S+ /, "")}\n-# ${ocupadoNoBau(m)}/${espacoDoBau(m)} itens ・ moradores também usam`),
+    imagem("attachment://app.png", `Baú de ${nomeDaMoradia(m)}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto(m.bau.length ? m.bau.map((x) => `${x.emoji ?? "📦"} **${x.nome}** ×${x.qtd}`).join("\n") : "-# O baú está vazio."),
     mochila.length ? menu(`casa:bg:${id}`, "⬇️ Guardar da mochila", mochila.slice(0, 25).map((x) => ({ valor: x.nome, rotulo: x.nome, emoji: x.emoji ?? undefined, descricao: `Na mochila: ${x.qtd}` }))) : null,
     m.bau.length ? menu(`casa:br:${id}`, "⬆️ Pegar para a mochila", m.bau.slice(0, 25).map((x) => ({ valor: x.nome, rotulo: x.nome, emoji: x.emoji ?? undefined, descricao: `No baú: ${x.qtd}` }))) : null,
     navegacao({ id: `casa:p:${id}`, rotulo: "Voltar" }),
-  ], { efemera: true, modulo: "mochila" });
+  ], { anexos: [new AttachmentBuilder(img, { name: "app.png" })], efemera: true, modulo: "mochila" });
 }
 
 /** O cartão fixado no canal (ou no primeiro post) da moradia. */

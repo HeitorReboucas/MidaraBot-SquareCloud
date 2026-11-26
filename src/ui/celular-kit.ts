@@ -151,8 +151,16 @@ export async function fecharTela(t: Tela): Promise<Buffer> {
     ${brilho(522, 1150, 7, "#FFFFFF")}<rect x="230" y="1146" width="140" height="6" rx="3" fill="${t.escuro}" opacity="0.6"/>
     </g>
   </svg>`;
-  return sharp(Buffer.from(fundo)).composite(t.pecas).png().toBuffer();
+  return recortarCelular(await sharp(Buffer.from(fundo)).composite(t.pecas).png().toBuffer());
 }
+
+/**
+ * Corta a margem vazia em volta do aparelho (pedido do dono, 26/11/2026: "a tela do celular está meio pequena"):
+ * o Discord encaixa a imagem pelo tamanho dela, então margem vazia é tela menor. Em pé: 528 × 1168
+ * (proporção de celular de hoje); deitado: 1168 × 648.
+ */
+export const recortarCelular = (png: Buffer) => sharp(png).extract({ left: 36, top: 16, width: 528, height: 1168 }).png().toBuffer();
+export const recortarDeitado = (png: Buffer) => sharp(png).extract({ left: 16, top: 16, width: 1168, height: 648 }).png().toBuffer();
 
 // ---------------- Peças prontas ----------------
 
@@ -218,13 +226,15 @@ export interface OpcoesDaLista {
   vazio?: { emoji: string; frase: string };
 }
 
+/** Altura padrão de uma linha da lista (cartão + espaço). Letras maiores (pedido do dono, 26/11/2026: "tela meio pequena"). */
+export const ALTURA_DA_LINHA = 106;
 /** Quantas linhas cabem do y até o fim da área. */
-export const cabem = (y: number = AREA.y, altura = 96) => Math.max(1, Math.floor((FIM - y + 8) / altura));
+export const cabem = (y: number = AREA.y, altura = ALTURA_DA_LINHA) => Math.max(1, Math.floor((FIM - y + 8) / altura));
 
 /** A lista padrão dos apps. Desenha até onde couber; devolve quantas linhas desenhou. */
 export async function lista(t: Tela, o: OpcoesDaLista): Promise<number> {
   const y0 = o.y ?? AREA.y;
-  const alt = o.altura ?? 96;
+  const alt = o.altura ?? ALTURA_DA_LINHA;
   const cartao = alt - 10;
   if (!o.linhas.length) {
     if (o.vazio) await vazio(t, o.vazio.emoji, o.vazio.frase, Math.min(y0 + 60, FIM - 420));
@@ -256,15 +266,15 @@ export async function lista(t: Tela, o: OpcoesDaLista): Promise<number> {
     const tx = ix + (ln.emoji || ln.foto !== undefined ? lado + 14 : 8);
     let dir = 0;
     if (ln.direita) {
-      const d = await escreverDireita(t, ln.direita, 22, ln.corDireita ?? t.escuro, x + largura - 16, y + (ln.sub ? 16 : cartao / 2 - 14), 150);
+      const d = await escreverDireita(t, ln.direita, 25, ln.corDireita ?? t.escuro, x + largura - 16, y + (ln.sub ? 14 : cartao / 2 - 16), 160);
       dir = d.w + 14;
     }
     const corTit = ln.apagada ? "#8A7A86" : t.escuro;
     if (ln.sub) {
-      await escrever(t, ln.titulo, 23, corTit, tx, y + 14, x + largura - tx - 14 - dir);
-      await escrever(t, ln.sub, 18, ln.apagada ? "#9A8C96" : t.suave, tx, y + 46, x + largura - tx - 16);
+      await escrever(t, ln.titulo, 26, corTit, tx, y + cartao / 2 - 36, x + largura - tx - 14 - dir);
+      await escrever(t, ln.sub, 20, ln.apagada ? "#9A8C96" : t.suave, tx, y + cartao / 2 + 4, x + largura - tx - 16);
     } else {
-      await escrever(t, ln.titulo, 23, corTit, tx, y + cartao / 2 - 15, x + largura - tx - 14 - dir);
+      await escrever(t, ln.titulo, 26, corTit, tx, y + cartao / 2 - 17, x + largura - tx - 14 - dir);
     }
     if (ln.numero !== undefined) {
       const nn = await texto(String(ln.numero), 14, "#FFFFFF");

@@ -92,7 +92,7 @@ const MEDALHAO = 196;
 const MARGEM = 64;
 
 export const hex = (n: number | string) => (typeof n === "number" ? `#${n.toString(16).padStart(6, "0")}` : n);
-const escapar = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const escapar = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Mistura a cor com branco (f>0) ou preto (f<0). */
 export function tom(cor: string, f: number): string {
@@ -258,6 +258,16 @@ export async function texto(t: string, tam: number, cor: string, espacamento = 0
 export async function paragrafo(t: string, tam: number, cor: string, largura: number): Promise<TextoDesenhado> {
   const { data, info } = await sharp({
     text: { text: `<span foreground="${cor}">${escapar(t)}</span>`, font: `${FONTE.nome} ${tam}`, fontfile: FONTE.arquivo, rgba: true, dpi: 72, width: largura, wrap: "word" },
+  })
+    .png()
+    .toBuffer({ resolveWithObject: true });
+  return { input: data, w: info.width, h: info.height, tam };
+}
+
+/** Parágrafo com marcação Pango já pronta (cores diferentes na mesma linha; escape o texto com `escapar`). */
+export async function paragrafoMarcado(markup: string, tam: number, largura: number): Promise<TextoDesenhado> {
+  const { data, info } = await sharp({
+    text: { text: markup, font: `${FONTE.nome} ${tam}`, fontfile: FONTE.arquivo, rgba: true, dpi: 72, width: largura, wrap: "word" },
   })
     .png()
     .toBuffer({ resolveWithObject: true });

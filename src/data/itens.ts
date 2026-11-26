@@ -121,8 +121,8 @@ export const ITENS: readonly ItemDoCatalogo[] = [
 
   // ---- Celulares (acesso aos sistemas) ----
   // 4 tiers (pedido do dono, 25/11/2026): o Popular entrou entre o básico e o intermediário.
-  item("celular_basico", "Celular básico", "📱", "celulares", "comum", "Tier I: MidaraChat, MidaraPay, MidaraJobs e MidaraMap", { tier: 1, preco: 450 }),
-  item("celular_popular", "Celular popular", "☎️", "celulares", "comum", "Tier II: + MidaraNews, MidaraGram e MidaraMatch; transferências no MidaraPay", { tier: 2, preco: 1800 }),
+  item("celular_basico", "Celular básico", "📱", "celulares", "comum", "Tier I: MidaraChat, MiBank, MidaraJobs e MidaraMap", { tier: 1, preco: 450 }),
+  item("celular_popular", "Celular popular", "☎️", "celulares", "comum", "Tier II: + MidaraNews, MidaraGram e MidaraMatch; transferências no MiBank", { tier: 2, preco: 1800 }),
   item("celular_intermediario", "Celular intermediário", "📲", "celulares", "incomum", "Tier III: + MidaraMarket e investimentos; foto nas matérias do jornal", { tier: 3, preco: 4200 }),
   item("celular_top", "Celular top de linha", "📳", "celulares", "raro", "Tier IV: + MidaraHome (moradia), ranking do banco, entrega mais barata", { tier: 4, preco: 12600 }),
 

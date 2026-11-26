@@ -18,7 +18,7 @@
 
 import {
   AttachmentBuilder, ButtonStyle, PermissionFlagsBits, FileUploadBuilder, LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder,
-  type Guild, type GuildMember, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
+  type Attachment, type Collection, type Guild, type GuildMember, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
 } from "discord.js";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -33,6 +33,8 @@ import { aviso, botao, botaoLink, cartao, edicao, imagem, linha, menu, texto, ti
 import { desenharTelaInicial } from "../../ui/celular-imagem.ts";
 import { desenharComentarios, desenharGram, desenharLista, desenharMapa, desenharMatch, desenharNews, desenharPost, linhasDaLista, GRAM_COLUNAS, GRAM_LINHAS } from "../../ui/apps-imagem.ts";
 import { desenharConversa, type Ancora } from "../../ui/chat-imagem.ts";
+import { desenharMateria, desenharPostDoGram } from "../../ui/redes-imagem.ts";
+import { desenharMapaDaCidade } from "../../ui/mapa-cidade.ts";
 import { anexos } from "../../ui/icone.ts";
 import { telaBanco } from "../banco.ts";
 import { telaHome } from "../moradia-telas.ts";
@@ -52,9 +54,9 @@ import {
   ANUNCIOS, APPS, CONVERSAS, MATCH, MAX_BIO, MAX_COMENTARIO, MAX_LEGENDA, MAX_MENSAGEM, NOTICIAS, POSTS, TIERS, alternarBloqueio,
   alternarCurtida, appPorId, comentar, conversasDe, decidir, lerConversa, mandarMensagem, marcarNewsLido, matchesDe, nomeDe, naoLidas,
   noticiasRecentes, noticiasSemPost, notificacoes, TIER_DA_FOTO_NO_JORNAL, maxContatos, maxLegenda, adicionarPorNumero, contatosDe, numeroDe, salvarContato, temContato, tirarContato, outroDa, podeUsar, postsRecentes, proximoPerfil, publicarNoticia, salvarBio, tierDe, zerarAvisos,
-  idDaConversa, type App, type Noticia, type Post,
+  idDaConversa, aoMudarConversa, vistaPor, type App, type Noticia, type Post,
 } from "./dados.ts";
-import { comprarPeloApp, encerrarAnuncio, formularioDeAnuncio, publicarAnuncio, telaAnuncio, telaClassificados, telaConfirmarCompra } from "./market.ts";
+import { atualizarCartaoNoCanal, comprarPeloApp, encerrarAnuncio, formularioDeAnuncio, publicarAnuncio, telaAnuncio, telaClassificados, telaConfirmarCompra } from "./market.ts";
 import { horaDeBrasilia, inicioValido, navegacao, rolagem } from "./nav.ts";
 
 export { cartaoDoAnuncio, encerrarAnuncio } from "./market.ts";
@@ -173,23 +175,35 @@ async function telaMapa(u: string, cor: number, membro: GuildMember | null, chav
   const canais = lerEstado().canais;
   // Só marca (#canal) o lugar que a pessoa enxerga; o resto vai pelo nome, para não aparecer "canal trancado".
   const ve = (id: string | undefined) => !!id && !!membro?.guild.channels.cache.get(id)?.permissionsFor(membro)?.has(PermissionFlagsBits.ViewChannel);
-  const linhas = r?.lugares.map((l) => {
-    const k = `${r.chave}_${l.slug}`;
-    const e = EMPRESAS.find((x) => x.canal === k);
-    const marca = e ? ` ・ ${lojaDa(e.id) ? "🛒" : "🏢"} ${e.nome}` : "";
-    return `${l.emoji} ${ve(canais[k]) ? `<#${canais[k]}>` : `**${l.titulo}**`}${marca}`;
-  }) ?? [];
   // Escola aparece no mapa pela cidade onde fica. Sem cidade escolhida, o mapa marca onde o personagem está.
   const local = localDe(u);
   const aqui = local.viagem ? null : local.cidade;
-  const pino = r && "local" in r ? CIDADES.find((c) => c.nome === r.local)?.chave ?? null : (r?.chave ?? null);
-  const png = await desenharMapa(cor, fmtData().hora, CIDADES.map((c) => ({ chave: c.chave, nome: c.nome })), pino,
-    r ? `${r.nome} ・ ${r.lugares.length} lugares` : ondeCurto(u), aqui);
+  // Uma cidade (ou escola) escolhida: o mapa dela, de cima, com os lugares (celular deitado).
+  if (r) {
+    const lugares = r.lugares.map((l) => {
+      const e = EMPRESAS.find((x) => x.canal === `${r.chave}_${l.slug}`);
+      return { slug: l.slug, emoji: l.emoji, nome: l.titulo, marca: e ? (lojaDa(e.id) ? "loja" as const : "empresa" as const) : undefined };
+    });
+    const cidadeDaRegiao = "local" in r ? CIDADES.find((c) => c.nome === r.local)?.chave : r.chave;
+    const png = await desenharMapaDaCidade(cor, { chave: r.chave, nome: r.nome, jp: r.jp, lugares, aqui: !!aqui && aqui === cidadeDaRegiao, hora: fmtData().hora });
+    // Os lugares que a pessoa enxerga viram atalho (#canal); o resto só está no mapa.
+    const atalhos = r.lugares.flatMap((l) => {
+      const id = canais[`${r.chave}_${l.slug}`];
+      return ve(id) ? [`<#${id}>`] : [];
+    });
+    return cartao(cor, [
+      imagem("attachment://mapa.png", `Mapa de ${r.nome}`),
+      atalhos.length ? texto(`-# 🚪 ${atalhos.join(" ・ ")}`) : texto("-# Você não está aqui: para entrar nesses lugares, viaje até a cidade (🎫 bilheteria das estações ou 🚗 seu veículo)."),
+      menu("cel:map", "🗺️ Outra cidade", REGIOES.map((x) => ({ valor: x.chave, rotulo: x.nome, padrao: x.chave === chave }))),
+      navegacao({ id: "cel:map:todas", rotulo: "Mapa" }, ...(veiculosDe(u).length ? [botaoDoVeiculo()] : [])),
+    ], { anexos: telaPng(png, "mapa.png"), efemera: true, modulo: "celular" });
+  }
+  const png = await desenharMapa(cor, fmtData().hora, CIDADES.map((c) => ({ chave: c.chave, nome: c.nome })), null, ondeCurto(u), aqui);
   return cartao(cor, [
     imagem("attachment://app.png", "MidaraMap"),
-    r ? texto(`**${r.nome}** ・ ${r.jp}\n${linhas.join("\n")}`) : texto("-# Escolha uma cidade ou escola: aparecem os lugares, as 🛒 lojas e as 🏢 empresas. Viajar: 🎫 bilheteria das estações, ou 🚗 com o seu veículo."),
-    menu("cel:map", "🗺️ Escolha a cidade", REGIOES.map((x) => ({ valor: x.chave, rotulo: x.nome, padrao: x.chave === chave }))),
-    navegacao(r ? { id: "cel:map:todas", rotulo: "Mapa" } : null, ...(veiculosDe(u).length ? [botaoDoVeiculo()] : [])),
+    texto("-# Escolha uma cidade ou escola para ver o mapa dela, de cima, com os lugares, as 🛒 lojas e as 🏢 empresas. Viajar: 🎫 bilheteria das estações, ou 🚗 com o seu veículo."),
+    menu("cel:map", "🗺️ Escolha a cidade", REGIOES.map((x) => ({ valor: x.chave, rotulo: x.nome }))),
+    navegacao(null, ...(veiculosDe(u).length ? [botaoDoVeiculo()] : [])),
   ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
 }
 
@@ -219,17 +233,21 @@ async function telaNews(u: string, cor: number, pagina: number, escreve: boolean
   ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
 }
 
-/** A notícia no canal 📰・midaranews. */
-export async function cartaoDaNoticia(n: Noticia): Promise<Payload> {
-  const a = anexos();
-  const url = n.tipo === "jornal" && n.autor ? await retratoDe(a, n.autor, "🖋️", "autor") : await a.icone(n.tipo === "equipe" ? "📣" : "📰");
-  const foto = fotoDaNoticia(n);
-  return cartao("personagens", [
-    tituloComIcone(url, "📰", n.titulo, `${assinatura(n)} ・ <t:${Math.floor(n.em / 1000)}:f>`, "brilho"),
-    texto(n.texto),
-    foto?.componente ?? null,
-  ], { anexos: [...a.lista, ...(foto ? [foto.arquivo] : [])], modulo: "social" });
+/** A notícia no canal 📰・midaranews, em imagem (a página de um portal de notícias, pedido do dono 26/11/2026). */
+export async function cartaoDaNoticia(n: Noticia, guild: Guild | null = null): Promise<Payload> {
+  const jornal = n.tipo === "jornal" && !!n.autor;
+  const cor = jornal ? await corDoUsuario(guild, n.autor!) : COR_DO_JORNAL;
+  const png = await desenharMateria(cor, {
+    titulo: n.titulo, texto: n.texto, assinatura: assinatura(n), quando: quando(n.em), foto: caminhoDaFoto(n),
+    secao: n.tipo === "jornal" ? "Reportagem" : n.tipo === "equipe" ? "Comunicado" : "Plantão",
+    retrato: jornal ? retrato(n.autor!) : null, emoji: jornal ? emojiDe(n.autor!) : n.tipo === "equipe" ? "📣" : "📰",
+  });
+  return cartao(cor, [
+    imagem("attachment://materia.png", `${n.titulo}: ${n.texto}`.slice(0, 1000)),
+  ], { anexos: [new AttachmentBuilder(png, { name: "materia.png" })] });
 }
+/** A cor das notícias da equipe e das automáticas (lilás do jornal). */
+const COR_DO_JORNAL = 0x9b8cf0;
 
 /** Posta no canal as notícias que ainda não foram (as do jornal, da equipe e as automáticas). */
 export async function postarNoticiasPendentes(guild: Guild): Promise<number> {
@@ -238,7 +256,7 @@ export async function postarNoticiasPendentes(guild: Guild): Promise<number> {
   if (!canal?.isTextBased()) return 0;
   let n = 0;
   for (const [id, noticia] of noticiasSemPost()) {
-    const msg = await canal.send(await cartaoDaNoticia(noticia));
+    const msg = await canal.send(await cartaoDaNoticia(noticia, guild));
     NOTICIAS.gravar(id, { ...noticia, canal: canal.id, mensagem: msg.id });
     n++;
   }
@@ -369,23 +387,58 @@ async function telaApagarPost(id: string, p: Post, cor: number): Promise<Payload
   ], { efemera: true, modulo: "celular" });
 }
 
-/** O post no canal 📸・midaragram. Ao atualizar (curtidas/comentários), mande só `components`. */
-export async function cartaoDoPost(id: string, p: Post, cor: number): Promise<Payload> {
-  const a = anexos();
+/**
+ * O post no canal 📸・midaragram, em imagem como o post do Instagram (pedido do dono, 26/11/2026). Curtida e
+ * comentário redesenham a imagem (`post.png`); a foto original fica anexada à mensagem sem aparecer (no V2 só
+ * aparece o anexo que um componente usa), de reserva para a foto grande do app.
+ */
+export async function cartaoDoPost(id: string, p: Post, cor: number, guild: Guild | null = null): Promise<Payload> {
   const f = FICHAS.pegar(p.autor);
-  const raca = racaPorChave(f?.raca);
+  const png = await desenharPostDoGram(cor, {
+    autor: nomeDe(p.autor), retrato: retrato(p.autor), emoji: emojiDe(p.autor), onde: nomeDaCidade(f?.cidade),
+    foto: await fotoGrande(guild, id, p), legenda: p.legenda, curtidas: p.curtidas.length,
+    comentarios: p.comentarios.slice(-2).map((c) => ({ nome: nomeDe(c.de), texto: c.texto })), totalDeComentarios: p.comentarios.length,
+    quando: new Date(p.em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "numeric", month: "long" }),
+  });
   return cartao(cor, [
-    tituloComIcone(await retratoDe(a, p.autor, "📸", "autor"), "📸", nomeDe(p.autor), `${raca?.emoji ?? ""} ${nomeDaCidade(f?.cidade)} ・ <t:${Math.floor(p.em / 1000)}:R>`.trim(), "coracao"),
-    p.foto ? imagem(`attachment://${p.foto}`, `Foto de ${nomeDe(p.autor)}`) : null,
-    p.legenda ? texto(p.legenda) : null,
-    texto(`-# ❤️ ${p.curtidas.length} curtida(s) ・ 💬 ${p.comentarios.length} comentário(s)`),
+    imagem("attachment://post.png", `Post de ${nomeDe(p.autor)}${p.legenda ? `: ${p.legenda}` : ""}`.slice(0, 1000)),
     linha(
       botao({ id: `cel:gram:curtir:${id}`, rotulo: "Curtir", emoji: "❤️" }),
       botao({ id: `cel:gram:comentar:${id}`, rotulo: "Comentar", emoji: "💬" }),
       botao({ id: `cel:gram:ver:${id}`, rotulo: "Ver comentários", emoji: "👀", desativado: !p.comentarios.length }),
       botao({ id: `cel:gram:apagar:${id}`, rotulo: "Apagar", emoji: "🗑️", estilo: ButtonStyle.Danger }),
     ),
-  ], { anexos: a.lista });
+  ], { anexos: [new AttachmentBuilder(png, { name: "post.png" })] });
+}
+/** A edição do post: troca a imagem e mantém só a foto original (escondida) dos anexos que já estão lá. */
+function edicaoDoPost(payload: Payload, atuais: Collection<string, Attachment>, p: Post) {
+  return { ...edicao(payload, { trocarAnexos: false }), attachments: [...atuais.filter((a) => a.name === p.foto).values()] };
+}
+/** Redesenha no canal os posts, notícias e anúncios que ainda estão no formato antigo (uma vez por item). */
+export async function redesenharCanaisDoHub(guild: Guild): Promise<void> {
+  for (const [id, p] of POSTS.todos()) {
+    if (p.img || !p.mensagem) continue;
+    const canal = await guild.channels.fetch(p.canal).catch(() => null);
+    const msg = canal?.isTextBased() ? await canal.messages.fetch(p.mensagem).catch(() => null) : null;
+    if (!msg) continue;
+    // Sem a foto grande guardada, não troca (a original ainda está no post antigo).
+    if (p.foto && (await fotoGrande(guild, id, p)) !== grande(id)) continue;
+    const ok = await msg.edit(edicaoDoPost(await cartaoDoPost(id, p, await corDoUsuario(guild, p.autor), guild), msg.attachments, p)).then(() => true, (e) => (console.error("MidaraGram:", e), false));
+    if (ok) POSTS.gravar(id, { ...POSTS.pegar(id)!, img: true });
+  }
+  for (const [id, n] of NOTICIAS.todos()) {
+    if (n.img || !n.canal || !n.mensagem) continue;
+    const canal = await guild.channels.fetch(n.canal).catch(() => null);
+    const msg = canal?.isTextBased() ? await canal.messages.fetch(n.mensagem).catch(() => null) : null;
+    if (!msg) continue;
+    const ok = await msg.edit(edicao(await cartaoDaNoticia(n, guild))).then(() => true, (e) => (console.error("MidaraNews:", e), false));
+    if (ok) NOTICIAS.gravar(id, { ...NOTICIAS.pegar(id)!, img: true });
+  }
+  for (const [id, a] of ANUNCIOS.todos()) {
+    if (a.img || !a.mensagem) continue;
+    await atualizarCartaoNoCanal(guild, id);
+    ANUNCIOS.gravar(id, { ...ANUNCIOS.pegar(id)!, img: true });
+  }
 }
 
 function formularioDoGram(max: number): ModalBuilder {
@@ -408,27 +461,30 @@ async function publicarNoGram(i: ModalSubmitInteraction, cor: number): Promise<R
   if ("erro" in baixada) return { tipo: "erro", frase: baixada.erro };
   const nomeDaFoto = `foto.${baixada.ext}`;
   const id = `${Date.now().toString(36)}${i.user.id.slice(-4)}`;
-  const post: Post = { autor: i.user.id, legenda: i.fields.getTextInputValue("legenda").trim().slice(0, maxLegenda(i.user.id) || MAX_LEGENDA), foto: nomeDaFoto, canal: canal.id, mensagem: "", curtidas: [], comentarios: [], em: Date.now() };
-  const payload = await cartaoDoPost(id, post, cor);
+  const post: Post = { autor: i.user.id, legenda: i.fields.getTextInputValue("legenda").trim().slice(0, maxLegenda(i.user.id) || MAX_LEGENDA), foto: nomeDaFoto, canal: canal.id, mensagem: "", curtidas: [], comentarios: [], em: Date.now(), img: true };
   const foto = baixada.dados;
-  const msg = await canal.send({ ...payload, files: [...(payload.files ?? []), new AttachmentBuilder(foto, { name: nomeDaFoto })] });
-  POSTS.gravar(id, { ...post, mensagem: msg.id });
-  // Miniatura (grade) e foto grande (postagem aberta) para o app; falhar aqui não desfaz o post.
+  // Miniatura (grade do app) e foto grande (postagem aberta e a imagem do post); falhar aqui não impede o post.
   mkdirSync(PASTA_GRAM, { recursive: true });
   await sharp(foto, { animated: false }).resize(300, 300, { fit: "cover" }).png().toBuffer()
     .then((b) => writeFileSync(path.join(PASTA_GRAM, `${id}.png`), b))
     .catch((e) => console.error("Miniatura do Gram:", e));
-  await sharp(foto, { animated: false }).resize(900, 900, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 86 }).toFile(grande(id))
+  await sharp(foto, { animated: false }).resize(1000, 1000, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toFile(grande(id))
     .catch((e) => console.error("Foto do Gram:", e));
+  const payload = await cartaoDoPost(id, post, cor, i.guild);
+  // A foto original vai junto, sem aparecer: reserva da foto grande.
+  const msg = await canal.send({ ...payload, files: [...(payload.files ?? []), new AttachmentBuilder(foto, { name: nomeDaFoto })] });
+  POSTS.gravar(id, { ...post, mensagem: msg.id });
   return { tipo: "sucesso", frase: `Publicado! [Ver no canal](${linkDaMensagem(i.guild.id, canal.id, msg.id)})` };
 }
 
-/** Atualiza as contagens do post no canal (sem mexer nos anexos), de dentro do canal. */
+/** Redesenha o post no canal (curtida, comentário), de dentro do canal. */
 async function atualizarPost(i: MessageComponentInteraction | ModalSubmitInteraction, id: string, p: Post): Promise<void> {
-  const { components, allowedMentions } = await cartaoDoPost(id, p, await corDoUsuario(i.guild, p.autor));
   if (i.isModalSubmit() && !i.isFromMessage()) return;
-  // Sem `files` e sem `attachments`: a foto e o retrato que já estão no post continuam.
-  await (i as MessageComponentInteraction).update({ components, allowedMentions, flags: MessageFlags.IsComponentsV2 });
+  const ii = i as MessageComponentInteraction;
+  await ii.deferUpdate();
+  const payload = await cartaoDoPost(id, p, await corDoUsuario(i.guild, p.autor), i.guild);
+  await ii.editReply(edicaoDoPost(payload, ii.message.attachments, p));
+  if (!p.img) POSTS.gravar(id, { ...p, img: true });
 }
 /** O mesmo, de fora do canal (curtida ou comentário feito pelo app). */
 async function atualizarPostNoCanal(guild: Guild | null, id: string): Promise<void> {
@@ -437,8 +493,8 @@ async function atualizarPostNoCanal(guild: Guild | null, id: string): Promise<vo
   const canal = await guild.channels.fetch(p.canal).catch(() => null);
   const msg = canal?.isTextBased() ? await canal.messages.fetch(p.mensagem).catch(() => null) : null;
   if (!msg) return;
-  const { components, allowedMentions } = await cartaoDoPost(id, p, await corDoUsuario(guild, p.autor));
-  await msg.edit({ components, allowedMentions }).catch((e) => console.error("MidaraGram:", e));
+  const payload = await cartaoDoPost(id, p, await corDoUsuario(guild, p.autor), guild);
+  await msg.edit(edicaoDoPost(payload, msg.attachments, p)).then(() => !p.img && POSTS.gravar(id, { ...p, img: true }), (e) => console.error("MidaraGram:", e));
 }
 
 // ---------------- MidaraChat ----------------
@@ -500,16 +556,21 @@ async function telaContatos(u: string, cor: number, inicio = 0, recado?: Recado)
 }
 
 /** A conversa, com o celular deitado. `ancora`: de onde a janela parte (o padrão: as mais recentes). */
-async function telaConversa(u: string, cor: number, id: string, ancora?: Ancora, recado?: Recado): Promise<Payload> {
+async function telaConversa(u: string, cor: number, id: string, ancora?: Ancora, recado?: Recado, parada = false): Promise<Payload> {
   const c = lerConversa(id, u);
   if (!c) return telaChat(u, cor, 0, { tipo: "erro", frase: "Conversa não encontrada." });
   const outro = outroDa(c, u);
   const eu = c.bloqueou.includes(u);
   const total = c.msgs.length;
+  const ultimaMinha = c.msgs.findLastIndex((m) => m.de === u);
   const r = await desenharConversa(cor, {
     nome: nomeDe(outro), numero: numeroDe(outro), retrato: retrato(outro), emoji: emojiDe(outro), hora: fmtData().hora,
     estado: eu ? "você bloqueou" : c.bloqueou.length ? "não dá para mandar mensagem" : temContato(u, outro) ? "nos seus contatos" : undefined,
-    msgs: c.msgs.map((m) => ({ minha: m.de === u, sistema: m.de === "midara", texto: m.texto, quando: quandoCurto(m.em) })),
+    msgs: c.msgs.map((m, k) => {
+      const minha = m.de === u;
+      const vista = minha && vistaPor(c, k, outro);
+      return { minha, sistema: m.de === "midara", texto: m.texto, quando: quandoCurto(m.em), vista, rotulo: vista && k === ultimaMinha ? "Visualizada" : undefined };
+    }),
   }, ancora ?? { ate: total });
   const conv = para(id);
   const tudo = r.de === 0 && r.ate === total;
@@ -522,14 +583,78 @@ async function telaConversa(u: string, cor: number, id: string, ancora?: Ancora,
       botao({ id: `cel:chat:f:${conv}:${Math.min(total, r.ate + 3)}:d`, rotulo: "Descer", emoji: "🔽", desativado: r.ate >= total }),
       botao({ id: `cel:chat:c:${conv}`, rotulo: "Recentes", emoji: "⏬", desativado: r.ate >= total }),
     ),
+    // A conversa aberta se atualiza sozinha (mensagem nova, "Visualizada") enquanto o Discord deixa editar a
+    // resposta (15 min); depois, o botão retoma.
+    parada ? texto("-# 💤 Esta tela parou de se atualizar sozinha: toque em 🔄 para continuar.") : null,
     linha(
       botao({ id: `cel:chat:resp:${conv}`, rotulo: "Responder", emoji: "✏️", estilo: ButtonStyle.Primary, desativado: c.bloqueou.length > 0 }),
-      botao({ id: `cel:chat:c:${conv}:r`, rotulo: "Atualizar", emoji: "🔄" }),
+      ...(parada ? [botao({ id: `cel:chat:c:${conv}:r`, rotulo: "Continuar", emoji: "🔄" })] : []),
       botao({ id: `cel:chat:bloq:${conv}`, rotulo: eu ? "Desbloquear" : "Bloquear", emoji: "🚫", estilo: eu ? ButtonStyle.Secondary : ButtonStyle.Danger, desativado: !eu && c.bloqueou.length > 0 }),
     ),
     navegacao({ id: "cel:chat", rotulo: "Conversas" }),
   ], { anexos: telaPng(r.png, "conversa.png"), efemera: true, modulo: "celular" });
 }
+
+// ---------------- Conversa ao vivo ----------------
+// Quem está com uma conversa aberta vê a mensagem nova e o "Visualizada" chegarem sozinhos (pedido do dono,
+// 26/11/2026): a tela fica "vigiada" (pela mensagem efêmera) e é redesenhada quando a conversa muda. O Discord
+// só deixa editar a resposta por 15 min; antes disso a tela ganha o botão 🔄 Continuar. Clicar na tela troca a vigia.
+
+interface Vigia {
+  u: string; conv: string; ancora?: Ancora; cor: number; i: MessageComponentInteraction | ModalSubmitInteraction;
+  marca: string; fim: ReturnType<typeof setTimeout>; ocupado: boolean; denovo: boolean;
+}
+const vigias = new Map<string, Vigia>();
+const VIDA_DA_VIGIA = 14 * 60_000;
+/** O que muda a tela de `u`: mensagens, o que a outra pessoa já viu e o bloqueio. */
+function marcaDa(conv: string, u: string): string {
+  const c = CONVERSAS.pegar(conv);
+  return c ? `${c.total}|${c.lida[outroDa(c, u)] ?? 0}|${c.bloqueou.join(",")}` : "";
+}
+function pararDeVigiar(msg: string | undefined): void {
+  const v = msg ? vigias.get(msg) : undefined;
+  if (!v || !msg) return;
+  clearTimeout(v.fim);
+  vigias.delete(msg);
+}
+function vigiar(i: MessageComponentInteraction | ModalSubmitInteraction, u: string, conv: string, cor: number, ancora?: Ancora): void {
+  const msg = i.message?.id;
+  if (!msg) return;
+  pararDeVigiar(msg);
+  // Quem está no fim da conversa continua no fim quando chega mensagem nova.
+  if (ancora && "ate" in ancora && ancora.ate >= (CONVERSAS.pegar(conv)?.msgs.length ?? 0)) ancora = undefined;
+  const v: Vigia = { u, conv, ancora, cor, i, marca: marcaDa(conv, u), ocupado: false, denovo: false, fim: setTimeout(() => void encerrarVigia(msg, v), VIDA_DA_VIGIA) };
+  v.fim.unref?.();
+  vigias.set(msg, v);
+}
+async function encerrarVigia(msg: string, v: Vigia): Promise<void> {
+  if (vigias.get(msg) !== v) return;
+  vigias.delete(msg);
+  await v.i.editReply(edicao(await telaConversa(v.u, v.cor, v.conv, v.ancora, undefined, true))).catch(() => {});
+}
+async function atualizarVigia(msg: string, v: Vigia): Promise<void> {
+  if (v.ocupado) return void (v.denovo = true);
+  const marca = marcaDa(v.conv, v.u);
+  if (marca === v.marca) return;
+  v.ocupado = true;
+  v.marca = marca;
+  try {
+    const tela = await telaConversa(v.u, v.cor, v.conv, v.ancora);
+    if (vigias.get(msg) === v) await v.i.editReply(edicao(tela));
+  } catch (e) {
+    console.error("MidaraChat (ao vivo):", e);
+    if (vigias.get(msg) === v) pararDeVigiar(msg);
+  } finally {
+    v.ocupado = false;
+    if (v.denovo) {
+      v.denovo = false;
+      void atualizarVigia(msg, v);
+    }
+  }
+}
+aoMudarConversa((conv) => {
+  for (const [msg, v] of vigias) if (v.conv === conv) void atualizarVigia(msg, v);
+});
 
 const campoDaMensagem = () => new LabelBuilder().setLabel("Mensagem")
   .setTextInputComponent(new TextInputBuilder().setCustomId("texto").setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(MAX_MENSAGEM));
@@ -726,14 +851,21 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
     return void (await atualizarPost(i, a2, p)), true;
   }
 
-  // O resto é dentro do celular (mensagem efêmera): edita a tela.
-  await (i as MessageComponentInteraction | ModalSubmitInteraction).deferUpdate();
+  // O resto é dentro do celular (mensagem efêmera): edita a tela (e a conversa que estava nela deixa de se atualizar).
+  const ii = i as MessageComponentInteraction | ModalSubmitInteraction;
+  pararDeVigiar(ii.message?.id);
+  await ii.deferUpdate();
   const cor = await corDoUsuario(i.guild, u);
   const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));
   const app = (x: string) => appPorId(x)!;
   const bloqueado = (x: string) => !podeUsar(u, app(x));
   const escreve = podeEscrever(u, i.inCachedGuild() ? i.member : null);
   const guildId = i.guildId ?? "";
+  /** Mostra a conversa e deixa a tela se atualizando sozinha. */
+  const conversa = async (conv: string, ancora?: Ancora, recado?: Recado) => {
+    await mostrar(await telaConversa(u, cor, conv, ancora, recado));
+    vigiar(ii, u, conv, cor, ancora);
+  };
   if (prefixo === "celform") {
     if (!i.isModalSubmit()) return true;
     if (a1 === "gram") return void (await mostrar(await telaGram(u, cor, 0, await publicarNoGram(i, cor)))), true;
@@ -746,15 +878,15 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
       const alvo = i.fields.getStringSelectValues("para")[0];
       if (rapidoDemais(u)) return void (await mostrar(await telaChat(u, cor, 0, { tipo: "aviso", frase: "Calma! Espere um instante entre as mensagens." }))), true;
       const r = alvo ? mandarMensagem(u, alvo, i.fields.getTextInputValue("texto")) : ({ ok: false, erro: "Escolha alguém." } as const);
-      return void (await mostrar(r.ok ? await telaConversa(u, cor, r.conversa) : await telaChat(u, cor, 0, { tipo: "erro", frase: r.erro }))), true;
+      return void (await (r.ok ? conversa(r.conversa) : mostrar(await telaChat(u, cor, 0, { tipo: "erro", frase: r.erro })))), true;
     }
     if (a1 === "resp") {
       const conv = de(a2);
       const c = CONVERSAS.pegar(conv);
       if (!c || !c.membros.includes(u)) return void (await mostrar(await telaChat(u, cor))), true;
-      if (rapidoDemais(u)) return void (await mostrar(await telaConversa(u, cor, conv, undefined, { tipo: "aviso", frase: "Calma! Espere um instante entre as mensagens." }))), true;
+      if (rapidoDemais(u)) return void (await conversa(conv, undefined, { tipo: "aviso", frase: "Calma! Espere um instante entre as mensagens." })), true;
       const r = mandarMensagem(u, outroDa(c, u), i.fields.getTextInputValue("texto"));
-      return void (await mostrar(await telaConversa(u, cor, conv, undefined, r.ok ? undefined : { tipo: "erro", frase: r.erro }))), true;
+      return void (await conversa(conv, undefined, r.ok ? undefined : { tipo: "erro", frase: r.erro })), true;
     }
     if (a1 === "contato") {
       const r = adicionarPorNumero(u, i.fields.getTextInputValue("numero"));
@@ -825,10 +957,10 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
     return void (await mostrar(await telaGram(u, cor, a2 === "feed" ? Number(a3) : 0))), true;
   }
   if (a1 === "chat") {
-    if (a2 === "abrir" && i.isStringSelectMenu()) return void (await mostrar(await telaConversa(u, cor, de(i.values[0] ?? "")))), true;
-    if (a2 === "c") return void (await mostrar(await telaConversa(u, cor, de(a3)))), true;
-    if (a2 === "f") return void (await mostrar(await telaConversa(u, cor, de(a3), { ate: Number(a4) || 1 }))), true;
-    if (a2 === "i") return void (await mostrar(await telaConversa(u, cor, de(a3), { de: Number(a4) || 0 }))), true;
+    if (a2 === "abrir" && i.isStringSelectMenu()) return void (await conversa(de(i.values[0] ?? ""))), true;
+    if (a2 === "c") return void (await conversa(de(a3))), true;
+    if (a2 === "f") return void (await conversa(de(a3), { ate: Number(a4) || 1 })), true;
+    if (a2 === "i") return void (await conversa(de(a3), { de: Number(a4) || 0 })), true;
     if (a2 === "l") return void (await mostrar(await telaChat(u, cor, Number(a3)))), true;
     if (a2 === "agenda") return void (await mostrar(await telaContatos(u, cor))), true;
     if (a2 === "ag") return void (await mostrar(await telaContatos(u, cor, Number(a3)))), true;
@@ -838,13 +970,13 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
     }
     if (a2 === "bloq") {
       const ficou = alternarBloqueio(de(a3), u);
-      return void (await mostrar(await telaConversa(u, cor, de(a3), undefined, { tipo: "info", frase: ficou ? "Conversa bloqueada: ninguém manda mensagem nela." : "Conversa desbloqueada." }))), true;
+      return void (await conversa(de(a3), undefined, { tipo: "info", frase: ficou ? "Conversa bloqueada: ninguém manda mensagem nela." : "Conversa desbloqueada." })), true;
     }
     return void (await mostrar(await telaChat(u, cor))), true;
   }
   if (a1 === "match") {
     if (bloqueado("match")) return void (await mostrar(await telaInicial(u, cor))), true;
-    if (a2 === "abrir" && i.isStringSelectMenu()) return void (await mostrar(await telaConversa(u, cor, idDaConversa(u, i.values[0] ?? "")))), true;
+    if (a2 === "abrir" && i.isStringSelectMenu()) return void (await conversa(idDaConversa(u, i.values[0] ?? ""))), true;
     if (a2 === "ver") return void (await mostrar(await telaPerfilDoMatch(u, cor))), true;
     if (a2 === "pausa") {
       const p = MATCH.pegar(u);

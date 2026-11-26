@@ -28,7 +28,7 @@ async function telaAuditoria(): Promise<Payload> {
       `**Nas contas dos jogadores:** ${ienes(au.contas)}`,
       `**Em mãos (carteiras):** ${ienes(au.carteiras)}`,
       `**Nos caixas das empresas:** ${ienes(au.caixas)}`,
-      `**Investido no MidaraPay:** ${ienes(au.investimentos)}`,
+      `**Investido no MiBank:** ${ienes(au.investimentos)}`,
       `**Lançamentos no livro-razão:** ${LANCAMENTOS.todos().length.toLocaleString("pt-BR")}`,
     ].join("\n")),
     aviso(bate ? "sucesso" : "erro", bate

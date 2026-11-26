@@ -11,7 +11,7 @@
 import sharp from "sharp";
 import { brilho, caber, sakura, semEmoji, texto, tom } from "./banner.ts";
 import { pngDoEmoji } from "./icone.ts";
-import { bateria, corDaTela, sinal } from "./celular-kit.ts";
+import { bateria, corDaTela, recortarCelular, sinal } from "./celular-kit.ts";
 
 const L = 600;
 const A = 1200;
@@ -74,10 +74,8 @@ async function widget(linhas: string[], x: number, y: number, l: number, cor: st
 
 export async function desenharTelaInicial(d: DadosDaTelaInicial): Promise<Buffer> {
   const cor = corDaTela(d.cor);
-  if (d.tier === 1) return basico(d, cor);
-  if (d.tier === 2) return popular(d, cor);
-  if (d.tier === 4) return topDeLinha(d, cor);
-  return intermediario(d, cor);
+  const png = d.tier === 1 ? await basico(d, cor) : d.tier === 2 ? await popular(d, cor) : d.tier === 4 ? await topDeLinha(d, cor) : await intermediario(d, cor);
+  return recortarCelular(png);
 }
 
 // ---------------- I · Básico: aparelho antigo ----------------
@@ -193,7 +191,7 @@ async function intermediario(d: DadosDaTelaInicial, cor: string): Promise<Buffer
 
 // ---------------- IV · Top de linha: dourado, widget e doca ----------------
 
-const DOCA = ["MidaraChat", "MidaraGram", "MidaraPay", "MidaraMatch"];
+const DOCA = ["MidaraChat", "MidaraGram", "MiBank", "MidaraMatch"];
 
 async function topDeLinha(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
   const pecas: Peca[] = [];

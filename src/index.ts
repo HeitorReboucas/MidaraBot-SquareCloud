@@ -31,7 +31,7 @@ import { tratarCeo } from "./sistemas/ceo.ts";
 import { rotinaDasMoradias, tratarMoradia } from "./sistemas/moradia-telas.ts";
 import { sincronizarMoradiasDe } from "./sistemas/moradia-canais.ts";
 import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
-import { postarNoticiasPendentes, tratarCelular } from "./sistemas/celular/telas.ts";
+import { postarNoticiasPendentes, redesenharCanaisDoHub, tratarCelular } from "./sistemas/celular/telas.ts";
 import { sincronizarCelulares } from "./sistemas/celular/cargo.ts";
 import { chegadas, sincronizarLocalizacao } from "./sistemas/viagem.ts";
 import { tratarViagem } from "./sistemas/viagem-telas.ts";
@@ -121,6 +121,8 @@ client.once(Events.ClientReady, async (c) => {
   // MidaraNews: as notícias (automáticas, da equipe e do jornal) também vão para o canal 📰・midaranews.
   const rodarNews = () => postarNoticiasPendentes(guild).catch((e) => console.error("MidaraNews:", e));
   await rodarNews();
+  // Posts, notícias e anúncios antigos viram imagem (uma vez cada; em segundo plano).
+  void redesenharCanaisDoHub(guild).catch((e) => console.error("MidaraHub (imagens):", e));
   setInterval(rodarNews, 60 * 1000);
   // Cargo 📱 Celular (libera a MIDARAHUB): para quem tem celular na mochila, de 10 em 10 minutos.
   const rodarCelulares = () => sincronizarCelulares(guild).catch((e) => console.error("Cargo do celular:", e));

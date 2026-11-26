@@ -85,7 +85,7 @@ export function comprar(u: string, empresa: string, id: string, qtd: number, via
   if (!f) return { ok: false, erro: "Você ainda não tem ficha aprovada." };
   if (item.alcool && f.idade < IDADE_PARA_ALCOOL) return { ok: false, erro: `Bebida alcoólica só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.` };
   if (via === "app" && tierDoCelular(u) < TIER_DO_APP) return { ok: false, erro: "O MidaraMarket pede um celular tier III ou IV." };
-  if (via === "app" && pagamento !== "banco") return { ok: false, erro: "Pelo app, o pagamento é só pela conta (MidaraPay)." };
+  if (via === "app" && pagamento !== "banco") return { ok: false, erro: "Pelo app, o pagamento é só pela conta (MiBank)." };
   try {
     return transacao(() => {
       const tem = estoqueDe(loja, id);

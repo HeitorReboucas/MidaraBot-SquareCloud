@@ -42,7 +42,7 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   aparencias: { rotulo: "Personagens", titulo: "Aparências em Uso", jp: "外見", resumo: "Cada personagem de outra obra tem um dono só.", cor: "personagens", emoji: "🎭" },
   // Economia: o MidaraJobs (/celular → 💼), 25/11/2026.
   trabalho: { rotulo: "MidaraJobs", titulo: "Trabalho", jp: "仕事", resumo: "Vagas, crachá e o ponto do dia.", cor: "personagens", emoji: "💼" },
-  // Economia: o painel do banco (/celular → 💳 MidaraPay), 25/11/2026. Estilo cartão (é um cartão de banco).
+  // Economia: o painel do banco (/celular → 💳 MiBank), 25/11/2026. Estilo cartão (é um cartão de banco).
   banco: { rotulo: "Banco central", titulo: "MiBank", jp: "銀行", resumo: "Sua conta, sua chave e o extrato.", cor: "personagens", emoji: "🏦" },
   // Progressão: a tela de distribuir pontos de atributo (/perfil → Distribuir pontos), 25/11/2026.
   pontos: { rotulo: "Progressão", titulo: "Pontos de Atributo", jp: "能力", resumo: "A cada 5 níveis, um passo além.", cor: "personagens", emoji: "✨" },
