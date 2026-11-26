@@ -32,6 +32,18 @@ identity is PINK, in the old "Amino" aesthetic: kawaii stickers, sakura petals, 
 Coração entra em amor, curtida, presente, chocolate, namoro. Nunca no lugar de uma peça do objeto (lente da
 câmera, fechadura, pino do mapa, check do sucesso, tela do videogame). Os antigos foram refeitos no lote 20.
 
+### Rosto só onde faz parte; carinhas são a mascote (regra do dono, 26/11/2026)
+- **Objeto não tem rosto** (avião, casa, comida, bebida, lápis, lua...). No pedido: "no face: no eyes, no mouth,
+  no blush". Os antigos com rosto de enfeite foram refeitos no lote 25.
+- **O rosto faz parte** (raças, bichos, robô, máscaras do teatro): fica.
+- **Ícone que é só uma cara** (substitui 😴 🥱 😵 😅 e afins): é a **mascote do servidor**, nunca uma carinha
+  genérica. Ela é uma moça demônio em chibi: cabelo rosa comprido e bagunçado com uma mecha branca, chifres de
+  carneiro escuros, orelhas caídas rosadas, olho esquerdo (de quem olha) preto com uma cruz branca e o direito
+  rosa-vermelho com pupila em anel, laço preto com sininho prateado, blusa gótica cinza com cruzinhas. Referências
+  (imagens do dono) em `assets/emojis/_bruto/ref_mascote/` (fora do git); depois do lote 25, use também
+  `rp_mascote.png`. Só cabeça e ombros, fofa, nada sexualizado, sem copo na mão.
+- **Pessoas genéricas** (grupo, moradores, funcionário, homem/mulher): silhuetas lisas, sem rosto.
+
 ### Rosa só onde faz sentido (regra do dono, 25/11/2026)
 O rosa é da IDENTIDADE (sakura, laço, coração, banners, símbolos do servidor). Objeto com cor de verdade usa
 a cor de verdade: câmera grafite, farmácia branca e azul, hospital branco, mapa de papel, casa bege com
