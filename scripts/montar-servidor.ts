@@ -279,6 +279,7 @@ try {
   };
 
   const desmarcarAMao: string[] = [];
+  const marcarAMao: string[] = [];
   const semRestricao: string[] = [];
 
   if (!soMensagens) {
@@ -322,8 +323,12 @@ try {
         // Nenhum canal é +18 (pedido do dono, 25/11/2026). O Discord NÃO deixa bot mudar a restrição de idade
         // de canal que já existe, nem para tirar nem para pôr (erro 50307): o canal fica como
         // está. Se a staff mudou à mão, é de propósito; só avisamos no fim.
-        let nsfw = !!def.adulto; // +18: marcar o Discord deixa (desmarcar, não)
-        if (ch && "nsfw" in ch && ch.nsfw !== nsfw && !def.adulto) {
+        // +18 só na CRIAÇÃO: em canal que já existe o Discord recusa marcar e desmarcar (50307).
+        let nsfw = !!def.adulto;
+        if (ch && "nsfw" in ch && ch.nsfw !== nsfw && def.adulto) {
+          marcarAMao.push(def.nome);
+          nsfw = ch.nsfw;
+        } else if (ch && "nsfw" in ch && ch.nsfw !== nsfw) {
           if (ch.nsfw) desmarcarAMao.push(def.nome);
           else semRestricao.push(def.nome);
           nsfw = ch.nsfw;
@@ -373,6 +378,7 @@ try {
     }));
     await guild.channels.setPositions(dentro);
     console.log("Canais na ordem.");
+    if (marcarAMao.length) console.log(`  ! ${marcarAMao.length} canal(is) +18 que já existiam sem a marca: marque "restrito por idade" à mão:\n    ${marcarAMao.join("\n    ")}`);
     if (desmarcarAMao.length) {
       console.log(`  ! ${desmarcarAMao.length} canal(is): desmarque "restrito por idade" à mão (o bot não consegue):\n    ${desmarcarAMao.join("\n    ")}`);
     }

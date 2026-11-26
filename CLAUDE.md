@@ -201,9 +201,10 @@ Já funcionam (24/11/2026):
   25/11/2026, decidido com o dono): uma categoria por tipo: **🏢 APARTAMENTOS** (chave "moradias"), **🏡 CASAS** e **🏰 MANSÕES** (cheia com 50 canais, o bot abre "CASAS 2"). **TODA moradia é +18**
   (decisão do dono). 🏢 **Apartamento** = tópico no 🏢・apartamentos (canal restrito por idade; mudar a privacidade recria o tópico e
   tranca o antigo); 🏡 **Casa** = canal; 🏰 **Mansão** = fórum (só compra, IPTU semanal); casa e mansão nascem restritas. O bot só
-  consegue MARCAR +18, nunca desmarcar (erro 50307, testado). Qualidade simples/confortável/luxo (preço ×1/×2/×4, baú
-  e moradores maiores; só melhora). Alugar (por semana) ou comprar; **uma de cada tipo**; tudo pelo **/celular → 🏠 MidaraHome**, da
-  conta para a reserva; 3 dias de atraso = perde (canal apagado, baú volta à mochila); vender devolve 50%. Começa **privada**; o dono
+  define o +18 NA CRIAÇÃO do canal; depois nem marca nem desmarca (erro 50307, testado). Qualidade simples/confortável/luxo (preço ×1/×2/×4, baú
+  e moradores maiores; só melhora). **Só compra** (o dono tirou o aluguel: alugar é só no hotel); **uma de cada tipo**; tudo pelo
+  **/celular → 🏠 MidaraHome**, da conta para a reserva; IPTU da mansão com 3 dias de atraso = perde (canal apagado, baú volta à mochila);
+  vender devolve 50%. Começa **privada**; o dono
   convida, escolhe moradores (descansam e usam o **baú**) e abre a visitas. **Hotel Lumière**: quarto por noite (1-7) no cartão dos
   🛏️ Quartos do Lumière, tópico privado que tranca ao vencer e reabre ao pagar de novo; dinheiro para o caixa do hotel. **Dormitório**:
   só quem tem 🎓 Matriculado(a) (a equipe marca em `/admin moradia pessoa` até os estudos existirem). **Energia** (`necessidades.ts`):

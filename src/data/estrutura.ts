@@ -54,7 +54,7 @@ export interface ExtrasCanal {
   fixar?: boolean;
   /** A staff escolhe a categoria à mão: o montar cria aqui, mas depois não move nem reordena. */
   categoriaLivre?: boolean;
-  /** "Restrito por idade" (+18). O bot consegue MARCAR (criando ou depois), nunca desmarcar (erro 50307). */
+  /** "Restrito por idade" (+18). O bot só consegue na CRIAÇÃO do canal; depois, nem marcar nem desmarcar (erro 50307). */
   adulto?: boolean;
   /** Canal de RP onde só quem tem este cargo escreve (o dormitório: 🎓 Matriculado(a)). */
   soCargo?: string;
@@ -193,7 +193,7 @@ export const CATEGORIAS: Categoria[] = [
   // Apartamento é um tópico no canal de apartamentos; casas (canais) e mansões (fóruns) o bot cria na categoria
   // delas, já +18. A chave "moradias" é a categoria dos apartamentos (era a única; o montar só renomeia).
   categoria("moradias", "🏢", "APARTAMENTOS", "マンション", "moradia", [
-    canal("apartamentos", "🏢", "apartamentos", "🔞 +18 ・ Cada apartamento é um tópico: alugue ou compre pelo /celular → 🏠 MidaraHome. 📌 Como funciona nos fixados.", { fixar: true, adulto: true }),
+    canal("apartamentos", "🏢", "apartamentos", "🔞 +18 ・ Cada apartamento é um tópico: compre pelo /celular → 🏠 MidaraHome. 📌 Como funciona nos fixados.", { fixar: true, adulto: true }),
   ]),
   categoria("casas", "🏡", "CASAS", "一軒家", "moradia", []),
   categoria("mansoes", "🏰", "MANSÕES", "豪邸", "moradia", []),

@@ -99,7 +99,8 @@ export async function garantirCanal(guild: Guild, dono: string, tipo: TipoDeMora
     return { canal: t, novo: true };
   }
   if (atual && !atual.isThread() && "permissionOverwrites" in atual) {
-    await atual.edit({ topic: topico(m), permissionOverwrites: permissoes(guild, m), nsfw: true } as never);
+    // Sem `nsfw` aqui: a casa já nasce +18 e o Discord recusa mexer nisso depois (50307).
+    await atual.edit({ topic: topico(m), permissionOverwrites: permissoes(guild, m) } as never);
     return { canal: atual, novo: false };
   }
   const categoria = await categoriaComEspaco(guild, tipo);

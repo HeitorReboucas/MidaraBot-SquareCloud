@@ -8,7 +8,7 @@ const E = await import("../src/sistemas/economia.ts");
 const M = await import("../src/sistemas/moradia.ts");
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { MOCHILAS, mochilaDe } = await import("../src/sistemas/mochila.ts");
-const { precoDeCompra, aluguelSemanal, iptuSemanal } = await import("../src/data/moradias.ts");
+const { precoDeCompra, iptuSemanal } = await import("../src/data/moradias.ts");
 
 const bate = () => assert.equal(E.auditoria().diferenca, 0, "a auditoria tem que bater");
 const ficha = (u: string) => FICHAS.gravar(u, {
@@ -20,36 +20,36 @@ E.ligarEconomia();
 for (const u of ["a", "b", "c"]) ficha(u);
 E.mover("mibank", "banco:a", 200_000, "admin", "teste");
 
-test("alugar e comprar: paga da conta, uma de cada tipo, mansão não se aluga", () => {
-  assert.ok(M.adquirir("a", "apartamento", "simples", "tokyo", "aluguel", t0).ok);
-  assert.equal(E.saldoDaConta("a"), 200_000 - aluguelSemanal("apartamento", "simples")!);
-  assert.equal(M.adquirir("a", "apartamento", "luxo", "tokyo", "compra", t0).ok, false, "um de cada tipo");
-  assert.equal(M.adquirir("a", "mansao", "simples", "tokyo", "aluguel", t0).ok, false, "mansão só compra");
-  assert.equal(M.adquirir("a", "mansao", "simples", "tokyo", "compra", t0).ok, false, "sem saldo para 1,5 milhão");
-  assert.ok(M.adquirir("a", "casa", "simples", "osaka", "compra", t0).ok);
-  assert.equal(M.moradiaDe("a", "casa")!.vence, 0, "casa comprada não paga por semana");
+test("só compra: paga da conta, uma de cada tipo, sem saldo não compra", () => {
+  assert.ok(M.comprar("a", "apartamento", "simples", "tokyo", t0).ok);
+  assert.equal(E.saldoDaConta("a"), 200_000 - precoDeCompra("apartamento", "simples"));
+  assert.equal(M.comprar("a", "apartamento", "luxo", "tokyo", t0).ok, false, "um de cada tipo");
+  assert.equal(M.comprar("a", "mansao", "simples", "tokyo", t0).ok, false, "sem saldo para 1,5 milhão");
+  assert.ok(M.comprar("a", "casa", "simples", "osaka", t0).ok);
+  assert.equal(M.moradiaDe("a", "casa")!.vence, 0, "casa não paga nada por semana");
   assert.ok(M.moradiaDe("a", "casa")!.privada, "começa privada");
   bate();
 });
 
-test("semana: cobra o aluguel; sem saldo, 3 dias de atraso e perde (o baú volta para a mochila)", () => {
-  const semana = t0 + M.SEMANA;
-  const antes = E.saldoDaConta("a");
-  M.cobrarMoradias(semana);
-  assert.equal(E.saldoDaConta("a"), antes - 300);
-  assert.equal(M.moradiaDe("a", "apartamento")!.vence, t0 + 2 * M.SEMANA);
-  // Guarda algo no baú e fica sem dinheiro.
-  MOCHILAS.gravar("a", { itens: [{ id: "agua", nome: "Água", emoji: "💧", qtd: 3 }] });
-  assert.ok(M.guardar("a", "a", "apartamento", "Água", 2).ok);
-  assert.equal(mochilaDe("a").itens[0]!.qtd, 1);
-  E.mover("banco:a", "mibank", E.saldoDaConta("a"), "admin", "teste: zera a conta");
+test("mansão: IPTU semanal; sem saldo, 3 dias de atraso e perde (o baú volta para a mochila)", () => {
+  ficha("m");
+  E.mover("mibank", "banco:m", 1_600_000, "admin", "teste");
+  assert.ok(M.comprar("m", "mansao", "simples", "sapporo", t0).ok);
+  const antes = E.saldoDaConta("m");
+  M.cobrarMoradias(t0 + M.SEMANA);
+  assert.equal(E.saldoDaConta("m"), antes - iptuSemanal("mansao", "simples"));
+  assert.equal(M.moradiaDe("m", "mansao")!.vence, t0 + 2 * M.SEMANA);
+  MOCHILAS.gravar("m", { itens: [{ id: "agua", nome: "Água", emoji: "💧", qtd: 3 }] });
+  assert.ok(M.guardar("m", "m", "mansao", "Água", 2).ok);
+  assert.equal(mochilaDe("m").itens[0]!.qtd, 1);
+  E.mover("banco:m", "mibank", E.saldoDaConta("m"), "admin", "teste: zera a conta");
   const r1 = M.cobrarMoradias(t0 + 2 * M.SEMANA);
   assert.equal(r1.perdidas.length, 0);
   assert.match(r1.avisos[0]!.frase, /não passou/);
   const r2 = M.cobrarMoradias(t0 + 2 * M.SEMANA + 3 * M.DIA);
   assert.equal(r2.perdidas.length, 1);
-  assert.equal(M.moradiaDe("a", "apartamento"), null);
-  assert.equal(mochilaDe("a").itens.find((x) => x.nome === "Água")!.qtd, 3, "o baú voltou");
+  assert.equal(M.moradiaDe("m", "mansao"), null);
+  assert.equal(mochilaDe("m").itens.find((x) => x.nome === "Água")!.qtd, 3, "o baú voltou");
   bate();
 });
 
@@ -69,7 +69,7 @@ test("vender a comprada devolve 50%; moradores, convidados e baú", () => {
 
 test("qualidade: comprada paga a diferença; baú maior; só melhora", () => {
   E.mover("mibank", "banco:b", 4_000_000, "admin", "teste");
-  assert.ok(M.adquirir("b", "mansao", "simples", "yokohama", "compra", t0).ok);
+  assert.ok(M.comprar("b", "mansao", "simples", "yokohama", t0).ok);
   const antes = E.saldoDaConta("b");
   assert.ok(M.melhorar("b", "mansao", "confortavel").ok);
   assert.equal(E.saldoDaConta("b"), antes - (precoDeCompra("mansao", "confortavel") - precoDeCompra("mansao", "simples")));
@@ -98,8 +98,8 @@ test("telas da moradia cabem no Discord (painel cheio, vitrine e hotel)", async 
   const T = await import("../src/sistemas/moradia-telas.ts");
   const { telaHome } = T;
   for (const u of ["d", "e", "f", "g"]) ficha(u);
-  E.mover("mibank", "banco:d", 100_000, "admin", "teste");
-  assert.ok(M.adquirir("d", "casa", "luxo", "kyoto", "aluguel", t0).ok);
+  E.mover("mibank", "banco:d", 1_000_000, "admin", "teste");
+  assert.ok(M.comprar("d", "casa", "luxo", "kyoto", t0).ok);
   M.adicionarMorador("d", "casa", "e");
   M.convidar("d", "casa", "f");
   const telas = [await telaHome("d", 0xffaacc, null), T.cartaoDaMoradia(M.moradiaDe("d", "casa")!), await T.telaPainel("d", 0xffaacc, null, "d", "casa"),

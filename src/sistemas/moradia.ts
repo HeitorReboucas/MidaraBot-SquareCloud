@@ -1,27 +1,25 @@
 // Regras da MORADIA (pedido do dono, 25/11/2026). Catálogo e preços em src/data/moradias.ts; os canais do
 // Discord em moradia-canais.ts; as telas (app 🏠 MidaraHome, painel da casa, hotel, dormitório) em moradia-telas.ts.
 //
-//   - Uma moradia de cada tipo por personagem (apartamento, casa, mansão). Alugar cobra a 1ª semana; comprar
-//     cobra o preço inteiro (a mansão ainda paga IPTU semanal). Tudo da CONTA do MiBank para a reserva.
-//   - Semana vencida sem saldo: 3 dias de atraso e a moradia é perdida (o baú volta para a mochila do dono).
-//   - Vender o que foi comprado devolve 50% (da reserva). Devolver o alugado não devolve nada.
+//   - Uma moradia de cada tipo por personagem (apartamento, casa, mansão), SÓ POR COMPRA (sem aluguel: alugar é
+//     só no hotel). Paga da CONTA do MiBank para a reserva. A mansão ainda paga IPTU semanal.
+//   - IPTU vencido sem saldo: 3 dias de atraso e a mansão é perdida (o baú volta para a mochila do dono).
+//   - Vender devolve 50% (da reserva).
 //   - Começa PRIVADA (só o dono, os moradores e os convidados entram). Moradores também descansam e usam o baú.
 //   - Baú: guarda itens da mochila (veículo não), com espaço pela qualidade.
-//   - Melhorar a qualidade: comprada paga a diferença; alugada passa a pagar o aluguel novo na próxima semana.
+//   - Melhorar a qualidade: paga a diferença do preço.
 //   - Hotel: quarto por noite (1 a 7), pago ao caixa do hotel; renovar volta para o mesmo quarto.
 //   - Estudante (dormitório): a equipe marca até o sistema de estudos existir.
 
 import { colecao, transacao } from "../data/banco.ts";
 import { itemPorId } from "../data/itens.ts";
 import {
-  CIDADES_DE_MORADIA, EMPRESA_DO_HOTEL, MAX_NOITES, MORADIAS, PARTE_DA_VENDA, QUALIDADES, QUARTOS, aluguelSemanal, iptuSemanal,
+  CIDADES_DE_MORADIA, EMPRESA_DO_HOTEL, MAX_NOITES, MORADIAS, PARTE_DA_VENDA, QUALIDADES, QUARTOS, iptuSemanal,
   precoDeCompra, type Qualidade, type TipoDeMoradia, type TipoDeQuarto,
 } from "../data/moradias.ts";
 import { SemSaldo, mover, saldoDaConta } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, mochilaDe, semEspaco, transferirVarias, type Item, type Mochila } from "./mochila.ts";
-
-export type Modo = "aluguel" | "compra";
 
 export interface Moradia {
   dono: string;
@@ -29,7 +27,6 @@ export interface Moradia {
   qualidade: Qualidade;
   /** Chave da cidade do endereço. */
   cidade: string;
-  modo: Modo;
   /** Só o dono, os moradores e os convidados entram. */
   privada: boolean;
   moradores: string[];
@@ -37,7 +34,7 @@ export interface Moradia {
   bau: Item[];
   /** Canal (casa, mansão) ou tópico (apartamento) no Discord; null até ser criado. */
   canal: string | null;
-  /** Próxima cobrança semanal (aluguel ou IPTU); 0 = não paga nada por semana. */
+  /** Próxima cobrança do IPTU semanal; 0 = não paga nada por semana. */
   vence: number;
   /** Desde quando a semana está atrasada. */
   atrasada?: number;
@@ -73,27 +70,25 @@ export const cidadeDe = (m: Moradia) => CIDADES_DE_MORADIA.find((c) => c.chave =
 export const espacoDoBau = (m: Moradia) => MORADIAS[m.tipo].bau[m.qualidade];
 export const ocupadoNoBau = (m: Moradia) => m.bau.reduce((s, x) => s + x.qtd, 0);
 export const maxMoradores = (m: Moradia) => MORADIAS[m.tipo].moradores[m.qualidade];
-/** Quanto a moradia cobra por semana agora (aluguel ou IPTU). */
-export const semanalDe = (m: Moradia) => (m.modo === "aluguel" ? aluguelSemanal(m.tipo, m.qualidade) ?? 0 : iptuSemanal(m.tipo, m.qualidade));
+/** O IPTU semanal (só a mansão paga). */
+export const semanalDe = (m: Moradia) => iptuSemanal(m.tipo, m.qualidade);
 
 function pagar(u: string, valor: number, descricao: string): void {
   mover(`banco:${u}`, "mibank", valor, "moradia", descricao);
 }
 
-/** Aluga ou compra. Paga da CONTA do MiBank (pelo celular). */
-export function adquirir(u: string, tipo: TipoDeMoradia, qualidade: Qualidade, cidade: string, modo: Modo, agora = Date.now()): Resultado {
+/** Compra. Paga da CONTA do MiBank (pelo celular). */
+export function comprar(u: string, tipo: TipoDeMoradia, qualidade: Qualidade, cidade: string, agora = Date.now()): Resultado {
   if (!FICHAS.pegar(u)) return erro("Você ainda não tem ficha aprovada.");
   if (moradiaDe(u, tipo)) return erro(`Você já tem um(a) ${MORADIAS[tipo].nome.toLowerCase()}. É uma de cada tipo.`);
   if (!CIDADES_DE_MORADIA.some((c) => c.chave === cidade)) return erro("Escolha uma cidade.");
-  const aluguel = aluguelSemanal(tipo, qualidade);
-  if (modo === "aluguel" && aluguel === null) return erro(`${MORADIAS[tipo].nome} não se aluga: só compra.`);
-  const valor = modo === "aluguel" ? aluguel! : precoDeCompra(tipo, qualidade);
-  const semanal = modo === "aluguel" ? aluguel! : iptuSemanal(tipo, qualidade);
+  const valor = precoDeCompra(tipo, qualidade);
+  const semanal = iptuSemanal(tipo, qualidade);
   try {
     transacao(() => {
-      pagar(u, valor, `${modo === "aluguel" ? "Aluguel (1ª semana)" : "Compra"}: ${MORADIAS[tipo].nome} ${QUALIDADES[qualidade].nome}`);
+      pagar(u, valor, `Compra: ${MORADIAS[tipo].nome} ${QUALIDADES[qualidade].nome}`);
       MORADIAS_.gravar(idDaMoradia(u, tipo), {
-        dono: u, tipo, qualidade, cidade, modo, privada: true, moradores: [], convidados: [], bau: [], canal: null,
+        dono: u, tipo, qualidade, cidade, privada: true, moradores: [], convidados: [], bau: [], canal: null,
         vence: semanal ? agora + SEMANA : 0, desde: agora,
       });
     });
@@ -101,7 +96,7 @@ export function adquirir(u: string, tipo: TipoDeMoradia, qualidade: Qualidade, c
     if (e instanceof SemSaldo) return erro(`${e.message} Custa ${ienes(valor)} (na conta: ${ienes(saldoDaConta(u))}).`);
     throw e;
   }
-  return { ok: true, frase: `${modo === "aluguel" ? "Alugado" : "Comprado"}: ${MORADIAS[tipo].emoji} ${MORADIAS[tipo].nome} ${QUALIDADES[qualidade].nome} por ${ienes(valor)}.` };
+  return { ok: true, frase: `Comprado: ${MORADIAS[tipo].emoji} ${MORADIAS[tipo].nome} ${QUALIDADES[qualidade].nome} por ${ienes(valor)}.` };
 }
 
 /** Melhora a qualidade (não dá para piorar). */
@@ -111,14 +106,14 @@ export function melhorar(u: string, tipo: TipoDeMoradia, nova: Qualidade): Resul
   if (QUALIDADES[nova].fator <= QUALIDADES[m.qualidade].fator) return erro("Só dá para melhorar a qualidade.");
   try {
     transacao(() => {
-      if (m.modo === "compra") pagar(u, precoDeCompra(tipo, nova) - precoDeCompra(tipo, m.qualidade), `Reforma: ${MORADIAS[tipo].nome} ${QUALIDADES[nova].nome}`);
+      pagar(u, precoDeCompra(tipo, nova) - precoDeCompra(tipo, m.qualidade), `Reforma: ${MORADIAS[tipo].nome} ${QUALIDADES[nova].nome}`);
       MORADIAS_.gravar(idDaMoradia(u, tipo), { ...m, qualidade: nova });
     });
   } catch (e) {
     if (e instanceof SemSaldo) return erro(e.message);
     throw e;
   }
-  return { ok: true, frase: m.modo === "compra" ? `Reformada para ${QUALIDADES[nova].nome}!` : `Agora é ${QUALIDADES[nova].nome}: o aluguel novo vale a partir da próxima semana.` };
+  return { ok: true, frase: `Reformada para ${QUALIDADES[nova].nome}!` };
 }
 
 /** Tira a moradia do dono (venda, devolução, despejo ou equipe): o baú volta para a mochila. Devolve o que era. */
@@ -139,11 +134,11 @@ export function desocupar(id: string): Moradia | null {
   return m;
 }
 
-/** Vende (comprada: recebe 50% da reserva) ou devolve (alugada: nada volta). */
+/** Vende: recebe 50% do preço (da reserva). */
 export function sair(u: string, tipo: TipoDeMoradia): Resultado & { moradia?: Moradia } {
   const m = moradiaDe(u, tipo);
   if (!m) return erro("Você não tem essa moradia.");
-  const volta = m.modo === "compra" ? Math.floor(precoDeCompra(tipo, m.qualidade) * PARTE_DA_VENDA) : 0;
+  const volta = Math.floor(precoDeCompra(tipo, m.qualidade) * PARTE_DA_VENDA);
   try {
     transacao(() => {
       if (volta) mover("mibank", `banco:${u}`, volta, "moradia", `Venda: ${MORADIAS[tipo].nome}`);
@@ -153,7 +148,7 @@ export function sair(u: string, tipo: TipoDeMoradia): Resultado & { moradia?: Mo
     if (e instanceof SemSaldo) return erro("O MiBank está sem reserva para comprar agora. Tente mais tarde.");
     throw e;
   }
-  return { ok: true, frase: volta ? `Vendida: ${ienes(volta)} na sua conta. O baú voltou para a mochila.` : "Devolvida. O baú voltou para a mochila.", moradia: m };
+  return { ok: true, frase: `Vendida: ${ienes(volta)} na sua conta. O baú voltou para a mochila.`, moradia: m };
 }
 
 /** Cobra as semanas vencidas. Devolve as moradias perdidas por atraso (o canal delas precisa sumir). */
@@ -163,7 +158,7 @@ export function cobrarMoradias(agora = Date.now()): { perdidas: Moradia[]; aviso
   for (const [id, m] of MORADIAS_.todos()) {
     if (!m.vence || agora < m.vence) continue;
     const valor = semanalDe(m);
-    const oque = m.modo === "aluguel" ? "Aluguel" : "IPTU";
+    const oque = "IPTU";
     try {
       pagar(m.dono, valor, `${oque} da semana: ${MORADIAS[m.tipo].nome}`);
       const { atrasada: _, ...resto } = m;

@@ -3,7 +3,7 @@
 // Regras em moradia.ts; canais em moradia-canais.ts.
 //
 // IDs: casa:app | casa:loja:<tipo>:<qualidade>:<cidade> | casa:sel:<campo>:<tipo>:<qualidade>:<cidade> (menu)
-//      casa:al|co:<tipo>:<qualidade>:<cidade> (alugar/comprar) | casa:p:<dono>:<tipo>[:c] (painel; :c = do canal)
+//      casa:co:<tipo>:<qualidade>:<cidade> (comprar) | casa:p:<dono>:<tipo>[:c] (painel; :c = do canal)
 //      casa:priv|abrir|sair|sairok:<tipo> | casa:mq:<tipo> (menu, qualidade) | casa:conv|mor:<tipo> (menu de pessoas)
 //      casa:tirar:<dono>:<tipo> (menu) | casa:desc:<dono>:<tipo> | casa:bau:<dono>:<tipo> | casa:bg|br:<dono>:<tipo> (menus)
 //      formulários casaform:bg|br:<dono>:<tipo>:<item>
@@ -16,7 +16,7 @@ import {
 } from "discord.js";
 import { colecao } from "../data/banco.ts";
 import {
-  CIDADES_DE_MORADIA, LISTA_DE_QUALIDADES, MAX_NOITES, MORADIAS, PARTE_DA_VENDA, QUALIDADES, QUARTOS, TIPOS, aluguelSemanal, ehQualidade,
+  CIDADES_DE_MORADIA, LISTA_DE_QUALIDADES, MAX_NOITES, MORADIAS, PARTE_DA_VENDA, QUALIDADES, QUARTOS, TIPOS, ehQualidade,
   ehQuarto, ehTipo, iptuSemanal, precoDeCompra, type Qualidade, type TipoDeMoradia, type TipoDeQuarto,
 } from "../data/moradias.ts";
 import { aviso, botao, botaoLink, cartao, divisoria, edicao, linha, menu, rodape, secao, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
@@ -26,7 +26,7 @@ import { saldoDaConta, saldoDe } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { ienes, mochilaDe, formularioDeQuantidade, quantidadeDoFormulario } from "./mochila.ts";
 import {
-  DIAS_DE_ATRASO, adicionarMorador, adquirir, alugarQuarto, cidadeDe, convidar, ehEstudante, entraEm, espacoDoBau, guardar, hospedado,
+  DIAS_DE_ATRASO, adicionarMorador, comprar, alugarQuarto, cidadeDe, convidar, ehEstudante, entraEm, espacoDoBau, guardar, hospedado,
   hospedagemDe, maxMoradores, melhorar, moradiaDe, moradiasDe, moraEm, mudarPrivacidade, nomeDaMoradia, ocupadoNoBau, ondeEMorador, retirar, sair,
   HOSPEDAGENS, cobrarMoradias, hospedagensVencidas, semanalDe, tirarPessoa, type Moradia,
 } from "./moradia.ts";
@@ -69,12 +69,12 @@ export async function telaHome(u: string, cor: number, guild: Guild | null, reca
   const linhaDa = (m: Moradia) => {
     const link = linkDoCanal(guild, m.canal);
     const semana = semanalDe(m);
-    return `${MORADIAS[m.tipo].emoji} **${MORADIAS[m.tipo].nome}** ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome} ・ ${cidadeDe(m)} ・ ${m.modo === "aluguel" ? "alugada" : "comprada"}` +
-      `${semana ? ` ・ ${ienes(semana)}/semana, vence <t:${Math.floor(m.vence / 1000)}:R>` : ""}${m.atrasada ? " ・ ⚠️ **atrasada**" : ""}${link ? ` ・ [abrir](${link})` : ""}`;
+    return `${MORADIAS[m.tipo].emoji} **${MORADIAS[m.tipo].nome}** ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome} ・ ${cidadeDe(m)}` +
+      `${semana ? ` ・ IPTU ${ienes(semana)}/semana, vence <t:${Math.floor(m.vence / 1000)}:R>` : ""}${m.atrasada ? " ・ ⚠️ **atrasada**" : ""}${link ? ` ・ [abrir](${link})` : ""}`;
   };
   return cartao(cor, [
     tituloComIcone(await a.icone("🏠"), "🏠", "MidaraHome", "Apartamentos, casas, mansões e o hotel", "brilho",
-      `-# 🏦 Na conta: **${ienes(saldoDaConta(u))}** ・ aluguel, compra e IPTU saem da conta ・ 🔞 toda moradia é +18`),
+      `-# 🏦 Na conta: **${ienes(saldoDaConta(u))}** ・ compra e IPTU saem da conta ・ 🔞 toda moradia é +18`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     avisos.length ? texto(avisos.map((x) => `🔔 ${x.frase}`).join("\n")) : null,
     divisoria(),
@@ -84,7 +84,7 @@ export async function telaHome(u: string, cor: number, guild: Guild | null, reca
     [...minhas, ...morador].length
       ? menu("casa:abrirpainel", "🏠 Abrir o painel de uma moradia", [...minhas, ...morador].map((m) => ({ valor: `${m.dono}:${m.tipo}`, rotulo: nomeDaMoradia(m).replace(/^\S+ /, ""), emoji: MORADIAS[m.tipo].emoji, descricao: cidadeDe(m) })))
       : null,
-    linha(botao({ id: "casa:loja:apartamento:simples:hanazono", rotulo: "Alugar ou comprar", emoji: "🔑", estilo: ButtonStyle.Primary }), inicio()),
+    linha(botao({ id: "casa:loja:apartamento:simples:hanazono", rotulo: "Comprar uma moradia", emoji: "🔑", estilo: ButtonStyle.Primary }), inicio()),
   ], { anexos: a.lista, efemera: true, modulo: "celular" });
 }
 
@@ -92,7 +92,6 @@ export async function telaHome(u: string, cor: number, guild: Guild | null, reca
 export async function telaLoja(u: string, cor: number, tipo: TipoDeMoradia, q: Qualidade, cidade: string, recado?: Recado): Promise<Payload> {
   const a = anexos();
   const d = MORADIAS[tipo];
-  const aluguel = aluguelSemanal(tipo, q);
   const compra = precoDeCompra(tipo, q);
   const iptu = iptuSemanal(tipo, q);
   const ja = moradiaDe(u, tipo);
@@ -104,15 +103,13 @@ export async function telaLoja(u: string, cor: number, tipo: TipoDeMoradia, q: Q
     texto([
       `📍 **Cidade:** ${CIDADES_DE_MORADIA.find((c) => c.chave === cidade)?.nome ?? cidade}`,
       `📦 **Baú:** ${d.bau[q]} itens ・ 🫂 **Moradores:** até ${d.moradores[q]} além de você`,
-      aluguel !== null ? `🔑 **Alugar:** ${ienes(aluguel)} por semana (a 1ª agora)` : "🔑 **Alugar:** não se aluga",
-      `🏷️ **Comprar:** ${ienes(compra)}${iptu ? ` + IPTU de ${ienes(iptu)} por semana` : ""} ・ vender devolve ${PARTE_DA_VENDA * 100}%`,
-      `-# Semana sem saldo na conta: ${DIAS_DE_ATRASO} dias de atraso e a moradia é perdida (o baú volta para a mochila).`,
+      `🏷️ **Preço:** ${ienes(compra)}${iptu ? ` + IPTU de ${ienes(iptu)} por semana` : ""} ・ vender devolve ${PARTE_DA_VENDA * 100}%`,
+      iptu ? `-# IPTU sem saldo na conta: ${DIAS_DE_ATRASO} dias de atraso e a mansão é perdida (o baú volta para a mochila).` : "-# Sem aluguel: a moradia é sua. Quer só uma noite? O Hotel Lumière aluga quartos.",
     ].join("\n")),
-    menu(`casa:sel:tipo:${est}`, "🏠 Tipo", TIPOS.map((t) => ({ valor: t, rotulo: MORADIAS[t].nome, emoji: MORADIAS[t].emoji, padrao: t === tipo, descricao: `${MORADIAS[t].formato === "topico" ? "Tópico" : MORADIAS[t].formato === "canal" ? "Canal" : "Fórum"} ・ a partir de ${ienes(MORADIAS[t].aluguel ?? MORADIAS[t].compra)}` }))),
+    menu(`casa:sel:tipo:${est}`, "🏠 Tipo", TIPOS.map((t) => ({ valor: t, rotulo: MORADIAS[t].nome, emoji: MORADIAS[t].emoji, padrao: t === tipo, descricao: `${MORADIAS[t].formato === "topico" ? "Tópico" : MORADIAS[t].formato === "canal" ? "Canal" : "Fórum"} ・ a partir de ${ienes(MORADIAS[t].compra)}` }))),
     menu(`casa:sel:qualidade:${est}`, "✨ Qualidade", LISTA_DE_QUALIDADES.map((x) => ({ valor: x, rotulo: QUALIDADES[x].nome, emoji: QUALIDADES[x].emoji, padrao: x === q, descricao: `Preço ×${QUALIDADES[x].fator}` }))),
     menu(`casa:sel:cidade:${est}`, "📍 Cidade", CIDADES_DE_MORADIA.map((c) => ({ valor: c.chave, rotulo: c.nome, padrao: c.chave === cidade }))),
     linha(
-      botao({ id: `casa:al:${est}`, rotulo: aluguel !== null ? `Alugar (${ienes(aluguel)}/sem)` : "Não se aluga", emoji: "🔑", estilo: ButtonStyle.Primary, desativado: aluguel === null || !!ja }),
       botao({ id: `casa:co:${est}`, rotulo: `Comprar (${ienes(compra)})`, emoji: "🏷️", estilo: ButtonStyle.Success, desativado: !!ja }),
       botao({ id: "casa:app", rotulo: "Voltar", emoji: "↩️" }),
       inicio(),
@@ -143,7 +140,7 @@ export async function telaPainel(u: string, cor: number, guild: Guild | null, do
     divisoria(),
     texto([
       `📦 Baú: **${ocupadoNoBau(m)}/${espacoDoBau(m)}** ・ 🫂 Moradores: **${m.moradores.length}/${maxMoradores(m)}**`,
-      semanalDe(m) ? `💳 ${m.modo === "aluguel" ? "Aluguel" : "IPTU"}: **${ienes(semanalDe(m))}/semana**, vence <t:${Math.floor(m.vence / 1000)}:R>${m.atrasada ? " ・ ⚠️ atrasado" : ""}` : "💳 Comprada: sem cobrança semanal",
+      semanalDe(m) ? `💳 IPTU: **${ienes(semanalDe(m))}/semana**, vence <t:${Math.floor(m.vence / 1000)}:R>${m.atrasada ? " ・ ⚠️ atrasado" : ""}` : "💳 Comprada: sem cobrança semanal",
       pessoas.length ? pessoas.join("\n") : "-# Ninguém mais entra aqui ainda.",
     ].join("\n")),
     ehDono ? new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(new UserSelectMenuBuilder().setCustomId(`casa:conv:${tipo}`).setPlaceholder("💌 Convidar alguém").setMinValues(1).setMaxValues(1)) : null,
@@ -151,7 +148,7 @@ export async function telaPainel(u: string, cor: number, guild: Guild | null, do
     ehDono && pessoas.length ? menu(`casa:tirar:${id}`, "🚪 Tirar alguém", [...m.moradores, ...m.convidados].map((x) => ({ valor: x, rotulo: nome(x), descricao: m.moradores.includes(x) ? "Morador" : "Convidado" }))) : null,
     ehDono && melhores.length ? menu(`casa:mq:${tipo}`, "✨ Melhorar a qualidade", melhores.map((x) => ({
       valor: x, rotulo: QUALIDADES[x].nome, emoji: QUALIDADES[x].emoji,
-      descricao: m.modo === "compra" ? `Paga a diferença: ${ienes(precoDeCompra(tipo, x) - precoDeCompra(tipo, m.qualidade))}` : `Aluguel novo: ${ienes(aluguelSemanal(tipo, x) ?? 0)}/semana`,
+      descricao: `Paga a diferença: ${ienes(precoDeCompra(tipo, x) - precoDeCompra(tipo, m.qualidade))}`,
     }))) : null,
     linha(
       ...(link ? [botaoLink("Entrar", link, "🚪")] : [botao({ id: `casa:abrir:${tipo}`, rotulo: "Criar o canal", emoji: "🚪", desativado: !ehDono })]),
@@ -160,7 +157,7 @@ export async function telaPainel(u: string, cor: number, guild: Guild | null, do
       ...(ehDono ? [botao({ id: `casa:priv:${tipo}`, rotulo: m.privada ? "Abrir a visitas" : "Deixar privada", emoji: m.privada ? "🚪" : "🔒" })] : []),
     ),
     linha(
-      ...(ehDono ? [botao({ id: `casa:sair:${tipo}`, rotulo: m.modo === "compra" ? "Vender" : "Devolver", emoji: "🏷️", estilo: ButtonStyle.Danger })] : []),
+      ...(ehDono ? [botao({ id: `casa:sair:${tipo}`, rotulo: "Vender", emoji: "🏷️", estilo: ButtonStyle.Danger })] : []),
       ...(!ehDono ? [botao({ id: `casa:sairdela:${id}`, rotulo: "Sair desta moradia", emoji: "🚪", estilo: ButtonStyle.Danger })] : []),
       ...(noCelular ? [botao({ id: "casa:app", rotulo: "MidaraHome", emoji: "↩️" }), inicio()] : []),
     ),
@@ -171,10 +168,10 @@ export async function telaPainel(u: string, cor: number, guild: Guild | null, do
 async function telaSair(u: string, cor: number, tipo: TipoDeMoradia): Promise<Payload> {
   const m = moradiaDe(u, tipo);
   if (!m) return cartao("aviso", [aviso("erro", "Você não tem essa moradia.")], { efemera: true });
-  const volta = m.modo === "compra" ? Math.floor(precoDeCompra(tipo, m.qualidade) * PARTE_DA_VENDA) : 0;
+  const volta = Math.floor(precoDeCompra(tipo, m.qualidade) * PARTE_DA_VENDA);
   return cartao(cor, [
-    texto(`## 🏷️ ${m.modo === "compra" ? "Vender" : "Devolver"} ${nomeDaMoradia(m).replace(/^\S+ /, "")}?`),
-    aviso("aviso", `${volta ? `Você recebe ${ienes(volta)} (${PARTE_DA_VENDA * 100}% do preço).` : "O aluguel já pago não volta."} O canal é APAGADO e o baú volta para a sua mochila.`),
+    texto(`## 🏷️ Vender ${nomeDaMoradia(m).replace(/^\S+ /, "")}?`),
+    aviso("aviso", `Você recebe ${ienes(volta)} (${PARTE_DA_VENDA * 100}% do preço). O canal é APAGADO e o baú volta para a sua mochila.`),
     linha(
       botao({ id: `casa:sairok:${tipo}`, rotulo: "Confirmar", emoji: "✅", estilo: ButtonStyle.Danger }),
       botao({ id: `casa:p:${u}:${tipo}`, rotulo: "Cancelar", emoji: "↩️" }),
@@ -342,10 +339,10 @@ export async function tratarMoradia(i: Interaction): Promise<boolean> {
     }
     return void (await mostrar(await telaLoja(u, cor, ehTipo(tipo) ? tipo : "apartamento", ehQualidade(q) ? q : "simples", cidade))), true;
   }
-  if (acao === "al" || acao === "co") {
+  if (acao === "co") {
     const [tipo = "", q = "", cidade = ""] = resto;
     if (!ehTipo(tipo) || !ehQualidade(q)) return true;
-    const r = adquirir(u, tipo, q, cidade, acao === "al" ? "aluguel" : "compra");
+    const r = comprar(u, tipo, q, cidade);
     if (!r.ok) return void (await mostrar(await telaLoja(u, cor, tipo, q, cidade, { tipo: "erro", frase: r.erro }))), true;
     const link = await prepararCanal(guild, u, tipo).catch((e) => (console.error("Moradia:", e), null));
     return void (await mostrar(await telaPainel(u, cor, guild, u, tipo, { tipo: "sucesso", frase: `${r.frase}${link ? ` [Entrar](${link})` : " O canal sai em instantes."}` }))), true;

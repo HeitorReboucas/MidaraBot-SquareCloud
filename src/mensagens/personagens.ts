@@ -69,7 +69,7 @@ export const PERSONAGENS: Record<string, Fixa> = {
   apartamentos: () =>
     tela("personagens", ["🏢", "Apartamentos", "Cada apartamento é um tópico ・ 🔞 +18", "brilho"], [
       secao("🔑", "Como funciona", galhos([
-        "Alugue ou compre pelo **/celular → 🏠 MidaraHome**: o bot abre o seu tópico aqui",
+        "Compre pelo **/celular → 🏠 MidaraHome**: o bot abre o seu tópico aqui (alugar, só quarto no Hotel Lumière)",
         "**Privado**: só você, os moradores e os convidados entram. **Aberto**: quem tem ficha visita",
         "Pelo painel (no tópico ou no app): 😴 descansar, 📦 baú, convidar e escolher moradores",
       ], "coracao")),

@@ -34,7 +34,7 @@ async function painel(u: string, recado?: Recado): Promise<Payload> {
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(minhas.length
-      ? minhas.map((m) => `${MORADIAS[m.tipo].emoji} **${MORADIAS[m.tipo].nome}** ${QUALIDADES[m.qualidade].nome} ・ ${cidadeDe(m)} ・ ${m.modo} ・ ${m.privada ? "privada" : "aberta"} ・ baú ${ocupadoNoBau(m)}/${espacoDoBau(m)} ・ ${m.moradores.length} morador(es)${m.canal ? ` ・ <#${m.canal}>` : " ・ sem canal"}${m.atrasada ? " ・ ⚠️ atrasada" : ""}`).join("\n")
+      ? minhas.map((m) => `${MORADIAS[m.tipo].emoji} **${MORADIAS[m.tipo].nome}** ${QUALIDADES[m.qualidade].nome} ・ ${cidadeDe(m)} ・ ${m.privada ? "privada" : "aberta"} ・ baú ${ocupadoNoBau(m)}/${espacoDoBau(m)} ・ ${m.moradores.length} morador(es)${m.canal ? ` ・ <#${m.canal}>` : " ・ sem canal"}${m.atrasada ? " ・ ⚠️ atrasada" : ""}`).join("\n")
       : "-# Nenhuma moradia."),
     texto(h ? `🛎️ Hotel: ${QUARTOS[h.tipo].nome} ${ativo ? `até <t:${Math.floor(h.ate / 1000)}:f>` : "(vencido)"}` : "-# Sem hospedagem."),
     minhas.length ? menu(`admcasa:tirar:${u}`, "🏚️ Tirar uma moradia (o canal some, o baú volta)", minhas.map((m) => ({ valor: m.tipo, rotulo: MORADIAS[m.tipo].nome, emoji: MORADIAS[m.tipo].emoji }))) : null,
