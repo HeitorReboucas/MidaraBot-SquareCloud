@@ -414,7 +414,14 @@ Já funcionam (24/11/2026):
   efêmera). Mudou regra ou sistema novo: ajuste o texto do guia dele (ou crie um em `src/guias/` + uma linha em `index.ts`);
   o teste confere que toda página cabe no container, com leitor e em todo filtro. Comando escrito entre crases
   (`` `/perfil` ``) vira menção clicável (ids guardados ao registrar, `comandos/mencoes.ts`).
-- **Próxima etapa da economia:** empréstimos.
+- **Empréstimos** (`src/sistemas/emprestimos.ts` regras, tela no `banco.ts`; decidido com o dono em 26/11/2026): MiBank → 💸. O
+  dinheiro sai da RESERVA e os juros voltam para ela; um por vez, mínimo M¥ 500. **Limite pelo salário** (como o consignado): até 10
+  salários do cargo (principal + meio período, que paga metade); sem emprego, sem empréstimo. **Prazos fixos** 2/4/8 semanas com
+  juros TOTAIS de 5/12/25%, parcela semanal igual, debitada sozinha da conta (`cobrar`, na rotina dos empregos e logo depois de
+  cada salário). **Atraso**: multa de 2% sobre o vencido, juros de 1% ao dia, o salário que cai vai direto para a dívida e **nome
+  sujo** (sem empréstimo nem investimento novo) até pagar o vencido. **Quitar** paga o resto (sem desconto). Ficha apagada ou reset:
+  a dívida some (o dinheiro já está no livro-razão). `/admin-economia banco ver` mostra o empréstimo; `perdoar-emprestimo` apaga a
+  dívida (com motivo e registro).
 
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
 

@@ -22,7 +22,7 @@ import { MOCHILAS, ienes } from "./mochila.ts";
 /** `investimento:<usuário>`: o dinheiro aplicado no MiBank (src/sistemas/investimentos.ts). */
 export type Conta = `carteira:${string}` | `banco:${string}` | `empresa:${string}` | `investimento:${string}` | "mibank";
 export type TipoDeLancamento = "emissao" | "deposito" | "saque" | "transferencia" | "presente" | "troca" | "admin" | "devolucao" | "salario" | "repasse" | "caixa" | "compra" | "fornecedor"
-  | "aplicacao" | "rendimento" | "resgate" | "multa" | "passagem" | "combustivel" | "manutencao" | "moradia" | "hotel" | "assinatura" | "mensalidade";
+  | "aplicacao" | "rendimento" | "resgate" | "multa" | "passagem" | "combustivel" | "manutencao" | "moradia" | "hotel" | "assinatura" | "mensalidade" | "emprestimo";
 
 export interface Lancamento {
   /** null: emissão (dinheiro novo, só nos dois momentos da regra). */
@@ -174,6 +174,7 @@ export function devolverAoMiBank(usuario: string): number {
     }
     if (CONTAS.pegar(usuario)) CONTAS.gravar(usuario, { ...contaDe(usuario), recebeuInicial: false, versaoInicial: undefined });
     // A carteira de investimentos (poupança, CDBs, ações, MiCoin) zera junto: o custo já voltou à reserva acima.
+    colecao("emprestimos").apagar(usuario); // a dívida some com o personagem (o dinheiro já está na reserva)
     if (INVESTIMENTOS.pegar(usuario)) INVESTIMENTOS.gravar(usuario, { ...investimentoDe(usuario), principal: 0, ...{ poupanca: 0, cdbs: [], acoes: {}, micoin: { qtd: 0, custo: 0 } } });
     return total;
   });

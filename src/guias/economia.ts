@@ -17,6 +17,7 @@ import {
 import { DIAS_PARA_TRANCAR, DIAS_PARA_AVISO as AVISO_DOS_ESTUDOS, requisitosDoCurso } from "../sistemas/estudos.ts";
 import { matriculaAtiva } from "../sistemas/estudos-dados.ts";
 import { dinheiroDe, mochilaDe } from "../sistemas/mochila.ts";
+import { JUROS_POR_DIA_DE_ATRASO, MINIMO, MULTA_DE_ATRASO, PRAZOS, SALARIOS_DE_LIMITE } from "../sistemas/emprestimos.ts";
 import { CDB_MINIMO, DIVIDENDO_SEMANAL, LIMITE_ACAO, LIMITE_MICOIN, MAX_CDBS, MULTA, POUPANCA_POR_DIA, PRAZOS_DO_CDB, TAXA_ACOES, TAXA_MICOIN, TETO_POR_TIER, TIER_DA_POUPANCA, TIER_DO_RESTO } from "../sistemas/investimentos.ts";
 import { IDADE_PARA_ALCOOL, REPOSICAO_DIARIA, REPOSICAO_POR_TURNO, TAXA_DO_APP, TIER_DO_APP, precoDe, taxaDaEntrega } from "../sistemas/lojas.ts";
 import { RESULTADOS, RODADAS, margemDeErro, segundosPorRodada, type Nivel as Placar } from "../sistemas/minigames/motor.ts";
@@ -79,6 +80,16 @@ export const DINHEIRO: Guia = {
           `Extrato de ${num(POR_PAGINA_DO_EXTRATO)} em ${num(POR_PAGINA_DO_EXTRATO)}.`,
           `🏆 Ranking dos mais ricos do servidor: pede ${tier(TIER_PARA.ranking)}.`,
         ]),
+      },
+      {
+        emoji: "💸",
+        titulo: "Empréstimo (MiBank → 💸)",
+        texto: lista([
+          `Até **${num(SALARIOS_DE_LIMITE)} salários** do seu cargo (principal + meio período): sem emprego, sem empréstimo. Mínimo ${my(MINIMO)}, um por vez.`,
+          `Prazos: ${Object.entries(PRAZOS).map(([s, j]) => `**${s} semanas** (${pct(j)} de juros)`).join(", ")}. A parcela semanal sai sozinha da conta.`,
+          `Atrasou: multa de **${pct(MULTA_DE_ATRASO)}**, juros de **${pct(JUROS_POR_DIA_DE_ATRASO)} ao dia**, o salário vai direto para a dívida e o **nome fica sujo** (sem empréstimo nem investimento novo) até pagar.`,
+          "Dá para **quitar** tudo de uma vez quando quiser.",
+        ]) + "\n" + nota("O dinheiro sai da reserva do MiBank e os juros voltam para ela."),
       },
       {
         emoji: "📈",

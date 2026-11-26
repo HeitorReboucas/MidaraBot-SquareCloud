@@ -32,6 +32,7 @@ import { RESULTADOS, abandonadas, type Nivel } from "./minigames/motor.ts";
 import { publicarNoticia } from "./celular/dados.ts";
 import { reporPorTurno, reposicaoDiaria } from "./lojas.ts";
 import { renderInvestimentos } from "./investimentos.ts";
+import { cobrar, rotinaDosEmprestimos } from "./emprestimos.ts";
 import { cobrarManutencoes } from "./viagem.ts";
 import { mochilaDe } from "./mochila.ts";
 import { ESFORCO, gastarAgora, impedimento } from "./necessidades.ts";
@@ -276,6 +277,7 @@ function pagarSalario(u: string, empresa: string, valor: number, agora: number):
   try {
     mover(`empresa:${empresa}`, `banco:${u}`, valor, "salario", `Salário: ${empresaPorId(empresa)?.nome ?? empresa}`);
     somarFolha(empresa, valor, agora);
+    cobrar(u, agora); // com parcela vencida, o salário vai direto para a dívida
     return true;
   } catch (e) {
     if (!(e instanceof SemSaldo)) throw e;
@@ -440,6 +442,7 @@ export async function rotinaDosEmpregos(agora = Date.now(), client?: Client): Pr
   abandonadas(agora); // minigame largado: o turno fica com o "mal" com que abriu
   reposicaoDiaria(agora);
   renderInvestimentos(agora); // investimentos do MiBank: 0,1% ao dia, pagos pela reserva
+  rotinaDosEmprestimos(agora); // parcelas que venceram e juros de atraso
   cobrarManutencoes(agora); // aeronaves: manutenção da semana (sem saldo, fica parada)
   repasseDoMes(agora);
   pagarPendentes(agora);

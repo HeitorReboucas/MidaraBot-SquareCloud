@@ -23,6 +23,7 @@ import { EMPRESAS, empresaPorId, type Empresa } from "../data/empresas.ts";
 import { sorteador } from "../ui/banner.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { tierDe } from "./celular/dados.ts";
+import { nomeSujo } from "./emprestimos.ts";
 import { INVESTIMENTOS, SemSaldo, investimentoDe, lancamentosDesde, mover, saldoDe, type Investimento } from "./economia.ts";
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -80,6 +81,7 @@ const m = (n: number) => `M¥ ${Math.round(n).toLocaleString("pt-BR")}`;
 const inteiro = (v: number) => Number.isInteger(v) && v >= 1;
 
 function podeAplicar(u: string, valor: number, tier: number): string | null {
+  if (nomeSujo(u)) return "Nome sujo no MiBank: pague a parcela atrasada do empréstimo antes de investir.";
   if (tierDe(u) < tier) return tier === TIER_DA_POUPANCA ? "A poupança pede um Celular Tsuki (tier II) ou melhor." : "Isso pede um Celular Taiyo (tier III) ou melhor.";
   if (!inteiro(valor)) return "Digite um valor inteiro a partir de M¥ 1.";
   if (valor > espacoNoTeto(u)) return `O teto do seu celular é ${m(tetoDe(u))} aplicados (cabem ${m(espacoNoTeto(u))}).`;

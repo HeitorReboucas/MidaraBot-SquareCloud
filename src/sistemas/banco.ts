@@ -10,7 +10,8 @@
 // INVESTIMENTOS (pedido do dono, 25/11/2026): botão 📈 no banco; regras em src/sistemas/investimentos.ts.
 //
 // IDs: banco:<abrir|voltar|depositar|sacar|transferir|chave|ranking> | banco:extrato:<página>
-//      banco:investir (abre src/sistemas/investir-telas.ts, IDs inv:*)
+//      banco:investir (abre src/sistemas/investir-telas.ts, IDs inv:*) | banco:<emprestimo|quitar> | banco:emp:<semanas>
+//      (formulário bancoform:emp:<semanas>)
 //      banco:enviar:<ordem> (ordem de uso único: dois cliques não transferem duas vezes) | banco:confirmarchave:<chave>
 //      formulários bancoform:<depositar|sacar|transferir|chave>
 
@@ -30,6 +31,7 @@ import { FICHAS } from "./ficha/dados.ts";
 import { MOEDA, ienes, ienesPorExtenso, retratoDe } from "./mochila.ts";
 import { campoDeTexto } from "./registro.ts";
 import { telaInvestir } from "./investir-telas.ts";
+import { MINIMO, PRAZOS, SALARIOS_DE_LIMITE, cobrar, emprestimoDe, limiteDe, nomeSujo, pegar, quitar, simular, type Prazo } from "./emprestimos.ts";
 import { investimentoDe } from "./economia.ts";
 import { tierDe } from "./celular/dados.ts";
 
@@ -95,10 +97,49 @@ export async function telaBanco(usuario: string, recado?: Recado, cor: number = 
     ),
     navegacao(null,
       botao({ id: "banco:investir", rotulo: falta(usuario, "investir") ? "Investimentos (tier II)" : "Investimentos", emoji: "📈", estilo: ButtonStyle.Success, desativado: falta(usuario, "investir") && !investimentoDe(usuario).saldo }),
+      botao({ id: "banco:emprestimo", rotulo: nomeSujo(usuario) ? "Empréstimo (atrasado)" : "Empréstimo", emoji: "💸", estilo: nomeSujo(usuario) ? ButtonStyle.Danger : ButtonStyle.Secondary }),
       ...(chave ? [] : [botao({ id: "banco:chave", rotulo: "Escolher minha chave", emoji: "🔑", estilo: ButtonStyle.Primary })]),
     ),
   ], { anexos: png(img), efemera: true, modulo: "banco" });
 }
+
+// ---------------- Empréstimo (src/sistemas/emprestimos.ts) ----------------
+
+async function telaEmprestimo(u: string, cor: number, recado?: Recado): Promise<Payload> {
+  cobrar(u);
+  const e = emprestimoDe(u);
+  const limite = limiteDe(u);
+  const data = (ms: number) => new Date(ms).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiBank", emoji: "💸" }, "Empréstimo", {
+    resumo: [{ rotulo: "Seu limite", valor: ienes(e ? 0 : limite) }, { rotulo: "Você deve", valor: ienes(e?.restante ?? 0), cor: e ? "#B3445A" : undefined }],
+    frase: e
+      ? e.atrasoDesde ? "⚠️ Nome sujo: há parcela vencida. O salário vai direto para a dívida e o atraso tem juros de 1% ao dia." : "A parcela sai sozinha da sua conta toda semana."
+      : `Até ${SALARIOS_DE_LIMITE} salários do seu cargo. O dinheiro cai na conta e você paga em parcelas semanais.`,
+    rotulo: e ? "Seu empréstimo" : "Prazos",
+    linhas: e
+      ? [
+        { emoji: "💰", titulo: `Pegou ${ienes(e.valor)}`, sub: `Em ${e.semanas} semanas, ${pctTexto(PRAZOS[e.semanas])} de juros`, direita: ienes(e.restante) },
+        { emoji: "📅", titulo: "Próxima parcela", sub: `Vence ${data(e.proxima)}`, direita: ienes(Math.min(e.parcela, e.restante - e.vencido)) },
+        ...(e.vencido ? [{ emoji: "⚠️", titulo: "Vencido", sub: "Com multa e juros de atraso", direita: ienes(e.vencido), corDireita: "#B3445A", destaque: true }] : []),
+        { emoji: "🏦", titulo: "Na sua conta", sub: "De onde sai a parcela", direita: ienes(saldoDaConta(u)) },
+      ]
+      : (Object.keys(PRAZOS) as `${Prazo}`[]).map((s) => {
+        const n = Number(s) as Prazo;
+        const ex = simular(limite || 1_000, n);
+        return { emoji: "📜", titulo: `${n} semanas ・ ${pctTexto(PRAZOS[n])} de juros`, sub: `Ex.: ${ienes(limite || 1_000)} → ${n}× ${ienes(ex.parcela)}`, direita: ienes(ex.total) };
+      }),
+  });
+  return cartao(cor, [
+    imagem("attachment://app.png", "Empréstimo"),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    e
+      ? linha(botao({ id: "banco:quitar", rotulo: `Quitar (${ienes(e.restante)})`, emoji: "✅", estilo: ButtonStyle.Success }))
+      : linha(...(Object.keys(PRAZOS) as `${Prazo}`[]).map((s) => botao({ id: `banco:emp:${s}`, rotulo: `${s} semanas`, emoji: "💸", estilo: ButtonStyle.Primary, desativado: !limite }))),
+    limite || e ? null : texto("-# O empréstimo é pelo salário: arrume um emprego no MiJobs para liberar."),
+    navegacao({ id: "banco:voltar", rotulo: "MiBank" }),
+  ], { anexos: png(img), efemera: true, modulo: "banco" });
+}
+const pctTexto = (x: number) => `${(x * 100).toLocaleString("pt-BR")}%`;
 
 // ---------------- Ranking ----------------
 
@@ -255,6 +296,14 @@ async function clique(i: ButtonInteraction, [acao = "", a1 = ""]: string[]) {
   if (acao === "voltar") return tela(inicioDoBanco());
   if (acao === "extrato") return tela(telaExtrato(u, Number(a1) || 0, cor));
   if (acao === "ranking") return tela(telaRanking(u, cor));
+  if (acao === "emprestimo") return tela(telaEmprestimo(u, cor));
+  if (acao === "quitar") {
+    const r = quitar(u);
+    return tela(telaEmprestimo(u, cor, r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro }));
+  }
+  if (acao === "emp") {
+    return void (await i.showModal(formulario(`emp:${a1}`, `Empréstimo de ${a1} semanas`, [campoDeTexto("valor", `Quanto (de ${ienes(MINIMO)} a ${ienes(limiteDe(u))})`, { max: 12 })])));
+  }
   if (acao === "investir") return tela(telaInvestir(u, cor));
 
 
@@ -294,6 +343,10 @@ async function formularioEnviado(i: ModalSubmitInteraction, acao: string) {
     return v.ok ? tela(telaConfirmarChave(v.chave)) : erro(v.erro);
   }
   const valor = valorDe(i.fields.getTextInputValue("valor"));
+  if (acao.startsWith("emp:")) {
+    const r = pegar(u, valor, Number(acao.slice(4)) as Prazo);
+    return tela(telaEmprestimo(u, cor, r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro }));
+  }
 
 
   if (acao === "transferir") {

@@ -14,6 +14,9 @@ import { ienes, retratoDe } from "../../sistemas/mochila.ts";
 import { aviso, botao, cartao, divisoria, edicao, linha, rodape, texto, tituloComIcone, type Payload } from "../../ui/container.ts";
 import { anexos } from "../../ui/icone.ts";
 import type { Grupo } from "../tipos.ts";
+import { EMPRESTIMOS, emprestimoDe } from "../../sistemas/emprestimos.ts";
+import { registrar } from "../../sistemas/registro.ts";
+import { comMotivo, comUsuario, feito, motivoDoComando, responder } from "./comum.ts";
 
 async function telaAuditoria(): Promise<Payload> {
   const a = anexos();
@@ -42,11 +45,14 @@ async function telaConta(usuario: string, pagina = 0): Promise<Payload> {
   const f = FICHAS.pegar(usuario);
   const a = anexos();
   const e = blocoDoExtrato(`banco:${usuario}`, pagina);
+  const emp = emprestimoDe(usuario);
   return cartao("staff", [
     tituloComIcone(await retratoDe(a, usuario, "🏦"), "🏦", `Conta de ${f?.nome ?? "sem ficha"}`, `Painel da equipe ・ <@${usuario}>`, "brilho",
       `-# 🔑 Chave: **${chaveDe(usuario) ?? "não escolhida"}**`),
     divisoria(),
-    texto(`**Na conta:** ${ienes(saldoDaConta(usuario))} ・ **Em mãos:** ${ienes(saldoDe(`carteira:${usuario}`))}`),
+    texto(`**Na conta:** ${ienes(saldoDaConta(usuario))} ・ **Em mãos:** ${ienes(saldoDe(`carteira:${usuario}`))}` +
+      (emp ? `
+**💸 Empréstimo:** deve ${ienes(emp.restante)} (pegou ${ienes(emp.valor)} em ${emp.semanas} semanas)${emp.vencido ? ` ・ ⚠️ vencido ${ienes(emp.vencido)}, nome sujo` : ""}` : "")),
     divisoria(),
     texto(`**🧾 Extrato** ・ página ${e.pagina + 1} de ${e.paginas}\n${e.texto}`),
     divisoria(),
@@ -87,6 +93,20 @@ export const GRUPO_BANCO: Grupo = {
       opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("De quem").setRequired(true)),
       async executar(i) {
         await i.reply(await telaConta(i.options.getUser("usuario", true).id));
+      },
+    },
+    {
+      nome: "perdoar-emprestimo",
+      descricao: "Apaga a dívida do empréstimo de alguém (o dinheiro emprestado fica com a pessoa)",
+      opcoes: (s) => comMotivo(comUsuario(s)),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true).id;
+        const emp = emprestimoDe(u);
+        if (!emp) return responder(i, "info", `<@${u}> não tem empréstimo.`);
+        EMPRESTIMOS.apagar(u);
+        const antes = `devia ${ienes(emp.restante)}${emp.atrasoDesde ? " (nome sujo)" : ""}`;
+        await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Banco", acao: "Perdoar empréstimo", antes, depois: "sem dívida", motivo: motivoDoComando(i) });
+        await feito(i, `Empréstimo de <@${u}> perdoado.`, antes, "sem dívida");
       },
     },
   ],
