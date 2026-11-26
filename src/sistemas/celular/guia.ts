@@ -67,7 +67,7 @@ export async function telaGuia(u: string, cor: number, membro: GuildMember | nul
   const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraMap", emoji: "📖" }, `Guia de ${r.nome}`, {
     resumo: [
       { rotulo: "Região", valor: NOME_DA_REGIAO[REGIAO[cidade]] },
-      { rotulo: "Daqui", valor: local.viagem ? "Em viagem" : aqui ? "Você está aqui" : trem?.ok ? PERTO[trem.distancia] : "—" },
+      { rotulo: "Daqui", valor: local.viagem ? "Em viagem" : aqui ? "Aqui" : trem?.ok ? PERTO[trem.distancia] : "—" },
       trem?.ok ? { rotulo: `Trem, ${trem.minutos} min`, valor: ienes(trem.custo) } : { rotulo: "Trem", valor: "—" },
     ],
     frase: r.lema,
