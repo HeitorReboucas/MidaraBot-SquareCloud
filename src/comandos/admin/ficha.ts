@@ -15,6 +15,7 @@ import { registrar } from "../../sistemas/registro.ts";
 import { devolverAoMiBank } from "../../sistemas/economia.ts";
 import { desligar } from "../../sistemas/empregos.ts";
 import { ienes } from "../../sistemas/mochila.ts";
+import { resetarPessoa } from "../../sistemas/reset.ts";
 
 const resposta = (i: ChatInputCommandInteraction, tipo: "sucesso" | "erro" | "info" | "aviso", frase: string) =>
   i.reply(cartao(tipo === "erro" ? "erro" : tipo === "sucesso" ? "sucesso" : "staff", [aviso(tipo, frase)], { efemera: true }));
@@ -130,6 +131,24 @@ export const GRUPO_FICHA: Grupo = {
         await atualizarListaDeAparencias(i.guild).catch(() => {});
         await registrar(i.guild, { quem: i.user.id, alvo: u.id, sistema: "Ficha", acao: "Apagar ficha", antes: `${f.nome} (aprovada)`, depois: `apagada; ${ienes(devolvido)} voltaram ao MiBank`, motivo: i.options.getString("motivo", true) });
         await i.editReply(cartao("sucesso", [aviso("sucesso", `Ficha de **${f.nome}** (<@${u.id}>) apagada. A raça e o potencial sorteados continuam guardados.`)]));
+      },
+    },
+    {
+      nome: "resetar",
+      descricao: "Reseta 100% a pessoa: ficha, rolagem, dinheiro, itens, emprego, casa, celular... (não tem volta)",
+      opcoes: (s) => s
+        .addUserOption((o) => o.setName("usuario").setDescription("Quem volta do zero").setRequired(true))
+        .addStringOption((o) => o.setName("confirmar").setDescription("Digite RESETAR").setRequired(true).setMaxLength(10))
+        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o 📋 logs").setRequired(true).setMinLength(5).setMaxLength(300)),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true);
+        if (i.options.getString("confirmar", true).trim().toUpperCase() !== "RESETAR") return void (await resposta(i, "erro", "Para resetar, digite **RESETAR** em `confirmar`. Não tem volta."));
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        const f = FICHAS.pegar(u.id);
+        const r = await resetarPessoa(i.guild, u.id);
+        const depois = `do zero; ${ienes(r.devolvido)} voltaram ao MiBank, ${r.apagados} registro(s) apagado(s), ${r.limpos} limpo(s), ${r.moradias} moradia(s) e ${r.posts} post(s) apagados`;
+        await registrar(i.guild, { quem: i.user.id, alvo: u.id, sistema: "Ficha", acao: "Reset total", antes: f ? `${f.nome} (aprovada)` : "sem ficha aprovada", depois, motivo: i.options.getString("motivo", true) });
+        await i.editReply(cartao("sucesso", [aviso("sucesso", `<@${u.id}> foi resetado(a) 100%: ${depois}. Pode criar a ficha de novo, rolando raça e potencial.`)]));
       },
     },
     {
