@@ -34,14 +34,16 @@ type ChaveCanal = string;
 const opcao = (c: Cargo, descricao?: string): OpcaoDaPergunta => ({ titulo: c.rotulo, emoji: c.emoji, cargos: [c.chave], descricao });
 
 /** Divisórias que todo membro recebe (a de Administração não: é só da equipe). */
-const DIVISORIAS_DO_MEMBRO = CARGOS.filter((c) => c.divisoria && c.chave !== "div_administracao").map((c) => c.chave);
+export const DIVISORIAS_DO_MEMBRO = CARGOS.filter((c) => c.divisoria && c.chave !== "div_administracao").map((c) => c.chave);
+
+/**
+ * Cargos que o personagem recebe ao ter a ficha aprovada (e de volta, se sair e voltar): ele ainda
+ * não tem nada, então começa como 🧳 Visitante. Antes vinham da pergunta obrigatória da Integração.
+ */
+export const BASE_DO_PERSONAGEM = ["membro", "visitante", ...DIVISORIAS_DO_MEMBRO];
 
 export const DESCRICAO_DO_SERVIDOR =
   "Roleplay slice of life no Japão moderno: escola, amizades, romance e vida na cidade. Servidor 16+, NSFW proibido para menores.";
-
-/** Cargos que todo membro novo recebe: a Integração só dá cargo por resposta, então vão na pergunta obrigatória. */
-// Todo mundo começa em Hanazono (cidade natal); o sistema de viagem troca a localização depois.
-const BASE_DO_MEMBRO = ["membro", "novato", "loc_hanazono", ...DIVISORIAS_DO_MEMBRO];
 
 /**
  * Perguntas da Integração, na ordem. Não há pergunta de idade: a Triagem de
@@ -60,23 +62,9 @@ export const PERGUNTAS: Pergunta[] = [
     soDepois: true,
     opcoes: secao("personalidade").map((c) => opcao(c)),
   },
-  {
-    // Obrigatória: é ela que dá Membro, Novato e as divisórias (BASE_DO_MEMBRO)
-    // em QUALQUER resposta. "Visitante" serve para quem só quer conversar.
-    titulo: "Como vai ser a vida do seu personagem?",
-    obrigatoria: true,
-    tipo: "botoes",
-    opcoes: secao("vida_rp").filter((c) => c.chave !== "ficha_aprovada").map((c) => ({
-      ...opcao(c, ({
-        estudante: "Escola Técnica Hanazono",
-        universitario: "Universidade Seiran",
-        trabalhador: "Café, loja, hotel, escritório...",
-        morador: "Vive a vida na cidade",
-        visitante: "Só de passagem, ou ainda não sei",
-      } as Record<string, string>)[c.chave]),
-      cargos: [c.chave, ...BASE_DO_MEMBRO],
-    })),
-  },
+  // A pergunta "Como vai ser a vida do seu personagem?" saiu (pedido do dono, 26/11/2026): o que o
+  // personagem faz vem dos sistemas (emprego, estudo, moradia, celular). Quem tem a ficha aprovada
+  // começa como 🧳 Visitante, com Membro e as divisórias (devolverCargos, ficha/analise.ts).
   {
     titulo: "Escolha a cor do seu nome",
     unica: true,

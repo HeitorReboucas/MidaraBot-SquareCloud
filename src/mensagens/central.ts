@@ -21,13 +21,13 @@ export const CENTRAL: Record<string, Fixa> = {
   cargos: (ctx) => {
     const secoes = SECOES_DE_CARGOS.filter((s) => s.autoatribuivel && s.chave !== "cores");
     const nomeDe: Record<string, string> = {
-      identidade: "Identidade", personalidade: "Personalidade", vida_rp: "Vida no RP",
+      identidade: "Identidade", personalidade: "Personalidade",
       notificacoes: "Notificações", mensagens: "Mensagens Diretas",
     };
+    // "Vida no RP" saiu daqui (26/11/2026): esses cargos vêm dos sistemas, não da escolha do membro.
     const regraDe: Record<string, string> = {
       identidade: "Quantos quiser.",
       personalidade: "Quantos quiser.",
-      vida_rp: `O que o seu personagem faz. ${ctx.r("ficha_aprovada")} é dado pela equipe.`,
       notificacoes: "Só é marcado(a) no que escolher.",
       mensagens: "Escolha um: diz se aceita DM.",
     };

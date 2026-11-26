@@ -179,7 +179,9 @@ export const SECOES_DE_CARGOS: SecaoDeCargos[] = [
     ],
   },
   {
-    chave: "vida_rp", titulo: "VIDA NO RP", emoji: "🏙️", autoatribuivel: true,
+    // Não é mais autoatribuível (pedido do dono, 26/11/2026): o que o personagem faz vem dos sistemas,
+    // e a ficha aprovada dá 🧳 Visitante (BASE_DO_PERSONAGEM em comunidade.ts).
+    chave: "vida_rp", titulo: "VIDA NO RP", emoji: "🏙️", autoatribuivel: false,
     cargos: [
       cargo("ficha_aprovada", "📜", "Ficha Aprovada", { descricao: "Libera escrever nos canais das cidades. Dado pela equipe.", autoatribuivel: false }),
       // O bot dá e tira sozinho (pedido do dono, 25/11/2026): quem tem celular na mochila vê a 📱 MIDARAHUB.
@@ -190,13 +192,13 @@ export const SECOES_DE_CARGOS: SecaoDeCargos[] = [
       cargo("universitario", "🎓", "Universitário"),
       cargo("trabalhador", "💼", "Trabalhador"),
       cargo("morador", "🏠", "Morador"),
-      cargo("visitante", "🧳", "Visitante"),
+      cargo("visitante", "🧳", "Visitante", { descricao: "Personagem recém-chegado: vem com a ficha aprovada." }),
     ],
   },
   {
     // Onde o personagem ESTÁ: cada cargo libera VER uma categoria de RP (cidade
-    // ou escola). Quem troca é o sistema de viagem (em breve) ou a equipe; quem
-    // entra no servidor começa em Hanazono (Integração, comunidade.ts).
+    // ou escola). Quem troca é o sistema de viagem ou a equipe; a ficha aprovada
+    // dá a cidade escolhida nela (devolverCargos, ficha/analise.ts).
     chave: "localizacao", titulo: "LOCALIZAÇÃO", emoji: "📍", autoatribuivel: false,
     cargos: [...CIDADES, ...ESCOLAS].map((r) =>
       cargo(`loc_${r.chave}`, r.emoji, r.nome, { descricao: `Está em ${r.nome}: vê os canais da categoria.` })),

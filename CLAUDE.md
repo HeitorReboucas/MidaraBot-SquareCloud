@@ -44,7 +44,10 @@ Já funcionam (24/11/2026):
   Parceria e Dúvida (o dono preferiu a denúncia ali, sem canal próprio); cada caso é um tópico privado,
   aviso no 🚨・denúncias da staff, um caso aberto por pessoa. Precisa do bot ligado (`npm start`).
 - **Sugestões em fórum**, com tags de status e post-tutorial fixado e trancado.
-- **Cargos e cores**: pela Integração nativa (`npm run comunidade`), sem bot.
+- **Cargos e cores**: pela Integração nativa (`npm run comunidade`), sem bot. A pergunta "Como vai ser a vida do
+  seu personagem?" (estudante, trabalhador, morador...) **saiu** (pedido do dono, 26/11/2026: isso vem dos sistemas);
+  a seção VIDA NO RP não é mais autoatribuível. A **ficha aprovada** dá 🧳 Visitante, Membro e as divisórias
+  (`BASE_DO_PERSONAGEM` em `comunidade.ts`, por `devolverCargos`), já que o personagem começa sem nada.
 - **Localização e viagem** (`src/sistemas/viagem.ts` regras, `viagem-telas.ts` telas, 25/11/2026, decidido com o dono):
   cada personagem está numa cidade (sem registro = a cidade escolhida na ficha, pedido do dono; sem ficha, Hanazono) e **só vê a categoria dela** (o bot troca o cargo `loc_`;
   a escola segue a cidade: Hanazono → Escola Técnica, Tokyo → Universidade). Distância: perto (mesma região), longe

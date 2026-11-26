@@ -4,6 +4,7 @@
 
 import type { Guild, ThreadChannel } from "discord.js";
 import { REGIOES } from "../../data/estrutura.ts";
+import { BASE_DO_PERSONAGEM } from "../../data/comunidade.ts";
 import { lerEstado } from "../../data/estado.ts";
 import { aviso, cartao as cartaoBase, edicao, type Payload } from "../../ui/container.ts";
 import { cargosDaFichaNova } from "../progresso.ts";
@@ -93,8 +94,8 @@ async function marcarCartao(guild: Guild, r: Rascunho, decisao: DecisaoDaStaff) 
 
 /** Cargo de localização da cidade da ficha (tira os outros de cidade). */
 /**
- * Cargos de quem tem ficha: 📜 Ficha Aprovada + a localização da cidade (tira as outras cidades,
- * inclusive o Hanazono que a Integração dá a quem entra). Usado na aprovação e quando alguém que
+ * Cargos de quem tem ficha: 📜 Ficha Aprovada + a localização da cidade (tira as outras cidades)
+ * + Membro, 🧳 Visitante e as divisórias (BASE_DO_PERSONAGEM). Usado na aprovação e quando alguém que
  * tem personagem SAI e VOLTA ao servidor (a ficha nunca é apagada por sair).
  * A cidade é onde o personagem ESTÁ (viagem); quem nunca viajou começa na cidade escolhida na ficha.
  * Devolve true se precisou dar algum cargo.
@@ -107,7 +108,8 @@ export async function devolverCargos(guild: Guild, usuario: string, cidade: stri
   if (!LOCAIS.pegar(usuario)) definirCidade(usuario, cidade as ChaveCidade);
   const daqui = cargosDeLocal(usuario).map((k) => estado.cargos[k]).filter((id): id is string => !!id);
   const outros = REGIOES.map((r) => estado.cargos[`loc_${r.chave}`]).filter((id): id is string => !!id && !daqui.includes(id));
-  const faltam = [...daqui, estado.cargos.ficha_aprovada].filter((id): id is string => !!id && !membro.roles.cache.has(id));
+  const base = BASE_DO_PERSONAGEM.map((k) => estado.cargos[k]);
+  const faltam = [...daqui, estado.cargos.ficha_aprovada, ...base].filter((id): id is string => !!id && !membro.roles.cache.has(id));
   await membro.roles.remove(outros.filter((id) => membro.roles.cache.has(id))).catch(() => {});
   if (faltam.length) await membro.roles.add(faltam).catch((e) => console.error("Cargos da ficha:", e));
   return faltam.length > 0;
