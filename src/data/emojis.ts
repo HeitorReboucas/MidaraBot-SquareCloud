@@ -62,7 +62,7 @@ export const EMOJIS: Record<string, readonly string[]> = {
   moradia: ["🏠", "🏡", "🏨"],
   servicos: ["🏢"],
   estudo: ["📖", "📚", "🧪", "🎼", "🔬", "🏛️", "🎸"],
-  esporte: ["🏀", "⚽", "🏊", "🏟️", "🏋️"],
+  esporte: ["🏀", "⚽", "🏊", "🏟️"],
 
   // Kit mínimo do TEXTO das mensagens (os que mais se repetem). O resto do texto fica Unicode.
   sucesso: ["✅", "👍"],
@@ -307,6 +307,23 @@ export const EMOJIS: Record<string, readonly string[]> = {
   inconsciente: ["💫"],
   mal_cheiroso: ["🦨"],
   imundo: ["🪰"],
+
+  // Lote 30 (26/11/2026): cômodos da moradia, obras e comida caseira.
+  banheiro: ["🚿"],
+  cozinha: ["🍳"],
+  escritorio: ["💻"],
+  garagem: ["🅿️"],
+  spa: ["🧖"],
+  adega: ["🍷"],
+  heliponto: ["🛬"],
+  academia: ["🏋️"],
+  projeto: ["🏗️"],
+  construir: ["🧱"],
+  obra: ["🔨"],
+  refeicao_caseira: ["🍚"],
+  marmita_caseira: ["🥡"],
+  curry_caseiro: ["🥘"],
+  nabe: ["🍲"],
 };
 
 const semVariacao = (e: string) => e.replace(/️/g, "");
