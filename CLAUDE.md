@@ -284,7 +284,10 @@ Já funcionam (24/11/2026):
   uma **planta**: vem com Quarto, Banheiro, Cozinha, Sala e Armazém no nível 1 e tem espaços livres (apartamento 1, casa 3, mansão 7);
   nível máximo 3 / 4 / 5. Cada nível tem função: 🛏️ Quarto (dormir: energia, vida 30-50%, 2-8 h sem Cansaço, moradores), 🚿 Banheiro
   (banho: higiene; ofurô dá energia 1×/8 h; **em casa o descanso não dá banho**, no hotel e no dormitório continua dando), 🍳 Cozinha
-  (Ingredientes viram refeição caseira, 4 receitas por nível, itens `refeicao_caseira`... sem preço), 🛋️ Sala (**RP dentro da moradia dá
+  (Ingredientes viram refeição caseira, 4 receitas por nível, itens `refeicao_caseira`... sem preço; cada receita sai ⚡ **rápido** ou
+  👩‍🍳 **com capricho**: minigame da **mesa de preparo em imagem** redesenhada a cada clique, 26/11/2026, `minigames/jogos-cozinha.ts` +
+  `ui/cozinha-imagem.ts`: 🧺 separar na cesta, 🥄 panela na ordem e mexer até o ponto, 🔥 tirar do fogo no ponto; Destreza; Excelente
+  +1 porção, Mal queima uma; os Ingredientes saem ao começar e a panela largada conta Mal), 🛋️ Sala (**RP dentro da moradia dá
   20-100% do XP**, `progresso.ts`), 📦 Armazém (o baú), 💻 Escritório (+1-5 s nos minigames), 🅿️ Garagem (combustível −10-50% saindo da
   cidade da casa, `cotarPara`), 🌱 Horta (regar 1×/dia: Ingredientes e rosas), e só na mansão 🧖 Spa (convidados usam), 🏋️ Academia
   (treino 1×/dia: XP, gasta o corpo), 🍷 Adega (baú só de bebidas), 🛬 Heliponto (manutenção das aeronaves −25-75%). **Obra**: só o
