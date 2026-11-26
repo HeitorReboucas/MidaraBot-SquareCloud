@@ -84,7 +84,10 @@ Já funcionam (24/11/2026):
   botões 🎒 Mochila e 💎 **Patrimônio** (`src/sistemas/patrimonio.ts`, pedido do dono 26/11/2026: a mochila é o que o
   personagem CARREGA; o patrimônio é o resto: 💴 carteira, conta e investido (conta e investido só o dono vê, e o total
   estimado), 🏠 imóveis (moradias, onde é morador, quarto do hotel), 🚗 veículos (guardados como item, mas **fora das telas
-  da mochila**) e 🌟 experiência (nível, XP acumulado, XP profissional, empregos); imóvel e veículo valem o preço de
+  da mochila**) e 🌟 experiência (nível, XP acumulado, XP profissional, empregos). A tela é uma **imagem de vitrine**
+  (`src/ui/patrimonio-imagem.ts`, pedido do dono 26/11/2026): caixinhas do dinheiro, cartões dos imóveis (ícones dos
+  cômodos, selo Dono/Morador/Hóspede/Sem luz), cartões da garagem com a arte do modelo e a faixa de experiência; o **fundo
+  é a melhor moradia onde vive** (`fundoDoPatrimonio`: rua ao anoitecer, apartamento, jardim da casa, salão da mansão); imóvel e veículo valem o preço de
   compra). Itens entram pela equipe (`/admin mochila dar`); o jogador **descarta** pelo
   botão da mochila e passa a outro jogador com **`/dar`** (presente com vários itens, Mi-Yens e bilhete:
   `montagem.ts` + `trocas.ts`; o outro aceita) e **`/trocar`** (**mesa de troca** ao vivo no canal, `mesa.ts`:

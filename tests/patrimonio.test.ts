@@ -54,6 +54,24 @@ test("patrimônio: um container V2 dentro dos limites; conta e investimento só 
   assert.ok(outro.includes("Sedã") && outro.includes("Mansão"));
 });
 
+test("patrimônio: vitrine em imagem, com o fundo da melhor moradia onde vive", async () => {
+  const { fundoDoPatrimonio, vitrineDe } = await import("../src/sistemas/patrimonio.ts");
+  const p = await telaPatrimonio(ficha, { dono: true });
+  assert.ok((p.files ?? []).some((a) => a.name === "patrimonio.webp"), "sem a imagem da vitrine");
+  assert.equal(fundoDoPatrimonio("1"), "mansao");
+  assert.equal(fundoDoPatrimonio("sem-casa"), "rua");
+  // Morador de uma casa (sem ser dono) também conta para o fundo.
+  MORADIAS_.gravar("2:casa", {
+    dono: "2", tipo: "casa", qualidade: "simples", cidade: "osaka", privada: true, moradores: ["3"], convidados: [], bau: [],
+    canal: null, vence: Date.now() + 86_400_000, desde: 0,
+  });
+  assert.equal(fundoDoPatrimonio("3"), "casa");
+  const v = vitrineDe(ficha, false);
+  assert.equal(v.total, null, "outro não vê o total");
+  assert.deepEqual(v.dinheiro.map((d) => d.rotulo), ["Carteira"]);
+  assert.deepEqual(v.veiculos.map((x) => x.nome).sort(), ["Jato particular", "Sedã"]);
+});
+
 test("mochila: veículo é patrimônio, não aparece na lista dela", async () => {
   const t = textoDe(await telaMochila(ficha, MOCHILAS.pegar("1")!, { vista: "todas" }));
   assert.ok(t.includes("Onigiri"));
