@@ -36,7 +36,7 @@ test("limites: nome, quantidade e tipos de item", () => {
   assert.ok(adicionar(cheia, "Item 3", 1).ok, "item que já existe ainda soma");
 });
 
-test("imagem da ficha sai como PNG 1200x560, com ou sem foto", async () => {
+test("imagem do perfil (diário) sai como PNG 1200x675, com ou sem foto, com ou sem efeitos", async () => {
   const sharp = (await import("sharp")).default;
   const { desenharFicha } = await import("../src/ui/ficha-imagem.ts");
   const atributos = [
@@ -45,12 +45,31 @@ test("imagem da ficha sai como PNG 1200x560, com ou sem foto", async () => {
     { nome: "Mental", emoji: "🧠", atual: 1, maximo: 6 },
     { nome: "Social", emoji: "💬", atual: 4, maximo: 9 },
   ];
-  for (const foto of [null, "nao-existe.png"]) {
-    const png = await desenharFicha({ nome: "Sakura Haruno", sub: "Elfo ・ 120 anos ・ Kyoto", foto, emojiSemFoto: "🧝", atributos, cor: 0xd9659f });
+  const corpo = [
+    { emoji: "❤️", nome: "Vida", valor: 12, max: 95 },
+    { emoji: "🍙", nome: "Fome", valor: 72, max: 100 },
+    { emoji: "💧", nome: "Sede", valor: 0, max: 100 },
+    { emoji: "⚡", nome: "Energia", valor: 84, max: 100 },
+    { emoji: "🧼", nome: "Higiene", valor: 90, max: 100 },
+  ];
+  const casos = [
+    { foto: null, efeitos: [], etiquetas: [{ emoji: "📍", texto: "Kyoto" }], cor: 0xd9659f },
+    {
+      foto: "nao-existe.png",
+      efeitos: [{ emoji: "🩹", nome: "Ferido(a)" }, { emoji: "🥵", nome: "Desidratação" }, { emoji: "🤢", nome: "Doença" }],
+      etiquetas: [{ emoji: "📍", texto: "Kyoto" }, { emoji: "☕", texto: "Barista ・ Café com um nome bem comprido mesmo" }, { emoji: "🎓", texto: "Faculdade de Exatas" }],
+      cor: 0xffffff, // cor clara: escurece
+    },
+  ];
+  for (const c of casos) {
+    const png = await desenharFicha({
+      nome: "Sakura Haruno", sub: "Elfo ・ Mulher ・ 120 anos", emojiSemFoto: "🧝", atributos, corpo,
+      nivel: { nivel: 12, titulo: "Rosto Conhecido", emoji: "🌸", noNivel: 640, precisa: 1200, maximo: false }, ...c,
+    });
     const meta = await sharp(png).metadata();
     assert.equal(meta.format, "png");
     assert.equal(meta.width, 1200);
-    assert.equal(meta.height, 560);
+    assert.equal(meta.height, 675);
   }
 });
 

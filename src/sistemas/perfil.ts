@@ -1,67 +1,108 @@
-// Perfil do personagem (/perfil, 25/11/2026, pedido do dono): a ficha aprovada em IMAGEM
-// (aparência + atributos) num container, com os botões 🎒 Mochila (o que carrega) e 💎 Patrimônio
+// Perfil do personagem (/perfil, 25/11/2026, pedido do dono): a ficha aprovada em IMAGEM, estilo diário
+// scrapbook (26/11/2026: aparência, nível e XP, atributos, corpo, onde está, emprego e estudos) num container, com os botões 🎒 Mochila (o que carrega) e 💎 Patrimônio
 // (dinheiro, imóveis, veículos e experiência: src/sistemas/patrimonio.ts). Tudo na cor do cargo de cor do dono
 // da ficha (src/sistemas/cor-pessoal.ts): a barra do container e a imagem.
 //
 // IDs dos botões: perfil:mochila:<usuário dono da ficha> | perfil:patrimonio:<usuário dono da ficha>
 
-import { ondeEsta, veiculosDe } from "./viagem.ts";
+import { localDe, MEIOS, nomeDaCidade, ondeEsta, veiculosDe } from "./viagem.ts";
 import { botaoDoVeiculo } from "./viagem-telas.ts";
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
 import { cidadePorChave } from "../data/cidades.ts";
 import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
-import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, progresso, rodape, texto, type Payload } from "../ui/container.ts";
+import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
-import { desenharFicha } from "../ui/ficha-imagem.ts";
+import { desenharFicha, type DadosDaImagem } from "../ui/ficha-imagem.ts";
+import { semEmoji } from "../ui/banner.ts";
+import { empresaPorId } from "../data/empresas.ts";
+import { cursoPorId } from "../data/estudos.ts";
+import { cargosDe, empregoDe } from "./empregos.ts";
+import { textoDosDiplomas } from "./estudos.ts";
+import { matriculaAtiva } from "./estudos-dados.ts";
 import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
 import { generoEmTexto, type Ficha } from "./ficha/regras.ts";
 import { mochilaDe, telaMochila } from "./mochila.ts";
 import { EMOJI_PATRIMONIO, telaPatrimonio } from "./patrimonio.ts";
-import { textoDoCorpo } from "./necessidades.ts";
+import { DEBUFFS, debuffsDe, energiaDe, higieneDe, MAXIMO, necessidadesDe, vidaDe, vidaMaximaDe } from "./necessidades.ts";
 import { NIVEL_MAX, nivelDe, pontosLivres, progressoDe, tituloDe } from "./progresso.ts";
 
 import { corDoUsuario } from "./cor-pessoal.ts";
 export { corDoMembro } from "./cor-pessoal.ts";
 
+/** Nível, título e XP para a imagem (src/sistemas/progresso.ts). */
+function nivelDaImagem(u: string): DadosDaImagem["nivel"] {
+  const { nivel, noNivel, precisa } = nivelDe(progressoDe(u).xp);
+  const t = tituloDe(nivel);
+  return { nivel, titulo: t.nome, emoji: t.emoji, noNivel, precisa, maximo: nivel === NIVEL_MAX };
+}
+
+/** Vida, fome, sede, energia, higiene e os debuffs (src/sistemas/necessidades.ts). */
+function corpoDaImagem(u: string): Pick<DadosDaImagem, "corpo" | "efeitos"> {
+  const n = necessidadesDe(u);
+  const vidaMax = vidaMaximaDe(u);
+  return {
+    corpo: [
+      { emoji: "❤️", nome: "Vida", valor: vidaDe(n, vidaMax), max: vidaMax },
+      { emoji: "🍙", nome: "Fome", valor: n.fome, max: MAXIMO },
+      { emoji: "💧", nome: "Sede", valor: n.sede, max: MAXIMO },
+      { emoji: "⚡", nome: "Energia", valor: energiaDe(n), max: MAXIMO },
+      { emoji: "🧼", nome: "Higiene", valor: higieneDe(n), max: MAXIMO },
+    ],
+    efeitos: debuffsDe(n, vidaMax).map((d) => ({ emoji: DEBUFFS[d].emoji, nome: DEBUFFS[d].nome })),
+  };
+}
+
+/** As etiquetas de baixo: onde está, o emprego principal (ou o de meio período) e os estudos. */
+function etiquetasDaImagem(u: string): DadosDaImagem["etiquetas"] {
+  const l = localDe(u);
+  const etiquetas: { emoji: string; texto: string }[] = [
+    l.viagem ? { emoji: MEIOS[l.viagem.meio]?.emoji ?? "🚆", texto: `indo para ${nomeDaCidade(l.viagem.destino)}` } : { emoji: "📍", texto: nomeDaCidade(l.cidade) },
+  ];
+  const emp = empregoDe(u) ?? empregoDe(u, "meio");
+  const e = emp && empresaPorId(emp.empresa);
+  if (emp && e) etiquetas.push({ emoji: e.emoji, texto: `${cargosDe(e)[emp.cargo]?.nome ?? "?"} ・ ${semEmoji(e.nome)}` });
+  const cursando = matriculaAtiva(u);
+  const diplomas = textoDosDiplomas(u);
+  if (cursando) etiquetas.push({ emoji: "🎓", texto: semEmoji(cursoPorId(cursando.curso)?.nome ?? "Estudante") });
+  else if (diplomas) etiquetas.push({ emoji: "🎓", texto: semEmoji(diplomas) });
+  return etiquetas;
+}
+
 /** A imagem da ficha (PNG), na cor do cargo de cor do dono. */
 export function imagemDaFicha(f: Ficha, cor: number = COR.personagens): Promise<Buffer> {
   const raca = racaPorChave(f.raca);
-  const cidade = cidadePorChave(f.cidade);
   return desenharFicha({
     nome: f.nome,
-    sub: [raca?.nome, generoEmTexto(f), `${f.idade} anos`, cidade.nome].filter(Boolean).join(" ・ "),
+    sub: [raca?.nome, generoEmTexto(f), `${f.idade} anos`].filter(Boolean).join(" ・ "),
     foto: caminhoDaImagem(f.aparencia),
     emojiSemFoto: raca?.emoji ?? "🌸",
     atributos: ATRIBUTOS.map((at) => ({ nome: at.nome, emoji: at.emoji, atual: f.atributos[at.chave], maximo: f.potencial[at.chave] })),
     cor,
+    nivel: nivelDaImagem(f.usuario),
+    ...corpoDaImagem(f.usuario),
+    etiquetas: etiquetasDaImagem(f.usuario),
   });
 }
 
-/** Nível, título e a barra de XP (src/sistemas/progresso.ts). */
-function blocoDoNivel(f: Ficha): string {
-  const p = progressoDe(f.usuario);
-  const { nivel, noNivel, precisa } = nivelDe(p.xp);
-  const t = tituloDe(nivel);
-  const livres = pontosLivres(p);
+/** O que a imagem não mostra: chegada da viagem e os pontos para distribuir. */
+function avisosDoPerfil(f: Ficha): string | null {
+  const livres = pontosLivres(progressoDe(f.usuario));
   return [
-    `🌟 **Nível ${nivel}** ・ ${t.emoji} ${t.nome}`,
-    nivel === NIVEL_MAX ? "-# Nível máximo!" : `-# ${progresso(noNivel, precisa)} XP`,
+    localDe(f.usuario).viagem ? ondeEsta(f.usuario) : null,
     livres ? `✨ **${livres}** ponto(s) de atributo para distribuir` : null,
-  ].filter(Boolean).join("\n");
+  ].filter(Boolean).join("\n") || null;
 }
 
 export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono = false): Promise<Payload> {
   const arquivo = new AttachmentBuilder(await imagemDaFicha(f, cor), { name: "perfil.png" });
   const cidade = cidadePorChave(f.cidade);
+  const avisos = avisosDoPerfil(f);
   return cartao(cor, [
     texto(`## ${ornar(f.nome, "fita")}\n-# ${cidade.emoji} mora em ${cidade.nome} ・ <@${f.usuario}>`),
     imagem("attachment://perfil.png", `Ficha de ${f.nome}`),
-    rodape("Barras: atributo atual / potencial (o máximo que ele alcança)", "fofo", f.usuario),
-    divisoria(),
-    // Vida, fome, sede, energia e higiene (src/sistemas/necessidades.ts).
-    texto(`${ondeEsta(f.usuario)}\n${textoDoCorpo(f.usuario)}`),
-    divisoria(),
-    texto(blocoDoNivel(f)),
+    rodape("Bolinhas cheias: atributo atual ・ vazadas: até o potencial (o máximo que ele alcança)", "fofo", f.usuario),
+    // A imagem já mostra nível, XP, corpo e onde está: no texto, só o que ela não mostra.
+    ...(avisos ? [divisoria(), texto(avisos)] : []),
     divisoria(),
     linha(
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),

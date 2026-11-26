@@ -80,7 +80,10 @@ Já funcionam (24/11/2026):
   mês no dia 1º, uma comemoração por pessoa por ano.
 
 - **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026): `/perfil`
-  mostra (só para quem usou) a ficha aprovada em **imagem** (`src/ui/ficha-imagem.ts`: aparência + barras atual/potencial) com o
+  mostra (só para quem usou) a ficha aprovada em **imagem**, estilo **diário scrapbook** (`src/ui/ficha-imagem.ts`, pedido do dono
+  26/11/2026: caderno quadriculado na cor pessoal, aparência em polaroid com fita washi, adesivo do nível, título e a barra de XP,
+  post-it dos atributos em bolinhas cheias = atual / vazadas = potencial, post-it "como estou" com o corpo e os efeitos, e
+  etiquetas de onde está, emprego e estudos; o texto do container só traz o que a imagem não mostra) com o
   botões 🎒 Mochila e 💎 **Patrimônio** (`src/sistemas/patrimonio.ts`, pedido do dono 26/11/2026: a mochila é o que o
   personagem CARREGA; o patrimônio é o resto: 💴 carteira, conta e investido (conta e investido só o dono vê, e o total
   estimado), 🏠 imóveis (moradias, onde é morador, quarto do hotel), 🚗 veículos (guardados como item, mas **fora das telas
