@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 process.env.MIDARA_BANCO = ":memory:";
 const E = await import("../src/sistemas/economia.ts");
 const J = await import("../src/sistemas/empregos.ts");
-const { EMPRESAS, NIVEIS_DE_CARGO, empresaPorId } = await import("../src/data/empresas.ts");
+const { EMPRESAS, nivelDoCargo, empresaPorId, indiceDoCeo } = await import("../src/data/empresas.ts");
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { MOCHILAS } = await import("../src/sistemas/mochila.ts");
 const { PROGRESSO, xpNoComecoDo } = await import("../src/sistemas/progresso.ts");
@@ -24,7 +24,7 @@ const celular = (u: string) => MOCHILAS.gravar(u, { itens: [{ id: "celular_basic
 const prefeitura = empresaPorId("prefeitura")!;
 const canal = lerEstado().canais[prefeitura.canal]!;
 // Os cargos são sorteados por empresa: o teste lê os números de verdade da prefeitura.
-const [inicial, efetivo] = prefeitura.cargos;
+const [inicial, efetivo] = prefeitura.cargos as [typeof prefeitura.cargos[0], typeof prefeitura.cargos[0]];
 const base = inicial.salario;
 const DIA = 24 * 60 * 60 * 1000;
 
@@ -40,22 +40,25 @@ test("empresas abrem com caixa da reserva, uma vez; nada nasce", () => {
   bate();
 });
 
-test("cargos sorteados: vagas nas faixas, requisitos derivados do salário, alguns acima do teto do humano", () => {
+test("cargos sorteados: de 4 a 6 por empresa, CEO único no fim, nada pede ou paga menos que o de baixo", () => {
   const humano = 7;
   for (const e of EMPRESAS) {
+    assert.ok(e.cargos.length >= 4 && e.cargos.length <= 6, `${e.id}: ${e.cargos.length} cargos`);
+    assert.equal(e.cargos.at(-1)!.vagas, 1, `${e.id}: o CEO é uma vaga só`);
     e.cargos.forEach((c, n) => {
-      const nv = NIVEIS_DE_CARGO[n]!;
+      const nv = nivelDoCargo(n, e.cargos.length);
       assert.ok(c.vagas >= nv.vagas[0] && c.vagas <= nv.vagas[1], `${e.id} ${c.nome}: vagas`);
-      assert.ok(c.salario >= nv.salario[e.tipo][0] - 5 && c.salario <= nv.salario[e.tipo][1] + 5, `${e.id} ${c.nome}: salário`);
-      if (n) assert.ok(c.reqAtributo >= e.cargos[n - 1]!.reqAtributo, `${e.id}: cargo acima não pede menos`);
+      assert.ok(c.salario >= nv.salario[e.tipo][0] - 5, `${e.id} ${c.nome}: salário`);
+      if (n) {
+        const de = e.cargos[n - 1]!;
+        assert.ok(c.reqAtributo >= de.reqAtributo && c.reqNivel >= de.reqNivel && c.reqTurnos >= de.reqTurnos && c.salario > de.salario, `${e.id}: ${c.nome} acima de ${de.nome}`);
+      }
     });
   }
-  for (const n of [0, 1, 2]) {
-    const lista = EMPRESAS.filter((e) => e.tipo === "comercio").map((e) => e.cargos[n]!).sort((a, b) => a.salario - b.salario);
-    for (let i = 1; i < lista.length; i++) assert.ok(lista[i]!.reqNivel >= lista[i - 1]!.reqNivel, "quem paga mais pede mais nível");
-  }
-  assert.ok(EMPRESAS.some((e) => e.cargos[2].reqAtributo > humano), "algum cargo fica fora do alcance do humano");
-  assert.ok(new Set(EMPRESAS.map((e) => e.cargos[0].salario)).size > 5, "salários variados");
+  assert.ok(new Set(EMPRESAS.map((e) => e.cargos.length)).size === 3, "o tamanho da carreira varia");
+  assert.ok(EMPRESAS.some((e) => e.cargos.some((c) => c.estudo === "faculdade")) && EMPRESAS.some((e) => e.cargos.some((c) => c.estudo === "tecnico")));
+  assert.ok(EMPRESAS.some((e) => e.cargos.at(-1)!.reqAtributo > humano), "algum cargo fica fora do alcance do humano");
+  assert.ok(new Set(EMPRESAS.map((e) => e.cargos[0]!.salario)).size > 5, "salários variados");
   assert.deepEqual(empresaPorId("prefeitura")!.cargos, prefeitura.cargos, "sempre os mesmos números para a mesma empresa");
 });
 
@@ -178,4 +181,49 @@ test("menus de empresas cabem no Discord: até 25 opções por menu (públicas e
   assert.ok(grupos.every((g) => g.lista.length <= 25), "todo grupo cabe num menu");
   assert.equal(grupos.reduce((s, g) => s + g.lista.length, 0), EMPRESAS.length, "nenhuma empresa fica de fora");
   assert.ok(grupos.length + 2 <= 5, "o formulário de contratar cabe (5 campos: grupos + cargo + motivo)");
+});
+
+test("CEO: promove (não a CEO), rebaixa e demite só na própria empresa; estudo é só marcado", async () => {
+  const C = await import("../src/sistemas/ceo.ts");
+  const ceo = indiceDoCeo(prefeitura);
+  for (const u of ["chefe", "func", "outro"]) { ficha(u, 9); nivel(u, 50); }
+  J.EMPREGOS.gravar("chefe", { empresa: "prefeitura", cargo: ceo, desde: 0, turnos: 500 });
+  J.EMPREGOS.gravar("func", { empresa: "prefeitura", cargo: 0, desde: 0, turnos: 500 });
+  J.EMPREGOS.gravar("outro", { empresa: "konbini", cargo: 0, desde: 0, turnos: 0 });
+  assert.equal(C.promover("func", "chefe").ok, false, "só o CEO administra");
+  assert.equal(C.promover("chefe", "outro").ok, false, "outra empresa");
+  assert.ok(C.promover("chefe", "func").ok);
+  assert.equal(J.EMPREGOS.pegar("func")!.cargo, 1);
+  J.EMPREGOS.gravar("func", { ...J.EMPREGOS.pegar("func")!, cargo: ceo - 1 });
+  assert.match((C.promover("chefe", "func") as { erro: string }).erro, /CEO/);
+  assert.ok(C.rebaixar("chefe", "func").ok);
+  assert.equal(J.EMPREGOS.pegar("func")!.cargo, ceo - 2);
+  assert.ok(J.requisitos("func", prefeitura, ceo).some((r) => /em breve/.test(r.texto) && r.ok), "faculdade aparece, mas não bloqueia");
+  assert.ok(C.demitir("chefe", "func").ok);
+  assert.equal(J.EMPREGOS.pegar("func"), null);
+  assert.equal(C.demitir("chefe", "chefe").ok, false);
+});
+
+test("CEO: preço só dentro de 70% a 150% e nunca no item tabelado", async () => {
+  const C = await import("../src/sistemas/ceo.ts");
+  const { prateleira } = await import("../src/sistemas/lojas.ts");
+  const shopping = empresaPorId("shopping")!;
+  J.EMPREGOS.gravar("chefe", { empresa: "shopping", cargo: indiceDoCeo(shopping), desde: 0, turnos: 0 });
+  assert.equal(C.faixaDePreco("shopping", "celular_basico"), null, "celular básico é tabelado");
+  const item = prateleira("shopping").find((p) => C.faixaDePreco("shopping", p.id))!;
+  const [min, max] = C.faixaDePreco("shopping", item.id)!;
+  assert.equal(C.mudarPreco("chefe", item.id, max + 1).ok, false);
+  assert.ok(C.mudarPreco("chefe", item.id, min).ok);
+  assert.equal(prateleira("shopping").find((p) => p.id === item.id)!.preco, min);
+});
+
+test("CEO 7 dias sem turno volta um cargo; quem era chefe (3 cargos) vai para antes do CEO", async () => {
+  const agora = Date.UTC(2027, 0, 10, 15);
+  J.EMPREGOS.gravar("chefe", { empresa: "prefeitura", cargo: indiceDoCeo(prefeitura), desde: agora - 8 * DIA, turnos: 0 });
+  await J.rotinaDosEmpregos(agora);
+  assert.equal(J.EMPREGOS.pegar("chefe")!.cargo, indiceDoCeo(prefeitura) - 1);
+  J.EMPREGOS.gravar("velho", { empresa: "hospital", cargo: 2, desde: agora, turnos: 0 });
+  assert.equal(J.migrarCargosAntigos(), 1);
+  assert.equal(J.EMPREGOS.pegar("velho")!.cargo, indiceDoCeo(empresaPorId("hospital")!) - 1);
+  assert.equal(J.migrarCargosAntigos(), 0, "só uma vez");
 });

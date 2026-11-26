@@ -15,7 +15,7 @@ import { comandosEmJson, tratarComando } from "./comandos/index.ts";
 import { rodarAniversarios, tratarAniversario } from "./sistemas/aniversarios.ts";
 import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } from "./sistemas/ficha/aparencias.ts";
 import { registrarRP } from "./sistemas/progresso.ts";
-import { abrirEmpresas, contarNoTurno, rotinaDosEmpregos } from "./sistemas/empregos.ts";
+import { abrirEmpresas, migrarCargosAntigos, contarNoTurno, rotinaDosEmpregos } from "./sistemas/empregos.ts";
 import { prepararEconomia } from "./sistemas/economia.ts";
 import { fecharTopicosParados, migrarFichasSemPotencial } from "./sistemas/ficha/analise.ts";
 import { consertarTelas, tratarFicha } from "./sistemas/ficha/fluxo.ts";
@@ -27,6 +27,7 @@ import { tratarMesa } from "./sistemas/mesa.ts";
 import { tratarPontos } from "./sistemas/pontos.ts";
 import { tratarBanco } from "./sistemas/banco.ts";
 import { tratarTrabalho } from "./sistemas/trabalho.ts";
+import { tratarCeo } from "./sistemas/ceo.ts";
 import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
 import { postarNoticiasPendentes, tratarCelular } from "./sistemas/celular/telas.ts";
 import { sincronizarCelulares } from "./sistemas/celular/cargo.ts";
@@ -101,6 +102,8 @@ client.once(Events.ClientReady, async (c) => {
   try {
     const e = prepararEconomia();
     if (e.ligou || e.creditados) console.log(`Economia: ${e.ligou ? "reserva inicial emitida; " : ""}${e.creditados} personagem(ns) creditado(s).`);
+    const migrados = migrarCargosAntigos();
+    if (migrados) console.log(`Empregos: ${migrados} chefe(s) foram para o cargo antes do CEO.`);
     const abertas = abrirEmpresas();
     if (abertas) console.log(`Economia: ${abertas} empresa(s) abriram o caixa.`);
   } catch (e) {
@@ -154,6 +157,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarPontos(interaction)) return;
     if (await tratarBanco(interaction)) return;
     if (await tratarTrabalho(interaction)) return;
+    if (await tratarCeo(interaction)) return;
     if (await tratarLoja(interaction)) return;
     if (await tratarViagem(interaction)) return;
     if (await tratarCelular(interaction)) return;

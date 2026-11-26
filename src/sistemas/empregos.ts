@@ -21,7 +21,7 @@ import { randomUUID } from "node:crypto";
 import type { Client } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import { lerEstado } from "../data/estado.ts";
-import { EMPRESAS, empresaPorId, type Cargo, type Empresa } from "../data/empresas.ts";
+import { EMPRESAS, ESTUDOS, empresaPorId, indiceDoCeo, type Cargo, type Empresa } from "../data/empresas.ts";
 import { itemPorId } from "../data/itens.ts";
 import { ATRIBUTOS } from "../data/racas.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
@@ -37,8 +37,8 @@ import { nivelDe, progressoDe } from "./progresso.ts";
 
 export interface Emprego {
   empresa: string;
-  /** 0 inicial, 1 efetivo, 2 chefe. */
-  cargo: 0 | 1 | 2;
+  /** Índice em cargosDe(empresa): 0 é o inicial, o último é o CEO. */
+  cargo: number;
   desde: number;
   /** Turnos válidos nesta empresa (contam para a promoção). */
   turnos: number;
@@ -73,6 +73,8 @@ export const TURNO_MAXIMO_MS = 3 * 60 * 60 * 1000;
 export const XP_PROFISSIONAL_POR_TURNO = 10;
 export const DIAS_PARA_AVISO = 12;
 export const DIAS_PARA_DESLIGAR = 14;
+/** CEO sem turno há 7 dias volta ao cargo de baixo e libera a vaga (decisão do dono). */
+export const DIAS_CEO_INATIVO = 7;
 export const TURNOS_NO_CAIXA_INICIAL = 3;
 const DIA = 24 * 60 * 60 * 1000;
 
@@ -82,9 +84,39 @@ const mesAnterior = (ano: number, mes: number) => (mes === 1 ? `${ano - 1}-12` :
 // ---------------- Cargos, vagas e requisitos ----------------
 
 /** Os cargos da empresa com as mudanças da equipe por cima do padrão. */
-export function cargosDe(e: Empresa): [Cargo, Cargo, Cargo] {
+export function cargosDe(e: Empresa): Cargo[] {
   const muda = CONFIG.pegar(e.id)?.cargos ?? [];
-  return e.cargos.map((c, n) => ({ ...c, ...muda[n] })) as [Cargo, Cargo, Cargo];
+  return e.cargos.map((c, n) => ({ ...c, ...muda[n] }));
+}
+export const ehCeo = (emp: Emprego | null | undefined) => {
+  const e = emp && empresaPorId(emp.empresa);
+  return !!e && emp!.cargo === indiceDoCeo(e);
+};
+
+/**
+ * Uma vez (cargos variáveis, 25/11/2026): antes eram 3 cargos e o 2 era o "chefe". Quem era chefe vai para
+ * o último cargo antes do CEO, e a mudança da equipe nesse cargo vai junto.
+ */
+const MIGRACOES = colecao<{ em: number }>("migracoes");
+export function migrarCargosAntigos(agora = Date.now()): number {
+  if (MIGRACOES.pegar("cargos-variaveis")) return 0;
+  let n = 0;
+  transacao(() => {
+    for (const [u, emp] of EMPREGOS.todos()) {
+      const e = empresaPorId(emp.empresa);
+      if (e && emp.cargo === 2 && indiceDoCeo(e) - 1 !== 2) { EMPREGOS.gravar(u, { ...emp, cargo: indiceDoCeo(e) - 1 }); n++; }
+    }
+    for (const [id, cfg] of CONFIG.todos()) {
+      const e = empresaPorId(id);
+      if (!e || indiceDoCeo(e) - 1 === 2 || !cfg.cargos[2]) continue;
+      const cargos = [...cfg.cargos];
+      cargos[indiceDoCeo(e) - 1] = cargos[2]!;
+      cargos[2] = {};
+      CONFIG.gravar(id, { cargos });
+    }
+    MIGRACOES.gravar("cargos-variaveis", { em: agora });
+  });
+  return n;
 }
 
 export const empregoDe = (u: string) => EMPREGOS.pegar(u);
@@ -108,6 +140,8 @@ export function requisitos(u: string, e: Empresa, cargo: number, turnosNaEmpresa
     { texto: `🌟 Nível ${c.reqNivel}`, ok: nivel >= c.reqNivel },
   ];
   if (c.reqTurnos) lista.push({ texto: `🕐 ${c.reqTurnos} turnos na empresa`, ok: turnosNaEmpresa >= c.reqTurnos });
+  // Estudo: por enquanto só marcado (o sistema de estudos vem depois); não bloqueia.
+  if (c.estudo) lista.push({ texto: `${ESTUDOS[c.estudo].emoji} ${ESTUDOS[c.estudo].nome} (em breve)`, ok: true });
   return lista;
 }
 
@@ -126,7 +160,7 @@ export function podeContratar(u: string, e: Empresa): Resultado {
 }
 
 /** Contrata (o jogador, conferindo tudo; ou a equipe, com `forcar`, no cargo que quiser). */
-export function contratar(u: string, empresa: string, { cargo = 0, forcar = false }: { cargo?: 0 | 1 | 2; forcar?: boolean } = {}): Resultado {
+export function contratar(u: string, empresa: string, { cargo = 0, forcar = false }: { cargo?: number; forcar?: boolean } = {}): Resultado {
   const e = empresaPorId(empresa);
   if (!e) return { ok: false, erro: "Empresa desconhecida." };
   return transacao(() => {
@@ -134,6 +168,7 @@ export function contratar(u: string, empresa: string, { cargo = 0, forcar = fals
       const pode = podeContratar(u, e);
       if (!pode.ok) return pode;
     } else if (!FICHAS.pegar(u)) return { ok: false as const, erro: "Essa pessoa não tem ficha aprovada." };
+    if (!Number.isInteger(cargo) || cargo < 0 || cargo >= e.cargos.length) return { ok: false as const, erro: `A ${e.nome} tem ${e.cargos.length} cargos.` };
     EMPREGOS.gravar(u, { empresa, cargo, desde: Date.now(), turnos: 0 });
     return { ok: true as const };
   });
@@ -204,8 +239,8 @@ function somarFolha(empresa: string, valor: number, agora: number): void {
 /** Sobe de cargo se der: turnos, requisitos do próximo cargo e vaga. Devolve o cargo novo ou null. */
 function tentarPromover(u: string, emp: Emprego): Emprego | null {
   const e = empresaPorId(emp.empresa);
-  if (!e || emp.cargo >= 2) return null;
-  const proximo = (emp.cargo + 1) as 1 | 2;
+  if (!e || emp.cargo >= indiceDoCeo(e)) return null;
+  const proximo = emp.cargo + 1;
   if (!vagasLivres(e, proximo)) return null;
   if (!requisitos(u, e, proximo, emp.turnos).every((r) => r.ok)) return null;
   return { ...emp, cargo: proximo };
@@ -315,6 +350,12 @@ export async function rotinaDosEmpregos(agora = Date.now(), client?: Client): Pr
     const desde = emp.ultimoTurno ?? emp.desde;
     const dias = (agora - desde) / DIA;
     const e = empresaPorId(emp.empresa);
+    if (e && emp.cargo === indiceDoCeo(e) && dias >= DIAS_CEO_INATIVO && dias < DIAS_PARA_DESLIGAR) {
+      // CEO parado: volta um cargo e a vaga de CEO abre para o próximo que cumprir os requisitos.
+      EMPREGOS.gravar(u, { ...emp, cargo: emp.cargo - 1 });
+      publicarNoticia({ titulo: "🪑 Cadeira de CEO vaga", texto: `A ${e.nome} está sem CEO: ${FICHAS.pegar(u)?.nome ?? "quem ocupava"} ficou ${DIAS_CEO_INATIVO} dias sem turno e voltou a ${cargosDe(e)[emp.cargo - 1]!.nome}.`, tipo: "auto" }, agora);
+      continue;
+    }
     if (dias >= DIAS_PARA_DESLIGAR) {
       desligar(u);
       await dm(client, u, `Você foi desligado(a) de **${e?.nome ?? emp.empresa}** por ${DIAS_PARA_DESLIGAR} dias sem turno. A vaga voltou a abrir; procure outra no MidaraJobs (/celular → 💼).`);

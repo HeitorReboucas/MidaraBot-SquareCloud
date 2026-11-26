@@ -19,7 +19,7 @@ import { desenharCartaz, desenharCracha } from "../ui/trabalho-imagem.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import {
-  CARREIRAS, MINIMO_DO_TURNO, baterPonto, cargosDe, contratar, desligar, empregoDe, encerrarTurno, entrevistouHoje, marcarEntrevista, podeContratar,
+  CARREIRAS, MINIMO_DO_TURNO, baterPonto, cargosDe, ehCeo, contratar, desligar, empregoDe, encerrarTurno, entrevistouHoje, marcarEntrevista, podeContratar,
   requisitos, resultadoDoPonto, temCelular, vagasLivres,
 } from "./empregos.ts";
 import {
@@ -146,7 +146,7 @@ export async function imagemDoCracha(u: string, cor: number): Promise<Buffer | n
     empresa: e.nome, emojiDaEmpresa: e.emoji, cargo: cargos[emp.cargo].nome,
     desde: new Date(emp.desde).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }),
     turnos: emp.turnos, salario: cargos[emp.cargo].salario, hoje,
-    proximo: emp.cargo < 2 ? { nome: cargos[emp.cargo + 1]!.nome, turnos: cargos[emp.cargo + 1]!.reqTurnos } : null,
+    proximo: emp.cargo < cargos.length - 1 ? { nome: cargos[emp.cargo + 1]!.nome, turnos: cargos[emp.cargo + 1]!.reqTurnos } : null,
     xpProfissional: CARREIRAS.pegar(u)?.xp ?? 0, cor,
   });
 }
@@ -172,6 +172,7 @@ async function telaEmprego(u: string, cor: number, recado?: Recado): Promise<Pay
       emp.turno
         ? botao({ id: "trab:encerrar", rotulo: "Encerrar turno", emoji: "🏁", estilo: ButtonStyle.Success })
         : botao({ id: "trab:ponto", rotulo: "Bater ponto", emoji: "🕐", estilo: ButtonStyle.Primary, desativado: feito }),
+      ...(ehCeo(emp) ? [botao({ id: "ceo:painel", rotulo: "Administrar", emoji: "👑", estilo: ButtonStyle.Success })] : []),
       botao({ id: "trab:demissao", rotulo: "Pedir demissão", emoji: "🚪", estilo: ButtonStyle.Danger }),
     ),
   ], { anexos: [new AttachmentBuilder(png, { name: "cracha.png" })], efemera: true });

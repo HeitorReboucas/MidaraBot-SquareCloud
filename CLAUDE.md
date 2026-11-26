@@ -145,6 +145,13 @@ Já funcionam (24/11/2026):
   do MiBank = o que cada empresa pagou no mês anterior. Telas pelo **/celular → 💼 MidaraJobs** (saiu do /perfil), com **imagens** (crachá e
   cartaz da vaga, `src/ui/trabalho-imagem.ts`). `/admin empresas painel|pessoa`: tudo (cargos, caixa, contratar,
   promover, desligar). Estudante fica para a fase de estudos.
+- **Carreira e CEO** (`src/data/empresas.ts`, `src/sistemas/ceo.ts`, 25/11/2026, decidido com o dono): cada empresa tem de **4 a 6
+  cargos** (varia por empresa; `nivelDoCargo` reparte as faixas) e o último é o **CEO, vaga única**, que chega por promoção
+  automática e **volta um cargo após 7 dias sem turno**. Pelo MidaraJobs → 👑 Administrar, o CEO vê caixa, folha e pendências,
+  **promove** (até antes do CEO), **rebaixa** e **demite** (com motivo, 📋 logs e aviso no MidaraChat), e na loja muda **preço**
+  (70% a 150% do padrão; item tabelado não) e **repõe** pelo caixa. Cargos com **🛠️ curso técnico / 🎓 faculdade** (`@t`/`@f`
+  no nome) estão **só marcados** ("em breve"), sem bloquear, até existir o sistema de estudos. Quem era chefe (3 cargos) foi
+  para o cargo antes do CEO (`migrarCargosAntigos`, uma vez).
 - **Minigames do trabalho** (`src/sistemas/minigames/`, 25/11/2026, pedido do dono): um jogo por empresa (30, cada um com
   um recurso do Discord: imagem gerada, menu, spoiler, formulário com texto/caixas/escolha única, sequência de botões,
   vários menus, contagem `<t:R>`). 3 rodadas com tempo; o **atributo-chave ajuda**: 15 s + 2 s por ponto e margem de erro

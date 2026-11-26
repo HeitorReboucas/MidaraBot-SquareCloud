@@ -9,7 +9,7 @@
 //      formulários admempform:<ação>:<alvo>[:<cargo>]
 
 import { LabelBuilder, StringSelectMenuBuilder, type Interaction, type ModalSubmitInteraction } from "discord.js";
-import { EMPRESAS, empresaPorId, gruposDeEmpresas, type Empresa } from "../../data/empresas.ts";
+import { EMPRESAS, empresaPorId, gruposDeEmpresas, indiceDoCeo, type Empresa } from "../../data/empresas.ts";
 import { SemSaldo, mover, saldoDe } from "../../sistemas/economia.ts";
 import { CONFIG, EMPREGOS, ENTREVISTAS, PENDENTES, cargosDe, contratar, desligar, empregados, empregoDe, pagoNoMes, resultadoDoPonto } from "../../sistemas/empregos.ts";
 import { PARTIDAS, RESULTADOS, type Nivel } from "../../sistemas/minigames/motor.ts";
@@ -141,7 +141,8 @@ export async function tratarAdminEmpresas(i: Interaction): Promise<boolean> {
     await i.showModal(formularioDeAdmin(`admempform:contratar:${alvo}`, `Contratar ${nome(alvo)}`.slice(0, 45), [
       // Duas listas (25 opções no máximo por menu): escolha a empresa em UMA delas.
       ...gruposDeEmpresas().map((g) => seletor(`empresa_${g.id}`, `${g.rotulo.replace(/^\S+ /, "")} (ou em branco)`.slice(0, 45), g.lista.map((x) => ({ valor: x.id, rotulo: x.nome, emoji: x.emoji })), false)),
-      seletor("cargo", "Cargo", [0, 1, 2].map((n) => ({ valor: String(n), rotulo: ["1. Inicial", "2. Efetivo", "3. Chefe"][n]! }))),
+      // As empresas têm de 4 a 6 cargos: "CEO" é sempre o último; um número acima do que a empresa tem é recusado.
+      seletor("cargo", "Cargo", [...[0, 1, 2, 3, 4].map((n) => ({ valor: String(n), rotulo: n ? `${n + 1}º cargo` : "1º cargo (inicial)" })), { valor: "ceo", rotulo: "👑 CEO (o último)" }]),
     ]));
   } else if (acao === "cargopessoa") {
     const emp = empregoDe(alvo);
@@ -221,13 +222,16 @@ async function formulario(i: ModalSubmitInteraction<"cached">, acao: string, alv
     const escolhidas = gruposDeEmpresas().flatMap((g) => i.fields.getStringSelectValues(`empresa_${g.id}`));
     if (escolhidas.length !== 1) return void (await tela(await painelDaPessoa(alvo, { tipo: "erro", frase: "Escolha UMA empresa (em uma das listas)." })));
     const empresa = escolhidas[0]!;
-    const cargo = Number(i.fields.getStringSelectValues("cargo")[0]) as 0 | 1 | 2;
+    const valor = i.fields.getStringSelectValues("cargo")[0];
+    const ee = empresaPorId(empresa);
+    const cargo = valor === "ceo" && ee ? indiceDoCeo(ee) : Number(valor);
+    if (ee && cargo >= ee.cargos.length) return void (await tela(await painelDaPessoa(alvo, { tipo: "erro", frase: `A ${ee.nome} só tem ${ee.cargos.length} cargos.` })));
     desligar(alvo);
     const r = contratar(alvo, empresa, { cargo, forcar: true });
     if (!r.ok) return void (await tela(await painelDaPessoa(alvo, { tipo: "erro", frase: r.erro })));
   } else if (acao === "cargopessoa") {
     const emp = empregoDe(alvo);
-    if (emp) EMPREGOS.gravar(alvo, { ...emp, cargo: Number(i.fields.getStringSelectValues("cargo")[0]) as 0 | 1 | 2 });
+    if (emp) EMPREGOS.gravar(alvo, { ...emp, cargo: Number(i.fields.getStringSelectValues("cargo")[0]) });
   } else if (acao === "desligar") desligar(alvo);
   const nomes: Record<string, string> = { contratar: "Contratar", cargopessoa: "Mudar cargo", desligar: "Desligar" };
   await log(nomes[acao] ?? acao, alvo, antes, descrever(alvo));
