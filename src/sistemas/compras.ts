@@ -15,6 +15,7 @@ import { empresaPorId, type Empresa } from "../data/empresas.ts";
 import { lerEstado } from "../data/estado.ts";
 import { itemPorId } from "../data/itens.ts";
 import { LOJAS, lojaDa } from "../data/lojas.ts";
+import { TERMINAIS } from "./viagem.ts";
 import { cartaoDoLugar, lugarDoCanal } from "../mensagens/lugares.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, texto, tituloComIcone, type Cor, type Payload, type TipoAviso } from "../ui/container.ts";
 import { desenharLista, linhasDaLista } from "../ui/apps-imagem.ts";
@@ -50,13 +51,12 @@ const saldos = (u: string) => `-# 💴 Carteira **${ienes(saldoDe(`carteira:${u}
 /** Onde ficavam os painéis à parte da primeira versão (id = empresa): o bot apaga ao ligar. */
 const PAINEIS_ANTIGOS = colecao<{ canal: string; mensagem: string }>("paineis-lojas");
 
-/** Edita o cartão do lugar da loja (preços em dia). Devolve se conseguiu. */
-export async function atualizarPainelDaLoja(guild: Guild, empresa: string): Promise<boolean> {
-  const e = empresaPorId(empresa);
-  const canalId = e && canalDa(e);
-  const lugar = e && lugarDoCanal(e.canal);
-  const msgId = e && lerEstado().mensagens[e.canal]?.at(-1); // o cartão do lugar é a última fixa do canal
-  if (!e || !canalId || !lugar || !msgId || !lojaDa(empresa)) return false;
+/** Redesenha o cartão fixado de um lugar (chave do canal). Devolve se conseguiu. */
+export async function atualizarCartaoDoLugar(guild: Guild, chave: string): Promise<boolean> {
+  const canalId = lerEstado().canais[chave];
+  const lugar = lugarDoCanal(chave);
+  const msgId = lerEstado().mensagens[chave]?.at(-1); // o cartão do lugar é a última fixa do canal
+  if (!canalId || !lugar || !msgId) return false;
   const canal = await guild.channels.fetch(canalId).catch(() => null);
   const msg = canal?.isTextBased() ? await canal.messages.fetch(msgId).catch(() => null) : null;
   if (!msg) return false;
@@ -64,14 +64,24 @@ export async function atualizarPainelDaLoja(guild: Guild, empresa: string): Prom
   return true;
 }
 
-/** Ao ligar: apaga os painéis à parte da primeira versão e põe os preços em dia nos cartões. */
+/** Edita o cartão do lugar da loja (preços em dia). Devolve se conseguiu. */
+export async function atualizarPainelDaLoja(guild: Guild, empresa: string): Promise<boolean> {
+  const e = empresaPorId(empresa);
+  return !!e && !!lojaDa(empresa) && atualizarCartaoDoLugar(guild, e.canal);
+}
+
+/**
+ * Ao ligar: apaga os painéis à parte da primeira versão e redesenha os cartões das lojas (preços em dia) e das
+ * bilheterias (o 🎟️ Passe de trem saiu da loja da Estação para a bilheteria, 26/11/2026).
+ */
 export async function garantirPaineisDasLojas(guild: Guild): Promise<void> {
   for (const [empresa, p] of PAINEIS_ANTIGOS.todos()) {
     const canal = await guild.channels.fetch(p.canal).catch(() => null);
     if (canal?.isTextBased()) await canal.messages.delete(p.mensagem).catch(() => {});
     PAINEIS_ANTIGOS.apagar(empresa);
   }
-  for (const l of LOJAS) await atualizarPainelDaLoja(guild, l.empresa).catch((err) => console.error(`Cartão da loja ${l.empresa}:`, err));
+  const canais = new Set([...LOJAS.flatMap((l) => empresaPorId(l.empresa)?.canal ?? []), ...Object.keys(TERMINAIS)]);
+  for (const c of canais) await atualizarCartaoDoLugar(guild, c).catch((err) => console.error(`Cartão do lugar ${c}:`, err));
 }
 
 // ---------------- App MidaraMarket ----------------

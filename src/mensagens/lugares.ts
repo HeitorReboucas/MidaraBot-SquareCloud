@@ -11,8 +11,8 @@ import { TAXA_DO_APP } from "../sistemas/lojas.ts";
 import { ienes } from "../sistemas/mochila.ts";
 import { ButtonStyle } from "discord.js";
 import { botao, linha } from "../ui/container.ts";
-import { MEIOS, MEIOS_PUBLICOS, TERMINAIS } from "../sistemas/viagem.ts";
-import { botaoDaBilheteria } from "../sistemas/viagem-telas.ts";
+import { MEIOS, MEIOS_PUBLICOS, PRECO_DO_PASSE, TERMINAIS } from "../sistemas/viagem.ts";
+import { botaoDaBilheteria, botaoDoPasse } from "../sistemas/viagem-telas.ts";
 import type { Payload } from "../ui/container.ts";
 import { CANAL_DO_DORMITORIO, CANAL_DOS_QUARTOS, MAX_NOITES, QUARTOS } from "../data/moradias.ts";
 import type { Ctx } from "./tipos.ts";
@@ -67,7 +67,8 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     loja ? secao("🛒", `Balcão: ${loja.nome}`, "Toque em **🛒 Abrir loja** para ver os produtos, os preços e o estoque e comprar (só você vê).") : null,
     loja ? texto(`-# 📱 De longe? Com celular tier III ou mais: /celular → 🛒 MidaraMarket (entrega +${TAXA_DO_APP * 100}%; no top de linha, +5%).`) : null,
     terminal ? divisoria() : null,
-    terminal ? secao("🎫", "Bilheteria", MEIOS_PUBLICOS.map((m) => `${MEIOS[m]!.emoji} **${MEIOS[m]!.nome}**: ${MEIOS[m]!.minutos.perto} a ${MEIOS[m]!.minutos.muito ?? MEIOS[m]!.minutos.longe} min`),
+    terminal ? secao("🎫", "Bilheteria", MEIOS_PUBLICOS.map((m) => `${MEIOS[m]!.emoji} **${MEIOS[m]!.nome}**: ${MEIOS[m]!.minutos.perto} a ${MEIOS[m]!.minutos.muito ?? MEIOS[m]!.minutos.longe} min`)
+      .concat(`🎟️ **Passe de trem** ・ ${ienes(PRECO_DO_PASSE)}: uma viagem de trem para qualquer cidade, guardada na mochila`),
       "Viagem para outra cidade: a categoria de lá aparece quando você chegar") : null,
     hotel ? divisoria() : null,
     hotel ? secao("🛎️", "Hospedagem", Object.values(QUARTOS).map((q) => `${q.emoji} **${q.nome}** ・ ${ienes(q.noite)} por noite`),
@@ -77,7 +78,7 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     // O rodapé fecha o cartão (depois do balcão e da bilheteria); os botões vêm por último.
     rodape(`📍 ${cidade.nome} ・ ${l.titulo}`, humor, l.slug),
     loja ? linha(botao({ id: `loja:v:${loja.id}:b`, rotulo: "Abrir loja", emoji: "🛒", estilo: ButtonStyle.Primary })) : null,
-    terminal ? linha(botaoDaBilheteria(terminal)) : null,
+    terminal ? linha(botaoDaBilheteria(terminal), botaoDoPasse(terminal)) : null,
     hotel ? linha(botao({ id: "hotel:menu", rotulo: "Alugar um quarto", emoji: "🛎️", estilo: ButtonStyle.Primary }), botao({ id: "hotel:desc", rotulo: "Descansar", emoji: "😴" })) : null,
     dormitorio ? linha(botao({ id: "dorm:desc", rotulo: "Descansar", emoji: "😴", estilo: ButtonStyle.Primary })) : null,
   ], { anexos: [ic.arquivo], modulo: loja ? "colecao" : terminal ? "viagem" : null });

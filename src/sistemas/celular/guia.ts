@@ -46,7 +46,7 @@ export function servicosDoLugar(r: Regiao, l: Lugar): { emoji: string; texto: st
   const loja = e ? lojaDa(e.id) : null;
   const s: { emoji: string; texto: string }[] = [];
   if (loja) s.push({ emoji: "🛒", texto: `Loja: ${loja.itens.length} produto${loja.itens.length === 1 ? "" : "s"} no balcão do canal` });
-  if (TERMINAIS[chave]) s.push({ emoji: "🎫", texto: "Bilheteria: trem, ônibus e táxi para outras cidades" });
+  if (TERMINAIS[chave]) s.push({ emoji: "🎫", texto: "Bilheteria: passagens e o Passe de trem" });
   if (chave === CANAL_DOS_QUARTOS) {
     const noites = Object.values(QUARTOS).map((q) => q.noite);
     s.push({ emoji: "🛏️", texto: `Hotel: quartos de ${ienes(Math.min(...noites))} a ${ienes(Math.max(...noites))} a noite` });

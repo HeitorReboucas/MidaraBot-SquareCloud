@@ -35,7 +35,6 @@ export const LOJAS: readonly Loja[] = [
   l("motokaze", ["scooter", 5], ["moto", 4], ["moto_esportiva", 2]),
   l("hangar", ["helicoptero", 1], ["jato", 1]),
   l("mercado", "ingredientes"),
-  l("estacao", "passe_de_trem"),
   l("floricultura", "flores", "rosa"),
   l("chocolateria", "chocolate", "caixa_de_bombons"),
   l("doceria", "mochi", "dango"),

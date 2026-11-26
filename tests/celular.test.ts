@@ -291,7 +291,8 @@ test("📖 Guia das cidades: todo lugar tem seção, a página do lugar sai em p
   // O que o lugar oferece sai dos sistemas.
   const tokyo = CIDADES.find((c) => c.chave === "tokyo")!;
   const servicos = (slug: string) => G.servicosDoLugar(tokyo, tokyo.lugares.find((l) => l.slug === slug)!).map((s) => s.emoji);
-  assert.deepEqual(servicos("estação-de-shibuya"), ["🛒", "🎫", "💼"]);
+  assert.deepEqual(servicos("estação-de-shibuya"), ["🎫", "💼"], "a estação não é loja: o Passe é na bilheteria");
+  assert.deepEqual(servicos("shopping-hoshizora").slice(0, 1), ["🛒"]);
   assert.deepEqual(servicos("bar-midnight-rose"), ["🍸"]);
   assert.deepEqual(servicos("cruzamento-de-shibuya"), ["🌸"]);
   const lugar = await sharp(await desenharLugar(0xd9659f, "21:45", {

@@ -7,6 +7,7 @@
 // IDs: via:b:<cidade> (bilheteria) | via:v (veículo) | via:dest:<o> (menu) | via:m:<o>:<destino>:<meio>
 //      via:p:<o>:<destino>:<meio>:<pagamento> | via:c:<o>:<destino>:<meio> (→ formulário viaform:c:...)
 //      via:e:<carona> (embarcar) | via:go:<carona>:<pagamento> | via:x:<carona> (cancelar)
+//      via:passe:<cidade> (Passe de trem, da bilheteria) | via:passe:<cidade>:<carteira|banco> (comprar)
 //      <o> = b (bilheteria) ou v (veículo)
 
 import { sincronizarMoradiasDe } from "./moradia-canais.ts";
@@ -22,8 +23,9 @@ import { anexos } from "../ui/icone.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { ienes } from "./mochila.ts";
+import { saldoDe } from "./economia.ts";
 import {
-  MEIOS, MEIOS_PUBLICOS, cotar, distancia, localDe, nomeDaCidade, ondeEsta, pagarManutencao, parado, partir, sincronizarLocalizacao, temPasse, veiculosDe,
+  MEIOS, MEIOS_PUBLICOS, PRECO_DO_PASSE, comprarPasse, cotar, distancia, localDe, nomeDaCidade, ondeEsta, pagarManutencao, parado, partir, passesDe, sincronizarLocalizacao, temPasse, veiculosDe,
   type Meio, type Pagamento,
 } from "./viagem.ts";
 
@@ -85,6 +87,24 @@ async function telaMeios(u: string, o: Origem, destino: ChaveCidade, cor: number
     texto(o === "b" ? "-# Trem e ônibus vão sozinhos; o táxi pode levar até 3 passageiros." : `-# Cada modelo tem velocidade, consumo e lugares próprios: ${meiosDa(u, o).map((m) => `${MEIOS[m]!.emoji} ${MEIOS[m]!.passageiros} lugar(es)`).join(" ・ ")}`.slice(0, 300)),
     ...linhas,
     linha(botao({ id: o === "b" ? `via:b:${aqui}` : "via:v", rotulo: "Outro destino", emoji: "↩️" })),
+  ], { anexos: a.lista, efemera: true, modulo: "viagem" });
+}
+
+/** O Passe de trem na bilheteria: o preço, quantos você tem e pagar com a carteira ou a conta. */
+async function telaPasse(u: string, cidade: ChaveCidade, cor: number, recado?: Recado): Promise<Payload> {
+  const a = anexos();
+  const tem = passesDe(u);
+  return cartao(cor, [
+    tituloComIcone(await a.icone("🎫"), "🎫", "Passe de trem", `${ienes(PRECO_DO_PASSE)} ・ vale qualquer trecho de trem`, "brilho",
+      "-# Fica na mochila (ocupa 1 de espaço). Na hora de viajar de trem, escolha 🎫 Usar Passe de trem. Dá para dar ou trocar."),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    texto(`-# 🎫 Você tem **${tem}** passe(s) ・ 💴 Carteira **${ienes(saldoDe(`carteira:${u}`))}** ・ 🏦 Conta **${ienes(saldoDe(`banco:${u}`))}**`),
+    linha(
+      botao({ id: `via:passe:${cidade}:carteira`, rotulo: `Pagar ${ienes(PRECO_DO_PASSE)} com a carteira`, emoji: "💴", estilo: ButtonStyle.Success }),
+      botao({ id: `via:passe:${cidade}:banco`, rotulo: "Com a conta", emoji: "🏦", estilo: ButtonStyle.Success }),
+    ),
+    linha(botao({ id: `via:b:${cidade}`, rotulo: "Comprar passagem", emoji: "🧭" })),
   ], { anexos: a.lista, efemera: true, modulo: "viagem" });
 }
 
@@ -220,6 +240,13 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
       if (l.cidade !== cidade) return void (await mostrar(cartao(cor, [aviso("bloqueio", `Essa bilheteria é de **${nomeDaCidade(cidade)}**, e você está em **${nomeDaCidade(l.cidade)}**.`)], { efemera: true }))), true;
       return void (await mostrar(await telaDestino(u, "b", cor))), true;
     }
+    case "passe": {
+      const cidade = a1 as ChaveCidade;
+      if (l.cidade !== cidade) return void (await mostrar(cartao(cor, [aviso("bloqueio", `Essa bilheteria é de **${nomeDaCidade(cidade)}**, e você está em **${nomeDaCidade(l.cidade)}**.`)], { efemera: true }))), true;
+      if (a2 !== "carteira" && a2 !== "banco") return void (await mostrar(await telaPasse(u, cidade, cor))), true;
+      const r = comprarPasse(u, a2);
+      return void (await mostrar(await telaPasse(u, cidade, cor, r.ok ? { tipo: "sucesso", frase: "Passe de trem na mochila! Use na próxima viagem de trem." } : { tipo: "erro", frase: r.erro }))), true;
+    }
     case "v": {
       if (!veiculosDe(u).length) return void (await mostrar(cartao(cor, [aviso("info", "Você não tem veículo. 🚲 Bicicleta no Shopping Hoshizora; 🏍️ moto e 🚗 carro na Minato Motors. Sem veículo, viaje pela bilheteria de uma estação.")], { efemera: true }))), true;
       return void (await mostrar(await telaDestino(u, "v", cor))), true;
@@ -269,5 +296,7 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
 
 /** Botão da bilheteria (vai no cartão fixado dos canais de transporte). */
 export const botaoDaBilheteria = (cidade: ChaveCidade) => botao({ id: `via:b:${cidade}`, rotulo: "Comprar passagem", emoji: "🎫", estilo: ButtonStyle.Primary });
+/** O Passe de trem, ao lado da passagem no cartão da bilheteria. */
+export const botaoDoPasse = (cidade: ChaveCidade) => botao({ id: `via:passe:${cidade}`, rotulo: "Passe de trem", emoji: "🎟️" });
 /** Botão de viajar com o próprio veículo (perfil e MidaraMap). */
 export const botaoDoVeiculo = () => botao({ id: "via:v", rotulo: "Viajar", emoji: "🚗" });

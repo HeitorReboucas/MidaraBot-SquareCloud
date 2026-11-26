@@ -19,7 +19,7 @@ import { itemPorId } from "../data/itens.ts";
 import { SemSaldo, mover } from "./economia.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { MOCHILAS, mochilaDe, remover } from "./mochila.ts";
+import { MOCHILAS, darDoCatalogo, mochilaDe, remover, semEspaco } from "./mochila.ts";
 
 export type Distancia = "perto" | "longe" | "muito";
 /** Transporte público ("trem", "onibus", "taxi") ou o MODELO de um veículo próprio (o ID do item). */
@@ -114,6 +114,32 @@ export function ondeEsta(u: string): string {
 /** Os modelos de veículo que a pessoa tem (na mochila; veículo não ocupa espaço). */
 export const veiculosDe = (u: string): Meio[] => MEIOS_PROPRIOS.filter((m) => mochilaDe(u).itens.some((x) => itemPorId(x.id)?.veiculo === m));
 export const temPasse = (u: string) => mochilaDe(u).itens.some((x) => x.id === "passe_de_trem");
+export const passesDe = (u: string) => mochilaDe(u).itens.find((x) => x.id === "passe_de_trem")?.qtd ?? 0;
+
+/**
+ * O Passe de trem se compra na BILHETERIA (pedido do dono, 26/11/2026: a "loja" da estação só vendia ele, ao lado
+ * do botão de passagem). Preço que a loja cobrava; o dinheiro vai para o caixa da Estação, como a passagem.
+ */
+export const PRECO_DO_PASSE = 345;
+export function comprarPasse(u: string, pagamento: "carteira" | "banco"): { ok: true } | { ok: false; erro: string } {
+  if (!FICHAS.pegar(u)) return { ok: false, erro: "Você ainda não tem ficha aprovada." };
+  try {
+    return transacao(() => {
+      mover(`${pagamento}:${u}`, "empresa:estacao", PRECO_DO_PASSE, "passagem", "Passe de trem (bilheteria)");
+      // A mochila é lida DEPOIS de pagar: a carteira mora nela.
+      const antes = mochilaDe(u);
+      const r = darDoCatalogo(antes, "passe_de_trem", 1);
+      if (!r.ok) throw new Recusa(r.erro);
+      const cheia = semEspaco(u, antes, r.mochila);
+      if (cheia) throw new Recusa(cheia);
+      MOCHILAS.gravar(u, r.mochila);
+      return { ok: true as const };
+    });
+  } catch (e) {
+    if (e instanceof Recusa || e instanceof SemSaldo) return { ok: false, erro: e.message };
+    throw e;
+  }
+}
 
 export type Cotacao = { ok: true; distancia: Distancia; minutos: number; custo: number } | { ok: false; erro: string };
 export function cotar(origem: ChaveCidade, destino: ChaveCidade, meio: Meio): Cotacao {

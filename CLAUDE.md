@@ -49,7 +49,8 @@ Já funcionam (24/11/2026):
   cada personagem está numa cidade (sem registro = a cidade escolhida na ficha, pedido do dono; sem ficha, Hanazono) e **só vê a categoria dela** (o bot troca o cargo `loc_`;
   a escola segue a cidade: Hanazono → Escola Técnica, Tokyo → Universidade). Distância: perto (mesma região), longe
   (Kanto ↔ Kansai), muito longe (↔ Sapporo). Tabela aprovada: trem 10/20/35 min M¥ 40/300/600 (Passe de trem vale
-  qualquer trecho), ônibus 15/35/60 M¥ 25/180/350, táxi 8/25 M¥ 400/4.000 (não vai a Sapporo), bicicleta 25 min grátis
+  qualquer trecho; M¥ 345, comprado no botão 🎟️ Passe de trem de toda bilheteria: a loja da Estação, que só vendia
+  ele, saiu a pedido do dono em 26/11/2026), ônibus 15/35/60 M¥ 25/180/350, táxi 8/25 M¥ 400/4.000 (não vai a Sapporo), bicicleta 25 min grátis
   (só perto), moto e carro 8/22/45 com combustível 30/90/180 e 50/150/300. **Públicos só na bilheteria** (cartão fixado
   dos canais de transporte; a passagem vai para o caixa da Estação); **veículo próprio** pelo /perfil ou /celular →
   MidaraMap (combustível → reserva). Moto leva 1, carro 4, táxi 3: convite no canal com "✅ Embarcar". A viagem demora
@@ -174,7 +175,7 @@ Já funcionam (24/11/2026):
   ainda a **entrevista** = o minigame da empresa, precisa de Bom+, 1 tentativa por empresa por dia. Quem já trabalhava
   continua. `/admin empresas liberar` (entrevistas; cancela o jogo) e `/admin empresas ponto` (o ponto do turno).
 - **Economia, etapa 3: lojas** (`src/data/lojas.ts`, `src/sistemas/lojas.ts` regras, `compras.ts` telas, 25/11/2026, proposta
-  aprovada pelo dono). 22 lojas: 8 empresas que já existiam passam a vender e 14 lugares de RP viraram empresas (Farmácia,
+  aprovada pelo dono). 22 lojas (21 desde 26/11/2026: a da Estação saiu, o Passe de trem foi para a bilheteria): 8 empresas que já existiam passam a vender e 14 lugares de RP viraram empresas (Farmácia,
   Shopping, Mercado, Estação, Floricultura, Chocolateria, Doceria, Confeitaria, Bubble tea, Lanchonete, Izakaya, Restaurante,
   Pet shop, Brinquedos), com emprego e minigame (as 4 grandes com jogo próprio; as pequenas reusam os MOLDES de jogos.ts com o
   conteúdo delas). **Balcão**: o cartão fixado no canal da loja só tem o botão **🛒 Abrir loja** (a lista de produtos abre só para quem clicou; pedido do dono, 26/11/2026: lista no fixado "dá agonia"), paga com carteira ou conta.

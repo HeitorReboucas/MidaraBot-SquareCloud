@@ -57,6 +57,20 @@ test("passe de trem: vale qualquer trecho de trem e gasta 1; não vale no ônibu
   bate();
 });
 
+test("passe de trem: comprado na bilheteria (não há mais loja na estação), vai para o caixa da Estação", async () => {
+  const { lojaDa } = await import("../src/data/lojas.ts");
+  assert.equal(lojaDa("estacao"), null, "a estação não é mais loja");
+  ficha("p");
+  const caixa = E.saldoDe("empresa:estacao");
+  assert.equal(V.comprarPasse("p", "carteira").ok, false, "sem dinheiro, não compra");
+  E.mover("mibank", "carteira:p", V.PRECO_DO_PASSE, "admin", "teste");
+  assert.ok(V.comprarPasse("p", "carteira").ok);
+  assert.equal(V.passesDe("p"), 1);
+  assert.equal(E.saldoDe("carteira:p"), 0);
+  assert.equal(E.saldoDe("empresa:estacao"), caixa + V.PRECO_DO_PASSE);
+  bate();
+});
+
 test("carro: combustível vai para a reserva, leva passageiros da mesma cidade; veículo não ocupa a mochila", () => {
   V.definirCidade("c", "tokyo");
   dar("c", "carro");
