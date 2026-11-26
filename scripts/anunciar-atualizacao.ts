@@ -28,9 +28,13 @@ for (const v of Object.values(VIDEOS)) {
   if (statSync(v.arquivo).size > LIMITE) throw new Error(`${v.arquivo} passa de 10 MB (limite do bot sem boost nível 2)`);
 }
 
+/** `--marcar`: o cargo 🆕 Atualizações vai no topo da parte 1 (marcação só avisa quando a mensagem é ENVIADA, não editada). */
+const CARGO_DO_AVISO = process.argv.includes("--marcar") ? lerEstado().cargos["ping_atualizacoes"] ?? null : null;
+
 function parte1() {
-  return cartao("info", [
+  const p = cartao("info", [
     titulo("🆕", "Telas novas e cozinha", "26 de novembro ・ parte 1 de 2 ・ os trailers"),
+    CARGO_DO_AVISO ? texto(`-# 🔔 <@&${CARGO_DO_AVISO}>`) : null,
     divisoria(),
     secao("🎬", "Trailer 1: as telas novas", null, "perfil, celular, mochila e patrimônio"),
     imagem(`attachment://${VIDEOS.telas.nome}`, "Trailer: as telas novas"),
@@ -59,6 +63,8 @@ function parte1() {
     banner: "atualizacao",
     anexos: Object.values(VIDEOS).map((v) => new AttachmentBuilder(v.arquivo, { name: v.nome })),
   });
+  // cartao() não deixa marcar ninguém por padrão: aqui só o cargo do aviso.
+  return CARGO_DO_AVISO ? { ...p, allowedMentions: { roles: [CARGO_DO_AVISO] } } : p;
 }
 
 /** O resto do que chegou, sem trailer: só anotado. */
