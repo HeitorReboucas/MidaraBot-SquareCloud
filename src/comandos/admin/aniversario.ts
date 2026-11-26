@@ -1,37 +1,12 @@
-// /admin aniversario <ação>: a equipe cuida dos aniversários marcados. Definir (corrigir a data) e
-// remover pedem motivo e vão para o 📋・logs (src/sistemas/registro.ts).
-//
-// Formulário de definir: admanivform:<usuário> (mês em menu, dia em texto, motivo).
+// /admin aniversario <ação>: a equipe cuida dos aniversários marcados, por comandos diretos (sem
+// formulário nem painel, pedido do dono 25/11/2026). Definir (corrigir a data) e remover pedem motivo e
+// vão para o 📋・logs (src/sistemas/registro.ts).
 
-import { LabelBuilder, StringSelectMenuBuilder, type Interaction } from "discord.js";
-import { aviso, cartao, opcoesDeMenu } from "../../ui/container.ts";
+import { aviso, cartao } from "../../ui/container.ts";
 import { MESES, dataEmTexto, definirAniversario, removerAniversario, validarData } from "../../sistemas/aniversarios.ts";
-import { ehEquipe } from "../../sistemas/equipe.ts";
-import { campoDeTexto, formularioDeAdmin, motivoDe, registrar } from "../../sistemas/registro.ts";
+import { registrar } from "../../sistemas/registro.ts";
 import type { Grupo } from "../tipos.ts";
-
-const efemera = (tipo: "sucesso" | "erro" | "info" | "bloqueio", frase: string) =>
-  cartao(tipo === "sucesso" ? "sucesso" : tipo === "erro" ? "erro" : "staff", [aviso(tipo, frase)], { efemera: true });
-
-/** Trata o formulário `admanivform:*`. Só a equipe. Devolve true se era nosso. */
-export async function tratarAdminAniversario(i: Interaction): Promise<boolean> {
-  if (!i.isModalSubmit() || !i.customId.startsWith("admanivform:")) return false;
-  if (!i.inCachedGuild()) return true;
-  if (!ehEquipe(i.member)) {
-    await i.reply(efemera("bloqueio", "Só a equipe mexe nos aniversários."));
-    return true;
-  }
-  const usuario = i.customId.slice("admanivform:".length);
-  const v = validarData(i.fields.getTextInputValue("dia"), Number(i.fields.getStringSelectValues("mes")[0]));
-  if (!v.ok) {
-    await i.reply(efemera("erro", v.erro));
-    return true;
-  }
-  const { antes, depois } = definirAniversario(usuario, v.valor.dia, v.valor.mes);
-  await registrar(i.guild, { quem: i.user.id, alvo: usuario, sistema: "Aniversários", acao: "Definir data", antes: antes ? dataEmTexto(antes) : "sem data", depois: dataEmTexto(depois), motivo: motivoDe(i) });
-  await i.reply(efemera("sucesso", `Aniversário de <@${usuario}>: **${dataEmTexto(depois)}**.`));
-  return true;
-}
+import { comMotivo, comUsuario, feito, motivoDoComando, responder } from "./comum.ts";
 
 export const GRUPO_ANIVERSARIO: Grupo = {
   nome: "aniversario",
@@ -39,16 +14,19 @@ export const GRUPO_ANIVERSARIO: Grupo = {
   subcomandos: [
     {
       nome: "definir",
-      descricao: "Define ou corrige a data de alguém (abre um formulário)",
-      opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("De quem").setRequired(true)),
+      descricao: "Define ou corrige a data de alguém",
+      opcoes: (s) => comMotivo(comUsuario(s, "De quem")
+        .addIntegerOption((o) => o.setName("dia").setDescription("Dia").setRequired(true).setMinValue(1).setMaxValue(31))
+        .addIntegerOption((o) => o.setName("mes").setDescription("Mês").setRequired(true)
+          .addChoices(...MESES.map((m, n) => ({ name: m[0]!.toUpperCase() + m.slice(1), value: n + 1 }))))),
       async executar(i) {
-        const u = i.options.getUser("usuario", true);
-        const mes = new StringSelectMenuBuilder().setCustomId("mes").setMinValues(1).setMaxValues(1)
-          .addOptions(opcoesDeMenu(MESES.map((m, n) => ({ valor: String(n + 1), rotulo: m[0]!.toUpperCase() + m.slice(1) }))));
-        await i.showModal(formularioDeAdmin(`admanivform:${u.id}`, `Aniversário de ${u.username}`, [
-          new LabelBuilder().setLabel("Mês").setStringSelectMenuComponent(mes),
-          campoDeTexto("dia", "Dia", { max: 2 }),
-        ]));
+        const u = i.options.getUser("usuario", true).id;
+        const v = validarData(String(i.options.getInteger("dia", true)), i.options.getInteger("mes", true));
+        if (!v.ok) return responder(i, "erro", v.erro);
+        const { antes, depois } = definirAniversario(u, v.valor.dia, v.valor.mes);
+        const [de, para] = [antes ? dataEmTexto(antes) : "sem data", dataEmTexto(depois)];
+        await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Aniversários", acao: "Definir data", antes: de, depois: para, motivo: motivoDoComando(i) });
+        await feito(i, `Aniversário de <@${u}>: **${para}**.`, de, para);
       },
     },
     {
@@ -56,7 +34,7 @@ export const GRUPO_ANIVERSARIO: Grupo = {
       descricao: "Tira o aniversário de alguém (ex.: data falsa para ganhar parabéns)",
       opcoes: (s) => s
         .addUserOption((o) => o.setName("usuario").setDescription("De quem").setRequired(true))
-        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o registro da equipe (📋 logs)").setRequired(true).setMinLength(5).setMaxLength(300)),
+        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o 📋 logs").setRequired(true).setMinLength(5).setMaxLength(300)),
       async executar(i) {
         const u = i.options.getUser("usuario", true);
         const a = removerAniversario(u.id);

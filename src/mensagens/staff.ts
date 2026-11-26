@@ -65,7 +65,7 @@ export const STAFF: Record<string, Fixa> = {
         "Arte, nunca foto de pessoa real",
         "**Possível repetido**: se for o mesmo personagem, use **/admin aparencia juntar**",
       ], "fita")),
-      texto("-# Outras ferramentas: **/admin ficha** (ver, editar, pendentes, reiniciar, apagar, apagar-rolagem), **/admin progresso painel**, **/admin mochila painel**, **/admin aparencia** (liberar, juntar) e **/admin aniversario** (definir, remover). Tudo com motivo, no 📋 logs."),
+      texto("-# Outras ferramentas: **/admin ficha** (ver, editar, pendentes, reiniciar, apagar, apagar-rolagem), **/admin progresso** (xp, nivel, zerar...), **/admin mochila** (dar, tirar, dinheiro, fome...), **/admin aparencia** (liberar, juntar) e **/admin aniversario** (definir, remover). Comandos diretos: tudo nas opções, com motivo, no 📋 logs."),
     ]),
 
   staff_logs: () =>

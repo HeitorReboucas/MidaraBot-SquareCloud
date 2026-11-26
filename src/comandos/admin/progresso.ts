@@ -1,25 +1,27 @@
-// /admin progresso painel usuario: a equipe edita TUDO da progressão (pedido do dono, 25/11/2026):
-// ± XP, definir XP, definir nível, desfazer os pontos distribuídos e zerar. Cada ação pede MOTIVO,
-// vai para o 📋・logs (src/sistemas/registro.ts) e acerta os cargos Novato/Veterano.
-//
-// IDs: admprog:<xp|definir|nivel|pontos|zerar>:<usuário> | formulário admprogform:<ação>:<usuário>
+// /admin progresso <ação>: a equipe edita TUDO da progressão (pedido do dono, 25/11/2026), por comandos
+// DIRETOS (sem painel):
+//   ver usuario                          — nível, XP e pontos
+//   xp usuario quantidade motivo         — põe (500) ou tira (-500) XP
+//   definir-xp usuario xp motivo         — XP total
+//   nivel usuario nivel motivo           — o XP vai para o começo desse nível
+//   desfazer-pontos usuario motivo       — os pontos distribuídos voltam a ficar livres
+//   zerar usuario motivo                 — XP 0 e pontos desfeitos
+// Cada ação vai para o 📋・logs (src/sistemas/registro.ts) e acerta os cargos Novato/Veterano.
 
-import { ButtonStyle, type Guild, type Interaction, type ModalSubmitInteraction } from "discord.js";
+import { MessageFlags, type ChatInputCommandInteraction, type Guild, type SlashCommandSubcommandBuilder } from "discord.js";
 import { transacao } from "../../data/banco.ts";
 import { ATRIBUTOS } from "../../data/racas.ts";
-import { ehEquipe } from "../../sistemas/equipe.ts";
 import { aplicarPotencial } from "../../sistemas/ficha/analise.ts";
 import { FICHAS } from "../../sistemas/ficha/dados.ts";
 import { retratoDe } from "../../sistemas/mochila.ts";
 import {
   NIVEL_MAX, PROGRESSO, comXp, desfazerPontos, nivelDe, pontosLivres, progressoDe, sincronizarCargosDoNivel, tituloDe, xpNoComecoDo,
 } from "../../sistemas/progresso.ts";
-import { campoDeTexto, formularioDeAdmin, motivoDe, registrar } from "../../sistemas/registro.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, progresso, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../../ui/container.ts";
+import { registrar } from "../../sistemas/registro.ts";
+import { aviso, cartao, divisoria, progresso, texto, tituloComIcone, type Payload } from "../../ui/container.ts";
 import { anexos } from "../../ui/icone.ts";
-import type { Grupo } from "../tipos.ts";
-
-const efemera = (tipo: TipoAviso, frase: string) => cartao(tipo === "erro" ? "erro" : "staff", [aviso(tipo, frase)], { efemera: true });
+import type { Grupo, Subcomando } from "../tipos.ts";
+import { comMotivo, comUsuario, feito, motivoDoComando, responder } from "./comum.ts";
 
 /** Resumo de uma progressão em uma linha (antes/depois do registro). */
 const resumo = (usuario: string) => {
@@ -27,71 +29,50 @@ const resumo = (usuario: string) => {
   return `Nível ${nivelDe(p.xp).nivel} ・ ${p.xp.toLocaleString("pt-BR")} XP ・ ${p.pontosGastos} ponto(s) usado(s)`;
 };
 
-async function painel(usuario: string, recado?: { tipo: TipoAviso; frase: string }): Promise<Payload> {
+async function telaDaProgressao(usuario: string): Promise<Payload> {
   const f = FICHAS.pegar(usuario);
-  if (!f) return efemera("info", `<@${usuario}> não tem ficha aprovada.`);
+  if (!f) return cartao("staff", [aviso("info", `<@${usuario}> não tem ficha aprovada.`)], { efemera: true });
   const a = anexos();
   const p = progressoDe(usuario);
   const { nivel, noNivel, precisa } = nivelDe(p.xp);
   const t = tituloDe(nivel);
   const onde = ATRIBUTOS.filter((at) => p.distribuidos?.[at.chave]).map((at) => `${at.emoji} ${at.nome} +${p.distribuidos![at.chave]}`);
   return cartao("staff", [
-    tituloComIcone(await retratoDe(a, usuario, "🌟"), "🌟", `Progressão de ${f.nome}`, `Painel da equipe ・ <@${usuario}>`, "brilho"),
-    recado ? aviso(recado.tipo, recado.frase) : null,
+    tituloComIcone(await retratoDe(a, usuario, "🌟"), "🌟", `Progressão de ${f.nome}`, `Vista da equipe ・ <@${usuario}>`, "brilho"),
     divisoria(),
     texto([
       `🌟 **Nível ${nivel}** ・ ${t.emoji} ${t.nome}`,
       `**XP total:** ${p.xp.toLocaleString("pt-BR")}${nivel < NIVEL_MAX ? ` ・ ${progresso(noNivel, precisa)}` : " ・ nível máximo"}`,
       `**Pontos:** ${p.pontosGastos} usado(s) ・ ${pontosLivres(p)} livre(s)${onde.length ? `\n-# ${onde.join(" ・ ")}` : ""}`,
     ].join("\n")),
-    rodape("Toda mudança pede motivo e vai para o 📋 logs", "ok", usuario),
-    divisoria(),
-    linha(
-      botao({ id: `admprog:xp:${usuario}`, rotulo: "Pôr/tirar XP", emoji: "➕", estilo: ButtonStyle.Primary }),
-      botao({ id: `admprog:definir:${usuario}`, rotulo: "Definir XP", emoji: "✏️" }),
-      botao({ id: `admprog:nivel:${usuario}`, rotulo: "Definir nível", emoji: "🌟" }),
-    ),
-    linha(
-      botao({ id: `admprog:pontos:${usuario}`, rotulo: "Desfazer pontos", emoji: "↩️", desativado: !p.pontosGastos }),
-      botao({ id: `admprog:zerar:${usuario}`, rotulo: "Zerar", emoji: "🗑️", estilo: ButtonStyle.Danger }),
-    ),
+    texto("-# Mudar: /admin progresso xp, definir-xp, nivel, desfazer-pontos ou zerar."),
   ], { anexos: a.lista, efemera: true });
 }
 
-const FORMULARIOS: Record<string, (u: string) => ReturnType<typeof formularioDeAdmin>> = {
-  xp: (u) => formularioDeAdmin(`admprogform:xp:${u}`, "Pôr ou tirar XP", [campoDeTexto("valor", "Quanto?", { max: 9, ajuda: "Número com sinal: 500 põe, -500 tira." })]),
-  definir: (u) => formularioDeAdmin(`admprogform:definir:${u}`, "Definir XP total", [campoDeTexto("valor", "XP total", { max: 9, valor: String(progressoDe(u).xp) })]),
-  nivel: (u) => formularioDeAdmin(`admprogform:nivel:${u}`, "Definir nível", [campoDeTexto("valor", `Nível (1 a ${NIVEL_MAX})`, { max: 2, valor: String(nivelDe(progressoDe(u).xp).nivel), ajuda: "O XP vai para o começo desse nível." })]),
-  pontos: (u) => formularioDeAdmin(`admprogform:pontos:${u}`, "Desfazer os pontos"),
-  zerar: (u) => formularioDeAdmin(`admprogform:zerar:${u}`, "Zerar a progressão"),
-};
-
-const ACAO: Record<string, string> = { xp: "Pôr/tirar XP", definir: "Definir XP", nivel: "Definir nível", pontos: "Desfazer pontos", zerar: "Zerar" };
+type Acao = "xp" | "definir" | "nivel" | "pontos" | "zerar";
 
 /** Aplica a ação numa transação (ficha e progresso juntos). Devolve o erro, ou um aviso extra. */
-function aplicar(usuario: string, acao: string, valor: string): { ok: true; extra?: string } | { ok: false; erro: string } {
-  const n = Number(valor.replace(/\./g, "").trim());
-  if (["xp", "definir", "nivel"].includes(acao) && !Number.isInteger(n)) return { ok: false, erro: "Digite um número inteiro." };
-  if (acao === "nivel" && (n < 1 || n > NIVEL_MAX)) return { ok: false, erro: `O nível vai de 1 a ${NIVEL_MAX}.` };
+function aplicar(usuario: string, acao: Acao, n = 0): { ok: true; extra?: string } | { ok: false; erro: string } {
   return transacao(() => {
     const f = FICHAS.pegar(usuario);
-    if (!f) return { ok: false as const, erro: "Essa pessoa não tem ficha aprovada." };
+    if (!f) return { ok: false as const, erro: `<@${usuario}> não tem ficha aprovada.` };
     const p = progressoDe(usuario);
     let r: { atributos: typeof f.atributos; progresso: typeof p; devolveu?: boolean };
-    if (acao === "xp") r = comXp(f.atributos, p, p.xp + n);
+    if (acao === "xp") r = comXp(f.atributos, p, Math.max(0, p.xp + n));
     else if (acao === "definir") r = comXp(f.atributos, p, n);
     else if (acao === "nivel") r = comXp(f.atributos, p, xpNoComecoDo(n));
     else if (acao === "pontos") r = desfazerPontos(f.atributos, p);
-    else if (acao === "zerar") {
+    else {
       const d = desfazerPontos(f.atributos, p);
       r = { atributos: d.atributos, progresso: { xp: 0, pontosGastos: 0, distribuidos: {} } };
-    } else return { ok: false as const, erro: "Ação desconhecida." };
+    }
     FICHAS.gravar(usuario, { ...f, atributos: r.atributos });
     PROGRESSO.gravar(usuario, r.progresso);
     return { ok: true as const, ...(r.devolveu ? { extra: "O nível novo dá menos pontos do que os usados: os pontos voltaram." } : {}) };
   });
 }
 
+/** Cartão da ficha e cargos de nível acompanham. */
 async function depois(guild: Guild, usuario: string) {
   const f = FICHAS.pegar(usuario);
   if (f) await aplicarPotencial(guild, usuario, f.atributos, f.potencial).catch((e) => console.error("Progressão (cartão):", e));
@@ -99,30 +80,25 @@ async function depois(guild: Guild, usuario: string) {
   if (membro) await sincronizarCargosDoNivel(membro, nivelDe(progressoDe(usuario).xp).nivel);
 }
 
-async function formulario(i: ModalSubmitInteraction<"cached">, acao: string, usuario: string) {
-  const tela = async (p: Payload) => (i.isFromMessage() ? i.update(edicao(p)) : i.reply(p));
-  const antes = resumo(usuario);
-  const valor = ["xp", "definir", "nivel"].includes(acao) ? i.fields.getTextInputValue("valor") : "";
-  const r = aplicar(usuario, acao, valor);
-  if (!r.ok) return void (await tela(await painel(usuario, { tipo: "erro", frase: r.erro })));
-  await depois(i.guild, usuario);
-  await registrar(i.guild, { quem: i.user.id, alvo: usuario, sistema: "Progressão", acao: ACAO[acao] ?? acao, antes, depois: resumo(usuario), motivo: motivoDe(i) });
-  await tela(await painel(usuario, { tipo: "sucesso", frase: `${ACAO[acao]}: feito. ${r.extra ?? ""}`.trim() }));
-}
+const NOMES: Record<Acao, string> = { xp: "Pôr/tirar XP", definir: "Definir XP", nivel: "Definir nível", pontos: "Desfazer pontos", zerar: "Zerar" };
 
-/** Trata `admprog:*` e `admprogform:*`. Só a equipe. Devolve true se era nosso. */
-export async function tratarAdminProgresso(i: Interaction): Promise<boolean> {
-  const id = "customId" in i ? i.customId : "";
-  if (!id.startsWith("admprog:") && !id.startsWith("admprogform:")) return false;
-  if (!i.isRepliable() || !i.inCachedGuild()) return true;
-  if (!ehEquipe(i.member)) {
-    await i.reply(efemera("bloqueio", "Só a equipe mexe na progressão."));
-    return true;
-  }
-  const [, acao = "", usuario = ""] = id.split(":");
-  if (i.isButton() && FORMULARIOS[acao]) await i.showModal(FORMULARIOS[acao](usuario));
-  else if (i.isModalSubmit()) await formulario(i, acao, usuario);
-  return true;
+/** Um subcomando que muda a progressão: `numero` é a opção numérica (se tiver). */
+function acao(nome: string, descricao: string, a: Acao, numero?: (s: SlashCommandSubcommandBuilder) => SlashCommandSubcommandBuilder): Subcomando {
+  return {
+    nome,
+    descricao,
+    opcoes: (s) => comMotivo(numero ? numero(comUsuario(s)) : comUsuario(s)),
+    async executar(i: ChatInputCommandInteraction<"cached">) {
+      const u = i.options.getUser("usuario", true).id;
+      const antes = resumo(u);
+      const r = aplicar(u, a, i.options.getInteger("valor") ?? 0);
+      if (!r.ok) return responder(i, "erro", r.erro);
+      await i.deferReply({ flags: MessageFlags.Ephemeral }); // o cartão da ficha pode levar um instante
+      await depois(i.guild, u);
+      await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Progressão", acao: NOMES[a], antes, depois: resumo(u), motivo: motivoDoComando(i) });
+      await feito(i, `${NOMES[a]} de <@${u}>: feito. ${r.extra ?? ""}`.trim(), antes, resumo(u));
+    },
+  };
 }
 
 export const GRUPO_PROGRESSO: Grupo = {
@@ -130,12 +106,20 @@ export const GRUPO_PROGRESSO: Grupo = {
   descricao: "Níveis, XP e pontos de atributo",
   subcomandos: [
     {
-      nome: "painel",
-      descricao: "Abre a progressão de alguém para editar (XP, nível, pontos)",
-      opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("De quem").setRequired(true)),
+      nome: "ver",
+      descricao: "Nível, XP e pontos de alguém",
+      opcoes: (s) => comUsuario(s, "De quem"),
       async executar(i) {
-        await i.reply(await painel(i.options.getUser("usuario", true).id));
+        await i.reply(await telaDaProgressao(i.options.getUser("usuario", true).id));
       },
     },
+    acao("xp", "Põe ou tira XP (número negativo tira)", "xp",
+      (s) => s.addIntegerOption((o) => o.setName("valor").setDescription("Quanto: 500 põe, -500 tira").setRequired(true))),
+    acao("definir-xp", "Define o XP total", "definir",
+      (s) => s.addIntegerOption((o) => o.setName("valor").setDescription("XP total").setRequired(true).setMinValue(0))),
+    acao("nivel", "Define o nível (o XP vai para o começo dele)", "nivel",
+      (s) => s.addIntegerOption((o) => o.setName("valor").setDescription(`Nível (1 a ${NIVEL_MAX})`).setRequired(true).setMinValue(1).setMaxValue(NIVEL_MAX))),
+    acao("desfazer-pontos", "Desfaz os pontos de atributo distribuídos (voltam a ficar livres)", "pontos"),
+    acao("zerar", "Zera a progressão (XP 0 e pontos desfeitos)", "zerar"),
   ],
 };

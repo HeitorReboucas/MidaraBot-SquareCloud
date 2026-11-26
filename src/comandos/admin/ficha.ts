@@ -10,7 +10,7 @@ import { APARENCIAS, FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso } from "../
 import { reabrirTela } from "../../sistemas/ficha/fluxo.ts";
 import { telaMinhaFicha } from "../../sistemas/ficha/telas.ts";
 import type { Grupo } from "../tipos.ts";
-import { editorDeFicha } from "./ficha-editor.ts";
+import { CAMPOS, formularioDoCampo } from "./ficha-editor.ts";
 import { registrar } from "../../sistemas/registro.ts";
 import { devolverAoMiBank } from "../../sistemas/economia.ts";
 import { desligar } from "../../sistemas/empregos.ts";
@@ -28,7 +28,7 @@ export const GRUPO_FICHA: Grupo = {
       descricao: "Zera a criação de ficha (rascunho, tópico e rolagem) para começar do zero",
       // O Discord exige as opções obrigatórias ANTES das opcionais (senão recusa o /admin inteiro).
       opcoes: (s) => s
-        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o registro da equipe (📋 logs)").setRequired(true).setMinLength(5).setMaxLength(300))
+        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o 📋 logs").setRequired(true).setMinLength(5).setMaxLength(300))
         .addUserOption((o) => o.setName("usuario").setDescription("De quem (sem nada: você)"))
         .addBooleanOption((o) => o.setName("manter-rolagem").setDescription("Manter raça e potencial já sorteados (padrão: não, sorteia de novo)")),
       async executar(i) {
@@ -73,10 +73,17 @@ export const GRUPO_FICHA: Grupo = {
     },
     {
       nome: "editar",
-      descricao: "Edita qualquer campo da ficha aprovada (menos raça e potencial), com motivo",
-      opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("Dono da ficha").setRequired(true)),
+      descricao: "Edita um campo da ficha aprovada (menos raça e potencial): abre o formulário com motivo",
+      opcoes: (s) => s
+        .addUserOption((o) => o.setName("usuario").setDescription("Dono da ficha").setRequired(true))
+        .addStringOption((o) => o.setName("campo").setDescription("O que editar").setRequired(true)
+          .addChoices(...Object.entries(CAMPOS).map(([valor, c]) => ({ name: `${c.emoji} ${c.nome}`, value: valor })))),
       async executar(i) {
-        await i.reply(await editorDeFicha(i.options.getUser("usuario", true).id));
+        const u = i.options.getUser("usuario", true);
+        const f = FICHAS.pegar(u.id);
+        const form = f && formularioDoCampo(i.options.getString("campo", true), f);
+        if (!form) return void (await resposta(i, "info", `<@${u.id}> não tem ficha aprovada.`));
+        await i.showModal(form);
       },
     },
     {
@@ -129,7 +136,7 @@ export const GRUPO_FICHA: Grupo = {
       nome: "apagar-rolagem",
       descricao: "Deixa a pessoa sortear raça e potencial de novo (só antes de aprovar)",
       opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("Quem vai rolar de novo").setRequired(true))
-        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o registro da equipe (📋 logs)").setRequired(true).setMinLength(5).setMaxLength(300)),
+        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o 📋 logs").setRequired(true).setMinLength(5).setMaxLength(300)),
       async executar(i) {
         const u = i.options.getUser("usuario", true);
         if (FICHAS.pegar(u.id)) return void (await resposta(i, "erro", "Essa pessoa já tem ficha aprovada: a raça dela não muda por aqui."));

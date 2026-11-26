@@ -54,7 +54,7 @@ export const GRUPO_APARENCIA: Grupo = {
       opcoes: (s) => s
         .addStringOption((o) => o.setName("nome").setDescription("O outro nome, como as pessoas escrevem").setRequired(true).setMaxLength(60))
         .addStringOption((o) => o.setName("principal").setDescription("O personagem principal (em uso ou não)").setRequired(true).setAutocomplete(true).setMaxLength(100))
-        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o registro da equipe (📋 logs)").setRequired(true).setMinLength(5).setMaxLength(300)),
+        .addStringOption((o) => o.setName("motivo").setDescription("Vai para o 📋 logs").setRequired(true).setMinLength(5).setMaxLength(300)),
       autocompletar: sugerirEmUso,
       async executar(i) {
         const nome = i.options.getString("nome", true);

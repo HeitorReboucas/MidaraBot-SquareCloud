@@ -1,120 +1,104 @@
-// /admin celular painel: a equipe no celular (regra do dono: todo sistema tem o seu /admin). Publicar e
-// apagar notícia do MidaraNews, apagar post do MidaraGram (some do canal também) e tirar alguém do
-// MidaraMatch, encerrar anúncio do MidaraMarket. Toda ação pede MOTIVO e vai para o 📋・logs. As conversas do MidaraChat são privadas: a
-// equipe não lê (denúncia vai pelo 🎫・suporte).
-//
-// IDs: admcel:<noticia|match> | admcel:apagarnoticia (menu) | admcel:apagarpost (menu) | admcel:fimanuncio (menu)
-//      formulários admcelform:<noticia|apagarnoticia:<id>|apagarpost:<id>|fimanuncio:<id>|match>
+// /admin celular <ação>: a equipe no celular (regra do dono: todo sistema tem o seu /admin), por comandos
+// DIRETOS (sem painel, pedido do dono 25/11/2026):
+//   noticia titulo texto motivo         — publica no MidaraNews (vira post no 📰・midaranews)
+//   apagar-noticia noticia motivo       — apaga a notícia (e o post do canal)
+//   apagar-post post motivo             — apaga um post do MidaraGram (some do canal também)
+//   encerrar-anuncio anuncio motivo     — encerra um anúncio do MidaraMarket
+//   tirar-match usuario motivo          — apaga o perfil de alguém no MidaraMatch
+// notícia, post e anúncio vêm pelo autocompletar. Toda ação pede MOTIVO e vai para o 📋・logs. As conversas
+// do MidaraChat são privadas: a equipe não lê (denúncia vai pelo 🎫・suporte).
 
-import { LabelBuilder, UserSelectMenuBuilder, type Interaction, type ModalSubmitInteraction } from "discord.js";
-import { ANUNCIOS, MATCH, NOTICIAS, POSTS, anunciosAtivos, nomeDe, noticiasRecentes, postsRecentes, publicarNoticia } from "../../sistemas/celular/dados.ts";
+import { MessageFlags, type ChatInputCommandInteraction } from "discord.js";
+import { ANUNCIOS, MATCH, NOTICIAS, anunciosAtivos, nomeDe, noticiasRecentes, postsRecentes, publicarNoticia } from "../../sistemas/celular/dados.ts";
 import { apagarPostDoGram, encerrarAnuncio, postarNoticiasPendentes } from "../../sistemas/celular/telas.ts";
-import { ehEquipe } from "../../sistemas/equipe.ts";
-import { campoDeTexto, formularioDeAdmin, motivoDe, registrar } from "../../sistemas/registro.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../../ui/container.ts";
-import { anexos } from "../../ui/icone.ts";
+import { registrar } from "../../sistemas/registro.ts";
 import type { Grupo } from "../tipos.ts";
+import { comMotivo, comUsuario, feito, motivoDoComando, responder, sugerir } from "./comum.ts";
 
-type Recado = { tipo: TipoAviso; frase: string };
-
-async function painel(recado?: Recado): Promise<Payload> {
-  const a = anexos();
-  const noticias = noticiasRecentes().slice(0, 25);
-  const posts = postsRecentes().slice(0, 25);
-  return cartao("staff", [
-    tituloComIcone(await a.icone("📱"), "📱", "Celular", "Painel da equipe", "brilho",
-      `-# 📰 ${NOTICIAS.todos().length} notícia(s) ・ 📸 ${POSTS.todos().length} post(s) ・ 💘 ${MATCH.todos().length} perfil(is) no Match`),
-    recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto("-# As conversas do MidaraChat são privadas: a equipe não lê. Denúncia de conversa vai pelo 🎫・suporte."),
-    linha(
-      botao({ id: "admcel:noticia", rotulo: "Publicar notícia", emoji: "📰" }),
-      botao({ id: "admcel:match", rotulo: "Tirar alguém do Match", emoji: "💘" }),
-    ),
-    noticias.length ? menu("admcel:apagarnoticia", "🗑️ Apagar uma notícia", noticias.map(([id, n]) => ({ valor: id, rotulo: n.titulo.slice(0, 100), descricao: n.texto.slice(0, 100) }))) : null,
-    anunciosAtivos().length ? menu("admcel:fimanuncio", "🛍️ Encerrar um anúncio do Market", anunciosAtivos().slice(0, 25).map(([id, x]) => ({ valor: id, rotulo: `${nomeDe(x.autor)}: ${x.titulo}`.slice(0, 100) }))) : null,
-    posts.length ? menu("admcel:apagarpost", "📸 Apagar um post do Gram", posts.map(([id, p]) => ({ valor: id, rotulo: `${nomeDe(p.autor)}: ${p.legenda || "(sem legenda)"}`.slice(0, 100), descricao: `❤️ ${p.curtidas.length} ・ 💬 ${p.comentarios.length}` }))) : null,
-  ], { anexos: a.lista, efemera: true });
-}
-
-/** Trata `admcel:*` e `admcelform:*`. Só a equipe. Devolve true se era nosso. */
-export async function tratarAdminCelular(i: Interaction): Promise<boolean> {
-  const id = "customId" in i ? i.customId : "";
-  if (!id.startsWith("admcel:") && !id.startsWith("admcelform:")) return false;
-  if (!i.isRepliable() || !i.inCachedGuild()) return true;
-  if (!ehEquipe(i.member)) {
-    await i.reply(cartao("aviso", [aviso("bloqueio", "Só a equipe mexe no celular dos outros.")], { efemera: true }));
-    return true;
-  }
-  const [prefixo, acao = "", alvo = ""] = id.split(":");
-  if (prefixo === "admcelform" && i.isModalSubmit()) return void (await formulario(i, acao, alvo)), true;
-  if (!i.isButton() && !i.isStringSelectMenu()) return true;
-  if (acao === "noticia") {
-    await i.showModal(formularioDeAdmin("admcelform:noticia", "Publicar no MidaraNews", [
-      campoDeTexto("titulo", "Título", { max: 100 }),
-      campoDeTexto("texto", "Notícia", { max: 1000, longo: true }),
-    ]));
-  } else if (acao === "match") {
-    await i.showModal(formularioDeAdmin("admcelform:match", "Tirar do MidaraMatch", [
-      new LabelBuilder().setLabel("Quem").setUserSelectMenuComponent(new UserSelectMenuBuilder().setCustomId("quem").setMinValues(1).setMaxValues(1)),
-    ]));
-  } else if (i.isStringSelectMenu() && (acao === "apagarnoticia" || acao === "apagarpost" || acao === "fimanuncio")) {
-    const titulos: Record<string, string> = { apagarpost: "Apagar post do Gram", apagarnoticia: "Apagar notícia", fimanuncio: "Encerrar anúncio" };
-    await i.showModal(formularioDeAdmin(`admcelform:${acao}:${i.values[0]}`, titulos[acao]!));
-  }
-  return true;
-}
-
-async function formulario(i: ModalSubmitInteraction<"cached">, acao: string, alvo: string) {
-  const tela = async (p: Payload) => (i.isFromMessage() ? i.update(edicao(p)) : i.reply(p));
-  const log = (oque: string, quem: string, antes: string, depois: string) =>
-    registrar(i.guild, { quem: i.user.id, alvo: quem, sistema: "Celular", acao: oque, antes, depois, motivo: motivoDe(i) });
-  if (acao === "noticia") {
-    const titulo = i.fields.getTextInputValue("titulo").trim();
-    publicarNoticia({ titulo, texto: i.fields.getTextInputValue("texto").trim(), tipo: "equipe", autor: i.user.id });
-    await postarNoticiasPendentes(i.guild).catch(() => 0);
-    await log("Publicar notícia", "-", "-", titulo);
-    return void (await tela(await painel({ tipo: "sucesso", frase: `Publicada no MidaraNews: **${titulo}**.` })));
-  }
-  if (acao === "apagarnoticia") {
-    const n = NOTICIAS.pegar(alvo);
-    if (n) NOTICIAS.apagar(alvo);
-    const canal = n?.canal ? await i.guild.channels.fetch(n.canal).catch(() => null) : null;
-    if (n?.mensagem && canal?.isTextBased()) await canal.messages.delete(n.mensagem).catch(() => {});
-    if (n) await log("Apagar notícia", "-", n.titulo, "apagada");
-    return void (await tela(await painel(n ? { tipo: "sucesso", frase: "Notícia apagada." } : { tipo: "erro", frase: "Essa notícia já não existe." })));
-  }
-  if (acao === "apagarpost") {
-    const p = await apagarPostDoGram(i.guild, alvo);
-    if (!p) return void (await tela(await painel({ tipo: "erro", frase: "Esse post já não existe." })));
-    await log("Apagar post do MidaraGram", p.autor, p.legenda || "(sem legenda)", "apagado");
-    return void (await tela(await painel({ tipo: "sucesso", frase: `Post de ${nomeDe(p.autor)} apagado (e tirado do canal).` })));
-  }
-  if (acao === "fimanuncio") {
-    const a = ANUNCIOS.pegar(alvo);
-    const fim = await encerrarAnuncio(i.guild, alvo);
-    if (fim && a) await log("Encerrar anúncio do MidaraMarket", a.autor, a.titulo, "encerrado");
-    return void (await tela(await painel(fim ? { tipo: "sucesso", frase: "Anúncio encerrado (o cartão do canal mostra)." } : { tipo: "erro", frase: "Esse anúncio já acabou." })));
-  }
-  if (acao === "match") {
-    const quem = i.fields.getSelectedUsers("quem")?.first();
-    const tinha = quem && MATCH.pegar(quem.id);
-    if (!quem || !tinha) return void (await tela(await painel({ tipo: "erro", frase: "Essa pessoa não tem perfil no MidaraMatch." })));
-    MATCH.apagar(quem.id);
-    await log("Tirar do MidaraMatch", quem.id, `bio: ${tinha.bio.slice(0, 80)}`, "perfil apagado");
-    return void (await tela(await painel({ tipo: "sucesso", frase: `${nomeDe(quem.id)} saiu do MidaraMatch.` })));
-  }
-}
+const log = (i: ChatInputCommandInteraction, acao: string, alvo: string, antes: string, depois: string) =>
+  registrar(i.guild, { quem: i.user.id, alvo, sistema: "Celular", acao, antes, depois, motivo: motivoDoComando(i) });
 
 export const GRUPO_CELULAR: Grupo = {
   nome: "celular",
-  descricao: "Celular: notícias do MidaraNews, posts do Gram e perfis do Match",
+  descricao: "Celular: notícias do MidaraNews, posts do Gram, anúncios do Market e perfis do Match",
   subcomandos: [
     {
-      nome: "painel",
-      descricao: "Publicar ou apagar notícia, apagar post do Gram, tirar alguém do Match",
+      nome: "noticia",
+      descricao: "Publica uma notícia no MidaraNews",
+      opcoes: (s) => comMotivo(s
+        .addStringOption((o) => o.setName("titulo").setDescription("Título").setRequired(true).setMaxLength(100))
+        .addStringOption((o) => o.setName("texto").setDescription("A notícia").setRequired(true).setMaxLength(1000))),
       async executar(i) {
-        await i.reply(await painel());
+        const titulo = i.options.getString("titulo", true).trim();
+        publicarNoticia({ titulo, texto: i.options.getString("texto", true).trim(), tipo: "equipe", autor: i.user.id });
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        await postarNoticiasPendentes(i.guild).catch(() => 0);
+        await log(i, "Publicar notícia", "-", "-", titulo);
+        await responder(i, "sucesso", `Publicada no MidaraNews: **${titulo}**.`);
+      },
+    },
+    {
+      nome: "apagar-noticia",
+      descricao: "Apaga uma notícia do MidaraNews (e o post do canal)",
+      opcoes: (s) => comMotivo(s.addStringOption((o) => o.setName("noticia").setDescription("Qual (digite para buscar)").setRequired(true).setAutocomplete(true))),
+      async autocompletar(i) {
+        await sugerir(i, noticiasRecentes().map(([id, n]) => ({ name: n.titulo, value: id })));
+      },
+      async executar(i) {
+        const id = i.options.getString("noticia", true);
+        const n = NOTICIAS.pegar(id);
+        if (!n) return responder(i, "erro", "Essa notícia já não existe.");
+        NOTICIAS.apagar(id);
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        const canal = n.canal ? await i.guild.channels.fetch(n.canal).catch(() => null) : null;
+        if (n.mensagem && canal?.isTextBased()) await canal.messages.delete(n.mensagem).catch(() => {});
+        await log(i, "Apagar notícia", "-", n.titulo, "apagada");
+        await feito(i, "Notícia apagada.", n.titulo, "apagada");
+      },
+    },
+    {
+      nome: "apagar-post",
+      descricao: "Apaga um post do MidaraGram (some do canal também)",
+      opcoes: (s) => comMotivo(s.addStringOption((o) => o.setName("post").setDescription("Qual (digite o nome ou a legenda)").setRequired(true).setAutocomplete(true))),
+      async autocompletar(i) {
+        await sugerir(i, postsRecentes().map(([id, p]) => ({ name: `${nomeDe(p.autor)}: ${p.legenda || "(sem legenda)"} ・ ❤️ ${p.curtidas.length}`, value: id })));
+      },
+      async executar(i) {
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        const p = await apagarPostDoGram(i.guild, i.options.getString("post", true));
+        if (!p) return responder(i, "erro", "Esse post já não existe.");
+        await log(i, "Apagar post do MidaraGram", p.autor, p.legenda || "(sem legenda)", "apagado");
+        await feito(i, `Post de ${nomeDe(p.autor)} apagado (e tirado do canal).`, p.legenda || "(sem legenda)", "apagado");
+      },
+    },
+    {
+      nome: "encerrar-anuncio",
+      descricao: "Encerra um anúncio do MidaraMarket",
+      opcoes: (s) => comMotivo(s.addStringOption((o) => o.setName("anuncio").setDescription("Qual (digite o nome ou o título)").setRequired(true).setAutocomplete(true))),
+      async autocompletar(i) {
+        await sugerir(i, anunciosAtivos().map(([id, x]) => ({ name: `${nomeDe(x.autor)}: ${x.titulo}`, value: id })));
+      },
+      async executar(i) {
+        const id = i.options.getString("anuncio", true);
+        const a = ANUNCIOS.pegar(id);
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        const fim = await encerrarAnuncio(i.guild, id);
+        if (!fim || !a) return responder(i, "erro", "Esse anúncio já acabou.");
+        await log(i, "Encerrar anúncio do MidaraMarket", a.autor, a.titulo, "encerrado");
+        await feito(i, "Anúncio encerrado (o cartão do canal mostra).", a.titulo, "encerrado");
+      },
+    },
+    {
+      nome: "tirar-match",
+      descricao: "Apaga o perfil de alguém no MidaraMatch",
+      opcoes: (s) => comMotivo(comUsuario(s)),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true).id;
+        const tinha = MATCH.pegar(u);
+        if (!tinha) return responder(i, "erro", `<@${u}> não tem perfil no MidaraMatch.`);
+        MATCH.apagar(u);
+        await log(i, "Tirar do MidaraMatch", u, `bio: ${tinha.bio.slice(0, 80)}`, "perfil apagado");
+        await feito(i, `${nomeDe(u)} saiu do MidaraMatch.`, "com perfil", "perfil apagado");
       },
     },
   ],

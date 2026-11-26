@@ -1,128 +1,59 @@
-// /admin lojas painel: edição COMPLETA da equipe nas lojas (economia, etapa 3; regra do dono: todo
-// sistema tem o seu /admin). Escolhe a loja e vê caixa, vendas do mês, cada item (preço, estoque e
-// máximo); edita um item (preço, máximo e estoque atual), repõe tudo pago pelo caixa e atualiza o
-// painel fixado do canal. Toda ação pede MOTIVO e vai para o 📋・logs.
-//
-// IDs: admloja:loja (menu) | admloja:item:<empresa> (menu) | admloja:repor:<empresa> | admloja:painel:<empresa>
-//      formulários admlojaform:<item|repor>:<empresa>[:<item>]
+// /admin lojas <ação>: edição COMPLETA da equipe nas lojas (economia, etapa 3; regra do dono: todo sistema
+// tem o seu /admin), por comandos DIRETOS (sem painel, pedido do dono 25/11/2026):
+//   ver loja                                         — caixa, vendas do mês, preço e estoque de cada item
+//   item loja item motivo [preco] [maximo] [estoque] — o que não vier fica como está
+//   repor loja motivo                                — repõe tudo, pago pelo caixa da loja
+//   atualizar-cartao loja                            — refaz o cartão fixado do canal (itens e preços)
+// loja e item vêm pelo autocompletar. Toda mudança pede MOTIVO e vai para o 📋・logs.
 
-import { type Interaction, type ModalSubmitInteraction } from "discord.js";
+import { MessageFlags, type AutocompleteInteraction, type ChatInputCommandInteraction, type SlashCommandSubcommandBuilder } from "discord.js";
 import { empresaPorId, type Empresa } from "../../data/empresas.ts";
 import { itemPorId } from "../../data/itens.ts";
 import { LOJAS, lojaDa, maximoPadrao, precoPadrao } from "../../data/lojas.ts";
 import { atualizarPainelDaLoja } from "../../sistemas/compras.ts";
 import { saldoDe } from "../../sistemas/economia.ts";
-import { ehEquipe } from "../../sistemas/equipe.ts";
 import { ESTOQUES, LOJAS_CONFIG, custoDeRepor, prateleira, repor, vendasDoMes } from "../../sistemas/lojas.ts";
 import { ienes } from "../../sistemas/mochila.ts";
-import { campoDeTexto, formularioDeAdmin, motivoDe, registrar } from "../../sistemas/registro.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../../ui/container.ts";
+import { registrar } from "../../sistemas/registro.ts";
+import { cartao, divisoria, texto, tituloComIcone, type Payload } from "../../ui/container.ts";
 import { anexos } from "../../ui/icone.ts";
 import type { Grupo } from "../tipos.ts";
+import { comMotivo, feito, motivoDoComando, responder, sugerir } from "./comum.ts";
 
-type Recado = { tipo: TipoAviso; frase: string };
-
-const menuDeLojas = (padrao?: string) => menu("admloja:loja", "🏬 Escolha a loja", LOJAS.map((l) => {
-  const e = empresaPorId(l.empresa)!;
-  return { valor: e.id, rotulo: e.nome, emoji: e.emoji, padrao: e.id === padrao };
-}));
-
-async function painelInicial(): Promise<Payload> {
-  const a = anexos();
-  return cartao("staff", [
-    tituloComIcone(await a.icone("🛒"), "🛒", "Lojas da cidade", "Painel da equipe", "brilho", `-# ${LOJAS.length} lojas ・ preço, estoque e reposição`),
-    divisoria(),
-    menuDeLojas(),
-  ], { anexos: a.lista, efemera: true });
-}
-
-async function painelDaLoja(e: Empresa, recado?: Recado): Promise<Payload> {
+async function telaDaLoja(e: Empresa): Promise<Payload> {
   const a = anexos();
   const itens = prateleira(e.id);
   const vendas = vendasDoMes(e.id);
   return cartao("staff", [
-    tituloComIcone(await a.icone(e.emoji), e.emoji, e.nome, "Loja ・ painel da equipe", "brilho",
+    tituloComIcone(await a.icone(e.emoji), e.emoji, e.nome, "Loja ・ vista da equipe", "brilho",
       `-# Caixa **${ienes(saldoDe(`empresa:${e.id}`))}** ・ vendas do mês **${ienes(vendas.total)}** (${vendas.unidades} un.)`),
-    recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(itens.map((p) => {
       const padrao = precoPadrao(e.id, p.id);
       return `${p.item.emoji} **${p.item.nome}** ・ ${ienes(p.preco)}${p.preco !== padrao ? ` (padrão ${ienes(padrao)})` : ""} ・ 📦 ${p.estoque}/${p.maximo}\n-# repor 1 custa ${ienes(custoDeRepor(e.id, p.id))} ao caixa`;
     }).join("\n")),
-    divisoria(),
-    menu(`admloja:item:${e.id}`, "✏️ Editar um item (preço, estoque)", itens.map((p) => ({ valor: p.id, rotulo: p.item.nome, emoji: p.item.emoji }))),
-    linha(
-      botao({ id: `admloja:repor:${e.id}`, rotulo: "Repor tudo (pago pelo caixa)", emoji: "📦" }),
-      botao({ id: `admloja:painel:${e.id}`, rotulo: "Atualizar o cartão do canal", emoji: "📌" }),
-    ),
-    menuDeLojas(e.id),
+    texto("-# Mudar: /admin lojas item, repor ou atualizar-cartao."),
   ], { anexos: a.lista, efemera: true });
 }
 
-/** Trata `admloja:*` e `admlojaform:*`. Só a equipe. Devolve true se era nosso. */
-export async function tratarAdminLojas(i: Interaction): Promise<boolean> {
-  const id = "customId" in i ? i.customId : "";
-  if (!id.startsWith("admloja:") && !id.startsWith("admlojaform:")) return false;
-  if (!i.isRepliable() || !i.inCachedGuild()) return true;
-  if (!ehEquipe(i.member)) {
-    await i.reply(cartao("aviso", [aviso("bloqueio", "Só a equipe mexe nas lojas.")], { efemera: true }));
-    return true;
+const comLoja = (s: SlashCommandSubcommandBuilder) =>
+  s.addStringOption((o) => o.setName("loja").setDescription("Qual loja (digite para buscar)").setRequired(true).setAutocomplete(true));
+
+/** Autocompletar de loja e, quando for a opção "item", dos itens da loja já escolhida. */
+async function sugerirLojaOuItem(i: AutocompleteInteraction) {
+  if (i.options.getFocused(true).name === "item") {
+    const loja = String(i.options.get("loja")?.value ?? "");
+    return sugerir(i, prateleira(loja).map((p) => ({ name: `${p.item.emoji} ${p.item.nome} ・ ${ienes(p.preco)} ・ 📦 ${p.estoque}/${p.maximo}`, value: p.id })));
   }
-  const [prefixo, acao = "", emp = "", item = ""] = id.split(":");
-  if (prefixo === "admlojaform" && i.isModalSubmit()) return void (await formulario(i, acao, emp, item)), true;
-  if (i.isStringSelectMenu() && acao === "loja") {
-    const e = empresaPorId(i.values[0]);
-    return void (await i.update(edicao(e && lojaDa(e.id) ? await painelDaLoja(e) : await painelInicial()))), true;
-  }
-  const e = empresaPorId(emp);
-  const loja = lojaDa(emp);
-  if (!e || !loja) return true;
-  if (i.isStringSelectMenu() && acao === "item") {
-    const p = prateleira(e.id).find((x) => x.id === i.values[0]);
-    if (!p) return true;
-    await i.showModal(formularioDeAdmin(`admlojaform:item:${e.id}:${p.id}`, `${e.nome}: ${p.item.nome}`.slice(0, 45), [
-      campoDeTexto("preco", `Preço (M¥; padrão ${precoPadrao(e.id, p.id)})`, { valor: String(p.preco), max: 9 }),
-      campoDeTexto("maximo", `Estoque máximo (padrão ${maximoPadrao(loja, p.id)})`, { valor: String(p.maximo), max: 5 }),
-      campoDeTexto("estoque", "Estoque agora", { valor: String(p.estoque), max: 5, ajuda: "Mudar aqui não custa ao caixa (o Repor custa)." }),
-    ]));
-    return true;
-  }
-  if (!i.isButton()) return true;
-  if (acao === "repor") return void (await i.showModal(formularioDeAdmin(`admlojaform:repor:${e.id}`, `Repor ${e.nome}`.slice(0, 45)))), true;
-  if (acao === "painel") {
-    await i.deferUpdate();
-    const ok = await atualizarPainelDaLoja(i.guild, e.id).catch(() => false);
-    await i.editReply(edicao(await painelDaLoja(e, ok ? { tipo: "sucesso", frase: "Cartão do canal atualizado (itens e preços)." } : { tipo: "erro", frase: "Não achei o cartão fixado do canal: rode o npm run montar." })));
-  }
-  return true;
+  await sugerir(i, LOJAS.map((l) => empresaPorId(l.empresa)!).map((e) => ({ name: `${e.emoji} ${e.nome}`, value: e.id })));
 }
 
-async function formulario(i: ModalSubmitInteraction<"cached">, acao: string, emp: string, id: string) {
-  const e = empresaPorId(emp);
-  const loja = lojaDa(emp);
-  if (!e || !loja) return;
-  const tela = async (p: Payload) => (i.isFromMessage() ? i.update(edicao(p)) : i.reply(p));
-  const log = (oque: string, antes: string, depois: string) =>
-    registrar(i.guild, { quem: i.user.id, alvo: "-", sistema: "Lojas", acao: `${oque} (${e.nome})`, antes, depois, motivo: motivoDe(i) });
-  if (acao === "repor") {
-    const caixa = saldoDe(`empresa:${e.id}`);
-    const unidades = repor(e.id, 1, "Reposição pela equipe");
-    await log("Repor tudo", ienes(caixa), `${unidades} un. ・ caixa ${ienes(saldoDe(`empresa:${e.id}`))}`);
-    return void (await tela(await painelDaLoja(e, { tipo: unidades ? "sucesso" : "aviso", frase: unidades ? `${unidades} unidade(s) repostas.` : "Nada a repor (cheia ou sem caixa)." })));
-  }
-  const p = prateleira(e.id).find((x) => x.id === id);
-  if (acao !== "item" || !p) return;
-  const num = (campo: string) => Number(i.fields.getTextInputValue(campo).replace(/\./g, "").trim());
-  const [preco, maximo, estoque] = [num("preco"), num("maximo"), num("estoque")];
-  if (![preco, maximo, estoque].every(Number.isInteger) || preco < 1 || maximo < 0 || estoque < 0 || estoque > maximo) {
-    return void (await tela(await painelDaLoja(e, { tipo: "erro", frase: "Preço ≥ 1, máximo ≥ 0 e estoque entre 0 e o máximo (números inteiros)." })));
-  }
-  const cfg = LOJAS_CONFIG.pegar(e.id) ?? {};
-  LOJAS_CONFIG.gravar(e.id, { precos: { ...cfg.precos, [id]: preco }, maximos: { ...cfg.maximos, [id]: maximo } });
-  ESTOQUES.gravar(e.id, { itens: { ...ESTOQUES.pegar(e.id)?.itens, [id]: estoque } });
-  await log(`Editar ${itemPorId(id)?.nome ?? id}`, `${ienes(p.preco)}, ${p.estoque}/${p.maximo}`, `${ienes(preco)}, ${estoque}/${maximo}`);
-  if (preco !== p.preco) await atualizarPainelDaLoja(i.guild, e.id).catch(() => {});
-  await tela(await painelDaLoja(e, { tipo: "sucesso", frase: `${p.item.nome}: atualizado.` }));
+/** A loja escolhida (ou responde o erro e devolve null). */
+async function lojaEscolhida(i: ChatInputCommandInteraction): Promise<Empresa | null> {
+  const e = empresaPorId(i.options.getString("loja", true));
+  if (e && lojaDa(e.id)) return e;
+  await responder(i, "erro", "Essa loja não existe: escolha uma da lista.");
+  return null;
 }
 
 export const GRUPO_LOJAS: Grupo = {
@@ -130,10 +61,71 @@ export const GRUPO_LOJAS: Grupo = {
   descricao: "Lojas: preço, estoque, reposição e vendas",
   subcomandos: [
     {
-      nome: "painel",
-      descricao: "Abre as lojas: caixa, vendas, preço e estoque de cada item",
+      nome: "ver",
+      descricao: "Caixa, vendas do mês, preço e estoque de cada item de uma loja",
+      opcoes: comLoja,
+      autocompletar: sugerirLojaOuItem,
       async executar(i) {
-        await i.reply(await painelInicial());
+        const e = await lojaEscolhida(i);
+        if (e) await i.reply(await telaDaLoja(e));
+      },
+    },
+    {
+      nome: "item",
+      descricao: "Muda preço, estoque máximo ou estoque de um item (o que não vier fica)",
+      opcoes: (s) => comMotivo(comLoja(s)
+        .addStringOption((o) => o.setName("item").setDescription("Item da loja").setRequired(true).setAutocomplete(true)))
+        .addIntegerOption((o) => o.setName("preco").setDescription("Preço em M¥").setMinValue(1))
+        .addIntegerOption((o) => o.setName("maximo").setDescription("Estoque máximo").setMinValue(0))
+        .addIntegerOption((o) => o.setName("estoque").setDescription("Estoque agora (mudar aqui não custa ao caixa; o repor custa)").setMinValue(0)),
+      autocompletar: sugerirLojaOuItem,
+      async executar(i) {
+        const e = await lojaEscolhida(i);
+        if (!e) return;
+        const id = i.options.getString("item", true);
+        const p = prateleira(e.id).find((x) => x.id === id);
+        if (!p) return responder(i, "erro", `A ${e.nome} não vende esse item.`);
+        const preco = i.options.getInteger("preco") ?? p.preco;
+        const maximo = i.options.getInteger("maximo") ?? p.maximo;
+        const estoque = i.options.getInteger("estoque") ?? Math.min(p.estoque, maximo);
+        if (estoque > maximo) return responder(i, "erro", `O estoque (${estoque}) passa do máximo (${maximo}).`);
+        const cfg = LOJAS_CONFIG.pegar(e.id) ?? {};
+        LOJAS_CONFIG.gravar(e.id, { precos: { ...cfg.precos, [id]: preco }, maximos: { ...cfg.maximos, [id]: maximo } });
+        ESTOQUES.gravar(e.id, { itens: { ...ESTOQUES.pegar(e.id)?.itens, [id]: estoque } });
+        const antes = `${ienes(p.preco)}, ${p.estoque}/${p.maximo}`, depois = `${ienes(preco)}, ${estoque}/${maximo}`;
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        await registrar(i.guild, { quem: i.user.id, alvo: "-", sistema: "Lojas", acao: `Editar ${itemPorId(id)?.nome ?? id} (${e.nome})`, antes, depois, motivo: motivoDoComando(i) });
+        if (preco !== p.preco) await atualizarPainelDaLoja(i.guild, e.id).catch(() => {});
+        await feito(i, `${p.item.emoji} **${p.item.nome}** na ${e.nome}: atualizado.\n-# Padrão da loja: ${ienes(precoPadrao(e.id, id))}, máximo ${maximoPadrao(lojaDa(e.id)!, id)}.`, antes, depois);
+      },
+    },
+    {
+      nome: "repor",
+      descricao: "Repõe o estoque todo da loja, pago pelo caixa dela",
+      opcoes: (s) => comMotivo(comLoja(s)),
+      autocompletar: sugerirLojaOuItem,
+      async executar(i) {
+        const e = await lojaEscolhida(i);
+        if (!e) return;
+        const caixa = ienes(saldoDe(`empresa:${e.id}`));
+        const unidades = repor(e.id, 1, "Reposição pela equipe");
+        if (!unidades) return responder(i, "info", `Nada a repor na ${e.nome} (cheia ou sem caixa).`);
+        const depois = `${unidades} un. ・ caixa ${ienes(saldoDe(`empresa:${e.id}`))}`;
+        await registrar(i.guild, { quem: i.user.id, alvo: "-", sistema: "Lojas", acao: `Repor tudo (${e.nome})`, antes: caixa, depois, motivo: motivoDoComando(i) });
+        await feito(i, `${unidades} unidade(s) repostas na ${e.nome}.`, `caixa ${caixa}`, depois);
+      },
+    },
+    {
+      nome: "atualizar-cartao",
+      descricao: "Refaz o cartão fixado do canal da loja (itens e preços)",
+      opcoes: comLoja,
+      autocompletar: sugerirLojaOuItem,
+      async executar(i) {
+        const e = await lojaEscolhida(i);
+        if (!e) return;
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        const ok = await atualizarPainelDaLoja(i.guild, e.id).catch(() => false);
+        await responder(i, ok ? "sucesso" : "erro", ok ? `Cartão da ${e.nome} atualizado.` : "Não achei o cartão fixado do canal: rode o npm run montar.");
       },
     },
   ],

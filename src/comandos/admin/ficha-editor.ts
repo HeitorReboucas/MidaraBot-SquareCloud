@@ -1,13 +1,14 @@
-// Editor de ficha da EQUIPE (/admin ficha editar usuario, 25/11/2026, pedido do dono): muda qualquer
+// Editor de ficha da EQUIPE (/admin ficha editar usuario campo, 25/11/2026, pedido do dono): muda qualquer
 // campo de uma ficha aprovada direto, sem passar pela análise. Raça e potencial NÃO (são os
-// sorteios; decisão do dono). Cada campo abre um formulário com as mesmas validações da criação e
-// o MOTIVO; tudo vai para o 📋・logs (src/sistemas/registro.ts) e o cartão da ficha acompanha.
+// sorteios; decisão do dono). O comando já abre o formulário do campo escolhido (preenchido com o valor
+// atual, sem painel no meio: pedido do dono), com as mesmas validações da criação e o MOTIVO; tudo vai
+// para o 📋・logs (src/sistemas/registro.ts) e o cartão da ficha acompanha.
 //
-// IDs: admficha:campo:<usuário> (menu) | formulário admfichaform:<campo>:<usuário>
+// IDs: formulário admfichaform:<campo>:<usuário>
 
 import {
-  FileUploadBuilder, LabelBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle,
-  type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction,
+  FileUploadBuilder, LabelBuilder, MessageFlags, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle,
+  type Interaction, type ModalSubmitInteraction,
 } from "discord.js";
 import { CIDADES, cidadePorChave, type ChaveCidade } from "../../data/cidades.ts";
 import { ATRIBUTOS, racaPorChave } from "../../data/racas.ts";
@@ -16,17 +17,15 @@ import { aplicarPotencial, devolverCargos } from "../../sistemas/ficha/analise.t
 import { atualizarListaDeAparencias } from "../../sistemas/ficha/aparencias.ts";
 import { APARENCIAS, FICHAS, apagarImagemSemUso, chaveFinal, donoDe, salvarImagem } from "../../sistemas/ficha/dados.ts";
 import { GENEROS, LIMITES, generoPorChave, validarIdade, validarTexto, type Ficha } from "../../sistemas/ficha/regras.ts";
-import { atributosEmTexto, origemEmTexto } from "../../sistemas/ficha/telas.ts";
-import { retratoDe } from "../../sistemas/mochila.ts";
+import { origemEmTexto } from "../../sistemas/ficha/telas.ts";
 import { campoDeTexto, formularioDeAdmin, motivoDe, registrar } from "../../sistemas/registro.ts";
-import { aviso, cartao, divisoria, edicao, menu, opcoesDeMenu, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../../ui/container.ts";
-import { anexos } from "../../ui/icone.ts";
+import { aviso, cartao, opcoesDeMenu, type TipoAviso } from "../../ui/container.ts";
 
 const efemera = (tipo: TipoAviso, frase: string) => cartao(tipo === "erro" ? "erro" : "staff", [aviso(tipo, frase)], { efemera: true });
 const cortar = (t: string, n = 150) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
 /** Os campos editáveis, com o rótulo, o emoji e como mostrar o valor atual. */
-const CAMPOS: Record<string, { nome: string; emoji: string; valor: (f: Ficha) => string }> = {
+export const CAMPOS: Record<string, { nome: string; emoji: string; valor: (f: Ficha) => string }> = {
   nome: { nome: "Nome", emoji: "🌸", valor: (f) => f.nome },
   genero: { nome: "Gênero", emoji: "🚻", valor: (f) => generoPorChave(f.genero)?.nome ?? "—" },
   idade: { nome: "Idade", emoji: "🎂", valor: (f) => `${f.idade} anos` },
@@ -38,32 +37,14 @@ const CAMPOS: Record<string, { nome: string; emoji: string; valor: (f: Ficha) =>
   origem: { nome: "Origem", emoji: "🎭", valor: (f) => origemEmTexto(f) },
 };
 
-export async function editorDeFicha(usuario: string, recado?: { tipo: TipoAviso; frase: string }): Promise<Payload> {
-  const f = FICHAS.pegar(usuario);
-  if (!f) return efemera("info", `<@${usuario}> não tem ficha aprovada.`);
-  const a = anexos();
-  const raca = racaPorChave(f.raca);
-  return cartao("staff", [
-    tituloComIcone(await retratoDe(a, usuario, "📝"), "📝", `Editar a ficha de ${f.nome}`, `Painel da equipe ・ <@${usuario}>`, "fita",
-      `-# ${raca?.emoji ?? ""} ${raca?.nome ?? ""}: raça e potencial não se editam (são os sorteios).`),
-    recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto(Object.entries(CAMPOS).filter(([c]) => c !== "atributos").map(([, c]) => `**${c.emoji} ${c.nome}:** ${c.valor(f)}`).join("\n")),
-    divisoria(),
-    texto(`**📊 Atributos**\n${atributosEmTexto(f, raca)}`),
-    rodape("Toda mudança pede motivo e vai para o 📋 logs", "ok", usuario),
-    divisoria(),
-    menu(`admficha:campo:${usuario}`, "✏️ Qual campo editar?", Object.entries(CAMPOS).map(([chave, c]) => ({ valor: chave, rotulo: c.nome, emoji: c.emoji }))),
-  ], { anexos: a.lista, efemera: true });
-}
-
 function menuNoFormulario(id: string, rotulo: string, opcoes: { valor: string; rotulo: string; emoji?: string; padrao?: boolean }[]): LabelBuilder {
   return new LabelBuilder().setLabel(rotulo).setStringSelectMenuComponent(
     new StringSelectMenuBuilder().setCustomId(id).setMinValues(1).setMaxValues(1).addOptions(opcoesDeMenu(opcoes)),
   );
 }
 
-function formulario(campo: string, f: Ficha) {
+/** O formulário de um campo (null se o campo não existe). */
+export function formularioDoCampo(campo: string, f: Ficha) {
   const id = `admfichaform:${campo}:${f.usuario}`;
   const titulo = `Editar: ${CAMPOS[campo]!.nome}`;
   switch (campo) {
@@ -150,11 +131,11 @@ async function lerMudanca(i: ModalSubmitInteraction, campo: string, f: Ficha): P
 }
 
 async function salvar(i: ModalSubmitInteraction<"cached">, campo: string, usuario: string) {
-  const tela = async (p: Payload) => (i.isFromMessage() ? i.update(edicao(p)) : i.reply(p));
   const f = FICHAS.pegar(usuario);
-  if (!f) return void (await tela(efemera("info", "Essa ficha não existe mais.")));
+  if (!f) return void (await i.reply(efemera("info", "Essa ficha não existe mais.")));
+  await i.deferReply({ flags: MessageFlags.Ephemeral }); // imagem e cartão da ficha podem levar um instante
   const r = await lerMudanca(i, campo, f);
-  if (!r.ok) return void (await tela(await editorDeFicha(usuario, { tipo: "erro", frase: r.erro })));
+  if (!r.ok) return void (await i.editReply(cartao("erro", [aviso("erro", r.erro)])));
   const nova = r.ficha;
   // Aparência de outra obra: a lista de quem usa quem acompanha (como na aprovação).
   if (campo === "origem") {
@@ -168,28 +149,19 @@ async function salvar(i: ModalSubmitInteraction<"cached">, campo: string, usuari
   await aplicarPotencial(i.guild, usuario, nova.atributos, nova.potencial).catch((e) => console.error("Editor de ficha (cartão):", e));
   const c = CAMPOS[campo]!;
   await registrar(i.guild, { quem: i.user.id, alvo: usuario, sistema: "Ficha", acao: `Editar ${c.nome}`, antes: c.valor(f), depois: c.valor(nova), motivo: motivoDe(i) });
-  await tela(await editorDeFicha(usuario, { tipo: "sucesso", frase: `${c.nome} atualizado(a).` }));
+  await i.editReply(cartao("sucesso", [aviso("sucesso", `**${c.emoji} ${c.nome}** de ${nova.nome} (<@${usuario}>) atualizado(a).
+-# ${cortar(c.valor(f), 80)} → ${cortar(c.valor(nova), 80)}`)]));
 }
 
-/** Trata `admficha:*` e `admfichaform:*`. Só a equipe. Devolve true se era nosso. */
+/** Trata `admfichaform:*`. Só a equipe. Devolve true se era nosso. */
 export async function tratarEditorDeFicha(i: Interaction): Promise<boolean> {
-  const id = "customId" in i ? i.customId : "";
-  if (!id.startsWith("admficha:") && !id.startsWith("admfichaform:")) return false;
-  if (!i.isRepliable() || !i.inCachedGuild()) return true;
+  if (!i.isModalSubmit() || !i.customId.startsWith("admfichaform:")) return false;
+  if (!i.inCachedGuild()) return true;
   if (!ehEquipe(i.member)) {
     await i.reply(efemera("bloqueio", "Só a equipe edita fichas por aqui."));
     return true;
   }
-  const [prefixo, a, b = ""] = id.split(":");
-  if (prefixo === "admficha" && i.isStringSelectMenu()) await escolheuCampo(i, b);
-  else if (prefixo === "admfichaform" && i.isModalSubmit()) await salvar(i, a ?? "", b);
+  const [, campo = "", usuario = ""] = i.customId.split(":");
+  await salvar(i, campo, usuario);
   return true;
-}
-
-async function escolheuCampo(i: StringSelectMenuInteraction, usuario: string) {
-  const f = FICHAS.pegar(usuario);
-  const campo = i.values[0] ?? "";
-  const m = f ? formulario(campo, f) : null;
-  if (!m) return void (await i.update(edicao(await editorDeFicha(usuario))));
-  await i.showModal(m);
 }

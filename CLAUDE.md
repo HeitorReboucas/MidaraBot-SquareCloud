@@ -60,7 +60,7 @@ Já funcionam (24/11/2026):
   175 mil (2, o mais rápido). 🛫 **Hangar Haneda** (Tokyo): helicóptero 560 mil (3) e jato 1,4 milhão (8), que **chegam na
   hora** e pagam **manutenção semanal** da conta (3 mil / 8 mil; sem saldo, ficam parados até pagar). As três são empresas
   com minigame (Diagnóstico de carro e de moto; Checklist de voo). Banner por categoria: motos, carros, luxo. A bicicleta
-  é no Shopping. Veículo não ocupa a mochila. Arte dos 9 modelos pendente (`docs/pedidos-emoji/lote-16-veiculos.md`). `/admin viagem pessoa`: levar para outra cidade ou cancelar a viagem.
+  é no Shopping. Veículo não ocupa a mochila. Arte dos 9 modelos pendente (`docs/pedidos-emoji/lote-16-veiculos.md`). `/admin viagem ver|levar|cancelar`.
 - **Ficha** (`src/sistemas/ficha/`, 25/11/2026, molde do Umamusume): painel só de botões no
   📝・criação-de-fichas → tópico privado por capítulos (identidade, gênero: Masculino/Feminino/Hermafrodita, origem OC/outra obra, aparência,
   personalidade e história, cidade, 🎲 raça, idade pela raça, 🎲 atributos), staff analisa no
@@ -77,7 +77,7 @@ Já funcionam (24/11/2026):
 
 - **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026): `/perfil`
   mostra (só para quem usou) a ficha aprovada em **imagem** (`src/ui/ficha-imagem.ts`: aparência + barras atual/potencial) com o
-  botão 🎒 Mochila. Itens entram pela equipe (`/admin mochila painel`); o jogador **descarta** pelo
+  botão 🎒 Mochila. Itens entram pela equipe (`/admin mochila dar`); o jogador **descarta** pelo
   botão da mochila e passa a outro jogador com **`/dar`** (presente com vários itens, Mi-Yens e bilhete:
   `montagem.ts` + `trocas.ts`; o outro aceita) e **`/trocar`** (**mesa de troca** ao vivo no canal, `mesa.ts`:
   os dois montam, ✅ Pronto que qualquer mudança desmarca, revisão final com Mi-Yens por extenso, troca
@@ -87,8 +87,8 @@ Já funcionam (24/11/2026):
 - **Catálogo de itens** (`src/data/itens.ts`, 25/11/2026). Regra do dono: **todo item tem uma função que é
   mecânica com código** (nada de item enfeite). Categorias: comida, bebidas, saúde, celulares, presentes,
   especiais. Vestuário (Social), veículos (patrimônio) e móveis (casa) ficam para os sistemas deles. Todo item
-  tem **ID fixo**; a equipe **só dá item do catálogo** (painel `/admin mochila painel` → ➕ Dar item: categoria
-  → item → quantos): **ninguém cria item pelo comando**. A mochila mostra uma categoria por vez (menu +
+  tem **ID fixo**; a equipe **só dá item do catálogo** (`/admin mochila dar usuario item`, o item pelo autocompletar do
+  catálogo): **ninguém cria item pelo comando**. A mochila mostra uma categoria por vez (menu +
   páginas), cada uma com emoji próprio; item antigo sem ID cai em "Outros". Efeito de sistema que ainda não
   existe fica descrito e liga quando o sistema chegar.
 - **Espaço da mochila** (pedido do dono, 25/11/2026): cada UNIDADE ocupa 1; espaço = **10 + 2 por Corpo** + a maior bolsa
@@ -118,10 +118,15 @@ Já funcionam (24/11/2026):
 
 - **Ferramentas da equipe + registro** (`src/sistemas/registro.ts`, 25/11/2026, pedido do dono): **todo sistema tem o
   seu `/admin <sistema>` com edição completa**, e **toda ação de admin pede MOTIVO** e vira um cartão no 📋・logs
-  (quem, de quem, antes → depois, motivo; guardado na coleção "registros"). Hoje: `/admin ficha editar` (tudo menos
-  raça e potencial), `/admin progresso painel` (± XP, definir XP/nível, desfazer pontos, zerar), `/admin mochila
-  painel` (itens, mover Mi-Yens entre jogadores, fome/sede, curar, encher, ver/cancelar presentes e mesas),
-  `/admin aniversario definir|remover`, e os antigos de ficha/aparência também registram.
+  (quem, de quem, antes → depois, motivo; guardado na coleção "registros"). **Comando de admin é DIRETO** (pedido do
+  dono, 25/11/2026: "não precisa ser em painel; rápido e prático"): tudo nas opções (item, empresa, loja, notícia
+  pelo autocompletar), a ação acontece na hora e a resposta é um cartão curto com antes → depois; `ver` só mostra.
+  Kit em `src/comandos/admin/comum.ts` (`comUsuario`, `comMotivo`, `responder`, `feito`, `sugerir`). Hoje:
+  `/admin ficha editar usuario campo` (abre direto o formulário do campo; tudo menos raça e potencial), `/admin progresso
+  ver|xp|definir-xp|nivel|desfazer-pontos|zerar`, `/admin mochila ver|dar|tirar|dinheiro|fome|curar|encher|cancelar-trocas`,
+  `/admin aniversario definir|remover`, e os antigos de ficha/aparência também registram. O teste de comandos confere que
+  nenhum subcomando de admin se chama "painel", que toda ação tem `motivo` obrigatório e que o /admin cabe nos 8000
+  caracteres do Discord.
 
 - **Economia fechada, etapa 1: banco** (`src/sistemas/economia.ts`, `banco.ts`, 25/11/2026, plano do dono). Todo Mi-Yen
   está em um lugar (carteira = `dinheiro` da mochila, conta no MiBank, reserva do MiBank; caixas de empresa na
@@ -143,7 +148,7 @@ Já funcionam (24/11/2026):
   regras do XP), fecha sozinho em 3 h, 1 por dia; paga na conta; caixa vazio deixa **pendente**. Promoção automática
   (turnos + requisitos + vaga); XP profissional (10/turno). 14 dias sem turno: desligado (DM no 12º). Dia 1: repasse
   do MiBank = o que cada empresa pagou no mês anterior. Telas pelo **/celular → 💼 MidaraJobs** (saiu do /perfil), com **imagens** (crachá e
-  cartaz da vaga, `src/ui/trabalho-imagem.ts`). `/admin empresas painel|pessoa`: tudo (cargos, caixa, contratar,
+  cartaz da vaga, `src/ui/trabalho-imagem.ts`). `/admin empresas ver|pessoa|contratar|cargo|desligar|liberar|ponto|editar-cargo|caixa`: tudo (cargos, caixa, contratar,
   promover, desligar). Estudante fica para a fase de estudos.
 - **Carreira e CEO** (`src/data/empresas.ts`, `src/sistemas/ceo.ts`, 25/11/2026, decidido com o dono): cada empresa tem de **4 a 6
   cargos** (varia por empresa; `nivelDoCargo` reparte as faixas) e o último é o **CEO, vaga única**, que chega por promoção
@@ -163,7 +168,7 @@ Já funcionam (24/11/2026):
   **Bater ponto** abre o turno como Mal e o minigame define o bônus do salário (o bônus sai do caixa); largar o jogo = Mal.
   **Entrar é DIFÍCIL** (pedido do dono): inicial pede atributo 4-6 e nível 8-15, efetivo 5-8/16-26/20-45 turnos, chefe 6-9/28-40/60-100, e
   ainda a **entrevista** = o minigame da empresa, precisa de Bom+, 1 tentativa por empresa por dia. Quem já trabalhava
-  continua. `/admin empresas pessoa`: liberar entrevistas (cancela o jogo) e definir o ponto do turno.
+  continua. `/admin empresas liberar` (entrevistas; cancela o jogo) e `/admin empresas ponto` (o ponto do turno).
 - **Economia, etapa 3: lojas** (`src/data/lojas.ts`, `src/sistemas/lojas.ts` regras, `compras.ts` telas, 25/11/2026, proposta
   aprovada pelo dono). 22 lojas: 8 empresas que já existiam passam a vender e 14 lugares de RP viraram empresas (Farmácia,
   Shopping, Mercado, Estação, Floricultura, Chocolateria, Doceria, Confeitaria, Bubble tea, Lanchonete, Izakaya, Restaurante,
@@ -172,7 +177,7 @@ Já funcionam (24/11/2026):
   **App MidaraMarket** (/celular → 🛒): só celular tier II+, só conta, +10% de entrega (para a reserva). Preço: 70% caixa
   da loja, 30% reserva; cada loja cobra 85-130% do preço base do item (sorteado com semente; celular básico FIXO em 450 para
   caber nos 500 iniciais). **Estoque limitado**: +20% por dia sozinho, +50% por turno de funcionário; repor custa ao caixa
-  40% do preço (fornecedor = reserva). Álcool só 20+. Compra é tudo ou nada (transação). `/admin lojas painel`: preço,
+  40% do preço (fornecedor = reserva). Álcool só 20+. Compra é tudo ou nada (transação). `/admin lojas ver|item|repor|atualizar-cartao`: preço,
   estoque, máximo, repor e painel do canal, com motivo e registro. 7 itens novos estão com emoji Unicode aguardando arte
   (pedido pronto em `docs/pedidos-emoji/lote-14-lojas.md`).
 - **Investimentos** (`src/sistemas/investimentos.ts`, pedido do dono, 25/11/2026: renda passiva MUITO baixa, pelo celular):
@@ -193,8 +198,8 @@ Já funcionam (24/11/2026):
   personagens (últimas 100 guardadas), bloqueio, anti-spam de 2 s; cada personagem tem um **número** (090-XXXX-XXXX) e uma
   agenda de até 25 **contatos**: a PRIMEIRA mensagem só vai para quem está nos seus contatos (pedido do dono; match e "Tenho
   interesse" salvam sozinhos; quem recebeu responde sem salvar). **MidaraMatch**: perfil com bio, curtir/passar, match só
-  quando os dois curtem (abre conversa no Chat). **MidaraNews**: equipe publica (`/admin celular painel`) e o bot publica
-  sozinho (promoções e aniversários). **MidaraMap**: cidades e lugares com 🛒 lojas e 🏢 empresas. `/admin celular painel`:
+  quando os dois curtem (abre conversa no Chat). **MidaraNews**: equipe publica (`/admin celular noticia`) e o bot publica
+  sozinho (promoções e aniversários). **MidaraMap**: cidades e lugares com 🛒 lojas e 🏢 empresas. `/admin celular noticia|apagar-noticia|apagar-post|encerrar-anuncio|tirar-match`:
   publicar/apagar notícia, apagar post do Gram, tirar do Match (com motivo e registro); a equipe NÃO lê o Chat.
   **Categoria 📱 MIDARAHUB** (pedido do dono, 25/11/2026; só quem TEM CELULAR vê: o bot dá e tira o cargo 📱 Celular
   sozinho, `src/sistemas/celular/cargo.ts`, perfil de canal "celular"): 📸・midaragram, 📰・midaranews (toda notícia vira post; a rotina
@@ -215,7 +220,7 @@ Já funcionam (24/11/2026):
   vender devolve 50%. Começa **privada**; o dono
   convida, escolhe moradores (descansam e usam o **baú**) e abre a visitas. **Hotel Lumière**: quarto por noite (1-7) no cartão dos
   🛏️ Quartos do Lumière, tópico privado que tranca ao vencer e reabre ao pagar de novo; dinheiro para o caixa do hotel. **Dormitório**:
-  só quem tem 🎓 Matriculado(a) (a equipe marca em `/admin moradia pessoa` até os estudos existirem). **Energia** (`necessidades.ts`):
+  só quem tem 🎓 Matriculado(a) (a equipe marca em `/admin moradia estudante` até os estudos existirem). **Energia** (`necessidades.ts`):
   descansar enche; queda desligada como fome/sede.
 - **Reajuste da economia** (pedido do dono, 25/11/2026: "caro demais, empregos pagam pouco"): salários ×8 (primeiro cargo
   M¥ 960-1.760 por turno, CEO até 5.600), reserva de 100 milhões, inicial de um salário mínimo (M¥ 1.000); comida, bebida, saúde,
@@ -255,8 +260,10 @@ quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido d
 - **Comando recebe só as entradas NECESSÁRIAS e abre um container** (pedido do dono, 25/11/2026): em
   geral só a pessoa (`usuario`). O resto (item, quantidade, escolhas, confirmação) é por menus, botões e
   formulários no container, de forma intuitiva. Modelo: `/perfil [usuario]`, `/dar usuario`,
-  `/trocar usuario`, `/admin mochila painel usuario` (`src/sistemas/montagem.ts`). O teste de comandos
-  confere que os de membro só pedem `usuario`.
+  `/trocar usuario` (`src/sistemas/montagem.ts`). O teste de comandos confere que os de membro só pedem `usuario`.
+- **Comando de ADMIN é o contrário: direto, sem painel** (pedido do dono, 25/11/2026). Tudo vem nas opções
+  (`/admin mochila dar usuario item motivo [quantidade]`), com autocompletar para item/empresa/loja, e a ação
+  acontece na hora. `motivo` é opção obrigatória (depois das outras obrigatórias). Só olhar é `ver`.
 
 - Poucos comandos raiz (hoje `/admin`, `/perfil`, `/dar`, `/trocar`, `/celular` e `/ping`). **Exceções** pedidas pelo dono
   (25/11/2026): `/perfil`, `/dar`, `/trocar`, `/celular` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:

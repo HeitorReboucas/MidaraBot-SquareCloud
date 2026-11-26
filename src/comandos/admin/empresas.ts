@@ -1,51 +1,39 @@
-// /admin empresas <ação>: edição COMPLETA da equipe nos empregos (pedido do dono, 25/11/2026).
-//   painel        — escolhe a empresa: caixa, pago no mês, funcionários, pendências e cargos; editar um
-//                   cargo (vagas, salário, requisitos) e reforçar/recolher o caixa (reserva ↔ caixa)
-//   pessoa usuario — o emprego de alguém: contratar ou trocar, mudar o cargo, desligar, liberar as
-//                    entrevistas de hoje (e cancelar o minigame em andamento), definir o ponto do turno
-// Toda ação pede MOTIVO e vai para o 📋・logs. Dinheiro só muda de lugar (nada nasce).
-//
-// IDs: admemp:empresa (menu) | admemp:<cargo|reforcar|recolher>:<empresa> | admemp:<contratar|cargopessoa|desligar|liberar|ponto>:<usuário>
-//      formulários admempform:<ação>:<alvo>[:<cargo>]
+// /admin empresas <ação>: edição COMPLETA da equipe nos empregos (pedido do dono, 25/11/2026), por comandos
+// DIRETOS (sem painel):
+//   ver empresa                                       — caixa, pago no mês, cargos, funcionários e pendências
+//   pessoa usuario                                    — o emprego de alguém, minigame e entrevistas
+//   contratar usuario empresa motivo [cargo]          — contrata ou troca de empresa (sem pedir requisito)
+//   cargo usuario cargo motivo                        — muda o cargo no emprego principal
+//   desligar usuario motivo [meio-periodo]            — desliga do principal (ou do meio período)
+//   liberar usuario motivo                            — libera as entrevistas de hoje e cancela o minigame em andamento
+//   ponto usuario resultado motivo                    — define o ponto do turno aberto
+//   editar-cargo empresa cargo motivo [vagas] [salario] [atributo] [nivel] [turnos]
+//   caixa empresa valor motivo                        — positivo: sai da reserva para o caixa; negativo: volta à reserva
+// empresa e cargo vêm pelo autocompletar. Toda ação pede MOTIVO e vai para o 📋・logs. Dinheiro só muda de
+// lugar (nada nasce).
 
-import { LabelBuilder, StringSelectMenuBuilder, type Interaction, type ModalSubmitInteraction } from "discord.js";
-import { EMPRESAS, empresaPorId, gruposDeEmpresas, indiceDoCeo, type Empresa } from "../../data/empresas.ts";
+import { MessageFlags, type AutocompleteInteraction, type ChatInputCommandInteraction, type SlashCommandSubcommandBuilder } from "discord.js";
+import { EMPRESAS, empresaPorId, type Empresa } from "../../data/empresas.ts";
 import { SemSaldo, mover, saldoDe } from "../../sistemas/economia.ts";
 import { CONFIG, EMPREGOS, ENTREVISTAS, PENDENTES, cargosDe, contratar, desligar, empregados, empregoDe, pagoNoMes, resultadoDoPonto } from "../../sistemas/empregos.ts";
 import { PARTIDAS, RESULTADOS, type Nivel } from "../../sistemas/minigames/motor.ts";
-import { ehEquipe } from "../../sistemas/equipe.ts";
 import { FICHAS } from "../../sistemas/ficha/dados.ts";
 import { ienes, retratoDe } from "../../sistemas/mochila.ts";
-import { campoDeTexto, formularioDeAdmin, motivoDe, registrar } from "../../sistemas/registro.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, opcoesDeMenu, texto, tituloComIcone, type Payload, type TipoAviso } from "../../ui/container.ts";
+import { registrar } from "../../sistemas/registro.ts";
+import { cartao, divisoria, texto, tituloComIcone, type Payload } from "../../ui/container.ts";
 import { anexos } from "../../ui/icone.ts";
 import type { Grupo } from "../tipos.ts";
+import { comMotivo, comUsuario, feito, motivoDoComando, responder, sugerir, usuarioDigitado } from "./comum.ts";
 
-type Recado = { tipo: TipoAviso; frase: string };
-const efemera = (tipo: TipoAviso, frase: string) => cartao(tipo === "erro" ? "erro" : "staff", [aviso(tipo, frase)], { efemera: true });
 const nome = (u: string) => FICHAS.pegar(u)?.nome ?? `<@${u}>`;
 
-/** Duas listas (públicas e comércios): o Discord aceita até 25 opções por menu. */
-const menuDeEmpresas = (padrao?: string) => gruposDeEmpresas().map((g) =>
-  menu(`admemp:empresa:${g.id}`, g.rotulo, g.lista.map((e) => ({ valor: e.id, rotulo: e.nome, emoji: e.emoji, padrao: e.id === padrao }))));
-
-async function painelInicial(): Promise<Payload> {
-  const a = anexos();
-  return cartao("staff", [
-    tituloComIcone(await a.icone("🏢"), "🏢", "Empresas da cidade", "Painel da equipe", "brilho", `-# ${EMPRESAS.length} empresas ・ ${EMPREGOS.todos().length} pessoa(s) empregada(s)`),
-    divisoria(),
-    ...menuDeEmpresas(),
-  ], { anexos: a.lista, efemera: true });
-}
-
-async function painelDaEmpresa(e: Empresa, recado?: Recado): Promise<Payload> {
+async function telaDaEmpresa(e: Empresa): Promise<Payload> {
   const a = anexos();
   const cargos = cargosDe(e);
   const pendentes = PENDENTES.todos().filter(([, p]) => p.empresa === e.id);
-  const gente = empregados(e.id).map(([u, emp]) => `${cargos[emp.cargo].nome}: **${nome(u)}** ・ ${emp.turnos} turno(s)${emp.turno ? " ・ 🕐 em turno" : ""}`);
+  const gente = empregados(e.id).map(([u, emp]) => `${cargos[emp.cargo]!.nome}: **${nome(u)}** ・ ${emp.turnos} turno(s)${emp.turno ? " ・ 🕐 em turno" : ""}`);
   return cartao("staff", [
-    tituloComIcone(await a.icone(e.emoji), e.emoji, e.nome, `${e.tipo === "publica" ? "Pública" : "Comércio"} ・ painel da equipe`, "brilho"),
-    recado ? aviso(recado.tipo, recado.frase) : null,
+    tituloComIcone(await a.icone(e.emoji), e.emoji, e.nome, `${e.tipo === "publica" ? "Pública" : "Comércio"} ・ vista da equipe`, "brilho"),
     divisoria(),
     texto([
       `**Caixa:** ${ienes(saldoDe(`empresa:${e.id}`))} ・ **Pago este mês:** ${ienes(pagoNoMes(e.id))}`,
@@ -55,212 +43,237 @@ async function painelDaEmpresa(e: Empresa, recado?: Recado): Promise<Payload> {
     texto(cargos.map((c, n) => `**${n + 1}. ${c.nome}** ・ ${ienes(c.salario)}/turno ・ ${empregados(e.id, n).length}/${c.vagas} vaga(s)\n-# requisitos: atributo ${c.reqAtributo}, nível ${c.reqNivel}, ${c.reqTurnos} turno(s)`).join("\n")),
     divisoria(),
     texto(gente.length ? `**Funcionários**\n${gente.join("\n")}` : "-# Ninguém trabalha aqui ainda."),
-    divisoria(),
-    menu(`admemp:cargo:${e.id}`, "✏️ Editar um cargo (vagas, salário, requisitos)", cargos.map((c, n) => ({ valor: String(n), rotulo: `${n + 1}. ${c.nome}` }))),
-    linha(
-      botao({ id: `admemp:reforcar:${e.id}`, rotulo: "Reforçar caixa", emoji: "⬇️" }),
-      botao({ id: `admemp:recolher:${e.id}`, rotulo: "Recolher caixa", emoji: "⬆️" }),
-    ),
-    ...menuDeEmpresas(e.id),
+    texto("-# Mudar: /admin empresas editar-cargo ou caixa."),
   ], { anexos: a.lista, efemera: true });
 }
 
-async function painelDaPessoa(u: string, recado?: Recado): Promise<Payload> {
+async function telaDaPessoa(u: string): Promise<Payload> {
   const a = anexos();
   const emp = empregoDe(u);
   const e = emp && empresaPorId(emp.empresa);
+  const meio = empregoDe(u, "meio");
+  const em = meio && empresaPorId(meio.empresa);
   const pendentes = PENDENTES.todos().filter(([, p]) => p.usuario === u);
   const partida = PARTIDAS.pegar(u);
   const entrevistas = ENTREVISTAS.todos().filter(([id]) => id.startsWith(`${u}:`)).map(([id, x]) => `${empresaPorId(id.split(":")[1])?.nome ?? id} (${x.dia})`);
   const ponto = emp?.turno?.nivel ? RESULTADOS[emp.turno.nivel] : null;
   return cartao("staff", [
-    tituloComIcone(await retratoDe(a, u, "💼"), "💼", `Trabalho de ${nome(u)}`, `Painel da equipe ・ <@${u}>`, "brilho"),
-    recado ? aviso(recado.tipo, recado.frase) : null,
+    tituloComIcone(await retratoDe(a, u, "💼"), "💼", `Trabalho de ${nome(u)}`, `Vista da equipe ・ <@${u}>`, "brilho"),
     divisoria(),
     texto(emp && e
-      ? `**${e.emoji} ${e.nome}** ・ ${cargosDe(e)[emp.cargo].nome}\n-# ${emp.turnos} turno(s) ・ desde <t:${Math.floor(emp.desde / 1000)}:d>${emp.turno ? ` ・ 🕐 em turno (${emp.turno.caracteres} car.)` : ""}`
+      ? `**${e.emoji} ${e.nome}** ・ ${cargosDe(e)[emp.cargo]!.nome}\n-# ${emp.turnos} turno(s) ・ desde <t:${Math.floor(emp.desde / 1000)}:d>${emp.turno ? ` ・ 🕐 em turno (${emp.turno.caracteres} car.)` : ""}`
       : "Sem emprego."),
-    (() => { const m = empregoDe(u, "meio"); const em = m && empresaPorId(m.empresa); return em ? texto(`⏱️ Meio período: **${em.emoji} ${em.nome}** ・ ${cargosDe(em)[m.cargo]!.nome} ・ ${m.turnos} turno(s)`) : null; })(),
+    meio && em ? texto(`⏱️ Meio período: **${em.emoji} ${em.nome}** ・ ${cargosDe(em)[meio.cargo]!.nome} ・ ${meio.turnos} turno(s)`) : null,
     pendentes.length ? texto(`-# Salários pendentes: ${pendentes.length} (${ienes(pendentes.reduce((s, [, p]) => s + p.valor, 0))})`) : null,
     texto([
       `🎮 **Minigame:** ${partida ? `${partida.modo === "entrevista" ? "entrevista" : "ponto"} na ${empresaPorId(partida.empresa)?.nome}, rodada ${partida.rodada + 1}` : "nenhum agora"}`,
       ponto ? `${ponto.emoji} Ponto do turno aberto: **${ponto.nome}**` : null,
       `-# Últimas entrevistas: ${entrevistas.length ? entrevistas.join(", ") : "nenhuma"}`,
     ].filter(Boolean).join("\n")),
-    divisoria(),
-    linha(
-      botao({ id: `admemp:contratar:${u}`, rotulo: emp ? "Trocar de empresa" : "Contratar", emoji: "✍️" }),
-      botao({ id: `admemp:cargopessoa:${u}`, rotulo: "Mudar cargo", emoji: "📈", desativado: !emp }),
-      botao({ id: `admemp:desligar:${u}`, rotulo: "Desligar", emoji: "🚪", desativado: !emp }),
-      botao({ id: `admemp:liberar:${u}`, rotulo: "Liberar entrevistas", emoji: "🎤", desativado: !entrevistas.length && !partida }),
-      botao({ id: `admemp:ponto:${u}`, rotulo: "Ponto do turno", emoji: "🎮", desativado: !emp?.turno }),
-    ),
-    empregoDe(u, "meio") ? linha(botao({ id: `admemp:desligarmeio:${u}`, rotulo: "Desligar do meio período", emoji: "🚪" })) : null,
+    texto("-# Mudar: /admin empresas contratar, cargo, desligar, liberar ou ponto."),
   ], { anexos: a.lista, efemera: true });
 }
 
-const seletor = (id: string, rotulo: string, opcoes: { valor: string; rotulo: string; emoji?: string; padrao?: boolean }[], obrigatorio = true) =>
-  new LabelBuilder().setLabel(rotulo).setStringSelectMenuComponent(new StringSelectMenuBuilder().setCustomId(id)
-    .setMinValues(obrigatorio ? 1 : 0).setMaxValues(1).setRequired(obrigatorio).addOptions(opcoesDeMenu(opcoes)));
-const cargosComoOpcoes = (e: Empresa, atual?: number) => cargosDe(e).map((c, n) => ({ valor: String(n), rotulo: `${n + 1}. ${c.nome}`, padrao: n === atual }));
-
-/** Trata `admemp:*` e `admempform:*`. Só a equipe. Devolve true se era nosso. */
-export async function tratarAdminEmpresas(i: Interaction): Promise<boolean> {
-  const id = "customId" in i ? i.customId : "";
-  if (!id.startsWith("admemp:") && !id.startsWith("admempform:")) return false;
-  if (!i.isRepliable() || !i.inCachedGuild()) return true;
-  if (!ehEquipe(i.member)) {
-    await i.reply(efemera("bloqueio", "Só a equipe mexe nas empresas."));
-    return true;
-  }
-  const [prefixo, acao = "", alvo = "", extra = ""] = id.split(":");
-  if (prefixo === "admempform" && i.isModalSubmit()) {
-    await formulario(i, acao, alvo, extra);
-    return true;
-  }
-  if (i.isStringSelectMenu() && acao === "empresa") {
-    const e = empresaPorId(i.values[0]);
-    await i.update(edicao(e ? await painelDaEmpresa(e) : await painelInicial()));
-    return true;
-  }
-  const e = empresaPorId(alvo);
-  if (i.isStringSelectMenu() && acao === "cargo" && e) {
-    const n = Number(i.values[0]);
-    const c = cargosDe(e)[n]!;
-    await i.showModal(formularioDeAdmin(`admempform:cargo:${e.id}:${n}`, `${e.nome}: ${c.nome}`.slice(0, 45), [
-      campoDeTexto("vagas", "Vagas", { valor: String(c.vagas), max: 3 }),
-      campoDeTexto("salario", "Salário por turno (M¥)", { valor: String(c.salario), max: 6 }),
-      campoDeTexto("req", "Requisitos: atributo, nível, turnos", { valor: `${c.reqAtributo}, ${c.reqNivel}, ${c.reqTurnos}`, max: 20, ajuda: "Três números separados por vírgula." }),
-    ]));
-    return true;
-  }
-  if (!i.isButton()) return true;
-  if ((acao === "reforcar" || acao === "recolher") && e) {
-    await i.showModal(formularioDeAdmin(`admempform:${acao}:${e.id}`, `${acao === "reforcar" ? "Reforçar" : "Recolher"} caixa`, [
-      campoDeTexto("valor", acao === "reforcar" ? `Quanto sai da reserva (tem ${ienes(saldoDe("mibank"))})` : `Quanto volta à reserva (caixa ${ienes(saldoDe(`empresa:${e.id}`))})`, { max: 12 }),
-    ]));
-  } else if (acao === "contratar") {
-    await i.showModal(formularioDeAdmin(`admempform:contratar:${alvo}`, `Contratar ${nome(alvo)}`.slice(0, 45), [
-      // Duas listas (25 opções no máximo por menu): escolha a empresa em UMA delas.
-      ...gruposDeEmpresas().map((g) => seletor(`empresa_${g.id}`, `${g.rotulo.replace(/^\S+ /, "")} (ou em branco)`.slice(0, 45), g.lista.map((x) => ({ valor: x.id, rotulo: x.nome, emoji: x.emoji })), false)),
-      // As empresas têm de 4 a 6 cargos: "CEO" é sempre o último; um número acima do que a empresa tem é recusado.
-      seletor("cargo", "Cargo", [...[0, 1, 2, 3, 4].map((n) => ({ valor: String(n), rotulo: n ? `${n + 1}º cargo` : "1º cargo (inicial)" })), { valor: "ceo", rotulo: "👑 CEO (o último)" }]),
-    ]));
-  } else if (acao === "cargopessoa") {
-    const emp = empregoDe(alvo);
-    const ee = emp && empresaPorId(emp.empresa);
-    if (!emp || !ee) {
-      await i.update(edicao(await painelDaPessoa(alvo)));
-      return true;
-    }
-    await i.showModal(formularioDeAdmin(`admempform:cargopessoa:${alvo}`, "Mudar cargo", [seletor("cargo", "Cargo novo", cargosComoOpcoes(ee, emp.cargo))]));
-  } else if (acao === "desligar" || acao === "desligarmeio") {
-    await i.showModal(formularioDeAdmin(`admempform:${acao}:${alvo}`, `Desligar ${nome(alvo)}${acao === "desligarmeio" ? " (meio período)" : ""}`.slice(0, 45)));
-  } else if (acao === "liberar") {
-    await i.showModal(formularioDeAdmin(`admempform:liberar:${alvo}`, "Liberar entrevistas e minigame"));
-  } else if (acao === "ponto") {
-    const atual = empregoDe(alvo)?.turno?.nivel;
-    await i.showModal(formularioDeAdmin(`admempform:ponto:${alvo}`, "Ponto do turno aberto", [seletor("nivel", "Resultado do ponto",
-      (Object.keys(RESULTADOS) as Nivel[]).map((n) => ({ valor: n, rotulo: `${RESULTADOS[n].nome} (${Math.round(RESULTADOS[n].bonus * 100)}%)`, emoji: RESULTADOS[n].emoji, padrao: n === atual })))]));
-  }
-  return true;
-}
-
-async function formulario(i: ModalSubmitInteraction<"cached">, acao: string, alvo: string, extra: string) {
-  const tela = async (p: Payload) => (i.isFromMessage() ? i.update(edicao(p)) : i.reply(p));
-  const log = (sistema: string, quem: string, antes: string, depois: string) =>
-    registrar(i.guild, { quem: i.user.id, alvo: quem, sistema: "Empresas", acao: sistema, antes, depois, motivo: motivoDe(i) });
-  const e = empresaPorId(alvo);
-  if (acao === "cargo" && e) {
-    const n = Number(extra);
-    const c = cargosDe(e)[n]!;
-    const vagas = Number(i.fields.getTextInputValue("vagas").trim());
-    const salario = Number(i.fields.getTextInputValue("salario").trim());
-    const req = i.fields.getTextInputValue("req").split(",").map((x) => Number(x.trim()));
-    const [reqAtributo, reqNivel, reqTurnos] = req;
-    const inteiro = (v: number | undefined, min: number) => Number.isInteger(v) && v! >= min;
-    if (!inteiro(vagas, 0) || !inteiro(salario, 1) || req.length !== 3 || !inteiro(reqAtributo, 1) || !inteiro(reqNivel, 1) || !inteiro(reqTurnos, 0)) {
-      return void (await tela(await painelDaEmpresa(e, { tipo: "erro", frase: "Vagas ≥ 0, salário ≥ 1 e requisitos como \"3, 1, 0\"." })));
-    }
-    const cfg = CONFIG.pegar(e.id)?.cargos ?? [];
-    cfg[n] = { vagas, salario, reqAtributo: reqAtributo!, reqNivel: reqNivel!, reqTurnos: reqTurnos! };
-    CONFIG.gravar(e.id, { cargos: cfg });
-    await log(`Editar cargo (${e.nome}: ${c.nome})`, "-", `${c.vagas} vagas, ${ienes(c.salario)}, req ${c.reqAtributo}/${c.reqNivel}/${c.reqTurnos}`, `${vagas} vagas, ${ienes(salario)}, req ${reqAtributo}/${reqNivel}/${reqTurnos}`);
-    return void (await tela(await painelDaEmpresa(e, { tipo: "sucesso", frase: `${c.nome}: atualizado.` })));
-  }
-  if ((acao === "reforcar" || acao === "recolher") && e) {
-    const valor = Number(i.fields.getTextInputValue("valor").replace(/\./g, "").trim());
-    const antes = ienes(saldoDe(`empresa:${e.id}`));
-    try {
-      if (acao === "reforcar") mover("mibank", `empresa:${e.id}`, valor, "caixa", `Equipe reforçou o caixa: ${motivoDe(i)}`);
-      else mover(`empresa:${e.id}`, "mibank", valor, "caixa", `Equipe recolheu o caixa: ${motivoDe(i)}`);
-    } catch (err) {
-      if (!(err instanceof SemSaldo)) throw err;
-      return void (await tela(await painelDaEmpresa(e, { tipo: "erro", frase: err.message })));
-    }
-    await log(`${acao === "reforcar" ? "Reforçar" : "Recolher"} caixa (${e.nome})`, "-", antes, ienes(saldoDe(`empresa:${e.id}`)));
-    return void (await tela(await painelDaEmpresa(e, { tipo: "sucesso", frase: `Caixa agora: ${ienes(saldoDe(`empresa:${e.id}`))}.` })));
-  }
-  // Pessoa
-  if (acao === "liberar") {
-    const lista = ENTREVISTAS.todos().filter(([id]) => id.startsWith(`${alvo}:`));
-    const tinha = PARTIDAS.pegar(alvo);
-    for (const [id] of lista) ENTREVISTAS.apagar(id);
-    PARTIDAS.apagar(alvo);
-    await log("Liberar entrevistas", alvo, `${lista.length} entrevista(s) marcada(s)${tinha ? ", minigame em andamento" : ""}`, "liberado");
-    return void (await tela(await painelDaPessoa(alvo, { tipo: "sucesso", frase: "Entrevistas liberadas: pode tentar de novo hoje." })));
-  }
-  if (acao === "ponto") {
-    const antes = empregoDe(alvo)?.turno?.nivel;
-    const nivel = i.fields.getStringSelectValues("nivel")[0] as Nivel;
-    if (!RESULTADOS[nivel] || !resultadoDoPonto(alvo, nivel)) return void (await tela(await painelDaPessoa(alvo, { tipo: "erro", frase: "Não há turno aberto." })));
-    PARTIDAS.apagar(alvo); // o minigame do ponto, se ainda estava aberto, não sobrescreve a decisão
-    await log("Ponto do turno", alvo, antes ? RESULTADOS[antes].nome : "-", RESULTADOS[nivel].nome);
-    return void (await tela(await painelDaPessoa(alvo, { tipo: "sucesso", frase: `Ponto do turno: ${RESULTADOS[nivel].nome}.` })));
-  }
-  const descrever = (u: string) => {
-    const um = (v: "principal" | "meio") => { const emp = empregoDe(u, v); const x = emp && empresaPorId(emp.empresa); return emp && x ? `${x.nome} (${cargosDe(x)[emp.cargo]!.nome})${v === "meio" ? " meio período" : ""}` : null; };
-    return [um("principal"), um("meio")].filter(Boolean).join(" + ") || "sem emprego";
+/** Emprego de alguém em texto (antes/depois do registro). */
+const descrever = (u: string) => {
+  const um = (v: "principal" | "meio") => {
+    const emp = empregoDe(u, v);
+    const x = emp && empresaPorId(emp.empresa);
+    return emp && x ? `${x.nome} (${cargosDe(x)[emp.cargo]!.nome})${v === "meio" ? " meio período" : ""}` : null;
   };
-  const antes = descrever(alvo);
-  if (acao === "contratar") {
-    const escolhidas = gruposDeEmpresas().flatMap((g) => i.fields.getStringSelectValues(`empresa_${g.id}`));
-    if (escolhidas.length !== 1) return void (await tela(await painelDaPessoa(alvo, { tipo: "erro", frase: "Escolha UMA empresa (em uma das listas)." })));
-    const empresa = escolhidas[0]!;
-    const valor = i.fields.getStringSelectValues("cargo")[0];
-    const ee = empresaPorId(empresa);
-    const cargo = valor === "ceo" && ee ? indiceDoCeo(ee) : Number(valor);
-    if (ee && cargo >= ee.cargos.length) return void (await tela(await painelDaPessoa(alvo, { tipo: "erro", frase: `A ${ee.nome} só tem ${ee.cargos.length} cargos.` })));
-    desligar(alvo);
-    const r = contratar(alvo, empresa, { cargo, forcar: true });
-    if (!r.ok) return void (await tela(await painelDaPessoa(alvo, { tipo: "erro", frase: r.erro })));
-  } else if (acao === "cargopessoa") {
-    const emp = empregoDe(alvo);
-    if (emp) EMPREGOS.gravar(alvo, { ...emp, cargo: Number(i.fields.getStringSelectValues("cargo")[0]) });
-  } else if (acao === "desligar") desligar(alvo);
-  else if (acao === "desligarmeio") desligar(alvo, "meio");
-  const nomes: Record<string, string> = { contratar: "Contratar", cargopessoa: "Mudar cargo", desligar: "Desligar", desligarmeio: "Desligar do meio período" };
-  await log(nomes[acao] ?? acao, alvo, antes, descrever(alvo));
-  await tela(await painelDaPessoa(alvo, { tipo: "sucesso", frase: `${nomes[acao]}: feito.` }));
+  return [um("principal"), um("meio")].filter(Boolean).join(" + ") || "sem emprego";
+};
+
+const comEmpresa = (s: SlashCommandSubcommandBuilder) =>
+  s.addStringOption((o) => o.setName("empresa").setDescription("Qual empresa (digite para buscar)").setRequired(true).setAutocomplete(true));
+const opcaoCargo = (s: SlashCommandSubcommandBuilder, obrigatorio: boolean, descricao = "Cargo (digite para ver os da empresa)") =>
+  s.addIntegerOption((o) => o.setName("cargo").setDescription(descricao).setRequired(obrigatorio).setMinValue(0).setAutocomplete(true));
+
+/** Autocompletar: empresas e, na opção "cargo", os cargos da empresa escolhida (ou do emprego da pessoa). */
+async function sugerirEmpresaOuCargo(i: AutocompleteInteraction) {
+  if (i.options.getFocused(true).name !== "cargo") {
+    return sugerir(i, EMPRESAS.map((e) => ({ name: `${e.emoji} ${e.nome} ・ ${e.tipo === "publica" ? "pública" : "comércio"}`, value: e.id })));
+  }
+  const escolhida = i.options.get("empresa")?.value;
+  const e = empresaPorId(escolhida ? String(escolhida) : empregoDe(usuarioDigitado(i))?.empresa);
+  await sugerir(i, e ? cargosDe(e).map((c, n) => ({ name: `${n + 1}. ${c.nome} ・ ${ienes(c.salario)}/turno`, value: n })) : []);
 }
+
+/** A empresa escolhida (ou responde o erro e devolve null). */
+async function empresaEscolhida(i: ChatInputCommandInteraction): Promise<Empresa | null> {
+  const e = empresaPorId(i.options.getString("empresa", true));
+  if (!e) await responder(i, "erro", "Essa empresa não existe: escolha uma da lista.");
+  return e;
+}
+
+const log = (i: ChatInputCommandInteraction, acao: string, alvo: string, antes: string, depois: string) =>
+  registrar(i.guild, { quem: i.user.id, alvo, sistema: "Empresas", acao, antes, depois, motivo: motivoDoComando(i) });
 
 export const GRUPO_EMPRESAS: Grupo = {
   nome: "empresas",
   descricao: "Empresas e empregos: caixas, cargos e quem trabalha onde",
   subcomandos: [
     {
-      nome: "painel",
-      descricao: "Abre as empresas: caixa, funcionários, cargos (vagas, salário, requisitos)",
+      nome: "ver",
+      descricao: "Caixa, cargos (vagas, salário, requisitos) e funcionários de uma empresa",
+      opcoes: comEmpresa,
+      autocompletar: sugerirEmpresaOuCargo,
       async executar(i) {
-        await i.reply(await painelInicial());
+        const e = await empresaEscolhida(i);
+        if (e) await i.reply(await telaDaEmpresa(e));
       },
     },
     {
       nome: "pessoa",
-      descricao: "O emprego de alguém: contratar, trocar, mudar cargo, desligar",
-      opcoes: (s) => s.addUserOption((o) => o.setName("usuario").setDescription("De quem").setRequired(true)),
+      descricao: "O emprego de alguém, o minigame em andamento e as entrevistas",
+      opcoes: (s) => comUsuario(s, "De quem"),
       async executar(i) {
-        await i.reply(await painelDaPessoa(i.options.getUser("usuario", true).id));
+        await i.reply(await telaDaPessoa(i.options.getUser("usuario", true).id));
+      },
+    },
+    {
+      nome: "contratar",
+      descricao: "Contrata ou troca de empresa (sem pedir requisito nem entrevista)",
+      opcoes: (s) => opcaoCargo(comMotivo(comEmpresa(comUsuario(s))), false, "Cargo (padrão: o inicial)"),
+      autocompletar: sugerirEmpresaOuCargo,
+      async executar(i) {
+        const u = i.options.getUser("usuario", true).id;
+        const e = await empresaEscolhida(i);
+        if (!e) return;
+        const cargo = i.options.getInteger("cargo") ?? 0;
+        if (cargo >= e.cargos.length) return responder(i, "erro", `A ${e.nome} só tem ${e.cargos.length} cargos.`);
+        const antes = descrever(u);
+        const tinha = empregoDe(u);
+        desligar(u);
+        const r = contratar(u, e.id, { cargo, forcar: true });
+        if (!r.ok) {
+          if (tinha) EMPREGOS.gravar(u, tinha); // não deu: volta ao emprego de antes
+          return responder(i, "erro", r.erro);
+        }
+        await log(i, "Contratar", u, antes, descrever(u));
+        await feito(i, `${nome(u)} agora trabalha na ${e.emoji} **${e.nome}**.`, antes, descrever(u));
+      },
+    },
+    {
+      nome: "cargo",
+      descricao: "Muda o cargo de alguém no emprego principal",
+      opcoes: (s) => comMotivo(opcaoCargo(comUsuario(s), true)),
+      autocompletar: sugerirEmpresaOuCargo,
+      async executar(i) {
+        const u = i.options.getUser("usuario", true).id;
+        const emp = empregoDe(u);
+        const e = emp && empresaPorId(emp.empresa);
+        if (!emp || !e) return responder(i, "erro", `${nome(u)} não tem emprego.`);
+        const cargo = i.options.getInteger("cargo", true);
+        if (cargo >= cargosDe(e).length) return responder(i, "erro", `A ${e.nome} só tem ${cargosDe(e).length} cargos.`);
+        const antes = descrever(u);
+        EMPREGOS.gravar(u, { ...emp, cargo });
+        await log(i, "Mudar cargo", u, antes, descrever(u));
+        await feito(i, `${nome(u)} agora é **${cargosDe(e)[cargo]!.nome}** na ${e.nome}.`, antes, descrever(u));
+      },
+    },
+    {
+      nome: "desligar",
+      descricao: "Desliga alguém do emprego (a vaga volta a abrir)",
+      opcoes: (s) => comMotivo(comUsuario(s))
+        .addBooleanOption((o) => o.setName("meio-periodo").setDescription("Desligar do meio período em vez do principal")),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true).id;
+        const vaga = i.options.getBoolean("meio-periodo") ? "meio" : "principal";
+        if (!empregoDe(u, vaga)) return responder(i, "info", `${nome(u)} não tem emprego${vaga === "meio" ? " de meio período" : ""}.`);
+        const antes = descrever(u);
+        desligar(u, vaga);
+        const acao = vaga === "meio" ? "Desligar do meio período" : "Desligar";
+        await log(i, acao, u, antes, descrever(u));
+        await feito(i, `${acao}: feito.`, antes, descrever(u));
+      },
+    },
+    {
+      nome: "liberar",
+      descricao: "Libera as entrevistas de hoje e cancela o minigame em andamento",
+      opcoes: (s) => comMotivo(comUsuario(s)),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true).id;
+        const lista = ENTREVISTAS.todos().filter(([id]) => id.startsWith(`${u}:`));
+        const tinha = PARTIDAS.pegar(u);
+        if (!lista.length && !tinha) return responder(i, "info", `${nome(u)} não tem entrevista marcada nem minigame em andamento.`);
+        for (const [id] of lista) ENTREVISTAS.apagar(id);
+        PARTIDAS.apagar(u);
+        const antes = `${lista.length} entrevista(s) marcada(s)${tinha ? ", minigame em andamento" : ""}`;
+        await log(i, "Liberar entrevistas", u, antes, "liberado");
+        await feito(i, "Entrevistas liberadas: pode tentar de novo hoje.", antes, "liberado");
+      },
+    },
+    {
+      nome: "ponto",
+      descricao: "Define o resultado do ponto do turno aberto (o bônus do salário)",
+      opcoes: (s) => comMotivo(comUsuario(s)
+        .addStringOption((o) => o.setName("resultado").setDescription("Resultado").setRequired(true)
+          .addChoices(...(Object.keys(RESULTADOS) as Nivel[]).map((n) => ({ name: `${RESULTADOS[n].emoji} ${RESULTADOS[n].nome} (${Math.round(RESULTADOS[n].bonus * 100)}%)`, value: n }))))),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true).id;
+        const nivel = i.options.getString("resultado", true) as Nivel;
+        const antes = empregoDe(u)?.turno?.nivel;
+        if (!RESULTADOS[nivel] || !resultadoDoPonto(u, nivel)) return responder(i, "erro", `${nome(u)} não tem turno aberto.`);
+        PARTIDAS.apagar(u); // o minigame do ponto, se ainda estava aberto, não sobrescreve a decisão
+        await log(i, "Ponto do turno", u, antes ? RESULTADOS[antes].nome : "-", RESULTADOS[nivel].nome);
+        await feito(i, `Ponto do turno de ${nome(u)}: **${RESULTADOS[nivel].nome}**.`, antes ? RESULTADOS[antes].nome : "-", RESULTADOS[nivel].nome);
+      },
+    },
+    {
+      nome: "editar-cargo",
+      descricao: "Muda vagas, salário ou requisitos de um cargo (o que não vier fica)",
+      opcoes: (s) => comMotivo(opcaoCargo(comEmpresa(s), true))
+        .addIntegerOption((o) => o.setName("vagas").setDescription("Vagas").setMinValue(0))
+        .addIntegerOption((o) => o.setName("salario").setDescription("Salário por turno (M¥)").setMinValue(1))
+        .addIntegerOption((o) => o.setName("atributo").setDescription("Atributo-chave pedido").setMinValue(1))
+        .addIntegerOption((o) => o.setName("nivel").setDescription("Nível pedido").setMinValue(1))
+        .addIntegerOption((o) => o.setName("turnos").setDescription("Turnos pedidos").setMinValue(0)),
+      autocompletar: sugerirEmpresaOuCargo,
+      async executar(i) {
+        const e = await empresaEscolhida(i);
+        if (!e) return;
+        const n = i.options.getInteger("cargo", true);
+        const c = cargosDe(e)[n];
+        if (!c) return responder(i, "erro", `A ${e.nome} só tem ${cargosDe(e).length} cargos.`);
+        const novo = {
+          vagas: i.options.getInteger("vagas") ?? c.vagas,
+          salario: i.options.getInteger("salario") ?? c.salario,
+          reqAtributo: i.options.getInteger("atributo") ?? c.reqAtributo,
+          reqNivel: i.options.getInteger("nivel") ?? c.reqNivel,
+          reqTurnos: i.options.getInteger("turnos") ?? c.reqTurnos,
+        };
+        const cfg = CONFIG.pegar(e.id)?.cargos ?? [];
+        cfg[n] = novo;
+        CONFIG.gravar(e.id, { cargos: cfg });
+        const txt = (x: typeof novo) => `${x.vagas} vagas, ${ienes(x.salario)}, req ${x.reqAtributo}/${x.reqNivel}/${x.reqTurnos}`;
+        await log(i, `Editar cargo (${e.nome}: ${c.nome})`, "-", txt(c), txt(novo));
+        await feito(i, `${e.nome}, **${c.nome}**: atualizado.`, txt(c), txt(novo));
+      },
+    },
+    {
+      nome: "caixa",
+      descricao: "Mexe no caixa: positivo sai da reserva do MiBank, negativo volta para ela",
+      opcoes: (s) => comMotivo(comEmpresa(s)
+        .addIntegerOption((o) => o.setName("valor").setDescription("5000 reforça o caixa; -5000 recolhe para a reserva").setRequired(true))),
+      autocompletar: sugerirEmpresaOuCargo,
+      async executar(i) {
+        const e = await empresaEscolhida(i);
+        if (!e) return;
+        const valor = i.options.getInteger("valor", true);
+        if (!valor) return responder(i, "erro", "O valor não pode ser zero.");
+        const antes = ienes(saldoDe(`empresa:${e.id}`));
+        try {
+          if (valor > 0) mover("mibank", `empresa:${e.id}`, valor, "caixa", `Equipe reforçou o caixa: ${motivoDoComando(i)}`);
+          else mover(`empresa:${e.id}`, "mibank", -valor, "caixa", `Equipe recolheu o caixa: ${motivoDoComando(i)}`);
+        } catch (err) {
+          if (!(err instanceof SemSaldo)) throw err;
+          return responder(i, "erro", err.message);
+        }
+        const depois = ienes(saldoDe(`empresa:${e.id}`));
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        await log(i, `${valor > 0 ? "Reforçar" : "Recolher"} caixa (${e.nome})`, "-", antes, depois);
+        await feito(i, `Caixa da ${e.emoji} **${e.nome}**: ${valor > 0 ? "reforçado" : "recolhido"} em ${ienes(Math.abs(valor))}.`, antes, depois);
       },
     },
   ],

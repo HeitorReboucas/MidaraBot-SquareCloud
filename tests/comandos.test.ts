@@ -41,6 +41,25 @@ test("opções obrigatórias vêm antes das opcionais (senão o Discord recusa T
   for (const c of comandosEmJson() as unknown as Op[]) conferir(`/${c.name}`, c.options);
 });
 
+test("/admin é direto: nada de painel, toda ação pede motivo, e cabe no limite do Discord", async () => {
+  const { comandosEmJson } = await import("../src/comandos/index.ts");
+  type Op = { name: string; description?: string; value?: unknown; required?: boolean; options?: Op[]; choices?: Op[] };
+  const admin = comandosEmJson().find((c) => c.name === "admin") as unknown as Op;
+  // Só olhar não precisa de motivo; editar ficha abre o formulário, que já pede o motivo.
+  const semMotivo = new Set(["ver", "pessoa", "pendentes", "auditoria", "atualizar-cartao", "editar"]);
+  for (const g of admin.options ?? []) {
+    for (const s of g.options ?? []) {
+      assert.notEqual(s.name, "painel", `/admin ${g.name} painel: comando de admin é direto (pedido do dono)`);
+      if (semMotivo.has(s.name)) continue;
+      assert.ok(s.options?.some((o) => o.name === "motivo" && o.required), `/admin ${g.name} ${s.name} sem motivo obrigatório`);
+    }
+  }
+  // O Discord recusa o comando se nomes + descrições + escolhas passarem de 8000 caracteres.
+  const conta = (o: Op): number => o.name.length + (o.description?.length ?? 0) + (o.value !== undefined ? String(o.value).length : 0)
+    + (o.options ?? []).reduce((s, x) => s + conta(x), 0) + (o.choices ?? []).reduce((s, x) => s + conta(x), 0);
+  assert.ok(conta(admin) <= 8000, `/admin tem ${conta(admin)} caracteres (máximo 8000): encurte as descrições`);
+});
+
 test("banco guarda, lista e apaga documentos", async () => {
   const { colecao } = await import("../src/data/banco.ts");
   const c = colecao<{ n: number }>("teste");
