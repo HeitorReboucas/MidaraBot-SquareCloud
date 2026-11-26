@@ -121,8 +121,8 @@ export const ITENS: readonly ItemDoCatalogo[] = [
 
   // ---- Celulares (acesso aos sistemas) ----
   item("celular_basico", "Celular básico", "📱", "celulares", "comum", "Tier 1: MidaraHub (rede social) e Midara-Link (mensagens)", { tier: 1, preco: 450 }),
-  item("celular_intermediario", "Celular intermediário", "📲", "celulares", "incomum", "Tier 2: tudo do tier 1 e os joguinhos", { tier: 2, preco: 6000 }),
-  item("celular_top", "Celular top de linha", "📳", "celulares", "raro", "Tier 3: tudo do tier 2 e o Midara-Match", { tier: 3, preco: 18000 }),
+  item("celular_intermediario", "Celular intermediário", "📲", "celulares", "incomum", "Tier 2: tudo do tier 1 e os joguinhos", { tier: 2, preco: 4200 }),
+  item("celular_top", "Celular top de linha", "📳", "celulares", "raro", "Tier 3: tudo do tier 2 e o Midara-Match", { tier: 3, preco: 12600 }),
 
   // ---- Presentes (afinidade) ----
   item("carta", "Carta", "💌", "presentes", "comum", "Presente: afinidade +5 (quando os relacionamentos chegarem)", { afinidade: 5, preco: 40 }),
@@ -140,16 +140,16 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("mala_de_viagem", "Mala de viagem", "🧳", "especiais", "raro", "Espaço da mochila +12 (só a maior bolsa conta)", { espaco: 12, preco: 2500 }),
   // Veículos (viagem, 25/11/2026): viajar sem passagem; moto e carro levam passageiros e gastam combustível.
   // Os modelos (pedido do dono): velocidade, consumo e lugares em src/sistemas/viagem.ts (MODELOS).
-  item("bicicleta", "Bicicleta", "🚲", "especiais", "comum", "Viaja de graça entre cidades perto (25 min)", { veiculo: "bicicleta", preco: 1500 }),
-  item("scooter", "Scooter", "🛵", "especiais", "incomum", "Moto econômica: mais lenta, gasta pouco, leva 1; não vai a Sapporo", { veiculo: "scooter", preco: 6000 }),
-  item("moto", "Moto urbana", "🏍️", "especiais", "raro", "Moto para qualquer cidade: leva 1, velocidade e consumo normais", { veiculo: "moto", preco: 15000 }),
-  item("moto_esportiva", "Moto esportiva", "🛞", "especiais", "raro", "A mais rápida das motos (−30% no tempo), gasta mais, leva 1", { veiculo: "moto_esportiva", preco: 35000 }),
-  item("carro_compacto", "Carro compacto", "🚙", "especiais", "raro", "Carro econômico: leva 3, um pouco mais lento, gasta menos", { veiculo: "carro_compacto", preco: 40000 }),
-  item("carro", "Sedã", "🚗", "especiais", "raro", "Carro para qualquer cidade: leva 4, velocidade e consumo normais", { veiculo: "carro", preco: 70000 }),
-  item("minivan", "Minivan", "🚐", "especiais", "raro", "Leva 6 passageiros; mais lenta e gasta mais", { veiculo: "minivan", preco: 90000 }),
-  item("esportivo_luxo", "Esportivo de luxo", "🏎️", "especiais", "lendario", "O mais rápido da estrada (−40% no tempo), gasta o dobro, leva 2", { veiculo: "esportivo_luxo", preco: 250000 }),
-  item("helicoptero", "Helicóptero", "🚁", "especiais", "lendario", "Chega NA HORA em qualquer cidade, leva 3; manutenção de M¥ 3.000 por semana", { veiculo: "helicoptero", preco: 800000 }),
-  item("jato", "Jato particular", "🛩️", "especiais", "lendario", "Chega NA HORA em qualquer cidade, leva 8; manutenção de M¥ 8.000 por semana", { veiculo: "jato", preco: 2000000 }),
+  item("bicicleta", "Bicicleta", "🚲", "especiais", "comum", "Viaja de graça entre cidades perto (25 min)", { veiculo: "bicicleta", preco: 1050 }),
+  item("scooter", "Scooter", "🛵", "especiais", "incomum", "Moto econômica: mais lenta, gasta pouco, leva 1; não vai a Sapporo", { veiculo: "scooter", preco: 4200 }),
+  item("moto", "Moto urbana", "🏍️", "especiais", "raro", "Moto para qualquer cidade: leva 1, velocidade e consumo normais", { veiculo: "moto", preco: 10500 }),
+  item("moto_esportiva", "Moto esportiva", "🛞", "especiais", "raro", "A mais rápida das motos (−30% no tempo), gasta mais, leva 1", { veiculo: "moto_esportiva", preco: 24500 }),
+  item("carro_compacto", "Carro compacto", "🚙", "especiais", "raro", "Carro econômico: leva 3, um pouco mais lento, gasta menos", { veiculo: "carro_compacto", preco: 28000 }),
+  item("carro", "Sedã", "🚗", "especiais", "raro", "Carro para qualquer cidade: leva 4, velocidade e consumo normais", { veiculo: "carro", preco: 49000 }),
+  item("minivan", "Minivan", "🚐", "especiais", "raro", "Leva 6 passageiros; mais lenta e gasta mais", { veiculo: "minivan", preco: 63000 }),
+  item("esportivo_luxo", "Esportivo de luxo", "🏎️", "especiais", "lendario", "O mais rápido da estrada (−40% no tempo), gasta o dobro, leva 2", { veiculo: "esportivo_luxo", preco: 175000 }),
+  item("helicoptero", "Helicóptero", "🚁", "especiais", "lendario", "Chega NA HORA em qualquer cidade, leva 3; manutenção de M¥ 3.000 por semana", { veiculo: "helicoptero", preco: 560000 }),
+  item("jato", "Jato particular", "🛩️", "especiais", "lendario", "Chega NA HORA em qualquer cidade, leva 8; manutenção de M¥ 8.000 por semana", { veiculo: "jato", preco: 1400000 }),
   item("passe_de_trem", "Passe de trem", "🎫", "especiais", "comum", "Uma viagem de trem para qualquer cidade (gasta 1)", { preco: 300 }),
   item("racao", "Ração", "🦴", "especiais", "comum", "Alimenta o animal de estimação (quando os pets chegarem)", { preco: 150 }),
   item("caixa_misteriosa", "Caixa misteriosa", "🪅", "especiais", "raro", "Abrir: sorteia um item do catálogo (em breve)", { sorteia: true }),

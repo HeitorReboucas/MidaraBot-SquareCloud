@@ -32,17 +32,17 @@ export interface DefinicaoDeMoradia {
 
 export const MORADIAS: Record<TipoDeMoradia, DefinicaoDeMoradia> = {
   apartamento: {
-    nome: "Apartamento", emoji: "🏢", formato: "topico", compra: 30_000, iptu: 0,
+    nome: "Apartamento", emoji: "🏢", formato: "topico", compra: 21_000, iptu: 0,
     bau: { simples: 10, confortavel: 20, luxo: 40 }, moradores: { simples: 1, confortavel: 2, luxo: 3 },
     resumo: "Um tópico só seu no prédio: compacto, prático e barato.",
   },
   casa: {
-    nome: "Casa", emoji: "🏡", formato: "canal", compra: 120_000, iptu: 0,
+    nome: "Casa", emoji: "🏡", formato: "canal", compra: 84_000, iptu: 0,
     bau: { simples: 30, confortavel: 60, luxo: 120 }, moradores: { simples: 3, confortavel: 5, luxo: 8 },
     resumo: "Um canal inteiro para a sua casa, com espaço para a família.",
   },
   mansao: {
-    nome: "Mansão", emoji: "🏰", formato: "forum", compra: 1_500_000, iptu: 5_000,
+    nome: "Mansão", emoji: "🏰", formato: "forum", compra: 1_050_000, iptu: 5_000,
     bau: { simples: 100, confortavel: 200, luxo: 400 }, moradores: { simples: 8, confortavel: 12, luxo: 20 },
     resumo: "Um fórum só seu: um post para cada cômodo, do salão ao jardim.",
   },

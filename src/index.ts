@@ -15,7 +15,7 @@ import { comandosEmJson, tratarComando } from "./comandos/index.ts";
 import { rodarAniversarios, tratarAniversario } from "./sistemas/aniversarios.ts";
 import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } from "./sistemas/ficha/aparencias.ts";
 import { registrarRP } from "./sistemas/progresso.ts";
-import { abrirEmpresas, migrarCargosAntigos, contarNoTurno, rotinaDosEmpregos } from "./sistemas/empregos.ts";
+import { abrirEmpresas, migrarCargosAntigos, reajustarCaixas, contarNoTurno, rotinaDosEmpregos } from "./sistemas/empregos.ts";
 import { prepararEconomia } from "./sistemas/economia.ts";
 import { fecharTopicosParados, migrarFichasSemPotencial } from "./sistemas/ficha/analise.ts";
 import { consertarTelas, tratarFicha } from "./sistemas/ficha/fluxo.ts";
@@ -109,6 +109,8 @@ client.once(Events.ClientReady, async (c) => {
     if (migrados) console.log(`Empregos: ${migrados} chefe(s) foram para o cargo antes do CEO.`);
     const abertas = abrirEmpresas();
     if (abertas) console.log(`Economia: ${abertas} empresa(s) abriram o caixa.`);
+    const reajuste = reajustarCaixas();
+    if (reajuste) console.log(`Economia: reajuste dos salários, M¥ ${reajuste.toLocaleString("pt-BR")} da reserva para os caixas.`);
   } catch (e) {
     console.error("Economia:", e);
   }

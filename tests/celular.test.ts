@@ -123,11 +123,12 @@ test("telas: a tela inicial (imagem retrato) e o post do Gram cabem nos limites 
 });
 
 test("ranking do banco: carteira + conta, do maior para o menor", () => {
-  E.prepararEconomia(); // a, b e c recebem M¥ 500 na carteira
+  E.prepararEconomia(); // a, b e c recebem o dinheiro inicial (carteira + conta)
+  const ini = E.POR_PERSONAGEM.carteira + E.POR_PERSONAGEM.banco;
   E.mover("carteira:b", "banco:b", 200, "deposito", "teste");
   E.mover("carteira:c", "carteira:a", 300, "presente", "teste");
   const r = ranking();
-  assert.deepEqual(r.map((x) => [x.usuario, x.total]), [["a", 800], ["b", 500], ["c", 200]]);
+  assert.deepEqual(r.map((x) => [x.usuario, x.total]), [["a", ini + 300], ["b", ini], ["c", ini - 300]]);
 });
 
 test("apps em imagem: News, Gram, Match e Map saem no formato de celular (600x1000)", async () => {

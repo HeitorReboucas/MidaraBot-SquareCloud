@@ -14,18 +14,18 @@ test("economia ligada com 200.000 recebe a diferença, uma vez", () => {
   economia.gravar("reserva", { saldo: 200_000 });
   assert.equal(E.auditoria().diferenca, 0);
   assert.equal(E.ligarEconomia(), true);
-  assert.equal(E.saldoDe("mibank"), 10_000_000);
-  assert.equal(E.auditoria().emitido, 10_000_000);
+  assert.equal(E.saldoDe("mibank"), E.EMISSAO_INICIAL);
+  assert.equal(E.auditoria().emitido, E.EMISSAO_INICIAL);
   assert.equal(E.auditoria().diferenca, 0);
   assert.equal(E.ligarEconomia(), false, "não emite de novo");
-  assert.equal(E.saldoDe("mibank"), 10_000_000);
+  assert.equal(E.saldoDe("mibank"), E.EMISSAO_INICIAL);
 });
 
-test("economia ligada com 500.000 (campo inicial) recebe os 9.500.000 que faltam", () => {
+test("economia ligada com 10 milhões (campo inicial) recebe o que falta para 100 milhões", () => {
   const economia = colecao<{ saldo?: number; emitido?: number; ligada?: boolean; inicial?: number }>("economia");
-  economia.gravar("estado", { ligada: true, emitido: 500_000, inicial: 500_000 });
-  economia.gravar("reserva", { saldo: 500_000 });
+  economia.gravar("estado", { ligada: true, emitido: 10_000_000, inicial: 10_000_000 });
+  economia.gravar("reserva", { saldo: 10_000_000 });
   assert.equal(E.ligarEconomia(), true);
-  assert.equal(E.saldoDe("mibank"), 10_000_000);
+  assert.equal(E.saldoDe("mibank"), 100_000_000);
   assert.equal(E.auditoria().diferenca, 0);
 });

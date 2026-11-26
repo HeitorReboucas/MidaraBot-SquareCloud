@@ -107,7 +107,7 @@ test("caixa vazio deixa o salário pendente; quando entra dinheiro, paga", () =>
   assert.ok(r.ok && r.valido && !r.pago && r.salario === Math.round(base * 0.8), "minigame largado: Mal, −20%");
   assert.equal(J.PENDENTES.todos().length, 1);
   assert.equal(J.pagarPendentes(), 0, "sem caixa, continua pendente");
-  E.mover("mibank", "empresa:prefeitura", 1000, "caixa", "teste: reforço");
+  E.mover("mibank", "empresa:prefeitura", 100_000, "caixa", "teste: reforço");
   assert.equal(J.pagarPendentes(), 1);
   assert.equal(E.saldoDaConta("a"), Math.round(base * 1.3) + Math.round(base * 0.8));
   bate();

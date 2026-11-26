@@ -55,9 +55,9 @@ Já funcionam (24/11/2026):
   MidaraMap (combustível → reserva). Moto leva 1, carro 4, táxi 3: convite no canal com "✅ Embarcar". A viagem demora
   minutos reais (em trânsito, nenhuma cidade aparece; a rotina de 30 s faz chegar). Estações novas em Hanazono e
   Yokohama. **Modelos** (pedido do dono, `MODELOS` em `viagem.ts`): cada um muda velocidade (× tempo), consumo (×
-  combustível) e lugares. 🏍️ **Moto Kaze** (Osaka): scooter 6 mil (não vai a Sapporo), moto urbana 15 mil, esportiva 35
-  mil. 🚗 **Minato Motors** (Yokohama): compacto 40 mil (3 lugares), sedã 70 mil (4), minivan 90 mil (6), esportivo de luxo
-  250 mil (2, o mais rápido). 🛫 **Hangar Haneda** (Tokyo): helicóptero 800 mil (3) e jato 2 milhões (8), que **chegam na
+  combustível) e lugares. 🏍️ **Moto Kaze** (Osaka): scooter 4,2 mil (não vai a Sapporo), moto urbana 10,5 mil, esportiva 24,5
+  mil. 🚗 **Minato Motors** (Yokohama): compacto 28 mil (3 lugares), sedã 49 mil (4), minivan 63 mil (6), esportivo de luxo
+  175 mil (2, o mais rápido). 🛫 **Hangar Haneda** (Tokyo): helicóptero 560 mil (3) e jato 1,4 milhão (8), que **chegam na
   hora** e pagam **manutenção semanal** da conta (3 mil / 8 mil; sem saldo, ficam parados até pagar). As três são empresas
   com minigame (Diagnóstico de carro e de moto; Checklist de voo). Banner por categoria: motos, carros, luxo. A bicicleta
   é no Shopping. Veículo não ocupa a mochila. Arte dos 9 modelos pendente (`docs/pedidos-emoji/lote-16-veiculos.md`). `/admin viagem pessoa`: levar para outra cidade ou cancelar a viagem.
@@ -126,9 +126,9 @@ Já funcionam (24/11/2026):
 - **Economia fechada, etapa 1: banco** (`src/sistemas/economia.ts`, `banco.ts`, 25/11/2026, plano do dono). Todo Mi-Yen
   está em um lugar (carteira = `dinheiro` da mochila, conta no MiBank, reserva do MiBank; caixas de empresa na
   etapa 2) e toda mudança é um **lançamento** no livro-razão (coleção "lancamentos"); a única função que move
-  dinheiro é `mover` (o /dar e a mesa lançam por `lancar`). **Emissão só em dois momentos:** 10.000.000 M¥ na reserva (era 200.000, depois 500.000; quem ligou antes recebe a diferença uma vez)
-  ao ligar a economia (uma vez) e +2.000 por personagem novo (500 na carteira, 1.500 na reserva; fichas já
-  aprovadas receberam retroativo). Ficha apagada devolve carteira e conta à reserva. Banco pelo **/celular → 💳 MidaraPay** (saiu do
+  dinheiro é `mover` (o /dar e a mesa lançam por `lancar`). **Emissão só em dois momentos:** 100.000.000 M¥ na reserva (reajuste do dono, 25/11/2026; era 10 milhões; quem ligou antes recebe a diferença uma vez)
+  ao ligar a economia (uma vez) e +25.000 por personagem novo (2.000 na carteira, 3.000 na conta, 20.000 na reserva; quem recebeu os valores antigos
+  ganha a diferença uma vez, `versaoInicial`). Ficha apagada devolve carteira e conta à reserva. Banco pelo **/celular → 💳 MidaraPay** (saiu do
   /perfil, pedido do dono): depositar, sacar, transferir pela **chave** (escolhida pelo jogador, 3-20, **não troca nunca**;
   confirmação mostra o personagem e o valor por extenso; ordem de uso único), extrato de 10 em 10. Tudo grátis.
   Salário e empréstimo caem na conta; compra escolhe carteira ou conta; /dar e mesa usam a carteira.
@@ -210,6 +210,11 @@ Já funcionam (24/11/2026):
   🛏️ Quartos do Lumière, tópico privado que tranca ao vencer e reabre ao pagar de novo; dinheiro para o caixa do hotel. **Dormitório**:
   só quem tem 🎓 Matriculado(a) (a equipe marca em `/admin moradia pessoa` até os estudos existirem). **Energia** (`necessidades.ts`):
   descansar enche; queda desligada como fome/sede.
+- **Reajuste da economia** (pedido do dono, 25/11/2026: "caro demais, empregos pagam pouco"): salários ×8 (primeiro cargo
+  M¥ 960-1.760 por turno, CEO até 5.600), reserva de 100 milhões, inicial de 5.000 por personagem; comida, bebida, saúde,
+  presentes, hotel e passagens IGUAIS; celulares II/III, veículos e moradias 30% mais baratos (apartamento 21 mil, casa 84 mil,
+  mansão 1,05 milhão). **Continua havendo desigualdade e esforço** (pedido do dono): faixas largas por empresa e cargo, e bem
+  grande pede semanas de turno. Os caixas das empresas completaram uma vez para a folha nova (`reajustarCaixas`).
 - **Próxima etapa da economia:** empréstimos.
 
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.

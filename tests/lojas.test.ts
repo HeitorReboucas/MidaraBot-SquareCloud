@@ -41,14 +41,14 @@ test("toda loja é uma empresa, vende só item do catálogo com preço, e o pre�
 
 test("balcão: carteira paga, 70% no caixa da loja e 30% na reserva, item na mochila, estoque baixa", () => {
   ficha("a");
-  E.creditarPersonagem("a"); // M¥ 500 na carteira
+  E.creditarPersonagem("a"); // o dinheiro inicial na carteira
   const preco = L.precoDe("konbini", "onigiri");
   const caixa = E.saldoDe("empresa:konbini");
   const reserva = E.saldoDe("mibank");
   const estoque = L.estoqueDe(lojaDa("konbini")!, "onigiri");
   const r = L.comprar("a", "konbini", "onigiri", 2, "balcao", "carteira");
   assert.ok(r.ok && r.pago === preco * 2 && r.entrega === 0);
-  assert.equal(E.saldoDe("carteira:a"), 500 - preco * 2);
+  assert.equal(E.saldoDe("carteira:a"), E.POR_PERSONAGEM.carteira - preco * 2);
   assert.equal(E.saldoDe("empresa:konbini"), caixa + Math.round(preco * 2 * 0.7));
   assert.equal(E.saldoDe("mibank"), reserva + (preco * 2 - Math.round(preco * 2 * 0.7)));
   assert.equal(qtdNaMochila("a", "onigiri"), 2);
@@ -60,7 +60,7 @@ test("balcão: carteira paga, 70% no caixa da loja e 30% na reserva, item na moc
 test("o primeiro celular cabe no dinheiro inicial (sem ele não há emprego)", () => {
   ficha("cel");
   E.creditarPersonagem("cel");
-  assert.ok(L.precoDe("shopping", "celular_basico") <= 500);
+  assert.ok(L.precoDe("shopping", "celular_basico") <= E.POR_PERSONAGEM.carteira);
   assert.ok(L.comprar("cel", "shopping", "celular_basico", 1, "balcao", "carteira").ok);
   assert.ok(J.temCelular("cel"));
   bate();
@@ -75,9 +75,10 @@ test("app: pede celular tier II, só conta, +10% de entrega para a reserva", () 
   assert.match((L.comprar("b", "konbini", "agua", 1, "app", "carteira") as { erro: string }).erro, /só pela conta/);
   const { total, entrega } = L.conta("konbini", "agua", 3, "app");
   assert.equal(entrega, Math.ceil(total * 0.1));
+  const naConta = E.saldoDaConta("b");
   const r = L.comprar("b", "konbini", "agua", 3, "app", "banco");
   assert.ok(r.ok && r.pago === total + entrega);
-  assert.equal(E.saldoDaConta("b"), 400 - total - entrega);
+  assert.equal(E.saldoDaConta("b"), naConta - total - entrega);
   bate();
 });
 

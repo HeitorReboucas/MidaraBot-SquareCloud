@@ -283,12 +283,30 @@ export function encerrarTurno(u: string, agora = Date.now()): FimDoTurno {
 // ---------------- Caixas: abrir, repasse e pendências ----------------
 
 /** Caixa inicial de quem ainda não abriu: 3 turnos de até 3 vagas de cada cargo, da reserva (o que ela tiver). */
+/** Folha de 3 turnos com até 3 pessoas por cargo (o caixa com que uma empresa abre). */
+const caixaDeAbertura = (e: (typeof EMPRESAS)[number]) => TURNOS_NO_CAIXA_INICIAL * cargosDe(e).reduce((s, c) => s + Math.min(c.vagas, 3) * c.salario, 0);
+
+/** Reajuste dos salários (×8, 25/11/2026), uma vez: o caixa de quem já abriu completa até a folha nova, da reserva. */
+export function reajustarCaixas(agora = Date.now()): number {
+  if (MIGRACOES.pegar("salarios-x8")) return 0;
+  let total = 0;
+  transacao(() => {
+    for (const e of EMPRESAS) {
+      if (!ABERTAS.pegar(e.id)) continue;
+      const falta = Math.min(saldoDe("mibank"), caixaDeAbertura(e) - saldoDe(`empresa:${e.id}`));
+      if (falta > 0) { mover("mibank", `empresa:${e.id}`, falta, "caixa", `Reajuste dos salários: ${e.nome}`); total += falta; }
+    }
+    MIGRACOES.gravar("salarios-x8", { em: agora });
+  });
+  return total;
+}
+
 export function abrirEmpresas(): number {
   let abertas = 0;
   for (const e of EMPRESAS) {
     if (ABERTAS.pegar(e.id)) continue;
     // Até 3 vagas por cargo: com 10-20 vagas, "todas" passaria da reserva inteira (200 mil) nas 16 empresas.
-    const valor = Math.min(saldoDe("mibank"), TURNOS_NO_CAIXA_INICIAL * cargosDe(e).reduce((s, c) => s + Math.min(c.vagas, 3) * c.salario, 0));
+    const valor = Math.min(saldoDe("mibank"), caixaDeAbertura(e));
     transacao(() => {
       if (valor > 0) mover("mibank", `empresa:${e.id}`, valor, "caixa", `Caixa inicial: ${e.nome}`);
       ABERTAS.gravar(e.id, { em: Date.now() });

@@ -57,14 +57,18 @@ export interface Empresa {
  */
 type Faixa = [number, number];
 export interface Nivel { salario: Record<TipoDeEmpresa, Faixa>; vagas: Faixa; atributo: Faixa; nivel: Faixa; turnos: Faixa }
-/** Inicial, efetivo (o 2º cargo) e chefe (o último antes do CEO). */
+/**
+ * Inicial, efetivo (o 2º cargo) e chefe (o último antes do CEO). Salários ×8 no reajuste do dono (25/11/2026: "as
+ * coisas estão caras e os empregos pagam pouco"), mantendo a desigualdade: faixas largas, público acima do comércio
+ * e o sorteio por empresa. Um bem grande (apartamento, carro) ainda pede semanas de turno do primeiro cargo.
+ */
 export const NIVEIS_DE_CARGO: [Nivel, Nivel, Nivel] = [
-  { salario: { publica: [140, 220], comercio: [120, 200] }, vagas: [10, 20], atributo: [4, 6], nivel: [8, 15], turnos: [0, 0] },
-  { salario: { publica: [230, 330], comercio: [200, 300] }, vagas: [5, 15], atributo: [5, 8], nivel: [16, 26], turnos: [20, 45] },
-  { salario: { publica: [340, 480], comercio: [300, 440] }, vagas: [1, 5], atributo: [6, 9], nivel: [28, 40], turnos: [60, 100] },
+  { salario: { publica: [1_120, 1_760], comercio: [960, 1_600] }, vagas: [10, 20], atributo: [4, 6], nivel: [8, 15], turnos: [0, 0] },
+  { salario: { publica: [1_840, 2_640], comercio: [1_600, 2_400] }, vagas: [5, 15], atributo: [5, 8], nivel: [16, 26], turnos: [20, 45] },
+  { salario: { publica: [2_720, 3_840], comercio: [2_400, 3_520] }, vagas: [1, 5], atributo: [6, 9], nivel: [28, 40], turnos: [60, 100] },
 ];
 /** O CEO: uma vaga, o maior salário e os maiores requisitos. */
-export const NIVEL_CEO: Nivel = { salario: { publica: [520, 700], comercio: [480, 650] }, vagas: [1, 1], atributo: [7, 10], nivel: [40, 50], turnos: [120, 180] };
+export const NIVEL_CEO: Nivel = { salario: { publica: [4_160, 5_600], comercio: [3_840, 5_200] }, vagas: [1, 1], atributo: [7, 10], nivel: [40, 50], turnos: [120, 180] };
 
 const mistura = (a: Faixa, b: Faixa, t: number): Faixa => [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t)];
 /** O nível do cargo `n` numa empresa de `total` cargos. */
@@ -89,7 +93,7 @@ function cargos(id: string, tipo: TipoDeEmpresa, nomes: string[]): Cargo[] {
     const [nome, marca] = bruto.split("@") as [string, string | undefined];
     const n = nivelDoCargo(i, nomes.length);
     const [min, max] = n.salario[tipo];
-    const salario = Math.max(piso.salario + 5, Math.round(entre([min, max]) / 5) * 5);
+    const salario = Math.max(piso.salario + 10, Math.round(entre([min, max]) / 10) * 10);
     const f = Math.min(1, Math.max(0, (salario - min) / Math.max(1, max - min))); // 0 = paga o mínimo da faixa, 1 = o máximo
     piso = {
       salario,

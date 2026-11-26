@@ -22,9 +22,10 @@ test("teto pelo celular e aplicação da conta", () => {
   MOCHILAS.gravar("a", { ...MOCHILAS.pegar("a")!, itens: [{ id: "celular_basico", nome: "Celular básico", emoji: "📱", qtd: 1 }] });
   assert.equal(I.tetoDe("a"), 20_000);
   assert.match((I.aplicar("a", 20_001, t0) as { erro: string }).erro, /teto/);
+  const naConta = E.saldoDaConta("a");
   assert.ok(I.aplicar("a", 5_000, t0).ok);
   assert.equal(E.saldoDe("investimento:a"), 5_000);
-  assert.equal(E.saldoDaConta("a"), 15_000);
+  assert.equal(E.saldoDaConta("a"), naConta - 5_000);
   bate();
 });
 

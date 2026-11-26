@@ -18,21 +18,28 @@ const ficha = (u: string, nome: string) => FICHAS.gravar(u, {
 });
 const bate = () => assert.equal(E.auditoria().diferenca, 0, "a auditoria tem que bater");
 
-test("emissão: 10.000.000 na reserva uma vez, e 2.000 por personagem (retroativo uma vez)", () => {
+test("emissão: 100 milhões na reserva uma vez, e o inicial por personagem (retroativo uma vez)", () => {
   ficha("u1", "Hana");
   ficha("u2", "Ren");
   const r = E.prepararEconomia();
   assert.deepEqual(r, { ligou: true, creditados: 2 });
   assert.deepEqual(E.prepararEconomia(), { ligou: false, creditados: 0 }, "rodar de novo não emite nada");
-  assert.equal(E.saldoDe("mibank"), 10_000_000 + 2 * 1_500);
-  assert.equal(E.saldoDe("carteira:u1"), 500);
-  assert.equal(E.auditoria().emitido, 10_004_000);
+  const P = E.POR_PERSONAGEM;
+  assert.equal(E.saldoDe("mibank"), 100_000_000 + 2 * P.reserva);
+  assert.equal(E.saldoDe("carteira:u1"), P.carteira);
+  assert.equal(E.saldoDaConta("u1"), P.banco);
+  assert.equal(E.auditoria().emitido, 100_000_000 + 2 * (P.carteira + P.banco + P.reserva));
   assert.equal(E.creditarPersonagem("u1"), false, "o mesmo personagem não recebe duas vezes");
   assert.equal(E.creditarPersonagem("sem-ficha"), false);
   bate();
 });
 
 test("mover: nunca negativo, sempre lançado; depósito, saque e transferência", () => {
+  // Daqui em diante as contas começam no inicial antigo (carteira 500, conta 0), para os números ficarem redondos.
+  for (const u of ["u1", "u2"]) {
+    E.mover(`carteira:${u}`, "mibank", E.saldoDe(`carteira:${u}`) - 500, "admin", "teste");
+    E.mover(`banco:${u}`, "mibank", E.saldoDaConta(u), "admin", "teste");
+  }
   E.mover("carteira:u1", "banco:u1", 300, "deposito", "Depósito");
   assert.equal(E.saldoDaConta("u1"), 300);
   assert.equal(E.saldoDe("carteira:u1"), 200);
@@ -42,7 +49,7 @@ test("mover: nunca negativo, sempre lançado; depósito, saque e transferência"
   assert.throws(() => E.mover("banco:u1", "banco:u1", 10, "transferencia", "x"), E.SemSaldo);
   assert.equal(E.saldoDaConta("u1"), 300, "falha não muda nada");
   E.mover("banco:u1", "carteira:u1", 100, "saque", "Saque");
-  assert.equal(E.extratoDe("banco:u1").length, 2);
+  assert.equal(E.extratoDe("banco:u1").length, 4, "inicial, ida à reserva, depósito e saque");
   bate();
 });
 
@@ -92,7 +99,7 @@ test("ficha apagada: carteira e conta voltam à reserva; o próximo personagem r
   assert.equal(E.saldoDe("carteira:u1") + E.saldoDaConta("u1"), 0);
   assert.equal(E.saldoDe("mibank"), antes + tinha);
   bate();
-  assert.ok(E.creditarPersonagem("u1"), "personagem novo do mesmo jogador recebe os 2.000");
+  assert.ok(E.creditarPersonagem("u1"), "personagem novo do mesmo jogador recebe o inicial");
   bate();
 });
 
@@ -102,4 +109,16 @@ test("tela do banco (MidaraPay) é um container dentro dos limites, com a tela d
   assert.ok(t.flags & MessageFlags.IsComponentsV2);
   assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);
   assert.ok(t.files?.some((f) => f.name === "app.png"));
+});
+
+test("reajuste: quem recebeu o inicial antigo ganha só a diferença, uma vez", () => {
+  ficha("u9", "Velho");
+  const CONTAS = colecao<{ saldo: number; recebeuInicial?: boolean; versaoInicial?: number }>("contas");
+  CONTAS.gravar("u9", { saldo: 0, recebeuInicial: true }); // como estava antes do reajuste
+  const antes = E.saldoDe("carteira:u9");
+  assert.ok(E.creditarPersonagem("u9"));
+  assert.equal(E.saldoDe("carteira:u9") - antes, E.POR_PERSONAGEM.carteira - 500);
+  assert.equal(E.saldoDaConta("u9"), E.POR_PERSONAGEM.banco);
+  assert.equal(E.creditarPersonagem("u9"), false, "só uma vez");
+  bate();
 });

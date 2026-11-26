@@ -41,6 +41,8 @@ export interface ContaBancaria {
   chave?: string;
   /** Já recebeu os 2.000 M¥ do personagem atual (volta a false se a ficha for apagada). */
   recebeuInicial?: boolean;
+  /** 2 = já recebeu os valores do reajuste (ausente com recebeuInicial = só os antigos). */
+  versaoInicial?: number;
 }
 
 export const CONTAS = colecao<ContaBancaria>("contas");
@@ -55,10 +57,13 @@ export interface Investimento { saldo: number; principal: number; desde: number;
 export const INVESTIMENTOS = colecao<Investimento>("investimentos");
 export const investimentoDe = (u: string): Investimento => INVESTIMENTOS.pegar(u) ?? { saldo: 0, principal: 0, desde: 0, rendido: 0 };
 
-export const EMISSAO_INICIAL = 10_000_000;
+export const EMISSAO_INICIAL = 100_000_000;
 /** O que a reserva inicial era antes (economias ligadas sem o campo `inicial`). */
 const EMISSAO_INICIAL_ANTIGA = 200_000;
-export const POR_PERSONAGEM = { carteira: 500, reserva: 1_500 } as const;
+export const POR_PERSONAGEM = { carteira: 2_000, banco: 3_000, reserva: 20_000 } as const;
+/** O que cada personagem recebia antes do reajuste (25/11/2026): quem já recebeu ganha a diferença, uma vez. */
+const POR_PERSONAGEM_ANTIGO = { carteira: 500, banco: 0, reserva: 1_500 } as const;
+const VERSAO_DO_INICIAL = 2;
 
 const contaDe = (u: string): ContaBancaria => CONTAS.pegar(u) ?? { saldo: 0 };
 
@@ -133,10 +138,15 @@ export function ligarEconomia(): boolean {
 /** Personagem novo: +2.000 M¥ (500 na carteira, 1.500 na reserva). Uma vez por personagem. */
 export function creditarPersonagem(usuario: string): boolean {
   return transacao(() => {
-    if (!FICHAS.pegar(usuario) || contaDe(usuario).recebeuInicial) return false;
-    emitir(`carteira:${usuario}`, POR_PERSONAGEM.carteira, "Personagem novo: dinheiro inicial");
-    emitir("mibank", POR_PERSONAGEM.reserva, `Personagem novo (${usuario}): parte da reserva`);
-    CONTAS.gravar(usuario, { ...contaDe(usuario), recebeuInicial: true });
+    const c = contaDe(usuario);
+    if (!FICHAS.pegar(usuario) || (c.recebeuInicial && c.versaoInicial === VERSAO_DO_INICIAL)) return false;
+    // Quem recebeu os valores antigos ganha só a diferença (reajuste, uma vez).
+    const ja = c.recebeuInicial ? POR_PERSONAGEM_ANTIGO : { carteira: 0, banco: 0, reserva: 0 };
+    const motivo = c.recebeuInicial ? "Reajuste: complemento do dinheiro inicial" : "Personagem novo: dinheiro inicial";
+    if (POR_PERSONAGEM.carteira > ja.carteira) emitir(`carteira:${usuario}`, POR_PERSONAGEM.carteira - ja.carteira, motivo);
+    if (POR_PERSONAGEM.banco > ja.banco) emitir(`banco:${usuario}`, POR_PERSONAGEM.banco - ja.banco, motivo);
+    if (POR_PERSONAGEM.reserva > ja.reserva) emitir("mibank", POR_PERSONAGEM.reserva - ja.reserva, `${motivo} (${usuario}): parte da reserva`);
+    CONTAS.gravar(usuario, { ...contaDe(usuario), recebeuInicial: true, versaoInicial: VERSAO_DO_INICIAL });
     return true;
   });
 }
@@ -160,7 +170,7 @@ export function devolverAoMiBank(usuario: string): number {
         total += v;
       }
     }
-    if (CONTAS.pegar(usuario)) CONTAS.gravar(usuario, { ...contaDe(usuario), recebeuInicial: false });
+    if (CONTAS.pegar(usuario)) CONTAS.gravar(usuario, { ...contaDe(usuario), recebeuInicial: false, versaoInicial: undefined });
     return total;
   });
 }
