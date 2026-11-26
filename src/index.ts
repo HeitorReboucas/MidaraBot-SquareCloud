@@ -28,6 +28,7 @@ import { tratarPontos } from "./sistemas/pontos.ts";
 import { tratarBanco } from "./sistemas/banco.ts";
 import { tratarTrabalho } from "./sistemas/trabalho.ts";
 import { tratarCeo } from "./sistemas/ceo.ts";
+import { rotinaDasMoradias, tratarMoradia } from "./sistemas/moradia-telas.ts";
 import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
 import { postarNoticiasPendentes, tratarCelular } from "./sistemas/celular/telas.ts";
 import { sincronizarCelulares } from "./sistemas/celular/cargo.ts";
@@ -37,6 +38,7 @@ import { tratarAdminEmpresas } from "./comandos/admin/empresas.ts";
 import { tratarAdminLojas } from "./comandos/admin/lojas.ts";
 import { tratarAdminCelular } from "./comandos/admin/celular.ts";
 import { tratarAdminViagem } from "./comandos/admin/viagem.ts";
+import { tratarAdminMoradia } from "./comandos/admin/moradia.ts";
 import { tratarAdminBanco } from "./comandos/admin/banco.ts";
 import { tratarAdminProgresso } from "./comandos/admin/progresso.ts";
 import { tratarEditorDeFicha } from "./comandos/admin/ficha-editor.ts";
@@ -113,6 +115,10 @@ client.once(Events.ClientReady, async (c) => {
   const rodarEmpregos = () => rotinaDosEmpregos(Date.now(), c).catch((e) => console.error("Empregos:", e));
   await rodarEmpregos();
   setInterval(rodarEmpregos, DEZ_MINUTOS);
+  // Moradia: aluguel e IPTU semanais (atraso de 3 dias = perde) e os quartos de hotel vencidos.
+  const rodarMoradias = () => rotinaDasMoradias(guild).catch((e) => console.error("Moradias:", e));
+  await rodarMoradias();
+  setInterval(rodarMoradias, DEZ_MINUTOS);
   // Lojas: o painel fixado no canal de cada uma (posta se faltar, atualiza se já existir).
   await garantirPaineisDasLojas(guild).catch((e) => console.error("Painéis das lojas:", e));
   // MidaraNews: as notícias (automáticas, da equipe e do jornal) também vão para o canal 📰・midaranews.
@@ -158,6 +164,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarBanco(interaction)) return;
     if (await tratarTrabalho(interaction)) return;
     if (await tratarCeo(interaction)) return;
+    if (await tratarMoradia(interaction)) return;
     if (await tratarLoja(interaction)) return;
     if (await tratarViagem(interaction)) return;
     if (await tratarCelular(interaction)) return;
@@ -165,6 +172,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarAdminLojas(interaction)) return;
     if (await tratarAdminCelular(interaction)) return;
     if (await tratarAdminViagem(interaction)) return;
+    if (await tratarAdminMoradia(interaction)) return;
     if (await tratarAdminBanco(interaction)) return;
     if (await tratarAdminProgresso(interaction)) return;
     if (await tratarEditorDeFicha(interaction)) return;

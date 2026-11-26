@@ -31,7 +31,7 @@ import {
 } from "discord.js";
 import { CARGOS, STAFF } from "../src/data/cargos.ts";
 import { ARQUIVO_ESTADO, type Estado } from "../src/data/estado.ts";
-import { CATEGORIAS, MIGRACOES, TODOS_OS_CANAIS, type CanalNaCategoria, type Categoria, type Perfil } from "../src/data/estrutura.ts";
+import { CATEGORIAS, MIGRACOES, TODOS_OS_CANAIS, type Canal, type CanalNaCategoria, type Categoria, type Perfil } from "../src/data/estrutura.ts";
 import { mensagensDoCanal, type Ctx, type MensagemFixa } from "../src/mensagens/index.ts";
 import { edicao, foraDosLimitesV2, medirV2, type MedidaV2 } from "../src/ui/container.ts";
 
@@ -213,7 +213,7 @@ try {
   const everyone = guild.roles.everyone.id;
   const bot = { id: botUser.id, type: OverwriteType.Member, allow: [P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.AttachFiles, P.EmbedLinks, P.Connect] };
 
-  const permissoes = (perfil: Perfil, cat: Categoria): OverwriteResolvable[] => {
+  const permissoes = (perfil: Perfil, cat: Categoria, def?: Canal): OverwriteResolvable[] => {
     const staffEscreve = staffIds.map((id) => ({ id, type: OverwriteType.Role, allow: [P.ViewChannel, ...ESCREVER] }));
     switch (perfil) {
       case "leitura":
@@ -222,11 +222,17 @@ try {
         // Ver = estar na cidade (cargo de localização, trocado pelo sistema de viagem).
         // Escrever = ficha aprovada. A equipe vê e escreve em tudo.
         const local = cargo(`loc_${cat.chave}`);
+        const escreve = [P.SendMessages, P.SendMessagesInThreads, P.CreatePublicThreads, P.AttachFiles, P.EmbedLinks, P.AddReactions];
+        // soCargo (o dormitório): a ficha aprovada não basta; só quem tem o cargo escreve.
+        const quemEscreve = def?.soCargo ? exigirCargo(def.soCargo) : exigirCargo("ficha_aprovada");
         return [
           { id: everyone, type: OverwriteType.Role, deny: [P.ViewChannel, ...ESCREVER] },
           ...(local ? [{ id: local, type: OverwriteType.Role, allow: [P.ViewChannel, P.ReadMessageHistory] }] : []),
-          { id: exigirCargo("ficha_aprovada"), type: OverwriteType.Role, allow: [P.SendMessages, P.SendMessagesInThreads, P.CreatePublicThreads, P.AttachFiles, P.EmbedLinks, P.AddReactions] },
-          ...staffEscreve, bot,
+          ...(def?.soCargo ? [{ id: exigirCargo("ficha_aprovada"), type: OverwriteType.Role, allow: [P.SendMessagesInThreads, P.AddReactions] }] : []),
+          { id: quemEscreve, type: OverwriteType.Role, allow: escreve },
+          ...staffEscreve,
+          // O bot abre os quartos do hotel (tópicos privados) nos canais de RP.
+          { ...bot, allow: [...bot.allow, P.CreatePrivateThreads, P.ManageThreads, P.SendMessagesInThreads] },
         ];
       }
       case "celular": {
@@ -237,6 +243,14 @@ try {
           ...staffEscreve, bot,
         ];
       }
+      case "moradia":
+        // Só quem tem ficha vê; no canal ninguém escreve, só dentro dos tópicos (apartamentos) que o bot abre.
+        return [
+          { id: everyone, type: OverwriteType.Role, deny: [P.ViewChannel, ...ESCREVER] },
+          { id: exigirCargo("ficha_aprovada"), type: OverwriteType.Role, allow: [P.ViewChannel, P.ReadMessageHistory, P.SendMessagesInThreads, P.AttachFiles, P.EmbedLinks, P.AddReactions], deny: [P.SendMessages, P.CreatePublicThreads, P.CreatePrivateThreads] },
+          ...staffEscreve,
+          { ...bot, allow: [...bot.allow, P.CreatePrivateThreads, P.ManageThreads, P.SendMessagesInThreads, P.ManageChannels, P.ManageRoles] },
+        ];
       case "oculto":
         return [
           { id: everyone, type: OverwriteType.Role, deny: [P.ViewChannel] },
@@ -308,7 +322,7 @@ try {
         // Nenhum canal é +18 (pedido do dono, 25/11/2026). O Discord NÃO deixa bot mudar a restrição de idade
         // de canal que já existe, nem para tirar nem para pôr (erro 50307): o canal fica como
         // está. Se a staff mudou à mão, é de propósito; só avisamos no fim.
-        let nsfw = false;
+        let nsfw = !!def.adulto; // o +18 nasce marcado na criação
         if (ch && "nsfw" in ch && ch.nsfw !== nsfw) {
           if (ch.nsfw) desmarcarAMao.push(def.nome);
           else semRestricao.push(def.nome);
@@ -320,7 +334,7 @@ try {
           // categoriaLivre: canal que já existe fica na categoria onde a staff o pôs.
           parent: ch && def.categoriaLivre ? ch.parentId : c.id,
           nsfw,
-          permissionOverwrites: permissoes(perfil, cat),
+          permissionOverwrites: permissoes(perfil, cat, def),
           ...(tipo === ChannelType.GuildText ? { topic: def.topico ?? null, rateLimitPerUser: def.lento ?? 0 } : {}),
           ...(tipo === ChannelType.GuildForum ? {
             topic: def.topico ?? null,

@@ -2,10 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { itemPorId } from "../src/data/itens.ts";
-import { atualizar, consumir, debuffsDe, novas, penalidade, QUEDA_LIGADA, QUEDA_POR_HORA } from "../src/sistemas/necessidades.ts";
+import { atualizar, consumir, debuffsDe, descansar, energiaDe, novas, penalidade, QUEDA_LIGADA, QUEDA_POR_HORA } from "../src/sistemas/necessidades.ts";
 
 // A conta da queda é testada com a taxa de verdade, mesmo com a queda desligada no servidor.
-const Q = QUEDA_POR_HORA;
+// Fome e sede sozinhas (a energia tem o teste dela).
+const Q = { fome: QUEDA_POR_HORA.fome, sede: QUEDA_POR_HORA.sede };
 
 const H = 60 * 60 * 1000;
 const t0 = Date.UTC(2026, 10, 25, 12);
@@ -69,4 +70,14 @@ test("queda desligada (pedido do dono): nada cai com o tempo, nem vira Doença",
   assert.equal(depois.fome, 100);
   assert.equal(depois.sede, 100);
   assert.deepEqual(debuffsDe(depois), []);
+});
+
+test("energia: zera em 40 h, Cansaço abaixo de 25 (o café tira), Exaustão em 0, descansar enche", () => {
+  const cansado = atualizar(novas(t0), t0 + 32 * H, QUEDA_POR_HORA);
+  assert.equal(energiaDe(cansado), 20);
+  assert.ok(debuffsDe(cansado).includes("cansaco"));
+  assert.ok(!debuffsDe({ ...cansado, semCansacoAte: t0 + 40 * H }).includes("cansaco"), "café segura o Cansaço");
+  assert.ok(debuffsDe(atualizar(novas(t0), t0 + 41 * H, QUEDA_POR_HORA)).includes("exaustao"));
+  assert.equal(energiaDe(descansar(cansado, t0 + 33 * H)), 100);
+  assert.equal(energiaDe({ fome: 50, sede: 50, em: t0 }), 100, "conta antiga, sem o campo, começa cheia");
 });

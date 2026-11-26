@@ -197,6 +197,17 @@ Já funcionam (24/11/2026):
   pelo /dar e /trocar). **Visual misto** (decisão do dono): Gram, Map, Match, News e **Pay** (o cartão do MiBank, refeito a pedido do dono) são telas de celular em imagem
   (`src/ui/apps-imagem.ts`; miniaturas do Gram em `dados/gram/`); Chat, Jobs e Market em container com o esqueleto
   padrão (barra do app no topo, 🏠 Início embaixo).
+- **Moradia** (`src/data/moradias.ts`, `src/sistemas/moradia.ts` regras, `moradia-canais.ts` Discord, `moradia-telas.ts` telas,
+  25/11/2026, decidido com o dono): categoria única **🏡 MORADIAS** (cheia com 50 canais, o bot abre "MORADIAS 2"). 🏢 **Apartamento**
+  = tópico no 🏢・apartamentos (ou 🔞・apartamentos-18; mudar privacidade/+18 recria o tópico e tranca o antigo); 🏡 **Casa** = canal;
+  🏰 **Mansão** = fórum (só compra, IPTU semanal). O **dono ganha "Gerenciar canal"** na casa/mansão e ele mesmo marca o "restrito por
+  idade" (o bot só consegue MARCAR +18, nunca desmarcar: erro 50307, testado). Qualidade simples/confortável/luxo (preço ×1/×2/×4, baú
+  e moradores maiores; só melhora). Alugar (por semana) ou comprar; **uma de cada tipo**; tudo pelo **/celular → 🏠 MidaraHome**, da
+  conta para a reserva; 3 dias de atraso = perde (canal apagado, baú volta à mochila); vender devolve 50%. Começa **privada**; o dono
+  convida, escolhe moradores (descansam e usam o **baú**) e abre a visitas. **Hotel Lumière**: quarto por noite (1-7) no cartão dos
+  🛏️ Quartos do Lumière, tópico privado que tranca ao vencer e reabre ao pagar de novo; dinheiro para o caixa do hotel. **Dormitório**:
+  só quem tem 🎓 Matriculado(a) (a equipe marca em `/admin moradia pessoa` até os estudos existirem). **Energia** (`necessidades.ts`):
+  descansar enche; queda desligada como fome/sede.
 - **Próxima etapa da economia:** empréstimos.
 
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
@@ -210,7 +221,7 @@ O dono mandou implementar o documento **por fases, perguntando cada decisão**. 
 - **Um personagem por conta.**
 - Feito: progressão (acima). **Depois, em fases próprias:** talentos (só quando houver mecânica para eles), teste
   d20 (junto do combate), economia, empregos/atividades, moradia, celulares/MidaraHub, poderes/combate.
-Casas, hotel e semelhantes continuam canais de texto (não virar fórum, pedido do dono).
+Lugares de RP (hotel, ruas, casas de bairro) continuam canais de texto; as moradias dos jogadores seguem a regra própria (apartamento tópico, casa canal, mansão fórum).
 
 ### 3. Mensagem do bot em canal onde membros escrevem fica fixada
 

@@ -31,6 +31,7 @@ import { desenharTelaInicial } from "../../ui/celular-imagem.ts";
 import { desenharGram, desenharMapa, desenharMatch, desenharNews } from "../../ui/apps-imagem.ts";
 import { anexos } from "../../ui/icone.ts";
 import { telaBanco } from "../banco.ts";
+import { telaHome } from "../moradia-telas.ts";
 import { telaApp as telaMarket } from "../compras.ts";
 import { corDoUsuario } from "../cor-pessoal.ts";
 import { ehEquipe } from "../equipe.ts";
@@ -546,6 +547,7 @@ export async function encerrarAnuncio(guild: Guild, id: string): Promise<Anuncio
 async function abrirApp(u: string, cor: number, app: App, guild: Guild | null, escreve: boolean): Promise<Payload> {
   switch (app.id) {
     case "pay": return telaBanco(u, undefined, cor);
+    case "home": return telaHome(u, cor, guild);
     case "jobs": return noCelular(await telaDoTrabalho(u, cor), u, app);
     case "market": return noCelular(await telaMarket(u), u, app);
     case "map": return telaMapa(u, cor, guild?.members.cache.get(u) ?? null);

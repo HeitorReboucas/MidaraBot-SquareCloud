@@ -22,6 +22,7 @@ import {
   SeparatorSpacingSize,
   TextDisplayBuilder,
   StringSelectMenuBuilder,
+  UserSelectMenuBuilder,
   ThumbnailBuilder,
   type APIMessageTopLevelComponent,
   type BaseMessageOptions,
@@ -74,6 +75,7 @@ export type Filho =
   | MediaGalleryBuilder
   | ActionRowBuilder<ButtonBuilder>
   | ActionRowBuilder<StringSelectMenuBuilder>
+  | ActionRowBuilder<UserSelectMenuBuilder>
   | null
   | undefined
   | false;

@@ -15,6 +15,7 @@
 import { CORES } from "./cargos.ts";
 import { CIDADES, ESCOLAS, type Lugar, type Regiao } from "./cidades.ts";
 import { EMPRESAS } from "./empresas.ts";
+import { CANAL_DO_DORMITORIO } from "./moradias.ts";
 import { lojaDa } from "./lojas.ts";
 
 /** Canais de RP que têm loja (o painel do balcão também vai fixado). */
@@ -25,7 +26,8 @@ export const REGIOES: Regiao[] = [...CIDADES, ...ESCOLAS];
 
 /** O que @everyone pode no canal (ver o cabeçalho deste arquivo). */
 /** "celular": como leitura, mas só quem tem o cargo 📱 Celular (dado pelo bot a quem tem celular) vê. */
-export type Perfil = "leitura" | "aberto" | "rp" | "oculto" | "voz" | "ticket" | "forum" | "celular";
+/** "moradia": só quem tem ficha vê; ninguém escreve no canal, só nos tópicos (os apartamentos) que o bot abre. */
+export type Perfil = "leitura" | "aberto" | "rp" | "oculto" | "voz" | "ticket" | "forum" | "celular" | "moradia";
 
 /** Tag de fórum. `equipe`: só a equipe pode aplicar. */
 export interface TagForum {
@@ -52,6 +54,10 @@ export interface ExtrasCanal {
   fixar?: boolean;
   /** A staff escolhe a categoria à mão: o montar cria aqui, mas depois não move nem reordena. */
   categoriaLivre?: boolean;
+  /** Nasce "restrito por idade" (+18). O bot só consegue marcar na criação (depois, o Discord recusa). */
+  adulto?: boolean;
+  /** Canal de RP onde só quem tem este cargo escreve (o dormitório: 🎓 Matriculado(a)). */
+  soCargo?: string;
 }
 
 export interface Canal extends ExtrasCanal {
@@ -183,6 +189,12 @@ export const CATEGORIAS: Categoria[] = [
     canal("midaranews", "📰", "midaranews", "O jornal da cidade: notícias da equipe, dos jornalistas e do que acontece no mundo. 📌 Como funciona nos fixados.", { fixar: true }),
     canal("midaramarket", "🛍️", "midaramarket", "Classificados: anuncie pelo /celular → MidaraMarket e combine pelo MidaraChat. 📌 Como funciona nos fixados.", { fixar: true }),
   ]),
+  // Moradias (pedido do dono, 25/11/2026): categoria única para todas as cidades. Apartamento é um tópico
+  // privado num destes dois canais; casa (canal) e mansão (fórum) o bot cria aqui dentro quando alguém aluga ou compra.
+  categoria("moradias", "🏡", "MORADIAS", "住まい", "moradia", [
+    canal("apartamentos", "🏢", "apartamentos", "Cada apartamento é um tópico privado: alugue ou compre pelo /celular → 🏠 MidaraHome. 📌 Como funciona nos fixados.", { fixar: true }),
+    canal("apartamentos_18", "🔞", "apartamentos-18", "Apartamentos +18: só maiores de 18 (regras). 📌 Como funciona nos fixados.", { fixar: true, adulto: true }),
+  ]),
   // 🎆 EVENTOS foi apagada (pedido do dono, 25/11/2026): eventos e datas saem no 📰・midaranews.
   // Cidades e escolas: Hanazono (cidade natal) e o colégio dela primeiro; a
   // universidade logo depois de Tokyo, onde fica. Escola tem categoria própria.
@@ -193,7 +205,7 @@ export const CATEGORIAS: Categoria[] = [
       c.chave, escola ? c.emoji : "🌸", escola ? c.curto : c.nome.toUpperCase(), c.jp, "rp",
       c.lugares.map((l, i) =>
         // A descrição do canal fica sempre visível no topo; o cartão completo vai fixado.
-        canal(`${c.chave}_${l.slug}`, l.emoji, l.slug, `${l.emoji} ${l.titulo} (${l.jp}) ・ ${l.topico} ・ 📌 ${CANAIS_DE_LOJA.has(`${c.chave}_${l.slug}`) ? "ambientação, ideias de cena e o balcão da loja" : "ambientação e ideias de cena"} nos fixados`, { lugar: l, porta: i === 0 }),
+        canal(`${c.chave}_${l.slug}`, l.emoji, l.slug, `${l.emoji} ${l.titulo} (${l.jp}) ・ ${l.topico} ・ 📌 ${CANAIS_DE_LOJA.has(`${c.chave}_${l.slug}`) ? "ambientação, ideias de cena e o balcão da loja" : "ambientação e ideias de cena"} nos fixados`, { lugar: l, porta: i === 0, ...(`${c.chave}_${l.slug}` === CANAL_DO_DORMITORIO ? { soCargo: "matriculado" } : {}) }),
       ),
       { cidade: c },
     );

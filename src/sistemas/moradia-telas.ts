@@ -1,0 +1,413 @@
+// Telas da MORADIA: o app 🏠 MidaraHome (/celular), o painel de cada moradia (do app ou do cartão fixado no
+// canal dela), o baú, o hotel (cartão fixado dos 🛏️ Quartos do Lumière) e o descanso do dormitório.
+// Regras em moradia.ts; canais em moradia-canais.ts.
+//
+// IDs: casa:app | casa:loja:<tipo>:<qualidade>:<cidade> | casa:sel:<campo>:<tipo>:<qualidade>:<cidade> (menu)
+//      casa:al|co:<tipo>:<qualidade>:<cidade> (alugar/comprar) | casa:p:<dono>:<tipo>[:c] (painel; :c = do canal)
+//      casa:priv|adulta|abrir|sair|sairok:<tipo> | casa:mq:<tipo> (menu, qualidade) | casa:conv|mor:<tipo> (menu de pessoas)
+//      casa:tirar:<dono>:<tipo> (menu) | casa:desc:<dono>:<tipo> | casa:bau:<dono>:<tipo> | casa:bg|br:<dono>:<tipo> (menus)
+//      formulários casaform:bg|br:<dono>:<tipo>:<item>
+//      hotel:menu | hotel:sel:<campo>:<tipo>:<noites> (menu) | hotel:pagar:<tipo>:<noites>:<carteira|banco> | hotel:desc
+//      dorm:desc
+
+import {
+  ActionRowBuilder, ButtonStyle, MessageFlags, UserSelectMenuBuilder, type Guild, type Interaction, type MessageComponentInteraction,
+  type ModalSubmitInteraction,
+} from "discord.js";
+import { colecao } from "../data/banco.ts";
+import {
+  CIDADES_DE_MORADIA, LISTA_DE_QUALIDADES, MAX_NOITES, MORADIAS, PARTE_DA_VENDA, QUALIDADES, QUARTOS, TIPOS, aluguelSemanal, ehQualidade,
+  ehQuarto, ehTipo, iptuSemanal, precoDeCompra, type Qualidade, type TipoDeMoradia, type TipoDeQuarto,
+} from "../data/moradias.ts";
+import { aviso, botao, botaoLink, cartao, divisoria, edicao, linha, menu, rodape, secao, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
+import { anexos } from "../ui/icone.ts";
+import { corDoUsuario } from "./cor-pessoal.ts";
+import { saldoDaConta, saldoDe } from "./economia.ts";
+import { FICHAS } from "./ficha/dados.ts";
+import { ienes, mochilaDe, formularioDeQuantidade, quantidadeDoFormulario } from "./mochila.ts";
+import {
+  DIAS_DE_ATRASO, adicionarMorador, adquirir, alugarQuarto, cidadeDe, convidar, ehEstudante, entraEm, espacoDoBau, guardar, hospedado,
+  hospedagemDe, maxMoradores, melhorar, moradiaDe, moradiasDe, moraEm, mudar, nomeDaMoradia, ocupadoNoBau, ondeEMorador, retirar, sair,
+  HOSPEDAGENS, cobrarMoradias, hospedagensVencidas, semanalDe, tirarPessoa, type Moradia,
+} from "./moradia.ts";
+import { abrirQuarto, apagarCanal, fecharQuarto, garantirCanal } from "./moradia-canais.ts";
+import { descansarAgora } from "./necessidades.ts";
+
+type Recado = { tipo: TipoAviso; frase: string };
+const nome = (u: string) => FICHAS.pegar(u)?.nome ?? "alguém";
+const inicio = () => botao({ id: "cel:inicio", rotulo: "Início", emoji: "🏠" });
+const linkDoCanal = (guild: Guild | null, id: string | null) => (guild && id ? `https://discord.com/channels/${guild.id}/${id}` : null);
+
+// ---------------- Avisos do app (cobrança, despejo): notificação só no celular ----------------
+
+export const AVISOS_DA_CASA = colecao<{ lista: { frase: string; em: number }[] }>("moradias-avisos");
+export const avisarNaCasa = (u: string, frase: string, agora = Date.now()) =>
+  AVISOS_DA_CASA.gravar(u, { lista: [...(AVISOS_DA_CASA.pegar(u)?.lista ?? []), { frase, em: agora }].slice(-10) });
+export const avisosDaCasa = (u: string) => AVISOS_DA_CASA.pegar(u)?.lista.length ?? 0;
+
+/** De 10 em 10 minutos: cobra as semanas, apaga o canal de quem perdeu a moradia e tranca os quartos vencidos. */
+export async function rotinaDasMoradias(guild: Guild, agora = Date.now()): Promise<void> {
+  const { perdidas, avisos } = cobrarMoradias(agora);
+  for (const m of perdidas) await apagarCanal(guild, m);
+  for (const a of avisos) avisarNaCasa(a.dono, a.frase, agora);
+  for (const [u, h] of hospedagensVencidas(agora)) {
+    await fecharQuarto(guild, h.topico!);
+    HOSPEDAGENS.gravar(u, { ...h, fechado: true });
+    avisarNaCasa(u, "🛎️ Sua estadia no Hotel Lumière acabou: o quarto foi trancado. Pague de novo na recepção para voltar a ele.", agora);
+  }
+}
+
+// ---------------- App 🏠 MidaraHome ----------------
+
+export async function telaHome(u: string, cor: number, guild: Guild | null, recado?: Recado): Promise<Payload> {
+  const a = anexos();
+  const minhas = moradiasDe(u).map(([, m]) => m);
+  const avisos = AVISOS_DA_CASA.pegar(u)?.lista ?? [];
+  AVISOS_DA_CASA.apagar(u);
+  const morador = ondeEMorador(u).map(([, m]) => m);
+  const h = hospedagemDe(u);
+  const linhaDa = (m: Moradia) => {
+    const link = linkDoCanal(guild, m.canal);
+    const semana = semanalDe(m);
+    return `${MORADIAS[m.tipo].emoji} **${MORADIAS[m.tipo].nome}** ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome} ・ ${cidadeDe(m)} ・ ${m.modo === "aluguel" ? "alugada" : "comprada"}` +
+      `${semana ? ` ・ ${ienes(semana)}/semana, vence <t:${Math.floor(m.vence / 1000)}:R>` : ""}${m.atrasada ? " ・ ⚠️ **atrasada**" : ""}${link ? ` ・ [abrir](${link})` : ""}`;
+  };
+  return cartao(cor, [
+    tituloComIcone(await a.icone("🏠"), "🏠", "MidaraHome", "Apartamentos, casas, mansões e o hotel", "brilho",
+      `-# 🏦 Na conta: **${ienes(saldoDaConta(u))}** ・ aluguel, compra e IPTU saem da conta`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    avisos.length ? texto(avisos.map((x) => `🔔 ${x.frase}`).join("\n")) : null,
+    divisoria(),
+    secao("🔑", "Suas moradias", minhas.length ? minhas.map(linhaDa) : "-# Nenhuma ainda. Uma de cada tipo: apartamento, casa e mansão."),
+    morador.length ? secao("🫂", "Onde você mora", morador.map((m) => `${nomeDaMoradia(m)} ・ ${cidadeDe(m)}`)) : null,
+    h ? texto(`🛎️ **Hotel Lumière:** quarto ${QUARTOS[h.tipo].nome} ${h.ate > Date.now() ? `até <t:${Math.floor(h.ate / 1000)}:f>` : "(vencido: pague de novo no cartão dos 🛏️ Quartos do Lumière)"}`) : null,
+    [...minhas, ...morador].length
+      ? menu("casa:abrirpainel", "🏠 Abrir o painel de uma moradia", [...minhas, ...morador].map((m) => ({ valor: `${m.dono}:${m.tipo}`, rotulo: nomeDaMoradia(m).replace(/^\S+ /, ""), emoji: MORADIAS[m.tipo].emoji, descricao: cidadeDe(m) })))
+      : null,
+    linha(botao({ id: "casa:loja:apartamento:simples:hanazono", rotulo: "Alugar ou comprar", emoji: "🔑", estilo: ButtonStyle.Primary }), inicio()),
+  ], { anexos: a.lista, efemera: true, modulo: "celular" });
+}
+
+/** A vitrine: escolhe tipo, qualidade e cidade; mostra o preço e paga. */
+export async function telaLoja(u: string, cor: number, tipo: TipoDeMoradia, q: Qualidade, cidade: string, recado?: Recado): Promise<Payload> {
+  const a = anexos();
+  const d = MORADIAS[tipo];
+  const aluguel = aluguelSemanal(tipo, q);
+  const compra = precoDeCompra(tipo, q);
+  const iptu = iptuSemanal(tipo, q);
+  const ja = moradiaDe(u, tipo);
+  const est = `${tipo}:${q}:${cidade}`;
+  return cartao(cor, [
+    tituloComIcone(await a.icone(d.emoji), d.emoji, `${d.nome} ${QUALIDADES[q].nome}`, d.resumo, "brilho", `-# 🏦 Na conta: **${ienes(saldoDaConta(u))}**`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    texto([
+      `📍 **Cidade:** ${CIDADES_DE_MORADIA.find((c) => c.chave === cidade)?.nome ?? cidade}`,
+      `📦 **Baú:** ${d.bau[q]} itens ・ 🫂 **Moradores:** até ${d.moradores[q]} além de você`,
+      aluguel !== null ? `🔑 **Alugar:** ${ienes(aluguel)} por semana (a 1ª agora)` : "🔑 **Alugar:** não se aluga",
+      `🏷️ **Comprar:** ${ienes(compra)}${iptu ? ` + IPTU de ${ienes(iptu)} por semana` : ""} ・ vender devolve ${PARTE_DA_VENDA * 100}%`,
+      `-# Semana sem saldo na conta: ${DIAS_DE_ATRASO} dias de atraso e a moradia é perdida (o baú volta para a mochila).`,
+    ].join("\n")),
+    menu(`casa:sel:tipo:${est}`, "🏠 Tipo", TIPOS.map((t) => ({ valor: t, rotulo: MORADIAS[t].nome, emoji: MORADIAS[t].emoji, padrao: t === tipo, descricao: `${MORADIAS[t].formato === "topico" ? "Tópico" : MORADIAS[t].formato === "canal" ? "Canal" : "Fórum"} ・ a partir de ${ienes(MORADIAS[t].aluguel ?? MORADIAS[t].compra)}` }))),
+    menu(`casa:sel:qualidade:${est}`, "✨ Qualidade", LISTA_DE_QUALIDADES.map((x) => ({ valor: x, rotulo: QUALIDADES[x].nome, emoji: QUALIDADES[x].emoji, padrao: x === q, descricao: `Preço ×${QUALIDADES[x].fator}` }))),
+    menu(`casa:sel:cidade:${est}`, "📍 Cidade", CIDADES_DE_MORADIA.map((c) => ({ valor: c.chave, rotulo: c.nome, padrao: c.chave === cidade }))),
+    linha(
+      botao({ id: `casa:al:${est}`, rotulo: aluguel !== null ? `Alugar (${ienes(aluguel)}/sem)` : "Não se aluga", emoji: "🔑", estilo: ButtonStyle.Primary, desativado: aluguel === null || !!ja }),
+      botao({ id: `casa:co:${est}`, rotulo: `Comprar (${ienes(compra)})`, emoji: "🏷️", estilo: ButtonStyle.Success, desativado: !!ja }),
+      botao({ id: "casa:app", rotulo: "Voltar", emoji: "↩️" }),
+      inicio(),
+    ),
+    ja ? texto(`-# Você já tem um(a) ${d.nome.toLowerCase()}: é uma de cada tipo.`) : null,
+  ], { anexos: a.lista, efemera: true, modulo: "celular" });
+}
+
+// ---------------- Painel da moradia ----------------
+
+export async function telaPainel(u: string, cor: number, guild: Guild | null, dono: string, tipo: TipoDeMoradia, recado?: Recado, noCelular = true): Promise<Payload> {
+  const m = moradiaDe(dono, tipo);
+  if (!m || !entraEm(u, m)) return cartao("aviso", [aviso("bloqueio", "Essa moradia não é sua.")], { efemera: true, modulo: "celular" });
+  const a = anexos();
+  const ehDono = u === dono;
+  const mora = moraEm(u, m);
+  const link = linkDoCanal(guild, m.canal);
+  const pessoas = [
+    ...m.moradores.map((x) => `🫂 **${nome(x)}** (morador)`),
+    ...m.convidados.map((x) => `💌 **${nome(x)}** (convidado)`),
+  ];
+  const id = `${dono}:${tipo}`;
+  const melhores = LISTA_DE_QUALIDADES.filter((x) => QUALIDADES[x].fator > QUALIDADES[m.qualidade].fator);
+  return cartao(cor, [
+    tituloComIcone(await a.icone(MORADIAS[tipo].emoji), MORADIAS[tipo].emoji, nomeDaMoradia(m).replace(/^\S+ /, ""), `${cidadeDe(m)} ・ ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome}`, "brilho",
+      `-# ${m.privada ? "🔒 Privada: só quem mora e quem foi convidado" : "🚪 Aberta a visitas (quem tem ficha)"}${tipo === "apartamento" ? ` ・ ${m.adulta ? "🔞 +18" : "livre"}` : " ・ o +18 você mesmo marca nas configurações do canal"}`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    texto([
+      `📦 Baú: **${ocupadoNoBau(m)}/${espacoDoBau(m)}** ・ 🫂 Moradores: **${m.moradores.length}/${maxMoradores(m)}**`,
+      semanalDe(m) ? `💳 ${m.modo === "aluguel" ? "Aluguel" : "IPTU"}: **${ienes(semanalDe(m))}/semana**, vence <t:${Math.floor(m.vence / 1000)}:R>${m.atrasada ? " ・ ⚠️ atrasado" : ""}` : "💳 Comprada: sem cobrança semanal",
+      pessoas.length ? pessoas.join("\n") : "-# Ninguém mais entra aqui ainda.",
+    ].join("\n")),
+    ehDono ? new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(new UserSelectMenuBuilder().setCustomId(`casa:conv:${tipo}`).setPlaceholder("💌 Convidar alguém").setMinValues(1).setMaxValues(1)) : null,
+    ehDono ? new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(new UserSelectMenuBuilder().setCustomId(`casa:mor:${tipo}`).setPlaceholder("🫂 Adicionar morador").setMinValues(1).setMaxValues(1)) : null,
+    ehDono && pessoas.length ? menu(`casa:tirar:${id}`, "🚪 Tirar alguém", [...m.moradores, ...m.convidados].map((x) => ({ valor: x, rotulo: nome(x), descricao: m.moradores.includes(x) ? "Morador" : "Convidado" }))) : null,
+    ehDono && melhores.length ? menu(`casa:mq:${tipo}`, "✨ Melhorar a qualidade", melhores.map((x) => ({
+      valor: x, rotulo: QUALIDADES[x].nome, emoji: QUALIDADES[x].emoji,
+      descricao: m.modo === "compra" ? `Paga a diferença: ${ienes(precoDeCompra(tipo, x) - precoDeCompra(tipo, m.qualidade))}` : `Aluguel novo: ${ienes(aluguelSemanal(tipo, x) ?? 0)}/semana`,
+    }))) : null,
+    linha(
+      ...(link ? [botaoLink("Entrar", link, "🚪")] : [botao({ id: `casa:abrir:${tipo}`, rotulo: "Criar o canal", emoji: "🚪", desativado: !ehDono })]),
+      botao({ id: `casa:desc:${id}`, rotulo: "Descansar", emoji: "😴", desativado: !mora }),
+      botao({ id: `casa:bau:${id}`, rotulo: "Baú", emoji: "📦", desativado: !mora }),
+      ...(ehDono ? [botao({ id: `casa:priv:${tipo}`, rotulo: m.privada ? "Abrir a visitas" : "Deixar privada", emoji: m.privada ? "🚪" : "🔒" })] : []),
+      ...(ehDono && tipo === "apartamento" ? [botao({ id: `casa:adulta:${tipo}`, rotulo: m.adulta ? "Tirar o +18" : "Deixar +18", emoji: "🔞" })] : []),
+    ),
+    linha(
+      ...(ehDono ? [botao({ id: `casa:sair:${tipo}`, rotulo: m.modo === "compra" ? "Vender" : "Devolver", emoji: "🏷️", estilo: ButtonStyle.Danger })] : []),
+      ...(!ehDono ? [botao({ id: `casa:sairdela:${id}`, rotulo: "Sair desta moradia", emoji: "🚪", estilo: ButtonStyle.Danger })] : []),
+      ...(noCelular ? [botao({ id: "casa:app", rotulo: "MidaraHome", emoji: "↩️" }), inicio()] : []),
+    ),
+    tipo === "apartamento" && ehDono ? texto("-# Mudar a privacidade ou o +18 do apartamento abre um tópico novo: o antigo fica trancado, só para ler.") : null,
+  ], { anexos: a.lista, efemera: true, modulo: "celular" });
+}
+
+async function telaSair(u: string, cor: number, tipo: TipoDeMoradia): Promise<Payload> {
+  const m = moradiaDe(u, tipo);
+  if (!m) return cartao("aviso", [aviso("erro", "Você não tem essa moradia.")], { efemera: true });
+  const volta = m.modo === "compra" ? Math.floor(precoDeCompra(tipo, m.qualidade) * PARTE_DA_VENDA) : 0;
+  return cartao(cor, [
+    texto(`## 🏷️ ${m.modo === "compra" ? "Vender" : "Devolver"} ${nomeDaMoradia(m).replace(/^\S+ /, "")}?`),
+    aviso("aviso", `${volta ? `Você recebe ${ienes(volta)} (${PARTE_DA_VENDA * 100}% do preço).` : "O aluguel já pago não volta."} O canal é APAGADO e o baú volta para a sua mochila.`),
+    linha(
+      botao({ id: `casa:sairok:${tipo}`, rotulo: "Confirmar", emoji: "✅", estilo: ButtonStyle.Danger }),
+      botao({ id: `casa:p:${u}:${tipo}`, rotulo: "Cancelar", emoji: "↩️" }),
+    ),
+  ], { efemera: true, modulo: "celular" });
+}
+
+async function telaBau(u: string, cor: number, dono: string, tipo: TipoDeMoradia, recado?: Recado): Promise<Payload> {
+  const m = moradiaDe(dono, tipo);
+  if (!m || !moraEm(u, m)) return cartao("aviso", [aviso("bloqueio", "Só quem mora aqui usa o baú.")], { efemera: true });
+  const id = `${dono}:${tipo}`;
+  const mochila = mochilaDe(u).itens;
+  return cartao(cor, [
+    texto(`## 📦 Baú de ${nomeDaMoradia(m).replace(/^\S+ /, "")}\n-# ${ocupadoNoBau(m)}/${espacoDoBau(m)} itens ・ moradores também usam`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    texto(m.bau.length ? m.bau.map((x) => `${x.emoji ?? "📦"} **${x.nome}** ×${x.qtd}`).join("\n") : "-# O baú está vazio."),
+    mochila.length ? menu(`casa:bg:${id}`, "⬇️ Guardar da mochila", mochila.slice(0, 25).map((x) => ({ valor: x.nome, rotulo: x.nome, emoji: x.emoji ?? undefined, descricao: `Na mochila: ${x.qtd}` }))) : null,
+    m.bau.length ? menu(`casa:br:${id}`, "⬆️ Pegar para a mochila", m.bau.slice(0, 25).map((x) => ({ valor: x.nome, rotulo: x.nome, emoji: x.emoji ?? undefined, descricao: `No baú: ${x.qtd}` }))) : null,
+    linha(botao({ id: `casa:p:${id}`, rotulo: "Voltar", emoji: "↩️" })),
+  ], { efemera: true, modulo: "mochila" });
+}
+
+/** O cartão fixado no canal (ou no primeiro post) da moradia. */
+export function cartaoDaMoradia(m: Moradia): Payload {
+  const id = `${m.dono}:${m.tipo}`;
+  return cartao("personagens", [
+    texto(`## ${nomeDaMoradia(m)}\n-# ${cidadeDe(m)} ・ ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome}`),
+    divisoria(),
+    secao("🏠", "Como funciona", [
+      "**😴 Descansar**: enche a energia (quem mora aqui)",
+      "**🏠 Painel**: baú, moradores, convidados, privacidade e mais",
+      m.tipo === "apartamento" ? "O dono muda privacidade e +18 pelo painel" : "O dono marca ou desmarca o **restrito por idade** nas configurações deste canal",
+    ]),
+    rodape("Lar, doce lar", "fofo", id),
+    linha(
+      botao({ id: `casa:p:${id}:c`, rotulo: "Painel", emoji: "🏠", estilo: ButtonStyle.Primary }),
+      botao({ id: `casa:desc:${id}`, rotulo: "Descansar", emoji: "😴" }),
+    ),
+  ], { modulo: "colecao" });
+}
+
+/** Cria o canal (se precisar) e, se for novo, posta e fixa o cartão. Devolve o link. */
+async function prepararCanal(guild: Guild | null, dono: string, tipo: TipoDeMoradia, recriar = false): Promise<string | null> {
+  if (!guild) return null;
+  const r = await garantirCanal(guild, dono, tipo, { recriar });
+  if (!r) return null;
+  const m = moradiaDe(dono, tipo)!;
+  if (r.novo) {
+    const c = r.canal;
+    if (c.type === 15 /* fórum */ && "threads" in c) {
+      await (c as import("discord.js").ForumChannel).threads.create({ name: "🏠 Entrada", message: cartaoDaMoradia(m) as never }).catch((e) => console.error("Mansão:", e));
+    } else if ("send" in c) {
+      const msg = await c.send(cartaoDaMoradia(m)).catch((e) => console.error("Moradia:", e));
+      await msg?.pin().catch(() => {});
+    }
+  }
+  return linkDoCanal(guild, r.canal.id);
+}
+
+// ---------------- Hotel e dormitório ----------------
+
+export async function telaHotel(u: string, tipo: TipoDeQuarto, noites: number, recado?: Recado): Promise<Payload> {
+  const a = anexos();
+  const h = hospedagemDe(u);
+  const valor = QUARTOS[tipo].noite * noites;
+  const est = `${tipo}:${noites}`;
+  return cartao("yokohama", [
+    tituloComIcone(await a.icone("🛎️"), "🛎️", "Hotel Lumière", "Recepção ・ quartos por noite", "brilho",
+      h && h.ate > Date.now() ? `-# Você está hospedado(a) até <t:${Math.floor(h.ate / 1000)}:f>: pagar de novo soma as noites` : h ? "-# Pagar de novo reabre o seu quarto de antes" : null),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    texto(Object.values(QUARTOS).map((q) => `${q.emoji} **${q.nome}** ・ ${ienes(q.noite)} por noite`).join("\n")),
+    menu(`hotel:sel:tipo:${est}`, "🛏️ Quarto", (Object.keys(QUARTOS) as TipoDeQuarto[]).map((x) => ({ valor: x, rotulo: QUARTOS[x].nome, emoji: QUARTOS[x].emoji, padrao: x === tipo }))),
+    menu(`hotel:sel:noites:${est}`, "🌙 Noites", Array.from({ length: MAX_NOITES }, (_, n) => ({ valor: String(n + 1), rotulo: `${n + 1} noite(s)`, padrao: n + 1 === noites }))),
+    texto(`**Total:** ${ienes(valor)} ・ 💴 carteira ${ienes(saldoDe(`carteira:${u}`))} ・ 🏦 conta ${ienes(saldoDaConta(u))}\n-# O quarto é um tópico privado: marque alguém lá dentro para levar junto. Acabou o prazo, ele tranca.`),
+    linha(
+      botao({ id: `hotel:pagar:${est}:carteira`, rotulo: "Pagar com a carteira", emoji: "💴", estilo: ButtonStyle.Success }),
+      botao({ id: `hotel:pagar:${est}:banco`, rotulo: "Pagar com a conta", emoji: "🏦", estilo: ButtonStyle.Primary }),
+    ),
+  ], { anexos: a.lista, efemera: true, modulo: "viagem" });
+}
+
+const efemera = (i: MessageComponentInteraction) => i.message.flags.has(MessageFlags.Ephemeral);
+
+/** Trata casa:*, casaform:*, hotel:* e dorm:*. Devolve true se era nosso. */
+export async function tratarMoradia(i: Interaction): Promise<boolean> {
+  const id = "customId" in i ? i.customId : "";
+  const [prefixo, acao = "", ...resto] = id.split(":");
+  if (!["casa", "casaform", "hotel", "dorm"].includes(prefixo!)) return false;
+  if (!(i.isButton() || i.isAnySelectMenu() || i.isModalSubmit())) return true;
+  const u = i.user.id;
+  if (!FICHAS.pegar(u)) return void (await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true }))), true;
+  const guild = i.guild;
+
+  // Formulários de quantidade (baú) abrem sem adiar.
+  if (prefixo === "casa" && i.isStringSelectMenu() && (acao === "bg" || acao === "br")) {
+    const [dono = "", tipo = ""] = resto;
+    const nomeItem = i.values[0] ?? "";
+    const m = ehTipo(tipo) ? moradiaDe(dono, tipo) : null;
+    const max = acao === "bg" ? mochilaDe(u).itens.find((x) => x.nome === nomeItem)?.qtd ?? 1 : m?.bau.find((x) => x.nome === nomeItem)?.qtd ?? 1;
+    return void (await i.showModal(formularioDeQuantidade(`casaform:${acao}:${dono}:${tipo}:${nomeItem}`.slice(0, 100), acao === "bg" ? "Guardar no baú" : "Pegar do baú", { max, ajuda: nomeItem }))), true;
+  }
+
+  // Do cartão público (lugar, canal da moradia): resposta nova e só para quem clicou. Do celular: edita a tela.
+  const publico = !i.isModalSubmit() && !efemera(i as MessageComponentInteraction);
+  if (publico) await i.deferReply({ flags: MessageFlags.Ephemeral });
+  else if (i.isModalSubmit() && !i.isFromMessage()) await i.deferReply({ flags: MessageFlags.Ephemeral });
+  else await (i as MessageComponentInteraction | ModalSubmitInteraction).deferUpdate();
+  const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));
+  const cor = await corDoUsuario(guild, u);
+
+  if (prefixo === "dorm") {
+    if (!ehEstudante(u)) return void (await mostrar(cartao("aviso", [aviso("bloqueio", "O dormitório é só para estudantes matriculados (a equipe marca).")], { efemera: true }))), true;
+    const antes = descansarAgora(u);
+    return void (await mostrar(cartao("aviso", [aviso("sucesso", `Você descansou no dormitório. ⚡ Energia ${Math.floor(antes)} → 100.`)], { efemera: true }))), true;
+  }
+
+  if (prefixo === "hotel") {
+    if (acao === "desc") {
+      if (!hospedado(u)) return void (await mostrar(cartao("aviso", [aviso("bloqueio", "Descansar aqui pede um quarto: alugue na recepção.")], { efemera: true }))), true;
+      const antes = descansarAgora(u);
+      return void (await mostrar(cartao("aviso", [aviso("sucesso", `Uma boa noite no Lumière. ⚡ Energia ${Math.floor(antes)} → 100.`)], { efemera: true }))), true;
+    }
+    let [tipo = "standard", noites = "1", forma = ""] = acao === "sel" ? resto.slice(1) : resto;
+    if (acao === "sel" && i.isStringSelectMenu()) {
+      if (resto[0] === "tipo") tipo = i.values[0] ?? tipo;
+      else noites = i.values[0] ?? noites;
+    }
+    const t = ehQuarto(tipo) ? tipo : "standard";
+    const n = Math.min(MAX_NOITES, Math.max(1, Number(noites) || 1));
+    if (acao === "pagar" && (forma === "carteira" || forma === "banco")) {
+      const r = alugarQuarto(u, t, n, forma);
+      if (!r.ok) return void (await mostrar(await telaHotel(u, t, n, { tipo: "erro", frase: r.erro }))), true;
+      const quarto = guild ? await abrirQuarto(guild, u).catch((e) => (console.error("Hotel:", e), null)) : null;
+      return void (await mostrar(await telaHotel(u, t, n, { tipo: "sucesso", frase: `${r.frase}${quarto ? ` Seu quarto: ${quarto}` : ""}` }))), true;
+    }
+    return void (await mostrar(await telaHotel(u, t, n))), true;
+  }
+
+  // ---- casa / casaform ----
+  if (prefixo === "casaform" && i.isModalSubmit()) {
+    const [dono = "", tipo = "", ...item] = resto;
+    const nomeItem = item.join(":");
+    if (!ehTipo(tipo)) return true;
+    const m = moradiaDe(dono, tipo);
+    const max = acao === "bg" ? mochilaDe(u).itens.find((x) => x.nome === nomeItem)?.qtd ?? 0 : m?.bau.find((x) => x.nome === nomeItem)?.qtd ?? 0;
+    const qtd = quantidadeDoFormulario(i, max);
+    const r = qtd === null ? { ok: false as const, erro: `Digite um número de 1 a ${max}.` } : acao === "bg" ? guardar(u, dono, tipo, nomeItem, qtd) : retirar(u, dono, tipo, nomeItem, qtd);
+    return void (await mostrar(await telaBau(u, cor, dono, tipo, r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro }))), true;
+  }
+
+  if (acao === "app") return void (await mostrar(await telaHome(u, cor, guild))), true;
+  if (acao === "abrirpainel" && i.isStringSelectMenu()) {
+    const [dono = "", tipo = ""] = (i.values[0] ?? "").split(":");
+    return void (await mostrar(ehTipo(tipo) ? await telaPainel(u, cor, guild, dono, tipo) : await telaHome(u, cor, guild))), true;
+  }
+  if (acao === "loja" || acao === "sel") {
+    let [tipo = "apartamento", q = "simples", cidade = "hanazono"] = acao === "sel" ? resto.slice(1) : resto;
+    if (acao === "sel" && i.isStringSelectMenu()) {
+      const v = i.values[0] ?? "";
+      if (resto[0] === "tipo") tipo = v;
+      else if (resto[0] === "qualidade") q = v;
+      else cidade = v;
+    }
+    return void (await mostrar(await telaLoja(u, cor, ehTipo(tipo) ? tipo : "apartamento", ehQualidade(q) ? q : "simples", cidade))), true;
+  }
+  if (acao === "al" || acao === "co") {
+    const [tipo = "", q = "", cidade = ""] = resto;
+    if (!ehTipo(tipo) || !ehQualidade(q)) return true;
+    const r = adquirir(u, tipo, q, cidade, acao === "al" ? "aluguel" : "compra");
+    if (!r.ok) return void (await mostrar(await telaLoja(u, cor, tipo, q, cidade, { tipo: "erro", frase: r.erro }))), true;
+    const link = await prepararCanal(guild, u, tipo).catch((e) => (console.error("Moradia:", e), null));
+    return void (await mostrar(await telaPainel(u, cor, guild, u, tipo, { tipo: "sucesso", frase: `${r.frase}${link ? ` [Entrar](${link})` : " O canal sai em instantes."}` }))), true;
+  }
+
+  // Painel e ações de uma moradia: casa:<ação>:<dono>:<tipo> ou casa:<ação>:<tipo> (do próprio dono).
+  const [x1 = "", x2 = ""] = resto;
+  const [dono, tipo] = ehTipo(x1) ? [u, x1] : [x1, x2];
+  if (!ehTipo(tipo)) return true;
+  const noCelular = !publico;
+  const painel = async (recado?: Recado) => mostrar(await telaPainel(u, cor, guild, dono, tipo, recado, noCelular));
+  const res = (r: { ok: true; frase: string } | { ok: false; erro: string }): Recado => (r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro });
+
+  switch (acao) {
+    case "p": return void (await painel()), true;
+    case "bau": return void (await mostrar(await telaBau(u, cor, dono, tipo))), true;
+    case "desc": {
+      const m = moradiaDe(dono, tipo);
+      if (!m || !moraEm(u, m)) return void (await painel({ tipo: "bloqueio", frase: "Só quem mora aqui descansa aqui." })), true;
+      const antes = descansarAgora(u);
+      return void (await (publico
+        ? mostrar(cartao("aviso", [aviso("sucesso", `Você descansou em casa. ⚡ Energia ${Math.floor(antes)} → 100.`)], { efemera: true }))
+        : painel({ tipo: "sucesso", frase: `Descansou. ⚡ Energia ${Math.floor(antes)} → 100.` }))), true;
+    }
+    case "abrir": {
+      const link = await prepararCanal(guild, dono, tipo).catch((e) => (console.error("Moradia:", e), null));
+      return void (await painel(link ? { tipo: "sucesso", frase: `Pronto: [entrar](${link}).` } : { tipo: "erro", frase: "Não consegui criar o canal. Avise a equipe." })), true;
+    }
+    case "priv": case "adulta": {
+      const m = moradiaDe(dono, tipo);
+      if (!m) return true;
+      const r = mudar(u, tipo, acao === "priv" ? "privada" : "adulta", acao === "priv" ? !m.privada : !m.adulta);
+      if (r.ok) await prepararCanal(guild, dono, tipo, tipo === "apartamento").catch((e) => console.error("Moradia:", e));
+      return void (await painel(res(r))), true;
+    }
+    case "conv": case "mor": {
+      if (!i.isUserSelectMenu()) return true;
+      const alvo = i.values[0] ?? "";
+      const r = acao === "conv" ? convidar(u, tipo, alvo) : adicionarMorador(u, tipo, alvo);
+      if (r.ok) await prepararCanal(guild, dono, tipo).catch((e) => console.error("Moradia:", e));
+      return void (await painel(res(r))), true;
+    }
+    case "tirar": case "sairdela": {
+      const alvo = acao === "sairdela" ? u : i.isStringSelectMenu() ? i.values[0] ?? "" : "";
+      const r = tirarPessoa(u, dono, tipo, alvo);
+      if (r.ok) await prepararCanal(guild, dono, tipo).catch((e) => console.error("Moradia:", e));
+      if (acao === "sairdela") return void (await mostrar(noCelular ? await telaHome(u, cor, guild, res(r)) : cartao("aviso", [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true }))), true;
+      return void (await painel(res(r))), true;
+    }
+    case "mq": {
+      if (!i.isStringSelectMenu() || !ehQualidade(i.values[0] ?? "")) return true;
+      const r = melhorar(u, tipo, i.values[0] as Qualidade);
+      if (r.ok) await prepararCanal(guild, dono, tipo).catch(() => null);
+      return void (await painel(res(r))), true;
+    }
+    case "sair": return void (await mostrar(await telaSair(u, cor, tipo))), true;
+    case "sairok": {
+      const r = sair(u, tipo);
+      if (r.ok && r.moradia && guild) await apagarCanal(guild, r.moradia);
+      return void (await mostrar(noCelular ? await telaHome(u, cor, guild, res(r)) : cartao("aviso", [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true }))), true;
+    }
+  }
+  return true;
+}

@@ -14,6 +14,7 @@ import { botao, linha } from "../ui/container.ts";
 import { MEIOS, MEIOS_PUBLICOS, TERMINAIS } from "../sistemas/viagem.ts";
 import { botaoDaBilheteria } from "../sistemas/viagem-telas.ts";
 import type { Payload } from "../ui/container.ts";
+import { CANAL_DO_DORMITORIO, CANAL_DOS_QUARTOS, MAX_NOITES, QUARTOS } from "../data/moradias.ts";
 import type { Ctx } from "./tipos.ts";
 
 const ORNAMENTOS_DO_LUGAR = ["sakura", "estrela", "flor", "coracao", "brilho", "fita", "nuvem", "borboleta"] as const;
@@ -50,6 +51,10 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
   const loja = EMPRESAS.find((e) => e.canal === `${cidade.chave}_${l.slug}` && lojaDa(e.id));
   // Canal de transporte (viagem): a bilheteria vai neste cartão fixado.
   const terminal = TERMINAIS[`${cidade.chave}_${l.slug}`];
+  // Hotel (moradia): os quartos se alugam no cartão fixado dos 🛏️ Quartos do Lumière. Dormitório: descanso de estudante.
+  const chave = `${cidade.chave}_${l.slug}`;
+  const hotel = chave === CANAL_DOS_QUARTOS;
+  const dormitorio = chave === CANAL_DO_DORMITORIO;
   const itens = loja ? prateleira(loja.id).map((p) => `${p.item.emoji} **${p.item.nome}** ・ ${ienes(p.preco)}`) : [];
   return cartao(cidade.chave, [
     cabeca,
@@ -64,10 +69,17 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     terminal ? divisoria() : null,
     terminal ? secao("🎫", "Bilheteria", MEIOS_PUBLICOS.map((m) => `${MEIOS[m]!.emoji} **${MEIOS[m]!.nome}**: ${MEIOS[m]!.minutos.perto} a ${MEIOS[m]!.minutos.muito ?? MEIOS[m]!.minutos.longe} min`),
       "Viagem para outra cidade: a categoria de lá aparece quando você chegar") : null,
+    hotel ? divisoria() : null,
+    hotel ? secao("🛎️", "Hospedagem", Object.values(QUARTOS).map((q) => `${q.emoji} **${q.nome}** ・ ${ienes(q.noite)} por noite`),
+      `De 1 a ${MAX_NOITES} noites; o quarto é um tópico privado (acabou o prazo, ele tranca; pagou de novo, reabre)`) : null,
+    dormitorio ? divisoria() : null,
+    dormitorio ? secao("😴", "Descanso", "Só estudantes matriculados (🎓 Matriculado(a), dado pela equipe) escrevem e descansam aqui.") : null,
     // O rodapé fecha o cartão (depois do balcão e da bilheteria); os botões vêm por último.
     rodape(`📍 ${cidade.nome} ・ ${l.titulo}`, humor, l.slug),
     loja ? linha(botao({ id: `loja:v:${loja.id}:b`, rotulo: "Comprar", emoji: "🛒", estilo: ButtonStyle.Primary })) : null,
     terminal ? linha(botaoDaBilheteria(terminal)) : null,
+    hotel ? linha(botao({ id: "hotel:menu", rotulo: "Alugar um quarto", emoji: "🛎️", estilo: ButtonStyle.Primary }), botao({ id: "hotel:desc", rotulo: "Descansar", emoji: "😴" })) : null,
+    dormitorio ? linha(botao({ id: "dorm:desc", rotulo: "Descansar", emoji: "😴", estilo: ButtonStyle.Primary })) : null,
   ], { anexos: [ic.arquivo], modulo: loja ? "colecao" : terminal ? "viagem" : null });
 }
 

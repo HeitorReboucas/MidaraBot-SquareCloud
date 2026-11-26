@@ -14,9 +14,12 @@ import { itemPorId } from "../../data/itens.ts";
 import { FICHAS } from "../ficha/dados.ts";
 import { mochilaDe } from "../mochila.ts";
 
+/** Avisos do 🏠 MidaraHome (cobrança, despejo, hotel): a mesma coleção que moradia-telas.ts grava. */
+const AVISOS_DA_CASA = colecao<{ lista: { frase: string; em: number }[] }>("moradias-avisos");
+
 // ---------------- Apps e tiers ----------------
 
-export type IdDoApp = "gram" | "chat" | "news" | "map" | "pay" | "jobs" | "market" | "match";
+export type IdDoApp = "gram" | "chat" | "news" | "map" | "pay" | "jobs" | "home" | "market" | "match";
 export interface App { id: IdDoApp; nome: string; emoji: string; tier: 1 | 2 | 3; resumo: string }
 export const APPS: readonly App[] = [
   { id: "gram", nome: "MidaraGram", emoji: "📷", tier: 1, resumo: "Fotos, curtidas e comentários" },
@@ -25,6 +28,7 @@ export const APPS: readonly App[] = [
   { id: "map", nome: "MidaraMap", emoji: "🗺️", tier: 1, resumo: "Cidades, lugares, lojas e empresas" },
   { id: "pay", nome: "MidaraPay", emoji: "💳", tier: 1, resumo: "Sua conta do MiBank" },
   { id: "jobs", nome: "MidaraJobs", emoji: "💼", tier: 1, resumo: "Vagas, crachá e o ponto" },
+  { id: "home", nome: "MidaraHome", emoji: "🏠", tier: 1, resumo: "Alugar, comprar e cuidar da sua moradia" },
   { id: "market", nome: "MidaraMarket", emoji: "🛒", tier: 2, resumo: "Compre de longe (entrega +10%)" },
   { id: "match", nome: "MidaraMatch", emoji: "💘", tier: 3, resumo: "Conhecer gente, só com match" },
 ];
@@ -63,6 +67,7 @@ export function notificacoes(u: string): Partial<Record<IdDoApp, number>> {
     news: NOTICIAS.todos().filter(([, n]) => n.em > lido).length,
     gram: a.gram ?? 0,
     match: a.match ?? 0,
+    home: AVISOS_DA_CASA.pegar(u)?.lista.length ?? 0,
   };
 }
 
