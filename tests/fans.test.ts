@@ -64,3 +64,13 @@ test("encerrar o perfil corta as renovações e some da lista", () => {
   assert.equal(F.assinar("fa", "cria", t0 + 6 * F.MES).ok, false);
   bate();
 });
+
+test("formulário: valor inicial só entra se couber no mínimo (o Discord recusa o formulário inteiro)", async () => {
+  const { TextInputBuilder, TextInputStyle } = await import("discord.js");
+  const { comValorInicial } = await import("../src/ui/container.ts");
+  const campo = () => new TextInputBuilder().setCustomId("bio").setStyle(TextInputStyle.Paragraph).setMinLength(10).setMaxLength(300);
+  assert.equal((comValorInicial(campo(), undefined).toJSON() as { value?: string }).value, undefined, "sem bio: sem valor");
+  assert.equal((comValorInicial(campo(), "").toJSON() as { value?: string }).value, undefined, "vazio: sem valor");
+  assert.equal((comValorInicial(campo(), "curta").toJSON() as { value?: string }).value, undefined, "abaixo do mínimo: sem valor");
+  assert.equal((comValorInicial(campo(), "uma bio comprida o bastante").toJSON() as { value?: string }).value, "uma bio comprida o bastante");
+});

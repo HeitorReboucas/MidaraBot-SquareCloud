@@ -23,6 +23,7 @@ import {
   TextDisplayBuilder,
   StringSelectMenuBuilder,
   UserSelectMenuBuilder,
+  TextInputBuilder,
   ThumbnailBuilder,
   type APIMessageTopLevelComponent,
   type BaseMessageOptions,
@@ -258,6 +259,16 @@ export function botaoLink(rotulo: string, url: string, emoji?: ComponentEmojiRes
   const b = new ButtonBuilder().setLabel(rotulo).setStyle(ButtonStyle.Link).setURL(url);
   if (emoji) b.setEmoji(emoji);
   return b;
+}
+
+/**
+ * Põe o texto inicial no campo do formulário só se ele couber no mínimo/máximo do campo: o Discord RECUSA o formulário
+ * inteiro (50035, BASE_TYPE_MIN_LENGTH) se o valor inicial for menor que o mínimo, inclusive vazio.
+ */
+export function comValorInicial(t: TextInputBuilder, valor: string | null | undefined): TextInputBuilder {
+  const { min_length: min = 0, max_length: max = 4000 } = t.toJSON() as { min_length?: number; max_length?: number };
+  if (valor && valor.length >= Math.max(1, min)) t.setValue(valor.slice(0, max));
+  return t;
 }
 
 export function linha(...componentes: ButtonBuilder[]): ActionRowBuilder<ButtonBuilder> {

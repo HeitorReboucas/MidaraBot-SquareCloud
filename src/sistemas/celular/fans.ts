@@ -18,7 +18,7 @@ import {
 import { colecao, transacao } from "../../data/banco.ts";
 import { lerEstado } from "../../data/estado.ts";
 import { desenharLista, linhasDaLista } from "../../ui/apps-imagem.ts";
-import { aviso, botao, botaoLink, cartao, edicao, imagem, menu, texto, type Payload, type TipoAviso } from "../../ui/container.ts";
+import { aviso, botao, botaoLink, cartao, edicao, imagem, menu, texto, type Payload, type TipoAviso, comValorInicial } from "../../ui/container.ts";
 import { corDoUsuario } from "../cor-pessoal.ts";
 import { SemSaldo, mover, saldoDaConta } from "../economia.ts";
 import { FICHAS } from "../ficha/dados.ts";
@@ -239,7 +239,7 @@ function formularioDoPerfil(u: string): ModalBuilder {
     new LabelBuilder().setLabel(`Preço por mês (M¥ ${PRECO_MIN} a ${PRECO_MAX})`).setTextInputComponent(
       new TextInputBuilder().setCustomId("preco").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(6).setValue(String(c?.preco ?? 500))),
     new LabelBuilder().setLabel("Bio").setDescription("Como o seu personagem se apresenta (sem dados reais)").setTextInputComponent(
-      new TextInputBuilder().setCustomId("bio").setStyle(TextInputStyle.Paragraph).setRequired(true).setMinLength(10).setMaxLength(MAX_BIO_FANS).setValue(c?.bio ?? "")),
+      comValorInicial(new TextInputBuilder().setCustomId("bio").setStyle(TextInputStyle.Paragraph).setRequired(true).setMinLength(10).setMaxLength(MAX_BIO_FANS), c?.bio)),
   );
 }
 

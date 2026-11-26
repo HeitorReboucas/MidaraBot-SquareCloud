@@ -34,7 +34,7 @@ import { EMPRESAS } from "../../data/empresas.ts";
 import { lerEstado } from "../../data/estado.ts";
 import { lojaDa } from "../../data/lojas.ts";
 import { racaPorChave } from "../../data/racas.ts";
-import { aviso, botao, botaoLink, cartao, edicao, imagem, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../../ui/container.ts";
+import { aviso, botao, botaoLink, cartao, edicao, imagem, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso, comValorInicial } from "../../ui/container.ts";
 import { desenharTelaInicial } from "../../ui/celular-imagem.ts";
 import { desenharComentarios, desenharGram, desenharLista, desenharMapa, desenharMatch, desenharNews, desenharPapeis, desenharPost, linhasDaLista, GRAM_COLUNAS, GRAM_LINHAS, PAPEL_COLUNAS, PAPEL_LINHAS } from "../../ui/apps-imagem.ts";
 import { desenharConversa, type Ancora } from "../../ui/chat-imagem.ts";
@@ -960,7 +960,7 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
     if (a1 === "match" && a2 === "bio") {
       return void (await i.showModal(new ModalBuilder().setCustomId("celform:bio").setTitle("Bio do MiMatch").addLabelComponents(
         new LabelBuilder().setLabel("Sua bio").setDescription("Como seu personagem se apresenta (sem dados reais)").setTextInputComponent(
-          new TextInputBuilder().setCustomId("bio").setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(MAX_BIO).setValue(MATCH.pegar(u)?.bio ?? "").setMinLength(10)),
+          comValorInicial(new TextInputBuilder().setCustomId("bio").setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(MAX_BIO).setMinLength(10), MATCH.pegar(u)?.bio)),
       ))), true;
     }
     if (a1 === "news" && a2 === "escrever") {
