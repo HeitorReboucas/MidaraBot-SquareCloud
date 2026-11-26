@@ -185,7 +185,7 @@ export async function telaPainel(u: string, cor: number, guild: Guild | null, do
     ehDono ? new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(new UserSelectMenuBuilder().setCustomId(`casa:mor:${tipo}`).setPlaceholder("🫂 Adicionar morador").setMinValues(1).setMaxValues(1)) : null,
     ehDono && pessoas.length ? menu(`casa:tirar:${id}`, "🚪 Tirar alguém", [...m.moradores, ...m.convidados].map((x) => ({ valor: x, rotulo: nome(x), descricao: m.moradores.includes(x) ? "Morador" : "Convidado" }))) : null,
     linha(
-      botao({ id: `comodo:planta:${id}`, rotulo: ehDono ? `Cômodos e obras${espacosLivres(m) ? ` (${espacosLivres(m)} livre)` : ""}` : "Cômodos", emoji: "🏗️", estilo: ButtonStyle.Primary }),
+      botao({ id: `comodo:planta:${id}`, rotulo: ehDono ? `Cômodos e obras${espacosLivres(m) ? ` (${espacosLivres(m)} livre${espacosLivres(m) > 1 ? "s" : ""})` : ""}` : "Cômodos", emoji: "🏗️", estilo: ButtonStyle.Primary }),
       botao({ id: `casa:desc:${id}`, rotulo: "Dormir", emoji: "😴", desativado: !mora }),
       botao({ id: `comodo:usar:${id}:banheiro`, rotulo: "Banho", emoji: "🚿", desativado: !mora }),
       botao({ id: `casa:bau:${id}`, rotulo: "Baú", emoji: "📦", desativado: !mora }),

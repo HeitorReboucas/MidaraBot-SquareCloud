@@ -20,6 +20,7 @@
 // (migração em src/sistemas/casa.ts). Obra = dinheiro da CONTA para a reserva + tempo real; uma por vez.
 // Decidido com o dono em 26/11/2026 (móveis como item ficaram de fora: seriam só dinheiro com um passo a mais).
 
+import { itemPorId } from "./itens.ts";
 import type { TipoDeMoradia } from "./moradias.ts";
 
 export type TipoDeComodo =
@@ -53,7 +54,7 @@ const CASA_E_MANSAO: readonly TipoDeMoradia[] = ["casa", "mansao"];
 const MANSAO: readonly TipoDeMoradia[] = ["mansao"];
 
 export const COMODOS: Record<TipoDeComodo, DefinicaoDeComodo> = {
-  quarto: { nome: "Quarto", emoji: "🛏️", resumo: "Dormir enche a energia e cura; abriga moradores.", construir: 4_000, evoluir: 3_000, maximo: 5, onde: TODAS, uso: { rotulo: "Descansar", emoji: "😴" } },
+  quarto: { nome: "Quarto", emoji: "🛏️", resumo: "Dormir enche a energia e cura; abriga moradores.", construir: 4_000, evoluir: 3_000, maximo: 5, onde: TODAS, uso: { rotulo: "Dormir", emoji: "😴" } },
   banheiro: { nome: "Banheiro", emoji: "🚿", resumo: "Banho: higiene (e energia, com ofurô).", construir: 4_000, evoluir: 3_000, maximo: 3, onde: TODAS, uso: { rotulo: "Tomar banho", emoji: "🚿" } },
   cozinha: { nome: "Cozinha", emoji: "🍳", resumo: "Ingredientes viram refeição caseira.", construir: 0, evoluir: 3_000, maximo: 1, onde: [], uso: { rotulo: "Cozinhar", emoji: "🍳" } },
   sala: { nome: "Sala", emoji: "🛋️", resumo: "RP aqui dentro dá XP.", construir: 0, evoluir: 3_000, maximo: 1, onde: [] },
@@ -180,8 +181,9 @@ export function efeitoDoNivel(t: TipoDeComodo, n: number): string {
     case "quarto": return `Vida +${pct(QUARTO.cura[i])}${QUARTO.semCansaco[i] ? `, ${QUARTO.semCansaco[i]} h sem Cansaço` : ""}, ${QUARTO.moradores[i]} morador${QUARTO.moradores[i] > 1 ? "es" : ""}`;
     case "banheiro": return `Higiene ${BANHEIRO.higiene[i] >= 100 ? "cheia" : `+${BANHEIRO.higiene[i]}`}${BANHEIRO.energia[i] ? `, energia +${BANHEIRO.energia[i]} (ofurô)` : ""}`;
     case "cozinha": {
-      const r = RECEITAS.filter((x) => x.nivel <= n).length;
-      return `${r} receita(s)${n >= PORCAO_EXTRA_NO_NIVEL ? ", +1 porção em todas" : ""}`;
+      if (n >= PORCAO_EXTRA_NO_NIVEL) return "+1 porção em todas as receitas";
+      const r = RECEITAS.find((x) => x.nivel === n);
+      return r ? `Libera ${itemPorId(r.item)?.nome ?? r.item} (${r.porcoes} porç${r.porcoes > 1 ? "ões" : "ão"})` : `${RECEITAS.filter((x) => x.nivel <= n).length} receitas`;
     }
     case "sala": return `RP aqui dentro dá ${pct(SALA[i])} do XP`;
     case "armazem": return `Baú +${ARMAZEM[i]} de espaço`;

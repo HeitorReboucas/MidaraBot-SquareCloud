@@ -117,6 +117,9 @@ export async function telaComodo(u: string, cor: number, dono: string, tipo: Tip
     imagem("attachment://app.png", `${nomeDoComodo(c)} de ${nomeDaMoradia(m)}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     emObra ? texto(`-# 🔨 Em obra para o nível ${m.obra!.nivel}: pronto ${quando(m.obra!.ate)}. Até lá, funciona no nível ${c.nivel}.`) : null,
+    m.obra && !emObra && ehDono && !("erro" in prox)
+      ? texto(`-# 🔨 Já tem uma obra (${COMODOS[m.obra.tipo].emoji} ${nomeDoComodo({ id: m.obra.comodo, tipo: m.obra.tipo })}), pronta ${quando(m.obra.ate)}: é uma por vez, então o Evoluir libera depois dela.`)
+      : null,
     receitas.length && pode ? menu(`comodo:coz:${id}`, "🍳 Cozinhar uma receita", receitas.map((r) => {
       const prato = itemPorId(r.item)!;
       return { valor: r.item, rotulo: `${prato.nome} ・ ${porcoesDa(r, c.nivel)} porção(ões)`, emoji: prato.emoji, descricao: `${r.ingredientes} Ingredientes ・ ${prato.efeito}`.slice(0, 100) };
