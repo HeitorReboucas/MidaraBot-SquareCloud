@@ -264,6 +264,16 @@ export async function paragrafo(t: string, tam: number, cor: string, largura: nu
   return { input: data, w: info.width, h: info.height, tam };
 }
 
+/** Linhas já quebradas (com "\n"), centralizadas umas sob as outras, numa imagem só (nome embaixo do item). */
+export async function linhasCentradas(linhas: readonly string[], tam: number, cor: string): Promise<TextoDesenhado> {
+  const { data, info } = await sharp({
+    text: { text: `<span foreground="${cor}">${escapar(linhas.join("\n"))}</span>`, font: `${FONTE.nome} ${tam}`, fontfile: FONTE.arquivo, rgba: true, dpi: 72, align: "centre", spacing: -2 },
+  })
+    .png()
+    .toBuffer({ resolveWithObject: true });
+  return { input: data, w: info.width, h: info.height, tam };
+}
+
 /** Parágrafo com marcação Pango já pronta (cores diferentes na mesma linha; escape o texto com `escapar`). */
 export async function paragrafoMarcado(markup: string, tam: number, largura: number): Promise<TextoDesenhado> {
   const { data, info } = await sharp({

@@ -123,8 +123,14 @@ Já funcionam (24/11/2026):
   **cor do cargo de cor** do dono da ficha; a imagem do `/perfil` também. O banner da mochila (scrapbook,
   desenhado na hora com o nome do personagem) usa essa cor; cor neutra (branco, cinza, preto) fica no rosa.
 - **Telas da mochila** (molde: o inventário do One Piece, melhorado): 🏠 visão geral (banner, retrato, Mi-Yens,
-  fome/sede, bolsos com a contagem, mais raros), 🗂️ um bolso por vez (8 por página, menu 🔎 Ver um item) e a
-  ficha do item (ícone grande, raridade, mecânica em números, Consumir, Descartar, Voltar).
+  fome/sede, bolsos com a contagem, mais raros), 🗂️ um bolso por vez e a ficha do item (ícone grande, raridade,
+  mecânica em números, Consumir, Descartar, Voltar). **O bolso é uma IMAGEM de inventário de jogo** (pedido do dono,
+  26/11/2026, `src/ui/mochila-imagem.ts`): abas em cima (Todos e categorias, a escolhida levantada), grade **5 × 4**
+  de quadradinhos (arte do item, selo ×quantidade, nome embaixo, borda na cor da raridade, casa vazia tracejada),
+  Mi-Yens e espaço no topo. As abas são **botões** embaixo (Geral, Todos, categorias, Outros; a escolhida em azul);
+  menu 🔎 Ver um item. **O fundo é a maior bolsa carregada** (`fundoDaMochila`): sem bolsa = bolsos de tecido na cor
+  do cargo (sem flores, pedido do dono); 👜 couro bege matelassê; 👝 lona azul-marinho com tampa creme e fivelas;
+  🧳 casco verde-menta com adesivos. Cada bolsa na cor da ARTE dela, para ficarem bem diferentes.
 
 - **Níveis e XP** (`src/sistemas/progresso.ts`, `pontos.ts`, 25/11/2026): só **RP** dá XP (canais de RP das cidades
   e escolas); OFF entre `(( ))`, `[[ ]]` ou depois de `//` não conta, nem link/menção/emoji; mínimo 50 caracteres;

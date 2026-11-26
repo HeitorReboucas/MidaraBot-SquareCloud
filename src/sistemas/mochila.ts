@@ -21,6 +21,7 @@ import {
   type Filho, type Payload, type TipoAviso,
 } from "../ui/container.ts";
 import { anexos, type Anexos } from "../ui/icone.ts";
+import { NOME_DO_FUNDO, POR_TELA, desenharInventario, type FundoDaBolsa } from "../ui/mochila-imagem.ts";
 import { desenharCapa } from "../ui/banner-estilos.ts";
 import { CATEGORIAS_DE_ITEM, RARIDADES, categoriaPorChave, consumivel, itemPorId, type ChaveCategoria, type ItemDoCatalogo, type Raridade } from "../data/itens.ts";
 import { corDeDestaque, corDoMembro, corDoUsuario } from "./cor-pessoal.ts";
@@ -281,14 +282,17 @@ export async function capaDaMochila(f: Ficha, cor: number): Promise<{ url: strin
 // ---------------- Telas ----------------
 // Molde: o inventário do One Piece (visão geral + categorias + ficha do item), refeito:
 //   🏠 Visão geral   banner, retrato, Mi-Yens, as barras do corpo, os bolsos com a contagem e os mais raros.
-//   🗂️ Bolsos        uma categoria por vez (ou Todos), 8 por página, cada item em duas linhas.
+//   🗂️ Bolsos        uma categoria por vez (ou Todos) em IMAGEM, como inventário de jogo (pedido do dono, 26/11/2026):
+//                    abas em cima, grade de 5 × 4 quadradinhos (arte, quantidade, nome, borda da raridade) e o FUNDO
+//                    da bolsa que o personagem carrega (src/ui/mochila-imagem.ts). As abas são botões embaixo.
 //   🔎 Item          ícone grande, raridade, o que faz em números, Consumir, Descartar e Voltar.
 // Tudo na cor do cargo de cor do DONO da mochila (src/sistemas/cor-pessoal.ts).
 // Navegação por `nav` (prefixo dos IDs): o jogador usa `mochila:nav:<dono>`, o painel da equipe o dele.
-//   menu `<nav>` (valor = vista) | botões `<nav>:<vista>:<página>` | menu `<nav>:ver:<vista>:<página>` (valor = item)
+//   abas `<nav>:<vista>:0:a` | botões `<nav>:<vista>:<página>` | menu `<nav>:ver:<vista>:<página>` (valor = item)
+//   (o menu `<nav>` com valor = vista, das telas antigas, continua aceito)
 
 export type VistaDaMochila = ChaveCategoria | "geral" | "todas" | "outros";
-export const POR_PAGINA = 8;
+export const POR_PAGINA = POR_TELA;
 export const VISTAS: readonly string[] = ["geral", "todas", "outros", ...CATEGORIAS_DE_ITEM.map((c) => c.chave)];
 export const vistaValida = (v: string | undefined): VistaDaMochila => (v && VISTAS.includes(v) ? v : "geral") as VistaDaMochila;
 
@@ -340,16 +344,49 @@ export function linhaDoItem(x: Item): string {
   return `${topo}\n-# ${RARIDADES[c.raridade].marca} ${RARIDADES[c.raridade].nome} ・ ${c.efeito}`;
 }
 
-/** Menu "Abrir um bolso": Visão geral, Todos, cada categoria (com quantos itens) e Outros, se houver. */
-function menuDeVistas(m: Mochila, nav: string, atual: VistaDaMochila) {
+/** As ABAS da mochila, em botões (a selecionada em destaque): Geral, Todos, cada categoria e Outros, se houver. */
+function abas(m: Mochila, nav: string, atual: VistaDaMochila): Filho[] {
   const temOutros = m.itens.some((x) => categoriaDoItem(x) === "outros");
-  const contar = (v: VistaDaMochila) => num(unidades(daVista(m, v)));
-  return menu(nav, "🗂️ Abrir um bolso…", [
-    { valor: "geral", rotulo: "Visão geral", emoji: "🏠", descricao: "Fome, sede, bolsos e os mais raros", padrao: atual === "geral" },
-    { valor: "todas", rotulo: `Todos os itens (${contar("todas")})`, emoji: EMOJI_MOCHILA, padrao: atual === "todas" },
-    ...CATEGORIAS_DE_ITEM.map((c) => ({ valor: c.chave, rotulo: `${c.nome} (${contar(c.chave)})`, emoji: c.emoji, descricao: c.resumo.slice(0, 100), padrao: atual === c.chave })),
-    ...(temOutros ? [{ valor: "outros", rotulo: `Outros (${contar("outros")})`, emoji: EMOJI_PADRAO, descricao: "Itens de antes do catálogo", padrao: atual === "outros" }] : []),
-  ]);
+  const aba = (v: VistaDaMochila, rotulo: string, emoji: string) =>
+    botao({ id: `${nav}:${v}:0:a`, rotulo, emoji, estilo: v === atual ? ButtonStyle.Primary : ButtonStyle.Secondary });
+  const todas = [
+    aba("geral", "Geral", "🏠"), aba("todas", "Todos", EMOJI_MOCHILA),
+    ...CATEGORIAS_DE_ITEM.map((c) => aba(c.chave, c.nome, c.emoji)),
+    ...(temOutros ? [aba("outros", "Outros", EMOJI_PADRAO)] : []),
+  ];
+  return [linha(...todas.slice(0, 5)), linha(...todas.slice(5))];
+}
+
+/** A maior bolsa que o personagem carrega (a única que conta no espaço) vira o fundo do inventário. */
+export function fundoDaMochila(m: Mochila): FundoDaBolsa {
+  let melhor: { id: string; espaco: number } | null = null;
+  for (const x of m.itens) {
+    const c = itemPorId(x.id);
+    if (c?.espaco && (!melhor || c.espaco > melhor.espaco)) melhor = { id: c.id, espaco: c.espaco };
+  }
+  return melhor && melhor.id in NOME_DO_FUNDO ? (melhor.id as FundoDaBolsa) : "bolsos";
+}
+
+const ARQUIVO_INVENTARIO = "inventario.webp";
+
+/** A imagem do inventário (abas + grade) de uma vista e página. */
+async function imagemDoInventario(f: Ficha, m: Mochila, vista: VistaDaMochila, daPagina: readonly Item[], p: number, paginas: number, cor: number) {
+  const temOutros = m.itens.some((x) => categoriaDoItem(x) === "outros");
+  const v = vistaEmTexto(vista);
+  const fundo = fundoDaMochila(m);
+  const png = await desenharInventario(cor, {
+    titulo: `${NOME_DO_FUNDO[fundo]} de ${f.nome}`, fundo, dinheiro: ienes(dinheiroDe(m)),
+    espaco: { usado: ocupado(m), total: capacidade(f.usuario, m) },
+    abas: [
+      { emoji: EMOJI_MOCHILA, nome: "Todos", qtd: unidades(daVista(m, "todas")), selecionada: vista === "todas" },
+      ...CATEGORIAS_DE_ITEM.map((c) => ({ emoji: c.emoji, nome: c.nome, qtd: unidades(daVista(m, c.chave)), selecionada: vista === c.chave })),
+      ...(temOutros ? [{ emoji: EMOJI_PADRAO, nome: "Outros", qtd: unidades(daVista(m, "outros")), selecionada: vista === "outros" }] : []),
+    ],
+    itens: daPagina.map((x) => ({ emoji: x.emoji, nome: x.nome, qtd: x.qtd, raridade: itemPorId(x.id)?.raridade ?? "antigo" })),
+    pagina: p, paginas, dica: v.resumo,
+    vazio: vista === "todas" ? "A mochila está vazia" : `Nenhum item de ${v.nome} por enquanto`,
+  });
+  return { url: `attachment://${ARQUIVO_INVENTARIO}`, arquivo: new AttachmentBuilder(png, { name: ARQUIVO_INVENTARIO }) };
 }
 
 /** Bolsos em pares, para caber no celular: `🥢 Comida **3** ・ 🫗 Bebidas **1**`. */
@@ -374,8 +411,8 @@ export async function telaMochila(
   const topo: Filho[] = [capa ? imagem(capa, `Mochila de ${f.nome}`) : null];
   const fim = (...botoes: ButtonBuilder[]): Filho[] => [
     divisoria(),
-    menuDeVistas(m, nav, vista),
     botoes.length ? linha(...botoes) : null,
+    ...abas(m, nav, vista),
     rodape(`Jogado por <@${f.usuario}> ・ para passar itens: /dar e /trocar`, "fofo", `mochila-${f.usuario}`),
     ...extras,
   ];
@@ -408,18 +445,14 @@ export async function telaMochila(
   const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
   const p = Math.min(Math.max(0, pagina), paginas - 1);
   const daPagina = lista.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA);
-  const vazio = vista === "todas"
-    ? `A mochila está vazia ${kaomoji("timido", f.usuario)}`
-    : `Nenhum item de **${v.nome}** por enquanto ${kaomoji("timido", `${f.usuario}-${vista}`)}`;
+  // A imagem mostra tudo (abas, itens, quantidades, espaço, Mi-Yens): o texto não repete.
+  const inv = a.incluir(await imagemDoInventario(f, m, vista, daPagina, p, paginas, cor));
+  const descricao = daPagina.length
+    ? `${v.nome}: ${daPagina.map((x) => `${x.nome} ×${num(x.qtd)}`).join(", ")}`.slice(0, 1000)
+    : `${v.nome}: vazio`;
   return cartao(cor, [
-    ...topo,
-    tituloComIcone(await a.icone(v.emoji), v.emoji, v.nome,
-      [lista.length ? itens(unidades(lista)) : "vazio", paginas > 1 ? `página ${p + 1}/${paginas}` : null].filter(Boolean).join(" ・ "),
-      "fita", `-# ${v.resumo}`),
+    inv ? imagem(inv, descricao) : null,
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto(daPagina.length ? daPagina.map(linhaDoItem).join("\n\n") : vazio),
-    daPagina.length ? divisoria() : null,
     daPagina.length ? menu(`${nav}:ver:${vista}:${p}`, "🔎 Ver um item", daPagina.map((x) => {
       const c = itemPorId(x.id);
       return {

@@ -58,15 +58,34 @@ const temBanner = (p: Payload) => filhos(p)[0]?.type === 12 && (p.files ?? []).s
 test("mochila: banner, imagem à direita, cor do cargo e dentro dos limites com tudo no máximo", async () => {
   const f = FICHAS.pegar("1")!;
   const rosa = 0xff3d9a;
-  for (const vista of ["geral", "todas", "outros", "comida"] as const) {
+  for (const pagina of [0, 2, 99]) {
+    const p = conferir(`mochila geral/${pagina}`, await telaMochila(f, cheia, { dono: true, pagina, cor: rosa }));
+    assert.ok(temBanner(p), "geral: sem banner");
+    assert.equal(comImagemADireita(p), 1, "geral: cabeçalho sem imagem à direita");
+    assert.equal(p.components[0]!.toJSON().accent_color, rosa, "geral: barra fora da cor do cargo");
+  }
+  // Bolsos: o inventário em imagem (abas + grade) no topo, a aba escolhida em destaque nos botões.
+  for (const vista of ["todas", "outros", "comida"] as const) {
     for (const pagina of [0, 2, 99]) {
       const p = conferir(`mochila ${vista}/${pagina}`, await telaMochila(f, cheia, { dono: true, vista, pagina, cor: rosa }));
-      assert.ok(temBanner(p), `${vista}: sem banner`);
-      assert.equal(comImagemADireita(p), 1, `${vista}: cabeçalho sem imagem à direita`);
+      assert.ok(filhos(p)[0]?.type === 12 && (p.files ?? []).some((a) => a.name === "inventario.webp"), `${vista}: sem a imagem do inventário`);
       assert.equal(p.components[0]!.toJSON().accent_color, rosa, `${vista}: barra fora da cor do cargo`);
+      const aba = achar(p, `mochila:nav:1:${vista}:0:a`) as (No & { style?: number }) | undefined;
+      assert.equal(aba?.style, 1, `${vista}: aba escolhida sem destaque`);
     }
   }
   conferir("mochila vazia", await telaMochila(f, { itens: [] }, { dono: true }));
+  conferir("mochila vazia, um bolso", await telaMochila(f, { itens: [] }, { dono: true, vista: "comida" }));
+});
+
+test("inventário: o fundo é a MAIOR bolsa carregada", async () => {
+  const { fundoDaMochila } = await import("../src/sistemas/mochila.ts");
+  const de = (...ids: string[]) => ({ itens: ids.map((id) => ({ id, nome: id, emoji: "👜", qtd: 1 })) });
+  assert.equal(fundoDaMochila({ itens: [] }), "bolsos");
+  assert.equal(fundoDaMochila(de("onigiri")), "bolsos");
+  assert.equal(fundoDaMochila(de("bolsa")), "bolsa");
+  assert.equal(fundoDaMochila(de("bolsa", "mala_de_viagem", "mochila_escolar")), "mala_de_viagem");
+  assert.equal(fundoDaMochila(de("bolsa", "mochila_escolar")), "mochila_escolar");
 });
 
 test("ficha do item: imagem à direita, Consumir e Descartar só para o dono, Voltar sempre", async () => {
