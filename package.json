@@ -15,7 +15,8 @@
     "start": "node --env-file=.env src/index.ts",
     "checar": "tsc",
     "trailer": "node scripts/trailer/index.ts",
-    "trailer:cozinha": "node scripts/trailer/cozinha.ts"
+    "trailer:cozinha": "node scripts/trailer/cozinha.ts",
+    "anuncio": "node --env-file=.env scripts/anunciar-atualizacao.ts"
   },
   "dependencies": {
     "@twemoji/svg": "^15.0.0",

@@ -133,13 +133,14 @@ export function abrirFfmpeg(arquivo: string, duracao: number, musica: string | n
 
 /** Versão para o Discord: mesma imagem em Full HD, com a taxa calculada para caber no limite (2 passadas). */
 export async function versaoLeve(entrada: string, saida: string, duracao: number, limiteMB: number): Promise<void> {
-  const audioK = 128;
+  // Áudio enxuto e x264 no modo animação (telas desenhadas: cores lisas e contornos): sobra mais para a imagem.
+  const audioK = 96;
   const videoK = Math.floor(((limiteMB * 8 * 1024 * 0.96) / duracao) - audioK);
   const rodar = (args: string[]) => new Promise<void>((ok, erro) => {
     const p = spawn("ffmpeg", args, { stdio: ["ignore", "inherit", "inherit"] });
     p.on("close", (c) => (c === 0 ? ok() : erro(new Error(`ffmpeg saiu com ${c}`))));
   });
-  const base = ["-y", "-loglevel", "error", "-i", entrada, "-c:v", "libx264", "-preset", "slow", "-b:v", `${videoK}k`, "-pix_fmt", "yuv420p"];
+  const base = ["-y", "-loglevel", "error", "-i", entrada, "-c:v", "libx264", "-preset", "veryslow", "-tune", "animation", "-b:v", `${videoK}k`, "-pix_fmt", "yuv420p"];
   const log = saida.replace(/\.mp4$/, "-2pass");
   await rodar([...base, "-pass:v", "1", "-passlogfile:v", log, "-an", "-f", "mp4", process.platform === "win32" ? "NUL" : "/dev/null"]);
   await rodar([...base, "-pass:v", "2", "-passlogfile:v", log, "-c:a", "aac", "-b:a", `${audioK}k`, "-movflags", "+faststart", saida]);
