@@ -1,8 +1,8 @@
-# Lote 26: tirar o rosa de quem não é rosa (planejado em 26/11/2026, AINDA NÃO ENVIADO)
+# Lote 26: tirar o rosa de quem não é rosa (26/11/2026, no ar)
 
 Pedido do dono ("ainda tem muito emoji rosa que não precisava ser rosa"). Ele concordou com a lista de 38 menos hospital
 e doença (que não estão rosa): 36 ícones. Mesmo desenho, cor de verdade, sem laço/coração/sakura de enfeite.
-Folha da escolha: `assets/emojis/_revisao_rosa.png`. **Só enviar ao Codex quando o dono mandar.**
+Folha da escolha: `assets/emojis/_revisao_rosa.png`. Aprovado e enviado ao Discord em 26/11/2026.
 
 Ficam rosa (identidade, doce, amor, flor): sakura, laço, coração, brilho, carta, pergaminho, borboleta, bolo, chocolate,
 cosméticos, flores, tulipa, bubble tea, doces e café, vida noturna, match, conversa, ideias, novidade, calendário,
