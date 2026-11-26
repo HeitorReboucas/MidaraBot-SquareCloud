@@ -47,7 +47,7 @@ import { saldoDe } from "../economia.ts";
 import {
   ANUNCIOS, APPS, CONVERSAS, MATCH, MAX_ANUNCIOS_ATIVOS, MAX_BIO, MAX_COMENTARIO, MAX_LEGENDA, MAX_MENSAGEM, NOTICIAS, POSTS, TIERS, alternarBloqueio,
   alternarCurtida, anunciosAtivos, anunciosDe, appPorId, comentar, conversasDe, decidir, lerConversa, mandarMensagem, marcarNewsLido, matchesDe, nomeDe,
-  noticiasRecentes, noticiasSemPost, notificacoes, MAX_CONTATOS, adicionarPorNumero, contatosDe, numeroDe, salvarContato, temContato, tirarContato, outroDa, podeUsar, postsRecentes, proximoPerfil, publicarNoticia, salvarBio, tierDe, zerarAvisos,
+  noticiasRecentes, noticiasSemPost, notificacoes, MAX_CONTATOS, TIER_DA_FOTO_NO_JORNAL, maxAnuncios, maxContatos, maxLegenda, adicionarPorNumero, contatosDe, numeroDe, salvarContato, temContato, tirarContato, outroDa, podeUsar, postsRecentes, proximoPerfil, publicarNoticia, salvarBio, tierDe, zerarAvisos,
   idDaConversa, type Anuncio, type App, type Noticia, type Post,
 } from "./dados.ts";
 
@@ -106,24 +106,24 @@ export async function telaInicial(u: string, cor: number, recado?: Recado): Prom
     .filter(([id]) => notif[id]).map(([id, e, t]) => `${e} ${notif[id]} ${t}`);
   const total = Object.values(notif).reduce((s2, n) => s2 + (n ?? 0), 0);
   const png = await desenharTelaInicial({
-    nome: nomeDe(u), cor, hora, data, modelo: TIERS[tier], tier: tier as 1 | 2 | 3,
+    nome: nomeDe(u), cor, hora, data, modelo: TIERS[tier], tier: tier as 1 | 2 | 3 | 4,
     widget: [`Carteira ${ienes(carteira)} ・ Conta ${ienes(conta)}`, turno.replace(/^\S+ /, "").replace(/\*\*/g, ""), total ? `${total} notificação(ões) nova(s)` : "Nada novo por aqui"],
     apps: APPS.map((a) => ({ emoji: a.emoji, nome: a.nome, contador: notif[a.id] ?? 0, bloqueado: !podeUsar(u, a) })),
   });
   // Os widgets mudam com o celular (pedido do dono): o básico mostra o essencial, o top mostra tudo.
-  const rede = ["", "📶 MidaraNet 3G", "📶 MidaraNet 4G", "📶 MidaraNet 5G"][tier];
+  const rede = ["", "📶 MidaraNet 3G", "📶 MidaraNet 4G", "📶 MidaraNet 4G+", "📶 MidaraNet 5G"][tier];
   const widgets = [
-    `${["", "📱", "📲", "📳"][tier]} **${TIERS[tier]}** ・ ${rede} ・ 🕐 ${hora}`,
+    `${["", "📱", "☎️", "📲", "📳"][tier]} **${TIERS[tier]}** ・ ${rede} ・ 🕐 ${hora}`,
     ondeEsta(u),
     `🔔 ${avisos.length ? avisos.join(" ・ ") : "Nada novo por aqui"}`,
-    tier >= 2 ? `💴 Carteira **${ienes(carteira)}** ・ 🏦 Conta **${ienes(conta)}**` : `💴 Carteira **${ienes(carteira)}**`,
+    tier >= 3 ? `💴 Carteira **${ienes(carteira)}** ・ 🏦 Conta **${ienes(conta)}**` : `💴 Carteira **${ienes(carteira)}**`,
     tier >= 2 ? turno : null,
   ].filter(Boolean).join("\n");
   return cartao(cor, [
     imagem("attachment://celular.png", `Celular de ${nomeDe(u)}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     texto(widgets),
-    tier >= 3 ? texto(textoDasNecessidades(necessidadesDe(u))) : null,
+    tier >= 4 ? texto(textoDasNecessidades(necessidadesDe(u))) : null,
     tier < 3 ? texto(`-# ${tier === 1 ? "📵 O Market e o Match pedem um celular melhor (Shopping Hoshizora)." : "📵 O Match é do celular top de linha (Shopping Hoshizora)."}`) : null,
     menu("cel:app", "📲 Abrir um app", APPS.map((a) => ({
       valor: a.id, rotulo: a.nome, emoji: a.emoji,
@@ -292,11 +292,11 @@ export async function cartaoDoPost(id: string, p: Post, cor: number): Promise<Pa
   ], { anexos: a.lista });
 }
 
-function formularioDoGram(): ModalBuilder {
+function formularioDoGram(max: number): ModalBuilder {
   return new ModalBuilder().setCustomId("celform:gram").setTitle("Publicar no MidaraGram").addLabelComponents(
     new LabelBuilder().setLabel("Foto").setDescription("Uma imagem do seu personagem (até 8 MB)")
       .setFileUploadComponent(new FileUploadBuilder().setCustomId("foto").setRequired(true).setMinValues(1).setMaxValues(1)),
-    new LabelBuilder().setLabel("Legenda").setTextInputComponent(new TextInputBuilder().setCustomId("legenda").setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(MAX_LEGENDA)),
+    new LabelBuilder().setLabel("Legenda").setDescription(`Até ${max} caracteres (o celular manda)`).setTextInputComponent(new TextInputBuilder().setCustomId("legenda").setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(max)),
   );
 }
 
@@ -309,7 +309,7 @@ async function publicarNoGram(i: ModalSubmitInteraction, cor: number): Promise<R
   if ("erro" in baixada) return { tipo: "erro", frase: baixada.erro };
   const nomeDaFoto = `foto.${baixada.ext}`;
   const id = `${Date.now().toString(36)}${i.user.id.slice(-4)}`;
-  const post: Post = { autor: i.user.id, legenda: i.fields.getTextInputValue("legenda").trim().slice(0, MAX_LEGENDA), foto: nomeDaFoto, canal: canal.id, mensagem: "", curtidas: [], comentarios: [], em: Date.now() };
+  const post: Post = { autor: i.user.id, legenda: i.fields.getTextInputValue("legenda").trim().slice(0, maxLegenda(i.user.id) || MAX_LEGENDA), foto: nomeDaFoto, canal: canal.id, mensagem: "", curtidas: [], comentarios: [], em: Date.now() };
   const payload = await cartaoDoPost(id, post, cor);
   const foto = baixada.dados;
   const msg = await canal.send({ ...payload, files: [...(payload.files ?? []), new AttachmentBuilder(foto, { name: nomeDaFoto })] });
@@ -376,11 +376,11 @@ async function telaContatos(u: string, cor: number, recado?: Recado): Promise<Pa
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(lista.map((c) => `📇 **${nomeDe(c)}** ・ ${numeroDe(c)}`).join("\n") || "-# Nenhum contato ainda: salve um número."),
-    texto(`-# ${lista.length}/${MAX_CONTATOS} contatos`),
+    texto(`-# ${lista.length}/${maxContatos(u)} contatos (a agenda cresce com o celular: 5 / 15 / 25 / 50)`),
     divisoria(),
     lista.length ? menu("cel:chat:tirar", "🗑️ Tirar dos contatos", lista.map((c) => ({ valor: c, rotulo: nomeDe(c), descricao: numeroDe(c), emoji: "📇" }))) : null,
     linha(
-      botao({ id: "cel:chat:add", rotulo: "Salvar número", emoji: "➕", estilo: ButtonStyle.Primary, desativado: lista.length >= MAX_CONTATOS }),
+      botao({ id: "cel:chat:add", rotulo: "Salvar número", emoji: "➕", estilo: ButtonStyle.Primary, desativado: lista.length >= maxContatos(u) }),
       botao({ id: "cel:chat", rotulo: "Conversas", emoji: "↩️" }),
       inicio(),
     ),
@@ -509,7 +509,7 @@ async function telaAnuncios(u: string, cor: number, guild: string, recado?: Reca
     texto(lista.join("\n") || "-# Nenhum anúncio agora."),
     meus.length ? menu("cel:anuncio:fim", "🗑️ Encerrar um anúncio seu", meus.map(([id, x]) => ({ valor: id, rotulo: x.titulo.slice(0, 100), emoji: "🛍️" }))) : null,
     linha(
-      botao({ id: "cel:anuncio:novo", rotulo: "Anunciar", emoji: "📢", estilo: ButtonStyle.Primary, desativado: meus.length >= MAX_ANUNCIOS_ATIVOS }),
+      botao({ id: "cel:anuncio:novo", rotulo: "Anunciar", emoji: "📢", estilo: ButtonStyle.Primary, desativado: meus.length >= maxAnuncios(u) }),
       botao({ id: "loja:app", rotulo: "Lojas", emoji: "🛒" }),
       inicio(),
     ),
@@ -518,7 +518,7 @@ async function telaAnuncios(u: string, cor: number, guild: string, recado?: Reca
 
 async function publicarAnuncio(i: ModalSubmitInteraction, u: string): Promise<Recado> {
   if (!i.guild) return { tipo: "erro", frase: "Só dentro do servidor." };
-  if (anunciosDe(u).length >= MAX_ANUNCIOS_ATIVOS) return { tipo: "erro", frase: `No máximo ${MAX_ANUNCIOS_ATIVOS} anúncios ao mesmo tempo.` };
+  if (anunciosDe(u).length >= maxAnuncios(u)) return { tipo: "erro", frase: `Seu celular deixa ${maxAnuncios(u)} anúncio(s) ao mesmo tempo (o top de linha, 3).` };
   const canalId = lerEstado().canais.midaramarket;
   const canal = canalId ? await i.guild.channels.fetch(canalId).catch(() => null) : null;
   if (!canal?.isTextBased()) return { tipo: "erro", frase: "O canal do MidaraMarket ainda não existe. Avise a equipe." };
@@ -574,7 +574,7 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
 
   // Formulários abrem sem adiar a resposta.
   if (prefixo === "cel" && i.isButton()) {
-    if (a1 === "gram" && a2 === "publicar") return void (await i.showModal(formularioDoGram())), true;
+    if (a1 === "gram" && a2 === "publicar") return void (await i.showModal(formularioDoGram(maxLegenda(u) || MAX_LEGENDA))), true;
     if (a1 === "gram" && a2 === "comentar") {
       return void (await i.showModal(new ModalBuilder().setCustomId(`celform:comentar:${a3}`).setTitle("Comentar").addLabelComponents(
         new LabelBuilder().setLabel("Comentário").setTextInputComponent(new TextInputBuilder().setCustomId("texto").setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(MAX_COMENTARIO)),
@@ -607,8 +607,8 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
       return void (await i.showModal(new ModalBuilder().setCustomId("celform:noticia").setTitle("Matéria do MidaraNews").addLabelComponents(
         new LabelBuilder().setLabel("Manchete").setTextInputComponent(new TextInputBuilder().setCustomId("titulo").setStyle(TextInputStyle.Short).setRequired(true).setMinLength(5).setMaxLength(100)),
         new LabelBuilder().setLabel("Texto").setTextInputComponent(new TextInputBuilder().setCustomId("texto").setStyle(TextInputStyle.Paragraph).setRequired(true).setMinLength(20).setMaxLength(1000)),
-        new LabelBuilder().setLabel("Imagem (opcional)").setDescription("A foto da matéria (até 8 MB)")
-          .setFileUploadComponent(new FileUploadBuilder().setCustomId("foto").setRequired(false).setMinValues(0).setMaxValues(1)),
+        ...(tierDe(u) >= TIER_DA_FOTO_NO_JORNAL ? [new LabelBuilder().setLabel("Imagem (opcional)").setDescription("A foto da matéria (até 8 MB)")
+          .setFileUploadComponent(new FileUploadBuilder().setCustomId("foto").setRequired(false).setMinValues(0).setMaxValues(1))] : []),
       ))), true;
     }
     if (a1 === "anuncio" && a2 === "novo") {
@@ -675,7 +675,7 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
     }
     if (a1 === "noticia") {
       if (!escreve) return void (await mostrar(await telaNews(u, cor, 0, false, { tipo: "bloqueio", frase: SO_JORNALISTA }))), true;
-      const enviado = i.fields.getUploadedFiles("foto")?.first();
+      const enviado = tierDe(u) >= TIER_DA_FOTO_NO_JORNAL ? i.fields.getUploadedFiles("foto", false)?.first() : undefined;
       const baixada = enviado ? await baixarImagem(enviado) : null;
       if (baixada && "erro" in baixada) return void (await mostrar(await telaNews(u, cor, 0, true, { tipo: "erro", frase: `${baixada.erro} A matéria não foi publicada.` }))), true;
       const nova = publicarNoticia({ titulo: i.fields.getTextInputValue("titulo").trim(), texto: i.fields.getTextInputValue("texto").trim(), tipo: "jornal", autor: u });
@@ -708,7 +708,7 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
   if (a1 === "map") return void (await mostrar(await telaMapa(u, cor, i.inCachedGuild() ? i.member : null, i.isStringSelectMenu() ? i.values[0] : undefined))), true;
   if (a1 === "news") return void (await mostrar(await telaNews(u, cor, Number(a2) || 0, escreve))), true;
   if (a1 === "anuncio") {
-    if (bloqueado("market")) return void (await mostrar(await telaInicial(u, cor, { tipo: "bloqueio", frase: "Os classificados são do MidaraMarket: celular tier II ou melhor." }))), true;
+    if (bloqueado("market")) return void (await mostrar(await telaInicial(u, cor, { tipo: "bloqueio", frase: "Os classificados são do MidaraMarket: celular tier III ou melhor." }))), true;
     if (a2 === "fim" && i.isStringSelectMenu()) {
       const id = i.values[0] ?? "";
       const ok = ANUNCIOS.pegar(id)?.autor === u && i.guild ? await encerrarAnuncio(i.guild, id) : null;

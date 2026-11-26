@@ -30,6 +30,12 @@ import { MOEDA, ienes, ienesPorExtenso, retratoDe } from "./mochila.ts";
 import { campoDeTexto } from "./registro.ts";
 import { TAXA_POR_DIA, aplicar, custoAntecipado, liberado, rendimentoDoDia, resgatar, tetoDe, PRAZO_MS } from "./investimentos.ts";
 import { investimentoDe } from "./economia.ts";
+import { tierDe } from "./celular/dados.ts";
+
+/** O que o MidaraPay libera por tier (pedido do dono, 25/11/2026): transferir no II, investir no III, ranking no IV. */
+export const TIER_PARA = { transferir: 2, investir: 3, ranking: 4 } as const;
+const falta = (u: string, o: keyof typeof TIER_PARA) => tierDe(u) < TIER_PARA[o];
+const NOME_DO_TIER = ["", "I", "II", "III", "IV"];
 
 type Recado = { tipo: TipoAviso; frase: string };
 
@@ -83,12 +89,12 @@ export async function telaBanco(usuario: string, recado?: Recado, cor: number = 
     linha(
       botao({ id: "banco:depositar", rotulo: "Depositar", emoji: "⬇️", estilo: ButtonStyle.Primary }),
       botao({ id: "banco:sacar", rotulo: "Sacar", emoji: "⬆️" }),
-      botao({ id: "banco:transferir", rotulo: "Transferir", emoji: "💸", estilo: ButtonStyle.Success }),
+      botao({ id: "banco:transferir", rotulo: falta(usuario, "transferir") ? "Transferir (tier II)" : "Transferir", emoji: "💸", estilo: ButtonStyle.Success, desativado: falta(usuario, "transferir") }),
       botao({ id: "banco:extrato:0", rotulo: "Extrato", emoji: "🧾" }),
-      botao({ id: "banco:ranking", rotulo: "Ranking", emoji: "🏆" }),
+      botao({ id: "banco:ranking", rotulo: falta(usuario, "ranking") ? "Ranking (tier IV)" : "Ranking", emoji: "🏆", desativado: falta(usuario, "ranking") }),
     ),
     linha(
-      botao({ id: "banco:investir", rotulo: "Investimentos", emoji: "📈", estilo: ButtonStyle.Success }),
+      botao({ id: "banco:investir", rotulo: falta(usuario, "investir") ? "Investimentos (tier III)" : "Investimentos", emoji: "📈", estilo: ButtonStyle.Success, desativado: falta(usuario, "investir") && !investimentoDe(usuario).saldo }),
       ...(chave ? [] : [botao({ id: "banco:chave", rotulo: "Escolher minha chave", emoji: "🔑", estilo: ButtonStyle.Primary })]),
       inicioDoCelular(),
     ),
@@ -284,6 +290,11 @@ async function clique(i: ButtonInteraction, [acao = "", a1 = ""]: string[]) {
   const inicioDoBanco = (r?: Recado) => telaBanco(u, r, cor);
   const tela = async (p: Promise<Payload>) => void (await i.update(edicao(await p)));
   if (acao === "abrir") return void (await i.reply(await inicioDoBanco()));
+  // Botão antigo (celular trocado): o tier manda.
+  // Quem trocou para um celular mais simples ainda resgata o que já aplicou; só não aplica mais.
+  const bloqueio = acao === "transferir" ? "transferir" : acao === "ranking" ? "ranking"
+    : acao === "aplicar" || (acao === "investir" && !investimentoDe(u).saldo) ? "investir" : null;
+  if (bloqueio && falta(u, bloqueio)) return tela(inicioDoBanco({ tipo: "bloqueio", frase: `Isso pede um celular tier ${NOME_DO_TIER[TIER_PARA[bloqueio]]} ou melhor.` }));
   if (acao === "voltar") return tela(inicioDoBanco());
   if (acao === "extrato") return tela(telaExtrato(u, Number(a1) || 0));
   if (acao === "ranking") return tela(telaRanking(u));

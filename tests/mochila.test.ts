@@ -248,7 +248,7 @@ test("catálogo: IDs únicos e válidos, toda categoria com itens", async () => 
   }
   for (const c of CATEGORIAS_DE_ITEM) assert.ok(ITENS.some((x) => x.categoria === c.chave), `categoria vazia: ${c.nome}`);
   // Celulares: um de cada tier.
-  assert.deepEqual(ITENS.filter((x) => x.tier).map((x) => x.tier).sort(), [1, 2, 3]);
+  assert.deepEqual(ITENS.filter((x) => x.tier).map((x) => x.tier).sort(), [1, 2, 3, 4]);
 });
 
 test("a equipe só dá item que existe no catálogo, pelo ID", async () => {
@@ -315,7 +315,8 @@ test("todo item do catálogo tem arte própria (nada de emoji genérico na mochi
   const { arteDoEmoji } = await import("../src/data/emojis.ts");
   // Item novo sem arte: ponha o id aqui até o desenho chegar (skill pedir-emoji). Hoje todos têm.
 
-  const AGUARDANDO_ARTE: string[] = [];
+  // O pedido está em docs/pedidos-emoji/lote-21-celular-popular.md.
+  const AGUARDANDO_ARTE: string[] = ["celular_popular"];
   const sem = ITENS.filter((x) => !arteDoEmoji(x.emoji) && !AGUARDANDO_ARTE.includes(x.id)).map((x) => `${x.emoji} ${x.nome}`);
   assert.deepEqual(sem, [], "itens sem arte própria");
   const chegou = AGUARDANDO_ARTE.filter((id) => ITENS.some((x) => x.id === id && arteDoEmoji(x.emoji)));

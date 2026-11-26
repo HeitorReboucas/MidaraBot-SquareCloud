@@ -87,7 +87,7 @@ test("aeronave: chega na hora, leva passageiros, e a manutenção semanal deixa 
   ficha("rico");
   dar("rico", "helicoptero");
   E.creditarPersonagem("rico");
-  E.mover("banco:rico", "mibank", E.saldoDaConta("rico"), "admin", "teste: conta vazia");
+  if (E.saldoDaConta("rico")) E.mover("banco:rico", "mibank", E.saldoDaConta("rico"), "admin", "teste: conta vazia");
   V.definirCidade("rico", "tokyo");
   const r = V.partir("rico", "sapporo", "helicoptero", "carteira", [], t0);
   assert.ok(r.ok);

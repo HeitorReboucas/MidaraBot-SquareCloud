@@ -1,8 +1,10 @@
 // A TELA INICIAL do celular (/celular, 25/11/2026): o aparelho em pé com relógio de Brasília, saudação e os 8
 // apps (contador de notificação; cadeado no que o tier não libera). UM VISUAL POR TIER (pedido do dono):
 //   - I  Básico:        aparelho antigo, cinza, bordas grossas, botão físico; papel de parede liso.
-//   - II Intermediário: moderno, na cor do jogador, poá e sakuras, o modelo numa pílula embaixo.
-//   - III Top de linha: borda dourada, ilha dinâmica, papel de parede escuro com brilhos, WIDGET (saldo, turno,
+//   - II Popular:       aparelho de plástico colorido na cor do jogador, bordas grossas, listras e adesivos de
+//                       coração no papel de parede (entrou em 25/11/2026, entre o básico e o intermediário).
+//   - III Intermediário: moderno, na cor do jogador, poá e sakuras, o modelo numa pílula embaixo.
+//   - IV Top de linha: borda dourada, ilha dinâmica, papel de parede escuro com brilhos, WIDGET (saldo, turno,
 //                       notificações) e uma DOCA com os apps principais.
 
 import sharp from "sharp";
@@ -15,7 +17,7 @@ const A = 1000;
 export interface AppNaTela { emoji: string; nome: string; contador: number; bloqueado: boolean }
 export interface DadosDaTelaInicial {
   nome: string; cor: number; hora: string; data: string; modelo: string; apps: AppNaTela[];
-  tier: 1 | 2 | 3;
+  tier: 1 | 2 | 3 | 4;
   /** Linhas do widget do topo de linha (saldo, turno, notificações). */
   widget?: string[];
 }
@@ -63,7 +65,8 @@ export async function desenharTelaInicial(d: DadosDaTelaInicial): Promise<Buffer
   const base = hex(d.cor);
   const cor = luz(base) > 0.78 || luz(base) < 0.12 ? "#E58FB5" : base; // neutra (branco/preto) fica no rosa
   if (d.tier === 1) return basico(d, cor);
-  if (d.tier === 3) return topDeLinha(d, cor);
+  if (d.tier === 2) return popular(d, cor);
+  if (d.tier === 4) return topDeLinha(d, cor);
   return intermediario(d, cor);
 }
 
@@ -98,7 +101,44 @@ async function basico(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
   return sharp(Buffer.from(svg)).composite(pecas).png().toBuffer();
 }
 
-// ---------------- II · Intermediário: moderno, na cor do jogador ----------------
+// ---------------- II · Popular: plástico colorido, listras e adesivos ----------------
+
+function coracao(x: number, y: number, r: number, cor: string, giro = 0): string {
+  return `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${r / 10})"><path d="M0 4 C -6 -4 -14 2 -8 8 L 0 15 L 8 8 C 14 2 6 -4 0 4 Z" fill="${cor}" stroke="#FFFFFF" stroke-width="2"/></g>`;
+}
+
+async function popular(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
+  const escuro = tom(cor, -0.65);
+  const pecas: Peca[] = [];
+  const cel = (n: number): Celula => ({ x: 96 + (n % 4) * 106, y: 392 + Math.floor(n / 4) * 162, lado: 80 });
+  const quadros: string[] = [];
+  for (const [n, a] of d.apps.entries()) quadros.push(await app(a, cel(n), pecas, escuro, "#FFFFFF", 0.9));
+  pecas.push({ input: (await texto("MidaraNet 4G", 18, escuro)).input, left: 92, top: 82 });
+  await centro(d.hora, 86, "#FFFFFF", 136, pecas);
+  await centro(d.data, 23, escuro, 242, pecas);
+  await centro(`Oi, ${d.nome}!`, 24, escuro, 284, pecas);
+  const mod = await texto(d.modelo, 19, "#FFFFFF");
+  pecas.push({ input: mod.input, left: Math.round((L - mod.w) / 2), top: 930 - Math.round(mod.h / 2) });
+  const listras = Array.from({ length: 14 }, (_, n) => `<rect x="${-200 + n * 70}" y="0" width="30" height="1400" fill="#FFFFFF" opacity="0.13" transform="rotate(25 300 500)"/>`).join("");
+  const svg = `<svg width="${L}" height="${A}" xmlns="http://www.w3.org/2000/svg">
+    <defs><clipPath id="tela"><rect x="72" y="66" width="456" height="824" rx="26"/></clipPath></defs>
+    <rect x="38" y="16" width="524" height="968" rx="70" fill="${tom(cor, -0.25)}"/>
+    <rect x="46" y="24" width="508" height="952" rx="64" fill="${tom(cor, 0.15)}"/>
+    <circle cx="300" cy="44" r="7" fill="${escuro}"/>
+    <rect x="66" y="60" width="468" height="836" rx="30" fill="${escuro}"/>
+    <g clip-path="url(#tela)">
+      <rect x="72" y="66" width="456" height="824" fill="${tom(cor, 0.5)}"/>${listras}
+      ${coracao(470, 330, 26, tom(cor, -0.1), 15)}${coracao(120, 860, 20, "#FFFFFF", -12)}${coracao(140, 340, 14, "#FFFFFF", -20)}
+      ${sakura(480, 850, 22, 10, "#FFFFFF", tom(cor, 0.2), 0.8)}${brilho(420, 120, 9, "#FFFFFF")}
+      ${bateria(470, 82, escuro)}${sinal(432, 80, escuro)}
+      ${quadros.join("")}
+    </g>
+    <rect x="200" y="914" width="200" height="34" rx="17" fill="${tom(cor, -0.35)}"/>
+  </svg>`;
+  return sharp(Buffer.from(svg)).composite(pecas).png().toBuffer();
+}
+
+// ---------------- III · Intermediário: moderno, na cor do jogador ----------------
 
 async function intermediario(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
   const escuro = tom(cor, -0.62);
@@ -136,7 +176,7 @@ async function intermediario(d: DadosDaTelaInicial, cor: string): Promise<Buffer
   return sharp(Buffer.from(svg)).composite(pecas).png().toBuffer();
 }
 
-// ---------------- III · Top de linha: dourado, widget e doca ----------------
+// ---------------- IV · Top de linha: dourado, widget e doca ----------------
 
 const DOCA = ["MidaraChat", "MidaraGram", "MidaraPay", "MidaraMatch"];
 

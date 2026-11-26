@@ -6,7 +6,7 @@
 //     dinheiro, não rende naquele dia.
 //   - Prazo de 7 dias desde a última aplicação. Antes dele, só dá para resgatar TUDO, perdendo o rendimento
 //     e pagando 2% de multa sobre o que foi aplicado (os dois voltam para a reserva).
-//   - Teto pelo celular: básico M¥ 20.000, intermediário M¥ 60.000, top de linha M¥ 120.000 aplicados (subiu a pedido do dono).
+//   - Teto pelo celular: só o intermediário (III, M¥ 60.000) e o top de linha (IV, M¥ 150.000) investem.
 
 import { transacao } from "../data/banco.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
@@ -16,7 +16,8 @@ import { INVESTIMENTOS, SemSaldo, investimentoDe, mover, saldoDe } from "./econo
 export const TAXA_POR_DIA = 0.001;
 export const PRAZO_MS = 7 * 24 * 60 * 60 * 1000;
 export const MULTA = 0.02;
-export const TETO_POR_TIER = [0, 20_000, 60_000, 120_000] as const;
+/** Teto aplicado por tier (pedido do dono, 25/11/2026): só o intermediário (III) e o top (IV) investem. */
+export const TETO_POR_TIER = [0, 0, 0, 60_000, 150_000] as const;
 
 export const tetoDe = (u: string) => TETO_POR_TIER[tierDe(u)] ?? 0;
 export const liberado = (u: string, agora = Date.now()) => agora - investimentoDe(u).desde >= PRAZO_MS;
@@ -28,7 +29,7 @@ export type Resultado = { ok: true } | { ok: false; erro: string };
 /** Aplica `valor` da conta. Recomeça o prazo de 7 dias. */
 export function aplicar(u: string, valor: number, agora = Date.now()): Resultado {
   const teto = tetoDe(u);
-  if (!teto) return { ok: false, erro: "Investir é pelo MidaraPay: precisa de um celular." };
+  if (!teto) return { ok: false, erro: "Investir pede um celular intermediário (tier III) ou melhor." };
   if (!Number.isInteger(valor) || valor < 1) return { ok: false, erro: "Digite um valor inteiro a partir de M¥ 1." };
   const inv = investimentoDe(u);
   if (inv.saldo + valor > teto) return { ok: false, erro: `O teto do seu celular é M¥ ${teto.toLocaleString("pt-BR")} aplicados (você já tem M¥ ${inv.saldo.toLocaleString("pt-BR")}).` };

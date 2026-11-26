@@ -1,7 +1,7 @@
 // Telas das LOJAS (economia, etapa 3). As regras ficam em lojas.ts.
 //   - BALCÃO: o cartão do lugar fixado no canal (src/mensagens/lugares.ts) mostra itens e preços + 🛒 Comprar.
 //     O bot atualiza os preços ao ligar (garantirPaineisDasLojas) e quando a equipe muda um preço.
-//   - App MIDARAMARKET (/celular → 🛒): escolhe a loja e compra de longe (tier II+, conta, +10%).
+//   - App MIDARAMARKET (/celular → 🛒): escolhe a loja e compra de longe (tier III+, conta, +10%; tier IV +5%).
 //   - Telas efêmeras: a loja → o item (quantidade, de onde paga) → confirmar (valor por extenso).
 //
 // IDs: loja:abrir (tela nova) | loja:app | loja:menu (menu de lojas do app) | loja:v:<empresa>:<b|a> (a loja)
@@ -21,7 +21,7 @@ import { anexos } from "../ui/icone.ts";
 import { saldoDe } from "./economia.ts";
 import { sincronizarCelulares } from "./celular/cargo.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { IDADE_PARA_ALCOOL, TAXA_DO_APP, TIER_DO_APP, comprar, conta, prateleira, tierDoCelular, type Pagamento, type Via } from "./lojas.ts";
+import { IDADE_PARA_ALCOOL, TIER_DO_APP, taxaDaEntrega, comprar, conta, prateleira, tierDoCelular, type Pagamento, type Via } from "./lojas.ts";
 import { MAX_QTD, formularioDeQuantidade, ienes, ienesPorExtenso, quantidadeDoFormulario } from "./mochila.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
@@ -84,8 +84,8 @@ export async function telaApp(u: string, recado?: Recado): Promise<Payload> {
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(pode
-      ? `📦 Mesmo preço do balcão, mais **${TAXA_DO_APP * 100}% de entrega**. Paga pela **conta** do MiBank (MidaraPay).\n-# Indo até a loja (o painel fixado no canal dela) não tem entrega e dá para pagar com a carteira.`
-      : `📵 O MidaraMarket é um app de **celular tier II ou III**.\n-# Sem ele, compre no balcão: o painel fica fixado no canal de cada loja.`),
+      ? `📦 Mesmo preço do balcão, mais **${taxaDaEntrega(tierDoCelular(u)) * 100}% de entrega** (o top de linha paga 5%). Paga pela **conta** do MiBank (MidaraPay).\n-# Indo até a loja (o painel fixado no canal dela) não tem entrega e dá para pagar com a carteira.`
+      : `📵 O MidaraMarket é um app de **celular tier III ou IV**.\n-# Sem ele, compre no balcão: o painel fica fixado no canal de cada loja.`),
     rodape("Tudo o que a cidade vende, na palma da mão", "comida", u),
     pode ? menu("loja:menu", "🏬 Escolha a loja", opcoes) : null,
     pode ? linha(botao({ id: "cel:anuncio", rotulo: "Classificados", emoji: "📢" })) : null,
@@ -99,7 +99,7 @@ async function telaLoja(u: string, e: Empresa, via: Via, recado?: Recado): Promi
   const itens = prateleira(e.id);
   const v = LETRA[via];
   return cartao(corDa(e), [
-    tituloComIcone(await a.icone(e.emoji), e.emoji, e.nome, via === "app" ? `MidaraMarket ・ entrega +${TAXA_DO_APP * 100}%` : "No balcão", "brilho", saldos(u)),
+    tituloComIcone(await a.icone(e.emoji), e.emoji, e.nome, via === "app" ? `MidaraMarket ・ entrega +${taxaDaEntrega(tierDoCelular(u)) * 100}%` : "No balcão", "brilho", saldos(u)),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(itens.map((p) => `${p.item.emoji} **${p.item.nome}** ・ ${ienes(p.preco)} ・ ${p.estoque ? `📦 ${p.estoque}` : "❌ esgotado"}`).join("\n")),
@@ -117,7 +117,7 @@ async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number
   if (!p) return telaLoja(u, e, via, { tipo: "erro", frase: "Essa loja não vende esse item." });
   const a = anexos();
   const q = Math.max(1, Math.min(qtd, Math.max(1, p.estoque)));
-  const { total, entrega, pagar } = conta(e.id, id, q, via);
+  const { total, entrega, pagar } = conta(e.id, id, q, via, tierDoCelular(u));
   const base = `loja:i:${e.id}:${LETRA[via]}:${id}`;
   const pagar_ = (pg: Pagamento, rotulo: string, emoji: string) => botao({
     id: `loja:p:${e.id}:${LETRA[via]}:${id}:${q}:${LETRA_PAGA[pg]}`, rotulo, emoji, estilo: ButtonStyle.Success,
@@ -150,7 +150,7 @@ async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number
 async function telaConfirmar(u: string, e: Empresa, via: Via, id: string, qtd: number, pg: Pagamento): Promise<Payload> {
   const item = itemPorId(id)!;
   const a = anexos();
-  const { pagar, entrega } = conta(e.id, id, qtd, via);
+  const { pagar, entrega } = conta(e.id, id, qtd, via, tierDoCelular(u));
   const sufixo = `${e.id}:${LETRA[via]}:${id}:${qtd}:${LETRA_PAGA[pg]}`;
   return cartao(corDa(e), [
     tituloComIcone(await a.icone(item.emoji), item.emoji, `Comprar ${qtd}× ${item.nome}?`, e.nome, "brilho"),

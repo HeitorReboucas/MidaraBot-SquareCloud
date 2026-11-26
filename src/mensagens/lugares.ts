@@ -65,7 +65,7 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     l.vinte ? texto("🍶 **Somente personagens com 20 anos ou mais** consomem bebida alcoólica aqui (lei japonesa).") : null,
     loja ? divisoria() : null,
     loja ? secao("🛒", `Balcão: ${loja.nome}`, itens, "Estoque limitado: volta um pouco todo dia e muito a cada turno de quem trabalha aqui") : null,
-    loja ? texto(`-# 📱 De longe? Com celular tier II ou mais: /celular → 🛒 MidaraMarket (entrega +${TAXA_DO_APP * 100}%).`) : null,
+    loja ? texto(`-# 📱 De longe? Com celular tier III ou mais: /celular → 🛒 MidaraMarket (entrega +${TAXA_DO_APP * 100}%; no top de linha, +5%).`) : null,
     terminal ? divisoria() : null,
     terminal ? secao("🎫", "Bilheteria", MEIOS_PUBLICOS.map((m) => `${MEIOS[m]!.emoji} **${MEIOS[m]!.nome}**: ${MEIOS[m]!.minutos.perto} a ${MEIOS[m]!.minutos.muito ?? MEIOS[m]!.minutos.longe} min`),
       "Viagem para outra cidade: a categoria de lá aparece quando você chegar") : null,

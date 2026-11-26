@@ -20,20 +20,35 @@ const AVISOS_DA_CASA = colecao<{ lista: { frase: string; em: number }[] }>("mora
 // ---------------- Apps e tiers ----------------
 
 export type IdDoApp = "gram" | "chat" | "news" | "map" | "pay" | "jobs" | "home" | "market" | "match";
-export interface App { id: IdDoApp; nome: string; emoji: string; tier: 1 | 2 | 3; resumo: string }
+export interface App { id: IdDoApp; nome: string; emoji: string; tier: 1 | 2 | 3 | 4; resumo: string }
 export const APPS: readonly App[] = [
-  { id: "gram", nome: "MidaraGram", emoji: "📷", tier: 1, resumo: "Fotos, curtidas e comentários" },
+  { id: "gram", nome: "MidaraGram", emoji: "📷", tier: 2, resumo: "Fotos, curtidas e comentários" },
   { id: "chat", nome: "MidaraChat", emoji: "🗨️", tier: 1, resumo: "Mensagens entre personagens" },
-  { id: "news", nome: "MidaraNews", emoji: "📰", tier: 1, resumo: "Notícias e eventos da cidade" },
+  { id: "news", nome: "MidaraNews", emoji: "📰", tier: 2, resumo: "Notícias e eventos da cidade" },
   { id: "map", nome: "MidaraMap", emoji: "🗺️", tier: 1, resumo: "Cidades, lugares, lojas e empresas" },
   { id: "pay", nome: "MidaraPay", emoji: "💳", tier: 1, resumo: "Sua conta do MiBank" },
   { id: "jobs", nome: "MidaraJobs", emoji: "💼", tier: 1, resumo: "Vagas, crachá e o ponto" },
-  { id: "home", nome: "MidaraHome", emoji: "🏠", tier: 1, resumo: "Alugar, comprar e cuidar da sua moradia" },
-  { id: "market", nome: "MidaraMarket", emoji: "🛒", tier: 2, resumo: "Compre de longe (entrega +10%)" },
-  { id: "match", nome: "MidaraMatch", emoji: "💘", tier: 3, resumo: "Conhecer gente, só com match" },
+  { id: "home", nome: "MidaraHome", emoji: "🏠", tier: 4, resumo: "Alugar, comprar e cuidar da sua moradia" },
+  { id: "market", nome: "MidaraMarket", emoji: "🛒", tier: 3, resumo: "Compre de longe (entrega +10%)" },
+  { id: "match", nome: "MidaraMatch", emoji: "💘", tier: 2, resumo: "Conhecer gente, só com match" },
 ];
 export const appPorId = (id: string | null | undefined) => APPS.find((a) => a.id === id) ?? null;
-export const TIERS = ["", "Celular básico", "Celular intermediário", "Celular top de linha"] as const;
+export const TIERS = ["", "Celular básico", "Celular popular", "Celular intermediário", "Celular top de linha"] as const;
+/**
+ * O que cada tier libera DENTRO dos apps (pedido do dono, 25/11/2026: restringir de verdade os mais baixos).
+ * Índice = tier (0 = sem celular).
+ */
+export const POR_TIER = {
+  contatos: [0, 5, 15, 25, 50],
+  /** Mensagens guardadas por conversa (vale o maior tier dos dois). */
+  mensagens: [0, 20, 50, 100, 200],
+  /** Tamanho da legenda do MidaraGram. */
+  legenda: [0, 0, 200, 350, 500],
+  /** Anúncios ativos nos classificados (o MidaraMarket é do tier III). */
+  anuncios: [0, 0, 0, 1, 3],
+} as const;
+/** Foto na matéria do jornal: tier III ou mais. */
+export const TIER_DA_FOTO_NO_JORNAL = 3;
 
 /** O melhor celular da mochila (0: nenhum). */
 export const tierDe = (u: string) => Math.max(0, ...mochilaDe(u).itens.map((x) => itemPorId(x.id)?.tier ?? 0));
@@ -94,6 +109,7 @@ export const noticiasSemPost = () => NOTICIAS.todos().filter(([, n]) => !n.mensa
 export interface Anuncio { autor: string; titulo: string; texto: string; preco: number | null; ativo: boolean; canal: string; mensagem: string; em: number }
 export const ANUNCIOS = colecao<Anuncio>("anuncios");
 export const MAX_ANUNCIOS_ATIVOS = 3;
+export const maxAnuncios = (u: string) => POR_TIER.anuncios[tierDe(u)] ?? 0;
 export const anunciosAtivos = () => ANUNCIOS.todos().filter(([, a]) => a.ativo).sort(([, a], [, b]) => b.em - a.em);
 export const anunciosDe = (u: string) => anunciosAtivos().filter(([, a]) => a.autor === u);
 
@@ -105,7 +121,7 @@ export interface Conversa { membros: [string, string]; msgs: Mensagem[]; total: 
 export const CONVERSAS = colecao<Conversa>("conversas");
 export const MAX_MENSAGEM = 500;
 /** Mensagens guardadas por conversa (as mais antigas saem). */
-export const GUARDADAS = 100;
+export const GUARDADAS = 200;
 
 export const idDaConversa = (a: string, b: string) => [a, b].sort().join(":");
 export const outroDa = (c: Conversa, u: string) => (c.membros[0] === u ? c.membros[1] : c.membros[0]);
@@ -117,7 +133,8 @@ const nova = (a: string, b: string, agora: number): Conversa => ({ membros: [a, 
 /** Junta uma mensagem na conversa (quem escreveu já fica com ela lida). */
 function juntar(c: Conversa, m: Mensagem): Conversa {
   const total = c.total + 1;
-  return { ...c, msgs: [...c.msgs, m].slice(-GUARDADAS), total, em: m.em, lida: m.de === "midara" ? c.lida : { ...c.lida, [m.de]: total } };
+  const guarda = Math.max(...c.membros.map((x) => POR_TIER.mensagens[tierDe(x)] ?? 0), POR_TIER.mensagens[1]);
+  return { ...c, msgs: [...c.msgs, m].slice(-guarda), total, em: m.em, lida: m.de === "midara" ? c.lida : { ...c.lida, [m.de]: total } };
 }
 
 // Número e contatos (pedido do dono, 25/11/2026): cada personagem tem um número; para mandar a PRIMEIRA
@@ -125,7 +142,8 @@ function juntar(c: Conversa, m: Mensagem): Conversa {
 export const NUMEROS = colecao<{ numero: string }>("numeros");
 export const CONTATOS = colecao<{ lista: string[] }>("contatos");
 /** Um menu do Discord mostra até 25. */
-export const MAX_CONTATOS = 25;
+export const MAX_CONTATOS = 50;
+export const maxContatos = (u: string) => POR_TIER.contatos[tierDe(u)] ?? 0;
 const digitos = (s: string) => s.replace(/\D/g, "");
 
 /** O número do personagem (090-XXXX-XXXX, celular no Japão). Nasce na primeira vez que é pedido. */
@@ -147,7 +165,7 @@ export const temContato = (u: string, outro: string) => contatosDe(u).includes(o
 export function salvarContato(u: string, outro: string): boolean {
   const lista = contatosDe(u);
   if (lista.includes(outro)) return true;
-  if (u === outro || lista.length >= MAX_CONTATOS) return false;
+  if (u === outro || lista.length >= maxContatos(u)) return false;
   CONTATOS.gravar(u, { lista: [...lista, outro] });
   return true;
 }
@@ -156,7 +174,7 @@ export function adicionarPorNumero(u: string, numero: string): { ok: true; conta
   if (!digitos(numero) || !outro || !FICHAS.pegar(outro)) return { ok: false, erro: "Esse número não existe." };
   if (outro === u) return { ok: false, erro: "Esse é o seu número." };
   if (temContato(u, outro)) return { ok: false, erro: `${nomeDe(outro)} já está nos seus contatos.` };
-  if (!salvarContato(u, outro)) return { ok: false, erro: `A agenda cabe ${MAX_CONTATOS} contatos: tire alguém antes.` };
+  if (!salvarContato(u, outro)) return { ok: false, erro: `A agenda do seu celular cabe ${maxContatos(u)} contatos: tire alguém ou troque de celular.` };
   return { ok: true, contato: outro };
 }
 export const tirarContato = (u: string, outro: string) => CONTATOS.gravar(u, { lista: contatosDe(u).filter((x) => x !== outro) });
@@ -209,6 +227,7 @@ export interface Comentario { de: string; texto: string; em: number }
 export interface Post { autor: string; legenda: string; /** Nome do anexo da foto no post do canal. */ foto: string | null; canal: string; mensagem: string; curtidas: string[]; comentarios: Comentario[]; em: number }
 export const POSTS = colecao<Post>("gram-posts");
 export const MAX_LEGENDA = 500;
+export const maxLegenda = (u: string) => POR_TIER.legenda[tierDe(u)] ?? 0;
 export const MAX_COMENTARIO = 300;
 
 export const postsRecentes = () => POSTS.todos().sort(([, a], [, b]) => b.em - a.em);

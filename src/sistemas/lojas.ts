@@ -20,11 +20,13 @@ import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
 
 export const PARTE_DA_LOJA = 0.7;
 export const TAXA_DO_APP = 0.1;
+/** Entrega do MidaraMarket pelo tier: o top de linha (IV) paga metade. */
+export const taxaDaEntrega = (tier: number) => (tier >= 4 ? 0.05 : TAXA_DO_APP);
 export const CUSTO_DO_FORNECEDOR = 0.4;
 export const REPOSICAO_DIARIA = 0.2;
 export const REPOSICAO_POR_TURNO = 0.5;
 export const IDADE_PARA_ALCOOL = 20;
-export const TIER_DO_APP = 2;
+export const TIER_DO_APP = 3;
 
 /** Estoque atual de cada loja (id = empresa; item → unidades). Loja sem registro começa cheia. */
 export const ESTOQUES = colecao<{ itens: Record<string, number> }>("estoques");
@@ -63,9 +65,9 @@ export function prateleira(empresa: string): NaPrateleira[] {
 export const tierDoCelular = (u: string) => Math.max(0, ...mochilaDe(u).itens.map((x) => itemPorId(x.id)?.tier ?? 0));
 
 /** Quanto sai do bolso: preço × quantidade (+10% de entrega no app, arredondado para cima). */
-export function conta(empresa: string, id: string, qtd: number, via: Via) {
+export function conta(empresa: string, id: string, qtd: number, via: Via, tier = TIER_DO_APP) {
   const total = precoDe(empresa, id) * qtd;
-  const entrega = via === "app" ? Math.ceil(total * TAXA_DO_APP) : 0;
+  const entrega = via === "app" ? Math.ceil(total * taxaDaEntrega(tier)) : 0;
   return { total, entrega, pagar: total + entrega };
 }
 
@@ -82,13 +84,13 @@ export function comprar(u: string, empresa: string, id: string, qtd: number, via
   const f = FICHAS.pegar(u);
   if (!f) return { ok: false, erro: "Você ainda não tem ficha aprovada." };
   if (item.alcool && f.idade < IDADE_PARA_ALCOOL) return { ok: false, erro: `Bebida alcoólica só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.` };
-  if (via === "app" && tierDoCelular(u) < TIER_DO_APP) return { ok: false, erro: "O MidaraMarket pede um celular tier II ou III." };
+  if (via === "app" && tierDoCelular(u) < TIER_DO_APP) return { ok: false, erro: "O MidaraMarket pede um celular tier III ou IV." };
   if (via === "app" && pagamento !== "banco") return { ok: false, erro: "Pelo app, o pagamento é só pela conta (MidaraPay)." };
   try {
     return transacao(() => {
       const tem = estoqueDe(loja, id);
       if (tem < qtd) throw new Recusa(tem ? `Só tem **${tem}** em estoque.` : "Esgotado. Volta quando a loja repuser.");
-      const { total, entrega, pagar } = conta(empresa, id, qtd, via);
+      const { total, entrega, pagar } = conta(empresa, id, qtd, via, tierDoCelular(u));
       const de = `${pagamento}:${u}` as const;
       if (saldoDe(de) < pagar) throw new Recusa(`Saldo insuficiente na ${pagamento === "banco" ? "conta" : "carteira"}.`);
       const parteDaLoja = Math.round(total * PARTE_DA_LOJA);

@@ -58,7 +58,7 @@ export const PERSONAGENS: Record<string, Fixa> = {
   midaramarket: () =>
     tela("personagens", ["🛍️", "MidaraMarket", "Classificados da cidade", "brilho"], [
       secao("📢", "Como anunciar", galhos([
-        "Pelo **/celular → 🛒 MidaraMarket → 📢 Classificados** (celular tier II ou III)",
+        "Pelo **/celular → 🛒 MidaraMarket → 📢 Classificados** (celular tier III ou IV; o top de linha anuncia 3 de uma vez)",
         "Escreva o que vende ou procura e, se quiser, o preço",
         "Quem se interessar clica em **💬 Tenho interesse**: abre uma conversa no MidaraChat com você",
         "A troca de verdade é pelo **/dar** ou pela mesa do **/trocar** (seguras e confirmadas)",

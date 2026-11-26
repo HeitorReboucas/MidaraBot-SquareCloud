@@ -38,7 +38,7 @@ test("mover: nunca negativo, sempre lançado; depósito, saque e transferência"
   // Daqui em diante as contas começam no inicial antigo (carteira 500, conta 0), para os números ficarem redondos.
   for (const u of ["u1", "u2"]) {
     E.mover(`carteira:${u}`, "mibank", E.saldoDe(`carteira:${u}`) - 500, "admin", "teste");
-    E.mover(`banco:${u}`, "mibank", E.saldoDaConta(u), "admin", "teste");
+    if (E.saldoDaConta(u)) E.mover(`banco:${u}`, "mibank", E.saldoDaConta(u), "admin", "teste");
   }
   E.mover("carteira:u1", "banco:u1", 300, "deposito", "Depósito");
   assert.equal(E.saldoDaConta("u1"), 300);
@@ -49,7 +49,7 @@ test("mover: nunca negativo, sempre lançado; depósito, saque e transferência"
   assert.throws(() => E.mover("banco:u1", "banco:u1", 10, "transferencia", "x"), E.SemSaldo);
   assert.equal(E.saldoDaConta("u1"), 300, "falha não muda nada");
   E.mover("banco:u1", "carteira:u1", 100, "saque", "Saque");
-  assert.equal(E.extratoDe("banco:u1").length, 4, "inicial, ida à reserva, depósito e saque");
+  assert.equal(E.extratoDe("banco:u1").length, 2, "depósito e saque (o inicial é só na carteira)");
   bate();
 });
 

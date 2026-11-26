@@ -20,14 +20,21 @@ const ficha = (u: string, nome = u) => FICHAS.gravar(u, {
 const celular = (u: string, id: string) => MOCHILAS.gravar(u, { itens: [{ id, nome: id, emoji: "📱", qtd: 1 }] });
 for (const u of ["a", "b", "c"]) ficha(u, u.toUpperCase());
 
-test("tiers: I tem o social e o trabalho; Market no II; Match só no III", () => {
-  celular("a", "celular_basico");
+test("tiers: I o essencial; II o social; III o Market; IV a moradia; e os limites de cada um", () => {
   const pode = (id: string) => C.podeUsar("a", C.appPorId(id)!);
-  assert.deepEqual(["gram", "chat", "news", "map", "pay", "jobs"].map(pode), [true, true, true, true, true, true]);
-  assert.equal(pode("market"), false);
-  assert.equal(pode("match"), false);
+  const abertos = () => C.APPS.filter((x) => pode(x.id)).map((x) => x.id).sort();
+  celular("a", "celular_basico");
+  assert.deepEqual(abertos(), ["chat", "jobs", "map", "pay"]);
+  assert.equal(C.maxContatos("a"), 5);
+  celular("a", "celular_popular");
+  assert.deepEqual(abertos(), ["chat", "gram", "jobs", "map", "match", "news", "pay"]);
+  celular("a", "celular_intermediario");
+  assert.ok(pode("market") && !pode("home"));
+  assert.equal(C.maxAnuncios("a"), 1);
   celular("a", "celular_top");
-  assert.ok(pode("market") && pode("match"));
+  assert.ok(pode("home"));
+  assert.equal(C.maxAnuncios("a"), 3);
+  assert.equal(C.maxContatos("a"), 50);
   celular("b", "celular_top");
   celular("c", "celular_intermediario");
 });
@@ -62,13 +69,13 @@ test("MidaraChat: não lidas, quem escreve já leu, abrir zera; bloqueio impede 
   assert.ok(C.mandarMensagem("b", "a", "voltei").ok, "quem recebeu responde sem salvar o contato");
 });
 
-test("MidaraChat: guarda as últimas 100, mas conta todas", () => {
+test("MidaraChat: guarda pelo melhor celular dos dois (top: 200), mas conta todas", () => {
   C.salvarContato("c", "b");
-  for (let n = 0; n < 120; n++) C.mandarMensagem("c", "b", `msg ${n}`, 1000 + n);
+  for (let n = 0; n < 250; n++) C.mandarMensagem("c", "b", `msg ${n}`, 1000 + n);
   const c = C.CONVERSAS.pegar(C.idDaConversa("b", "c"))!;
-  assert.equal(c.msgs.length, C.GUARDADAS);
-  assert.equal(c.total, 120);
-  assert.equal(C.naoLidas(c, "b"), 120);
+  assert.equal(c.msgs.length, C.POR_TIER.mensagens[4], "b tem o top de linha");
+  assert.equal(c.total, 250);
+  assert.equal(C.naoLidas(c, "b"), 250);
 });
 
 test("MidaraMatch: só vira match com os dois; quem passou não aparece; abre o chat e avisa o outro", () => {

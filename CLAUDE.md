@@ -127,7 +127,7 @@ Já funcionam (24/11/2026):
   está em um lugar (carteira = `dinheiro` da mochila, conta no MiBank, reserva do MiBank; caixas de empresa na
   etapa 2) e toda mudança é um **lançamento** no livro-razão (coleção "lancamentos"); a única função que move
   dinheiro é `mover` (o /dar e a mesa lançam por `lancar`). **Emissão só em dois momentos:** 100.000.000 M¥ na reserva (reajuste do dono, 25/11/2026; era 10 milhões; quem ligou antes recebe a diferença uma vez)
-  ao ligar a economia (uma vez) e +25.000 por personagem novo (2.000 na carteira, 3.000 na conta, 20.000 na reserva; quem recebeu os valores antigos
+  ao ligar a economia (uma vez) e +21.000 por personagem novo (um salário mínimo, 1.000, na carteira e 20.000 na reserva; era 2.000 + 3.000 por um tempo; quem recebeu os valores antigos
   ganha a diferença uma vez, `versaoInicial`). Ficha apagada devolve carteira e conta à reserva. Banco pelo **/celular → 💳 MidaraPay** (saiu do
   /perfil, pedido do dono): depositar, sacar, transferir pela **chave** (escolhida pelo jogador, 3-20, **não troca nunca**;
   confirmação mostra o personagem e o valor por extenso; ordem de uso único), extrato de 10 em 10. Tudo grátis.
@@ -184,8 +184,11 @@ Já funcionam (24/11/2026):
   e o dinheiro do servidor (jogadores, caixas das empresas, reserva).
 - **Celular e os apps do MidaraHub** (`src/sistemas/celular/`, imagem em `src/ui/celular-imagem.ts`, 25/11/2026, decidido com
   o dono). **`/celular`** abre a tela inicial em imagem (papel de parede na cor pessoal, relógio, ícones com contador de
-  notificação, cadeado no que o tier não libera) e um menu de apps. Tiers: I = Gram, Chat, News, Map, Pay (banco), Jobs ・
-  II = + Market ・ III = + Match. Notificação só no celular (NADA de DM). **MidaraGram**: foto + legenda pelo formulário (upload),
+  notificação, cadeado no que o tier não libera) e um menu de apps. **4 tiers** (pedido do dono, 25/11/2026: o ☎️ Popular, M¥ 1.800, entrou entre o básico e o intermediário): I = Chat, Pay, Jobs, Map ・
+  II = + News, Gram, Match ・ III = + Market ・ IV = + Home (moradia). Dentro dos apps (`POR_TIER` em `celular/dados.ts`): contatos
+  5/15/25/50, mensagens guardadas 20/50/100/200 (o melhor celular dos dois), legenda do Gram 200/350/500, foto na matéria do jornal
+  no III, classificados 1 (III) / 3 (IV), entrega do Market 10% (5% no IV), MidaraPay: transferir no II, investir no III (teto
+  60 mil / 150 mil), ranking no IV. Notificação só no celular (NADA de DM). **MidaraGram**: foto + legenda pelo formulário (upload),
   o post vai para o canal 📸・midaragram (curtir/comentar pelos botões, avisa o autor). **MidaraChat**: conversa entre
   personagens (últimas 100 guardadas), bloqueio, anti-spam de 2 s; cada personagem tem um **número** (090-XXXX-XXXX) e uma
   agenda de até 25 **contatos**: a PRIMEIRA mensagem só vai para quem está nos seus contatos (pedido do dono; match e "Tenho
@@ -215,7 +218,7 @@ Já funcionam (24/11/2026):
   só quem tem 🎓 Matriculado(a) (a equipe marca em `/admin moradia pessoa` até os estudos existirem). **Energia** (`necessidades.ts`):
   descansar enche; queda desligada como fome/sede.
 - **Reajuste da economia** (pedido do dono, 25/11/2026: "caro demais, empregos pagam pouco"): salários ×8 (primeiro cargo
-  M¥ 960-1.760 por turno, CEO até 5.600), reserva de 100 milhões, inicial de 5.000 por personagem; comida, bebida, saúde,
+  M¥ 960-1.760 por turno, CEO até 5.600), reserva de 100 milhões, inicial de um salário mínimo (M¥ 1.000); comida, bebida, saúde,
   presentes, hotel e passagens IGUAIS; celulares II/III, veículos e moradias 30% mais baratos (apartamento 21 mil, casa 84 mil,
   mansão 1,05 milhão). **Continua havendo desigualdade e esforço** (pedido do dono): faixas largas por empresa e cargo, e bem
   grande pede semanas de turno. Os caixas das empresas completaram uma vez para a folha nova (`reajustarCaixas`).
