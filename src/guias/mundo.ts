@@ -50,7 +50,7 @@ export const CIDADES_E_ESCOLAS: Guia = {
         emoji: "🗺️",
         titulo: "Mapa e guia no celular",
         texto: lista([
-          "`/celular` → 🗺️ MidaraMap: o mapa do Japão e, em cada cidade, o mapa de cima com as lojas e as empresas.",
+          "`/celular` → 🗺️ MiMap: o mapa do Japão e, em cada cidade, o mapa de cima com as lojas e as empresas.",
           "📖 Guia da cidade: o que tem em cada lugar, ideias de cena e quanto custa o trem até lá.",
         ]),
       },
@@ -135,7 +135,7 @@ export const VIAGEM: Guia = {
             loja ? `${my(loja.preco)} no ${loja.empresa.emoji} ${loja.empresa.nome}` : null,
           ].filter(Boolean).join(" · ");
           return `${m.emoji} **${m.nome}** · ${extras}\n${nota(tabela(k, "combustível"))}`;
-        }).join("\n") + "\n" + nota("Sai pelo `/perfil` ou pelo `/celular` → MidaraMap; o combustível vai da conta para a reserva. Passageiros embarcam pelo convite no canal."),
+        }).join("\n") + "\n" + nota("Sai pelo `/perfil` ou pelo `/celular` → MiMap; o combustível vai da conta para a reserva. Passageiros embarcam pelo convite no canal."),
       },
     ];
   },
@@ -160,7 +160,7 @@ export const MORADIA: Guia = {
       const minhas = moradiasDe(u).map(([, m]) => `👑 **${nomeDaMoradia(m)}** · contas M¥ ${num(semanalDe(m))} por semana${m.devendo ? ` · ⚠️ devendo M¥ ${num(m.devendo)} (sem luz e água)` : ""}`);
       const moro = ondeEMorador(u).map(([, m]) => `🫂 Morador(a) em **${nomeDaMoradia(m)}**`);
       const hotel = hospedado(u) ? ["🏨 Hospedado(a) no hotel"] : [];
-      voce.push({ emoji: "📌", titulo: `Onde ${f.nome} mora`, texto: [...minhas, ...moro, ...hotel].join("\n") || "Ainda sem moradia. O hotel aluga quartos por noite; para comprar, o MidaraHome." });
+      voce.push({ emoji: "📌", titulo: `Onde ${f.nome} mora`, texto: [...minhas, ...moro, ...hotel].join("\n") || "Ainda sem moradia. O hotel aluga quartos por noite; para comprar, o MiHome." });
     }
     const hotel = empresaPorId(EMPRESA_DO_HOTEL);
     const horasDeObra = [Math.min(...HORAS_DE_OBRA.slice(1)), Math.max(...HORAS_DE_OBRA)] as const;
@@ -181,7 +181,7 @@ export const MORADIA: Guia = {
         emoji: "🔑",
         titulo: "Comprar e manter",
         texto: lista([
-          `Tudo pelo \`/celular\` → 🏠 MidaraHome${app ? ` (pede ${TIERS[app.tier]})` : ""}, pagando pela conta. Uma de cada tipo.`,
+          `Tudo pelo \`/celular\` → 🏠 MiHome${app ? ` (pede ${TIERS[app.tier]})` : ""}, pagando pela conta. Uma de cada tipo.`,
           `Contas da casa (luz, água e gás) toda semana: o peso dos cômodos × M¥ ${Object.entries(CONTAS.porPeso).map(([t, v]) => `${num(v)} (${MORADIAS[t as TipoDeMoradia].nome.toLowerCase()})`).join(" / ")} + M¥ ${num(CONTAS.porMorador)} por morador.`,
           "Conta que não passa: a casa fica sem luz e água (os cômodos param) até alguém pagar; qualquer morador paga.",
           `A mansão também paga IPTU; ${num(DIAS_DE_ATRASO)} dias de atraso e ela é perdida.`,
@@ -213,7 +213,7 @@ export const MORADIA: Guia = {
 
 export const CELULAR: Guia = {
   id: "celular",
-  titulo: "Celular e MidaraHub",
+  titulo: "Celular e MiHub",
   emoji: "📱",
   resumo: "Os tiers de celular, o preço, os apps e o que cada um libera.",
   grupo: "mundo",
@@ -239,13 +239,13 @@ export const CELULAR: Guia = {
       return `${item?.emoji ?? "📱"} **${TIERS[t]}** (tier ${romano[t]})${t === meu ? " · 📍 o seu" : ""}${loja ? ` · ${my(loja.preco)} no ${loja.empresa.emoji} ${loja.empresa.nome}` : ""}\n${apps.length ? `${t > 1 ? "+ " : ""}${apps.join(", ")}\n` : ""}${nota(extras)}`;
     });
     return [
-      ...(f && meu === 0 ? [{ emoji: "📌", titulo: `${f.nome} ainda não tem celular`, texto: "Sem celular não há emprego, banco pelo app nem MidaraHub. O mais barato está logo abaixo." }] : []),
+      ...(f && meu === 0 ? [{ emoji: "📌", titulo: `${f.nome} ainda não tem celular`, texto: "Sem celular não há emprego, banco pelo app nem MiHub. O mais barato está logo abaixo." }] : []),
       { emoji: "📶", titulo: "Tiers", texto: tiers.join("\n") + "\n" + nota("Vale o melhor celular da mochila; cada tier tem tudo o dos de baixo.") },
       {
         emoji: "📲",
         titulo: "Apps",
         texto: lista(APPS.map((a) => `${a.emoji} **${a.nome}** · ${a.resumo} · tier ${romano[a.tier]}`)) + "\n" +
-          nota("Quem tem celular vê a categoria 📱 MIDARAHUB. Notificação só no celular, nunca por DM."),
+          nota("Quem tem celular vê a categoria 📱 MIHUB. Notificação só no celular, nunca por DM."),
       },
     ];
   },

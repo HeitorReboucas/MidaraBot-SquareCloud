@@ -142,7 +142,7 @@ const saude: Jogo<{ caso: number; opcoes: string[]; idade: number }> = {
 
 // ---------------- 💼 Geral: Balanço do mês (escolha única + texto) ----------------
 
-const ENTRADAS = ["Vendas no balcão", "Encomendas", "Vendas pelo MidaraMarket", "Festival da cidade", "Contrato com hotel"];
+const ENTRADAS = ["Vendas no balcão", "Encomendas", "Vendas pelo MiMarket", "Festival da cidade", "Contrato com hotel"];
 const SAIDAS = ["Aluguel", "Salários", "Fornecedor", "Luz e água", "Propaganda", "Manutenção"];
 interface Balanco { entradas: [string, number][]; saidas: [string, number][] }
 const resultado = (b: Balanco) => b.entradas.reduce((s, [, v]) => s + v, 0) - b.saidas.reduce((s, [, v]) => s + v, 0);

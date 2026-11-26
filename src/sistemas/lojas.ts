@@ -1,7 +1,7 @@
 // LOJAS (economia, etapa 3; decidido com o dono em 25/11/2026). As regras; as telas ficam em compras.ts.
 //
 //   - Compra no BALCÃO (painel fixado no canal da loja): paga com carteira ou conta, à escolha.
-//   - Compra pelo APP MidaraMarket (/celular → 🛒): só com celular tier II ou III, só pela conta, e com
+//   - Compra pelo APP MiMarket (/celular → 🛒): só com celular tier II ou III, só pela conta, e com
 //     +10% de ENTREGA (vai para a reserva do MiBank).
 //   - O preço vai 70% para o CAIXA da loja e 30% para a RESERVA do MiBank. Nada nasce nem some.
 //   - ESTOQUE limitado por item. Repor custa ao caixa da loja 40% do preço (o fornecedor, pago à
@@ -20,7 +20,7 @@ import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
 
 export const PARTE_DA_LOJA = 0.7;
 export const TAXA_DO_APP = 0.1;
-/** Entrega do MidaraMarket pelo tier: o top de linha (IV) paga metade. */
+/** Entrega do MiMarket pelo tier: o top de linha (IV) paga metade. */
 export const taxaDaEntrega = (tier: number) => (tier >= 4 ? 0.05 : TAXA_DO_APP);
 export const CUSTO_DO_FORNECEDOR = 0.4;
 export const REPOSICAO_DIARIA = 0.2;
@@ -84,7 +84,7 @@ export function comprar(u: string, empresa: string, id: string, qtd: number, via
   const f = FICHAS.pegar(u);
   if (!f) return { ok: false, erro: "Você ainda não tem ficha aprovada." };
   if (item.alcool && f.idade < IDADE_PARA_ALCOOL) return { ok: false, erro: `Bebida alcoólica só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.` };
-  if (via === "app" && tierDoCelular(u) < TIER_DO_APP) return { ok: false, erro: "O MidaraMarket pede um celular tier III ou IV." };
+  if (via === "app" && tierDoCelular(u) < TIER_DO_APP) return { ok: false, erro: "O MiMarket pede um celular tier III ou IV." };
   if (via === "app" && pagamento !== "banco") return { ok: false, erro: "Pelo app, o pagamento é só pela conta (MiBank)." };
   try {
     return transacao(() => {
@@ -97,7 +97,7 @@ export function comprar(u: string, empresa: string, id: string, qtd: number, via
       const desc = `${qtd}× ${item.nome} (${e.nome})`;
       mover(de, `empresa:${empresa}`, parteDaLoja, "compra", `Compra: ${desc}`);
       if (total - parteDaLoja > 0) mover(de, "mibank", total - parteDaLoja, "compra", `Compra (parte do MiBank): ${desc}`);
-      if (entrega) mover(de, "mibank", entrega, "compra", `Entrega do MidaraMarket: ${desc}`);
+      if (entrega) mover(de, "mibank", entrega, "compra", `Entrega do MiMarket: ${desc}`);
       // A mochila é lida DEPOIS de pagar: a carteira mora nela.
       const antes = mochilaDe(u);
       const r = darDoCatalogo(antes, id, qtd);

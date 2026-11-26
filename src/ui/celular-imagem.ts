@@ -217,7 +217,7 @@ async function intermediario(d: DadosDaTelaInicial, cor: string): Promise<Buffer
 
 // ---------------- IV · Top de linha: dourado, widget e doca ----------------
 
-const DOCA = ["MidaraChat", "MidaraGram", "MiBank", "MidaraMatch"];
+const DOCA = ["MiChat", "MiGram", "MiBank", "MiMatch"];
 
 async function topDeLinha(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
   const pecas: Peca[] = [];

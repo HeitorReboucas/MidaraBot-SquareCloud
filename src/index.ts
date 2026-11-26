@@ -143,13 +143,13 @@ client.once(Events.ClientReady, async (c) => {
   setInterval(rodarMoradias, DEZ_MINUTOS);
   // Lojas: o painel fixado no canal de cada uma (posta se faltar, atualiza se já existir).
   await garantirPaineisDasLojas(guild).catch((e) => console.error("Painéis das lojas:", e));
-  // MidaraNews: as notícias (automáticas, da equipe e do jornal) também vão para o canal 📰・midaranews.
-  const rodarNews = () => postarNoticiasPendentes(guild).catch((e) => console.error("MidaraNews:", e));
+  // MiNews: as notícias (automáticas, da equipe e do jornal) também vão para o canal 📰・minews.
+  const rodarNews = () => postarNoticiasPendentes(guild).catch((e) => console.error("MiNews:", e));
   await rodarNews();
   // Posts, notícias e anúncios antigos viram imagem (uma vez cada; em segundo plano).
-  void redesenharCanaisDoHub(guild).catch((e) => console.error("MidaraHub (imagens):", e));
+  void redesenharCanaisDoHub(guild).catch((e) => console.error("MiHub (imagens):", e));
   setInterval(rodarNews, 60 * 1000);
-  // Cargo 📱 Celular (libera a MIDARAHUB): para quem tem celular na mochila, de 10 em 10 minutos.
+  // Cargo 📱 Celular (libera a MIHUB): para quem tem celular na mochila, de 10 em 10 minutos.
   const rodarCelulares = () => sincronizarCelulares(guild).catch((e) => console.error("Cargo do celular:", e));
   await rodarCelulares();
   setInterval(rodarCelulares, DEZ_MINUTOS);

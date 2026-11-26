@@ -1,8 +1,8 @@
-// Os posts dos CANAIS do 📱 MidaraHub em imagem, como a rede que inspira cada um (pedido do dono, 26/11/2026:
+// Os posts dos CANAIS do 📱 MiHub em imagem, como a rede que inspira cada um (pedido do dono, 26/11/2026:
 // "coisas das redes sociais seriam melhor se fossem imagens, tipo foto da rede social mesmo"):
-//   - 📸 MidaraGram → o post do Instagram (cabeçalho com o anel, foto, ações, curtidas, legenda e comentários);
-//   - 📰 MidaraNews → a matéria de um portal de notícias (cabeçalho do jornal, manchete, assinatura, foto, texto);
-//   - 🛍️ MidaraMarket → o anúncio de um app de classificados (foto do item, preço, vendedor, VENDIDO).
+//   - 📸 MiGram → o post do Instagram (cabeçalho com o anel, foto, ações, curtidas, legenda e comentários);
+//   - 📰 MiNews → a matéria de um portal de notícias (cabeçalho do jornal, manchete, assinatura, foto, texto);
+//   - 🛍️ MiMarket → o anúncio de um app de classificados (foto do item, preço, vendedor, VENDIDO).
 // Não é tela de celular: é o "print" do post. Fundo transparente fora do cartão (fica bem no tema claro e no escuro).
 
 import sharp from "sharp";
@@ -43,7 +43,7 @@ const BALAO = "M20.6 11.6a8.6 8.6 0 0 1-1.3 4.5l1.3 4.7-4.8-1.3A8.6 8.6 0 1 1 20
 const AVIAO = "M21.5 3.2 2.6 9.4l8.2 3.7 3.8 8.3zM21.5 3.2 10.8 13.1";
 const MARCADOR = "M18.5 20.8 12 16l-6.5 4.8V4.4c0-.6.4-1 1-1h11c.6 0 1 .4 1 1z";
 
-// ---------------- 📸 MidaraGram: o post ----------------
+// ---------------- 📸 MiGram: o post ----------------
 
 export interface PostDoGram {
   autor: string; retrato: string | null; emoji: string; onde: string;
@@ -100,7 +100,7 @@ export async function desenharPostDoGram(corNumero: number, p: PostDoGram): Prom
   return fechar(f, y, "#FFFFFF");
 }
 
-// ---------------- 📰 MidaraNews: a matéria ----------------
+// ---------------- 📰 MiNews: a matéria ----------------
 
 export interface MateriaNaImagem {
   titulo: string; texto: string; secao: string; assinatura: string; quando: string;
@@ -119,7 +119,7 @@ export async function desenharMateria(corNumero: number, n: MateriaNaImagem): Pr
   );
   const cab = await texto("MIDARA SHIMBUN 新聞", 46, "#FFFFFF", 3);
   por(f, cab, (L - cab.w) / 2, 24);
-  const sub = await texto(`MidaraNews ・ ${n.quando}`, 20, tom(cor, 0.6));
+  const sub = await texto(`MiNews ・ ${n.quando}`, 20, tom(cor, 0.6));
   por(f, sub, (L - sub.w) / 2, 88);
   let y = 172;
   const x = 48;
@@ -147,14 +147,14 @@ export async function desenharMateria(corNumero: number, n: MateriaNaImagem): Pr
   y += por(f, await cortar(corpo, 1400), x, y).h + 34;
   f.svg.push(`<rect x="${x}" y="${y}" width="${largura}" height="2" fill="${escuro}" opacity="0.15"/>`);
   y += 18;
-  const pe = await texto("MidaraNews ・ o jornal da cidade", 18, CINZA);
+  const pe = await texto("MiNews ・ o jornal da cidade", 18, CINZA);
   por(f, pe, (L - pe.w) / 2, y);
   y += pe.h + 28;
   f.svg.push(`<rect x="1.5" y="1.5" width="${L - 3}" height="${y - 3}" rx="33" fill="none" stroke="${tom(cor, 0.55)}" stroke-width="3"/>`);
   return fechar(f, y, "#FFFFFF");
 }
 
-// ---------------- 🛍️ MidaraMarket: o anúncio ----------------
+// ---------------- 🛍️ MiMarket: o anúncio ----------------
 
 export interface AnuncioNaImagem {
   titulo: string; emoji: string; preco: string | null; qtd: number | null; texto: string; efeito: string | null;
@@ -217,7 +217,7 @@ export async function desenharClassificado(corNumero: number, a: AnuncioNaImagem
     const desc = await paragrafo(corrido(a.texto), 23, TINTA, largura);
     y += por(f, await cortar(desc, 500), x, y).h + 20;
   }
-  const pe = await texto("MidaraMarket ・ classificados da cidade", 17, CINZA);
+  const pe = await texto("MiMarket ・ classificados da cidade", 17, CINZA);
   por(f, pe, (L - pe.w) / 2, y + 4);
   y += pe.h + 32;
   f.svg.push(`<rect x="1.5" y="1.5" width="${L - 3}" height="${y - 3}" rx="33" fill="none" stroke="${tom(cor, 0.55)}" stroke-width="3"/>`);

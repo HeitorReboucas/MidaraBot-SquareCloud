@@ -7,7 +7,7 @@
 // CÔMODOS (26/11/2026): a qualidade (simples, confortável, luxo) saiu; agora a moradia é uma planta de cômodos com
 // nível (src/data/comodos.ts), e o baú e os moradores vêm do Armazém e dos Quartos. A qualidade abaixo ficou só para
 // a migração das moradias antigas (src/sistemas/casa.ts). Moradia SÓ SE COMPRA
-// (o dono tirou o aluguel: alugar é só no hotel); a mansão paga IPTU semanal. Tudo pelo celular (app MidaraHome), e o
+// (o dono tirou o aluguel: alugar é só no hotel); a mansão paga IPTU semanal. Tudo pelo celular (app MiHome), e o
 // dinheiro vai para a reserva do MiBank. Uma de cada tipo por personagem. O hotel (Hotel Lumière, Yokohama) aluga
 // quartos por noite; o dinheiro vai para o caixa dele.
 

@@ -154,7 +154,7 @@ export const EMPRESAS: readonly Empresa[] = [
   empresa("izakaya", "Izakaya Tanuki", "🏮", "comercio", "osaka_izakaya-tanuki", "social", "Petiscos, brindes e mesas cheias depois do expediente.", ["Garçom/Garçonete", "Cozinheiro(a)", "Chef@t", "Gerente", "Dono(a) (CEO)"]),
   empresa("restaurante", "Restaurante Familiar Okan", "🍱", "comercio", "osaka_restaurante-familiar-okan", "destreza", "Comida de mãe, bandeja completa.", ["Ajudante", "Cozinheiro(a)", "Chef@t", "Gerente", "Dono(a) (CEO)"]),
   empresa("pet_shop", "Pet Shop Nekomimi", "🐾", "comercio", "sapporo_pet-shop-nekomimi", "social", "Ração, banho e tosa e muito carinho.", ["Atendente", "Tosador(a)@t", "Veterinário(a)@f", "Gerente", "Dono(a) (CEO)"]),
-  // O jornal (pedido do dono, 25/11/2026: jornalista é emprego): quem trabalha aqui escreve no MidaraNews pelo celular.
+  // O jornal (pedido do dono, 25/11/2026: jornalista é emprego): quem trabalha aqui escreve no MiNews pelo celular.
   empresa("jornal", "Midara Shimbun", "📰", "comercio", "tokyo_redação-midara-shimbun", "mental", "Pautas, entrevistas e a manchete de amanhã.", ["Estagiário(a)", "Repórter@f", "Editor(a)@f", "Editor(a)-chefe@f", "Diretor(a) de redação (CEO)@f"]),
   // Viagem (pedido do dono, 25/11/2026): vende moto e carro (a bicicleta é no Shopping).
   empresa("concessionaria", "Minato Motors", "🚗", "comercio", "yokohama_minato-motors", "destreza", "Carros, do compacto ao esportivo de luxo.", ["Vendedor(a)", "Mecânico(a)@t", "Consultor(a) de vendas", "Gerente", "Diretor(a) (CEO)"]),

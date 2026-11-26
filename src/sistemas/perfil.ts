@@ -107,7 +107,7 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     linha(
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
       botao({ id: `perfil:patrimonio:${f.usuario}`, rotulo: "Patrimônio", emoji: EMOJI_PATRIMONIO, estilo: ButtonStyle.Primary }),
-      // Banco, trabalho e lojas ficam só no /celular (MiBank, MidaraJobs, MidaraMarket): pedido do dono, 25/11/2026.
+      // Banco, trabalho e lojas ficam só no /celular (MiBank, MiJobs, MiMarket): pedido do dono, 25/11/2026.
       ...(dono && veiculosDe(f.usuario).length ? [botaoDoVeiculo()] : []),
       ...(dono && pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
     ),

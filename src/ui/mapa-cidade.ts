@@ -1,4 +1,4 @@
-// O MAPA DE UMA CIDADE no 🗺️ MidaraMap (pedido do dono, 26/11/2026: "ao clicar numa cidade, abrir a imagem do
+// O MAPA DE UMA CIDADE no 🗺️ MiMap (pedido do dono, 26/11/2026: "ao clicar numa cidade, abrir a imagem do
 // mapa da cidade com os pontos nela, tipo um Google satélite"). Celular DEITADO (como a conversa do Chat): o mapa
 // grande à esquerda, com um pino por lugar (o ícone do lugar), e a legenda à direita. A arte (vista de cima) é do
 // Codex: assets/celular/cidades/<chave>.webp, 1200 × 800 (lote 23); as posições dos pinos estão em PINOS_DA_CIDADE,

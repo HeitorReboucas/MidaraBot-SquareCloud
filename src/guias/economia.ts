@@ -55,7 +55,7 @@ export const DINHEIRO: Guia = {
         emoji: "📌",
         titulo: `O dinheiro de ${f.nome}`,
         texto: `💴 Carteira ${my(dinheiroDe(mochilaDe(u)))} · 💳 Conta ${my(saldoDaConta(u))}${investimentoDe(u).saldo ? ` · 📈 Investido ${my(investimentoDe(u).saldo)}` : ""}\n` +
-          nota([libera("transferir", TIER_PARA.transferir), libera("investir", TIER_PARA.investir), libera("ranking", TIER_PARA.ranking)].join(" · ") + ` (pelo seu ${t ? TIERS[t]!.toLowerCase() : "celular: você ainda não tem um"})`),
+          nota([libera("transferir", TIER_PARA.transferir), libera("investir", TIER_PARA.investir), libera("ranking", TIER_PARA.ranking)].join(" · ") + ` (pelo seu ${t ? TIERS[t]! : "celular: você ainda não tem um"})`),
       });
     }
     return [
@@ -149,7 +149,7 @@ export const EMPREGOS: Guia = {
         emoji: "📋",
         titulo: "Como entrar",
         texto: lista([
-          `${num(EMPRESAS.length)} empresas (${num(publicas)} públicas, ${num(EMPRESAS.length - publicas)} comércios), cada uma num lugar de RP. Vagas no \`/celular\` → 💼 MidaraJobs.`,
+          `${num(EMPRESAS.length)} empresas (${num(publicas)} públicas, ${num(EMPRESAS.length - publicas)} comércios), cada uma num lugar de RP. Vagas no \`/celular\` → 💼 MiJobs.`,
           "Precisa de **celular** na mochila, do **atributo-chave** e do **nível** do cargo, e de vaga aberta.",
           "Depois, a **entrevista**: o minigame da empresa, precisa de Bom ou Excelente. Uma tentativa por empresa por dia.",
           "Alguns cargos pedem 🛠️ curso técnico ou 🎓 faculdade (guia 🎓 Estudos).",
@@ -166,7 +166,7 @@ export const EMPREGOS: Guia = {
         emoji: "⏱️",
         titulo: "O turno",
         texto: lista([
-          "**Bater ponto** no MidaraJobs abre o turno e o minigame: o placar define o bônus do salário.",
+          "**Bater ponto** no MiJobs abre o turno e o minigame: o placar define o bônus do salário.",
           `Escreva **${num(MINIMO_DO_TURNO)} caracteres** de RP no canal da empresa (regras do XP). Fecha sozinho em ${horas(TURNO_MAXIMO_MS)}.`,
           "Um turno por dia. O salário cai na conta; caixa da empresa vazio deixa o pagamento pendente até entrar dinheiro.",
           `+${num(XP_PROFISSIONAL_POR_TURNO)} XP profissional por turno.`,
@@ -197,7 +197,7 @@ export const EMPREGOS: Guia = {
         titulo: "CEO",
         texto: lista([
           "Último cargo, vaga única, chega por promoção.",
-          "Administra pelo MidaraJobs: caixa, folha, promover, rebaixar e demitir (com motivo).",
+          "Administra pelo MiJobs: caixa, folha, promover, rebaixar e demitir (com motivo).",
           `Na loja da empresa, muda o preço (de ${pct(PRECO_MINIMO)} a ${pct(PRECO_MAXIMO)} do padrão) e repõe o estoque pelo caixa.`,
           `${num(DIAS_CEO_INATIVO)} dias sem turno: volta um cargo.`,
         ]),
@@ -233,7 +233,7 @@ export const LOJAS_E_COMPRAS: Guia = {
         titulo: "Como comprar",
         texto: lista([
           "**Balcão**: no canal da loja, o botão 🛒 Abrir loja. Paga com a carteira ou a conta.",
-          `**App MidaraMarket** (\`/celular\` → 🛒): de qualquer cidade, só pela conta, com **${pct(TAXA_DO_APP)} de entrega** (${pct(taxaDaEntrega(4))} no ${TIERS[4]}). Pede ${tier(TIER_DO_APP)}.`,
+          `**App MiMarket** (\`/celular\` → 🛒): de qualquer cidade, só pela conta, com **${pct(TAXA_DO_APP)} de entrega** (${pct(taxaDaEntrega(4))} no ${TIERS[4]}). Pede ${tier(TIER_DO_APP)}.`,
           `Bebida alcoólica só para personagem com ${num(IDADE_PARA_ALCOOL)} anos ou mais.`,
         ]),
       },
@@ -298,7 +298,7 @@ export const ESTUDOS: Guia = {
         emoji: "🏫",
         titulo: "Aulas",
         texto: lista([
-          `Abra a aula no MidaraJobs → 🎓 Estudos e escreva **${num(MINIMO_DA_AULA)} caracteres** de RP em qualquer canal da escola, estando na cidade dela.`,
+          `Abra a aula no MiJobs → 🎓 Estudos e escreva **${num(MINIMO_DA_AULA)} caracteres** de RP em qualquer canal da escola, estando na cidade dela.`,
           `**${num(AULAS_POR_DIA.soEstuda)} aulas por dia**, ou ${num(AULAS_POR_DIA.comMeioPeriodo)} para quem também tem o meio período.`,
           `${num(DIAS_PARA_TRANCAR)} dias sem aula: a matrícula tranca (aviso por DM no ${ordinal(AVISO_DOS_ESTUDOS)} dia). O progresso fica.`,
           "Estudante é a profissão principal: só pode ter o emprego de meio período.",

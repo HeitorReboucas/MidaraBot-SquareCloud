@@ -149,7 +149,7 @@ export function postNoApp(cor: number): Promise<Buffer> {
     curtidas: 42, curtiu: true, comentarios: POST.comentarios.slice(0, 2), totalDeComentarios: 3, posicao: "1 de 12",
   });
 }
-/** O post como aparece no canal 📸・midaragram, com `curtidas` e os `n` primeiros comentários. */
+/** O post como aparece no canal 📸・migram, com `curtidas` e os `n` primeiros comentários. */
 export function postNoCanal(cor: number, curtidas: number, n: number): Promise<Buffer> {
   return desenharPostDoGram(cor, {
     autor: NOME, retrato: FOTO_MASCOTE, emoji: "😈", onde: "Tokyo", foto: POST.foto, legenda: POST.legenda, curtidas,

@@ -112,7 +112,7 @@ function experienciaDe(u: string): Vitrine["experiencia"] {
   return {
     nivel, titulo: t.nome, emojiDoTitulo: t.emoji, xp: `${num(p.xp)} XP acumulado`, noNivel, precisa, maximo: nivel === NIVEL_MAX,
     xpProfissional: num(CARREIRAS.pegar(u)?.xp ?? 0),
-    empregos: empregos.length ? empregos : [{ emoji: "💼", texto: "Sem emprego agora: vagas no MidaraJobs" }],
+    empregos: empregos.length ? empregos : [{ emoji: "💼", texto: "Sem emprego agora: vagas no MiJobs" }],
     estudos: [textoDosDiplomas(u) ?? "Nenhum diploma ainda", cursando ? `cursando ${cursoPorId(cursando.curso)!.nome}` : null].filter(Boolean).join(" ・ "),
   };
 }

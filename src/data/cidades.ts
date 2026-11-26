@@ -118,7 +118,7 @@ export const CIDADES: Cidade[] = [
         "Fila de estudantes depois da aula e copos com tampinha de ursinho.",
         "Liquidificadores barulhentos, bolinhas de tapioca de morango e um mural de polaroids de clientes.",
         ["Inventar a combinação mais estranha do cardápio", "Dividir um copo gigante com alguém", "Trabalhar no balcão no horário de pico"]),
-      // O jornal da cidade (pedido do dono, 25/11/2026: jornalista é EMPREGO): quem trabalha aqui escreve no MidaraNews.
+      // O jornal da cidade (pedido do dono, 25/11/2026: jornalista é EMPREGO): quem trabalha aqui escreve no MiNews.
       // Veículos de LUXO (pedido do dono, 25/11/2026): helicóptero e jato particular, que chegam na hora.
       lugar("🛫", "hangar-haneda", "Hangar Haneda", "羽田ハンガー",
         "O hangar particular perto do aeroporto: helicópteros, jatos e muito dinheiro envolvido.",

@@ -1,5 +1,5 @@
 // Regras dos ESTUDOS (sistema de estudante, 26/11/2026, decidido com o dono). Catálogo em src/data/estudos.ts, dados em
-// estudos-dados.ts, telas (MidaraJobs → 🎓 Estudos) em estudos-telas.ts.
+// estudos-dados.ts, telas (MiJobs → 🎓 Estudos) em estudos-telas.ts.
 //
 //   - MATRÍCULA: um curso por vez. Técnico Geral 1 → 2 → 3 (cada um pede o anterior) na Escola Técnica Hanazono;
 //     faculdade (Exatas, Humanas, Saúde, Geral) na Universidade Seiran, pelo VESTIBULAR (minigame da área, Bom ou mais;
@@ -102,7 +102,7 @@ export const fezVestibularHoje = (u: string, area: Area, agora = Date.now()) => 
 /** O que vale para o vestibular e para a matrícula (sem o pagamento nem a aprovação). */
 function podeEntrar(u: string, c: Curso): Resultado {
   if (!FICHAS.pegar(u)) return { ok: false, erro: "Você ainda não tem ficha aprovada." };
-  if (!temCelular(u)) return { ok: false, erro: "Os estudos ficam no MidaraJobs, que é um app: precisa de um celular na mochila." };
+  if (!temCelular(u)) return { ok: false, erro: "Os estudos ficam no MiJobs, que é um app: precisa de um celular na mochila." };
   const m = MATRICULAS.pegar(u);
   if (m && !m.trancada) return { ok: false, erro: `Você já está matriculado(a) em ${cursoDa(m).nome}: um curso por vez.` };
   if (m?.trancada) return { ok: false, erro: m.curso === c.id ? "Sua matrícula neste curso está trancada: use Voltar a estudar." : `Sua matrícula em ${cursoDa(m).nome} está trancada: volte a ela ou desista antes de outro curso.` };
@@ -213,7 +213,7 @@ export function trancar(u: string, agora = Date.now()): Resultado {
 export function voltarAEstudar(u: string, agora = Date.now()): Resultado {
   const m = MATRICULAS.pegar(u);
   if (!m?.trancada) return { ok: false, erro: "Você não tem matrícula trancada." };
-  if (!temCelular(u)) return { ok: false, erro: "Os estudos ficam no MidaraJobs: precisa de um celular na mochila." };
+  if (!temCelular(u)) return { ok: false, erro: "Os estudos ficam no MiJobs: precisa de um celular na mochila." };
   const emprego = efeitoNoEmprego(u);
   if (emprego.tipo === "impede") return { ok: false, erro: emprego.erro };
   const { trancada: _t, ...sem } = m;
@@ -340,7 +340,7 @@ export function resultadoDaProva(u: string, nivel: Nivel, agora = Date.now()): F
   return { passou: true, concluiu: c };
 }
 
-/** Dá o diploma, encerra a matrícula e avisa a cidade (MidaraNews). */
+/** Dá o diploma, encerra a matrícula e avisa a cidade (MiNews). */
 export function concluirCurso(u: string, c: Curso, agora = Date.now(), { noticia = true } = {}): void {
   transacao(() => {
     darDiploma(u, c.id, agora);
@@ -404,10 +404,10 @@ export async function rotinaDosEstudos(agora = Date.now(), client?: Client): Pro
     if (dias >= DIAS_PARA_TRANCAR) {
       trancar(u, agora);
       trancados.push(u);
-      await dm(client, u, `Sua matrícula em **${c.nome}** foi trancada: ${DIAS_PARA_TRANCAR} dias sem aula. O progresso ficou guardado; volte pelo /celular → 💼 MidaraJobs → 🎓 Estudos.`);
+      await dm(client, u, `Sua matrícula em **${c.nome}** foi trancada: ${DIAS_PARA_TRANCAR} dias sem aula. O progresso ficou guardado; volte pelo /celular → 💼 MiJobs → 🎓 Estudos.`);
     } else if (dias >= DIAS_PARA_AVISO && !m.avisado) {
       MATRICULAS.gravar(u, { ...matriculaAtiva(u)!, avisado: true });
-      await dm(client, u, `Faz ${DIAS_PARA_AVISO} dias sem aula em **${c.nome}**. Em ${DIAS_PARA_TRANCAR - DIAS_PARA_AVISO} dias a matrícula tranca: assista a uma aula pelo /celular → 💼 MidaraJobs → 🎓 Estudos.`);
+      await dm(client, u, `Faz ${DIAS_PARA_AVISO} dias sem aula em **${c.nome}**. Em ${DIAS_PARA_TRANCAR - DIAS_PARA_AVISO} dias a matrícula tranca: assista a uma aula pelo /celular → 💼 MiJobs → 🎓 Estudos.`);
     }
   }
   return trancados;

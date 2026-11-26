@@ -1,4 +1,4 @@
-// Atalho para o /guia a partir das telas dos sistemas (MidaraJobs, MiBank, mochila, bilheteria...): o botão
+// Atalho para o /guia a partir das telas dos sistemas (MiJobs, MiBank, mochila, bilheteria...): o botão
 // "❓ Como funciona" abre o guia daquele sistema NA MESMA tela, e o "↩️ Voltar" do guia devolve para a tela de
 // origem (o customId de volta é um botão do próprio sistema, que ele já sabe tratar).
 // Este módulo não importa guia nenhum: os sistemas usam sem ciclo de import.

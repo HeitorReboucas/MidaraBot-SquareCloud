@@ -47,13 +47,13 @@ const telas = {
   tokyo: await img(T.mapaDeTokyo(T.ROSA), "tokyo"),
 };
 const chats = await Promise.all(Array.from({ length: T.MENSAGENS_DO_CHAT }, (_, i) => img(T.chat(T.ROSA, i + 1), `chat${i}`)));
-const capApps = await placa("✦", "O MIDARAHUB", "os apps do celular, todos em imagem");
+const capApps = await placa("✦", "O MIHUB", "os apps do celular, todos em imagem");
 const capTokyo = await placa("🗺️", "O MAPA DE CADA CIDADE", "um pino por lugar: lojas, empresas e RP");
 const capChat = await placa("💬", "MIDARACHAT", "✓✓ visualizada e conversa que se atualiza sozinha");
 const cartoesApps = {
   mibank: await cartaoGrande("💳", "MiBank", ["Saldo, carteira e investimentos", "Transferência pela sua chave", "Extrato e ranking da cidade"]),
-  gram: await cartaoGrande("📷", "MidaraGram", ["Poste fotos com legenda", "Curta, comente e siga", "Cada post vai para o canal"]),
-  mapa: await cartaoGrande("🗺️", "MidaraMap", ["O Japão inteiro ilustrado", "Guia de cada cidade", "Onde você está agora"]),
+  gram: await cartaoGrande("📷", "MiGram", ["Poste fotos com legenda", "Curta, comente e siga", "Cada post vai para o canal"]),
+  mapa: await cartaoGrande("🗺️", "MiMap", ["O Japão inteiro ilustrado", "Guia de cada cidade", "Onde você está agora"]),
 };
 
 // Postar no Gram: no app e no canal, com as curtidas e os comentários chegando.
@@ -61,11 +61,11 @@ const postApp = await img(T.postNoApp(T.ROSA), "postapp");
 const ETAPAS_DO_POST: [number, number][] = [[0, 0], [3, 0], [9, 1], [17, 1], [26, 2], [34, 3], [42, 3]];
 const postCanal = await Promise.all(ETAPAS_DO_POST.map(([c, n], i) => img(T.postNoCanal(T.ROSA, c, n), `postcanal${i}`)));
 const capPostar = await placa("📸", "POSTE NO MIDARAGRAM", "foto e legenda pelo celular: o post vai para o canal");
-const setaCanal = await placa("📸", "chega no canal ・ midaragram", null, { tam: 28 });
+const setaCanal = await placa("📸", "chega no canal ・ migram", null, { tam: 28 });
 
 // Os outros apps.
 const maisApps = await Promise.all([T.news(T.ROSA), T.match(T.ROSA), T.anuncio(T.ROSA), T.casaAVenda(T.ROSA)].map((b, i) => img(b, `mais${i}`)));
-const rotulosMais = await Promise.all([["📰", "MidaraNews"], ["💘", "MidaraMatch"], ["🛒", "MidaraMarket"], ["🏠", "MidaraHome"]].map(([e, n]) => placa(e!, n!, null, { tam: 30 })));
+const rotulosMais = await Promise.all([["📰", "MiNews"], ["💘", "MiMatch"], ["🛒", "MiMarket"], ["🏠", "MiHome"]].map(([e, n]) => placa(e!, n!, null, { tam: 30 })));
 const capMais = await placa("📲", "E MAIS APPS", "jornal, paquera, classificados e casa própria");
 
 // Papel de parede.

@@ -187,8 +187,8 @@ export const SECOES_DE_CARGOS: SecaoDeCargos[] = [
     chave: "vida_rp", titulo: "VIDA NO RP", emoji: "🏙️", autoatribuivel: false,
     cargos: [
       cargo("ficha_aprovada", "📜", "Ficha Aprovada", { descricao: "Libera escrever nos canais das cidades. Dado pela equipe.", autoatribuivel: false }),
-      // O bot dá e tira sozinho (pedido do dono, 25/11/2026): quem tem celular na mochila vê a 📱 MIDARAHUB.
-      cargo("celular", "📱", "Celular", { descricao: "Tem celular na mochila: libera a categoria MIDARAHUB. O bot dá e tira sozinho.", autoatribuivel: false }),
+      // O bot dá e tira sozinho (pedido do dono, 25/11/2026): quem tem celular na mochila vê a 📱 MIHUB.
+      cargo("celular", "📱", "Celular", { descricao: "Tem celular na mochila: libera a categoria MIHUB. O bot dá e tira sozinho.", autoatribuivel: false }),
       cargo("estudante", "🏫", "Estudante"),
       // Dormitório (moradia, 25/11/2026): só quem a equipe marca como estudante escreve lá (até os estudos existirem).
       cargo("matriculado", "🎓", "Matriculado(a)", { descricao: "Estudante de verdade no jogo: usa o dormitório. Dado pela equipe (/admin-mundo moradia).", autoatribuivel: false }),

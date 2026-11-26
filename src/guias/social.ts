@@ -127,7 +127,7 @@ export const REDES: Guia = {
       }] : []),
       {
         emoji: chat?.emoji ?? "🗨️",
-        titulo: chat?.nome ?? "MidaraChat",
+        titulo: chat?.nome ?? "MiChat",
         texto: lista([
           "Cada personagem tem um **número** e uma agenda de contatos.",
           "A **primeira mensagem** só vai para quem está nos seus contatos (salve pelo número). Quem recebeu responde sem salvar.",
@@ -137,16 +137,16 @@ export const REDES: Guia = {
       },
       {
         emoji: gram?.emoji ?? "📷",
-        titulo: gram?.nome ?? "MidaraGram",
+        titulo: gram?.nome ?? "MiGram",
         texto: lista([
-          `Foto + legenda pelo app${gram ? ` (pede ${tier(gram.tier)})` : ""}; o post aparece no ${canal("midaragram", "canal do MidaraGram")}.`,
+          `Foto + legenda pelo app${gram ? ` (pede ${tier(gram.tier)})` : ""}; o post aparece no ${canal("midaragram", "canal do MiGram")}.`,
           `Legenda de até ${POR_TIER.legenda.slice(1).filter(Boolean).map((n) => num(n)).join(" / ")} caracteres pelo tier (máximo ${num(MAX_LEGENDA)}); comentário de até ${num(MAX_COMENTARIO)}.`,
           "Curtir, comentar e **seguir**: a aba 👥 Seguindo mostra só quem você segue. Só o autor apaga o post.",
         ]),
       },
       {
         emoji: match?.emoji ?? "💘",
-        titulo: match?.nome ?? "MidaraMatch",
+        titulo: match?.nome ?? "MiMatch",
         texto: lista([
           `Perfil com bio de até ${num(MAX_BIO)} caracteres. Curtir ou passar.`,
           "Match só quando os dois curtem: abre a conversa no Chat e salva o contato.",

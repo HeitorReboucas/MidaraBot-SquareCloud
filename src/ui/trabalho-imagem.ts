@@ -1,4 +1,4 @@
-// Imagens do TRABALHO (MidaraJobs, 25/11/2026: o dono pediu imagens "bem customizadas e feitas com
+// Imagens do TRABALHO (MiJobs, 25/11/2026: o dono pediu imagens "bem customizadas e feitas com
 // carinho", como a do /perfil). Mesmo tamanho (1200x560), fonte e enfeites do cartão da ficha, na
 // cor do cargo de cor do jogador:
 //   - CRACHÁ do emprego: faixa da empresa, furo do cordão, foto, cargo numa etiqueta, turnos, salário,

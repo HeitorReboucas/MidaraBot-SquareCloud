@@ -1,5 +1,5 @@
 // NAVEGAÇÃO PADRÃO das telas do celular (pedido do dono, 26/11/2026: "padronizar o Início em todas as telas do
-// celular, incluindo o MidaraJobs"). Toda tela de app termina com a MESMA última linha: [↩️ Voltar] [🏠 Início]
+// celular, incluindo o MiJobs"). Toda tela de app termina com a MESMA última linha: [↩️ Voltar] [🏠 Início]
 // (o Voltar só quando há para onde voltar), como a barra de navegação de um celular. Tela que rola tem, logo
 // acima, a linha de ROLAGEM: ⏫ topo, 🔼 subir, 🔽 descer, ⏬ fim (os saltos ficam, para não ir de página em página).
 //

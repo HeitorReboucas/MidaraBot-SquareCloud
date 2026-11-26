@@ -34,7 +34,7 @@ const pessoa = (u: string, { nivel = 12, cidade = "hanazono" as ChaveCidade, atr
     atributos: { corpo: atributo, destreza: atributo, mental: atributo, social: atributo }, potencial: { corpo: 9, destreza: 9, mental: 9, social: 9 }, aprovadaEm: "x", aprovadaPor: "0",
   });
   PROGRESSO.gravar(u, { xp: xpNoComecoDo(nivel), pontosGastos: 0 });
-  MOCHILAS.gravar(u, { itens: [{ id: "celular_basico", nome: "Celular básico", emoji: "📱", qtd: 1 }] });
+  MOCHILAS.gravar(u, { itens: [{ id: "celular_basico", nome: "Celular Hoshi", emoji: "📱", qtd: 1 }] });
   definirCidade(u, cidade);
   E.mover("mibank", `carteira:${u}`, 20_000, "admin", "teste");
 };
@@ -137,7 +137,7 @@ test("aula: na cidade da escola, RP em canal da escola, 300 caracteres, 2 por di
   assert.match((J.baterPonto("cai", T0 + 2 * DIA, "meio") as { erro: string }).erro, /aula/);
 });
 
-test("prova: depois das aulas, Bom passa e dá o diploma; o meio período volta a ser o principal; sai na MidaraNews", () => {
+test("prova: depois das aulas, Bom passa e dá o diploma; o meio período volta a ser o principal; sai na MiNews", () => {
   pessoa("dan");
   J.contratar("dan", "konbini", { forcar: true });
   assert.ok(S.matricular("dan", "tecnico1", "banco", { agora: T0 }).ok === false, "sem saldo na conta");

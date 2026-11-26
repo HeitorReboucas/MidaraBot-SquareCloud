@@ -1,6 +1,6 @@
 // Telas da VIAGEM (regras em viagem.ts).
 //   - Bilheteria: botão "🎫 Comprar passagem" no cartão fixado dos canais de transporte (trem, ônibus, táxi).
-//   - Veículo próprio: "🚗 Viajar" no /perfil e no /celular → MidaraMap (bicicleta, moto, carro).
+//   - Veículo próprio: "🚗 Viajar" no /perfil e no /celular → MiMap (bicicleta, moto, carro).
 //   - Carona (moto, carro, táxi): o motorista escolhe quem chamar; o convite sai no canal onde ele está, com
 //     "✅ Embarcar"; quem embarcou (na mesma cidade) vai junto quando ele parte.
 //
@@ -301,5 +301,5 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
 export const botaoDaBilheteria = (cidade: ChaveCidade) => botao({ id: `via:b:${cidade}`, rotulo: "Comprar passagem", emoji: "🎫", estilo: ButtonStyle.Primary });
 /** O Passe de trem, ao lado da passagem no cartão da bilheteria. */
 export const botaoDoPasse = (cidade: ChaveCidade) => botao({ id: `via:passe:${cidade}`, rotulo: "Passe de trem", emoji: "🎟️" });
-/** Botão de viajar com o próprio veículo (perfil e MidaraMap). */
+/** Botão de viajar com o próprio veículo (perfil e MiMap). */
 export const botaoDoVeiculo = () => botao({ id: "via:v", rotulo: "Viajar", emoji: "🚗" });

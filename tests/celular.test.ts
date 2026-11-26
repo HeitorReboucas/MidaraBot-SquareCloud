@@ -1,5 +1,5 @@
-// Celular: tiers dos apps, notificações, MidaraChat (lidas, bloqueio), MidaraMatch (só com os dois),
-// MidaraGram (curtidas e comentários avisam o autor), MidaraNews (não lidas) e o ranking do banco.
+// Celular: tiers dos apps, notificações, MiChat (lidas, bloqueio), MiMatch (só com os dois),
+// MiGram (curtidas e comentários avisam o autor), MiNews (não lidas) e o ranking do banco.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -39,7 +39,7 @@ test("tiers: I o essencial; II o social; III o Market; IV a moradia; e os limite
   celular("c", "celular_intermediario");
 });
 
-test("MidaraChat: número único, e a primeira mensagem só para quem está nos contatos", () => {
+test("MiChat: número único, e a primeira mensagem só para quem está nos contatos", () => {
   const na = C.numeroDe("a"), nb = C.numeroDe("b");
   assert.match(na, /^090-\d{4}-\d{4}$/);
   assert.notEqual(na, nb);
@@ -51,7 +51,7 @@ test("MidaraChat: número único, e a primeira mensagem só para quem está nos 
   assert.equal(C.adicionarPorNumero("a", nb).ok, false, "já salvo");
 });
 
-test("MidaraChat: não lidas, quem escreve já leu, abrir zera; bloqueio impede os dois", () => {
+test("MiChat: não lidas, quem escreve já leu, abrir zera; bloqueio impede os dois", () => {
   const r = C.mandarMensagem("a", "b", "oi!");
   assert.ok(r.ok);
   C.mandarMensagem("a", "b", "tudo bem?");
@@ -69,7 +69,7 @@ test("MidaraChat: não lidas, quem escreve já leu, abrir zera; bloqueio impede 
   assert.ok(C.mandarMensagem("b", "a", "voltei").ok, "quem recebeu responde sem salvar o contato");
 });
 
-test("MidaraChat: guarda pelo melhor celular dos dois (top: 200), mas conta todas", () => {
+test("MiChat: guarda pelo melhor celular dos dois (top: 200), mas conta todas", () => {
   C.salvarContato("c", "b");
   for (let n = 0; n < 250; n++) C.mandarMensagem("c", "b", `msg ${n}`, 1000 + n);
   const c = C.CONVERSAS.pegar(C.idDaConversa("b", "c"))!;
@@ -78,7 +78,7 @@ test("MidaraChat: guarda pelo melhor celular dos dois (top: 200), mas conta toda
   assert.equal(C.naoLidas(c, "b"), 250);
 });
 
-test("MidaraMatch: só vira match com os dois; quem passou não aparece; abre o chat e avisa o outro", () => {
+test("MiMatch: só vira match com os dois; quem passou não aparece; abre o chat e avisa o outro", () => {
   for (const u of ["a", "b", "c"]) C.salvarBio(u, `Bio de ${u}`);
   assert.equal(C.decidir("a", "b", true).match, false, "só um curtiu");
   C.decidir("a", "c", false);
@@ -93,7 +93,7 @@ test("MidaraMatch: só vira match com os dois; quem passou não aparece; abre o 
   assert.notEqual(C.proximoPerfil("b"), "c", "perfil pausado não aparece");
 });
 
-test("MidaraGram: curtir alterna e avisa o autor só na curtida nova; comentar avisa", () => {
+test("MiGram: curtir alterna e avisa o autor só na curtida nova; comentar avisa", () => {
   C.POSTS.gravar("p1", { autor: "a", legenda: "praia!", foto: "foto.png", canal: "1", mensagem: "2", curtidas: [], comentarios: [], em: 1 });
   C.zerarAvisos("a", "gram");
   assert.equal(C.alternarCurtida("p1", "b"), true);
@@ -108,7 +108,7 @@ test("MidaraGram: curtir alterna e avisa o autor só na curtida nova; comentar a
   assert.equal(C.alternarCurtida("nao-existe", "b"), null);
 });
 
-test("MidaraNews: conta as não lidas até abrir", () => {
+test("MiNews: conta as não lidas até abrir", () => {
   C.publicarNoticia({ titulo: "Festival", texto: "Sábado tem matsuri!", tipo: "equipe" }, 5000);
   C.publicarNoticia({ titulo: "Promoção", texto: "A virou chefe", tipo: "auto" }, 6000);
   C.LIDO.gravar("a", { news: 5500 });
@@ -150,8 +150,8 @@ test("apps em imagem: em pé saem em 528x1168 (sem margem); a conversa e o mapa 
     await desenharMatch(0xd9659f, "21:45", { nome: "B", idade: 25, raca: "Elfo", cidade: "Kyoto", bio: "Oi", foto: null, emoji: "🧝" }, "Curta ou passe"),
     await desenharMatch(0x000000, "21:45", null, "Crie seu perfil"),
     await desenharMapa(0xd9659f, "21:45", [{ chave: "tokyo", nome: "Tokyo" }], "tokyo", "1 cidade", "tokyo"),
-    await desenharLista(0xd9659f, "21:45", { nome: "MidaraChat", emoji: "🗨️" }, "Conversas", { resumo: [{ rotulo: "x", valor: "1" }], linhas: [{ emoji: "💬", titulo: "B", sub: "oi", selo: 2 }], posicao: { inicio: 0, total: 30 } }),
-    await desenharLista(0xd9659f, "21:45", { nome: "MidaraChat", emoji: "🗨️" }, "Conversas", { linhas: [], vazio: { emoji: "💬", frase: "Nada" } }),
+    await desenharLista(0xd9659f, "21:45", { nome: "MiChat", emoji: "🗨️" }, "Conversas", { resumo: [{ rotulo: "x", valor: "1" }], linhas: [{ emoji: "💬", titulo: "B", sub: "oi", selo: 2 }], posicao: { inicio: 0, total: 30 } }),
+    await desenharLista(0xd9659f, "21:45", { nome: "MiChat", emoji: "🗨️" }, "Conversas", { linhas: [], vazio: { emoji: "💬", frase: "Nada" } }),
     await desenharAnuncio(0xd9659f, "21:45", { titulo: "3× Onigiri", emoji: "🍙", preco: "M¥ 50", texto: "fresquinhos", efeito: "+fome", vendedor: "A", retrato: null, emojiDoVendedor: "🧑", quando: "agora", estado: "À venda" }),
     await desenharImovel(0xd9659f, "21:45", { nome: "Mansão Luxo", emoji: "🏰", resumo: "Grande.", preco: "M¥ 4.200.000", cidade: "Kyoto", bau: 200, moradores: 8, iptu: "M¥ 3.000/semana", venda: "50%", saldo: "M¥ 10", podePagar: false, aviso: "Você já tem uma mansão." }),
   ];
@@ -179,7 +179,7 @@ test("apps em imagem: em pé saem em 528x1168 (sem margem); a conversa e o mapa 
   assert.deepEqual([mapa.width, mapa.height], [1168, 648]);
 });
 
-test("MidaraChat: visualizada (lida pelo total) e a conversa avisa quem está com ela aberta", () => {
+test("MiChat: visualizada (lida pelo total) e a conversa avisa quem está com ela aberta", () => {
   C.salvarContato("a", "b");
   const avisos: string[] = [];
   const parar = C.aoMudarConversa((id) => avisos.push(id));
@@ -199,7 +199,7 @@ test("MidaraChat: visualizada (lida pelo total) e a conversa avisa quem está co
   parar();
 });
 
-test("MidaraNews no canal: só as que faltam postar, da mais antiga; cartão e anúncio cabem no Discord", async () => {
+test("MiNews no canal: só as que faltam postar, da mais antiga; cartão e anúncio cabem no Discord", async () => {
   const { cartaoDaNoticia, cartaoDoAnuncio } = await import("../src/sistemas/celular/telas.ts");
   const antes = C.noticiasSemPost().length;
   const id = C.publicarNoticia({ titulo: "Matéria", texto: "Texto da matéria do jornal.", tipo: "jornal", autor: "a" }, 9000);
@@ -213,7 +213,7 @@ test("MidaraNews no canal: só as que faltam postar, da mais antiga; cartão e a
   assert.ok(JSON.stringify(an.components[0]!.toJSON()).includes("cel:anuncio:quero:x"));
 });
 
-test("MidaraGram: apagar a postagem tira o registro (e o post do canal tem o botão Apagar)", async () => {
+test("MiGram: apagar a postagem tira o registro (e o post do canal tem o botão Apagar)", async () => {
   const { apagarPostDoGram } = await import("../src/sistemas/celular/telas.ts");
   C.POSTS.gravar("px", { autor: "a", legenda: "oi", foto: null, canal: "1", mensagem: "2", curtidas: [], comentarios: [], em: 1 });
   const p = await cartaoDoPost("px", C.POSTS.pegar("px")!, 0xd9659f);
@@ -223,7 +223,7 @@ test("MidaraGram: apagar a postagem tira o registro (e o post do canal tem o bot
   assert.equal(await apagarPostDoGram(null, "px"), null, "apagar de novo não faz nada");
 });
 
-test("MidaraGram: seguir alterna, avisa só no seguir, conta seguidores; o perfil tem Seguir e o post do canal, Perfil", async () => {
+test("MiGram: seguir alterna, avisa só no seguir, conta seguidores; o perfil tem Seguir e o post do canal, Perfil", async () => {
   const { telaPerfilGram } = await import("../src/sistemas/celular/telas.ts");
   C.zerarAvisos("c", "gram");
   assert.equal(C.alternarSeguir("a", "c"), true);
@@ -274,7 +274,7 @@ test("navegação do celular: 🏠 Início na última linha; rolagem com IDs dif
   }
 });
 
-test("MidaraMarket: anuncia um item da mochila e outra pessoa compra direto (conta → conta, item junto)", async () => {
+test("MiMarket: anuncia um item da mochila e outra pessoa compra direto (conta → conta, item junto)", async () => {
   const K = await import("../src/sistemas/celular/classificados.ts");
   const { mochilaDe } = await import("../src/sistemas/mochila.ts");
   MOCHILAS.gravar("a", { itens: [{ id: "celular_top", nome: "x", emoji: "📱", qtd: 1 }, { id: "onigiri", nome: "Onigiri", emoji: "🍙", qtd: 3 }] });

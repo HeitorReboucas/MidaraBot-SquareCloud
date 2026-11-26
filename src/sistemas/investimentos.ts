@@ -29,7 +29,7 @@ export type Resultado = { ok: true } | { ok: false; erro: string };
 /** Aplica `valor` da conta. Recomeça o prazo de 7 dias. */
 export function aplicar(u: string, valor: number, agora = Date.now()): Resultado {
   const teto = tetoDe(u);
-  if (!teto) return { ok: false, erro: "Investir pede um celular intermediário (tier III) ou melhor." };
+  if (!teto) return { ok: false, erro: "Investir pede um Celular Taiyo (tier III) ou melhor." };
   if (!Number.isInteger(valor) || valor < 1) return { ok: false, erro: "Digite um valor inteiro a partir de M¥ 1." };
   const inv = investimentoDe(u);
   if (inv.saldo + valor > teto) return { ok: false, erro: `O teto do seu celular é M¥ ${teto.toLocaleString("pt-BR")} aplicados (você já tem M¥ ${inv.saldo.toLocaleString("pt-BR")}).` };

@@ -48,9 +48,9 @@ export const PRIMEIROS_PASSOS: Guia = {
         texto: lista([
           `Todo personagem novo começa com ${my(POR_PERSONAGEM.carteira)} na carteira.`,
           celular && shopping
-            ? `Primeira compra: o 📱 Celular básico, ${my(celular.preco)} no ${ondeFica(shopping)}. Sem celular não há emprego (o MidaraJobs é um app).`
-            : "Primeira compra: um celular. Sem celular não há emprego (o MidaraJobs é um app).",
-          "Depois: `/celular` → 💼 MidaraJobs para procurar vaga.",
+            ? `Primeira compra: o 📱 Celular Hoshi, ${my(celular.preco)} no ${ondeFica(shopping)}. Sem celular não há emprego (o MiJobs é um app).`
+            : "Primeira compra: um celular. Sem celular não há emprego (o MiJobs é um app).",
+          "Depois: `/celular` → 💼 MiJobs para procurar vaga.",
         ]),
       },
       {

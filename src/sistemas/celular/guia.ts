@@ -1,4 +1,4 @@
-// 📖 GUIA DAS CIDADES, dentro do 🗺️ MidaraMap (documento "Sistemas Fundamentais": regiões, estabelecimentos,
+// 📖 GUIA DAS CIDADES, dentro do 🗺️ MiMap (documento "Sistemas Fundamentais": regiões, estabelecimentos,
 // serviços e pontos turísticos; 26/11/2026). Três telas, todas em imagem de celular (padrão do celular):
 //   1. o guia da cidade (ou escola): região, distância e trem a partir de onde você está, e as seções;
 //   2. uma seção (📸 pontos turísticos, 🍜 comer e beber, 🛍️ compras, 🎉 lazer, 🧭 serviços...): os lugares;
@@ -51,7 +51,7 @@ export function servicosDoLugar(r: Regiao, l: Lugar): { emoji: string; texto: st
     const noites = Object.values(QUARTOS).map((q) => q.noite);
     s.push({ emoji: "🛏️", texto: `Hotel: quartos de ${ienes(Math.min(...noites))} a ${ienes(Math.max(...noites))} a noite` });
   }
-  if (e) s.push({ emoji: "💼", texto: `${e.tipo === "publica" ? "Emprego público" : "Emprego"}: ${e.cargos.length} cargos no MidaraJobs` });
+  if (e) s.push({ emoji: "💼", texto: `${e.tipo === "publica" ? "Emprego público" : "Emprego"}: ${e.cargos.length} cargos no MiJobs` });
   if (l.vinte) s.push({ emoji: "🍸", texto: "Bebida alcoólica só para quem tem 20+" });
   if (!s.length) s.push({ emoji: "🌸", texto: "Lugar livre de RP: é só chegar e escrever" });
   return s;
@@ -64,7 +64,7 @@ export async function telaGuia(u: string, cor: number, membro: GuildMember | nul
   const aqui = !local.viagem && local.cidade === cidade;
   const trem = local.viagem || aqui ? null : cotar(local.cidade, cidade, "trem");
   const secoes = secoesDa(r);
-  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraMap", emoji: "📖" }, `Guia de ${r.nome}`, {
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiMap", emoji: "📖" }, `Guia de ${r.nome}`, {
     resumo: [
       { rotulo: "Região", valor: NOME_DA_REGIAO[REGIAO[cidade]] },
       { rotulo: "Daqui", valor: local.viagem ? "Em viagem" : aqui ? "Aqui" : trem?.ok ? PERTO[trem.distancia] : "—" },
@@ -95,7 +95,7 @@ export async function telaSecao(cor: number, r: Regiao, s: SecaoDoGuia, inicio =
   const todos = lugaresDa(r, s);
   const janela = linhasDaLista({ frase: true, rotulo: true });
   const i = inicioValido(inicio, todos.length, janela);
-  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraMap", emoji: SECOES[s].emoji }, `Guia de ${r.nome}`, {
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiMap", emoji: SECOES[s].emoji }, `Guia de ${r.nome}`, {
     frase: SECOES[s].resumo,
     rotulo: SECOES[s].nome,
     linhas: todos.slice(i, i + janela).map((l) => ({ emoji: l.emoji, titulo: l.titulo, sub: l.topico })),

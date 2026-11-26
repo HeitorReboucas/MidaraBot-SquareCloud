@@ -1,4 +1,4 @@
-// Telas dos CLASSIFICADOS do 🛒 MidaraMarket (compra direta, pedido do dono 26/11/2026). Regras em classificados.ts;
+// Telas dos CLASSIFICADOS do 🛒 MiMarket (compra direta, pedido do dono 26/11/2026). Regras em classificados.ts;
 // o roteamento dos cliques fica em telas.ts (tratarCelular).
 //
 // IDs: cel:anuncio (lista) | cel:anuncio:l:<início>:<k> (rolagem) | cel:anuncio:ver (menu) | cel:anuncio:v:<anúncio>
@@ -34,7 +34,7 @@ const retrato = (u: string) => caminhoDaImagem(FICHAS.pegar(u)?.aparencia);
 const emojiDe = (u: string) => racaPorChave(FICHAS.pegar(u)?.raca)?.emoji ?? "🌸";
 const emojiDoAnuncio = (a: Anuncio) => (a.item ? itemPorId(a.item)?.emoji : null) ?? "🛍️";
 
-// ---------------- No canal 🛍️・midaramarket ----------------
+// ---------------- No canal 🛍️・mimarket ----------------
 
 /** O anúncio no canal, em imagem (como num app de classificados). Com item: 🛒 Comprar (pelo app) e 💬 Tenho interesse. */
 export async function cartaoDoAnuncio(id: string, a: Anuncio, guild: Guild | null = null): Promise<Payload> {
@@ -81,7 +81,7 @@ export async function telaClassificados(u: string, cor: number, inicio: number, 
   const janela = linhasDaLista({ resumo: true, rotulo: true });
   const i = inicioValido(inicio, todos.length, janela);
   const visiveis = todos.slice(i, i + janela);
-  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraMarket", emoji: "🛒" }, "Classificados ・ compra direta", {
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiMarket", emoji: "🛒" }, "Classificados ・ compra direta", {
     resumo: [{ rotulo: "Na sua conta", valor: ienes(saldoDe(`banco:${u}`)) }, { rotulo: "Seus anúncios", valor: `${meus.length}/${maxAnuncios(u)}` }],
     rotulo: todos.length ? `À venda ・ ${i + 1}-${i + visiveis.length} de ${todos.length}` : "À venda",
     linhas: visiveis.map(([, a]) => ({
@@ -92,7 +92,7 @@ export async function telaClassificados(u: string, cor: number, inicio: number, 
     vazio: { emoji: "🛍️", frase: "Nenhum anúncio agora. Que tal anunciar algo da sua mochila?" },
   });
   return cartao(cor, [
-    imagem("attachment://app.png", "MidaraMarket: classificados"),
+    imagem("attachment://app.png", "MiMarket: classificados"),
     recado ? aviso(recado.tipo, recado.frase) : null,
     visiveis.length ? menu("cel:anuncio:ver", "🛍️ Abrir um anúncio", visiveis.map(([id, a]) => ({
       valor: id, rotulo: a.titulo.slice(0, 100), emoji: emojiDoAnuncio(a),
@@ -138,7 +138,7 @@ export async function telaConfirmarCompra(u: string, cor: number, id: string): P
   const an = anexos();
   const conta = saldoDe(`banco:${u}`);
   return cartao(cor, [
-    barraDoApp("MidaraMarket", "classificados"),
+    barraDoApp("MiMarket", "classificados"),
     tituloComIcone(await an.icone(emojiDoAnuncio(a)), emojiDoAnuncio(a), `Comprar ${a.titulo}?`, `De ${nomeDe(a.autor)}`, "brilho"),
     texto([
       `💳 **${ienesPorExtenso(a.preco)}**`,
@@ -166,7 +166,7 @@ export async function comprarPeloApp(u: string, cor: number, id: string, guild: 
 export function formularioDeAnuncio(u: string): ModalBuilder | null {
   const itens = vendaveis(u).slice(0, 25);
   if (!itens.length) return null;
-  return new ModalBuilder().setCustomId("celform:anuncio").setTitle("Anunciar no MidaraMarket").addLabelComponents(
+  return new ModalBuilder().setCustomId("celform:anuncio").setTitle("Anunciar no MiMarket").addLabelComponents(
     new LabelBuilder().setLabel("O que vai vender").setDescription("Um item da sua mochila").setStringSelectMenuComponent(
       new StringSelectMenuBuilder().setCustomId("item").setMinValues(1).setMaxValues(1)
         .addOptions(itens.map((x) => ({ label: x.nome.slice(0, 100), value: x.id, description: `${x.livre} livre(s) na mochila`, emoji: x.emoji })))),
@@ -179,7 +179,7 @@ export function formularioDeAnuncio(u: string): ModalBuilder | null {
 
 const numero = (t: string) => Number(t.replace(/[.\s]/g, "").replace(/^M¥/i, "").trim());
 
-/** Publica o anúncio do formulário no canal 🛍️・midaramarket. */
+/** Publica o anúncio do formulário no canal 🛍️・mimarket. */
 export async function publicarAnuncio(i: ModalSubmitInteraction, u: string): Promise<Recado> {
   if (!i.guild) return { tipo: "erro", frase: "Só dentro do servidor." };
   const v = validarAnuncio(u, {
@@ -189,7 +189,7 @@ export async function publicarAnuncio(i: ModalSubmitInteraction, u: string): Pro
   if (!v.ok) return { tipo: "erro", frase: v.erro };
   const canalId = lerEstado().canais.midaramarket;
   const canal = canalId ? await i.guild.channels.fetch(canalId).catch(() => null) : null;
-  if (!canal?.isTextBased()) return { tipo: "erro", frase: "O canal do MidaraMarket ainda não existe. Avise a equipe." };
+  if (!canal?.isTextBased()) return { tipo: "erro", frase: "O canal do MiMarket ainda não existe. Avise a equipe." };
   const id = `${Date.now().toString(36)}${u.slice(-4)}`;
   const anuncio: Anuncio = { ...v.anuncio, canal: canal.id, mensagem: "" };
   const msg = await canal.send(await cartaoDoAnuncio(id, anuncio, i.guild));

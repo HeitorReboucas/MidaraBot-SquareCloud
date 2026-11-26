@@ -1,4 +1,4 @@
-// CLASSIFICADOS do 🛒 MidaraMarket com COMPRA DIRETA (pedido do dono, 26/11/2026: "em vez de a troca ser pelo /dar
+// CLASSIFICADOS do 🛒 MiMarket com COMPRA DIRETA (pedido do dono, 26/11/2026: "em vez de a troca ser pelo /dar
 // e pelo /trocar, comprar direto pelo app"). As regras; as telas ficam em market.ts.
 //
 //   - Quem anuncia escolhe um ITEM da mochila (do catálogo), a quantidade e o PREÇO do lote. O item continua na
@@ -7,7 +7,7 @@
 //   - Quem compra paga pela CONTA do MiBank (o app só usa a conta, como as lojas) e o dinheiro vai para a CONTA de
 //     quem anunciou. Tudo numa transação: o dinheiro e o item mudam de mão juntos, ou nada muda.
 //   - Respeita o espaço da mochila de quem compra e a idade do álcool. Comprar e anunciar pedem o app (tier III+).
-//   - O vendedor é avisado no MidaraChat (notificação só no celular).
+//   - O vendedor é avisado no MiChat (notificação só no celular).
 //   - Anúncio antigo, sem item (texto livre), continua só com "Tenho interesse".
 
 import { transacao } from "../../data/banco.ts";
@@ -18,7 +18,7 @@ import { IDADE_PARA_ALCOOL } from "../lojas.ts";
 import { MOCHILAS, ienes, mochilaDe, semEspaco, transferir } from "../mochila.ts";
 import { ANUNCIOS, anunciosAtivos, anunciosDe, avisoNaConversa, maxAnuncios, nomeDe, tierDe, type Anuncio } from "./dados.ts";
 
-/** O MidaraMarket é do celular tier III. */
+/** O MiMarket é do celular tier III. */
 export const TIER_DO_MARKET = 3;
 export const PRECO_MAXIMO = 10_000_000;
 
@@ -39,8 +39,8 @@ export type Validacao = { ok: true; anuncio: Omit<Anuncio, "canal" | "mensagem">
 
 /** Confere um anúncio novo (não grava). */
 export function validarAnuncio(u: string, d: { item: string; qtd: number; preco: number; texto: string }, agora = Date.now()): Validacao {
-  if (tierDe(u) < TIER_DO_MARKET) return { ok: false, erro: "Anunciar pede o MidaraMarket: celular tier III ou melhor." };
-  if (anunciosDe(u).length >= maxAnuncios(u)) return { ok: false, erro: `Seu celular deixa ${maxAnuncios(u)} anúncio(s) ao mesmo tempo (o top de linha, 3).` };
+  if (tierDe(u) < TIER_DO_MARKET) return { ok: false, erro: "Anunciar pede o MiMarket: celular tier III ou melhor." };
+  if (anunciosDe(u).length >= maxAnuncios(u)) return { ok: false, erro: `Seu celular deixa ${maxAnuncios(u)} anúncio(s) ao mesmo tempo (o Ginga, 3).` };
   const c = itemPorId(d.item);
   const v = vendaveis(u).find((x) => x.id === d.item);
   if (!c || !v) return { ok: false, erro: "Esse item não está livre na sua mochila." };
@@ -64,7 +64,7 @@ export function comprarAnuncio(comprador: string, id: string, agora = Date.now()
   if (a.autor === comprador) return { ok: false, erro: "Esse anúncio é seu." };
   const f = FICHAS.pegar(comprador);
   if (!f) return { ok: false, erro: "Você ainda não tem ficha aprovada." };
-  if (tierDe(comprador) < TIER_DO_MARKET) return { ok: false, erro: "Comprar pelo MidaraMarket pede um celular tier III ou melhor." };
+  if (tierDe(comprador) < TIER_DO_MARKET) return { ok: false, erro: "Comprar pelo MiMarket pede um celular tier III ou melhor." };
   const c = itemPorId(a.item);
   if (!c) return { ok: false, erro: "Esse item não existe mais." };
   if (c.alcool && f.idade < IDADE_PARA_ALCOOL) return { ok: false, erro: `Bebida alcoólica: só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.` };
@@ -86,12 +86,12 @@ export function comprarAnuncio(comprador: string, id: string, agora = Date.now()
       if (!r.ok) throw new Recusa(r.erro);
       const cheia = semEspaco(comprador, antes, r.para);
       if (cheia) throw new Recusa(cheia);
-      mover(`banco:${comprador}`, `banco:${a.autor}`, preco, "compra", `MidaraMarket: ${qtd}× ${c.nome} (${nomeDe(a.autor)} → ${nomeDe(comprador)})`);
+      mover(`banco:${comprador}`, `banco:${a.autor}`, preco, "compra", `MiMarket: ${qtd}× ${c.nome} (${nomeDe(a.autor)} → ${nomeDe(comprador)})`);
       // A compra é pela conta (não mexe na carteira, que mora na mochila): as mochilas só mudam de itens.
       MOCHILAS.gravar(a.autor, r.de);
       MOCHILAS.gravar(comprador, r.para);
       const vendido = ANUNCIOS.gravar(id, { ...atual, ativo: false, comprador, vendidoEm: agora });
-      avisoNaConversa(comprador, a.autor, `🛍️ ${nomeDe(comprador)} comprou o seu anúncio "${a.titulo}" por ${ienes(preco)} no MidaraMarket. O dinheiro já está na sua conta.`, agora);
+      avisoNaConversa(comprador, a.autor, `🛍️ ${nomeDe(comprador)} comprou o seu anúncio "${a.titulo}" por ${ienes(preco)} no MiMarket. O dinheiro já está na sua conta.`, agora);
       return { ok: true as const, anuncio: vendido };
     });
   } catch (e) {

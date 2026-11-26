@@ -84,7 +84,7 @@ export async function garantirPaineisDasLojas(guild: Guild): Promise<void> {
   for (const c of canais) await atualizarCartaoDoLugar(guild, c).catch((err) => console.error(`Cartão do lugar ${c}:`, err));
 }
 
-// ---------------- App MidaraMarket ----------------
+// ---------------- App MiMarket ----------------
 
 const nomeDaCidade = (e: Empresa) => [...CIDADES, ...ESCOLAS].find((c) => c.chave === e.canal.split("_")[0])?.nome ?? "";
 const png = (b: Buffer) => [new AttachmentBuilder(b, { name: "app.png" })];
@@ -96,7 +96,7 @@ export async function telaApp(u: string, cor: number, inicio = 0, recado?: Recad
   const lojas = LOJAS.map((l) => empresaPorId(l.empresa)!);
   const janela = linhasDaLista({ resumo: true, rotulo: true });
   const i = inicioValido(inicio, lojas.length, janela);
-  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraMarket", emoji: "🛒" }, "Tudo o que a cidade vende", {
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiMarket", emoji: "🛒" }, "Tudo o que a cidade vende", {
     resumo: [{ rotulo: "Na sua conta", valor: ienes(saldoDe(`banco:${u}`)) }, { rotulo: "Entrega", valor: `+${taxaDaEntrega(tierDoCelular(u)) * 100}%` }],
     rotulo: `Lojas ・ ${i + 1}-${Math.min(lojas.length, i + janela)} de ${lojas.length}`,
     linhas: lojas.slice(i, i + janela).map((e) => {
@@ -107,11 +107,11 @@ export async function telaApp(u: string, cor: number, inicio = 0, recado?: Recad
     posicao: { inicio: i, total: lojas.length },
   });
   return cartao(cor, [
-    imagem("attachment://app.png", "MidaraMarket: lojas"),
+    imagem("attachment://app.png", "MiMarket: lojas"),
     recado ? aviso(recado.tipo, recado.frase) : null,
     texto(pode
       ? "-# 📦 Mesmo preço do balcão + entrega, pago pela **conta** do MiBank. No balcão (o cartão fixado no canal da loja) não tem entrega e dá para pagar com a carteira."
-      : "-# 📵 O MidaraMarket é um app de **celular tier III ou IV**. Sem ele, compre no balcão: o painel fica fixado no canal de cada loja."),
+      : "-# 📵 O MiMarket é um app de **celular tier III ou IV**. Sem ele, compre no balcão: o painel fica fixado no canal de cada loja."),
     pode ? menu("loja:menu", "🏬 Escolha a loja", lojas.map((e) => ({
       valor: e.id, rotulo: e.nome, emoji: e.emoji, descricao: prateleira(e.id).map((p) => p.item.nome).join(", ").slice(0, 100),
     }))) : null,
@@ -125,7 +125,7 @@ async function telaLojaNoApp(u: string, e: Empresa, cor: number, inicio = 0, rec
   const itens = prateleira(e.id);
   const janela = linhasDaLista({ resumo: true, rotulo: true });
   const i = inicioValido(inicio, itens.length, janela);
-  const img = await desenharLista(cor, horaDeBrasilia(), { nome: e.nome, emoji: e.emoji }, `MidaraMarket ・ ${nomeDaCidade(e)}`, {
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: e.nome, emoji: e.emoji }, `MiMarket ・ ${nomeDaCidade(e)}`, {
     resumo: [{ rotulo: "Na sua conta", valor: ienes(saldoDe(`banco:${u}`)) }, { rotulo: "Entrega", valor: `+${taxaDaEntrega(tierDoCelular(u)) * 100}%` }],
     rotulo: `Produtos ・ ${itens.length}`,
     linhas: itens.slice(i, i + janela).map((p) => ({
@@ -180,7 +180,7 @@ async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number
   const menorDeIdade = p.item.alcool && (FICHAS.pegar(u)?.idade ?? 0) < IDADE_PARA_ALCOOL;
   const app = via === "app";
   return cartao(corDa(e), [
-    app ? barraDoApp("MidaraMarket", e.nome) : null,
+    app ? barraDoApp("MiMarket", e.nome) : null,
     tituloComIcone(await a.icone(p.item.emoji), p.item.emoji, p.item.nome, `${e.nome} ・ ${ienes(p.preco)} cada`, "brilho", `-# ${p.item.efeito}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     menorDeIdade ? aviso("bloqueio", `Bebida alcoólica: só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.`) : null,
@@ -210,7 +210,7 @@ async function telaConfirmar(u: string, e: Empresa, via: Via, id: string, qtd: n
   const sufixo = `${e.id}:${LETRA[via]}:${id}:${qtd}:${LETRA_PAGA[pg]}`;
   const app = via === "app";
   return cartao(corDa(e), [
-    app ? barraDoApp("MidaraMarket", e.nome) : null,
+    app ? barraDoApp("MiMarket", e.nome) : null,
     tituloComIcone(await a.icone(item.emoji), item.emoji, `Comprar ${qtd}× ${item.nome}?`, e.nome, "brilho"),
     divisoria(),
     texto([
@@ -284,7 +284,7 @@ export async function tratarLoja(i: Interaction): Promise<boolean> {
       comprando.add(u);
       try {
         const r = comprar(u, e.id, item, Number(n) || 1, via, PAGA[pg] ?? "carteira");
-        // Comprou celular: já libera a 📱 MIDARAHUB (o cargo do celular).
+        // Comprou celular: já libera a 📱 MIHUB (o cargo do celular).
         if (r.ok && r.item.tier && i.guild) await sincronizarCelulares(i.guild, u).catch(() => 0);
         await mostrar(r.ok
           ? await telaLoja(u, e, via, { tipo: "sucesso", frase: `Comprou **${r.qtd}× ${r.item.nome}** por ${ienes(r.pago)}. Já está na sua 🎒 mochila!` }, cor)

@@ -1,5 +1,5 @@
 // Catálogo das LOJAS (economia, etapa 3; proposta aprovada pelo dono em 25/11/2026). Cada loja é uma
-// EMPRESA (src/data/empresas.ts): vende no balcão do canal dela e pelo app MidaraMarket.
+// EMPRESA (src/data/empresas.ts): vende no balcão do canal dela e pelo app MiMarket.
 //   - Preço: cada loja cobra de 85% a 130% do preço BASE do item (src/data/itens.ts), sorteado com a
 //     semente "loja:<empresa>:<item>" (sempre o mesmo). A equipe muda pelo /admin lojas.
 //   - Estoque máximo pela raridade (ou o número da loja); o estoque mesmo fica em src/sistemas/lojas.ts.
@@ -29,7 +29,7 @@ export const LOJAS: readonly Loja[] = [
   l("academia", "agua", "energetico", "shake_de_proteina"),
   // Lojas novas
   l("farmacia", "remedio", "kit_primeiros_socorros", "curativo", "lenco_umedecido", "desodorante", "kit_de_higiene"),
-  // Celular básico com preço FIXO de 450: cabe nos M¥ 500 iniciais (sem celular não há emprego).
+  // Celular Hoshi com preço FIXO de 450: cabe nos M¥ 500 iniciais (sem celular não há emprego).
   l("shopping", ["celular_basico", 10, 450], ["celular_popular", 6], ["celular_intermediario", 4], ["celular_top", 2], ["alianca", 1], "bolsa", "mochila_escolar", "mala_de_viagem", "bicicleta"),
   l("concessionaria", ["carro_compacto", 4], ["carro", 3], ["minivan", 2], ["esportivo_luxo", 1]),
   l("motokaze", ["scooter", 5], ["moto", 4], ["moto_esportiva", 2]),

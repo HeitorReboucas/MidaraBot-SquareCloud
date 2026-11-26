@@ -1,4 +1,4 @@
-// A PLANTA da moradia em imagem (app 🏠 MidaraHome, cômodos: pedido do dono, 26/11/2026): o celular em pé com o
+// A PLANTA da moradia em imagem (app 🏠 MiHome, cômodos: pedido do dono, 26/11/2026): o celular em pé com o
 // resumo (baú, moradores, IPTU ou obra) e uma grade de 3 colunas, um cartão por cômodo (ícone, nome, nível em
 // bolinhas, obra em andamento) e os espaços livres tracejados. Peças do kit (celular-kit.ts).
 

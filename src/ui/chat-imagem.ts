@@ -1,4 +1,4 @@
-// A CONVERSA do 💬 MidaraChat em imagem, com o celular DEITADO (pedido do dono, 26/11/2026: "a imagem do chat podia
+// A CONVERSA do 💬 MiChat em imagem, com o celular DEITADO (pedido do dono, 26/11/2026: "a imagem do chat podia
 // ser deitada, com opções de subir a conversa ou descer"). Bolhas: as suas à direita, na sua cor; as da outra pessoa
 // à esquerda, em branco; avisos do sistema no meio. A janela mostra o que cabe, ancorada:
 //   - pelo FIM (`{ ate }`: a última mensagem mostrada é a de índice ate − 1; o normal, e o "descer");

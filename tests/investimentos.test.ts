@@ -18,10 +18,10 @@ E.prepararEconomia();
 E.mover("mibank", "banco:a", 20_000, "admin", "teste: dinheiro na conta");
 
 test("teto pelo celular e aplicação da conta", () => {
-  assert.match((I.aplicar("a", 100, t0) as { erro: string }).erro, /celular/);
-  MOCHILAS.gravar("a", { ...MOCHILAS.pegar("a")!, itens: [{ id: "celular_popular", nome: "Celular popular", emoji: "☎️", qtd: 1 }] });
+  assert.match((I.aplicar("a", 100, t0) as { erro: string }).erro, /celular/i);
+  MOCHILAS.gravar("a", { ...MOCHILAS.pegar("a")!, itens: [{ id: "celular_popular", nome: "Celular Tsuki", emoji: "☎️", qtd: 1 }] });
   assert.match((I.aplicar("a", 100, t0) as { erro: string }).erro, /tier III/, "popular não investe");
-  MOCHILAS.gravar("a", { ...MOCHILAS.pegar("a")!, itens: [{ id: "celular_intermediario", nome: "Celular intermediário", emoji: "📲", qtd: 1 }] });
+  MOCHILAS.gravar("a", { ...MOCHILAS.pegar("a")!, itens: [{ id: "celular_intermediario", nome: "Celular Taiyo", emoji: "📲", qtd: 1 }] });
   assert.equal(I.tetoDe("a"), 60_000);
   assert.match((I.aplicar("a", 60_001, t0) as { erro: string }).erro, /teto/);
   const naConta = E.saldoDaConta("a");

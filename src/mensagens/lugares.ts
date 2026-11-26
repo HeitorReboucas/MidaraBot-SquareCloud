@@ -65,7 +65,7 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     loja ? divisoria() : null,
     // Pedido do dono (26/11/2026): a lista de produtos não fica no cartão fixado; o 🛒 Abrir loja mostra tudo só para quem clicou.
     loja ? secao("🛒", `Balcão: ${loja.nome}`, "Toque em **🛒 Abrir loja** para ver os produtos, os preços e o estoque e comprar (só você vê).") : null,
-    loja ? texto(`-# 📱 De longe? Com celular tier III ou mais: /celular → 🛒 MidaraMarket (entrega +${TAXA_DO_APP * 100}%; no top de linha, +5%).`) : null,
+    loja ? texto(`-# 📱 De longe? Com celular tier III ou mais: /celular → 🛒 MiMarket (entrega +${TAXA_DO_APP * 100}%; no Ginga, +5%).`) : null,
     terminal ? divisoria() : null,
     terminal ? secao("🎫", "Bilheteria", MEIOS_PUBLICOS.map((m) => `${MEIOS[m]!.emoji} **${MEIOS[m]!.nome}**: ${MEIOS[m]!.minutos.perto} a ${MEIOS[m]!.minutos.muito ?? MEIOS[m]!.minutos.longe} min`)
       .concat(`🎟️ **Passe de trem** ・ ${ienes(PRECO_DO_PASSE)}: uma viagem de trem para qualquer cidade, guardada na mochila`),

@@ -208,7 +208,7 @@ export async function desenharVitrine(corNumero: number, v: Vitrine): Promise<Bu
   const linhasI = Math.ceil(v.imoveis.length / COLUNAS_IMOVEL);
   const hI = painel(linhasI, ALTURA_IMOVEL);
   let yi = await secao(t, "🏠", "Imóveis", y, hI);
-  if (!v.imoveis.length) await vazioDaSecao(t, "Nenhum imóvel ainda: compra pelo /celular, no MidaraHome", yi);
+  if (!v.imoveis.length) await vazioDaSecao(t, "Nenhum imóvel ainda: compra pelo /celular, no MiHome", yi);
   const li = (IN - 2 * PAD_PAINEL - GAP * (COLUNAS_IMOVEL - 1)) / COLUNAS_IMOVEL;
   for (const [n, im] of v.imoveis.entries()) {
     const x = PAD + PAD_PAINEL + (n % COLUNAS_IMOVEL) * (li + GAP);

@@ -1,5 +1,5 @@
 // GUIA DAS CIDADES (documento "Sistemas Fundamentais": "informações sobre regiões, estabelecimentos, serviços e
-// pontos turísticos"; 26/11/2026). Fica dentro do 🗺️ MidaraMap: cada cidade e escola tem o seu 📖 Guia, com a
+// pontos turísticos"; 26/11/2026). Fica dentro do 🗺️ MiMap: cada cidade e escola tem o seu 📖 Guia, com a
 // região, como chegar e os lugares separados em SEÇÕES. Aqui só a seção de cada lugar; o resto (lojas, empresas,
 // bilheteria, hotel, +20) o guia tira dos próprios sistemas, para nunca ficar desatualizado.
 //

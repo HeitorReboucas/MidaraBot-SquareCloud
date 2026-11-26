@@ -36,9 +36,9 @@ export const PERSONAGENS: Record<string, Fixa> = {
 
 
   midaragram: () =>
-    tela("personagens", ["📸", "MidaraGram", "A rede social da cidade", "brilho"], [
+    tela("personagens", ["📸", "MiGram", "A rede social da cidade", "brilho"], [
       secao("📱", "Como funciona", galhos([
-        "Publique pelo **/celular → 📸 MidaraGram**: uma foto e uma legenda do seu personagem",
+        "Publique pelo **/celular → 📸 MiGram**: uma foto e uma legenda do seu personagem",
         "Cada publicação aparece aqui, com ❤️ **Curtir** e 💬 **Comentar**",
         "Quem publicou fica sabendo pelas notificações do celular",
       ], "coracao")),
@@ -46,21 +46,21 @@ export const PERSONAGENS: Record<string, Fixa> = {
     ]),
 
   midaranews: () =>
-    tela("personagens", ["📰", "MidaraNews", "O jornal da cidade", "brilho"], [
+    tela("personagens", ["📰", "MiNews", "O jornal da cidade", "brilho"], [
       secao("🗞️", "De onde vem cada notícia", galhos([
         "📣 **Equipe**: avisos e eventos oficiais",
-        "🖋️ **Jornal**: matérias de quem trabalha no **📰 Midara Shimbun**, publicadas pelo **/celular → 📰 MidaraNews**",
+        "🖋️ **Jornal**: matérias de quem trabalha no **📰 Midara Shimbun**, publicadas pelo **/celular → 📰 MiNews**",
         "🤖 **Automáticas**: promoções no trabalho, aniversários e o que mais acontecer na cidade",
       ], "estrela")),
-      texto(`-# Tudo aparece aqui e no app do celular. Quer escrever? As vagas de repórter estão no 💼 MidaraJobs ${kaomoji("animado", "news")}`),
+      texto(`-# Tudo aparece aqui e no app do celular. Quer escrever? As vagas de repórter estão no 💼 MiJobs ${kaomoji("animado", "news")}`),
     ]),
 
   midaramarket: () =>
-    tela("personagens", ["🛍️", "MidaraMarket", "Classificados da cidade", "brilho"], [
+    tela("personagens", ["🛍️", "MiMarket", "Classificados da cidade", "brilho"], [
       secao("📢", "Como anunciar", galhos([
-        "Pelo **/celular → 🛒 MidaraMarket → 📢 Classificados** (celular tier III ou IV; o top de linha anuncia 3 de uma vez)",
+        "Pelo **/celular → 🛒 MiMarket → 📢 Classificados** (celular tier III ou IV; o Ginga anuncia 3 de uma vez)",
         "Escreva o que vende ou procura e, se quiser, o preço",
-        "Quem se interessar clica em **💬 Tenho interesse**: abre uma conversa no MidaraChat com você",
+        "Quem se interessar clica em **💬 Tenho interesse**: abre uma conversa no MiChat com você",
         "A troca de verdade é pelo **/dar** ou pela mesa do **/trocar** (seguras e confirmadas)",
       ], "coracao")),
       texto(`-# Encerre o anúncio pelo app quando vender. Golpe é banimento ${kaomoji("aviso", "market")}`),
@@ -69,7 +69,7 @@ export const PERSONAGENS: Record<string, Fixa> = {
   apartamentos: () =>
     tela("personagens", ["🏢", "Apartamentos", "Cada apartamento é um tópico", "brilho"], [
       secao("🔑", "Como funciona", galhos([
-        "Compre pelo **/celular → 🏠 MidaraHome**: o bot abre o seu tópico aqui (alugar, só quarto no Hotel Lumière)",
+        "Compre pelo **/celular → 🏠 MiHome**: o bot abre o seu tópico aqui (alugar, só quarto no Hotel Lumière)",
         "**Privado**: só você, os moradores e os convidados entram. **Aberto**: quem tem ficha visita",
         "Pelo painel (no tópico ou no app): 😴 dormir, 🚿 banho, 📦 baú e 👥 convivência",
         "**Contas da casa** (luz, água e gás) toda semana, da conta do dono; sem saldo, a casa fica sem luz até alguém pagar",

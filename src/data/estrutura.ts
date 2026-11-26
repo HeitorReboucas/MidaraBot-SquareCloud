@@ -186,20 +186,20 @@ export const CATEGORIAS: Categoria[] = [
   ]),
   // As redes do celular (pedido do dono, 25/11/2026): só o bot posta; o jogador publica pelo /celular. Só quem
   // TEM CELULAR vê (cargo 📱 Celular, que o bot dá e tira sozinho: src/sistemas/celular/cargo.ts).
-  categoria("midarahub", "📱", "MIDARAHUB", "スマホ", "celular", [
-    canal("midaragram", "📸", "midaragram", "As fotos dos personagens: publique pelo /celular → MidaraGram. Curta e comente pelos botões. 📌 Como funciona nos fixados.", { fixar: true }),
-    canal("midaranews", "📰", "midaranews", "O jornal da cidade: notícias da equipe, dos jornalistas e do que acontece no mundo. 📌 Como funciona nos fixados.", { fixar: true }),
-    canal("midaramarket", "🛍️", "midaramarket", "Classificados: anuncie pelo /celular → MidaraMarket e combine pelo MidaraChat. 📌 Como funciona nos fixados.", { fixar: true }),
+  categoria("midarahub", "📱", "MIHUB", "スマホ", "celular", [
+    canal("midaragram", "📸", "migram", "As fotos dos personagens: publique pelo /celular → MiGram. Curta e comente pelos botões. 📌 Como funciona nos fixados.", { fixar: true }),
+    canal("midaranews", "📰", "minews", "O jornal da cidade: notícias da equipe, dos jornalistas e do que acontece no mundo. 📌 Como funciona nos fixados.", { fixar: true }),
+    canal("midaramarket", "🛍️", "mimarket", "Classificados: anuncie pelo /celular → MiMarket e combine pelo MiChat. 📌 Como funciona nos fixados.", { fixar: true }),
   ]),
   // Moradias (pedido do dono, 25/11/2026): uma categoria por tipo, para todas as cidades, TODA +18 (decisão do dono).
   // Apartamento é um tópico no canal de apartamentos; casas (canais) e mansões (fóruns) o bot cria na categoria
   // delas, já +18. A chave "moradias" é a categoria dos apartamentos (era a única; o montar só renomeia).
   categoria("moradias", "🏢", "APARTAMENTOS", "マンション", "moradia", [
-    canal("apartamentos", "🏢", "apartamentos", "🔞 +18 ・ 📍 Tokyo ・ Cada apartamento é um tópico: compre pelo /celular → 🏠 MidaraHome. 📌 Como funciona nos fixados.", { fixar: true, adulto: true }),
+    canal("apartamentos", "🏢", "apartamentos", "🔞 +18 ・ 📍 Tokyo ・ Cada apartamento é um tópico: compre pelo /celular → 🏠 MiHome. 📌 Como funciona nos fixados.", { fixar: true, adulto: true }),
   ], { local: CIDADE_DOS_APARTAMENTOS }),
   categoria("casas", "🏡", "CASAS", "一軒家", "moradia", []),
   categoria("mansoes", "🏰", "MANSÕES", "豪邸", "moradia", []),
-  // 🎆 EVENTOS foi apagada (pedido do dono, 25/11/2026): eventos e datas saem no 📰・midaranews.
+  // 🎆 EVENTOS foi apagada (pedido do dono, 25/11/2026): eventos e datas saem no 📰・minews.
   // Cidades e escolas: Hanazono (cidade natal) e o colégio dela primeiro; a
   // universidade logo depois de Tokyo, onde fica. Escola tem categoria própria.
   ...(["hanazono", "colegio", "tokyo", "universidade", "kyoto", "osaka", "yokohama", "sapporo"] as const).map((chave) => {

@@ -1,11 +1,11 @@
 // 👑 CEO de uma empresa (pedido do dono, 25/11/2026): o último cargo de toda empresa, vaga única. Chega por
 // promoção automática (como os outros cargos) e volta um cargo se ficar 7 dias sem turno (empregos.ts).
-// Pelo /celular → 💼 MidaraJobs → 👑 Administrar, o CEO:
+// Pelo /celular → 💼 MiJobs → 👑 Administrar, o CEO:
 //   - vê o caixa, a folha do mês, os salários pendentes e cada funcionário (cargo, turnos, último turno);
 //   - promove (até o cargo antes do CEO, com vaga e requisitos), rebaixa e demite, sempre com MOTIVO;
 //   - na loja: muda o preço (70% a 150% do preço padrão; item de preço tabelado não muda) e repõe o
 //     estoque pagando o fornecedor com o caixa.
-// Toda ação vai para o 📋・logs (como as da equipe) e quem foi atingido recebe o aviso no MidaraChat.
+// Toda ação vai para o 📋・logs (como as da equipe) e quem foi atingido recebe o aviso no MiChat.
 //
 // IDs: ceo:<painel|repor> | ceo:pessoa (menu) | ceo:item (menu) | ceo:<promover|rebaixar|demitir>:<alvo>
 //      formulários ceoform:<promover|rebaixar|demitir>:<alvo> | ceoform:preco:<item>
@@ -143,12 +143,12 @@ async function telaFuncionario(ceo: string, alvo: string, cor: number): Promise<
   const prox = f.emp.cargo + 1 < indiceDoCeo(f.e) ? cargos[f.emp.cargo + 1]! : null;
   const req = prox ? requisitos(alvo, f.e, f.emp.cargo + 1, f.emp.turnos) : [];
   return cartao(cor, [
-    barraDoApp("MidaraJobs", "👑 painel do CEO"),
+    barraDoApp("MiJobs", "👑 painel do CEO"),
     tituloComIcone(await a.icone("👤"), "👤", nome(alvo), `${cargos[f.emp.cargo]!.nome} ・ ${f.e.nome}`, "brilho",
       `-# ${f.emp.turnos} turno(s) ・ desde <t:${Math.floor(f.emp.desde / 1000)}:d>`),
     divisoria(),
     texto(prox ? `**Para ${prox.nome}:** ${req.map((r) => `${r.ok ? "✅" : "❌"} ${r.texto}`).join(" ・ ")} ・ vagas ${vagasLivres(f.e, f.emp.cargo + 1)}` : "-# Já está no cargo mais alto antes do CEO."),
-    texto("-# Toda ação pede motivo, vai para o registro da equipe e avisa a pessoa no MidaraChat."),
+    texto("-# Toda ação pede motivo, vai para o registro da equipe e avisa a pessoa no MiChat."),
     linha(
       botao({ id: `ceo:promover:${alvo}`, rotulo: "Promover", emoji: "📈", estilo: ButtonStyle.Success, desativado: !prox }),
       botao({ id: `ceo:rebaixar:${alvo}`, rotulo: "Rebaixar", emoji: "📉", desativado: f.emp.cargo === 0 }),

@@ -71,7 +71,7 @@ test("app: pede celular tier II, só conta, +10% de entrega para a reserva", () 
   E.creditarPersonagem("b");
   E.mover("carteira:b", "banco:b", 400, "deposito", "teste");
   assert.match((L.comprar("b", "konbini", "agua", 1, "app", "banco") as { erro: string }).erro, /tier II/);
-  MOCHILAS.gravar("b", { ...MOCHILAS.pegar("b")!, itens: [{ id: "celular_intermediario", nome: "Celular intermediário", emoji: "📲", qtd: 1 }] });
+  MOCHILAS.gravar("b", { ...MOCHILAS.pegar("b")!, itens: [{ id: "celular_intermediario", nome: "Celular Taiyo", emoji: "📲", qtd: 1 }] });
   assert.match((L.comprar("b", "konbini", "agua", 1, "app", "carteira") as { erro: string }).erro, /só pela conta/);
   const { total, entrega } = L.conta("konbini", "agua", 3, "app");
   assert.equal(entrega, Math.ceil(total * 0.1));

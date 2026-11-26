@@ -287,7 +287,7 @@ test("passar item para outro jogador mantém o ID do catálogo", async () => {
   const de = darDoCatalogo({ itens: [] }, "celular_basico", 1);
   assert.ok(de.ok);
   if (!de.ok) return;
-  const t = transferir(de.mochila, { itens: [] }, { tipo: "item", nome: "Celular básico", qtd: 1 });
+  const t = transferir(de.mochila, { itens: [] }, { tipo: "item", nome: "Celular Hoshi", qtd: 1 });
   assert.ok(t.ok);
   if (t.ok) assert.equal(t.para.itens[0]?.id, "celular_basico");
 });

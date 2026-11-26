@@ -1,5 +1,5 @@
 // Regras da MORADIA (pedido do dono, 25/11/2026). Catálogo e preços em src/data/moradias.ts; os canais do
-// Discord em moradia-canais.ts; as telas (app 🏠 MidaraHome, painel da casa, hotel, dormitório) em moradia-telas.ts.
+// Discord em moradia-canais.ts; as telas (app 🏠 MiHome, painel da casa, hotel, dormitório) em moradia-telas.ts.
 //
 //   - Uma moradia de cada tipo por personagem (apartamento, casa, mansão), SÓ POR COMPRA (sem aluguel: alugar é
 //     só no hotel). Paga da CONTA do MiBank para a reserva. A mansão ainda paga IPTU semanal.

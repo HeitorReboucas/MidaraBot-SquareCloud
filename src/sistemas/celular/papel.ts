@@ -1,7 +1,7 @@
 // PAPEL DE PAREDE da tela inicial do celular (pedido do dono, 26/11/2026). Três tipos, todos grátis:
 //   - "cor": o fundo de sempre, na cor pessoal (o padrão);
 //   - "arte:<id>": um do catálogo, desenhado pelo Codex (assets/celular/papeis/<id>.webp, lote 27);
-//   - "gram:<post>": uma foto que a PRÓPRIA pessoa postou no 📸 MidaraGram (já passou pelo canal público, onde a
+//   - "gram:<post>": uma foto que a PRÓPRIA pessoa postou no 📸 MiGram (já passou pelo canal público, onde a
 //     equipe modera; o dono liberou). Post apagado: volta para a cor pessoal sozinho.
 // Só a tela inicial usa; dentro dos apps o fundo continua liso (leitura).
 

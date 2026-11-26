@@ -1,4 +1,4 @@
-// O cargo 📱 Celular (pedido do dono, 25/11/2026): a categoria 📱 MIDARAHUB só aparece para quem tem celular.
+// O cargo 📱 Celular (pedido do dono, 25/11/2026): a categoria 📱 MIHUB só aparece para quem tem celular.
 // O bot dá o cargo a quem tem um celular na mochila e tira de quem não tem mais. Roda ao ligar, de 10 em
 // 10 minutos, ao abrir o /celular e logo depois de comprar um celular.
 

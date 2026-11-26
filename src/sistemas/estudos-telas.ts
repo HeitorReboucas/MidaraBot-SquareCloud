@@ -1,4 +1,4 @@
-// Telas dos 🎓 ESTUDOS, no /celular → 💼 MidaraJobs → 🎓 Estudos (estudante é uma profissão: fica no app dos empregos).
+// Telas dos 🎓 ESTUDOS, no /celular → 💼 MiJobs → 🎓 Estudos (estudante é uma profissão: fica no app dos empregos).
 // As regras ficam em src/sistemas/estudos.ts.
 //
 //   - Sem matrícula: a LISTA de cursos (imagem) e um menu; cada curso abre a página dele (o que pede, duração,
@@ -80,7 +80,7 @@ async function telaCursos(u: string, cor: number, inicio = 0, recado?: Recado): 
   const janela = linhasDaLista({ resumo: true, rotulo: true, frase: true });
   const i = inicioValido(inicio, CURSOS.length, janela);
   const d = diplomasDe(u);
-  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraJobs", emoji: "🎓" }, "Estudos", {
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiJobs", emoji: "🎓" }, "Estudos", {
     resumo: [{ rotulo: "Diplomas", valor: String((d.tecnico ? 1 : 0) + d.faculdades.length) }, { rotulo: "Seu nível", valor: String(nivelDoPersonagem(u)) }],
     frase: "Estudante é a sua profissão principal: enquanto estuda, só o emprego de meio período.",
     rotulo: `Cursos ・ ${i + 1}-${Math.min(CURSOS.length, i + janela)} de ${CURSOS.length}`,
@@ -96,7 +96,7 @@ async function telaCursos(u: string, cor: number, inicio = 0, recado?: Recado): 
     posicao: { inicio: i, total: CURSOS.length },
   });
   return cartao(cor, [
-    imagem("attachment://app.png", "Estudos no MidaraJobs"),
+    imagem("attachment://app.png", "Estudos no MiJobs"),
     recado ? aviso(recado.tipo, recado.frase) : null,
     texto([
       "🛠️ **Técnico Geral 1 → 2 → 3** na Escola Técnica, um depois do outro ・ 🎓 **Faculdade** na Universidade, pelo **vestibular** (Excelente dá bolsa de 50%).",
@@ -116,7 +116,7 @@ export async function telaCurso(u: string, c: Curso, cor: number, recado?: Recad
   const cargos = cargosQuePedem(c);
   const aprovado = c.vestibular ? aprovacaoDe(u, c.id as "exatas") : null;
   const valor = valorDaMensalidade(c, aprovado?.bolsa);
-  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraJobs", emoji: c.emoji }, c.nome, {
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiJobs", emoji: c.emoji }, c.nome, {
     resumo: [
       { rotulo: c.periodos > 1 ? `${c.periodos} períodos` : "Duração", valor: `${aulasDoCurso(c)} aulas` },
       { rotulo: c.periodos > 1 ? "Por período" : "Mensalidade", valor: ienes(valor) },
@@ -213,7 +213,7 @@ async function telaEstudante(u: string, m: Matricula, cor: number, recado?: Reca
     : !m.pago ? `💳 **${ordinal(m.periodo + 1)} período liberado!** Pague a mensalidade (${ienes(valorDaMensalidade(c, m.bolsa))}) para voltar às aulas.`
     : prova ? (fezProvaHoje(m) ? "📝 Você já fez a prova hoje. Estude e volte amanhã!" : `📝 **Prova liberada.** 3 rodadas do minigame do curso; **Bom** ou mais e você passa${m.periodo + 1 < c.periodos ? " para o próximo período" : " e ganha o diploma"}.`)
     : `📖 Abra a aula e faça RP em ${sala}. ${empregoDe(u, "meio") ? "Com o meio período, é 1 aula por dia." : `Só estudando, são até ${AULAS_POR_DIA.soEstuda} aulas por dia.`}`));
-  corpo.push(texto(`-# ${DIAS_PARA_TRANCAR} dias sem aula e a matrícula tranca (o progresso fica) ・ emprego de meio período pelo ➕ do MidaraJobs`));
+  corpo.push(texto(`-# ${DIAS_PARA_TRANCAR} dias sem aula e a matrícula tranca (o progresso fica) ・ emprego de meio período pelo ➕ do MiJobs`));
   corpo.push(divisoria());
   const botoes = [
     m.aula
@@ -358,7 +358,7 @@ export async function fimDoEstudo(i: MessageComponentInteraction | ModalSubmitIn
   return mostrar(await telaDosEstudos(u, cor, { tipo: "sucesso", frase: `${placar} na prova: passou para o **${ordinal(r.proximoPeriodo)} período**! Pague a mensalidade (${ienes(r.valor)}) para começar.` }));
 }
 
-/** Aviso curto para o crachá/MidaraJobs: como estão os estudos hoje (ou null). */
+/** Aviso curto para o crachá/MiJobs: como estão os estudos hoje (ou null). */
 export function linhaDosEstudos(u: string): string | null {
   const m = matriculaAtiva(u);
   return m ? `${cursoDa(m).emoji} ${cursoDa(m).nome} ・ ${hojeNaEscola(u, m)}` : null;

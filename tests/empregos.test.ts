@@ -20,7 +20,7 @@ const ficha = (u: string, social = prefeitura.cargos[0].reqAtributo) => FICHAS.g
   atributos: { corpo: 3, destreza: 3, mental: 3, social }, potencial: { corpo: 7, destreza: 7, mental: 7, social: 7 }, aprovadaEm: "x", aprovadaPor: "0",
 });
 const nivel = (u: string, n: number) => PROGRESSO.gravar(u, { xp: xpNoComecoDo(n), pontosGastos: 0 });
-const celular = (u: string) => MOCHILAS.gravar(u, { itens: [{ id: "celular_basico", nome: "Celular básico", emoji: "📱", qtd: 1 }] });
+const celular = (u: string) => MOCHILAS.gravar(u, { itens: [{ id: "celular_basico", nome: "Celular Hoshi", emoji: "📱", qtd: 1 }] });
 const prefeitura = empresaPorId("prefeitura")!;
 const canal = lerEstado().canais[prefeitura.canal]!;
 // Os cargos são sorteados por empresa: o teste lê os números de verdade da prefeitura.
@@ -216,7 +216,7 @@ test("CEO: preço só dentro de 70% a 150% e nunca no item tabelado", async () =
   const { prateleira } = await import("../src/sistemas/lojas.ts");
   const shopping = empresaPorId("shopping")!;
   J.EMPREGOS.gravar("chefe", { empresa: "shopping", cargo: indiceDoCeo(shopping), desde: 0, turnos: 0 });
-  assert.equal(C.faixaDePreco("shopping", "celular_basico"), null, "celular básico é tabelado");
+  assert.equal(C.faixaDePreco("shopping", "celular_basico"), null, "Celular Hoshi é tabelado");
   const item = prateleira("shopping").find((p) => C.faixaDePreco("shopping", p.id))!;
   const [min, max] = C.faixaDePreco("shopping", item.id)!;
   assert.equal(C.mudarPreco("chefe", item.id, max + 1).ok, false);

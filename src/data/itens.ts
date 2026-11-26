@@ -35,7 +35,7 @@ export const CATEGORIAS_DE_ITEM: readonly CategoriaDeItem[] = [
   { chave: "comida", nome: "Comida", emoji: "🥢", resumo: "Enche a fome. Fome baixa dá debuff; zerada, Inanição." },
   { chave: "bebidas", nome: "Bebidas", emoji: "🫗", resumo: "Mata a sede. Sede baixa dá debuff; zerada, Desidratação." },
   { chave: "saude", nome: "Saúde", emoji: "🩺", resumo: "Cura Doença e ferimentos; cuida da higiene." },
-  { chave: "celulares", nome: "Celulares", emoji: "🔌", resumo: "Liberam o MidaraHub e mais funções, por tier." },
+  { chave: "celulares", nome: "Celulares", emoji: "🔌", resumo: "Liberam o MiHub e mais funções, por tier." },
   { chave: "presentes", nome: "Presentes", emoji: "🎊", resumo: "Dar a outro personagem sobe a afinidade de vocês." },
   { chave: "especiais", nome: "Especiais", emoji: "🔮", resumo: "Itens com funções únicas." },
 ];
@@ -141,10 +141,10 @@ export const ITENS: readonly ItemDoCatalogo[] = [
 
   // ---- Celulares (acesso aos sistemas) ----
   // 4 tiers (pedido do dono, 25/11/2026): o Popular entrou entre o básico e o intermediário.
-  item("celular_basico", "Celular básico", "📱", "celulares", "comum", "Tier I: MidaraChat, MiBank, MidaraJobs e MidaraMap", { tier: 1, preco: 450 }),
-  item("celular_popular", "Celular popular", "☎️", "celulares", "comum", "Tier II: + MidaraNews, MidaraGram e MidaraMatch; transferências no MiBank", { tier: 2, preco: 1800 }),
-  item("celular_intermediario", "Celular intermediário", "📲", "celulares", "incomum", "Tier III: + MidaraMarket e investimentos; foto nas matérias do jornal", { tier: 3, preco: 4200 }),
-  item("celular_top", "Celular top de linha", "📳", "celulares", "raro", "Tier IV: + MidaraHome (moradia), ranking do banco, entrega mais barata", { tier: 4, preco: 12600 }),
+  item("celular_basico", "Celular Hoshi", "📱", "celulares", "comum", "Tier I: MiChat, MiBank, MiJobs e MiMap", { tier: 1, preco: 450 }),
+  item("celular_popular", "Celular Tsuki", "☎️", "celulares", "comum", "Tier II: + MiNews, MiGram e MiMatch; transferências no MiBank", { tier: 2, preco: 1800 }),
+  item("celular_intermediario", "Celular Taiyo", "📲", "celulares", "incomum", "Tier III: + MiMarket e investimentos; foto nas matérias do jornal", { tier: 3, preco: 4200 }),
+  item("celular_top", "Celular Ginga", "📳", "celulares", "raro", "Tier IV: + MiHome (moradia), ranking do banco, entrega mais barata", { tier: 4, preco: 12600 }),
 
   // ---- Presentes (afinidade) ----
   item("carta", "Carta", "💌", "presentes", "comum", "Presente: afinidade +5 (quando os relacionamentos chegarem)", { afinidade: 5, preco: 40 }),

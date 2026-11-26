@@ -99,8 +99,8 @@ test("ficha do item: imagem à direita, Consumir e Descartar só para o dono, Vo
   }
   const onigiri = await telaItem(f, m, "Onigiri", { dono: true });
   assert.ok(achar(onigiri, "mochila:comer:Onigiri"), "comida tem Consumir");
-  const celular = await telaItem(f, m, "Celular básico", { dono: true });
-  assert.equal(achar(celular, "mochila:comer:Celular básico"), undefined, "celular não se consome");
+  const celular = await telaItem(f, m, "Celular Hoshi", { dono: true });
+  assert.equal(achar(celular, "mochila:comer:Celular Hoshi"), undefined, "celular não se consome");
   const deOutro = await telaItem(f, m, "Onigiri");
   assert.equal(achar(deOutro, "mochila:comer:Onigiri"), undefined, "quem não é dono não consome");
   assert.equal(achar(deOutro, "mochila:descartar:Onigiri"), undefined, "quem não é dono não descarta");

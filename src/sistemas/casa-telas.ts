@@ -280,7 +280,7 @@ export async function concluirEAvisar(guild: Guild | null, avisar: (dono: string
 
 const efemera = (i: MessageComponentInteraction) => i.message.flags.has(MessageFlags.Ephemeral);
 let avisarDono: (dono: string, frase: string) => void = () => {};
-/** moradia-telas.ts passa o aviso do MidaraHome (sem import circular). */
+/** moradia-telas.ts passa o aviso do MiHome (sem import circular). */
 export const usarAvisos = (f: (dono: string, frase: string) => void) => void (avisarDono = f);
 
 /** Trata comodo:*. Devolve true se era nosso. */

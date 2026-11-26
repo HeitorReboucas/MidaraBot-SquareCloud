@@ -1,12 +1,12 @@
-// CELULAR e os APPS do MidaraHub (25/11/2026, decidido com o dono). As regras e os dados; as telas
+// CELULAR e os APPS do MiHub (25/11/2026, decidido com o dono). As regras e os dados; as telas
 // ficam em telas.ts, o desenho da tela inicial em src/ui/celular-imagem.ts.
 //
 //   - /celular abre a tela inicial (só quem tem celular na mochila). Tiers (decisão do dono):
 //     I: Gram, Chat, News, Map, Pay, Jobs ・ II: + Market ・ III: + Match. O social é de todos.
 //   - Notificações só no celular (contador no ícone): NADA de DM do Discord (o documento pede).
-//   - MidaraChat: conversa entre personagens, com bloqueio. MidaraMatch: só vira match se os dois curtirem.
-//   - MidaraGram: cada post vai para o canal 📸・midaragram (curtir e comentar pelos botões).
-//   - MidaraNews: a equipe publica (/admin celular) e o bot publica sozinho (promoções, aniversários).
+//   - MiChat: conversa entre personagens, com bloqueio. MiMatch: só vira match se os dois curtirem.
+//   - MiGram: cada post vai para o canal 📸・migram (curtir e comentar pelos botões).
+//   - MiNews: a equipe publica (/admin celular) e o bot publica sozinho (promoções, aniversários).
 
 import { randomInt, randomUUID } from "node:crypto";
 import { colecao, transacao } from "../../data/banco.ts";
@@ -14,7 +14,7 @@ import { itemPorId } from "../../data/itens.ts";
 import { FICHAS } from "../ficha/dados.ts";
 import { mochilaDe } from "../mochila.ts";
 
-/** Avisos do 🏠 MidaraHome (cobrança, despejo, hotel): a mesma coleção que moradia-telas.ts grava. */
+/** Avisos do 🏠 MiHome (cobrança, despejo, hotel): a mesma coleção que moradia-telas.ts grava. */
 const AVISOS_DA_CASA = colecao<{ lista: { frase: string; em: number }[] }>("moradias-avisos");
 
 // ---------------- Apps e tiers ----------------
@@ -22,18 +22,18 @@ const AVISOS_DA_CASA = colecao<{ lista: { frase: string; em: number }[] }>("mora
 export type IdDoApp = "gram" | "chat" | "news" | "map" | "pay" | "jobs" | "home" | "market" | "match";
 export interface App { id: IdDoApp; nome: string; emoji: string; tier: 1 | 2 | 3 | 4; resumo: string }
 export const APPS: readonly App[] = [
-  { id: "gram", nome: "MidaraGram", emoji: "📷", tier: 2, resumo: "Fotos, curtidas e comentários" },
-  { id: "chat", nome: "MidaraChat", emoji: "🗨️", tier: 1, resumo: "Mensagens entre personagens" },
-  { id: "news", nome: "MidaraNews", emoji: "📰", tier: 2, resumo: "Notícias e eventos da cidade" },
-  { id: "map", nome: "MidaraMap", emoji: "🗺️", tier: 1, resumo: "Cidades, lugares, lojas e empresas" },
+  { id: "gram", nome: "MiGram", emoji: "📷", tier: 2, resumo: "Fotos, curtidas e comentários" },
+  { id: "chat", nome: "MiChat", emoji: "🗨️", tier: 1, resumo: "Mensagens entre personagens" },
+  { id: "news", nome: "MiNews", emoji: "📰", tier: 2, resumo: "Notícias e eventos da cidade" },
+  { id: "map", nome: "MiMap", emoji: "🗺️", tier: 1, resumo: "Cidades, lugares, lojas e empresas" },
   { id: "pay", nome: "MiBank", emoji: "💳", tier: 1, resumo: "Sua conta no banco" },
-  { id: "jobs", nome: "MidaraJobs", emoji: "💼", tier: 1, resumo: "Vagas, crachá e o ponto" },
-  { id: "home", nome: "MidaraHome", emoji: "🏠", tier: 4, resumo: "Alugar, comprar e cuidar da sua moradia" },
-  { id: "market", nome: "MidaraMarket", emoji: "🛒", tier: 3, resumo: "Compre de longe (entrega +10%)" },
-  { id: "match", nome: "MidaraMatch", emoji: "💘", tier: 2, resumo: "Conhecer gente, só com match" },
+  { id: "jobs", nome: "MiJobs", emoji: "💼", tier: 1, resumo: "Vagas, crachá e o ponto" },
+  { id: "home", nome: "MiHome", emoji: "🏠", tier: 4, resumo: "Alugar, comprar e cuidar da sua moradia" },
+  { id: "market", nome: "MiMarket", emoji: "🛒", tier: 3, resumo: "Compre de longe (entrega +10%)" },
+  { id: "match", nome: "MiMatch", emoji: "💘", tier: 2, resumo: "Conhecer gente, só com match" },
 ];
 export const appPorId = (id: string | null | undefined) => APPS.find((a) => a.id === id) ?? null;
-export const TIERS = ["", "Celular básico", "Celular popular", "Celular intermediário", "Celular top de linha"] as const;
+export const TIERS = ["", "Celular Hoshi", "Celular Tsuki", "Celular Taiyo", "Celular Ginga"] as const;
 /**
  * O que cada tier libera DENTRO dos apps (pedido do dono, 25/11/2026: restringir de verdade os mais baixos).
  * Índice = tier (0 = sem celular).
@@ -42,9 +42,9 @@ export const POR_TIER = {
   contatos: [0, 5, 15, 25, 50],
   /** Mensagens guardadas por conversa (vale o maior tier dos dois). */
   mensagens: [0, 20, 50, 100, 200],
-  /** Tamanho da legenda do MidaraGram. */
+  /** Tamanho da legenda do MiGram. */
   legenda: [0, 0, 200, 350, 500],
-  /** Anúncios ativos nos classificados (o MidaraMarket é do tier III). */
+  /** Anúncios ativos nos classificados (o MiMarket é do tier III). */
   anuncios: [0, 0, 0, 1, 3],
 } as const;
 /** Foto na matéria do jornal: tier III ou mais. */
@@ -61,7 +61,7 @@ export const nomeDe = (u: string) => FICHAS.pegar(u)?.nome ?? "Alguém";
 
 /** Avisos que zeram ao abrir o app (curtidas/comentários no Gram, matches novos). */
 export const AVISOS = colecao<{ gram?: number; match?: number }>("celular-avisos");
-/** Até quando cada pessoa leu o MidaraNews (ms). */
+/** Até quando cada pessoa leu o MiNews (ms). */
 export const LIDO = colecao<{ news?: number }>("celular-lido");
 
 export function avisar(u: string, app: "gram" | "match", n = 1): void {
@@ -86,9 +86,9 @@ export function notificacoes(u: string): Partial<Record<IdDoApp, number>> {
   };
 }
 
-// ---------------- MidaraNews ----------------
+// ---------------- MiNews ----------------
 
-/** "jornal": matéria de quem tem o cargo 📰 Jornalista. `mensagem`: o post no canal 📰・midaranews (vazio = falta postar). */
+/** "jornal": matéria de quem tem o cargo 📰 Jornalista. `mensagem`: o post no canal 📰・minews (vazio = falta postar). */
 /** `foto`: arquivo em dados/news/ (matéria com imagem, pelo formulário). */
 export interface Noticia { titulo: string; texto: string; tipo: "equipe" | "auto" | "jornal"; autor?: string; em: number; canal?: string; mensagem?: string; foto?: string; /** Já está em imagem no canal. */ img?: boolean }
 export const NOTICIAS = colecao<Noticia>("noticias");
@@ -104,11 +104,11 @@ export const marcarNewsLido = (u: string, agora = Date.now()) => LIDO.gravar(u, 
 /** Notícias que ainda não foram para o canal (a rotina posta). */
 export const noticiasSemPost = () => NOTICIAS.todos().filter(([, n]) => !n.mensagem).sort(([, a], [, b]) => a.em - b.em);
 
-// ---------------- MidaraMarket: classificados ----------------
+// ---------------- MiMarket: classificados ----------------
 
 /**
  * `item`/`qtd`: VENDA DIRETA (26/11/2026): o item do catálogo e a quantidade do lote, pelo `preco`; quem compra paga
- * pelo app (classificados.ts). Sem item: anúncio antigo, de texto livre ("Tenho interesse" abre o MidaraChat).
+ * pelo app (classificados.ts). Sem item: anúncio antigo, de texto livre ("Tenho interesse" abre o MiChat).
  */
 export interface Anuncio {
   autor: string; titulo: string; texto: string; preco: number | null; ativo: boolean; canal: string; mensagem: string; em: number;
@@ -122,7 +122,7 @@ export const maxAnuncios = (u: string) => POR_TIER.anuncios[tierDe(u)] ?? 0;
 export const anunciosAtivos = () => ANUNCIOS.todos().filter(([, a]) => a.ativo).sort(([, a], [, b]) => b.em - a.em);
 export const anunciosDe = (u: string) => anunciosAtivos().filter(([, a]) => a.autor === u);
 
-// ---------------- MidaraChat ----------------
+// ---------------- MiChat ----------------
 
 export interface Mensagem { de: string; texto: string; em: number }
 /** `de` = "midara": aviso do sistema (ex.: o match). `total`: quantas já foram enviadas (as antigas saem de `msgs`). */
@@ -146,7 +146,7 @@ export function aoMudarConversa(f: (id: string) => void): () => void {
 }
 function mudou(id: string): void {
   for (const f of ouvintes) {
-    try { f(id); } catch (e) { console.error("MidaraChat:", e); }
+    try { f(id); } catch (e) { console.error("MiChat:", e); }
   }
 }
 /** A mensagem de índice `k` em `c.msgs` já foi vista por `u`? (lida conta pelo total, e as antigas saem de msgs) */
@@ -252,7 +252,7 @@ export function alternarBloqueio(id: string, u: string): boolean {
   return bloqueou.includes(u);
 }
 
-// ---------------- MidaraGram ----------------
+// ---------------- MiGram ----------------
 
 export interface Comentario { de: string; texto: string; em: number }
 export interface Post { autor: string; legenda: string; /** Nome do anexo da foto no post do canal. */ foto: string | null; canal: string; mensagem: string; curtidas: string[]; comentarios: Comentario[]; em: number; /** Já está em imagem no canal. */ img?: boolean }
@@ -307,7 +307,7 @@ export function alternarSeguir(u: string, outro: string): boolean | null {
   });
 }
 
-// ---------------- MidaraMatch ----------------
+// ---------------- MiMatch ----------------
 
 export interface PerfilDoMatch { bio: string; ativo: boolean; curtiu: string[]; passou: string[] }
 export const MATCH = colecao<PerfilDoMatch>("match");
@@ -339,7 +339,7 @@ export function decidir(u: string, outro: string, curtir: boolean, agora = Date.
     if (!curtir || !ehMatch(u, outro)) return { match: false };
     salvarContato(u, outro);
     salvarContato(outro, u);
-    avisoNaConversa(u, outro, `💞 ${nomeDe(u)} e ${nomeDe(outro)} deram match no MidaraMatch! Digam oi ♡`, agora);
+    avisoNaConversa(u, outro, `💞 ${nomeDe(u)} e ${nomeDe(outro)} deram match no MiMatch! Digam oi ♡`, agora);
     avisar(outro, "match");
     return { match: true };
   });

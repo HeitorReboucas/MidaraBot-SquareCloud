@@ -1,6 +1,6 @@
 // Telas dos APPS do celular em imagem, de pé, na proporção 1:2 (600 × 1200; pedido do dono, 26/11/2026). A
 // moldura, a lista e as peças vêm do kit (celular-kit.ts); aqui fica o desenho de cada app. A conversa do
-// MidaraChat é deitada (chat-imagem.ts); a tela inicial, celular-imagem.ts.
+// MiChat é deitada (chat-imagem.ts); a tela inicial, celular-imagem.ts.
 
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -45,11 +45,11 @@ export async function desenharLista(cor: number, hora: string, app: { nome: stri
 export const linhasDaLista = (o: { resumo?: boolean; rotulo?: boolean; frase?: boolean } = {}) =>
   cabem(AREA.y + (o.resumo ? 108 : 0) + (o.rotulo ? 28 : 0) + (o.frase ? 60 : 0));
 
-// ---------------- 📰 MidaraNews: a página do jornal ----------------
+// ---------------- 📰 MiNews: a página do jornal ----------------
 
 export interface NoticiaNaTela { titulo: string; texto: string; assinatura: string; quando: string; foto?: string | null }
 export async function desenharNews(cor: number, hora: string, principal: NoticiaNaTela | null, outras: string[], pagina: string, posicao?: { inicio: number; total: number }): Promise<Buffer> {
-  const t = await telaDeApp(cor, hora, { nome: "MidaraNews", emoji: "📰" }, `O jornal da cidade ・ ${pagina}`);
+  const t = await telaDeApp(cor, hora, { nome: "MiNews", emoji: "📰" }, `O jornal da cidade ・ ${pagina}`);
   const { x, l } = AREA;
   let y = AREA.y;
   t.svg.push(cartaoBranco(x - 8, y - 6, l + 16, FIM - y + 12, 24, 0.94));
@@ -86,7 +86,7 @@ export async function desenharNews(cor: number, hora: string, principal: Noticia
   return fecharTela(t);
 }
 
-// ---------------- 📸 MidaraGram: perfil e grade de fotos ----------------
+// ---------------- 📸 MiGram: perfil e grade de fotos ----------------
 
 /** O texto recortado só no desenho das letras (sem a folga da linha), para centralizar de verdade num selo. */
 async function tinta(t: { input: Buffer; w: number; h: number }): Promise<{ input: Buffer; w: number; h: number }> {
@@ -102,7 +102,7 @@ export async function desenharGram(cor: number, hora: string,
   eu: { nome: string; foto: string | null; emoji: string; posts: number; curtidas: number; seguidores?: number; seguindo?: number },
   grade: FotoNaGrade[], posicao: { inicio: number; total: number },
   o: { subtitulo?: string; rotulo?: string; vazio?: string } = {}): Promise<Buffer> {
-  const t = await telaDeApp(cor, hora, { nome: "MidaraGram", emoji: "📸" }, o.subtitulo ?? "O que a cidade está postando");
+  const t = await telaDeApp(cor, hora, { nome: "MiGram", emoji: "📸" }, o.subtitulo ?? "O que a cidade está postando");
   const { x, l } = AREA;
   let y = AREA.y;
   t.svg.push(cartaoBranco(x, y, l, 124, 26));
@@ -141,14 +141,14 @@ export async function desenharGram(cor: number, hora: string,
   return fecharTela(t);
 }
 
-// ---------------- 📸 MidaraGram: uma postagem aberta ----------------
+// ---------------- 📸 MiGram: uma postagem aberta ----------------
 
 export interface PostNaTela {
   autor: string; retrato: string | null; emoji: string; onde: string; foto: string | null; legenda: string;
   curtidas: number; curtiu: boolean; comentarios: { nome: string; texto: string }[]; totalDeComentarios: number; posicao: string;
 }
 export async function desenharPost(cor: number, hora: string, p: PostNaTela): Promise<Buffer> {
-  const t = await telaDeApp(cor, hora, { nome: "MidaraGram", emoji: "📸" }, `Postagem ${p.posicao}`);
+  const t = await telaDeApp(cor, hora, { nome: "MiGram", emoji: "📸" }, `Postagem ${p.posicao}`);
   const { x, l } = AREA;
   let y = AREA.y;
   t.svg.push(cartaoBranco(x - 8, y - 6, l + 16, FIM - y + 12, 24, 0.94));
@@ -182,7 +182,7 @@ export async function desenharPost(cor: number, hora: string, p: PostNaTela): Pr
 /** Os comentários de uma postagem (cartões com o texto inteiro), de `inicio` em diante. Devolve quantos couberam. */
 export async function desenharComentarios(cor: number, hora: string, de: string, comentarios: { nome: string; texto: string; quando: string; retrato: string | null; emoji: string }[],
   posicao: { inicio: number; total: number }): Promise<{ png: Buffer; mostrados: number }> {
-  const t = await telaDeApp(cor, hora, { nome: "MidaraGram", emoji: "💬" }, `Comentários ・ post de ${de}`);
+  const t = await telaDeApp(cor, hora, { nome: "MiGram", emoji: "💬" }, `Comentários ・ post de ${de}`);
   const { x, l } = AREA;
   let y = AREA.y;
   if (!comentarios.length) {
@@ -209,7 +209,7 @@ export async function desenharComentarios(cor: number, hora: string, de: string,
   return { png: await fecharTela(t), mostrados: n };
 }
 
-// ---------------- 🛒 MidaraMarket: um anúncio dos classificados ----------------
+// ---------------- 🛒 MiMarket: um anúncio dos classificados ----------------
 
 export interface AnuncioNaTela {
   titulo: string; emoji: string; preco: string | null; texto: string; efeito: string | null;
@@ -218,7 +218,7 @@ export interface AnuncioNaTela {
   estado: string; corDoEstado?: string;
 }
 export async function desenharAnuncio(cor: number, hora: string, a: AnuncioNaTela): Promise<Buffer> {
-  const t = await telaDeApp(cor, hora, { nome: "MidaraMarket", emoji: "🛒" }, "Classificados da cidade");
+  const t = await telaDeApp(cor, hora, { nome: "MiMarket", emoji: "🛒" }, "Classificados da cidade");
   const { x, l } = AREA;
   let y = AREA.y;
   t.svg.push(cartaoBranco(x - 8, y - 6, l + 16, FIM - y + 12, 26, 0.94));
@@ -249,11 +249,11 @@ export async function desenharAnuncio(cor: number, hora: string, a: AnuncioNaTel
   return fecharTela(t);
 }
 
-// ---------------- 💘 MidaraMatch: o cartão do perfil ----------------
+// ---------------- 💘 MiMatch: o cartão do perfil ----------------
 
 export interface PerfilNaTela { nome: string; idade: number; raca: string; cidade: string; bio: string; foto: string | null; emoji: string }
 export async function desenharMatch(cor: number, hora: string, p: PerfilNaTela | null, aviso: string): Promise<Buffer> {
-  const t = await telaDeApp(cor, hora, { nome: "MidaraMatch", emoji: "💘" }, aviso);
+  const t = await telaDeApp(cor, hora, { nome: "MiMatch", emoji: "💘" }, aviso);
   const { x, l } = AREA;
   let y = AREA.y;
   if (!p) {
@@ -282,7 +282,7 @@ export async function desenharMatch(cor: number, hora: string, p: PerfilNaTela |
   return fecharTela(t);
 }
 
-// ---------------- 🗺️ MidaraMap: o mapa ilustrado ----------------
+// ---------------- 🗺️ MiMap: o mapa ilustrado ----------------
 
 /** O mapa do Japão (arte do Codex, lote 22). */
 const ARTE_DO_MAPA = path.join(RAIZ, "assets", "celular", "mapa.webp");
@@ -295,7 +295,7 @@ const PINOS: Record<string, { x: number; y: number; lado: "esq" | "dir" | "baixo
 const CORTE = { x: 46, l: 932 };
 export interface CidadeNoMapa { chave: string; nome: string }
 export async function desenharMapa(cor: number, hora: string, cidades: CidadeNoMapa[], escolhida: string | null, resumoDoTopo: string, aqui: string | null = null): Promise<Buffer> {
-  const t = await telaDeApp(cor, hora, { nome: "MidaraMap", emoji: "🗺️" }, resumoDoTopo);
+  const t = await telaDeApp(cor, hora, { nome: "MiMap", emoji: "🗺️" }, resumoDoTopo);
   const { x, y, l } = AREA;
   const escala = l / CORTE.l;
   const alto = Math.round(1536 * escala);
@@ -377,7 +377,7 @@ export async function desenharPay(cor: number, hora: string, p: PayNaTela): Prom
   return fecharTela(t);
 }
 
-// ---------------- 🏠 MidaraHome: a vitrine de uma moradia ----------------
+// ---------------- 🏠 MiHome: a vitrine de uma moradia ----------------
 
 export interface ImovelNaTela {
   nome: string; emoji: string; resumo: string; preco: string; cidade: string; bau: number; moradores: number;
@@ -387,7 +387,7 @@ export interface ImovelNaTela {
   aviso?: string;
 }
 export async function desenharImovel(cor: number, hora: string, d: ImovelNaTela): Promise<Buffer> {
-  const t = await telaDeApp(cor, hora, { nome: "MidaraHome", emoji: "🏠" }, "Comprar uma moradia");
+  const t = await telaDeApp(cor, hora, { nome: "MiHome", emoji: "🏠" }, "Comprar uma moradia");
   const { x, l } = AREA;
   let y = AREA.y;
   t.svg.push(cartaoBranco(x - 8, y - 6, l + 16, 404, 26, 0.94));
@@ -413,7 +413,7 @@ export async function desenharImovel(cor: number, hora: string, d: ImovelNaTela)
   return fecharTela(t);
 }
 
-// ---------------- 🗺️ MidaraMap: a página de um lugar no 📖 Guia ----------------
+// ---------------- 🗺️ MiMap: a página de um lugar no 📖 Guia ----------------
 
 export interface LugarNaTela {
   emoji: string; titulo: string; jp: string; cidade: string;
@@ -426,7 +426,7 @@ export interface LugarNaTela {
   ganchos: readonly string[];
 }
 export async function desenharLugar(cor: number, hora: string, d: LugarNaTela): Promise<Buffer> {
-  const t = await telaDeApp(cor, hora, { nome: "MidaraMap", emoji: "📖" }, `Guia de ${d.cidade}`);
+  const t = await telaDeApp(cor, hora, { nome: "MiMap", emoji: "📖" }, `Guia de ${d.cidade}`);
   const { x, l } = AREA;
   let y = AREA.y;
   // O cartão do topo: ícone, nome, nome em japonês e a seção.

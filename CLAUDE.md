@@ -56,7 +56,7 @@ Já funcionam (24/11/2026):
   ele, saiu a pedido do dono em 26/11/2026), ônibus 15/35/60 M¥ 25/180/350, táxi 8/25 M¥ 400/4.000 (não vai a Sapporo), bicicleta 25 min grátis
   (só perto), moto e carro 8/22/45 com combustível 30/90/180 e 50/150/300. **Públicos só na bilheteria** (cartão fixado
   dos canais de transporte; a passagem vai para o caixa da Estação); **veículo próprio** pelo /perfil ou /celular →
-  MidaraMap (combustível → reserva). Moto leva 1, carro 4, táxi 3: convite no canal com "✅ Embarcar". A viagem demora
+  MiMap (combustível → reserva). Moto leva 1, carro 4, táxi 3: convite no canal com "✅ Embarcar". A viagem demora
   minutos reais (em trânsito, nenhuma cidade aparece; a rotina de 30 s faz chegar). Estações novas em Hanazono e
   Yokohama. **Modelos** (pedido do dono, `MODELOS` em `viagem.ts`): cada um muda velocidade (× tempo), consumo (×
   combustível) e lugares. 🏍️ **Moto Kaze** (Osaka): scooter 4,2 mil (não vai a Sapporo), moto urbana 10,5 mil, esportiva 24,5
@@ -122,7 +122,7 @@ Já funcionam (24/11/2026):
   (−3 em Social, **não trabalha**: nem ponto nem entrevista); vida abaixo de 25% **Ferido(a)** (−2), em 0 **Inconsciente**
   (não trabalha nem viaja; dá para ser levado de passageiro); 24 h com fome, sede ou higiene em 0: Doença (só Remédio
   cura). Comer, beber, se limpar e curar pelo **🍽️ Consumir** da mochila (transação). Barras na mochila, no `/perfil` e na
-  tela inicial do celular top de linha. `penalidade(n, vidaMax, atributo)` diz quanto tiram das rolagens, para quando
+  tela inicial do Celular Ginga. `penalidade(n, vidaMax, atributo)` diz quanto tiram das rolagens, para quando
   rolagens/combate existirem.
 - **Cor pessoal** (`src/sistemas/cor-pessoal.ts`, pedido do dono 25/11/2026): tela que fala do SEU personagem
   (`/perfil`, mochila, ficha do item, consumir, descartar, a mochila no painel da equipe) sai com a barra na
@@ -173,24 +173,24 @@ Já funcionam (24/11/2026):
   id, pedido do dono): salário numa faixa por cargo (público paga mais), vagas 10-20 / 5-15 / 1-5, e **requisitos derivados do
   salário** (paga mais, pede mais; o atributo do chefe vai até 9, acima do teto de algumas raças, de propósito). Faixas em
   `NIVEIS_DE_CARGO`. Contratar: **requisitos obrigatórios** (atributo-chave e nível), vaga, orçamento e
-  **celular** na mochila (MidaraJobs é um app). **Turno** = bater ponto + RP no canal da empresa (300 caracteres úteis,
+  **celular** na mochila (MiJobs é um app). **Turno** = bater ponto + RP no canal da empresa (300 caracteres úteis,
   regras do XP), fecha sozinho em 3 h, 1 por dia; paga na conta; caixa vazio deixa **pendente**. Promoção automática
   (turnos + requisitos + vaga); XP profissional (10/turno). 14 dias sem turno: desligado (DM no 12º). Dia 1: repasse
-  do MiBank = o que cada empresa pagou no mês anterior. Telas pelo **/celular → 💼 MidaraJobs** (saiu do /perfil), com **imagens** (crachá e
+  do MiBank = o que cada empresa pagou no mês anterior. Telas pelo **/celular → 💼 MiJobs** (saiu do /perfil), com **imagens** (crachá e
   cartaz da vaga, `src/ui/trabalho-imagem.ts`). `/admin empresas ver|pessoa|contratar|cargo|desligar|liberar|ponto|editar-cargo|caixa|testar`: tudo (cargos, caixa, contratar,
   promover, desligar). **`testar jogo`** (pedido do dono, 26/11/2026): a equipe joga qualquer minigame (entrevista/ponto de uma
   empresa, vestibular/prova de um curso; modo "teste" do motor) só para ver como é; no fim, só o placar, nada muda.
 - **Carreira e CEO** (`src/data/empresas.ts`, `src/sistemas/ceo.ts`, 25/11/2026, decidido com o dono): cada empresa tem de **4 a 6
   cargos** (varia por empresa; `nivelDoCargo` reparte as faixas) e o último é o **CEO, vaga única**, que chega por promoção
-  automática e **volta um cargo após 7 dias sem turno**. Pelo MidaraJobs → 👑 Administrar, o CEO vê caixa, folha e pendências,
-  **promove** (até antes do CEO), **rebaixa** e **demite** (com motivo, 📋 logs e aviso no MidaraChat), e na loja muda **preço**
+  automática e **volta um cargo após 7 dias sem turno**. Pelo MiJobs → 👑 Administrar, o CEO vê caixa, folha e pendências,
+  **promove** (até antes do CEO), **rebaixa** e **demite** (com motivo, 📋 logs e aviso no MiChat), e na loja muda **preço**
   (70% a 150% do padrão; item tabelado não) e **repõe** pelo caixa. Cargos com **🛠️ curso técnico / 🎓 faculdade** (`@t`/`@f`
   no nome) **pedem o diploma** desde os estudos (abaixo); quem já estava no cargo continua. Quem era chefe (3 cargos) foi
   para o cargo antes do CEO (`migrarCargosAntigos`, uma vez).
 - **Dois empregos no máximo** (pedido do dono, 25/11/2026): o segundo é de **meio período** (`MEIO_PERIODO`, coleção
   "empregos-meio"): em OUTRA empresa e só depois do principal, com entrevista; paga **metade** do salário, o turno pede **150**
   caracteres e não passa do **2º cargo**; um turno aberto por vez; 1 turno por dia em cada; inatividade separada. Saiu do
-  principal: o meio período vira o principal. MidaraJobs mostra um crachá para cada (🔁 troca).
+  principal: o meio período vira o principal. MiJobs mostra um crachá para cada (🔁 troca).
 - **Minigames do trabalho** (`src/sistemas/minigames/`, 25/11/2026, pedido do dono): um jogo por empresa (30, cada um com
   um recurso do Discord: imagem gerada, menu, spoiler, formulário com texto/caixas/escolha única, sequência de botões,
   vários menus, contagem `<t:R>`). 3 rodadas com tempo; o **atributo-chave ajuda**: 15 s + 2 s por ponto e margem de erro
@@ -204,8 +204,8 @@ Já funcionam (24/11/2026):
   Shopping, Mercado, Estação, Floricultura, Chocolateria, Doceria, Confeitaria, Bubble tea, Lanchonete, Izakaya, Restaurante,
   Pet shop, Brinquedos), com emprego e minigame (as 4 grandes com jogo próprio; as pequenas reusam os MOLDES de jogos.ts com o
   conteúdo delas). **Balcão**: o cartão fixado no canal da loja só tem o botão **🛒 Abrir loja** (a lista de produtos abre só para quem clicou; pedido do dono, 26/11/2026: lista no fixado "dá agonia"), paga com carteira ou conta.
-  **App MidaraMarket** (/celular → 🛒): só celular tier II+, só conta, +10% de entrega (para a reserva). Preço: 70% caixa
-  da loja, 30% reserva; cada loja cobra 85-130% do preço base do item (sorteado com semente; celular básico FIXO em 450 para
+  **App MiMarket** (/celular → 🛒): só celular tier II+, só conta, +10% de entrega (para a reserva). Preço: 70% caixa
+  da loja, 30% reserva; cada loja cobra 85-130% do preço base do item (sorteado com semente; Celular Hoshi FIXO em 450 para
   caber nos 500 iniciais). **Estoque limitado**: +20% por dia sozinho, +50% por turno de funcionário; repor custa ao caixa
   40% do preço (fornecedor = reserva). Álcool só 20+. Compra é tudo ou nada (transação). `/admin lojas ver|item|repor|atualizar-cartao`: preço,
   estoque, máximo, repor e painel do canal, com motivo e registro. 7 itens novos estão com emoji Unicode aguardando arte
@@ -217,31 +217,31 @@ Já funcionam (24/11/2026):
   pelo celular: básico M¥ 20.000, intermediário 60.000, top 120.000 (subiu a pedido do dono). Ficha apagada devolve o investimento à reserva.
 - **Ranking do MiBank** (pedido do dono, 25/11/2026): botão 🏆 no banco: top 10 personagens por carteira + conta (com valor)
   e o dinheiro do servidor (jogadores, caixas das empresas, reserva).
-- **Celular e os apps do MidaraHub** (`src/sistemas/celular/`, imagem em `src/ui/celular-imagem.ts`, 25/11/2026, decidido com
+- **Celular e os apps do MiHub** (`src/sistemas/celular/`, imagem em `src/ui/celular-imagem.ts`, 25/11/2026, decidido com
   o dono). **`/celular`** abre a tela inicial em imagem (papel de parede na cor pessoal, relógio, ícones com contador de
   notificação, cadeado no que o tier não libera) e um menu de apps. **4 tiers** (pedido do dono, 25/11/2026: o ☎️ Popular, M¥ 1.800, entrou entre o básico e o intermediário): I = Chat, Pay, Jobs, Map ・
   II = + News, Gram, Match ・ III = + Market ・ IV = + Home (moradia). Dentro dos apps (`POR_TIER` em `celular/dados.ts`): contatos
   5/15/25/50, mensagens guardadas 20/50/100/200 (o melhor celular dos dois), legenda do Gram 200/350/500, foto na matéria do jornal
   no III, classificados 1 (III) / 3 (IV), entrega do Market 10% (5% no IV), MiBank: transferir no II, investir no III (teto
-  60 mil / 150 mil), ranking no IV. Notificação só no celular (NADA de DM). **MidaraGram**: foto + legenda pelo formulário (upload),
-  o post vai para o canal 📸・midaragram (curtir/comentar pelos botões, avisa o autor; o **autor apaga** pelo 🗑️ do post ou pelo menu do app, `apagarPostDoGram`). **Seguir** (26/11/2026, coleção
+  60 mil / 150 mil), ranking no IV. Notificação só no celular (NADA de DM). **MiGram**: foto + legenda pelo formulário (upload),
+  o post vai para o canal 📸・migram (curtir/comentar pelos botões, avisa o autor; o **autor apaga** pelo 🗑️ do post ou pelo menu do app, `apagarPostDoGram`). **Seguir** (26/11/2026, coleção
   "gram-seguindo", `alternarSeguir`): perfil de cada personagem no app (👤 Perfil na postagem e no post do canal, `telaPerfilGram`:
   fotos dele, seguidores/seguindo, ➕ Seguir), aba 👥 **Seguindo** no feed (só os posts de quem você segue), menu com quem
-  segue e quem é seguido; seguir avisa no contador do Gram. **MidaraChat**: conversa entre
+  segue e quem é seguido; seguir avisa no contador do Gram. **MiChat**: conversa entre
   personagens (últimas 100 guardadas), bloqueio, anti-spam de 2 s; cada personagem tem um **número** (090-XXXX-XXXX) e uma
   agenda de até 25 **contatos**: a PRIMEIRA mensagem só vai para quem está nos seus contatos (pedido do dono; match e "Tenho
-  interesse" salvam sozinhos; quem recebeu responde sem salvar). **MidaraMatch**: perfil com bio, curtir/passar, match só
-  quando os dois curtem (abre conversa no Chat). **MidaraNews**: equipe publica (`/admin celular noticia`) e o bot publica
-  sozinho (promoções e aniversários). **MidaraMap**: cidades e lugares com 🛒 lojas e 🏢 empresas. `/admin celular noticia|apagar-noticia|apagar-post|encerrar-anuncio|tirar-match`:
+  interesse" salvam sozinhos; quem recebeu responde sem salvar). **MiMatch**: perfil com bio, curtir/passar, match só
+  quando os dois curtem (abre conversa no Chat). **MiNews**: equipe publica (`/admin celular noticia`) e o bot publica
+  sozinho (promoções e aniversários). **MiMap**: cidades e lugares com 🛒 lojas e 🏢 empresas. `/admin celular noticia|apagar-noticia|apagar-post|encerrar-anuncio|tirar-match`:
   publicar/apagar notícia, apagar post do Gram, tirar do Match (com motivo e registro); a equipe NÃO lê o Chat.
-  **Categoria 📱 MIDARAHUB** (pedido do dono, 25/11/2026; só quem TEM CELULAR vê: o bot dá e tira o cargo 📱 Celular
-  sozinho, `src/sistemas/celular/cargo.ts`, perfil de canal "celular"): 📸・midaragram, 📰・midaranews (toda notícia vira post; a rotina
+  **Categoria 📱 MIHUB** (pedido do dono, 25/11/2026; só quem TEM CELULAR vê: o bot dá e tira o cargo 📱 Celular
+  sozinho, `src/sistemas/celular/cargo.ts`, perfil de canal "celular"): 📸・migram, 📰・minews (toda notícia vira post; a rotina
   posta as automáticas; **jornalista é EMPREGO**, pedido do dono: quem trabalha no **📰 Midara Shimbun** (empresa da
-  📢・redação-midara-shimbun, em Tokyo, minigame Revisão) escreve pelo app, com **imagem opcional** na matéria (`dados/news/`); a equipe também) e 🛍️・midaramarket (**classificados
+  📢・redação-midara-shimbun, em Tokyo, minigame Revisão) escreve pelo app, com **imagem opcional** na matéria (`dados/news/`); a equipe também) e 🛍️・mimarket (**classificados
   com COMPRA DIRETA**, pedido do dono 26/11/2026, `celular/classificados.ts` regras e `market.ts` telas: anuncia-se um **item
   da mochila** (catálogo), a quantidade e o preço do lote; quem compra paga pela **conta** e o dinheiro vai para a **conta**
   de quem anunciou, item e dinheiro numa transação; o item fica na mochila até vender e, se sumir, a compra falha e o
-  anúncio fecha; tier III para anunciar e comprar; vendedor avisado no MidaraChat; "💬 Tenho interesse" continua).
+  anúncio fecha; tier III para anunciar e comprar; vendedor avisado no MiChat; "💬 Tenho interesse" continua).
   **Telas do celular em IMAGEM** (pedido do dono, 26/11/2026; antes era "visual misto"): toda tela de app tem imagem de
   celular **em pé** (desenhado em 600 × 1200 e **cortado sem a margem em volta**: sai 528 × 1168, pedido do dono "tela meio
   pequena"; letras da lista maiores, `ALTURA_DA_LINHA`; kit `src/ui/celular-kit.ts`: moldura, `lista()` padrão, `resumo()`,
@@ -261,10 +261,10 @@ Já funcionam (24/11/2026):
   **Chat ao vivo** (pedido do dono, 26/11/2026): ✓ enviada / ✓✓ azul **visualizada** (pelo `lida` da conversa, `vistaPor`) e
   "Visualizada" embaixo da sua última; a conversa aberta **se atualiza sozinha** (mensagem nova, visto, bloqueio:
   `aoMudarConversa` em dados.ts, "vigias" em telas.ts) por até 14 min (limite do Discord para editar a resposta); depois
-  aparece 🔄 Continuar. **Posts dos canais em imagem** (`src/ui/redes-imagem.ts`): o do 📸 MidaraGram é como um post do
-  Instagram (curtir/comentar redesenha; a foto original fica anexada sem aparecer), a matéria do 📰 MidaraNews é a página de
-  um portal de notícias e o anúncio do 🛍️ MidaraMarket é o de um app de classificados (carimbo VENDIDO). Os antigos são
-  redesenhados uma vez ao ligar (`redesenharCanaisDoHub`, marca `img`). O app do banco se chama **MiBank** (era MidaraPay).
+  aparece 🔄 Continuar. **Posts dos canais em imagem** (`src/ui/redes-imagem.ts`): o do 📸 MiGram é como um post do
+  Instagram (curtir/comentar redesenha; a foto original fica anexada sem aparecer), a matéria do 📰 MiNews é a página de
+  um portal de notícias e o anúncio do 🛍️ MiMarket é o de um app de classificados (carimbo VENDIDO). Os antigos são
+  redesenhados uma vez ao ligar (`redesenharCanaisDoHub`, marca `img`). O app do banco se chama **MiBank** (era MiPay).
   **Papel de parede** (pedido do dono, 26/11/2026; `celular/papel.ts`): botão 🖼️ na tela inicial, todos GRÁTIS: a cor pessoal
   (padrão), 10 do catálogo (Codex, lote 27, `assets/celular/papeis/`) ou uma foto que a PRÓPRIA pessoa postou no Gram (o dono
   liberou: já passou pelo canal público; post apagado volta à cor). Só a tela inicial usa (véu escuro e texto branco; no
@@ -276,7 +276,7 @@ Já funcionam (24/11/2026):
   tranca o antigo); 🏡 **Casa** = canal; 🏰 **Mansão** = fórum (só compra, IPTU semanal); casa e mansão nascem restritas. O "+18" é dito **uma vez**, no fixado do 🏢・apartamentos (pedido do dono, 26/11/2026: nada de repetir no cartão, na descrição e no app de cada casa). O bot só
   define o +18 NA CRIAÇÃO do canal; depois nem marca nem desmarca (erro 50307, testado). A qualidade (simples/confortável/luxo)
   virou **cômodos** (abaixo). **Só compra** (o dono tirou o aluguel: alugar é só no hotel); **uma de cada tipo**; tudo pelo
-  **/celular → 🏠 MidaraHome**, da conta para a reserva; IPTU da mansão com 3 dias de atraso = perde (canal apagado, baú volta à mochila);
+  **/celular → 🏠 MiHome**, da conta para a reserva; IPTU da mansão com 3 dias de atraso = perde (canal apagado, baú volta à mochila);
   vender devolve 50%. Começa **privada**; o dono
   convida, escolhe moradores (descansam e usam o **baú**) e abre a visitas. **Hotel Lumière**: quarto por noite (1-7) no cartão dos
   🛏️ Quartos do Lumière, tópico privado que tranca ao vencer e reabre ao pagar de novo; dinheiro para o caixa do hotel. **Dormitório**:
@@ -309,7 +309,7 @@ Já funcionam (24/11/2026):
   cidade da casa, `cotarPara`), 🌱 Horta (regar 1×/dia: Ingredientes e rosas), e só na mansão 🧖 Spa (convidados usam), 🏋️ Academia
   (treino 1×/dia: XP, gasta o corpo), 🍷 Adega (baú só de bebidas), 🛬 Heliponto (manutenção das aeronaves −25-75%). **Obra**: só o
   dono, uma por vez, da conta para a reserva, tempo real (6 h a 4 dias), o cômodo funciona no nível antigo até ficar pronta; a rotina
-  conclui e avisa no MidaraHome. Vender devolve 50% de compra + obras; o patrimônio conta as obras. **IPTU da mansão** segue os
+  conclui e avisa no MiHome. Vender devolve 50% de compra + obras; o patrimônio conta as obras. **IPTU da mansão** segue os
   cômodos (calibrado para quem já tinha pagar igual). Na mansão, **um post do fórum por cômodo**. **Móveis como item: NÃO** (decisão
   do dono: seria só dinheiro com um passo a mais). As moradias antigas migraram uma vez (`migrarParaComodos`: simples 1, confortável
   2, luxo 3, sem perder baú, moradores nem valor). `/admin-mundo moradia comodo|obra|contas|responsavel`. Obra: o dono ou
@@ -338,11 +338,11 @@ Já funcionam (24/11/2026):
   pelo **vestibular** = minigame da área, Bom+ aprova, **Excelente = bolsa de 50%**, 1 por dia, aprovação vale 7 dias). Mensalidade da
   carteira ou conta para o **caixa da escola**. **Aula** = abrir + RP em qualquer canal da escola (300 caracteres, regras do XP), na
   cidade dela, fecha em 3 h; **2 aulas por dia, 1 com o meio período** (pedido do dono); esforço 100. **Prova** no fim de cada período
-  (minigame do curso, Bom+, 1 por dia) → próximo período (paga) ou **diploma** (+ notícia "Formatura" no MidaraNews). 14 dias sem aula:
+  (minigame do curso, Bom+, 1 por dia) → próximo período (paga) ou **diploma** (+ notícia "Formatura" no MiNews). 14 dias sem aula:
   **tranca** (DM no 12º; o progresso fica, "Voltar a estudar"). Exigência dos cargos: `@t` pede o degrau pela altura do cargo
   (`nivelTecnico`: 1º técnico = 1, "mestres" perto do topo = 3); `@f` pede a faculdade da área da empresa (`AREA_DA_EMPRESA`; empresa
   nova com `@f` precisa estar lá). Minigames: Bancada (técnico, Destreza), Cálculo (Exatas, Mental), Linha do tempo (Humanas, Social),
-  Caso clínico (Saúde, Mental), Balanço do mês (Geral, Social). Telas no **MidaraJobs → 🎓 Estudos** (lista de cursos, página do curso,
+  Caso clínico (Saúde, Mental), Balanço do mês (Geral, Social). Telas no **MiJobs → 🎓 Estudos** (lista de cursos, página do curso,
   **carteirinha** em imagem). Matrícula ativa dá 🎓 Matriculado(a) (dormitório) sozinha; `/admin-mundo moradia estudante` continua
   como marca manual. `/admin-economia estudos ver|matricular|aulas|periodo|diploma|trancar|cancelar|liberar`. **Pós-graduação: fica
   para depois** (decisão do dono).
@@ -371,7 +371,7 @@ O dono mandou implementar o documento **por fases, perguntando cada decisão**. 
   voltam): Mi-Yens nunca nascem nem somem. Carteira × banco ainda não feitos.
 - **Um personagem por conta.**
 - Feito: progressão (acima). **Depois, em fases próprias:** talentos (só quando houver mecânica para eles), teste
-  d20 (junto do combate), economia, empregos/atividades, moradia, celulares/MidaraHub, poderes/combate.
+  d20 (junto do combate), economia, empregos/atividades, moradia, celulares/MiHub, poderes/combate.
 Lugares de RP (hotel, ruas, casas de bairro) continuam canais de texto; as moradias dos jogadores seguem a regra própria (apartamento tópico, casa canal, mansão fórum).
 
 ### 3. Mensagem do bot em canal onde membros escrevem fica fixada
@@ -491,7 +491,7 @@ Referência do dono:
        [02] ✦ Inventário                   ୨୧ Status
        [03] ❀ Mercado                      ୨୧ Inventário
        [04] ୨୧ Patrimônio                  ୨୧ Habilidades
-       [05] ☆ MidaraHub                    ୨୧ Configurações
+       [05] ☆ MiHub                    ୨୧ Configurações
        [06] ✧ Poderes                 ╚═══════ ೋღ♡ღೋ ═══════╝
 ────────────── ♡ ──────────────
        Selecione uma opção.

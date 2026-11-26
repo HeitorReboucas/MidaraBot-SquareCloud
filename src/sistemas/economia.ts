@@ -60,7 +60,7 @@ export const investimentoDe = (u: string): Investimento => INVESTIMENTOS.pegar(u
 export const EMISSAO_INICIAL = 100_000_000;
 /** O que a reserva inicial era antes (economias ligadas sem o campo `inicial`). */
 const EMISSAO_INICIAL_ANTIGA = 200_000;
-/** Um salário mínimo (o menor salário de entrada é ~M¥ 960), pedido do dono (25/11/2026): dá para o celular básico. */
+/** Um salário mínimo (o menor salário de entrada é ~M¥ 960), pedido do dono (25/11/2026): dá para o Celular Hoshi. */
 export const POR_PERSONAGEM = { carteira: 1_000, banco: 0, reserva: 20_000 } as const;
 /** O que cada personagem recebia antes do reajuste (25/11/2026): quem já recebeu ganha a diferença, uma vez. */
 const POR_PERSONAGEM_ANTIGO = { carteira: 500, banco: 0, reserva: 1_500 } as const;

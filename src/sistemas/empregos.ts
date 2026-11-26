@@ -5,7 +5,7 @@
 //     3 turnos de até 3 vagas de cada cargo (nada nasce: é uma transferência).
 //   - Um emprego por personagem. Contratar exige: vaga livre no cargo inicial, REQUISITOS
 //     OBRIGATÓRIOS (atributo-chave e nível), orçamento (caixa ≥ 1 turno do cargo) e um CELULAR na
-//     mochila (as vagas estão no app MidaraJobs).
+//     mochila (as vagas estão no app MiJobs).
 //   - TURNO = bater ponto + RP no canal da empresa: ao encerrar (ou sozinho depois de 3 h), com pelo
 //     menos 300 caracteres úteis de RP (as mesmas regras do XP: sem OFF, tempo de escrita), paga o
 //     salário do cargo, da conta do caixa para a conta do jogador. 1 turno válido por dia (Brasília);
@@ -149,7 +149,7 @@ export const trabalhaEm = (u: string, empresa: string) => !!empregoNa(u, empresa
 export const turnoAberto = (u: string): Vaga | null => (empregoDe(u)?.turno ? "principal" : empregoDe(u, "meio")?.turno ? "meio" : null);
 export const vagasLivres = (e: Empresa, cargo: number) => Math.max(0, cargosDe(e)[cargo]!.vagas - empregados(e.id, cargo).length);
 
-/** Tem um celular (qualquer tier) na mochila: o MidaraJobs é um app. */
+/** Tem um celular (qualquer tier) na mochila: o MiJobs é um app. */
 export const temCelular = (u: string) => mochilaDe(u).itens.some((x) => !!itemPorId(x.id)?.tier);
 
 export interface Requisito { texto: string; ok: boolean }
@@ -181,7 +181,7 @@ export function podeContratar(u: string, e: Empresa, vaga: Vaga = "principal"): 
   if (vaga === "meio" && !empregoDe(u) && !estudando(u)) return { ok: false, erro: "O meio período é o segundo emprego: arrume o principal antes (ou estude: estudante trabalha de meio período)." };
   if (vaga === "meio" && empregoDe(u, "meio")) return { ok: false, erro: "Você já tem um emprego de meio período (o máximo são dois)." };
   if (vaga === "meio" && empregoDe(u)?.empresa === e.id) return { ok: false, erro: "O meio período é em OUTRA empresa." };
-  if (!temCelular(u)) return { ok: false, erro: "O MidaraJobs é um app: precisa de um celular na mochila." };
+  if (!temCelular(u)) return { ok: false, erro: "O MiJobs é um app: precisa de um celular na mochila." };
   if (!vagasLivres(e, 0)) return { ok: false, erro: "Não tem vaga aberta agora." };
   const falta = requisitos(u, e, 0).filter((r) => !r.ok);
   if (falta.length) return { ok: false, erro: `Falta: ${falta.map((r) => r.texto).join(", ")}.` };
@@ -326,7 +326,7 @@ export function encerrarTurno(u: string, agora = Date.now(), vaga: Vaga = turnoA
     const promovido = tentarPromover(u, novo, vaga);
     if (promovido) {
       novo = promovido;
-      // MidaraNews automática (decisão do dono): a cidade fica sabendo das promoções.
+      // MiNews automática (decisão do dono): a cidade fica sabendo das promoções.
       publicarNoticia({ titulo: "🎉 Promoção na cidade", texto: `**${FICHAS.pegar(u)?.nome ?? "Alguém"}** agora é **${cargosDe(e)[promovido.cargo].nome}** na ${e.nome}. Parabéns!`, tipo: "auto" }, agora);
     }
     tabelaDa(vaga).gravar(u, novo);
@@ -430,10 +430,10 @@ export async function rotinaDosEmpregos(agora = Date.now(), client?: Client): Pr
     }
     if (dias >= DIAS_PARA_DESLIGAR) {
       desligar(u, vaga);
-      await dm(client, u, `Você foi desligado(a) de **${e?.nome ?? emp.empresa}** por ${DIAS_PARA_DESLIGAR} dias sem turno. A vaga voltou a abrir; procure outra no MidaraJobs (/celular → 💼).`);
+      await dm(client, u, `Você foi desligado(a) de **${e?.nome ?? emp.empresa}** por ${DIAS_PARA_DESLIGAR} dias sem turno. A vaga voltou a abrir; procure outra no MiJobs (/celular → 💼).`);
     } else if (dias >= DIAS_PARA_AVISO && !emp.avisado) {
       tabelaDa(vaga).gravar(u, { ...emp, avisado: true });
-      await dm(client, u, `Faz ${DIAS_PARA_AVISO} dias sem turno em **${e?.nome ?? emp.empresa}**. Em ${DIAS_PARA_DESLIGAR - DIAS_PARA_AVISO} dias você é desligado(a): bata o ponto pelo /celular → 💼 MidaraJobs.`);
+      await dm(client, u, `Faz ${DIAS_PARA_AVISO} dias sem turno em **${e?.nome ?? emp.empresa}**. Em ${DIAS_PARA_DESLIGAR - DIAS_PARA_AVISO} dias você é desligado(a): bata o ponto pelo /celular → 💼 MiJobs.`);
     }
   }
   abandonadas(agora); // minigame largado: o turno fica com o "mal" com que abriu
