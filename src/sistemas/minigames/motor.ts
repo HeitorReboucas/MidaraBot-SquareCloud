@@ -1,6 +1,8 @@
 // MOTOR dos minigames do trabalho (25/11/2026, pedido do dono): um jogo por empresa
 // (src/sistemas/minigames/jogos.ts), jogado ao BATER PONTO (o resultado mexe no salário do turno) e na
-// ENTREVISTA (para entrar, precisa de Bom ou Excelente).
+// ENTREVISTA (para entrar, precisa de Bom ou Excelente). Os ESTUDOS (26/11/2026) usam o mesmo motor: um jogo por
+// curso (jogos-estudo.ts), no VESTIBULAR e na PROVA de cada período; esses jogos dizem o "dono" deles (nome, emoji e
+// atributo), porque não são de uma empresa.
 //
 //   - 3 rodadas, cada uma com relógio: 15 s + 2 s por ponto do ATRIBUTO-CHAVE da empresa.
 //   - MARGEM DE ERRO pelo atributo: 6+ perdoa 1 erro, 9+ perdoa 2. Errar (ou estourar o tempo) com
@@ -14,6 +16,7 @@
 import type { AttachmentBuilder, ModalBuilder } from "discord.js";
 import { colecao } from "../../data/banco.ts";
 import { empresaPorId } from "../../data/empresas.ts";
+import type { ChaveAtributo } from "../../data/racas.ts";
 import type { Filho } from "../../ui/container.ts";
 import { segundosDoEscritorio } from "../casa-efeitos.ts";
 import { FICHAS } from "../ficha/dados.ts";
@@ -47,9 +50,12 @@ export interface Jogo<D = any> {
   corpo(d: D, ctx: Contexto): Promise<{ filhos: Filho[]; anexos?: AttachmentBuilder[] }> | { filhos: Filho[]; anexos?: AttachmentBuilder[] };
   formulario?(d: D): ModalBuilder;
   julgar(d: D, r: Resposta, agora: number, ctx: Contexto): Veredito;
+  /** Jogo que não é de uma empresa (os dos estudos): de quem é e o atributo que ajuda. */
+  dono?: { nome: string; emoji: string; atributo: ChaveAtributo };
 }
 
-export type Modo = "turno" | "entrevista";
+/** "teste": a equipe jogando para ver como é (`/admin-economia empresas testar`); no fim, só o placar. */
+export type Modo = "turno" | "entrevista" | "vestibular" | "prova" | "teste";
 
 export interface Partida {
   empresa: string;
@@ -86,20 +92,25 @@ export const segundosPorRodada = (atributo: number) => 15 + 2 * atributo;
 export const margemDeErro = (atributo: number) => (atributo >= 9 ? 2 : atributo >= 6 ? 1 : 0);
 
 let jogos: Record<string, Jogo> = {};
-/** Os jogos se registram aqui (jogos.ts), para o motor não depender deles. */
+/** Os jogos se registram aqui (jogos.ts, jogos-estudo.ts), para o motor não depender deles. */
 export function registrarJogos(lista: Record<string, Jogo>): void {
-  jogos = lista;
+  jogos = { ...jogos, ...lista };
 }
 export const jogoDa = (empresa: string): Jogo | null => jogos[empresa] ?? null;
+/** De quem é o jogo (a empresa ou o dono do jogo de estudo): nome, emoji e o atributo que ajuda. */
+export function donoDoJogo(id: string): { nome: string; emoji: string; atributo: ChaveAtributo } | null {
+  const e = empresaPorId(id);
+  return e ? { nome: e.nome, emoji: e.emoji, atributo: e.atributo } : jogoDa(id)?.dono ?? null;
+}
 
 export const contexto = (p: Partida): Contexto => ({ rodada: p.rodada, inicio: p.inicio, prazo: p.prazo, escolhas: p.escolhas });
 
 /** Começa a partida da pessoa naquela empresa (substitui uma antiga). */
 export function iniciarPartida(usuario: string, empresa: string, modo: Modo, agora = Date.now(), sorte: Sorte = Math.random): Partida | null {
   const jogo = jogoDa(empresa);
-  const e = empresaPorId(empresa);
-  if (!jogo || !e) return null;
-  const atributo = FICHAS.pegar(usuario)?.atributos[e.atributo] ?? 1;
+  const dono = donoDoJogo(empresa);
+  if (!jogo || !dono) return null;
+  const atributo = FICHAS.pegar(usuario)?.atributos[dono.atributo] ?? 1;
   // O 💻 Escritório de casa dá segundos a mais por rodada (cômodos, casa-efeitos.ts).
   const segundos = segundosPorRodada(atributo) + segundosDoEscritorio(usuario);
   return PARTIDAS.gravar(usuario, {

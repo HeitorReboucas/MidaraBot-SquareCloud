@@ -21,6 +21,9 @@ import type { Ficha } from "./ficha/regras.ts";
 import { corDeDestaque } from "./cor-pessoal.ts";
 import { investimentoDe, saldoDaConta } from "./economia.ts";
 import { CARREIRAS, cargosDe, empregoDe, type Vaga } from "./empregos.ts";
+import { cursoPorId } from "../data/estudos.ts";
+import { textoDosDiplomas } from "./estudos.ts";
+import { matriculaAtiva } from "./estudos-dados.ts";
 import { EMOJI_DINHEIRO, dinheiroDe, ienes, mochilaDe, retratoDe } from "./mochila.ts";
 import { cidadeDe, hospedagemDe, moradiasDe, nomeDaMoradia, ondeEMorador, semanalDe } from "./moradia.ts";
 import { NIVEL_MAX, nivelDe, progressoDe, tituloDe } from "./progresso.ts";
@@ -110,6 +113,7 @@ function blocoDaExperiencia(u: string): string {
     nivel === NIVEL_MAX ? "-# Nível máximo!" : `-# ${progresso(noNivel, precisa)} XP para o próximo`,
     `💼 **XP profissional:** ${num(CARREIRAS.pegar(u)?.xp ?? 0)}`,
     ...(empregos.length ? empregos : ["-# Sem emprego agora: vagas no /celular → 💼 MidaraJobs."]),
+    `🎓 **Estudos:** ${textoDosDiplomas(u) ?? "nenhum diploma ainda"}${matriculaAtiva(u) ? ` ・ cursando ${cursoPorId(matriculaAtiva(u)!.curso)!.nome}` : ""}`,
   ].join("\n");
 }
 

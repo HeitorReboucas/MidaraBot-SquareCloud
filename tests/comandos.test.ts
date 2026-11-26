@@ -47,7 +47,8 @@ test("comandos da equipe são diretos: nada de painel, toda ação pede motivo, 
   for (const nome of ["admin", "admin-economia", "admin-mundo"]) {
   const admin = comandosEmJson().find((c) => c.name === nome) as unknown as Op;
   // Só olhar não precisa de motivo; editar ficha abre o formulário, que já pede o motivo.
-  const semMotivo = new Set(["ver", "pessoa", "pendentes", "auditoria", "atualizar-cartao", "editar"]);
+  // "testar": a equipe joga um minigame para ver como é, sem mudar nada.
+  const semMotivo = new Set(["ver", "pessoa", "pendentes", "auditoria", "atualizar-cartao", "editar", "testar"]);
   for (const g of admin.options ?? []) {
     for (const s of g.options ?? []) {
       assert.notEqual(s.name, "painel", `/${nome} ${g.name} painel: comando de admin é direto (pedido do dono)`);

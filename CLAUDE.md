@@ -165,14 +165,15 @@ Já funcionam (24/11/2026):
   regras do XP), fecha sozinho em 3 h, 1 por dia; paga na conta; caixa vazio deixa **pendente**. Promoção automática
   (turnos + requisitos + vaga); XP profissional (10/turno). 14 dias sem turno: desligado (DM no 12º). Dia 1: repasse
   do MiBank = o que cada empresa pagou no mês anterior. Telas pelo **/celular → 💼 MidaraJobs** (saiu do /perfil), com **imagens** (crachá e
-  cartaz da vaga, `src/ui/trabalho-imagem.ts`). `/admin empresas ver|pessoa|contratar|cargo|desligar|liberar|ponto|editar-cargo|caixa`: tudo (cargos, caixa, contratar,
-  promover, desligar). Estudante fica para a fase de estudos.
+  cartaz da vaga, `src/ui/trabalho-imagem.ts`). `/admin empresas ver|pessoa|contratar|cargo|desligar|liberar|ponto|editar-cargo|caixa|testar`: tudo (cargos, caixa, contratar,
+  promover, desligar). **`testar jogo`** (pedido do dono, 26/11/2026): a equipe joga qualquer minigame (entrevista/ponto de uma
+  empresa, vestibular/prova de um curso; modo "teste" do motor) só para ver como é; no fim, só o placar, nada muda.
 - **Carreira e CEO** (`src/data/empresas.ts`, `src/sistemas/ceo.ts`, 25/11/2026, decidido com o dono): cada empresa tem de **4 a 6
   cargos** (varia por empresa; `nivelDoCargo` reparte as faixas) e o último é o **CEO, vaga única**, que chega por promoção
   automática e **volta um cargo após 7 dias sem turno**. Pelo MidaraJobs → 👑 Administrar, o CEO vê caixa, folha e pendências,
   **promove** (até antes do CEO), **rebaixa** e **demite** (com motivo, 📋 logs e aviso no MidaraChat), e na loja muda **preço**
   (70% a 150% do padrão; item tabelado não) e **repõe** pelo caixa. Cargos com **🛠️ curso técnico / 🎓 faculdade** (`@t`/`@f`
-  no nome) estão **só marcados** ("em breve"), sem bloquear, até existir o sistema de estudos. Quem era chefe (3 cargos) foi
+  no nome) **pedem o diploma** desde os estudos (abaixo); quem já estava no cargo continua. Quem era chefe (3 cargos) foi
   para o cargo antes do CEO (`migrarCargosAntigos`, uma vez).
 - **Dois empregos no máximo** (pedido do dono, 25/11/2026): o segundo é de **meio período** (`MEIO_PERIODO`, coleção
   "empregos-meio"): em OUTRA empresa e só depois do principal, com entrevista; paga **metade** do salário, o turno pede **150**
@@ -267,7 +268,7 @@ Já funcionam (24/11/2026):
   vender devolve 50%. Começa **privada**; o dono
   convida, escolhe moradores (descansam e usam o **baú**) e abre a visitas. **Hotel Lumière**: quarto por noite (1-7) no cartão dos
   🛏️ Quartos do Lumière, tópico privado que tranca ao vencer e reabre ao pagar de novo; dinheiro para o caixa do hotel. **Dormitório**:
-  só quem tem 🎓 Matriculado(a) (a equipe marca em `/admin moradia estudante` até os estudos existirem). **Energia** (`necessidades.ts`):
+  só quem tem 🎓 Matriculado(a) (matrícula ativa nos estudos, ou a marca da equipe em `/admin-mundo moradia estudante`). **Energia** (`necessidades.ts`):
   descansar enche; queda desligada como fome/sede.
 - **Cômodos e obras** (`src/data/comodos.ts` catálogo e números, `src/sistemas/casa.ts` regras, `casa-efeitos.ts` efeitos para os
   outros sistemas, `casa-telas.ts` telas, `src/ui/planta-imagem.ts` a planta; 26/11/2026, plano aprovado pelo dono): toda moradia é
@@ -299,6 +300,23 @@ Já funcionam (24/11/2026):
   presentes, hotel e passagens IGUAIS; celulares II/III, veículos e moradias 30% mais baratos (apartamento 21 mil, casa 84 mil,
   mansão 1,05 milhão). **Continua havendo desigualdade e esforço** (pedido do dono): faixas largas por empresa e cargo, e bem
   grande pede semanas de turno. Os caixas das empresas completaram uma vez para a folha nova (`reajustarCaixas`).
+- **Estudos** (`src/data/estudos.ts` catálogo, `src/sistemas/estudos.ts` regras, `estudos-dados.ts` dados, `estudos-telas.ts` telas,
+  minigames em `minigames/jogos-estudo.ts`; 26/11/2026, decidido com o dono, a escada do técnico foi ideia de um amigo dele).
+  **Estudante é a profissão PRINCIPAL**: quem estuda só tem o emprego de **meio período** (ao matricular, o principal vira meio
+  período se o cargo for até o 2º; dois empregos ou cargo acima impedem; ao concluir/trancar/desistir, o meio volta a principal,
+  `trocarDeVaga`). Cursos: 🛠️ **Técnico Geral 1 → 2 → 3** (8/10/10 aulas, M¥ 1.500 cada, Escola Técnica Hanazono, nível 5) e 🎓
+  **Faculdade** de **Exatas, Humanas, Saúde e Geral** (4 períodos × 8 aulas, M¥ 4.000 por período, Universidade Seiran, nível 10,
+  pelo **vestibular** = minigame da área, Bom+ aprova, **Excelente = bolsa de 50%**, 1 por dia, aprovação vale 7 dias). Mensalidade da
+  carteira ou conta para o **caixa da escola**. **Aula** = abrir + RP em qualquer canal da escola (300 caracteres, regras do XP), na
+  cidade dela, fecha em 3 h; **2 aulas por dia, 1 com o meio período** (pedido do dono); esforço 100. **Prova** no fim de cada período
+  (minigame do curso, Bom+, 1 por dia) → próximo período (paga) ou **diploma** (+ notícia "Formatura" no MidaraNews). 14 dias sem aula:
+  **tranca** (DM no 12º; o progresso fica, "Voltar a estudar"). Exigência dos cargos: `@t` pede o degrau pela altura do cargo
+  (`nivelTecnico`: 1º técnico = 1, "mestres" perto do topo = 3); `@f` pede a faculdade da área da empresa (`AREA_DA_EMPRESA`; empresa
+  nova com `@f` precisa estar lá). Minigames: Bancada (técnico, Destreza), Cálculo (Exatas, Mental), Linha do tempo (Humanas, Social),
+  Caso clínico (Saúde, Mental), Balanço do mês (Geral, Social). Telas no **MidaraJobs → 🎓 Estudos** (lista de cursos, página do curso,
+  **carteirinha** em imagem). Matrícula ativa dá 🎓 Matriculado(a) (dormitório) sozinha; `/admin-mundo moradia estudante` continua
+  como marca manual. `/admin-economia estudos ver|matricular|aulas|periodo|diploma|trancar|cancelar|liberar`. **Pós-graduação: fica
+  para depois** (decisão do dono).
 - **Próxima etapa da economia:** empréstimos.
 
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
@@ -340,7 +358,7 @@ quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido d
 - Poucos comandos raiz (hoje `/admin`, `/admin-economia`, `/admin-mundo`, `/perfil`, `/dar`, `/trocar`, `/celular` e `/ping`).
   **A equipe tem 3 raízes por ÁREA** (pedido do dono, 26/11/2026: o Discord recusa um comando raiz acima de 8000 caracteres
   e o /admin estava no limite): `/admin` (ficha, aparencia, progresso, mochila, aniversario), `/admin-economia` (banco,
-  empresas, lojas) e `/admin-mundo` (moradia, viagem, celular). Sistema novo entra na área dele; área nova só com pedido. **Exceções** pedidas pelo dono
+  empresas, lojas, estudos) e `/admin-mundo` (moradia, viagem, celular). Sistema novo entra na área dele; área nova só com pedido. **Exceções** pedidas pelo dono
   (25/11/2026): `/perfil`, `/dar`, `/trocar`, `/celular` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
   `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`; ou `/admin-economia`, `/admin-mundo`). Nunca
   comando raiz novo para um sistema.

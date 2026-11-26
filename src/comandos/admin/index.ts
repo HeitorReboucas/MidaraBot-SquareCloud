@@ -3,7 +3,7 @@
 // e cada sistema é um GRUPO dentro da área dele (src/comandos/tipos.ts):
 //
 //   /admin           o personagem: ficha, aparencia, progresso, mochila, aniversario
-//   /admin-economia  dinheiro e trabalho: banco, empresas, lojas
+//   /admin-economia  dinheiro e trabalho: banco, empresas, lojas, estudos
 //   /admin-mundo     o mundo do RP: moradia, viagem, celular
 //
 // Sistema novo ganha um arquivo aqui (admin/<sistema>.ts) e entra na área dele abaixo. Área nova só com pedido do dono.
@@ -17,6 +17,7 @@ import { GRUPO_PROGRESSO } from "./progresso.ts";
 import { GRUPO_BANCO } from "./banco.ts";
 import { GRUPO_EMPRESAS } from "./empresas.ts";
 import { GRUPO_LOJAS } from "./lojas.ts";
+import { GRUPO_ESTUDOS } from "./estudos.ts";
 import { GRUPO_CELULAR } from "./celular.ts";
 import { GRUPO_VIAGEM } from "./viagem.ts";
 import { GRUPO_MORADIA } from "./moradia.ts";
@@ -30,9 +31,9 @@ export const ADMIN: Comando = {
 
 export const ADMIN_ECONOMIA: Comando = {
   nome: "admin-economia",
-  descricao: "Equipe: dinheiro e trabalho (banco, empresas, lojas)",
+  descricao: "Equipe: dinheiro e trabalho (banco, empresas, lojas, estudos)",
   soEquipe: true,
-  grupos: [GRUPO_BANCO, GRUPO_EMPRESAS, GRUPO_LOJAS],
+  grupos: [GRUPO_BANCO, GRUPO_EMPRESAS, GRUPO_LOJAS, GRUPO_ESTUDOS],
 };
 
 export const ADMIN_MUNDO: Comando = {

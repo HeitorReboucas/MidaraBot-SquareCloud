@@ -4,6 +4,7 @@
 // /admin empresas sem mexer aqui (coleção "empresas-config", src/sistemas/empregos.ts).
 
 import { sorteador } from "../ui/banner.ts";
+import { AREA_DA_EMPRESA, nivelTecnico, type Exigencia } from "./estudos.ts";
 import type { ChaveAtributo } from "./racas.ts";
 
 export type TipoDeEmpresa = "publica" | "comercio";
@@ -18,15 +19,12 @@ export interface Cargo {
   reqAtributo: number;
   reqNivel: number;
   reqTurnos: number;
-  /** Pede estudo (pedido do dono, 25/11/2026). Por enquanto SÓ MARCADO: não bloqueia até existir o sistema de estudos. */
-  estudo?: Estudo;
+  /**
+   * Pede estudo (pedido do dono, 25/11/2026; OBRIGATÓRIO desde os estudos, 26/11/2026): um degrau do Técnico Geral ou a
+   * faculdade de uma área (src/data/estudos.ts). Quem já estava no cargo continua; só promoção e contratação novas pedem.
+   */
+  estudo?: Exigencia;
 }
-
-export type Estudo = "tecnico" | "faculdade";
-export const ESTUDOS: Record<Estudo, { emoji: string; nome: string }> = {
-  tecnico: { emoji: "🛠️", nome: "Curso técnico" },
-  faculdade: { emoji: "🎓", nome: "Faculdade" },
-};
 
 export interface Empresa {
   id: string;
@@ -83,7 +81,16 @@ export function nivelDoCargo(n: number, total: number): Nivel {
   };
 }
 
-/** Nome do cargo com o estudo marcado no fim: "Enfermeiro(a)@t" (técnico) ou "Médico(a)@f" (faculdade). */
+/**
+ * Nome do cargo com o estudo marcado no fim: "Enfermeiro(a)@t" (técnico: o degrau sai da altura do cargo, `nivelTecnico`)
+ * ou "Médico(a)@f" (faculdade: a área da empresa, `AREA_DA_EMPRESA`).
+ */
+function areaDa(empresa: string) {
+  const area = AREA_DA_EMPRESA[empresa];
+  if (!area) throw new Error(`A empresa ${empresa} tem cargo "@f" mas não está em AREA_DA_EMPRESA (src/data/estudos.ts).`);
+  return area;
+}
+
 function cargos(id: string, tipo: TipoDeEmpresa, nomes: string[]): Cargo[] {
   const sorte = sorteador(`empresa:${id}`);
   const entre = ([a, b]: Faixa) => a + Math.floor(sorte() * (b - a + 1));
@@ -103,7 +110,7 @@ function cargos(id: string, tipo: TipoDeEmpresa, nomes: string[]): Cargo[] {
     };
     return {
       nome, vagas: entre(n.vagas), salario, reqAtributo: piso.atributo, reqNivel: piso.nivel, reqTurnos: piso.turnos,
-      ...(marca === "t" ? { estudo: "tecnico" as const } : marca === "f" ? { estudo: "faculdade" as const } : {}),
+      ...(marca === "t" ? { estudo: { tipo: "tecnico" as const, nivel: nivelTecnico(i, nomes.length) } } : marca === "f" ? { estudo: { tipo: "faculdade" as const, area: areaDa(id) } } : {}),
     };
   });
 }

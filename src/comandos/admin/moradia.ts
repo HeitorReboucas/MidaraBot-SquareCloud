@@ -80,15 +80,16 @@ export const GRUPO_MORADIA: Grupo = {
       async executar(i) {
         const u = i.options.getUser("usuario", true).id;
         const quer = i.options.getBoolean("matriculado", true);
-        const era = ehEstudante(u);
-        if (era === quer) return responder(i, "info", `${nome(u)} ${era ? "já é" : "já não é"} estudante.`);
+        // A marca da equipe (o dormitório); quem está matriculado(a) num curso já é estudante por isso (src/sistemas/estudos.ts).
+        const era = !!ESTUDANTES.pegar(u);
+        if (era === quer) return responder(i, "info", `${nome(u)} ${era ? "já está marcado(a)" : "não está marcado(a)"} como estudante pela equipe.`);
         if (quer) ESTUDANTES.gravar(u, { desde: Date.now(), por: i.user.id });
         else ESTUDANTES.apagar(u);
         await i.deferReply({ flags: MessageFlags.Ephemeral });
-        await sincronizarMatricula(i.guild, u, quer);
+        await sincronizarMatricula(i.guild, u, ehEstudante(u));
         const [antes, depois] = era ? ["estudante", "-"] : ["-", "estudante"];
         await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Moradia", acao: quer ? "Marcar estudante" : "Desmarcar estudante", antes, depois, motivo: motivoDoComando(i) });
-        await feito(i, quer ? `${nome(u)} agora é estudante: usa o dormitório.` : `${nome(u)} não é mais estudante.`, antes, depois);
+        await feito(i, quer ? `${nome(u)} agora é estudante: usa o dormitório.` : `${nome(u)} não está mais marcado(a) como estudante${ehEstudante(u) ? " (mas continua matriculado(a) num curso)" : ""}.`, antes, depois);
       },
     },
     {

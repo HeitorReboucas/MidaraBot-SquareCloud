@@ -27,12 +27,15 @@ import { tratarMesa } from "./sistemas/mesa.ts";
 import { tratarPontos } from "./sistemas/pontos.ts";
 import { tratarBanco } from "./sistemas/banco.ts";
 import { tratarTrabalho } from "./sistemas/trabalho.ts";
+import { tratarEstudos } from "./sistemas/estudos-telas.ts";
+import { contarNaAula, rotinaDosEstudos } from "./sistemas/estudos.ts";
 import { tratarCeo } from "./sistemas/ceo.ts";
 import { atualizarCartoesDasMoradias, rotinaDasMoradias, tratarMoradia } from "./sistemas/moradia-telas.ts";
 import { migrarParaComodos } from "./sistemas/casa.ts";
 import { tratarComodo } from "./sistemas/casa-telas.ts";
 import { tratarConvivencia } from "./sistemas/convivencia-telas.ts";
-import { sincronizarMoradiasDe } from "./sistemas/moradia-canais.ts";
+import { sincronizarMatricula, sincronizarMoradiasDe } from "./sistemas/moradia-canais.ts";
+import { ehEstudante } from "./sistemas/moradia.ts";
 import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
 import { postarNoticiasPendentes, redesenharCanaisDoHub, tratarCelular } from "./sistemas/celular/telas.ts";
 import { sincronizarCelulares } from "./sistemas/celular/cargo.ts";
@@ -115,6 +118,12 @@ client.once(Events.ClientReady, async (c) => {
   const rodarEmpregos = () => rotinaDosEmpregos(Date.now(), c).catch((e) => console.error("Empregos:", e));
   await rodarEmpregos();
   setInterval(rodarEmpregos, DEZ_MINUTOS);
+  // Estudos: aulas de 3 h e matrícula que tranca com 14 dias sem aula (tira o cargo 🎓 Matriculado(a); a marca da equipe fica).
+  const rodarEstudos = () => rotinaDosEstudos(Date.now(), c)
+    .then((trancados) => Promise.all(trancados.map((u) => sincronizarMatricula(guild, u, ehEstudante(u)))))
+    .catch((e) => console.error("Estudos:", e));
+  await rodarEstudos();
+  setInterval(rodarEstudos, DEZ_MINUTOS);
   // Moradia: as antigas (qualidade) viram cômodos, uma vez (src/sistemas/casa.ts).
   try {
     const n = migrarParaComodos();
@@ -162,7 +171,11 @@ client.once(Events.ClientReady, async (c) => {
 client.on(Events.MessageCreate, (m) => {
   registrarMensagem(m).catch((e) => console.error("Atividade:", e));
   registrarRP(m)
-    .then((r) => r && contarNoTurno(m.author.id, r.canal, r.contados))
+    .then((r) => {
+      if (!r) return;
+      contarNoTurno(m.author.id, r.canal, r.contados);
+      contarNaAula(m.author.id, r.canal, r.contados);
+    })
     .catch((e) => console.error("XP:", e));
 });
 
@@ -178,6 +191,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarPontos(interaction)) return;
     if (await tratarBanco(interaction)) return;
     if (await tratarTrabalho(interaction)) return;
+    if (await tratarEstudos(interaction)) return;
     if (await tratarCeo(interaction)) return;
     if (await tratarMoradia(interaction)) return;
     if (await tratarComodo(interaction)) return;

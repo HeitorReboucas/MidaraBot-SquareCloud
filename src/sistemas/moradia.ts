@@ -11,7 +11,7 @@
 //   - Baú: guarda itens da mochila (veículo não), com espaço pelos Armazéns (e a Adega, só bebidas).
 //   - Cômodos e obras (o que era a qualidade): src/sistemas/casa.ts; baú, moradores e IPTU vêm deles (casa-efeitos.ts).
 //   - Hotel: quarto por noite (1 a 7), pago ao caixa do hotel; renovar volta para o mesmo quarto.
-//   - Estudante (dormitório): a equipe marca até o sistema de estudos existir.
+//   - Estudante (dormitório): quem está matriculado(a) num curso (src/sistemas/estudos.ts) ou a equipe marca.
 
 import { colecao, transacao } from "../data/banco.ts";
 import { itemPorId } from "../data/itens.ts";
@@ -26,6 +26,7 @@ import { SemSaldo, mover, saldoDaConta } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, mochilaDe, semEspaco, transferirVarias, type Item, type Mochila } from "./mochila.ts";
 import { localDe } from "./viagem.ts";
+import { estudando } from "./estudos-dados.ts";
 
 export interface Moradia {
   dono: string;
@@ -351,4 +352,5 @@ export const hospedagensVencidas = (agora = Date.now()) => HOSPEDAGENS.todos().f
 
 // ---------------- Estudante ----------------
 
-export const ehEstudante = (u: string) => !!ESTUDANTES.pegar(u);
+/** Estudante: matriculado(a) num curso (src/sistemas/estudos.ts) ou marcado(a) pela equipe (`/admin-mundo moradia estudante`). */
+export const ehEstudante = (u: string) => !!ESTUDANTES.pegar(u) || estudando(u);

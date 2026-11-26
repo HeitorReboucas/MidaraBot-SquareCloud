@@ -56,7 +56,7 @@ test("cargos sorteados: de 4 a 6 por empresa, CEO único no fim, nada pede ou pa
     });
   }
   assert.ok(new Set(EMPRESAS.map((e) => e.cargos.length)).size === 3, "o tamanho da carreira varia");
-  assert.ok(EMPRESAS.some((e) => e.cargos.some((c) => c.estudo === "faculdade")) && EMPRESAS.some((e) => e.cargos.some((c) => c.estudo === "tecnico")));
+  assert.ok(EMPRESAS.some((e) => e.cargos.some((c) => c.estudo?.tipo === "faculdade")) && EMPRESAS.some((e) => e.cargos.some((c) => c.estudo?.tipo === "tecnico")));
   assert.ok(EMPRESAS.some((e) => e.cargos.at(-1)!.reqAtributo > humano), "algum cargo fica fora do alcance do humano");
   assert.ok(new Set(EMPRESAS.map((e) => e.cargos[0]!.salario)).size > 5, "salários variados");
   assert.deepEqual(empresaPorId("prefeitura")!.cargos, prefeitura.cargos, "sempre os mesmos números para a mesma empresa");
@@ -186,7 +186,7 @@ test("menus de empresas cabem no Discord: até 25 opções por menu (públicas e
   assert.ok(grupos.length + 2 <= 5, "o formulário de contratar cabe (5 campos: grupos + cargo + motivo)");
 });
 
-test("CEO: promove (não a CEO), rebaixa e demite só na própria empresa; estudo é só marcado", async () => {
+test("CEO: promove (não a CEO), rebaixa e demite só na própria empresa; o cargo com faculdade pede o diploma", async () => {
   const C = await import("../src/sistemas/ceo.ts");
   const ceo = indiceDoCeo(prefeitura);
   for (const u of ["chefe", "func", "outro"]) { ficha(u, 9); nivel(u, 50); }
@@ -201,7 +201,11 @@ test("CEO: promove (não a CEO), rebaixa e demite só na própria empresa; estud
   assert.match((C.promover("chefe", "func") as { erro: string }).erro, /CEO/);
   assert.ok(C.rebaixar("chefe", "func").ok);
   assert.equal(J.EMPREGOS.pegar("func")!.cargo, ceo - 2);
-  assert.ok(J.requisitos("func", prefeitura, ceo).some((r) => /em breve/.test(r.texto) && r.ok), "faculdade aparece, mas não bloqueia");
+  const faculdade = () => J.requisitos("func", prefeitura, ceo).find((r) => /Faculdade de Humanas/.test(r.texto));
+  assert.equal(faculdade()?.ok, false, "sem diploma, a faculdade bloqueia (src/sistemas/estudos.ts)");
+  const { DIPLOMAS } = await import("../src/sistemas/estudos-dados.ts");
+  DIPLOMAS.gravar("func", { tecnico: 0, faculdades: ["humanas"], datas: {} });
+  assert.equal(faculdade()?.ok, true);
   assert.ok(C.demitir("chefe", "func").ok);
   assert.equal(J.EMPREGOS.pegar("func"), null);
   assert.equal(C.demitir("chefe", "chefe").ok, false);

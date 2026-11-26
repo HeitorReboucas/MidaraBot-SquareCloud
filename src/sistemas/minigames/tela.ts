@@ -1,19 +1,27 @@
 // A TELA de uma rodada do minigame (container efêmero do 💼 Trabalho): cabeçalho com a empresa, a
 // rodada, os acertos, as chances extras e o relógio ao vivo (<t:...:R>), e embaixo o corpo do jogo.
 
-import { empresaPorId } from "../../data/empresas.ts";
 import { ATRIBUTOS } from "../../data/racas.ts";
 import { aviso, cartao, divisoria, texto, type Payload, type TipoAviso } from "../../ui/container.ts";
 import "./jogos.ts";
-import { RODADAS, contexto, jogoDa, margemDeErro, segundosPorRodada, type Partida } from "./motor.ts";
+import "./jogos-estudo.ts";
+import { RODADAS, contexto, donoDoJogo, jogoDa, margemDeErro, segundosPorRodada, type Modo, type Partida } from "./motor.ts";
+
+const QUAL: Record<Modo, (nome: string) => string> = {
+  entrevista: (n) => `Entrevista na ${n}`,
+  turno: (n) => `Ponto na ${n}`,
+  vestibular: (n) => `Vestibular ・ ${n}`,
+  prova: (n) => `Prova ・ ${n}`,
+  teste: (n) => `🧪 Teste da equipe ・ ${n}`,
+};
 
 export type Recado = { tipo: TipoAviso; frase: string };
 
 export async function telaDoMinigame(p: Partida, cor: number, recado?: Recado): Promise<Payload> {
   const jogo = jogoDa(p.empresa)!;
-  const e = empresaPorId(p.empresa)!;
+  const e = donoDoJogo(p.empresa)!;
   const { filhos, anexos } = await jogo.corpo(p.dados, contexto(p));
-  const qual = p.modo === "entrevista" ? `Entrevista na ${e.nome}` : `Ponto na ${e.nome}`;
+  const qual = QUAL[p.modo](e.nome);
   const extras = p.perdoes ? ` ・ 🛡️ ${p.perdoes} chance(s) extra` : "";
   return cartao(cor, [
     texto(`## ${e.emoji} ${jogo.nome}\n-# ${qual} ・ rodada **${p.rodada + 1}/${RODADAS}** ・ ✅ ${p.acertos}${extras}`),
@@ -24,9 +32,9 @@ export async function telaDoMinigame(p: Partida, cor: number, recado?: Recado): 
   ], { anexos: anexos ?? [], efemera: true, modulo: "sistema" });
 }
 
-/** Uma linha sobre a vantagem do atributo-chave (aparece antes da entrevista). */
+/** Uma linha sobre a vantagem do atributo-chave (aparece antes da entrevista, do vestibular e da prova). */
 export function vantagemDoAtributo(empresa: string, valor: number, escritorio = 0): string {
-  const e = empresaPorId(empresa);
+  const e = donoDoJogo(empresa);
   const at = ATRIBUTOS.find((a) => a.chave === e?.atributo);
   const margem = margemDeErro(valor);
   return `${at?.emoji ?? "⭐"} Seu ${at?.nome ?? "atributo"} **${valor}**: **${segundosPorRodada(valor) + escritorio} s** por rodada${escritorio ? ` (+${escritorio} s do 💻 Escritório)` : ""}` +

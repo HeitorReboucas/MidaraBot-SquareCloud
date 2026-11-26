@@ -364,7 +364,7 @@ export async function tratarMoradia(i: Interaction): Promise<boolean> {
   const cor = await corDoUsuario(guild, u);
 
   if (prefixo === "dorm") {
-    if (!ehEstudante(u)) return void (await mostrar(cartao("aviso", [aviso("bloqueio", "O dormitório é só para estudantes matriculados (a equipe marca).")], { efemera: true }))), true;
+    if (!ehEstudante(u)) return void (await mostrar(cartao("aviso", [aviso("bloqueio", "O dormitório é só para estudantes matriculados: matricule-se pelo /celular → 💼 MidaraJobs → 🎓 Estudos.")], { efemera: true }))), true;
     const r = descansarAgora(u);
     return void (await mostrar(cartao("aviso", [aviso("sucesso", `Você descansou e tomou banho no dormitório. ${fraseDoDescanso(r)}.`)], { efemera: true }))), true;
   }

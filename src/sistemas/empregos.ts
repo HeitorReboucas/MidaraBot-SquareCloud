@@ -21,7 +21,8 @@ import { randomUUID } from "node:crypto";
 import type { Client } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import { lerEstado } from "../data/estado.ts";
-import { EMPRESAS, ESTUDOS, empresaPorId, indiceDoCeo, type Cargo, type Empresa } from "../data/empresas.ts";
+import { EMPRESAS, empresaPorId, indiceDoCeo, type Cargo, type Empresa } from "../data/empresas.ts";
+import { textoDaExigencia } from "../data/estudos.ts";
 import { itemPorId } from "../data/itens.ts";
 import { ATRIBUTOS } from "../data/racas.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
@@ -35,6 +36,7 @@ import { cobrarManutencoes } from "./viagem.ts";
 import { mochilaDe } from "./mochila.ts";
 import { ESFORCO, gastarAgora, impedimento } from "./necessidades.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
+import { cumpreExigencia, estudando, matriculaAtiva } from "./estudos-dados.ts";
 
 export interface Emprego {
   empresa: string;
@@ -163,8 +165,8 @@ export function requisitos(u: string, e: Empresa, cargo: number, turnosNaEmpresa
     { texto: `🌟 Nível ${c.reqNivel}`, ok: nivel >= c.reqNivel },
   ];
   if (c.reqTurnos) lista.push({ texto: `🕐 ${c.reqTurnos} turnos na empresa`, ok: turnosNaEmpresa >= c.reqTurnos });
-  // Estudo: por enquanto só marcado (o sistema de estudos vem depois); não bloqueia.
-  if (c.estudo) lista.push({ texto: `${ESTUDOS[c.estudo].emoji} ${ESTUDOS[c.estudo].nome} (em breve)`, ok: true });
+  // Estudo (src/data/estudos.ts): o degrau do técnico ou a faculdade da área, com diploma.
+  if (c.estudo) lista.push({ texto: textoDaExigencia(c.estudo), ok: cumpreExigencia(u, c.estudo) });
   return lista;
 }
 
@@ -173,10 +175,12 @@ export type Resultado = { ok: true } | { ok: false; erro: string };
 /** Pode se candidatar ao cargo inicial dessa empresa (no emprego principal ou no de meio período)? */
 export function podeContratar(u: string, e: Empresa, vaga: Vaga = "principal"): Resultado {
   if (!FICHAS.pegar(u)) return { ok: false, erro: "Você ainda não tem ficha aprovada." };
+  // Estudante é a profissão PRINCIPAL (pedido do dono, 26/11/2026): quem estuda só trabalha de meio período.
+  if (vaga === "principal" && estudando(u)) return { ok: false, erro: "Você está estudando: estudante só tem o emprego de meio período." };
   if (vaga === "principal" && empregoDe(u)) return { ok: false, erro: "Você já tem um emprego. Dá para ter um segundo, de meio período." };
-  if (vaga === "meio" && !empregoDe(u)) return { ok: false, erro: "O meio período é o segundo emprego: arrume o principal antes." };
+  if (vaga === "meio" && !empregoDe(u) && !estudando(u)) return { ok: false, erro: "O meio período é o segundo emprego: arrume o principal antes (ou estude: estudante trabalha de meio período)." };
   if (vaga === "meio" && empregoDe(u, "meio")) return { ok: false, erro: "Você já tem um emprego de meio período (o máximo são dois)." };
-  if (vaga === "meio" && empregoDe(u)!.empresa === e.id) return { ok: false, erro: "O meio período é em OUTRA empresa." };
+  if (vaga === "meio" && empregoDe(u)?.empresa === e.id) return { ok: false, erro: "O meio período é em OUTRA empresa." };
   if (!temCelular(u)) return { ok: false, erro: "O MidaraJobs é um app: precisa de um celular na mochila." };
   if (!vagasLivres(e, 0)) return { ok: false, erro: "Não tem vaga aberta agora." };
   const falta = requisitos(u, e, 0).filter((r) => !r.ok);
@@ -201,6 +205,21 @@ export function contratar(u: string, empresa: string, { cargo = 0, forcar = fals
   });
 }
 
+/**
+ * Troca o emprego de vaga, com tudo o que tem (cargo, turnos, turno aberto): o principal vira meio período quando a pessoa
+ * se matricula (estudante é a profissão principal) e o meio período vira o principal quando ela deixa de estudar.
+ * Só muda se a vaga de destino estiver livre. Devolve se mudou.
+ */
+export function trocarDeVaga(u: string, de: Vaga, para: Vaga): boolean {
+  const emp = empregoDe(u, de);
+  if (!emp || de === para || empregoDe(u, para)) return false;
+  transacao(() => {
+    tabelaDa(para).gravar(u, emp);
+    tabelaDa(de).apagar(u);
+  });
+  return true;
+}
+
 /** Sai do emprego (pedido, inatividade ou equipe). Salários pendentes continuam devidos. */
 export function desligar(u: string, vaga: Vaga = "principal"): Emprego | null {
   const e = empregoDe(u, vaga);
@@ -218,6 +237,7 @@ export function baterPonto(u: string, agora = Date.now(), vaga: Vaga = "principa
     if (impede) return { ok: false as const, erro: impede };
     if (emp.turno) return { ok: false as const, erro: "Seu turno já está aberto." };
     if (turnoAberto(u)) return { ok: false as const, erro: "Feche o turno do outro emprego antes." };
+    if (matriculaAtiva(u)?.aula) return { ok: false as const, erro: "Você está em aula: encerre a aula antes de bater o ponto." };
     if (emp.diaDoTurno === hojeEmBrasilia(new Date(agora)).chave) return { ok: false as const, erro: "Você já fez o turno de hoje. Volte amanhã!" };
     tabelaDa(vaga).gravar(u, { ...emp, turno: { inicio: agora, caracteres: 0, nivel: "mal" } });
     return { ok: true as const };

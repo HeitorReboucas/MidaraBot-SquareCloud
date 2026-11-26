@@ -13,9 +13,9 @@ import { embaralhar, escolher, registrarJogos, type Jogo, type Resposta, type So
 
 // ---------------- Ajudas ----------------
 
-const fim = (certo: boolean): Veredito => ({ fim: true, certo });
-const passo = (dados: unknown): Veredito => ({ fim: false, dados });
-const entre = (a: number, b: number, sorte: Sorte) => a + Math.floor(sorte() * (b - a + 1));
+export const fim = (certo: boolean): Veredito => ({ fim: true, certo });
+export const passo = (dados: unknown): Veredito => ({ fim: false, dados });
+export const entre = (a: number, b: number, sorte: Sorte) => a + Math.floor(sorte() * (b - a + 1));
 const m = (n: number) => `M¥ ${n.toLocaleString("pt-BR")}`;
 
 /** O que a pessoa respondeu num campo (botão, menu ou formulário), sempre como lista. */
@@ -24,26 +24,26 @@ export function respostaDe(r: Resposta, chave: string): string[] {
   const v = r.tipo === "menu" ? r.valores[chave] : r.campos[chave];
   return v == null ? [] : typeof v === "string" ? [v] : [...v];
 }
-const umaDe = (r: Resposta, chave: string) => respostaDe(r, chave)[0] ?? "";
+export const umaDe = (r: Resposta, chave: string) => respostaDe(r, chave)[0] ?? "";
 export const mesmoConjunto = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
 /** Para comparar nomes digitados: sem acento, sem caixa, espaços únicos. */
 export const normalizar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
-const formulario = (titulo: string, ...campos: LabelBuilder[]) =>
+export const formulario = (titulo: string, ...campos: LabelBuilder[]) =>
   new ModalBuilder().setCustomId("mgform").setTitle(titulo.slice(0, 45)).addLabelComponents(...campos);
-const abrir = (rotulo: string, emoji: string) => linha(botao({ id: "mg:f", rotulo, emoji, estilo: ButtonStyle.Primary }));
+export const abrir = (rotulo: string, emoji: string) => linha(botao({ id: "mg:f", rotulo, emoji, estilo: ButtonStyle.Primary }));
 const anexo = (png: Buffer, nome: string) => new AttachmentBuilder(png, { name: nome });
 const dataBR = (ms: number) => new Date(ms).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 const DIA = 24 * 60 * 60 * 1000;
 
 /** Botões em linhas de até 5. */
-function grade(botoes: ReturnType<typeof botao>[]): Filho[] {
+export function grade(botoes: ReturnType<typeof botao>[]): Filho[] {
   const linhas: Filho[] = [];
   for (let i = 0; i < botoes.length; i += 5) linhas.push(linha(...botoes.slice(i, i + 5)));
   return linhas;
 }
 
-const NOMES = ["Tanaka Hiroshi", "Suzuki Yuki", "Takahashi Haruka", "Watanabe Kenji", "Ito Aiko", "Yamamoto Ren", "Nakamura Sakura", "Kobayashi Daichi", "Kato Mei", "Yoshida Sora", "Yamada Takumi", "Sasaki Hana"];
+export const NOMES = ["Tanaka Hiroshi", "Suzuki Yuki", "Takahashi Haruka", "Watanabe Kenji", "Ito Aiko", "Yamamoto Ren", "Nakamura Sakura", "Kobayashi Daichi", "Kato Mei", "Yoshida Sora", "Yamada Takumi", "Sasaki Hana"];
 
 // ---------------- 🏢 Prefeitura: Carimbo certo (imagem gerada + Aprovar/Recusar) ----------------
 
@@ -372,7 +372,7 @@ const salao: Jogo<{ corte: Corte; cabelo: string; pele: string; roupa: string }>
 // ---------------- Molde: passos na ordem (Casa de chá, Hangar) ----------------
 
 /** Passos embaralhados (4 dos 6, na ordem certa entre si): clicar na ordem. */
-function naOrdem(o: { nome: string; instrucao: string; titulo: string; passos: [string, string][] }): Jogo<{ passos: number[]; botoes: number[]; feitos: number }> {
+export function naOrdem(o: { nome: string; instrucao: string; titulo: string; passos: [string, string][] }): Jogo<{ passos: number[]; botoes: number[]; feitos: number }> {
   return {
     nome: o.nome,
     instrucao: o.instrucao,

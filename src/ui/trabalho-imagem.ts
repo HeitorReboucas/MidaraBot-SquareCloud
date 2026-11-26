@@ -147,6 +147,82 @@ export async function desenharCracha(d: DadosDoCracha): Promise<Buffer> {
   return sharp(Buffer.from(fundo(cor, extra))).composite(camadas).png().toBuffer();
 }
 
+// ---------------- Carteirinha de estudante (estudos, 26/11/2026) ----------------
+
+export interface DadosDaCarteirinha {
+  nome: string;
+  foto: string | null;
+  emojiSemFoto: string;
+  /** "Escola Técnica Hanazono" / "Universidade Seiran". */
+  escola: string;
+  emojiDoCurso: string;
+  /** "Técnico Geral 2" / "Faculdade de Saúde". */
+  curso: string;
+  /** "Matrícula desde 26/11/2026 ・ 2º de 4 períodos". */
+  linha1: string;
+  /** "Bolsa de 50%" / "Mensalidade M¥ 4.000 por período". */
+  linha2: string;
+  /** Como está hoje ("Aula aberta: 120 de 300 caracteres", "Prova liberada"...). */
+  hoje: string;
+  aulas: number;
+  totalDeAulas: number;
+  /** Linha embaixo da barra (diplomas já tirados). */
+  rodape: string;
+  /** Trancada: a etiqueta sai cinza. */
+  trancada?: boolean;
+  cor: number;
+}
+
+/** A CARTEIRINHA: igual ao crachá (foto, etiqueta, barra), com o curso no lugar do cargo e as aulas na barra. */
+export async function desenharCarteirinha(d: DadosDaCarteirinha): Promise<Buffer> {
+  const { cor, escuro, suave, claro } = paleta(d.cor);
+  const FOTO = { x: 96, y: 150, l: 280, a: 340, r: 26 };
+  const DIR = 430;
+  const BARRA = { x: DIR, y: 430, l: 560, a: 26 };
+  const frac = Math.min(1, d.aulas / Math.max(1, d.totalDeAulas));
+  const cheio = Math.max(BARRA.a, Math.round(BARRA.l * frac));
+  const etiqueta = d.trancada ? "#9A9A9A" : cor;
+  const extra = `
+    <rect x="36" y="36" width="${L - 72}" height="92" rx="28" fill="${cor}"/>
+    <rect x="36" y="100" width="${L - 72}" height="28" fill="${cor}"/>
+    <rect x="${FOTO.x - 8}" y="${FOTO.y - 8}" width="${FOTO.l + 16}" height="${FOTO.a + 16}" rx="${FOTO.r + 6}" fill="#FFFFFF" stroke="${tom(cor, 0.35)}" stroke-width="3"/>
+    <rect x="${BARRA.x}" y="${BARRA.y}" width="${BARRA.l}" height="${BARRA.a}" rx="${BARRA.a / 2}" fill="${claro}"/>
+    <rect x="${BARRA.x}" y="${BARRA.y}" width="${cheio}" height="${BARRA.a}" rx="${BARRA.a / 2}" fill="${cor}"/>
+    <rect x="${BARRA.x + 6}" y="${BARRA.y + 5}" width="${Math.max(0, cheio - 12)}" height="6" rx="3" fill="#FFFFFF" opacity="0.45"/>
+    ${codigoDeBarras(1010, 442, d.nome + d.curso, tom(cor, -0.5))}`;
+  const larg = 1100 - DIR;
+  const [topo, rotulo, nome, curso] = await Promise.all([
+    caber(d.escola, 40, 760, "#FFFFFF"),
+    texto("CARTEIRINHA ・ ESTUDANTE", 18, tom(cor, 0.85), 4),
+    caber(d.nome, 54, larg, escuro),
+    caber(d.trancada ? `${d.curso} ・ trancada` : d.curso, 28, 520, "#FFFFFF"),
+  ]);
+  const linhas = await Promise.all([
+    texto(d.linha1, 26, suave),
+    texto(d.linha2, 26, suave),
+    texto(d.hoje, 26, escuro),
+    texto(`Aulas do período: ${d.aulas}/${d.totalDeAulas}`, 22, suave),
+    caber(d.rodape, 22, BARRA.l, suave),
+  ]);
+  const icone = await pngDoEmoji(d.emojiDoCurso, 64).catch(() => null);
+  const pilula = Buffer.from(`<svg width="${curso.w + 40}" height="${curso.h + 16}"><rect width="${curso.w + 40}" height="${curso.h + 16}" rx="${(curso.h + 16) / 2}" fill="${etiqueta}"/></svg>`);
+  const camadas: sharp.OverlayOptions[] = [
+    ...(icone ? [{ input: icone, left: 70, top: 50 }] : []),
+    { input: topo.input, left: 150, top: 56 },
+    { input: rotulo.input, left: L - 70 - rotulo.w, top: 104 - rotulo.h },
+    { input: await foto(d.foto, d.emojiSemFoto, cor, FOTO.l, FOTO.a, FOTO.r), left: FOTO.x, top: FOTO.y },
+    { input: nome.input, left: DIR, top: 150 },
+    { input: pilula, left: DIR, top: 160 + nome.h },
+    { input: curso.input, left: DIR + 20, top: 168 + nome.h },
+    { input: linhas[0]!.input, left: DIR, top: 236 + nome.h },
+    { input: linhas[1]!.input, left: DIR, top: 272 + nome.h },
+    { input: linhas[2]!.input, left: DIR, top: 308 + nome.h },
+    { input: linhas[3]!.input, left: BARRA.x, top: BARRA.y - 32 },
+    { input: linhas[4]!.input, left: BARRA.x, top: BARRA.y + 34 },
+  ];
+  return sharp(Buffer.from(fundo(cor, extra))).composite(camadas).png().toBuffer();
+}
+
 // ---------------- Cartaz da vaga ----------------
 
 export interface CargoNoCartaz {

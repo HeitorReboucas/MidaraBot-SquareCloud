@@ -9,6 +9,8 @@
 //   ponto usuario resultado motivo                    — define o ponto do turno aberto
 //   editar-cargo empresa cargo motivo [vagas] [salario] [atributo] [nivel] [turnos]
 //   caixa empresa valor motivo                        — positivo: sai da reserva para o caixa; negativo: volta à reserva
+//   testar jogo                                       — a equipe joga qualquer minigame (entrevista/ponto de uma empresa,
+//                                                       vestibular/prova de um curso) para ver como é; nada muda
 // empresa e cargo vêm pelo autocompletar. Toda ação pede MOTIVO e vai para o 📋・logs. Dinheiro só muda de
 // lugar (nada nasce).
 
@@ -16,11 +18,15 @@ import { MessageFlags, type AutocompleteInteraction, type ChatInputCommandIntera
 import { EMPRESAS, empresaPorId, type Empresa } from "../../data/empresas.ts";
 import { SemSaldo, mover, saldoDe } from "../../sistemas/economia.ts";
 import { CONFIG, EMPREGOS, ENTREVISTAS, PENDENTES, cargosDe, contratar, desligar, empregados, empregoDe, pagoNoMes, resultadoDoPonto } from "../../sistemas/empregos.ts";
-import { PARTIDAS, RESULTADOS, type Nivel } from "../../sistemas/minigames/motor.ts";
+import { PARTIDAS, RESULTADOS, donoDoJogo, iniciarPartida, jogoDa, type Nivel } from "../../sistemas/minigames/motor.ts";
+import { telaDoMinigame } from "../../sistemas/minigames/tela.ts";
+import { JOGOS_DE_ESTUDO } from "../../sistemas/minigames/jogos-estudo.ts";
+import { CURSOS } from "../../data/estudos.ts";
+import { corDoUsuario } from "../../sistemas/cor-pessoal.ts";
 import { FICHAS } from "../../sistemas/ficha/dados.ts";
 import { ienes, retratoDe } from "../../sistemas/mochila.ts";
 import { registrar } from "../../sistemas/registro.ts";
-import { cartao, divisoria, texto, tituloComIcone, type Payload } from "../../ui/container.ts";
+import { cartao, divisoria, edicao, texto, tituloComIcone, type Payload } from "../../ui/container.ts";
 import { anexos } from "../../ui/icone.ts";
 import type { Grupo } from "../tipos.ts";
 import { comMotivo, comUsuario, feito, motivoDoComando, responder, sugerir, usuarioDigitado } from "./comum.ts";
@@ -109,10 +115,37 @@ async function empresaEscolhida(i: ChatInputCommandInteraction): Promise<Empresa
 const log = (i: ChatInputCommandInteraction, acao: string, alvo: string, antes: string, depois: string) =>
   registrar(i.guild, { quem: i.user.id, alvo, sistema: "Empresas", acao, antes, depois, motivo: motivoDoComando(i) });
 
+/** Os minigames que a equipe pode testar: o de cada empresa e o de cada curso. */
+function jogosParaTestar(): { name: string; value: string }[] {
+  const cursos = Object.keys(JOGOS_DE_ESTUDO).map((id) => {
+    const nomes = CURSOS.filter((c) => c.jogo === id).map((c) => c.nome);
+    const d = donoDoJogo(id)!;
+    return { name: `${d.emoji} ${jogoDa(id)!.nome}: vestibular/prova (${nomes.join(", ")})`, value: id };
+  });
+  const empresas = EMPRESAS.filter((e) => jogoDa(e.id)).map((e) => ({ name: `${e.emoji} ${jogoDa(e.id)!.nome}: entrevista/ponto (${e.nome})`, value: e.id }));
+  return [...cursos, ...empresas];
+}
+
 export const GRUPO_EMPRESAS: Grupo = {
   nome: "empresas",
   descricao: "Empresas e empregos: caixas, cargos e quem trabalha onde",
   subcomandos: [
+    {
+      nome: "testar",
+      descricao: "Joga um minigame (entrevista, ponto, vestibular, prova) para ver como é: nada muda",
+      opcoes: (s) => s.addStringOption((o) => o.setName("jogo").setDescription("Empresa ou curso").setRequired(true).setAutocomplete(true)),
+      autocompletar: (i) => sugerir(i, jogosParaTestar()),
+      async executar(i) {
+        const id = i.options.getString("jogo", true);
+        if (!jogoDa(id) || !donoDoJogo(id)) return responder(i, "erro", "Esse minigame não existe: escolha um da lista.");
+        const atual = PARTIDAS.pegar(i.user.id);
+        if (atual && atual.modo !== "teste") return responder(i, "aviso", "Você está no meio de um minigame de verdade (ponto, entrevista, vestibular ou prova): termine antes de testar.");
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        // Usa os atributos da sua ficha (sem ficha, 1): o tempo e as chances extra saem como para qualquer jogador.
+        const p = iniciarPartida(i.user.id, id, "teste")!;
+        await i.editReply(edicao(await telaDoMinigame(p, await corDoUsuario(i.guild, i.user.id))));
+      },
+    },
     {
       nome: "ver",
       descricao: "Caixa, cargos (vagas, salário, requisitos) e funcionários de uma empresa",

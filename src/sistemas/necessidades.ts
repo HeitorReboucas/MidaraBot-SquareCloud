@@ -3,7 +3,7 @@
 // FOME, SEDE, ENERGIA e HIGIENE vão de 0 a 100 e caem com ATIVIDADE (pedido do dono, 26/11/2026), não com o tempo:
 //   - RP que dá XP: cada ponto de XP ganho é 1 de esforço (src/sistemas/progresso.ts, registrarRP);
 //   - turno de trabalho que valeu: 120 de esforço (meio período 60; src/sistemas/empregos.ts, encerrarTurno);
-//   - estudo: 100 por aula (liga quando os estudos chegarem: ESFORCO.estudo).
+//   - estudo: 100 por aula válida (src/sistemas/estudos.ts: ESFORCO.estudo).
 //   Por esforço: fome −0,10, sede −0,14, energia −0,12, higiene −0,08 (um post de 30 XP: −3 / −4,2 / −3,6 / −2,4).
 //   Comer e beber enchem fome e sede; DESCANSAR enche a energia (no hotel e no dormitório, com banho: higiene 100);
 //   em casa o banho é no 🚿 Banheiro e o Quarto dá bônus (cômodos: src/data/comodos.ts, src/sistemas/casa.ts).
@@ -245,12 +245,12 @@ export function penalidade(n: Necessidades, vidaMax?: number, atributo?: ChaveAt
 }
 
 /** O que impede alguém de trabalhar (ponto, entrevista) ou viajar agora, ou null. */
-export function impedimento(usuario: string, para: "trabalhar" | "viajar", agora = Date.now()): string | null {
+export function impedimento(usuario: string, para: "trabalhar" | "viajar" | "estudar", agora = Date.now()): string | null {
   const n = necessidadesDe(usuario, agora);
   if (vidaDe(n, vidaMaximaDe(usuario)) === 0)
     return `Você está 💫 inconsciente (vida em 0): use um Curativo ou um Kit de primeiros socorros, ou descanse, antes de ${para}.`;
-  if (para === "trabalhar" && higieneDe(n) === 0)
-    return "Você está 🪰 imundo(a) (higiene em 0): ninguém te deixa trabalhar assim. Tome banho em casa (🚿 Banheiro), descanse no hotel ou no dormitório (tem banho) ou use um item de higiene.";
+  if (para !== "viajar" && higieneDe(n) === 0)
+    return `Você está 🪰 imundo(a) (higiene em 0): ninguém te deixa ${para} assim. Tome banho em casa (🚿 Banheiro), descanse no hotel ou no dormitório (tem banho) ou use um item de higiene.`;
   return null;
 }
 
