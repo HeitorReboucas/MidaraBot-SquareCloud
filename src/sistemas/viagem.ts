@@ -102,7 +102,8 @@ export const TERMINAIS: Record<string, ChaveCidade> = {
 export interface Local { cidade: ChaveCidade; viagem?: { destino: ChaveCidade; meio: Meio; saiu: number; chega: number } }
 export const LOCAIS = colecao<Local>("localizacao");
 export const CIDADE_NATAL: ChaveCidade = "hanazono";
-export const localDe = (u: string): Local => LOCAIS.pegar(u) ?? { cidade: CIDADE_NATAL };
+/** Sem registro (nunca viajou): a cidade escolhida na ficha (pedido do dono); sem ficha, Hanazono. */
+export const localDe = (u: string): Local => LOCAIS.pegar(u) ?? { cidade: FICHAS.pegar(u)?.cidade ?? CIDADE_NATAL };
 export const nomeDaCidade = (c: ChaveCidade) => CIDADES.find((x) => x.chave === c)?.nome ?? c;
 /** "📍 Em Tokyo" ou "🚆 Indo para Kyoto (chega <t:…:R>)". */
 export function ondeEsta(u: string): string {

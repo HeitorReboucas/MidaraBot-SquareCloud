@@ -7,6 +7,9 @@
 //      tópico): o antigo fica trancado e arquivado.
 //   🏡 Casa / 🏰 Mansão: canal de texto na categoria 🏡 CASAS / fórum na 🏰 MANSÕES (cheia, com 50 canais, o bot
 //      abre "CASAS 2", e assim por diante). Privada = só dono, moradores e convidados.
+//   CIDADE (pedido do dono): a moradia só aparece para quem está na cidade dela. Aberta = cargo loc_<cidade>;
+//      dono, moradores e convidados longe dela perdem a vista (o bot refaz ao viajar: sincronizarMoradiasDe).
+//      Apartamentos são todos em Tokyo: o canal 🏢・apartamentos só aparece com loc_tokyo (montar).
 //   🛎️ Quarto de hotel: tópico privado no canal 🛏️ Quartos do Lumière; vence = trancado; pagou de novo = reabre.
 
 import {
@@ -18,7 +21,7 @@ import { lerEstado } from "../data/estado.ts";
 import { CANAL_DOS_QUARTOS, MORADIAS, QUALIDADES, QUARTOS } from "../data/moradias.ts";
 import { STAFF } from "../data/cargos.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { HOSPEDAGENS, cidadeDe, gravarCanal, hospedagemDe, moradiaDe, nomeDaMoradia, type Moradia } from "./moradia.ts";
+import { HOSPEDAGENS, MORADIAS_, cidadeDe, gravarCanal, hospedagemDe, moradiaDe, naCidade, nomeDaMoradia, type Moradia } from "./moradia.ts";
 import type { TipoDeMoradia } from "../data/moradias.ts";
 
 /** Categorias extras abertas quando a 🏡 CASAS ou a 🏰 MANSÕES enche (ids; id da coleção = "casa" ou "mansao"). */
@@ -57,13 +60,21 @@ function permissoes(guild: Guild, m: Moradia): OverwriteResolvable[] {
   const forum = MORADIAS[m.tipo].formato === "forum";
   const entra = [P.ViewChannel, P.ReadMessageHistory, P.SendMessages, P.SendMessagesInThreads, P.AttachFiles, P.EmbedLinks, P.AddReactions, ...(forum ? [] : [P.CreatePublicThreads])];
   const ficha = estado.cargos.ficha_aprovada;
+  const local = estado.cargos[`loc_${m.cidade}`];
+  const semVer = entra.filter((x) => x !== P.ViewChannel);
+  // Quem tem acesso mas está longe: escreve quando voltar, mas não vê agora.
+  const pessoa = (id: string, extra: bigint[] = []) => naCidade(id, m)
+    ? { id, type: OverwriteType.Member, allow: [...entra, ...extra] }
+    : { id, type: OverwriteType.Member, allow: [...semVer, ...extra], deny: [P.ViewChannel] };
   return [
     { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [P.ViewChannel] },
-    ...(ficha ? [m.privada ? { id: ficha, type: OverwriteType.Role, deny: [P.ViewChannel] } : { id: ficha, type: OverwriteType.Role, allow: entra }] : []),
+    // Aberta: quem está na cidade vê; quem tem ficha escreve. Privada: ninguém além das pessoas abaixo.
+    ...(ficha && !m.privada ? [{ id: ficha, type: OverwriteType.Role, allow: semVer }] : []),
+    ...(local && !m.privada ? [{ id: local, type: OverwriteType.Role, allow: [P.ViewChannel, P.ReadMessageHistory] }] : []),
     ...STAFF.map((k) => estado.cargos[k]).filter((x): x is string => !!x).map((id) => ({ id, type: OverwriteType.Role, allow: [P.ViewChannel, P.ReadMessageHistory, P.SendMessages, P.SendMessagesInThreads] })),
     // O dono organiza as mensagens (e os posts, na mansão); o canal em si fica com o bot.
-    { id: m.dono, type: OverwriteType.Member, allow: [...entra, P.ManageMessages, ...(forum ? [P.ManageThreads] : [])] },
-    ...[...m.moradores, ...m.convidados].map((id) => ({ id, type: OverwriteType.Member, allow: entra })),
+    pessoa(m.dono, [P.ManageMessages, ...(forum ? [P.ManageThreads] : [])]),
+    ...[...m.moradores, ...m.convidados].map((id) => pessoa(id)),
     { id: guild.members.me!.id, type: OverwriteType.Member, allow: [P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.ManageChannels, P.ManageThreads, P.SendMessagesInThreads, P.AttachFiles, P.EmbedLinks] },
   ];
 }
@@ -126,6 +137,16 @@ async function sincronizarTopico(t: ThreadChannel, quem: string[]): Promise<void
 export async function apagarCanal(guild: Guild, m: Moradia): Promise<void> {
   const c = await buscar(guild, m.canal);
   await c?.delete().catch(() => {});
+}
+
+/** Alguém mudou de cidade: refaz a vista das casas e mansões em que essa pessoa entra (sem `so`, todas). */
+export async function sincronizarMoradiasDe(guild: Guild, so?: string[]): Promise<void> {
+  for (const [, m] of MORADIAS_.todos()) {
+    if (MORADIAS[m.tipo].formato === "topico" || !m.canal) continue;
+    if (so && ![m.dono, ...m.moradores, ...m.convidados].some((u) => so.includes(u))) continue;
+    const c = await buscar(guild, m.canal);
+    if (c && !c.isThread() && "permissionOverwrites" in c) await c.permissionOverwrites.set(permissoes(guild, m)).catch((e) => console.error("Moradia (cidade):", e));
+  }
 }
 
 // ---------------- Hotel ----------------

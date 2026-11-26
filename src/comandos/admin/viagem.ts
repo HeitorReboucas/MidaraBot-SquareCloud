@@ -14,6 +14,7 @@ import { definirCidade, localDe, nomeDaCidade, ondeEsta, sincronizarLocalizacao 
 import { aviso, botao, cartao, divisoria, edicao, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../../ui/container.ts";
 import { anexos } from "../../ui/icone.ts";
 import type { Grupo } from "../tipos.ts";
+import { sincronizarMoradiasDe } from "../../sistemas/moradia-canais.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 const nome = (u: string) => FICHAS.pegar(u)?.nome ?? `<@${u}>`;
@@ -59,6 +60,7 @@ async function formulario(i: ModalSubmitInteraction<"cached">, acao: string, u: 
   if (acao === "cancelar" && !l.viagem) return void (await tela(await painel(u, { tipo: "info", frase: "Essa pessoa não está viajando." })));
   definirCidade(u, destino);
   await sincronizarLocalizacao(i.guild, [u]).catch(() => 0);
+  await sincronizarMoradiasDe(i.guild, [u]).catch(() => {});
   await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Viagem", acao: acao === "levar" ? "Levar para outra cidade" : "Cancelar viagem", antes, depois: `em ${nomeDaCidade(destino)}`, motivo: motivoDe(i) });
   await tela(await painel(u, { tipo: "sucesso", frase: `${nome(u)} agora está em ${nomeDaCidade(destino)}.` }));
 }

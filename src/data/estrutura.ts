@@ -15,7 +15,7 @@
 import { CORES } from "./cargos.ts";
 import { CIDADES, ESCOLAS, type Lugar, type Regiao } from "./cidades.ts";
 import { EMPRESAS } from "./empresas.ts";
-import { CANAL_DO_DORMITORIO } from "./moradias.ts";
+import { CANAL_DO_DORMITORIO, CIDADE_DOS_APARTAMENTOS } from "./moradias.ts";
 import { lojaDa } from "./lojas.ts";
 
 /** Canais de RP que têm loja (o painel do balcão também vai fixado). */
@@ -78,6 +78,8 @@ export interface Categoria {
   canais: Canal[];
   /** Categoria de RP: a cidade ou escola que ela representa. */
   cidade?: Regiao;
+  /** Perfil "moradia": só quem está nesta cidade vê (cargo loc_<cidade>); sem ele, quem tem ficha. */
+  local?: string;
 }
 
 /** Canal com a categoria onde ele fica. */
@@ -117,7 +119,7 @@ const categoria = (
   jp: string,
   perfil: Perfil,
   canais: Canal[],
-  extra: Pick<Categoria, "cidade"> = {},
+  extra: Pick<Categoria, "cidade" | "local"> = {},
 ): Categoria => ({
   chave, nome: `${emoji} ╭・${nome} ${jp}・╮`, perfil, canais, ...extra,
 });
@@ -193,8 +195,8 @@ export const CATEGORIAS: Categoria[] = [
   // Apartamento é um tópico no canal de apartamentos; casas (canais) e mansões (fóruns) o bot cria na categoria
   // delas, já +18. A chave "moradias" é a categoria dos apartamentos (era a única; o montar só renomeia).
   categoria("moradias", "🏢", "APARTAMENTOS", "マンション", "moradia", [
-    canal("apartamentos", "🏢", "apartamentos", "🔞 +18 ・ Cada apartamento é um tópico: compre pelo /celular → 🏠 MidaraHome. 📌 Como funciona nos fixados.", { fixar: true, adulto: true }),
-  ]),
+    canal("apartamentos", "🏢", "apartamentos", "🔞 +18 ・ 📍 Tokyo ・ Cada apartamento é um tópico: compre pelo /celular → 🏠 MidaraHome. 📌 Como funciona nos fixados.", { fixar: true, adulto: true }),
+  ], { local: CIDADE_DOS_APARTAMENTOS }),
   categoria("casas", "🏡", "CASAS", "一軒家", "moradia", []),
   categoria("mansoes", "🏰", "MANSÕES", "豪邸", "moradia", []),
   // 🎆 EVENTOS foi apagada (pedido do dono, 25/11/2026): eventos e datas saem no 📰・midaranews.

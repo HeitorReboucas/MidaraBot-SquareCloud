@@ -34,7 +34,7 @@ test("só compra: paga da conta, uma de cada tipo, sem saldo não compra", () =>
 test("mansão: IPTU semanal; sem saldo, 3 dias de atraso e perde (o baú volta para a mochila)", () => {
   ficha("m");
   E.mover("mibank", "banco:m", 1_600_000, "admin", "teste");
-  assert.ok(M.comprar("m", "mansao", "simples", "sapporo", t0).ok);
+  assert.ok(M.comprar("m", "mansao", "simples", "tokyo", t0).ok);
   const antes = E.saldoDaConta("m");
   M.cobrarMoradias(t0 + M.SEMANA);
   assert.equal(E.saldoDaConta("m"), antes - iptuSemanal("mansao", "simples"));
@@ -105,4 +105,21 @@ test("telas da moradia cabem no Discord (painel cheio, vitrine e hotel)", async 
   const telas = [await telaHome("d", 0xffaacc, null), T.cartaoDaMoradia(M.moradiaDe("d", "casa")!), await T.telaPainel("d", 0xffaacc, null, "d", "casa"),
     await T.telaLoja("d", 0xffaacc, "mansao", "luxo", "sapporo"), await T.telaHotel("d", "suite", 7)];
   for (const t of telas) assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);
+});
+
+test("cidade: começa na cidade da ficha; apartamento é sempre em Tokyo; longe da casa não usa o baú", async () => {
+  const V = await import("../src/sistemas/viagem.ts");
+  ficha("n");
+  FICHAS.gravar("n", { ...FICHAS.pegar("n")!, cidade: "osaka" });
+  assert.equal(V.localDe("n").cidade, "osaka", "sem ter viajado, está na cidade da ficha");
+  E.mover("mibank", "banco:n", 200_000, "admin", "teste");
+  assert.ok(M.comprar("n", "apartamento", "simples", "sapporo", t0).ok);
+  assert.equal(M.moradiaDe("n", "apartamento")!.cidade, "tokyo", "apartamento fica em Tokyo");
+  assert.ok(M.comprar("n", "casa", "simples", "osaka", t0).ok);
+  MOCHILAS.gravar("n", { itens: [{ id: "agua", nome: "Água", emoji: "💧", qtd: 2 }] });
+  assert.ok(M.guardar("n", "n", "casa", "Água", 1).ok, "em Osaka, usa a casa de Osaka");
+  assert.equal(M.guardar("n", "n", "apartamento", "Água", 1).ok, false, "o apê é em Tokyo");
+  V.definirCidade("n", "kyoto");
+  assert.equal(M.retirar("n", "n", "casa", "Água", 1).ok, false, "longe da casa");
+  bate();
 });

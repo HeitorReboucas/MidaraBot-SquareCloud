@@ -9,6 +9,7 @@
 //      via:e:<carona> (embarcar) | via:go:<carona>:<pagamento> | via:x:<carona> (cancelar)
 //      <o> = b (bilheteria) ou v (veículo)
 
+import { sincronizarMoradiasDe } from "./moradia-canais.ts";
 import { randomUUID } from "node:crypto";
 import {
   ButtonStyle, LabelBuilder, MessageFlags, ModalBuilder, UserSelectMenuBuilder,
@@ -235,7 +236,10 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
     case "p": {
       const r = partir(u, a2 as ChaveCidade, a3 as Meio, a4 as Pagamento);
       if (!r.ok) return void (await mostrar(await telaConfirmar(u, a1 as Origem, a2 as ChaveCidade, a3 as Meio, cor, { tipo: "erro", frase: r.erro }))), true;
-      if (i.guild) await sincronizarLocalizacao(i.guild, r.viajantes).catch(() => 0);
+      if (i.guild) {
+        await sincronizarLocalizacao(i.guild, r.viajantes).catch(() => 0);
+        await sincronizarMoradiasDe(i.guild, r.viajantes).catch(() => {});
+      }
       return void (await mostrar(await telaPartiu(r.chega, a2 as ChaveCidade, a3 as Meio, cor, 0))), true;
     }
     case "go": {
@@ -245,7 +249,10 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
       if (!r.ok) return void (await mostrar(await telaCarona(a1, c, cor, { tipo: "erro", frase: r.erro }))), true;
       CARONAS.apagar(a1);
       await editarConvite(i.guild, a1, c, "partiu! 🚗💨");
-      if (i.guild) await sincronizarLocalizacao(i.guild, r.viajantes).catch(() => 0);
+      if (i.guild) {
+        await sincronizarLocalizacao(i.guild, r.viajantes).catch(() => 0);
+        await sincronizarMoradiasDe(i.guild, r.viajantes).catch(() => {});
+      }
       return void (await mostrar(await telaPartiu(r.chega, c.destino, c.meio, cor, r.viajantes.length - 1))), true;
     }
     case "x": {

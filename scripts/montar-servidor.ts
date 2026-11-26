@@ -243,14 +243,19 @@ try {
           ...staffEscreve, bot,
         ];
       }
-      case "moradia":
-        // Só quem tem ficha vê; no canal ninguém escreve, só dentro dos tópicos (apartamentos) que o bot abre.
+      case "moradia": {
+        // Quem vê: quem está na cidade da categoria (cat.local; os apartamentos são em Tokyo) ou, sem ela, quem tem ficha.
+        // No canal ninguém escreve, só dentro dos tópicos (apartamentos) que o bot abre.
+        const local = cat.local ? exigirCargo(`loc_${cat.local}`) : null;
+        const ver = [P.ViewChannel, P.ReadMessageHistory];
         return [
           { id: everyone, type: OverwriteType.Role, deny: [P.ViewChannel, ...ESCREVER] },
-          { id: exigirCargo("ficha_aprovada"), type: OverwriteType.Role, allow: [P.ViewChannel, P.ReadMessageHistory, P.SendMessagesInThreads, P.AttachFiles, P.EmbedLinks, P.AddReactions], deny: [P.SendMessages, P.CreatePublicThreads, P.CreatePrivateThreads] },
+          ...(local ? [{ id: local, type: OverwriteType.Role, allow: ver }] : []),
+          { id: exigirCargo("ficha_aprovada"), type: OverwriteType.Role, allow: [...(local ? [] : ver), P.SendMessagesInThreads, P.AttachFiles, P.EmbedLinks, P.AddReactions], deny: [P.SendMessages, P.CreatePublicThreads, P.CreatePrivateThreads] },
           ...staffEscreve,
           { ...bot, allow: [...bot.allow, P.CreatePrivateThreads, P.ManageThreads, P.SendMessagesInThreads, P.ManageChannels, P.ManageRoles] },
         ];
+      }
       case "oculto":
         return [
           { id: everyone, type: OverwriteType.Role, deny: [P.ViewChannel] },

@@ -64,6 +64,9 @@ export const iptuSemanal = (t: TipoDeMoradia, q: Qualidade) => MORADIAS[t].iptu 
 /** Vender uma moradia comprada devolve esta parte do preço (da reserva). */
 export const PARTE_DA_VENDA = 0.5;
 
+/** Todo apartamento fica em Tokyo (pedido do dono): o canal de apartamentos só aparece para quem está lá. */
+export const CIDADE_DOS_APARTAMENTOS = "tokyo";
+
 /** As cidades onde se pode morar (o endereço da moradia; as escolas não têm imóveis). */
 export const CIDADES_DE_MORADIA = CIDADES.map((c) => ({ chave: c.chave, nome: c.nome }));
 

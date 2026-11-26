@@ -14,12 +14,13 @@
 import { colecao, transacao } from "../data/banco.ts";
 import { itemPorId } from "../data/itens.ts";
 import {
-  CIDADES_DE_MORADIA, EMPRESA_DO_HOTEL, MAX_NOITES, MORADIAS, PARTE_DA_VENDA, QUALIDADES, QUARTOS, iptuSemanal,
+  CIDADE_DOS_APARTAMENTOS, CIDADES_DE_MORADIA, EMPRESA_DO_HOTEL, MAX_NOITES, MORADIAS, PARTE_DA_VENDA, QUALIDADES, QUARTOS, iptuSemanal,
   precoDeCompra, type Qualidade, type TipoDeMoradia, type TipoDeQuarto,
 } from "../data/moradias.ts";
 import { SemSaldo, mover, saldoDaConta } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, mochilaDe, semEspaco, transferirVarias, type Item, type Mochila } from "./mochila.ts";
+import { localDe } from "./viagem.ts";
 
 export interface Moradia {
   dono: string;
@@ -64,6 +65,8 @@ export const moradiasDe = (dono: string) => MORADIAS_.todos().filter(([, m]) => 
 export const ondeEMorador = (u: string) => MORADIAS_.todos().filter(([, m]) => m.moradores.includes(u));
 export const moraEm = (u: string, m: Moradia) => m.dono === u || m.moradores.includes(u);
 export const entraEm = (u: string, m: Moradia) => moraEm(u, m) || m.convidados.includes(u);
+/** Está na cidade da moradia agora (em viagem, não está em lugar nenhum). Só assim vê o canal, descansa e usa o baú. */
+export const naCidade = (u: string, m: Moradia) => { const l = localDe(u); return !l.viagem && l.cidade === m.cidade; };
 export const nomeDaMoradia = (m: Moradia) =>
   `${MORADIAS[m.tipo].emoji} ${MORADIAS[m.tipo].nome} de ${FICHAS.pegar(m.dono)?.nome ?? "alguém"}`;
 export const cidadeDe = (m: Moradia) => CIDADES_DE_MORADIA.find((c) => c.chave === m.cidade)?.nome ?? m.cidade;
@@ -78,7 +81,8 @@ function pagar(u: string, valor: number, descricao: string): void {
 }
 
 /** Compra. Paga da CONTA do MiBank (pelo celular). */
-export function comprar(u: string, tipo: TipoDeMoradia, qualidade: Qualidade, cidade: string, agora = Date.now()): Resultado {
+export function comprar(u: string, tipo: TipoDeMoradia, qualidade: Qualidade, cidadeEscolhida: string, agora = Date.now()): Resultado {
+  const cidade = tipo === "apartamento" ? CIDADE_DOS_APARTAMENTOS : cidadeEscolhida;
   if (!FICHAS.pegar(u)) return erro("Você ainda não tem ficha aprovada.");
   if (moradiaDe(u, tipo)) return erro(`Você já tem um(a) ${MORADIAS[tipo].nome.toLowerCase()}. É uma de cada tipo.`);
   if (!CIDADES_DE_MORADIA.some((c) => c.chave === cidade)) return erro("Escolha uma cidade.");
@@ -234,6 +238,7 @@ export const gravarCanal = (dono: string, tipo: TipoDeMoradia, canal: string | n
 export function guardar(u: string, dono: string, tipo: TipoDeMoradia, nome: string, qtd: number): Resultado {
   const m = moradiaDe(dono, tipo);
   if (!m || !moraEm(u, m)) return erro("Só quem mora aqui usa o baú.");
+  if (!naCidade(u, m)) return erro(`O baú fica em ${cidadeDe(m)}: viaje até lá.`);
   const item = mochilaDe(u).itens.find((x) => x.nome === nome);
   if (!item) return erro("Esse item não está na sua mochila.");
   if (itemPorId(item.id)?.veiculo) return erro("Veículo não cabe no baú.");
@@ -251,6 +256,7 @@ export function guardar(u: string, dono: string, tipo: TipoDeMoradia, nome: stri
 export function retirar(u: string, dono: string, tipo: TipoDeMoradia, nome: string, qtd: number): Resultado {
   const m = moradiaDe(dono, tipo);
   if (!m || !moraEm(u, m)) return erro("Só quem mora aqui usa o baú.");
+  if (!naCidade(u, m)) return erro(`O baú fica em ${cidadeDe(m)}: viaje até lá.`);
   const item = m.bau.find((x) => x.nome === nome);
   if (!item) return erro("Esse item não está no baú.");
   if (!Number.isInteger(qtd) || qtd < 1 || qtd > item.qtd) return erro(`Escolha de 1 a ${item.qtd}.`);

@@ -29,6 +29,7 @@ import { tratarBanco } from "./sistemas/banco.ts";
 import { tratarTrabalho } from "./sistemas/trabalho.ts";
 import { tratarCeo } from "./sistemas/ceo.ts";
 import { rotinaDasMoradias, tratarMoradia } from "./sistemas/moradia-telas.ts";
+import { sincronizarMoradiasDe } from "./sistemas/moradia-canais.ts";
 import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
 import { postarNoticiasPendentes, tratarCelular } from "./sistemas/celular/telas.ts";
 import { sincronizarCelulares } from "./sistemas/celular/cargo.ts";
@@ -131,9 +132,13 @@ client.once(Events.ClientReady, async (c) => {
   setInterval(rodarCelulares, DEZ_MINUTOS);
   // Viagem: ao ligar, cada personagem fica só com o cargo da cidade onde está; de 30 em 30 s, quem chegou muda de cidade.
   await sincronizarLocalizacao(guild).catch((e) => console.error("Localização:", e));
+  await sincronizarMoradiasDe(guild).catch((e) => console.error("Moradias (cidade):", e));
   setInterval(() => {
     const chegaram = chegadas();
-    if (chegaram.length) sincronizarLocalizacao(guild, chegaram).catch((e) => console.error("Chegadas:", e));
+    if (chegaram.length) {
+      sincronizarLocalizacao(guild, chegaram).catch((e) => console.error("Chegadas:", e));
+      sincronizarMoradiasDe(guild, chegaram).catch((e) => console.error("Moradias (chegada):", e));
+    }
   }, 30 * 1000);
   // Tela presa num quadro de animação (bot reiniciou no meio) volta a ter os botões.
   await consertarTelas(guild).catch((e) => console.error("Consertar telas:", e));

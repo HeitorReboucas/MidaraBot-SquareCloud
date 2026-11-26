@@ -8,6 +8,8 @@ import { lerEstado } from "../../data/estado.ts";
 import { aviso, cartao as cartaoBase, edicao, type Payload } from "../../ui/container.ts";
 import { cargosDaFichaNova } from "../progresso.ts";
 import { creditarPersonagem } from "../economia.ts";
+import { LOCAIS, cargosDeLocal, definirCidade } from "../viagem.ts";
+import type { ChaveCidade } from "../../data/cidades.ts";
 import { atualizarListaDeAparencias } from "./aparencias.ts";
 import { racaPorChave, type Atributos } from "../../data/racas.ts";
 import { APARENCIAS, ATIVIDADE, FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, donoDe, parecidosCom } from "./dados.ts";
@@ -94,16 +96,18 @@ async function marcarCartao(guild: Guild, r: Rascunho, decisao: DecisaoDaStaff) 
  * Cargos de quem tem ficha: 📜 Ficha Aprovada + a localização da cidade (tira as outras cidades,
  * inclusive o Hanazono que a Integração dá a quem entra). Usado na aprovação e quando alguém que
  * tem personagem SAI e VOLTA ao servidor (a ficha nunca é apagada por sair).
- * Quando existir o sistema de viagem, a cidade daqui passa a ser onde o personagem está.
+ * A cidade é onde o personagem ESTÁ (viagem); quem nunca viajou começa na cidade escolhida na ficha.
  * Devolve true se precisou dar algum cargo.
  */
 export async function devolverCargos(guild: Guild, usuario: string, cidade: string): Promise<boolean> {
   const estado = lerEstado();
   const membro = await guild.members.fetch(usuario).catch(() => null);
   if (!membro) return false;
-  const daqui = estado.cargos[`loc_${cidade}`];
-  const outros = REGIOES.map((r) => estado.cargos[`loc_${r.chave}`]).filter((id): id is string => !!id && id !== daqui);
-  const faltam = [daqui, estado.cargos.ficha_aprovada].filter((id): id is string => !!id && !membro.roles.cache.has(id));
+  // Onde o personagem está (viagem); quem nunca viajou começa na cidade da ficha. A escola da cidade vem junto.
+  if (!LOCAIS.pegar(usuario)) definirCidade(usuario, cidade as ChaveCidade);
+  const daqui = cargosDeLocal(usuario).map((k) => estado.cargos[k]).filter((id): id is string => !!id);
+  const outros = REGIOES.map((r) => estado.cargos[`loc_${r.chave}`]).filter((id): id is string => !!id && !daqui.includes(id));
+  const faltam = [...daqui, estado.cargos.ficha_aprovada].filter((id): id is string => !!id && !membro.roles.cache.has(id));
   await membro.roles.remove(outros.filter((id) => membro.roles.cache.has(id))).catch(() => {});
   if (faltam.length) await membro.roles.add(faltam).catch((e) => console.error("Cargos da ficha:", e));
   return faltam.length > 0;

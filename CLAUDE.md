@@ -46,7 +46,7 @@ Já funcionam (24/11/2026):
 - **Sugestões em fórum**, com tags de status e post-tutorial fixado e trancado.
 - **Cargos e cores**: pela Integração nativa (`npm run comunidade`), sem bot.
 - **Localização e viagem** (`src/sistemas/viagem.ts` regras, `viagem-telas.ts` telas, 25/11/2026, decidido com o dono):
-  cada personagem está numa cidade (sem registro = Hanazono) e **só vê a categoria dela** (o bot troca o cargo `loc_`;
+  cada personagem está numa cidade (sem registro = a cidade escolhida na ficha, pedido do dono; sem ficha, Hanazono) e **só vê a categoria dela** (o bot troca o cargo `loc_`;
   a escola segue a cidade: Hanazono → Escola Técnica, Tokyo → Universidade). Distância: perto (mesma região), longe
   (Kanto ↔ Kansai), muito longe (↔ Sapporo). Tabela aprovada: trem 10/20/35 min M¥ 40/300/600 (Passe de trem vale
   qualquer trecho), ônibus 15/35/60 M¥ 25/180/350, táxi 8/25 M¥ 400/4.000 (não vai a Sapporo), bicicleta 25 min grátis
@@ -198,7 +198,8 @@ Já funcionam (24/11/2026):
   (`src/ui/apps-imagem.ts`; miniaturas do Gram em `dados/gram/`); Chat, Jobs e Market em container com o esqueleto
   padrão (barra do app no topo, 🏠 Início embaixo).
 - **Moradia** (`src/data/moradias.ts`, `src/sistemas/moradia.ts` regras, `moradia-canais.ts` Discord, `moradia-telas.ts` telas,
-  25/11/2026, decidido com o dono): uma categoria por tipo: **🏢 APARTAMENTOS** (chave "moradias"), **🏡 CASAS** e **🏰 MANSÕES** (cheia com 50 canais, o bot abre "CASAS 2"). **TODA moradia é +18**
+  25/11/2026, decidido com o dono): uma categoria por tipo: **🏢 APARTAMENTOS** (chave "moradias"), **🏡 CASAS** e **🏰 MANSÕES** (cheia com 50 canais, o bot abre "CASAS 2"). **TODA moradia é +18** e **só aparece para quem está na cidade dela** (cargo `loc_`; dono/moradores/convidados longe perdem a
+  vista, o bot refaz ao viajar; descansar e baú pedem estar lá); **apartamento é sempre em Tokyo**
   (decisão do dono). 🏢 **Apartamento** = tópico no 🏢・apartamentos (canal restrito por idade; mudar a privacidade recria o tópico e
   tranca o antigo); 🏡 **Casa** = canal; 🏰 **Mansão** = fórum (só compra, IPTU semanal); casa e mansão nascem restritas. O bot só
   define o +18 NA CRIAÇÃO do canal; depois nem marca nem desmarca (erro 50307, testado). Qualidade simples/confortável/luxo (preço ×1/×2/×4, baú
