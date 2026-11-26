@@ -54,7 +54,7 @@ export interface ExtrasCanal {
   fixar?: boolean;
   /** A staff escolhe a categoria à mão: o montar cria aqui, mas depois não move nem reordena. */
   categoriaLivre?: boolean;
-  /** Nasce "restrito por idade" (+18). O bot só consegue marcar na criação (depois, o Discord recusa). */
+  /** "Restrito por idade" (+18). O bot consegue MARCAR (criando ou depois), nunca desmarcar (erro 50307). */
   adulto?: boolean;
   /** Canal de RP onde só quem tem este cargo escreve (o dormitório: 🎓 Matriculado(a)). */
   soCargo?: string;
@@ -189,11 +189,10 @@ export const CATEGORIAS: Categoria[] = [
     canal("midaranews", "📰", "midaranews", "O jornal da cidade: notícias da equipe, dos jornalistas e do que acontece no mundo. 📌 Como funciona nos fixados.", { fixar: true }),
     canal("midaramarket", "🛍️", "midaramarket", "Classificados: anuncie pelo /celular → MidaraMarket e combine pelo MidaraChat. 📌 Como funciona nos fixados.", { fixar: true }),
   ]),
-  // Moradias (pedido do dono, 25/11/2026): categoria única para todas as cidades. Apartamento é um tópico
-  // privado num destes dois canais; casa (canal) e mansão (fórum) o bot cria aqui dentro quando alguém aluga ou compra.
+  // Moradias (pedido do dono, 25/11/2026): categoria única para todas as cidades, TODA +18 (decisão do dono).
+  // Apartamento é um tópico no canal de apartamentos; casa (canal) e mansão (fórum) o bot cria aqui, já +18.
   categoria("moradias", "🏡", "MORADIAS", "住まい", "moradia", [
-    canal("apartamentos", "🏢", "apartamentos", "Cada apartamento é um tópico privado: alugue ou compre pelo /celular → 🏠 MidaraHome. 📌 Como funciona nos fixados.", { fixar: true }),
-    canal("apartamentos_18", "🔞", "apartamentos-18", "Apartamentos +18: só maiores de 18 (regras). 📌 Como funciona nos fixados.", { fixar: true, adulto: true }),
+    canal("apartamentos", "🏢", "apartamentos", "🔞 +18 ・ Cada apartamento é um tópico: alugue ou compre pelo /celular → 🏠 MidaraHome. 📌 Como funciona nos fixados.", { fixar: true, adulto: true }),
   ]),
   // 🎆 EVENTOS foi apagada (pedido do dono, 25/11/2026): eventos e datas saem no 📰・midaranews.
   // Cidades e escolas: Hanazono (cidade natal) e o colégio dela primeiro; a

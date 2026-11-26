@@ -322,8 +322,8 @@ try {
         // Nenhum canal é +18 (pedido do dono, 25/11/2026). O Discord NÃO deixa bot mudar a restrição de idade
         // de canal que já existe, nem para tirar nem para pôr (erro 50307): o canal fica como
         // está. Se a staff mudou à mão, é de propósito; só avisamos no fim.
-        let nsfw = !!def.adulto; // o +18 nasce marcado na criação
-        if (ch && "nsfw" in ch && ch.nsfw !== nsfw) {
+        let nsfw = !!def.adulto; // +18: marcar o Discord deixa (desmarcar, não)
+        if (ch && "nsfw" in ch && ch.nsfw !== nsfw && !def.adulto) {
           if (ch.nsfw) desmarcarAMao.push(def.nome);
           else semRestricao.push(def.nome);
           nsfw = ch.nsfw;

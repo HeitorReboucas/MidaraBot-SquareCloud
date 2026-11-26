@@ -67,24 +67,18 @@ export const PERSONAGENS: Record<string, Fixa> = {
     ]),
 
   apartamentos: () =>
-    tela("personagens", ["🏢", "Apartamentos", "Cada apartamento é um tópico", "brilho"], [
+    tela("personagens", ["🏢", "Apartamentos", "Cada apartamento é um tópico ・ 🔞 +18", "brilho"], [
       secao("🔑", "Como funciona", galhos([
         "Alugue ou compre pelo **/celular → 🏠 MidaraHome**: o bot abre o seu tópico aqui",
         "**Privado**: só você, os moradores e os convidados entram. **Aberto**: quem tem ficha visita",
         "Pelo painel (no tópico ou no app): 😴 descansar, 📦 baú, convidar e escolher moradores",
-        "Quer +18? O dono liga pelo painel e o apartamento vai para o 🔞・apartamentos-18",
       ], "coracao")),
-      texto(`-# Casas (canal próprio) e mansões (fórum próprio) aparecem nesta categoria ${kaomoji("fofo", "apes")}`),
-    ]),
-
-  apartamentos_18: () =>
-    tela("personagens", ["🔞", "Apartamentos +18", "Só maiores de 18", "brilho"], [
-      secao("📏", "Regras", lista([
-        "Conteúdo adulto **só entre maiores de 18**: menor de idade aqui é banimento",
+      secao("🔞", "Toda moradia é +18", lista([
+        "Apartamentos, casas e mansões são **restritos por idade**: só maiores de 18; menor aqui é banimento",
         "Os personagens são sempre maiores de idade, como em todo o servidor",
-        "Tudo com consentimento dos dois lados; o resto das regras continua valendo",
+        "Tudo com o consentimento de todos; o resto das regras continua valendo",
       ], "flor")),
-      texto(`-# O dono liga e desliga o +18 pelo painel do apartamento (o tópico muda de canal) ${kaomoji("aviso", "apes18")}`),
+      texto(`-# Casas (canal próprio) e mansões (fórum próprio) aparecem nesta categoria ${kaomoji("fofo", "apes")}`),
     ]),
 
   busca_rp: (ctx) =>

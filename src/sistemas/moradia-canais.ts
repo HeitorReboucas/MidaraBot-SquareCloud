@@ -1,11 +1,12 @@
 // O lado DISCORD da moradia: cria, ajusta e apaga o canal de cada moradia e os quartos do hotel.
 //
-//   🏢 Apartamento: tópico no 🏢・apartamentos (ou 🔞・apartamentos-18). Privado = tópico privado (só quem o bot
-//      adiciona: dono, moradores e convidados); aberto = tópico público. Mudar a privacidade ou o +18 RECRIA o
-//      tópico (o Discord não muda o tipo nem o canal de um tópico): o antigo fica trancado e arquivado.
+//   TODA moradia é +18 (decisão do dono, 25/11/2026): o canal de apartamentos é restrito por idade, e casas e
+//   mansões nascem restritas.
+//   🏢 Apartamento: tópico no 🏢・apartamentos. Privado = tópico privado (só quem o bot adiciona: dono, moradores
+//      e convidados); aberto = tópico público. Mudar a privacidade RECRIA o tópico (o Discord não muda o tipo de um
+//      tópico): o antigo fica trancado e arquivado.
 //   🏡 Casa / 🏰 Mansão: canal de texto / fórum na categoria 🏡 MORADIAS (cheia, com 50 canais, o bot abre
-//      "MORADIAS 2", e assim por diante). O DONO ganha "Gerenciar canal" ali: ele mesmo marca e desmarca o
-//      "restrito por idade" (o bot só consegue marcar, nunca desmarcar). Privada = só dono, moradores, convidados.
+//      "MORADIAS 2", e assim por diante). Privada = só dono, moradores e convidados.
 //   🛎️ Quarto de hotel: tópico privado no canal 🛏️ Quartos do Lumière; vence = trancado; pagou de novo = reabre.
 
 import {
@@ -59,15 +60,15 @@ function permissoes(guild: Guild, m: Moradia): OverwriteResolvable[] {
     { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [P.ViewChannel] },
     ...(ficha ? [m.privada ? { id: ficha, type: OverwriteType.Role, deny: [P.ViewChannel] } : { id: ficha, type: OverwriteType.Role, allow: entra }] : []),
     ...STAFF.map((k) => estado.cargos[k]).filter((x): x is string => !!x).map((id) => ({ id, type: OverwriteType.Role, allow: [P.ViewChannel, P.ReadMessageHistory, P.SendMessages, P.SendMessagesInThreads] })),
-    // O dono gerencia o canal (nome, tópico, modo lento e o "restrito por idade"), não as permissões.
-    { id: m.dono, type: OverwriteType.Member, allow: [...entra, P.ManageChannels, P.ManageMessages, ...(forum ? [P.ManageThreads] : [])] },
+    // O dono organiza as mensagens (e os posts, na mansão); o canal em si fica com o bot.
+    { id: m.dono, type: OverwriteType.Member, allow: [...entra, P.ManageMessages, ...(forum ? [P.ManageThreads] : [])] },
     ...[...m.moradores, ...m.convidados].map((id) => ({ id, type: OverwriteType.Member, allow: entra })),
     { id: guild.members.me!.id, type: OverwriteType.Member, allow: [P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.ManageChannels, P.ManageThreads, P.SendMessagesInThreads, P.AttachFiles, P.EmbedLinks] },
   ];
 }
 
 const topico = (m: Moradia) =>
-  `${nomeDaMoradia(m)} ・ ${cidadeDe(m)} ・ ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome} ・ ${m.privada ? "🔒 privada" : "🚪 aberta a visitas"} ・ 📌 painel nos fixados`;
+  `🔞 ${nomeDaMoradia(m)} ・ ${cidadeDe(m)} ・ ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome} ・ ${m.privada ? "🔒 privada" : "🚪 aberta a visitas"} ・ 📌 painel nos fixados`;
 
 /** Quem entra no tópico do apartamento. */
 const pessoas = (m: Moradia) => [m.dono, ...m.moradores, ...m.convidados];
@@ -86,7 +87,7 @@ export async function garantirCanal(guild: Guild, dono: string, tipo: TipoDeMora
       return { canal: atual, novo: false };
     }
     if (atual?.isThread()) await atual.edit({ locked: true, archived: true }).catch(() => {});
-    const pai = await buscar(guild, lerEstado().canais[m.adulta ? "apartamentos_18" : "apartamentos"]);
+    const pai = await buscar(guild, lerEstado().canais.apartamentos);
     if (pai?.type !== ChannelType.GuildText) throw new Error("Falta o canal de apartamentos: rode o npm run montar.");
     const t = await pai.threads.create({
       name: nomeDoCanal(m).slice(0, 100), type: m.privada ? ChannelType.PrivateThread : ChannelType.PublicThread,
@@ -97,13 +98,13 @@ export async function garantirCanal(guild: Guild, dono: string, tipo: TipoDeMora
     return { canal: t, novo: true };
   }
   if (atual && !atual.isThread() && "permissionOverwrites" in atual) {
-    await atual.edit({ topic: topico(m), permissionOverwrites: permissoes(guild, m) } as never);
+    await atual.edit({ topic: topico(m), permissionOverwrites: permissoes(guild, m), nsfw: true } as never);
     return { canal: atual, novo: false };
   }
   const categoria = await categoriaComEspaco(guild);
   const novo = await guild.channels.create({
     name: nomeDoCanal(m), type: MORADIAS[tipo].formato === "forum" ? ChannelType.GuildForum : ChannelType.GuildText,
-    parent: categoria.id, topic: topico(m), permissionOverwrites: permissoes(guild, m),
+    parent: categoria.id, topic: topico(m), permissionOverwrites: permissoes(guild, m), nsfw: true,
   });
   gravarCanal(dono, tipo, novo.id);
   return { canal: novo, novo: true };

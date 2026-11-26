@@ -32,8 +32,6 @@ export interface Moradia {
   modo: Modo;
   /** Só o dono, os moradores e os convidados entram. */
   privada: boolean;
-  /** +18. No apartamento muda o canal do tópico; na casa e na mansão o próprio dono marca no canal. */
-  adulta: boolean;
   moradores: string[];
   convidados: string[];
   bau: Item[];
@@ -95,7 +93,7 @@ export function adquirir(u: string, tipo: TipoDeMoradia, qualidade: Qualidade, c
     transacao(() => {
       pagar(u, valor, `${modo === "aluguel" ? "Aluguel (1ª semana)" : "Compra"}: ${MORADIAS[tipo].nome} ${QUALIDADES[qualidade].nome}`);
       MORADIAS_.gravar(idDaMoradia(u, tipo), {
-        dono: u, tipo, qualidade, cidade, modo, privada: true, adulta: false, moradores: [], convidados: [], bau: [], canal: null,
+        dono: u, tipo, qualidade, cidade, modo, privada: true, moradores: [], convidados: [], bau: [], canal: null,
         vence: semanal ? agora + SEMANA : 0, desde: agora,
       });
     });
@@ -223,12 +221,11 @@ export function tirarPessoa(quem: string, dono: string, tipo: TipoDeMoradia, alv
   return { ok: true, frase: `${FICHAS.pegar(alvo)?.nome ?? "A pessoa"} não entra mais.` };
 }
 
-export function mudar(u: string, tipo: TipoDeMoradia, campo: "privada" | "adulta", valor: boolean): Resultado {
+export function mudarPrivacidade(u: string, tipo: TipoDeMoradia, privada: boolean): Resultado {
   const m = doDono(u, tipo);
   if (!m) return erro("Só o dono muda isso.");
-  if (campo === "adulta" && tipo !== "apartamento") return erro("Na casa e na mansão, você mesmo marca o +18 nas configurações do canal.");
-  MORADIAS_.gravar(idDaMoradia(u, tipo), { ...m, [campo]: valor });
-  return { ok: true, frase: campo === "privada" ? (valor ? "Agora é privada." : "Agora é aberta a visitas.") : valor ? "Agora é +18." : "Não é mais +18." };
+  MORADIAS_.gravar(idDaMoradia(u, tipo), { ...m, privada });
+  return { ok: true, frase: privada ? "Agora é privada." : "Agora é aberta a visitas." };
 }
 
 export const gravarCanal = (dono: string, tipo: TipoDeMoradia, canal: string | null) => {

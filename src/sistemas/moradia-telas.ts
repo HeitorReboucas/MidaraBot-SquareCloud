@@ -4,7 +4,7 @@
 //
 // IDs: casa:app | casa:loja:<tipo>:<qualidade>:<cidade> | casa:sel:<campo>:<tipo>:<qualidade>:<cidade> (menu)
 //      casa:al|co:<tipo>:<qualidade>:<cidade> (alugar/comprar) | casa:p:<dono>:<tipo>[:c] (painel; :c = do canal)
-//      casa:priv|adulta|abrir|sair|sairok:<tipo> | casa:mq:<tipo> (menu, qualidade) | casa:conv|mor:<tipo> (menu de pessoas)
+//      casa:priv|abrir|sair|sairok:<tipo> | casa:mq:<tipo> (menu, qualidade) | casa:conv|mor:<tipo> (menu de pessoas)
 //      casa:tirar:<dono>:<tipo> (menu) | casa:desc:<dono>:<tipo> | casa:bau:<dono>:<tipo> | casa:bg|br:<dono>:<tipo> (menus)
 //      formulários casaform:bg|br:<dono>:<tipo>:<item>
 //      hotel:menu | hotel:sel:<campo>:<tipo>:<noites> (menu) | hotel:pagar:<tipo>:<noites>:<carteira|banco> | hotel:desc
@@ -27,7 +27,7 @@ import { FICHAS } from "./ficha/dados.ts";
 import { ienes, mochilaDe, formularioDeQuantidade, quantidadeDoFormulario } from "./mochila.ts";
 import {
   DIAS_DE_ATRASO, adicionarMorador, adquirir, alugarQuarto, cidadeDe, convidar, ehEstudante, entraEm, espacoDoBau, guardar, hospedado,
-  hospedagemDe, maxMoradores, melhorar, moradiaDe, moradiasDe, moraEm, mudar, nomeDaMoradia, ocupadoNoBau, ondeEMorador, retirar, sair,
+  hospedagemDe, maxMoradores, melhorar, moradiaDe, moradiasDe, moraEm, mudarPrivacidade, nomeDaMoradia, ocupadoNoBau, ondeEMorador, retirar, sair,
   HOSPEDAGENS, cobrarMoradias, hospedagensVencidas, semanalDe, tirarPessoa, type Moradia,
 } from "./moradia.ts";
 import { abrirQuarto, apagarCanal, fecharQuarto, garantirCanal } from "./moradia-canais.ts";
@@ -74,7 +74,7 @@ export async function telaHome(u: string, cor: number, guild: Guild | null, reca
   };
   return cartao(cor, [
     tituloComIcone(await a.icone("🏠"), "🏠", "MidaraHome", "Apartamentos, casas, mansões e o hotel", "brilho",
-      `-# 🏦 Na conta: **${ienes(saldoDaConta(u))}** ・ aluguel, compra e IPTU saem da conta`),
+      `-# 🏦 Na conta: **${ienes(saldoDaConta(u))}** ・ aluguel, compra e IPTU saem da conta ・ 🔞 toda moradia é +18`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     avisos.length ? texto(avisos.map((x) => `🔔 ${x.frase}`).join("\n")) : null,
     divisoria(),
@@ -138,7 +138,7 @@ export async function telaPainel(u: string, cor: number, guild: Guild | null, do
   const melhores = LISTA_DE_QUALIDADES.filter((x) => QUALIDADES[x].fator > QUALIDADES[m.qualidade].fator);
   return cartao(cor, [
     tituloComIcone(await a.icone(MORADIAS[tipo].emoji), MORADIAS[tipo].emoji, nomeDaMoradia(m).replace(/^\S+ /, ""), `${cidadeDe(m)} ・ ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome}`, "brilho",
-      `-# ${m.privada ? "🔒 Privada: só quem mora e quem foi convidado" : "🚪 Aberta a visitas (quem tem ficha)"}${tipo === "apartamento" ? ` ・ ${m.adulta ? "🔞 +18" : "livre"}` : " ・ o +18 você mesmo marca nas configurações do canal"}`),
+      `-# ${m.privada ? "🔒 Privada: só quem mora e quem foi convidado" : "🚪 Aberta a visitas (quem tem ficha)"} ・ 🔞 +18`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto([
@@ -158,14 +158,13 @@ export async function telaPainel(u: string, cor: number, guild: Guild | null, do
       botao({ id: `casa:desc:${id}`, rotulo: "Descansar", emoji: "😴", desativado: !mora }),
       botao({ id: `casa:bau:${id}`, rotulo: "Baú", emoji: "📦", desativado: !mora }),
       ...(ehDono ? [botao({ id: `casa:priv:${tipo}`, rotulo: m.privada ? "Abrir a visitas" : "Deixar privada", emoji: m.privada ? "🚪" : "🔒" })] : []),
-      ...(ehDono && tipo === "apartamento" ? [botao({ id: `casa:adulta:${tipo}`, rotulo: m.adulta ? "Tirar o +18" : "Deixar +18", emoji: "🔞" })] : []),
     ),
     linha(
       ...(ehDono ? [botao({ id: `casa:sair:${tipo}`, rotulo: m.modo === "compra" ? "Vender" : "Devolver", emoji: "🏷️", estilo: ButtonStyle.Danger })] : []),
       ...(!ehDono ? [botao({ id: `casa:sairdela:${id}`, rotulo: "Sair desta moradia", emoji: "🚪", estilo: ButtonStyle.Danger })] : []),
       ...(noCelular ? [botao({ id: "casa:app", rotulo: "MidaraHome", emoji: "↩️" }), inicio()] : []),
     ),
-    tipo === "apartamento" && ehDono ? texto("-# Mudar a privacidade ou o +18 do apartamento abre um tópico novo: o antigo fica trancado, só para ler.") : null,
+    tipo === "apartamento" && ehDono ? texto("-# Mudar a privacidade do apartamento abre um tópico novo: o antigo fica trancado, só para ler.") : null,
   ], { anexos: a.lista, efemera: true, modulo: "celular" });
 }
 
@@ -208,7 +207,7 @@ export function cartaoDaMoradia(m: Moradia): Payload {
     secao("🏠", "Como funciona", [
       "**😴 Descansar**: enche a energia (quem mora aqui)",
       "**🏠 Painel**: baú, moradores, convidados, privacidade e mais",
-      m.tipo === "apartamento" ? "O dono muda privacidade e +18 pelo painel" : "O dono marca ou desmarca o **restrito por idade** nas configurações deste canal",
+      "🔞 Toda moradia é **+18**: só maiores de 18, com o consentimento de todos",
     ]),
     rodape("Lar, doce lar", "fofo", id),
     linha(
@@ -375,10 +374,10 @@ export async function tratarMoradia(i: Interaction): Promise<boolean> {
       const link = await prepararCanal(guild, dono, tipo).catch((e) => (console.error("Moradia:", e), null));
       return void (await painel(link ? { tipo: "sucesso", frase: `Pronto: [entrar](${link}).` } : { tipo: "erro", frase: "Não consegui criar o canal. Avise a equipe." })), true;
     }
-    case "priv": case "adulta": {
+    case "priv": {
       const m = moradiaDe(dono, tipo);
       if (!m) return true;
-      const r = mudar(u, tipo, acao === "priv" ? "privada" : "adulta", acao === "priv" ? !m.privada : !m.adulta);
+      const r = mudarPrivacidade(u, tipo, !m.privada);
       if (r.ok) await prepararCanal(guild, dono, tipo, tipo === "apartamento").catch((e) => console.error("Moradia:", e));
       return void (await painel(res(r))), true;
     }
