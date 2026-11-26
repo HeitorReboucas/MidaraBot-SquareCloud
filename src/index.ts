@@ -12,6 +12,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client, Events, GatewayIntentBits } from "discord.js";
 import { comandosEmJson, tratarComando } from "./comandos/index.ts";
+import { lembrarComandos } from "./comandos/mencoes.ts";
+import { tratarGuia } from "./guias/telas.ts";
 import { rodarAniversarios, tratarAniversario } from "./sistemas/aniversarios.ts";
 import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } from "./sistemas/ficha/aparencias.ts";
 import { registrarRP } from "./sistemas/progresso.ts";
@@ -97,7 +99,10 @@ client.once(Events.ClientReady, async (c) => {
   const guild = process.env.DISCORD_GUILD_ID ? await c.guilds.fetch(process.env.DISCORD_GUILD_ID).catch(() => null) : null;
   if (!guild) return;
   // Registra os comandos de barra a cada ligada: o deploy já leva comando novo (sem `npm run comandos`).
-  await guild.commands.set(comandosEmJson()).then((l) => console.log(`Comandos registrados: ${l.map((x) => `/${x.name}`).join(" ")}`))
+  await guild.commands.set(comandosEmJson()).then((l) => {
+    lembrarComandos(l.values()); // os textos (ex.: o /guia) viram menção clicável
+    console.log(`Comandos registrados: ${l.map((x) => `/${x.name}`).join(" ")}`);
+  })
     .catch((e) => console.error("Registrar comandos:", e));
   await migrarFichasSemPotencial(guild).catch((e) => console.error("Migrar fichas:", e));
   await migrarGenerosAntigos(guild).catch((e) => console.error("Migrar sexo e gênero:", e));
@@ -182,6 +187,7 @@ client.on(Events.MessageCreate, (m) => {
 client.on(Events.InteractionCreate, async (interaction) => {
   try {
     if (await tratarComando(interaction)) return;
+    if (await tratarGuia(interaction)) return;
     if (await tratarFicha(interaction)) return;
     if (await tratarPerfil(interaction)) return;
     if (await tratarMochila(interaction)) return;

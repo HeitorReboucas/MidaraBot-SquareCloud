@@ -332,6 +332,12 @@ Já funcionam (24/11/2026):
   **carteirinha** em imagem). Matrícula ativa dá 🎓 Matriculado(a) (dormitório) sozinha; `/admin-mundo moradia estudante` continua
   como marca manual. `/admin-economia estudos ver|matricular|aulas|periodo|diploma|trancar|cancelar|liberar`. **Pós-graduação: fica
   para depois** (decisão do dono).
+- **Guias** (`/guia`, `src/guias/`, pedido do dono 26/11/2026, molde do /guias do Umamusume): menu efêmero com os guias por
+  grupo (Começo, Personagem, Economia, Mundo), páginas automáticas com setas e "Ir para…". **Todo número sai dos dados dos
+  sistemas na hora** (constantes, catálogos, preço atual das lojas, `cargosDe`): número que existe no código NUNCA é digitado
+  no guia. Mudou regra ou sistema novo: ajuste o texto do guia dele (ou crie um em `src/guias/` + uma linha em `index.ts`);
+  o teste confere que toda página cabe no container. Comando escrito entre crases (`` `/perfil` ``) vira menção clicável
+  (ids guardados ao registrar, `comandos/mencoes.ts`).
 - **Próxima etapa da economia:** empréstimos.
 
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
@@ -370,11 +376,11 @@ quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido d
   (`/admin mochila dar usuario item motivo [quantidade]`), com autocompletar para item/empresa/loja, e a ação
   acontece na hora. `motivo` é opção obrigatória (depois das outras obrigatórias). Só olhar é `ver`.
 
-- Poucos comandos raiz (hoje `/admin`, `/admin-economia`, `/admin-mundo`, `/perfil`, `/dar`, `/trocar`, `/celular` e `/ping`).
+- Poucos comandos raiz (hoje `/admin`, `/admin-economia`, `/admin-mundo`, `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia` e `/ping`).
   **A equipe tem 3 raízes por ÁREA** (pedido do dono, 26/11/2026: o Discord recusa um comando raiz acima de 8000 caracteres
   e o /admin estava no limite): `/admin` (ficha, aparencia, progresso, mochila, aniversario), `/admin-economia` (banco,
   empresas, lojas, estudos) e `/admin-mundo` (moradia, viagem, celular). Sistema novo entra na área dele; área nova só com pedido. **Exceções** pedidas pelo dono
-  (25/11/2026): `/perfil`, `/dar`, `/trocar`, `/celular` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
+  (25-26/11/2026): `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
   `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`; ou `/admin-economia`, `/admin-mundo`). Nunca
   comando raiz novo para um sistema.
 - Cada grupo num arquivo: `src/comandos/admin/<sistema>.ts` exporta um `Grupo` (`comandos/tipos.ts`),

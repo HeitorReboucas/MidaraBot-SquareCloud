@@ -1,0 +1,27 @@
+// Os guias do /guia, na ordem do menu. Guia novo: um objeto `Guia` (guia.ts) no arquivo do grupo dele e uma
+// linha aqui. O texto se monta com os dados dos sistemas na hora de abrir: nada de número digitado.
+
+import { COMANDOS_DE_MEMBRO, FICHA_E_RACAS, PRIMEIROS_PASSOS } from "./comeco.ts";
+import { DINHEIRO, EMPREGOS, ESTUDOS, LOJAS_E_COMPRAS } from "./economia.ts";
+import type { Guia } from "./guia.ts";
+import { CELULAR, CIDADES_E_ESCOLAS, MORADIA, VIAGEM } from "./mundo.ts";
+import { CORPO, MOCHILA, NIVEIS } from "./personagem.ts";
+
+export const GUIAS: readonly Guia[] = [
+  PRIMEIROS_PASSOS,
+  FICHA_E_RACAS,
+  COMANDOS_DE_MEMBRO,
+  NIVEIS,
+  CORPO,
+  MOCHILA,
+  DINHEIRO,
+  EMPREGOS,
+  LOJAS_E_COMPRAS,
+  ESTUDOS,
+  CIDADES_E_ESCOLAS,
+  VIAGEM,
+  MORADIA,
+  CELULAR,
+];
+
+export const guiaPorId = (id: string | undefined) => GUIAS.find((g) => g.id === id) ?? null;

@@ -1,0 +1,187 @@
+// Guias do personagem: níveis e XP, corpo (vida, fome, sede, energia, higiene) e mochila.
+
+import { SALA } from "../data/comodos.ts";
+import { CATEGORIAS_DE_ITEM, ITENS, RARIDADES, consumivel, type ItemDoCatalogo } from "../data/itens.ts";
+import { ESPACO_BASE, ESPACO_POR_CORPO } from "../sistemas/mochila.ts";
+import {
+  CURA_DO_DESCANSO, DEBUFFS, ESFORCO, GASTO_POR_ESFORCO, HORAS_ATE_DOENCA, HORAS_ENTRE_CURAS, LIMITE_DEBUFF, LIMITE_FERIDO,
+  MAXIMO, QUEDA_LIGADA, QUEDA_POR_HORA, VIDA_BASE, VIDA_POR_CORPO, VIDA_POR_NIVEL, type Debuff,
+} from "../sistemas/necessidades.ts";
+import {
+  CARACTERES_POR_MINUTO, MINIMO_DE_CARACTERES, NIVEIS_POR_PONTO, NIVEL_MAX, TITULOS, XP_MAX_POR_MENSAGEM, cargosDoNivel,
+  pontosDoNivel, xpNoComecoDo, xpParaSubir, xpPorCaracteres,
+} from "../sistemas/progresso.ts";
+import { menorPreco, ondeVende } from "./dados.ts";
+import { lista, my, nota, num, pct, type Guia } from "./guia.ts";
+
+export const NIVEIS: Guia = {
+  id: "niveis",
+  titulo: "Níveis e XP",
+  emoji: "🌟",
+  resumo: "Quanto XP cada mensagem de RP dá, quanto cada nível pede e os títulos.",
+  grupo: "personagem",
+  secoes() {
+    // Onde a mensagem bate no teto de XP (o primeiro tamanho que já dá o máximo).
+    let teto = MINIMO_DE_CARACTERES;
+    while (xpPorCaracteres(teto) < XP_MAX_POR_MENSAGEM && teto < 100_000) teto++;
+    const exemplos = [MINIMO_DE_CARACTERES, 200, 500, 1000].filter((c) => c < teto);
+    const primeiroSemNovato = Array.from({ length: NIVEL_MAX }, (_, i) => i + 1).find((n) => !cargosDoNivel(n).novato);
+    const primeiroVeterano = Array.from({ length: NIVEL_MAX }, (_, i) => i + 1).find((n) => cargosDoNivel(n).veterano);
+    return [
+      {
+        emoji: "✍️",
+        titulo: "XP por mensagem",
+        texto: lista([
+          `Só **RP** conta: canais das cidades e das escolas, mínimo de ${num(MINIMO_DE_CARACTERES)} caracteres.`,
+          "Fala OFF entre `(( ))`, `[[ ]]` ou depois de `//` não conta, nem link, menção ou emoji.",
+          `${exemplos.map((c) => `${num(c)} caracteres → **${num(xpPorCaracteres(c))} XP**`).join(" · ")} · ${num(teto)}+ → **${num(XP_MAX_POR_MENSAGEM)} XP** (o teto).`,
+          `Tempo de escrita: conta no máximo ${num(CARACTERES_POR_MINUTO)} caracteres por minuto desde a sua mensagem anterior (texto colado vale só a parte que daria para escrever).`,
+          "Sem limite por dia.",
+        ]) + "\n" + nota(`RP dentro da sua moradia dá de ${pct(SALA[0])} a ${pct(SALA[SALA.length - 1]!)} do XP, pelo nível da 🛋️ Sala.`),
+      },
+      {
+        emoji: "📈",
+        titulo: "Níveis",
+        texto: lista([
+          `Do nível n para o próximo: **${num(xpParaSubir(1))} × n** XP (1→2: ${num(xpParaSubir(1))}, 10→11: ${num(xpParaSubir(10))}, 30→31: ${num(xpParaSubir(30))}).`,
+          `Nível máximo: **${num(NIVEL_MAX)}** (${num(xpNoComecoDo(NIVEL_MAX))} XP no total).`,
+          `A cada ${num(NIVEIS_POR_PONTO)} níveis, **1 ponto de atributo** (${num(pontosDoNivel(NIVEL_MAX))} até o máximo), distribuído pelo \`/perfil\`, nunca acima do potencial.`,
+          primeiroSemNovato && primeiroVeterano ? `Cargo Novato até o nível ${num(primeiroSemNovato - 1)}; Veterano a partir do ${num(primeiroVeterano)}.` : null,
+        ]),
+      },
+      {
+        emoji: "🏅",
+        titulo: "Títulos",
+        texto: lista(TITULOS.map((t) => `${t.emoji} **${t.nome}** · nível ${num(t.nivel)}`)),
+      },
+    ];
+  },
+};
+
+const QUANDO: Record<Debuff, string> = {
+  fome: `Fome abaixo de ${LIMITE_DEBUFF}`,
+  inanicao: "Fome em 0",
+  sede: `Sede abaixo de ${LIMITE_DEBUFF}`,
+  desidratacao: "Sede em 0",
+  cansaco: `Energia abaixo de ${LIMITE_DEBUFF}`,
+  exaustao: "Energia em 0",
+  mal_cheiroso: `Higiene abaixo de ${LIMITE_DEBUFF}`,
+  imundo: "Higiene em 0",
+  ferido: `Vida abaixo de ${pct(LIMITE_FERIDO)} do máximo`,
+  inconsciente: "Vida em 0",
+  doenca: `${HORAS_ATE_DOENCA} h com fome, sede ou higiene em 0`,
+};
+
+const dec = (n: number) => num(Math.round(n * 10) / 10);
+
+/** "Fome +20 · Sede −10 · Vida +15 · cura a Doença". */
+function efeitosDe(x: ItemDoCatalogo): string {
+  const sinal = (n: number) => (n >= 0 ? `+${num(n)}` : `−${num(-n)}`);
+  return [
+    x.fome !== undefined && `Fome ${sinal(x.fome)}`,
+    x.sede !== undefined && `Sede ${sinal(x.sede)}`,
+    x.vida !== undefined && `Vida ${sinal(x.vida)}`,
+    x.higiene !== undefined && `Higiene ${sinal(x.higiene)}`,
+    x.semCansacoHoras && `sem Cansaço por ${num(x.semCansacoHoras)} h`,
+    x.cura === "doenca" && "cura a Doença",
+  ].filter(Boolean).join(" · ");
+}
+
+function linhaDoConsumivel(x: ItemDoCatalogo): string {
+  const loja = menorPreco(x.id);
+  return `${x.emoji} **${x.nome}** · ${efeitosDe(x)}${loja ? ` · ${my(loja.preco)}` : ""}`;
+}
+
+export const CORPO: Guia = {
+  id: "corpo",
+  titulo: "Corpo: vida, fome, sede, energia e higiene",
+  emoji: "❤️",
+  resumo: "O que gasta o corpo, os debuffs e o que cada comida, bebida e remédio recupera.",
+  grupo: "personagem",
+  secoes() {
+    const gasto = (esforco: number) =>
+      `fome −${dec(esforco * GASTO_POR_ESFORCO.fome)}, sede −${dec(esforco * GASTO_POR_ESFORCO.sede)}, energia −${dec(esforco * GASTO_POR_ESFORCO.energia)}, higiene −${dec(esforco * GASTO_POR_ESFORCO.higiene)}`;
+    const consumiveis = (cat: string) => ITENS.filter((x) => x.categoria === cat && consumivel(x) && ondeVende(x.id).length);
+    return [
+      {
+        emoji: "❤️",
+        titulo: "Vida",
+        texto: lista([
+          `Vida máxima = **${num(VIDA_BASE)} + ${num(VIDA_POR_CORPO)} por Corpo + ${num(VIDA_POR_NIVEL)} por nível** acima do 1 (subir de nível ou de Corpo aumenta a vida junto).`,
+          "Cai quando você faz atividade com fome ou sede em 0, e quando está doente.",
+          `Volta com curativo, kit de primeiros socorros e descanso (${pct(CURA_DO_DESCANSO)} do máximo, uma vez a cada ${num(HORAS_ENTRE_CURAS)} h).`,
+        ]),
+      },
+      {
+        emoji: "🍙",
+        titulo: "Fome, sede, energia e higiene",
+        texto: lista([
+          `Vão de 0 a ${num(MAXIMO)}. ${QUEDA_LIGADA
+            ? `Caem com o tempo (por hora: fome −${dec(QUEDA_POR_HORA.fome)}, sede −${dec(QUEDA_POR_HORA.sede)}, energia −${dec(QUEDA_POR_HORA.energia)}) e com a atividade.`
+            : "Caem **só com atividade**, nunca com o tempo parado."}`,
+          `RP que dá XP gasta pelo XP ganho (${num(XP_MAX_POR_MENSAGEM)} XP: ${gasto(XP_MAX_POR_MENSAGEM)}).`,
+          `Turno de trabalho: ${gasto(ESFORCO.turno)}.`,
+          `Turno de meio período: ${gasto(ESFORCO.meioPeriodo)}.`,
+          `Aula: ${gasto(ESFORCO.estudo)}.`,
+          "Descansar em casa, no hotel ou no dormitório enche a energia; no hotel e no dormitório também dá banho.",
+        ]),
+      },
+      {
+        emoji: "🤒",
+        titulo: "Debuffs",
+        texto: (Object.keys(DEBUFFS) as Debuff[]).map((k) => `${DEBUFFS[k].emoji} **${DEBUFFS[k].nome}** (${QUANDO[k]})\n${nota(DEBUFFS[k].efeito)}`).join("\n"),
+      },
+      ...CATEGORIAS_DE_ITEM.filter((c) => consumiveis(c.chave).length).map((c) => ({
+        emoji: c.emoji,
+        titulo: `${c.nome}: o que recupera`,
+        texto: lista(consumiveis(c.chave).map(linhaDoConsumivel)) + "\n" + nota("Consuma pela 🎒 mochila (🍽️ Consumir). O preço é o menor entre as lojas."),
+      })),
+    ];
+  },
+};
+
+export const MOCHILA: Guia = {
+  id: "mochila",
+  titulo: "Mochila e itens",
+  emoji: "🎒",
+  resumo: "Espaço, bolsas, categorias, raridades e como passar itens a outros.",
+  grupo: "personagem",
+  secoes() {
+    const bolsas = ITENS.filter((x) => x.espaco).sort((a, b) => a.espaco! - b.espaco!);
+    const espacos = bolsas.map((b) => b.espaco!);
+    return [
+      {
+        emoji: "📦",
+        titulo: "Espaço",
+        texto: lista([
+          `Cada unidade de item ocupa 1. Espaço = **${num(ESPACO_BASE)} + ${num(ESPACO_POR_CORPO)} por Corpo** + a maior bolsa.`,
+          "Cheia, não entra mais nada (comprar, receber ou trocar); quem passou do limite ainda pode tirar coisas.",
+          "Bolsas e veículos não ocupam espaço. Dinheiro não é item: fica na carteira.",
+        ]),
+      },
+      {
+        emoji: "👜",
+        titulo: "Bolsas",
+        texto: lista(bolsas.map((b) => {
+          const loja = menorPreco(b.id);
+          return `${b.emoji} **${b.nome}** · +${num(b.espaco!)} de espaço${loja ? ` · ${my(loja.preco)}` : ""}`;
+        })) + "\n" + nota(espacos.length ? `Só a maior conta: ter duas não soma (máximo de +${num(Math.max(...espacos))}).` : "Só a maior conta."),
+      },
+      {
+        emoji: "🗂️",
+        titulo: "Categorias",
+        texto: lista(CATEGORIAS_DE_ITEM.map((c) => `${c.emoji} **${c.nome}** · ${c.resumo}`)) + "\n" +
+          nota(`Raridades: ${Object.values(RARIDADES).map((r) => `${r.marca} ${r.nome}`).join(" · ")}. Todo item tem uma função.`),
+      },
+      {
+        emoji: "🎁",
+        titulo: "Passar itens",
+        texto: lista([
+          "`/dar` monta um presente (itens, Mi-Yens e um bilhete); o outro aceita.",
+          "`/trocar` abre a mesa de troca ao vivo: os dois montam, marcam ✅ Pronto e a troca sai de uma vez.",
+          "Descartar é pelo botão da mochila.",
+        ]),
+      },
+    ];
+  },
+};
