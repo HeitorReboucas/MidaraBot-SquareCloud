@@ -4,7 +4,7 @@
 // deitada), e o que a imagem mostra não se repete em texto no chat. Navegação padrão (nav.ts): a última linha é
 // sempre [↩️ Voltar] [🏠 Início]; lista que não cabe numa tela tem a linha de rolagem ⏫ 🔼 🔽 ⏬.
 //
-// IDs: cel:inicio | cel:app (menu dos apps) | cel:map (menu de cidades) | cel:news:l:<n>:<k> | cel:news:escrever (jornalista)
+// IDs: cel:inicio | cel:app (menu dos apps) | cel:map (menu de cidades) | cel:map:c:<região> | cel:guia:* (guia.ts) | cel:news:l:<n>:<k> | cel:news:escrever (jornalista)
 //      cel:anuncio... (classificados: market.ts)
 //      cel:gram:feed:<início>:<k> | cel:gram:abrir (menu) | cel:gram:p:<post> (a postagem) | cel:gram:pc:<post> (curtir no app)
 //      cel:gram:pm:<post> (comentar no app) | cel:gram:cs:<post>:<início>:<k> (comentários no app) | cel:gram:publicar
@@ -58,6 +58,8 @@ import {
 } from "./dados.ts";
 import { atualizarCartaoNoCanal, comprarPeloApp, encerrarAnuncio, formularioDeAnuncio, publicarAnuncio, telaAnuncio, telaClassificados, telaConfirmarCompra } from "./market.ts";
 import { horaDeBrasilia, inicioValido, navegacao, rolagem } from "./nav.ts";
+import { regiaoPorChave, telaGuia, telaLugar, telaSecao } from "./guia.ts";
+import { SECOES, type SecaoDoGuia } from "../../data/guia.ts";
 
 export { cartaoDoAnuncio, encerrarAnuncio } from "./market.ts";
 
@@ -195,13 +197,14 @@ async function telaMapa(u: string, cor: number, membro: GuildMember | null, chav
       imagem("attachment://mapa.png", `Mapa de ${r.nome}`),
       atalhos.length ? texto(`-# 🚪 ${atalhos.join(" ・ ")}`) : texto("-# Você não está aqui: para entrar nesses lugares, viaje até a cidade (🎫 bilheteria das estações ou 🚗 seu veículo)."),
       menu("cel:map", "🗺️ Outra cidade", REGIOES.map((x) => ({ valor: x.chave, rotulo: x.nome, padrao: x.chave === chave }))),
-      navegacao({ id: "cel:map:todas", rotulo: "Mapa" }, ...(veiculosDe(u).length ? [botaoDoVeiculo()] : [])),
+      navegacao({ id: "cel:map:todas", rotulo: "Mapa" },
+        botao({ id: `cel:guia:o:${r.chave}`, rotulo: "Guia", emoji: "📖", estilo: ButtonStyle.Primary }), ...(veiculosDe(u).length ? [botaoDoVeiculo()] : [])),
     ], { anexos: telaPng(png, "mapa.png"), efemera: true, modulo: "celular" });
   }
   const png = await desenharMapa(cor, fmtData().hora, CIDADES.map((c) => ({ chave: c.chave, nome: c.nome })), null, ondeCurto(u), aqui);
   return cartao(cor, [
     imagem("attachment://app.png", "MidaraMap"),
-    texto("-# Escolha uma cidade ou escola para ver o mapa dela, de cima, com os lugares, as 🛒 lojas e as 🏢 empresas. Viajar: 🎫 bilheteria das estações, ou 🚗 com o seu veículo."),
+    texto("-# Escolha uma cidade ou escola para ver o mapa dela, de cima, com os lugares, as 🛒 lojas e as 🏢 empresas, e o 📖 guia (pontos turísticos, serviços e onde comer). Viajar: 🎫 bilheteria das estações, ou 🚗 com o seu veículo."),
     menu("cel:map", "🗺️ Escolha a cidade", REGIOES.map((x) => ({ valor: x.chave, rotulo: x.nome }))),
     navegacao(null, ...(veiculosDe(u).length ? [botaoDoVeiculo()] : [])),
   ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
@@ -924,7 +927,20 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
     if (!podeUsar(u, escolhido)) return void (await mostrar(await telaInicial(u, cor, { tipo: "bloqueio", frase: `O ${escolhido.nome} pede ${TIERS[escolhido.tier].toLowerCase()} ou melhor.` }))), true;
     return void (await mostrar(await abrirApp(u, cor, escolhido, i.guild, escreve))), true;
   }
-  if (a1 === "map") return void (await mostrar(await telaMapa(u, cor, i.inCachedGuild() ? i.member : null, i.isStringSelectMenu() ? i.values[0] : undefined))), true;
+  const membro = i.inCachedGuild() ? i.member : null;
+  if (a1 === "map") return void (await mostrar(await telaMapa(u, cor, membro, i.isStringSelectMenu() ? i.values[0] : a2 === "c" ? a3 : undefined))), true;
+  if (a1 === "guia") {
+    // Menus mandam "<região>|<seção ou lugar>"; botões, "o:<região>" ou "s:<região>:<seção>:<início>".
+    const [ra, rb = ""] = i.isStringSelectMenu() ? (i.values[0] ?? "").split("|") : [a3, a4];
+    const r = regiaoPorChave(ra);
+    if (!r) return void (await mostrar(await telaMapa(u, cor, membro))), true;
+    if (a2 === "ver") {
+      const l = r.lugares.find((x) => x.slug === rb);
+      return void (await mostrar(l ? await telaLugar(cor, membro, r, l) : await telaGuia(u, cor, membro, r))), true;
+    }
+    if ((a2 === "sec" || a2 === "s") && rb in SECOES) return void (await mostrar(await telaSecao(cor, r, rb as SecaoDoGuia, a2 === "s" ? Number(partes[5]) : 0))), true;
+    return void (await mostrar(await telaGuia(u, cor, membro, r))), true;
+  }
   if (a1 === "news") return void (await mostrar(await telaNews(u, cor, a2 === "l" ? Number(a3) : 0, escreve, guildId))), true;
   if (a1 === "anuncio") {
     if (bloqueado("market")) return void (await mostrar(await telaInicial(u, cor, { tipo: "bloqueio", frase: "Os classificados são do MidaraMarket: celular tier III ou melhor." }))), true;

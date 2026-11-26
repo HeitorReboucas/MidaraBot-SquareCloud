@@ -60,7 +60,7 @@ Já funcionam (24/11/2026):
   175 mil (2, o mais rápido). 🛫 **Hangar Haneda** (Tokyo): helicóptero 560 mil (3) e jato 1,4 milhão (8), que **chegam na
   hora** e pagam **manutenção semanal** da conta (3 mil / 8 mil; sem saldo, ficam parados até pagar). As três são empresas
   com minigame (Diagnóstico de carro e de moto; Checklist de voo). Banner por categoria: motos, carros, luxo. A bicicleta
-  é no Shopping. Veículo não ocupa a mochila. Arte dos 9 modelos pendente (`docs/pedidos-emoji/lote-16-veiculos.md`). `/admin viagem ver|levar|cancelar`.
+  é no Shopping. Veículo não ocupa a mochila. Arte dos 9 modelos no ar (lote 16). `/admin viagem ver|levar|cancelar`.
 - **Ficha** (`src/sistemas/ficha/`, 25/11/2026, molde do Umamusume): painel só de botões no
   📝・criação-de-fichas → tópico privado por capítulos (identidade, **sexo** (Masculino/Feminino/Intersexo) e **gênero** (Homem/Mulher/Não binário/Gênero fluido/Agênero) num capítulo só, com cis/trans CALCULADO pelas duas respostas (pedido do dono, 26/11/2026; o "gênero" antigo migra ao ligar), origem OC/outra obra, aparência,
   personalidade e história, cidade, 🎲 raça, idade pela raça, 🎲 atributos), staff analisa no
@@ -98,7 +98,7 @@ Já funcionam (24/11/2026):
 - **Espaço da mochila** (pedido do dono, 25/11/2026): cada UNIDADE ocupa 1; espaço = **10 + 2 por Corpo** + a maior bolsa
   (👜 Bolsa +4, Mochila escolar +8, 🧳 Mala de viagem +12; só a maior conta e bolsa não ocupa; vendidas no Shopping).
   Encher além do espaço é bloqueado (comprar, /dar, /trocar, equipe dar item); quem já passou pode tirar coisas.
-  `semEspaco()` em `mochila.ts`. Arte das 3 bolsas pendente (`docs/pedidos-emoji/lote-15-bolsas.md`).
+  `semEspaco()` em `mochila.ts`. Arte das 3 bolsas no ar (lote 15).
 - **Fome e sede** (`src/sistemas/necessidades.ts`, 25/11/2026): de 0 a 100. **A queda com o tempo está DESLIGADA**
   (`QUEDA_LIGADA = false`, pedido do dono): por enquanto só mudam comendo e bebendo. Ligada, caem com o tempo (fome zera em
   50 h, sede em ~33 h), calculadas na hora (sem rotina). Abaixo de 25: debuff Fome/Sede; em 0:
@@ -224,6 +224,11 @@ Já funcionam (24/11/2026):
   **mapa ilustrado** do Japão (`assets/celular/mapa.webp`, lote 22) e, ao escolher uma cidade/escola, o **mapa dela de cima
   (satélite)**, deitado, com um pino por lugar (verde loja, azul empresa) e a legenda (`src/ui/mapa-cidade.ts`, arte
   `assets/celular/cidades/<chave>.webp` do lote 23, posições em `PINOS_DA_CIDADE`; lugar novo precisa de pino, o teste confere).
+  **📖 Guia das cidades** (botão Guia no mapa de cada cidade/escola, `celular/guia.ts`, 26/11/2026, item "Guias de cidades"
+  do documento): região, distância e trem a partir de onde você está, bilheterias, e os lugares em **seções** (📸 pontos
+  turísticos, 🍜 comer e beber, 🛍️ compras, 🎉 lazer, 🧭 serviços, 🏘️ bairros, 🎓 estudo; a seção de cada lugar em
+  `src/data/guia.ts`, lugar novo precisa de seção, o teste confere). A página do lugar (`desenharLugar`) mostra descrição,
+  ambiente, **o que tem lá tirado dos sistemas** (loja, emprego, bilheteria, hotel, 20+) e ideias de cena, com 🚪 Ir até lá.
   **Chat ao vivo** (pedido do dono, 26/11/2026): ✓ enviada / ✓✓ azul **visualizada** (pelo `lida` da conversa, `vistaPor`) e
   "Visualizada" embaixo da sua última; a conversa aberta **se atualiza sozinha** (mensagem nova, visto, bloqueio:
   `aoMudarConversa` em dados.ts, "vigias" em telas.ts) por até 14 min (limite do Discord para editar a resposta); depois

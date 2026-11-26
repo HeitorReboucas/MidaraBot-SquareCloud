@@ -278,3 +278,30 @@ test("MidaraMarket: anuncia um item da mochila e outra pessoa compra direto (con
   assert.equal(C.ANUNCIOS.pegar("an2")?.ativo, false);
   assert.equal(E.saldoDe("banco:a"), contaA + 50, "ninguém pagou nada");
 });
+
+test("📖 Guia das cidades: todo lugar tem seção, a página do lugar sai em pé e as telas cabem no V2", async () => {
+  const { SECAO_DO_LUGAR } = await import("../src/data/guia.ts");
+  const { CIDADES, ESCOLAS } = await import("../src/data/cidades.ts");
+  const G = await import("../src/sistemas/celular/guia.ts");
+  const { desenharLugar } = await import("../src/ui/apps-imagem.ts");
+  const regioes = [...CIDADES, ...ESCOLAS];
+  const chaves = regioes.flatMap((r) => r.lugares.map((l) => `${r.chave}_${l.slug}`));
+  assert.deepEqual(chaves.filter((k) => !SECAO_DO_LUGAR[k]), [], "lugar sem seção no guia");
+  assert.deepEqual(Object.keys(SECAO_DO_LUGAR).filter((k) => !chaves.includes(k)), [], "seção de lugar que não existe");
+  // O que o lugar oferece sai dos sistemas.
+  const tokyo = CIDADES.find((c) => c.chave === "tokyo")!;
+  const servicos = (slug: string) => G.servicosDoLugar(tokyo, tokyo.lugares.find((l) => l.slug === slug)!).map((s) => s.emoji);
+  assert.deepEqual(servicos("estação-de-shibuya"), ["🛒", "🎫", "💼"]);
+  assert.deepEqual(servicos("bar-midnight-rose"), ["🍸"]);
+  assert.deepEqual(servicos("cruzamento-de-shibuya"), ["🌸"]);
+  const lugar = await sharp(await desenharLugar(0xd9659f, "21:45", {
+    emoji: "🚉", titulo: "Estação de Shibuya", jp: "渋谷駅", cidade: "Tokyo", secao: "Serviços", topico: "O ponto de encontro.",
+    cena: "Muita gente.", servicos: [{ emoji: "🎫", texto: "Bilheteria" }], ganchos: ["Esperar alguém", "Pegar o trem errado"],
+  })).metadata();
+  assert.deepEqual([lugar.width, lugar.height], [528, 1168]);
+  for (const r of regioes) {
+    const telas = [await G.telaGuia("a", 0xd9659f, null, r)];
+    for (const l of r.lugares) telas.push(await G.telaLugar(0xd9659f, null, r, l));
+    for (const t of telas) assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), [], `${r.chave}: tela fora dos limites`);
+  }
+});

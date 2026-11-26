@@ -83,7 +83,7 @@ export const MEIOS: Record<string, Transporte> = { ...PUBLICOS, ...Object.fromEn
 export const MEIOS_PUBLICOS: Meio[] = Object.keys(PUBLICOS);
 export const MEIOS_PROPRIOS: Meio[] = Object.keys(MODELOS);
 
-const REGIAO: Record<ChaveCidade, "kanto" | "kansai" | "hokkaido"> = { hanazono: "kanto", tokyo: "kanto", yokohama: "kanto", kyoto: "kansai", osaka: "kansai", sapporo: "hokkaido" };
+export const REGIAO: Record<ChaveCidade, "kanto" | "kansai" | "hokkaido"> = { hanazono: "kanto", tokyo: "kanto", yokohama: "kanto", kyoto: "kansai", osaka: "kansai", sapporo: "hokkaido" };
 export function distancia(a: ChaveCidade, b: ChaveCidade): Distancia | null {
   if (a === b) return null;
   if (REGIAO[a] === "hokkaido" || REGIAO[b] === "hokkaido") return "muito";

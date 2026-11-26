@@ -400,3 +400,63 @@ export async function desenharImovel(cor: number, hora: string, d: ImovelNaTela)
   }
   return fecharTela(t);
 }
+
+// ---------------- 🗺️ MidaraMap: a página de um lugar no 📖 Guia ----------------
+
+export interface LugarNaTela {
+  emoji: string; titulo: string; jp: string; cidade: string;
+  /** A seção do guia ("Pontos turísticos"). */
+  secao: string;
+  topico: string; cena: string;
+  /** O que o lugar oferece (loja, trabalho, bilheteria...): um ícone e uma frase. */
+  servicos: readonly { emoji: string; texto: string }[];
+  /** Ideias de cena. */
+  ganchos: readonly string[];
+}
+export async function desenharLugar(cor: number, hora: string, d: LugarNaTela): Promise<Buffer> {
+  const t = await telaDeApp(cor, hora, { nome: "MidaraMap", emoji: "📖" }, `Guia de ${d.cidade}`);
+  const { x, l } = AREA;
+  let y = AREA.y;
+  // O cartão do topo: ícone, nome, nome em japonês e a seção.
+  const fundo = t.svg.length; // o cartão entra aqui no fim, com a altura do que coube nele
+  t.svg.push(`<circle cx="${x + l / 2}" cy="${y + 92}" r="84" fill="${tom(t.cor, 0.75)}"/>`, sakura(x + l / 2 + 78, y + 22, 18, 15, tom(t.cor, 0.35), "#FFFFFF", 0.85), brilho(x + l / 2 - 84, y + 150, 7, "#FFFFFF"));
+  await porIcone(t, d.emoji, 130, x + l / 2 - 65, y + 27);
+  y += 190;
+  const tit = await paragrafo(semEmoji(d.titulo), 30, t.escuro, l - 24);
+  t.pecas.push({ input: tit.input, left: Math.round(x + (l - tit.w) / 2), top: y });
+  y += tit.h + 4;
+  const jp = await texto(d.jp, 19, t.suave);
+  t.pecas.push({ input: jp.input, left: Math.round(x + (l - jp.w) / 2), top: y });
+  y += jp.h + 10;
+  const sec = await texto(semEmoji(d.secao).toUpperCase(), 15, "#FFFFFF", 1);
+  t.svg.push(`<rect x="${x + (l - sec.w - 30) / 2}" y="${y}" width="${sec.w + 30}" height="30" rx="15" fill="${t.cor}"/>`);
+  t.pecas.push({ input: sec.input, left: Math.round(x + (l - sec.w) / 2), top: y + 6 });
+  y += 30 + 22;
+  t.svg.splice(fundo, 0, cartaoBranco(x - 8, AREA.y - 6, l + 16, y - AREA.y - 4, 26, 0.94));
+  y += 8;
+  // A descrição e o ambiente.
+  y += (await escreverParagrafo(t, d.topico, 21, t.escuro, x + 4, y, l - 8, 60)) + 8;
+  y += (await escreverParagrafo(t, d.cena, 18, TINTA, x + 4, y, l - 8, 96)) + 16;
+  // O que tem aqui (os sistemas do lugar).
+  if (d.servicos.length) {
+    y += (await rotulo(t, "Aqui tem", x + 4, y)) + 8;
+    for (const s of d.servicos.slice(0, 4)) {
+      if (y > FIM - 56) break;
+      t.svg.push(cartaoBranco(x, y, l, 50, 16, 0.9));
+      await porIcone(t, s.emoji, 32, x + 12, y + 9);
+      await escrever(t, s.texto, 18, t.escuro, x + 54, y + 14, l - 66);
+      y += 58;
+    }
+    y += 8;
+  }
+  // Ideias de cena.
+  if (d.ganchos.length && y < FIM - 80) {
+    y += (await rotulo(t, "Ideias de cena", x + 4, y)) + 8;
+    for (const g of d.ganchos) {
+      if (y > FIM - 30) break;
+      t.svg.push(`<circle cx="${x + 12}" cy="${y + 14}" r="5" fill="${t.cor}"/>`);
+      y += (await escreverParagrafo(t, g, 18, TINTA, x + 26, y, l - 30, Math.min(48, FIM - y))) + 8;
+    }
+  }
+  return fecharTela(t);
+}
