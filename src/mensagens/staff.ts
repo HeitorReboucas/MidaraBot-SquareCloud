@@ -71,7 +71,7 @@ export const STAFF: Record<string, Fixa> = {
   staff_logs: () =>
     tela("staff", ["📋", "Logs", "Toda edição da equipe no jogo", "fita"], [
       secao("✅", "Já aparece aqui", lista([
-        "Cada mudança feita pelo **/admin**: ficha, progressão, mochila, Mi-Yens, fome e sede, trocas, aparências e aniversários",
+        "Cada mudança feita pelo **/admin**: ficha, progressão, mochila, Mi-Yens, barras do corpo, trocas, aparências e aniversários",
         "Quem fez, de quem era o personagem, **antes → depois** e o **motivo** (sempre obrigatório)",
       ], "coracao"), "Fica guardado também no banco do bot."),
       divisoria(),

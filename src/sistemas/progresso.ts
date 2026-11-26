@@ -18,6 +18,7 @@ import { lerEstado } from "../data/estado.ts";
 import { TODOS_OS_CANAIS } from "../data/estrutura.ts";
 import type { Atributos, ChaveAtributo } from "../data/racas.ts";
 import { FICHAS } from "./ficha/dados.ts";
+import { gastarAgora } from "./necessidades.ts";
 
 export interface Progresso {
   /** XP total acumulado. */
@@ -167,6 +168,8 @@ export async function registrarRP(m: Message): Promise<{ canal: string; contados
   const { xp, contados } = ganhoDaMensagem(textoUtil(m.content).length, m.createdTimestamp, antes.ultima);
   if (!xp) return null;
   const depois = PROGRESSO.gravar(m.author.id, { ...antes, xp: antes.xp + xp, ultima: m.createdTimestamp });
+  // Fazer RP cansa (pedido do dono, 26/11/2026): o XP ganho é o esforço (fome, sede, energia e higiene).
+  gastarAgora(m.author.id, xp, m.createdTimestamp);
   const [n0, n1] = [nivelDe(antes.xp).nivel, nivelDe(depois.xp).nivel];
   if (n1 !== n0 || antes.xp === 0) await sincronizarCargosDoNivel(m.member, n1);
   return { canal, contados };

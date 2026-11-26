@@ -28,13 +28,13 @@ export const LOJAS: readonly Loja[] = [
   l("sushi", "combinado_de_sushi"),
   l("academia", "agua", "energetico", "shake_de_proteina"),
   // Lojas novas
-  l("farmacia", "remedio", "kit_primeiros_socorros", "curativo"),
+  l("farmacia", "remedio", "kit_primeiros_socorros", "curativo", "lenco_umedecido", "desodorante", "kit_de_higiene"),
   // Celular básico com preço FIXO de 450: cabe nos M¥ 500 iniciais (sem celular não há emprego).
   l("shopping", ["celular_basico", 10, 450], ["celular_popular", 6], ["celular_intermediario", 4], ["celular_top", 2], ["alianca", 1], "bolsa", "mochila_escolar", "mala_de_viagem", "bicicleta"),
   l("concessionaria", ["carro_compacto", 4], ["carro", 3], ["minivan", 2], ["esportivo_luxo", 1]),
   l("motokaze", ["scooter", 5], ["moto", 4], ["moto_esportiva", 2]),
   l("hangar", ["helicoptero", 1], ["jato", 1]),
-  l("mercado", "ingredientes"),
+  l("mercado", "ingredientes", "lenco_umedecido", "desodorante"),
   l("floricultura", "flores", "rosa"),
   l("chocolateria", "chocolate", "caixa_de_bombons"),
   l("doceria", "mochi", "dango"),

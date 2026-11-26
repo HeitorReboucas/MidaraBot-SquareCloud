@@ -5,7 +5,7 @@
 //
 // Categorias (cada uma com página própria na mochila e emoji próprio, rp_<arte>):
 //   comida e bebidas → FOME e SEDE (src/sistemas/necessidades.ts): já funcionam (botão Consumir)
-//   saúde            → curam Doença e ferimento
+//   saúde            → curam Doença e ferimento (vida); higiene
 //   celulares        → 3 tiers: cada um libera um sistema a mais (Hub/Link, joguinhos, Match)
 //   presentes        → sobem a afinidade com outro personagem (relacionamentos)
 //   especiais        → caixa misteriosa, ração do pet, passe de trem
@@ -34,7 +34,7 @@ export interface CategoriaDeItem {
 export const CATEGORIAS_DE_ITEM: readonly CategoriaDeItem[] = [
   { chave: "comida", nome: "Comida", emoji: "🥢", resumo: "Enche a fome. Fome baixa dá debuff; zerada, Inanição." },
   { chave: "bebidas", nome: "Bebidas", emoji: "🫗", resumo: "Mata a sede. Sede baixa dá debuff; zerada, Desidratação." },
-  { chave: "saude", nome: "Saúde", emoji: "🩺", resumo: "Cura Doença e ferimentos." },
+  { chave: "saude", nome: "Saúde", emoji: "🩺", resumo: "Cura Doença e ferimentos; cuida da higiene." },
   { chave: "celulares", nome: "Celulares", emoji: "🔌", resumo: "Liberam o MidaraHub e mais funções, por tier." },
   { chave: "presentes", nome: "Presentes", emoji: "🎊", resumo: "Dar a outro personagem sobe a afinidade de vocês." },
   { chave: "especiais", nome: "Especiais", emoji: "🔮", resumo: "Itens com funções únicas." },
@@ -61,7 +61,11 @@ export interface ItemDoCatalogo {
   fome?: number;
   /** Consumir muda a sede (−100 a 100). */
   sede?: number;
-  /** Consumir cura: Doença (necessidades) ou ferimento (combate, quando existir). */
+  /** Consumir recupera esta vida (−dano; src/sistemas/necessidades.ts). */
+  vida?: number;
+  /** Consumir muda a higiene (0 a 100). */
+  higiene?: number;
+  /** Consumir cura: Doença (necessidades) ou ferimento (recupera a vida do campo `vida`). */
   cura?: "doenca" | "ferimento";
   /** Consumir tira o Cansaço por estas horas (sono, quando existir). */
   semCansacoHoras?: number;
@@ -115,9 +119,13 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("sake", "Sake", "🍶", "bebidas", "incomum", "Sede +10 (só 20 anos ou mais)", { sede: 10, alcool: true, preco: 180 }),
 
   // ---- Saúde ----
-  item("remedio", "Remédio", "💉", "saude", "incomum", "Cura a Doença (de fome ou sede zeradas por muito tempo)", { cura: "doenca", preco: 350 }),
-  item("kit_primeiros_socorros", "Kit de primeiros socorros", "⛑️", "saude", "raro", "Cura ferimento de combate (quando o combate chegar)", { cura: "ferimento", preco: 900 }),
-  item("curativo", "Curativo", "🩹", "saude", "comum", "Cura ferimento leve de combate (quando o combate chegar)", { cura: "ferimento", preco: 120 }),
+  item("remedio", "Remédio", "💉", "saude", "incomum", "Cura a Doença (de fome, sede ou higiene zeradas por muito tempo)", { cura: "doenca", preco: 350 }),
+  item("kit_primeiros_socorros", "Kit de primeiros socorros", "⛑️", "saude", "raro", "Vida +50 (trata ferimento e acorda quem está inconsciente)", { cura: "ferimento", vida: 50, preco: 900 }),
+  item("curativo", "Curativo", "🩹", "saude", "comum", "Vida +15 (ferimento leve)", { cura: "ferimento", vida: 15, preco: 120 }),
+  // Higiene (pedido do dono, 26/11/2026): o banho de verdade é descansar (casa, hotel, dormitório); estes quebram o galho.
+  item("lenco_umedecido", "Lenço umedecido", "🧻", "saude", "comum", "Higiene +20 (um banho rápido de emergência)", { higiene: 20, preco: 60 }),
+  item("desodorante", "Desodorante", "🧴", "saude", "comum", "Higiene +35", { higiene: 35, preco: 140 }),
+  item("kit_de_higiene", "Kit de higiene", "🪥", "saude", "incomum", "Higiene +60 (escova, sabonete e toalhinha para levar)", { higiene: 60, preco: 300 }),
 
   // ---- Celulares (acesso aos sistemas) ----
   // 4 tiers (pedido do dono, 25/11/2026): o Popular entrou entre o básico e o intermediário.
@@ -162,5 +170,6 @@ const POR_ID = new Map(ITENS.map((x) => [x.id, x]));
 export const itemPorId = (id: string | null | undefined): ItemDoCatalogo | null => (id ? POR_ID.get(id) ?? null : null);
 export const categoriaPorChave = (c: string | null | undefined): CategoriaDeItem | null => CATEGORIAS_DE_ITEM.find((x) => x.chave === c) ?? null;
 
-/** Dá para CONSUMIR agora (botão Consumir da mochila): muda fome/sede ou cura Doença. */
-export const consumivel = (x: ItemDoCatalogo) => x.fome !== undefined || x.sede !== undefined || x.cura === "doenca";
+/** Dá para CONSUMIR agora (botão Consumir da mochila): muda fome, sede, higiene ou vida, ou cura Doença. */
+export const consumivel = (x: ItemDoCatalogo) =>
+  x.fome !== undefined || x.sede !== undefined || x.higiene !== undefined || x.vida !== undefined || x.cura === "doenca";

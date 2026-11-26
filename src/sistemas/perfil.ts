@@ -17,7 +17,7 @@ import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
 import { generoEmTexto, type Ficha } from "./ficha/regras.ts";
 import { mochilaDe, telaMochila } from "./mochila.ts";
 import { EMOJI_PATRIMONIO, telaPatrimonio } from "./patrimonio.ts";
-import { necessidadesDe, textoDasNecessidades } from "./necessidades.ts";
+import { textoDoCorpo } from "./necessidades.ts";
 import { NIVEL_MAX, nivelDe, pontosLivres, progressoDe, tituloDe } from "./progresso.ts";
 
 import { corDoUsuario } from "./cor-pessoal.ts";
@@ -58,8 +58,8 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     imagem("attachment://perfil.png", `Ficha de ${f.nome}`),
     rodape("Barras: atributo atual / potencial (o máximo que ele alcança)", "fofo", f.usuario),
     divisoria(),
-    // Fome e sede (src/sistemas/necessidades.ts): comer e beber pela mochila.
-    texto(`${ondeEsta(f.usuario)}\n${textoDasNecessidades(necessidadesDe(f.usuario))}`),
+    // Vida, fome, sede, energia e higiene (src/sistemas/necessidades.ts).
+    texto(`${ondeEsta(f.usuario)}\n${textoDoCorpo(f.usuario)}`),
     divisoria(),
     texto(blocoDoNivel(f)),
     divisoria(),

@@ -24,7 +24,7 @@ import { anexos, type Anexos } from "../ui/icone.ts";
 import { desenharCapa } from "../ui/banner-estilos.ts";
 import { CATEGORIAS_DE_ITEM, RARIDADES, categoriaPorChave, consumivel, itemPorId, type ChaveCategoria, type ItemDoCatalogo, type Raridade } from "../data/itens.ts";
 import { corDeDestaque, corDoMembro, corDoUsuario } from "./cor-pessoal.ts";
-import { NECESSIDADES, consumir, necessidadesDe, textoDasNecessidades } from "./necessidades.ts";
+import { NECESSIDADES, consumir, danoDe, higieneDe, necessidadesDe, textoDoCorpo } from "./necessidades.ts";
 import { ehEquipe } from "./equipe.ts";
 import { kaomoji } from "../ui/enfeites.ts";
 import { racaPorChave } from "../data/racas.ts";
@@ -280,7 +280,7 @@ export async function capaDaMochila(f: Ficha, cor: number): Promise<{ url: strin
 
 // ---------------- Telas ----------------
 // Molde: o inventário do One Piece (visão geral + categorias + ficha do item), refeito:
-//   🏠 Visão geral   banner, retrato, Mi-Yens, fome e sede, os bolsos com a contagem e os mais raros.
+//   🏠 Visão geral   banner, retrato, Mi-Yens, as barras do corpo, os bolsos com a contagem e os mais raros.
 //   🗂️ Bolsos        uma categoria por vez (ou Todos), 8 por página, cada item em duas linhas.
 //   🔎 Item          ícone grande, raridade, o que faz em números, Consumir, Descartar e Voltar.
 // Tudo na cor do cargo de cor do DONO da mochila (src/sistemas/cor-pessoal.ts).
@@ -392,7 +392,7 @@ export async function telaMochila(
         `${EMOJI_DINHEIRO} **${MOEDA}:** ${ienes(dinheiroDe(m))}\n${EMOJI_MOCHILA} **Espaço:** ${progresso(ocupado(m), capacidade(f.usuario, m))}${extraDaBolsa(m) ? ` ・ 👜 +${extraDaBolsa(m)}` : ""}`),
       recado ? aviso(recado.tipo, recado.frase) : null,
       divisoria(),
-      texto(textoDasNecessidades(necessidadesDe(f.usuario))),
+      texto(textoDoCorpo(f.usuario)),
       divisoria(),
       texto([
         `${cabecalho("🗂️", "Bolsos")}\n${bolsos(m)}`,
@@ -444,7 +444,9 @@ function numerosDoItem(c: ItemDoCatalogo): string[] {
   return [
     c.fome !== undefined ? medidor("🍙", "Fome", c.fome) : null,
     c.sede !== undefined ? medidor("💧", "Sede", c.sede) : null,
-    c.cura === "doenca" ? "💊 **Cura:** Doença" : c.cura === "ferimento" ? "🩹 **Cura:** ferimento" : null,
+    c.vida !== undefined ? `❤️ **Vida** +${c.vida}` : null,
+    c.higiene !== undefined ? medidor("🧼", "Higiene", c.higiene) : null,
+    c.cura === "doenca" ? "💊 **Cura:** Doença" : null,
     c.semCansacoHoras ? `☕ **Sem Cansaço:** ${c.semCansacoHoras} h` : null,
     c.tier ? `📶 **Tier** ${progresso(c.tier, 3)}` : null,
     c.afinidade ? `💗 **Afinidade** +${c.afinidade}` : null,
@@ -472,7 +474,7 @@ export async function telaItem(
       ? secao("✨", "O que faz", [c.efeito, ...numerosDoItem(c)].join("\n"))
       : secao("📦", "Item antigo", "Veio de antes do catálogo: não tem efeito."),
     rodape(
-      podeConsumir ? "Consumir gasta 1 e já vale na fome e na sede"
+      podeConsumir ? "Consumir gasta 1 e já vale nas suas barras"
         : c ? "Efeito de sistema que ainda não chegou liga quando ele chegar" : "A equipe pode trocá-lo por um item do catálogo",
       "fofo", x.nome,
     ),
@@ -504,7 +506,7 @@ export function lerNavegacao(i: ButtonInteraction | StringSelectMenuInteraction,
 
 const efemera = (tipo: "erro" | "info", frase: string) => cartao(tipo === "erro" ? "erro" : "aviso", [aviso(tipo, frase)], { efemera: true, modulo: "mochila" });
 
-// ---------------- Consumir (comer, beber, tomar remédio) ----------------
+// ---------------- Consumir (comer, beber, se limpar, fazer curativo, tomar remédio) ----------------
 // Pela ficha do item (🍽️ Consumir) ou pelo botão da visão geral (menu dos consumíveis). Gasta 1 e
 // aplica na fome/sede (src/sistemas/necessidades.ts). Tudo numa transação: dois cliques não comem duas vezes.
 
@@ -512,9 +514,9 @@ async function telaConsumir(f: Ficha, m: Mochila, cor: number): Promise<Payload>
   const a = anexos();
   const lista = consumiveisDe(m).slice(0, 25);
   return cartao(cor, [
-    tituloComIcone(await retratoDe(a, f.usuario, "🍽️"), "🍽️", "O que você vai consumir?", "Gasta 1 do item", "fita", textoDasNecessidades(necessidadesDe(f.usuario))),
+    tituloComIcone(await retratoDe(a, f.usuario, "🍽️"), "🍽️", "O que você vai consumir?", "Gasta 1 do item", "fita", textoDoCorpo(f.usuario)),
     divisoria(),
-    menu("mochila:consumir-item", "Escolha o que comer ou beber", lista.map((x) => ({
+    menu("mochila:consumir-item", "Escolha o que consumir", lista.map((x) => ({
       valor: x.nome, rotulo: `${x.nome} (×${x.qtd})`.slice(0, 100), emoji: x.emoji, descricao: itemPorId(x.id)?.efeito.slice(0, 100),
     }))),
     linha(botao({ id: "mochila:voltar", rotulo: "Voltar", emoji: "↩️" })),
@@ -543,6 +545,8 @@ function consumirUm(usuario: string, nome: string): Consumido {
   const mudou = [
     r.c.fome ? `Fome ${Math.floor(r.antes.fome)} → **${Math.floor(r.depois.fome)}**` : null,
     r.c.sede ? `Sede ${Math.floor(r.antes.sede)} → **${Math.floor(r.depois.sede)}**` : null,
+    r.c.higiene ? `Higiene ${Math.floor(higieneDe(r.antes))} → **${Math.floor(higieneDe(r.depois))}**` : null,
+    r.c.vida ? `Vida **+${Math.floor(danoDe(r.antes) - danoDe(r.depois))}**` : null,
     r.c.cura === "doenca" ? "**Doença curada**" : null,
   ].filter(Boolean).join(" ・ ");
   return { ok: true, c: r.c, mochila: r.mochila, sobrou: r.sobrou, frase: `${r.c.emoji} ${r.c.nome}: ${mudou}` };

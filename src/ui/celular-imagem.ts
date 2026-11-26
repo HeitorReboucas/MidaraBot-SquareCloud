@@ -19,13 +19,13 @@ const L = 600;
 const A = 1200;
 
 export interface AppNaTela { emoji: string; nome: string; contador: number; bloqueado: boolean }
-export interface BarraNaTela { emoji: string; nome: string; valor: number }
+export interface BarraNaTela { emoji: string; nome: string; valor: number; /** Máximo da barra (a vida varia; o resto é 100). */ max?: number }
 export interface DadosDaTelaInicial {
   nome: string; cor: number; hora: string; data: string; modelo: string; apps: AppNaTela[];
   tier: 1 | 2 | 3 | 4;
   /** Linhas do widget (básico: 1, popular: 2, sem cartão; intermediário: 2; top de linha: até 4). */
   widget?: string[];
-  /** Fome, sede e energia (top de linha). */
+  /** Vida, fome, sede, energia e higiene (top de linha). */
   barras?: BarraNaTela[];
   /** Arquivo do papel de parede (null: o fundo na cor pessoal). */
   papel?: string | null;
@@ -236,22 +236,24 @@ async function topDeLinha(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
   await centro(d.hora, 110, branco, 96, pecas);
   await centro(`${d.data} ・ Oi, ${d.nome}!`, 22, branco, 232, pecas);
   const w = linhas.length ? await widget(linhas, 80, 282, 440, branco, "#FFFFFF", 0.18, pecas) : "";
-  // Fome, sede e energia: três barras num cartão acima da doca.
+  // O corpo (vida, fome, sede, energia, higiene): barras em duas colunas num cartão acima da doca.
   let barras = "";
-  const bs = (d.barras ?? []).slice(0, 3);
+  const bs = (d.barras ?? []).slice(0, 6);
   if (bs.length) {
     const yb = yGrade + Math.ceil(grade_.length / 3) * 172 + 8;
-    barras += `<rect x="80" y="${yb}" width="440" height="${bs.length * 38 + 26}" rx="26" fill="#FFFFFF" opacity="0.16" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2"/>`;
+    const linhasDeBarra = Math.ceil(bs.length / 2);
+    barras += `<rect x="80" y="${yb}" width="440" height="${linhasDeBarra * 38 + 26}" rx="26" fill="#FFFFFF" opacity="0.16" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2"/>`;
     for (const [n, b] of bs.entries()) {
-      const y = yb + 16 + n * 38;
+      const x = n % 2 ? 308 : 98;
+      const y = yb + 16 + Math.floor(n / 2) * 38;
       const ic = await pngDoEmoji(b.emoji, 26).catch(() => null);
-      if (ic) pecas.push({ input: ic, left: 100, top: y });
-      const r = await texto(b.nome, 19, branco);
-      pecas.push({ input: r.input, left: 136, top: y + 2 });
-      const v = Math.max(0, Math.min(100, b.valor));
-      barras += `<rect x="250" y="${y + 6}" width="200" height="16" rx="8" fill="#FFFFFF" opacity="0.25"/><rect x="250" y="${y + 6}" width="${Math.max(16, v * 2)}" height="16" rx="8" fill="${v < 25 ? "#FF8FA3" : "#FFFFFF"}" opacity="0.9"/>`;
+      if (ic) pecas.push({ input: ic, left: x, top: y });
+      const max = b.max ?? 100;
+      const v = Math.max(0, Math.min(max, b.valor));
+      const parte = v / max;
+      barras += `<rect x="${x + 34}" y="${y + 6}" width="120" height="16" rx="8" fill="#FFFFFF" opacity="0.25"/><rect x="${x + 34}" y="${y + 6}" width="${Math.max(16, parte * 120)}" height="16" rx="8" fill="${parte < 0.25 ? "#FF8FA3" : "#FFFFFF"}" opacity="0.9"/>`;
       const num = await texto(String(Math.floor(v)), 18, branco);
-      pecas.push({ input: num.input, left: 462, top: y + 3 });
+      pecas.push({ input: num.input, left: x + 162, top: y + 3 });
     }
   }
   const svg = `<svg width="${L}" height="${A}" xmlns="http://www.w3.org/2000/svg">

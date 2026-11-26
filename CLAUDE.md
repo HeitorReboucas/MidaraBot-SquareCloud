@@ -100,12 +100,21 @@ Já funcionam (24/11/2026):
   (👜 Bolsa +4, Mochila escolar +8, 🧳 Mala de viagem +12; só a maior conta e bolsa não ocupa; vendidas no Shopping).
   Encher além do espaço é bloqueado (comprar, /dar, /trocar, equipe dar item); quem já passou pode tirar coisas.
   `semEspaco()` em `mochila.ts`. Arte das 3 bolsas no ar (lote 15).
-- **Fome e sede** (`src/sistemas/necessidades.ts`, 25/11/2026): de 0 a 100. **A queda com o tempo está DESLIGADA**
-  (`QUEDA_LIGADA = false`, pedido do dono): por enquanto só mudam comendo e bebendo. Ligada, caem com o tempo (fome zera em
-  50 h, sede em ~33 h), calculadas na hora (sem rotina). Abaixo de 25: debuff Fome/Sede; em 0:
-  Inanição/Desidratação; 24 h em 0: Doença (só Remédio cura). Comer e beber pelo botão **🍽️ Consumir** da
-  mochila (transação). Barras na mochila e no `/perfil`. `penalidade()` diz quanto os debuffs tiram das
-  rolagens, para quando rolagens/combate existirem.
+- **Corpo do personagem** (`src/sistemas/necessidades.ts`, 25-26/11/2026, decidido com o dono): ❤️ **vida**, 🍙 fome, 💧 sede,
+  ⚡ energia e 🧼 **higiene**. Fome, sede, energia e higiene vão de 0 a 100 e **caem só com ATIVIDADE** (pedido do dono, 26/11/2026;
+  a queda com o tempo segue no código, `QUEDA_LIGADA = false`): RP que dá XP (esforço = o XP ganho, `registrarRP`), turno que
+  valeu (120; meio período 60, `encerrarTurno`) e estudo (100, quando os estudos chegarem); por esforço fome −0,10, sede
+  −0,14, energia −0,12, higiene −0,08 (`GASTO_POR_ESFORCO`). **Vida máxima = 80 + 5 por Corpo + 2 por nível acima do 1**
+  (guarda-se o `dano`, então subir de nível/Corpo aumenta a vida junto); cai com atividade em fome/sede 0 (o que faltava
+  sai da vida) e doente (0,05 por esforço); volta com Curativo +15, Kit de primeiros socorros +50 e descanso (30% do máximo,
+  uma vez a cada 8 h). **Descansar** (casa, hotel, dormitório) enche energia e dá banho (higiene 100). Itens de higiene
+  (Lenço umedecido +20, Desodorante +35, Kit de higiene +60; Farmácia e Mercado; arte pedida no lote 28). Debuffs: abaixo
+  de 25 Fome/Sede/Cansaço (−1) e **Mal cheiroso** (−1 em Social); em 0 Inanição/Desidratação/Exaustão (−3) e **Imundo(a)**
+  (−3 em Social, **não trabalha**: nem ponto nem entrevista); vida abaixo de 25% **Ferido(a)** (−2), em 0 **Inconsciente**
+  (não trabalha nem viaja; dá para ser levado de passageiro); 24 h com fome, sede ou higiene em 0: Doença (só Remédio
+  cura). Comer, beber, se limpar e curar pelo **🍽️ Consumir** da mochila (transação). Barras na mochila, no `/perfil` e na
+  tela inicial do celular top de linha. `penalidade(n, vidaMax, atributo)` diz quanto tiram das rolagens, para quando
+  rolagens/combate existirem.
 - **Cor pessoal** (`src/sistemas/cor-pessoal.ts`, pedido do dono 25/11/2026): tela que fala do SEU personagem
   (`/perfil`, mochila, ficha do item, consumir, descartar, a mochila no painel da equipe) sai com a barra na
   **cor do cargo de cor** do dono da ficha; a imagem do `/perfil` também. O banner da mochila (scrapbook,
@@ -128,7 +137,7 @@ Já funcionam (24/11/2026):
   pelo autocompletar), a ação acontece na hora e a resposta é um cartão curto com antes → depois; `ver` só mostra.
   Kit em `src/comandos/admin/comum.ts` (`comUsuario`, `comMotivo`, `responder`, `feito`, `sugerir`). Hoje:
   `/admin ficha editar usuario campo` (abre direto o formulário do campo; tudo menos raça e potencial), `/admin progresso
-  ver|xp|definir-xp|nivel|desfazer-pontos|zerar`, `/admin mochila ver|dar|tirar|dinheiro|fome|curar|encher|cancelar-trocas`,
+  ver|xp|definir-xp|nivel|desfazer-pontos|zerar`, `/admin mochila ver|dar|tirar|dinheiro|corpo|curar|encher|cancelar-trocas`,
   `/admin aniversario definir|remover`, e os antigos de ficha/aparência também registram. O teste de comandos confere que
   nenhum subcomando de admin se chama "painel", que toda ação tem `motivo` obrigatório e que o /admin cabe nos 8000
   caracteres do Discord.

@@ -29,6 +29,7 @@ import {
 import {
   PARTIDAS, RESULTADOS, guardarEscolha, iniciarPartida, jogoDa, passouNaEntrevista, responder, type Andamento, type Resposta,
 } from "./minigames/motor.ts";
+import { impedimento } from "./necessidades.ts";
 import { telaDoMinigame, vantagemDoAtributo } from "./minigames/tela.ts";
 import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
 import { racaPorChave } from "../data/racas.ts";
@@ -272,6 +273,8 @@ async function clique(i: ButtonInteraction, acao: string, arg: string, cor: numb
       const e = empresaPorId(arg);
       const pode = e ? podeContratar(u, e, vagaNova(u)) : { ok: false as const, erro: "Empresa desconhecida." };
       if (!pode.ok) return inicio({ tipo: "erro", frase: pode.erro });
+      const impede = impedimento(u, "trabalhar");
+      if (impede) return inicio({ tipo: "bloqueio", frase: impede });
       if (entrevistouHoje(u, arg)) return inicio({ tipo: "info", frase: "Você já fez a entrevista daqui hoje. Volte amanhã!" });
       marcarEntrevista(u, arg);
       const p = iniciarPartida(u, arg, "entrevista");

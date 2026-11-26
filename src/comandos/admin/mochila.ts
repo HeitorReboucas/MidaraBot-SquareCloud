@@ -3,9 +3,9 @@
 //   dar usuario item motivo [quantidade]     — item SÓ do catálogo (autocompletar): ninguém cria item
 //   tirar usuario item motivo [quantidade]   — sem quantidade, tira tudo
 //   dinheiro de para valor motivo            — Mi-Yens de uma carteira para outra (nunca cria nem some)
-//   fome usuario motivo [fome] [sede]        — define fome e sede (o que não vier fica como está)
-//   curar usuario motivo                     — tira a doença
-//   encher usuario motivo                    — fome e sede no máximo
+//   corpo usuario motivo [vida] [fome] [sede] [energia] [higiene] — define as barras (o que não vier fica)
+//   curar usuario motivo                     — tira a doença e enche a vida
+//   encher usuario motivo                    — tudo no máximo (vida, fome, sede, energia, higiene), sem doença
 //   cancelar-trocas usuario motivo           — cancela os presentes (/dar) e a mesa de troca abertos
 // TODA ação pede motivo e vai para o 📋・logs (src/sistemas/registro.ts).
 //
@@ -14,7 +14,7 @@
 import { MessageFlags, type ChatInputCommandInteraction, type Guild, type Interaction } from "discord.js";
 import { SemSaldo, mover } from "../../sistemas/economia.ts";
 import { MESAS, mesaDe } from "../../sistemas/mesa.ts";
-import { MAXIMO, NECESSIDADES, necessidadesDe } from "../../sistemas/necessidades.ts";
+import { MAXIMO, NECESSIDADES, energiaDe, higieneDe, necessidadesDe, vidaDe, vidaMaximaDe, type Necessidades } from "../../sistemas/necessidades.ts";
 import { registrar } from "../../sistemas/registro.ts";
 import { OFERTAS, VALIDADE_MS } from "../../sistemas/trocas.ts";
 import { corDoUsuario } from "../../sistemas/cor-pessoal.ts";
@@ -56,10 +56,18 @@ export async function tratarPainelDeMochila(i: Interaction): Promise<boolean> {
   return true;
 }
 
-const textoFomeSede = (u: string) => {
+const textoDoCorpo = (u: string) => {
   const n = necessidadesDe(u);
-  return `fome ${Math.round(n.fome)}, sede ${Math.round(n.sede)}${n.doente ? ", doente" : ""}`;
+  const max = vidaMaximaDe(u);
+  return `vida ${Math.floor(vidaDe(n, max))}/${max}, fome ${Math.round(n.fome)}, sede ${Math.round(n.sede)}, energia ${Math.round(energiaDe(n))}, higiene ${Math.round(higieneDe(n))}${n.doente ? ", doente" : ""}`;
 };
+
+/** Grava as barras ligando (ou desligando) o relógio da Doença conforme fome, sede ou higiene em 0. */
+function gravarCorpo(u: string, n: Necessidades, antes: Necessidades): void {
+  const { zeroDesde: _z, ...resto } = n;
+  const zero = n.fome === 0 || n.sede === 0 || higieneDe(n) === 0;
+  NECESSIDADES.gravar(u, { ...resto, ...(zero ? { zeroDesde: antes.zeroDesde ?? n.em } : {}) });
+}
 
 /** Sem ficha aprovada não há mochila: responde e devolve false. */
 async function temFicha(i: ChatInputCommandInteraction, u: string): Promise<boolean> {
@@ -70,7 +78,7 @@ async function temFicha(i: ChatInputCommandInteraction, u: string): Promise<bool
 
 export const GRUPO_MOCHILA: Grupo = {
   nome: "mochila",
-  descricao: "Mochila dos personagens: itens, Mi-Yens, fome e sede",
+  descricao: "Mochila dos personagens: itens, Mi-Yens e as barras do corpo",
   subcomandos: [
     {
       nome: "ver",
@@ -153,52 +161,60 @@ export const GRUPO_MOCHILA: Grupo = {
       },
     },
     {
-      nome: "fome",
-      descricao: "Define fome e sede (o que não vier fica como está)",
+      nome: "corpo",
+      descricao: "Define vida, fome, sede, energia e higiene (o que não vier fica como está)",
       opcoes: (s) => comMotivo(comUsuario(s, "De quem"))
+        .addIntegerOption((o) => o.setName("vida").setDescription("Vida (0 até o máximo do personagem)").setMinValue(0).setMaxValue(1000))
         .addIntegerOption((o) => o.setName("fome").setDescription(`Fome (0 a ${MAXIMO})`).setMinValue(0).setMaxValue(MAXIMO))
-        .addIntegerOption((o) => o.setName("sede").setDescription(`Sede (0 a ${MAXIMO})`).setMinValue(0).setMaxValue(MAXIMO)),
+        .addIntegerOption((o) => o.setName("sede").setDescription(`Sede (0 a ${MAXIMO})`).setMinValue(0).setMaxValue(MAXIMO))
+        .addIntegerOption((o) => o.setName("energia").setDescription(`Energia (0 a ${MAXIMO})`).setMinValue(0).setMaxValue(MAXIMO))
+        .addIntegerOption((o) => o.setName("higiene").setDescription(`Higiene (0 a ${MAXIMO})`).setMinValue(0).setMaxValue(MAXIMO)),
       async executar(i) {
         const u = i.options.getUser("usuario", true).id;
         if (!(await temFicha(i, u))) return;
         const atual = necessidadesDe(u);
-        const fome = i.options.getInteger("fome") ?? Math.round(atual.fome);
-        const sede = i.options.getInteger("sede") ?? Math.round(atual.sede);
-        const antes = textoFomeSede(u);
-        const agora = Date.now();
-        const { zeroDesde: _z, ...resto } = atual;
-        NECESSIDADES.gravar(u, { ...resto, fome, sede, em: agora, ...(fome === 0 || sede === 0 ? { zeroDesde: atual.zeroDesde ?? agora } : {}) });
-        await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Mochila", acao: "Fome e sede", antes, depois: textoFomeSede(u), motivo: motivoDoComando(i) });
-        await feito(i, `Fome e sede de <@${u}> definidas.`, antes, textoFomeSede(u));
+        const max = vidaMaximaDe(u);
+        const valor = (nome: string, agora: number) => i.options.getInteger(nome) ?? Math.round(agora);
+        const vida = Math.min(max, valor("vida", vidaDe(atual, max)));
+        const antes = textoDoCorpo(u);
+        const { dano: _d, ...resto } = atual;
+        gravarCorpo(u, {
+          ...resto, em: Date.now(),
+          fome: valor("fome", atual.fome), sede: valor("sede", atual.sede),
+          energia: valor("energia", energiaDe(atual)), higiene: valor("higiene", higieneDe(atual)),
+          ...(vida < max ? { dano: max - vida } : {}),
+        }, atual);
+        await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Mochila", acao: "Barras do corpo", antes, depois: textoDoCorpo(u), motivo: motivoDoComando(i) });
+        await feito(i, `Barras de <@${u}> definidas.`, antes, textoDoCorpo(u));
       },
     },
     {
       nome: "curar",
-      descricao: "Tira a doença (a que vem de 24 h com fome ou sede em zero)",
+      descricao: "Tira a doença e enche a vida",
       opcoes: (s) => comMotivo(comUsuario(s)),
       async executar(i) {
         const u = i.options.getUser("usuario", true).id;
         if (!(await temFicha(i, u))) return;
         const atual = necessidadesDe(u);
-        if (!atual.doente) return responder(i, "info", `<@${u}> não está doente.`);
-        const antes = textoFomeSede(u);
-        const { doente: _d, zeroDesde: _z, ...resto } = atual;
-        NECESSIDADES.gravar(u, { ...resto, em: Date.now() });
-        await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Mochila", acao: "Curar doença", antes, depois: textoFomeSede(u), motivo: motivoDoComando(i) });
-        await feito(i, `<@${u}> foi curado(a).`, antes, textoFomeSede(u));
+        if (!atual.doente && !atual.dano) return responder(i, "info", `<@${u}> não está doente nem ferido(a).`);
+        const antes = textoDoCorpo(u);
+        const { doente: _d, dano: _v, ...resto } = atual;
+        gravarCorpo(u, { ...resto, em: Date.now() }, atual);
+        await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Mochila", acao: "Curar", antes, depois: textoDoCorpo(u), motivo: motivoDoComando(i) });
+        await feito(i, `<@${u}> foi curado(a).`, antes, textoDoCorpo(u));
       },
     },
     {
       nome: "encher",
-      descricao: "Fome e sede no máximo",
+      descricao: "Vida, fome, sede, energia e higiene no máximo (e sem doença)",
       opcoes: (s) => comMotivo(comUsuario(s)),
       async executar(i) {
         const u = i.options.getUser("usuario", true).id;
         if (!(await temFicha(i, u))) return;
-        const antes = textoFomeSede(u);
-        NECESSIDADES.gravar(u, { fome: MAXIMO, sede: MAXIMO, em: Date.now() });
-        await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Mochila", acao: "Encher tudo", antes, depois: textoFomeSede(u), motivo: motivoDoComando(i) });
-        await feito(i, `Fome e sede de <@${u}> no máximo.`, antes, textoFomeSede(u));
+        const antes = textoDoCorpo(u);
+        NECESSIDADES.gravar(u, { fome: MAXIMO, sede: MAXIMO, energia: MAXIMO, higiene: MAXIMO, em: Date.now() });
+        await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Mochila", acao: "Encher tudo", antes, depois: textoDoCorpo(u), motivo: motivoDoComando(i) });
+        await feito(i, `Barras de <@${u}> no máximo.`, antes, textoDoCorpo(u));
       },
     },
     {

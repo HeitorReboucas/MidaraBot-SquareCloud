@@ -33,6 +33,7 @@ import { reporPorTurno, reposicaoDiaria } from "./lojas.ts";
 import { renderInvestimentos } from "./investimentos.ts";
 import { cobrarManutencoes } from "./viagem.ts";
 import { mochilaDe } from "./mochila.ts";
+import { ESFORCO, gastarAgora, impedimento } from "./necessidades.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
 
 export interface Emprego {
@@ -213,6 +214,8 @@ export function baterPonto(u: string, agora = Date.now(), vaga: Vaga = "principa
   return transacao(() => {
     const emp = empregoDe(u, vaga);
     if (!emp) return { ok: false as const, erro: "Você não tem emprego." };
+    const impede = impedimento(u, "trabalhar", agora);
+    if (impede) return { ok: false as const, erro: impede };
     if (emp.turno) return { ok: false as const, erro: "Seu turno já está aberto." };
     if (turnoAberto(u)) return { ok: false as const, erro: "Feche o turno do outro emprego antes." };
     if (emp.diaDoTurno === hojeEmBrasilia(new Date(agora)).chave) return { ok: false as const, erro: "Você já fez o turno de hoje. Volte amanhã!" };
@@ -297,6 +300,8 @@ export function encerrarTurno(u: string, agora = Date.now(), vaga: Vaga = turnoA
     const pago = pagarSalario(u, e.id, salario, agora);
     CARREIRAS.gravar(u, { xp: (CARREIRAS.pegar(u)?.xp ?? 0) + XP_PROFISSIONAL_POR_TURNO });
     reporPorTurno(e.id); // loja: o turno repõe o estoque (pago pelo caixa ao fornecedor)
+    // Trabalhar cansa (pedido do dono, 26/11/2026): fome, sede, energia e higiene.
+    gastarAgora(u, vaga === "meio" ? ESFORCO.meioPeriodo : ESFORCO.turno, agora);
     let novo: Emprego = { ...sem, turnos: emp.turnos + 1, ultimoTurno: agora, diaDoTurno: hojeEmBrasilia(new Date(agora)).chave, avisado: false };
     const promovido = tentarPromover(u, novo, vaga);
     if (promovido) {

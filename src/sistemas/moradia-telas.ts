@@ -34,7 +34,7 @@ import {
   HOSPEDAGENS, MORADIAS_, cobrarMoradias, hospedagensVencidas, semanalDe, tirarPessoa, type Moradia,
 } from "./moradia.ts";
 import { abrirQuarto, apagarCanal, fecharQuarto, garantirCanal } from "./moradia-canais.ts";
-import { descansarAgora } from "./necessidades.ts";
+import { descansarAgora, fraseDoDescanso } from "./necessidades.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 const nome = (u: string) => FICHAS.pegar(u)?.nome ?? "alguém";
@@ -232,7 +232,7 @@ export function cartaoDaMoradia(m: Moradia): Payload {
     texto(`## ${nomeDaMoradia(m)}\n-# ${cidadeDe(m)} ・ ${QUALIDADES[m.qualidade].emoji} ${QUALIDADES[m.qualidade].nome}`),
     divisoria(),
     secao("🏠", "Como funciona", [
-      "**😴 Descansar**: enche a energia (quem mora aqui)",
+      "**😴 Descansar**: enche a energia, dá banho e recupera vida (quem mora aqui)",
       "**🏠 Painel**: baú, moradores, convidados, privacidade e mais",
     ]),
     rodape("Lar, doce lar", "fofo", id),
@@ -345,15 +345,15 @@ export async function tratarMoradia(i: Interaction): Promise<boolean> {
 
   if (prefixo === "dorm") {
     if (!ehEstudante(u)) return void (await mostrar(cartao("aviso", [aviso("bloqueio", "O dormitório é só para estudantes matriculados (a equipe marca).")], { efemera: true }))), true;
-    const antes = descansarAgora(u);
-    return void (await mostrar(cartao("aviso", [aviso("sucesso", `Você descansou no dormitório. ⚡ Energia ${Math.floor(antes)} → 100.`)], { efemera: true }))), true;
+    const r = descansarAgora(u);
+    return void (await mostrar(cartao("aviso", [aviso("sucesso", `Você descansou e tomou banho no dormitório. ${fraseDoDescanso(r)}.`)], { efemera: true }))), true;
   }
 
   if (prefixo === "hotel") {
     if (acao === "desc") {
       if (!hospedado(u)) return void (await mostrar(cartao("aviso", [aviso("bloqueio", "Descansar aqui pede um quarto: alugue na recepção.")], { efemera: true }))), true;
-      const antes = descansarAgora(u);
-      return void (await mostrar(cartao("aviso", [aviso("sucesso", `Uma boa noite no Lumière. ⚡ Energia ${Math.floor(antes)} → 100.`)], { efemera: true }))), true;
+      const r = descansarAgora(u);
+      return void (await mostrar(cartao("aviso", [aviso("sucesso", `Uma boa noite (e um banho quente) no Lumière. ${fraseDoDescanso(r)}.`)], { efemera: true }))), true;
     }
     let [tipo = "standard", noites = "1", forma = ""] = acao === "sel" ? resto.slice(1) : resto;
     if (acao === "sel" && i.isStringSelectMenu()) {
@@ -422,10 +422,10 @@ export async function tratarMoradia(i: Interaction): Promise<boolean> {
       const m = moradiaDe(dono, tipo);
       if (!m || !moraEm(u, m)) return void (await painel({ tipo: "bloqueio", frase: "Só quem mora aqui descansa aqui." })), true;
       if (!naCidade(u, m)) return void (await painel({ tipo: "bloqueio", frase: `Sua cama fica em ${cidadeDe(m)}: viaje até lá para descansar.` })), true;
-      const antes = descansarAgora(u);
+      const r = descansarAgora(u);
       return void (await (publico
-        ? mostrar(cartao("aviso", [aviso("sucesso", `Você descansou em casa. ⚡ Energia ${Math.floor(antes)} → 100.`)], { efemera: true }))
-        : painel({ tipo: "sucesso", frase: `Descansou. ⚡ Energia ${Math.floor(antes)} → 100.` }))), true;
+        ? mostrar(cartao("aviso", [aviso("sucesso", `Você descansou e tomou banho em casa. ${fraseDoDescanso(r)}.`)], { efemera: true }))
+        : painel({ tipo: "sucesso", frase: `Descansou. ${fraseDoDescanso(r)}.` }))), true;
     }
     case "abrir": {
       const link = await prepararCanal(guild, dono, tipo).catch((e) => (console.error("Moradia:", e), null));

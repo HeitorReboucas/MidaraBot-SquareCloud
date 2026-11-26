@@ -1,46 +1,65 @@
-// FOME e SEDE do personagem (Saúde, pedido do dono, 25/11/2026). Vão de 0 a 100 e CAEM com o tempo
-// (a sede mais rápido); comer e beber (botão Consumir da mochila) enchem.
+// O CORPO do personagem: ❤️ vida, 🍙 fome, 💧 sede, ⚡ energia e 🧼 higiene (pedido do dono, 25-26/11/2026).
 //
-//   abaixo de 25   → debuff Fome / Sede
-//   em 0           → Inanição / Desidratação
-//   24 h em 0      → Doença (fica até tomar Remédio)
+// FOME, SEDE, ENERGIA e HIGIENE vão de 0 a 100 e caem com ATIVIDADE (pedido do dono, 26/11/2026), não com o tempo:
+//   - RP que dá XP: cada ponto de XP ganho é 1 de esforço (src/sistemas/progresso.ts, registrarRP);
+//   - turno de trabalho que valeu: 120 de esforço (meio período 60; src/sistemas/empregos.ts, encerrarTurno);
+//   - estudo: 100 por aula (liga quando os estudos chegarem: ESFORCO.estudo).
+//   Por esforço: fome −0,10, sede −0,14, energia −0,12, higiene −0,08 (um post de 30 XP: −3 / −4,2 / −3,6 / −2,4).
+//   Comer e beber enchem fome e sede; DESCANSAR (casa, hotel, dormitório) enche a energia e dá banho (higiene 100).
 //
-// Sem rotina rodando: o valor é CALCULADO quando alguém olha, a partir de `em` (última conta). Reiniciar
-// o bot não perde nem acelera nada. Coleção "necessidades", id = id do usuário (o dono da ficha).
+// ❤️ VIDA: o máximo cresce com o Corpo e o nível (80 + 5 por Corpo + 2 por nível acima do 1). Guardamos o DANO
+// (o que falta): subir de nível ou de Corpo aumenta a vida junto. Cai por:
+//   - atividade com a fome ou a sede em 0: o que a barra não tinha para perder sai da vida;
+//   - atividade doente: 0,05 por esforço;
+//   - dano de combate e eventos (quando chegarem).
+// Volta com Curativo (+15), Kit de primeiros socorros (+50) e descansando (30% do máximo, uma vez a cada 8 h).
 //
-// ENERGIA (moradia, pedido do dono, 25/11/2026): também de 0 a 100; DESCANSAR (cama de casa, quarto de
-// hotel, dormitório) enche. Cai com a queda ligada (zera em 40 h); abaixo de 25, Cansaço; em 0, Exaustão.
-// Café e energético tiram o Cansaço por algumas horas. Ficha antiga sem o campo começa cheia.
-// Os debuffs ainda não tiram pontos de rolagem: isso liga quando as rolagens/combate chegarem
-// (`penalidade` já diz quanto).
+// Debuffs (o quanto tiram das rolagens; liga quando as rolagens/combate chegarem, `penalidade` já diz):
+//   fome/sede/energia abaixo de 25 → Fome / Sede / Cansaço (−1); em 0 → Inanição / Desidratação / Exaustão (−3)
+//   higiene abaixo de 25 → Mal cheiroso (−1 em Social); em 0 → Imundo(a) (−3 em Social e NÃO trabalha: nem ponto
+//     nem entrevista, até se limpar)
+//   vida abaixo de 25% → Ferido(a) (−2); em 0 → Inconsciente (não trabalha nem viaja até ser tratado)
+//   24 h com fome, sede ou higiene em 0 → Doença (−2; só o Remédio cura)
+//
+// A queda com o TEMPO continua no código (QUEDA_POR_HORA), desligada (`QUEDA_LIGADA = false`, pedido do dono).
+// Coleção "necessidades", id = id do usuário (o dono da ficha). Conta antiga sem um campo começa com ele cheio.
 
 import { colecao } from "../data/banco.ts";
 import type { ItemDoCatalogo } from "../data/itens.ts";
+import type { ChaveAtributo } from "../data/racas.ts";
 import { barra } from "../ui/container.ts";
+import { FICHAS } from "./ficha/dados.ts";
+import { nivelDe, progressoDe } from "./progresso.ts";
 
 export interface Necessidades {
   fome: number;
   sede: number;
   /** Energia (descanso). Ausente = cheia (contas de antes dela). */
   energia?: number;
+  /** Higiene (banho). Ausente = cheia. */
+  higiene?: number;
+  /** Quanto falta na VIDA (o máximo depende do Corpo e do nível). Ausente = vida cheia. */
+  dano?: number;
   /** Quando os valores acima foram calculados (ms). */
   em: number;
-  /** Desde quando a fome OU a sede está em 0 (ms). */
+  /** Desde quando a fome, a sede OU a higiene está em 0 (ms). */
   zeroDesde?: number;
-  /** Doença: vem de 24 h com fome ou sede em 0; só o Remédio cura. */
+  /** Doença: vem de 24 h com fome, sede ou higiene em 0; só o Remédio cura. */
   doente?: boolean;
-  /** Sem Cansaço até (ms): café e energético (o sono, quando existir, usa). */
+  /** Sem Cansaço até (ms): café e energético. */
   semCansacoAte?: number;
+  /** Último descanso que recuperou vida (ms): descansar cura uma vez a cada 8 h. */
+  curouDescansandoEm?: number;
 }
 
 export const NECESSIDADES = colecao<Necessidades>("necessidades");
 
 export const MAXIMO = 100;
-/** Quanto cai por hora: a fome zera em 50 h, a sede em ~33 h. */
+/** Quanto cai por HORA, se a queda com o tempo for religada: a fome zera em 50 h, a sede em ~33 h. */
 export const QUEDA_POR_HORA = { fome: 2, sede: 3, energia: 2.5 } as const;
 /**
- * DESLIGADA a pedido do dono (25/11/2026): por enquanto fome e sede NÃO caem com o tempo (só mudam
- * comendo e bebendo). Para religar: `true`. A conta da queda continua aqui e nos testes.
+ * DESLIGADA a pedido do dono (25/11/2026): nada cai com o tempo; cai com ATIVIDADE (`gastar`, 26/11/2026).
+ * Para religar a queda com o tempo: `true`. A conta continua aqui e nos testes.
  */
 export const QUEDA_LIGADA = false;
 export type Queda = { fome: number; sede: number; energia?: number };
@@ -51,11 +70,49 @@ export const LIMITE_DEBUFF = 25;
 export const HORAS_ATE_DOENCA = 24;
 const HORA = 60 * 60 * 1000;
 
+// ---- Atividade (pedido do dono, 26/11/2026) ----
+/** Quanto cada barra perde por ponto de esforço. */
+export const GASTO_POR_ESFORCO = { fome: 0.1, sede: 0.14, energia: 0.12, higiene: 0.08 } as const;
+/** Esforço de cada atividade. RP: o XP ganho na mensagem. */
+export const ESFORCO = { turno: 120, meioPeriodo: 60, estudo: 100 } as const;
+/** Doente, cada ponto de esforço tira isto da vida. */
+export const DANO_DA_DOENCA = 0.05;
+
+// ---- Vida ----
+export const VIDA_BASE = 80;
+export const VIDA_POR_CORPO = 5;
+export const VIDA_POR_NIVEL = 2;
+/** Descansar recupera esta parte da vida máxima, uma vez a cada HORAS_ENTRE_CURAS. */
+export const CURA_DO_DESCANSO = 0.3;
+export const HORAS_ENTRE_CURAS = 8;
+/** Abaixo desta parte da vida máxima: Ferido(a). */
+export const LIMITE_FERIDO = 0.25;
+
 const limitar = (n: number) => Math.max(0, Math.min(MAXIMO, Math.round(n * 10) / 10));
+const arredondar = (n: number) => Math.max(0, Math.round(n * 10) / 10);
 
 /** Quem nunca teve conta começa cheio. */
-export const novas = (agora: number): Necessidades => ({ fome: MAXIMO, sede: MAXIMO, energia: MAXIMO, em: agora });
+export const novas = (agora: number): Necessidades => ({ fome: MAXIMO, sede: MAXIMO, energia: MAXIMO, higiene: MAXIMO, em: agora });
 export const energiaDe = (n: Necessidades) => n.energia ?? MAXIMO;
+export const higieneDe = (n: Necessidades) => n.higiene ?? MAXIMO;
+export const danoDe = (n: Necessidades) => n.dano ?? 0;
+
+/** Vida máxima pelo Corpo (atual) e o nível. */
+export const vidaMaxima = (corpo: number, nivel: number) => VIDA_BASE + VIDA_POR_CORPO * corpo + VIDA_POR_NIVEL * Math.max(0, nivel - 1);
+/** Vida máxima do personagem de alguém (sem ficha: a base). */
+export function vidaMaximaDe(usuario: string): number {
+  const corpo = FICHAS.pegar(usuario)?.atributos.corpo ?? 0;
+  return vidaMaxima(corpo, nivelDe(progressoDe(usuario).xp).nivel);
+}
+/** A vida agora (máximo − dano, nunca abaixo de 0). */
+export const vidaDe = (n: Necessidades, max: number) => Math.max(0, Math.round((max - danoDe(n)) * 10) / 10);
+
+/** Fome, sede ou higiene em 0 liga o relógio da Doença (guarda o começo); saiu de todas, desliga. */
+function relogioDoZero(d: Necessidades, desde: number | undefined, agora: number): Necessidades {
+  const { zeroDesde: _z, ...resto } = d;
+  const algum = d.fome === 0 || d.sede === 0 || higieneDe(d) === 0;
+  return algum ? { ...resto, zeroDesde: desde ?? agora } : resto;
+}
 
 /** Os valores AGORA (pura: não grava). */
 export function atualizar(n: Necessidades, agora: number, queda: Queda = quedaAtual()): Necessidades {
@@ -63,55 +120,109 @@ export function atualizar(n: Necessidades, agora: number, queda: Queda = quedaAt
   const fome = limitar(n.fome - queda.fome * horas);
   const sede = limitar(n.sede - queda.sede * horas);
   const energia = limitar(energiaDe(n) - (queda.energia ?? 0) * horas);
-  // Quando zerou: a primeira das duas que chegou a 0 (ou o que já estava guardado).
+  // Quando zerou: a primeira que chegou a 0 (ou o que já estava guardado). A higiene só cai com atividade.
   const zerou = (antes: number, taxa: number) => (antes <= 0 || taxa <= 0 ? n.em : n.em + (antes / taxa) * HORA);
   let zeroDesde: number | undefined;
-  if (fome === 0 || sede === 0) {
-    const candidatos = [fome === 0 ? zerou(n.fome, queda.fome) : Infinity, sede === 0 ? zerou(n.sede, queda.sede) : Infinity];
+  if (fome === 0 || sede === 0 || higieneDe(n) === 0) {
+    const candidatos = [fome === 0 ? zerou(n.fome, queda.fome) : Infinity, sede === 0 ? zerou(n.sede, queda.sede) : Infinity, higieneDe(n) === 0 ? n.em : Infinity];
     zeroDesde = n.zeroDesde ?? Math.min(...candidatos);
   }
   const doente = Boolean(n.doente) || (zeroDesde !== undefined && agora - zeroDesde >= HORAS_ATE_DOENCA * HORA);
   return {
     fome, sede, energia, em: agora,
+    ...(n.higiene !== undefined ? { higiene: n.higiene } : {}),
+    ...(n.dano ? { dano: n.dano } : {}),
     ...(zeroDesde !== undefined ? { zeroDesde } : {}),
     ...(doente ? { doente } : {}),
     ...(n.semCansacoAte && n.semCansacoAte > agora ? { semCansacoAte: n.semCansacoAte } : {}),
+    ...(n.curouDescansandoEm ? { curouDescansandoEm: n.curouDescansandoEm } : {}),
   };
+}
+
+/**
+ * Uma ATIVIDADE (RP, turno, estudo) gasta as barras (pura). Com a fome ou a sede em 0, o que faltava sai da
+ * vida; doente, a vida perde mais um pouco. `vidaMax` limita o dano (a vida não fica "abaixo de 0").
+ */
+export function gastar(n: Necessidades, esforco: number, agora: number, vidaMax = Infinity): Necessidades {
+  const antes = atualizar(n, agora);
+  if (!(esforco > 0)) return antes;
+  const g = GASTO_POR_ESFORCO;
+  const cair = (v: number, taxa: number) => ({ fica: limitar(v - taxa * esforco), falta: Math.max(0, taxa * esforco - v) });
+  const fome = cair(antes.fome, g.fome);
+  const sede = cair(antes.sede, g.sede);
+  const dano = Math.min(vidaMax, arredondar(danoDe(antes) + fome.falta + sede.falta + (antes.doente ? DANO_DA_DOENCA * esforco : 0)));
+  const depois: Necessidades = {
+    ...antes,
+    fome: fome.fica, sede: sede.fica,
+    energia: limitar(energiaDe(antes) - g.energia * esforco),
+    higiene: limitar(higieneDe(antes) - g.higiene * esforco),
+    ...(dano > 0 ? { dano } : {}),
+  };
+  return relogioDoZero(depois, antes.zeroDesde, agora);
+}
+
+/** Grava o gasto de uma atividade de alguém. */
+export function gastarAgora(usuario: string, esforco: number, agora = Date.now()): Necessidades {
+  return NECESSIDADES.gravar(usuario, gastar(necessidadesDe(usuario, agora), esforco, agora, vidaMaximaDe(usuario)));
 }
 
 export type Consumo = { ok: true; antes: Necessidades; depois: Necessidades } | { ok: false; erro: string };
 
-/** Comer, beber ou tomar remédio (pura). */
+/** Comer, beber, se limpar, fazer curativo ou tomar remédio (pura). */
 export function consumir(n: Necessidades, item: ItemDoCatalogo, agora: number): Consumo {
   const antes = atualizar(n, agora);
-  const mexe = item.fome !== undefined || item.sede !== undefined || item.cura === "doenca";
-  if (!mexe) return { ok: false, erro: `${item.emoji} ${item.nome} não é de comer nem de beber.` };
+  const mexe = item.fome !== undefined || item.sede !== undefined || item.higiene !== undefined || item.vida !== undefined || item.cura === "doenca";
+  if (!mexe) return { ok: false, erro: `${item.emoji} ${item.nome} não é de consumir.` };
   if (item.cura === "doenca" && !antes.doente) return { ok: false, erro: "Você não está doente: guarde o remédio." };
-  const fome = limitar(antes.fome + (item.fome ?? 0));
-  const sede = limitar(antes.sede + (item.sede ?? 0));
-  const depois: Necessidades = { fome, sede, energia: energiaDe(antes), em: agora };
-  // Saiu do zero: o relógio da Doença zera. A Doença em si só o Remédio cura.
-  if ((fome === 0 || sede === 0) && antes.zeroDesde !== undefined) depois.zeroDesde = antes.zeroDesde;
-  if (antes.doente && item.cura !== "doenca") depois.doente = true;
+  const so = (campo: "vida" | "higiene") => item[campo] !== undefined && item.fome === undefined && item.sede === undefined && item.cura !== "doenca";
+  if (so("vida") && danoDe(antes) === 0) return { ok: false, erro: `Você não está ferido(a): guarde ${item.emoji} ${item.nome}.` };
+  if (so("higiene") && higieneDe(antes) >= MAXIMO) return { ok: false, erro: `Você já está limpinho(a): guarde ${item.emoji} ${item.nome}.` };
+  const { doente: _d, dano: _v, ...resto } = antes;
+  const dano = arredondar(danoDe(antes) - (item.vida ?? 0));
+  const depois: Necessidades = {
+    ...resto,
+    fome: limitar(antes.fome + (item.fome ?? 0)),
+    sede: limitar(antes.sede + (item.sede ?? 0)),
+    higiene: limitar(higieneDe(antes) + (item.higiene ?? 0)),
+    em: agora,
+    ...(dano > 0 ? { dano } : {}),
+    // A Doença só o Remédio cura.
+    ...(antes.doente && item.cura !== "doenca" ? { doente: true } : {}),
+  };
   const semCansaco = item.semCansacoHoras ? agora + item.semCansacoHoras * HORA : antes.semCansacoAte;
   if (semCansaco && semCansaco > agora) depois.semCansacoAte = semCansaco;
-  return { ok: true, antes, depois };
+  else delete depois.semCansacoAte;
+  // Saiu do zero: o relógio da Doença zera.
+  return { ok: true, antes, depois: relogioDoZero(depois, antes.zeroDesde, agora) };
 }
 
-export type Debuff = "fome" | "inanicao" | "sede" | "desidratacao" | "cansaco" | "exaustao" | "doenca";
+// ---------------- Debuffs ----------------
 
-export const DEBUFFS: Record<Debuff, { nome: string; emoji: string; efeito: string }> = {
-  fome: { nome: "Fome", emoji: "🍙", efeito: "−1 nas rolagens" },
-  inanicao: { nome: "Inanição", emoji: "💀", efeito: "−3 nas rolagens; 24 h assim dá Doença" },
-  sede: { nome: "Sede", emoji: "💧", efeito: "−1 nas rolagens" },
-  desidratacao: { nome: "Desidratação", emoji: "🥵", efeito: "−3 nas rolagens; 24 h assim dá Doença" },
-  cansaco: { nome: "Cansaço", emoji: "🥱", efeito: "−1 nas rolagens; descanse ou tome café" },
-  exaustao: { nome: "Exaustão", emoji: "😵", efeito: "−3 nas rolagens até descansar" },
-  doenca: { nome: "Doença", emoji: "🤒", efeito: "−2 nas rolagens até tomar Remédio" },
+export type Debuff = "fome" | "inanicao" | "sede" | "desidratacao" | "cansaco" | "exaustao" | "mal_cheiroso" | "imundo" | "ferido" | "inconsciente" | "doenca";
+
+/** `valor`: quanto tira das rolagens; `so`: só nas rolagens desse atributo. */
+export const DEBUFFS: Record<Debuff, { nome: string; emoji: string; efeito: string; valor: number; so?: ChaveAtributo }> = {
+  fome: { nome: "Fome", emoji: "🍙", efeito: "−1 nas rolagens", valor: 1 },
+  inanicao: { nome: "Inanição", emoji: "💀", efeito: "−3 nas rolagens; a atividade tira vida; 24 h assim dá Doença", valor: 3 },
+  sede: { nome: "Sede", emoji: "💧", efeito: "−1 nas rolagens", valor: 1 },
+  desidratacao: { nome: "Desidratação", emoji: "🥵", efeito: "−3 nas rolagens; a atividade tira vida; 24 h assim dá Doença", valor: 3 },
+  cansaco: { nome: "Cansaço", emoji: "🥱", efeito: "−1 nas rolagens; descanse ou tome café", valor: 1 },
+  exaustao: { nome: "Exaustão", emoji: "😵", efeito: "−3 nas rolagens até descansar", valor: 3 },
+  mal_cheiroso: { nome: "Mal cheiroso", emoji: "🦨", efeito: "−1 em Social; descanse (tem banho) ou use um item de higiene", valor: 1, so: "social" },
+  imundo: { nome: "Imundo(a)", emoji: "🪰", efeito: "−3 em Social; não trabalha até se limpar; 24 h assim dá Doença", valor: 3, so: "social" },
+  ferido: { nome: "Ferido(a)", emoji: "🤕", efeito: "−2 nas rolagens; curativo, kit ou descanso", valor: 2 },
+  inconsciente: { nome: "Inconsciente", emoji: "💫", efeito: "não trabalha nem viaja até ser tratado(a)", valor: 3 },
+  doenca: { nome: "Doença", emoji: "🤒", efeito: "−2 nas rolagens; a atividade tira vida; só o Remédio cura", valor: 2 },
 };
 
-export function debuffsDe(n: Necessidades): Debuff[] {
+/** Os debuffs de agora. Sem `vidaMax`, a vida não entra (Ferido/Inconsciente pedem o máximo). */
+export function debuffsDe(n: Necessidades, vidaMax?: number): Debuff[] {
   const d: Debuff[] = [];
+  if (vidaMax !== undefined) {
+    const v = vidaDe(n, vidaMax);
+    if (v === 0) d.push("inconsciente");
+    else if (v < vidaMax * LIMITE_FERIDO) d.push("ferido");
+  }
   if (n.fome === 0) d.push("inanicao");
   else if (n.fome < LIMITE_DEBUFF) d.push("fome");
   if (n.sede === 0) d.push("desidratacao");
@@ -120,23 +231,59 @@ export function debuffsDe(n: Necessidades): Debuff[] {
   const cafe = n.semCansacoAte !== undefined && n.semCansacoAte > n.em;
   if (e === 0) d.push("exaustao");
   else if (e < LIMITE_DEBUFF && !cafe) d.push("cansaco");
+  const h = higieneDe(n);
+  if (h === 0) d.push("imundo");
+  else if (h < LIMITE_DEBUFF) d.push("mal_cheiroso");
   if (n.doente) d.push("doenca");
   return d;
 }
 
-/** Quanto os debuffs tiram das rolagens (para quando as rolagens/combate chegarem). */
-export function penalidade(n: Necessidades): number {
-  const valor: Record<Debuff, number> = { fome: 1, sede: 1, inanicao: 3, desidratacao: 3, cansaco: 1, exaustao: 3, doenca: 2 };
-  return debuffsDe(n).reduce((s, d) => s + valor[d], 0);
+/** Quanto os debuffs tiram de uma rolagem (de `atributo`; sem ele, só os gerais). Para as rolagens/combate. */
+export function penalidade(n: Necessidades, vidaMax?: number, atributo?: ChaveAtributo): number {
+  return debuffsDe(n, vidaMax).reduce((s, d) => s + (!DEBUFFS[d].so || DEBUFFS[d].so === atributo ? DEBUFFS[d].valor : 0), 0);
 }
 
-/** Descansar enche a energia (pura). */
-export const descansar = (n: Necessidades, agora: number): Necessidades => ({ ...atualizar(n, agora), energia: MAXIMO });
-/** Grava o descanso de alguém. Devolve a energia de antes. */
-export function descansarAgora(usuario: string, agora = Date.now()): number {
-  const antes = necessidadesDe(usuario, agora);
-  NECESSIDADES.gravar(usuario, descansar(antes, agora));
-  return energiaDe(antes);
+/** O que impede alguém de trabalhar (ponto, entrevista) ou viajar agora, ou null. */
+export function impedimento(usuario: string, para: "trabalhar" | "viajar", agora = Date.now()): string | null {
+  const n = necessidadesDe(usuario, agora);
+  if (vidaDe(n, vidaMaximaDe(usuario)) === 0)
+    return `Você está 💫 inconsciente (vida em 0): use um Curativo ou um Kit de primeiros socorros, ou descanse, antes de ${para}.`;
+  if (para === "trabalhar" && higieneDe(n) === 0)
+    return "Você está 🪰 imundo(a) (higiene em 0): ninguém te deixa trabalhar assim. Descanse em casa, no hotel ou no dormitório (tem banho) ou use um item de higiene.";
+  return null;
+}
+
+// ---------------- Descanso ----------------
+
+export type Descanso = { antes: Necessidades; depois: Necessidades; curou: number };
+
+/** Descansar (pura): enche a energia, dá banho (higiene 100) e recupera vida (uma vez a cada 8 h). */
+export function descansar(n: Necessidades, agora: number, vidaMax: number): Descanso {
+  const antes = atualizar(n, agora);
+  const podeCurar = !antes.curouDescansandoEm || agora - antes.curouDescansandoEm >= HORAS_ENTRE_CURAS * HORA;
+  const curou = podeCurar ? Math.min(danoDe(antes), Math.round(vidaMax * CURA_DO_DESCANSO)) : 0;
+  const { dano: _d, ...resto } = antes;
+  const dano = arredondar(danoDe(antes) - curou);
+  const depois: Necessidades = {
+    ...resto, energia: MAXIMO, higiene: MAXIMO,
+    ...(dano > 0 ? { dano } : {}),
+    ...(curou > 0 ? { curouDescansandoEm: agora } : {}),
+  };
+  return { antes, depois: relogioDoZero(depois, antes.zeroDesde, agora), curou };
+}
+/** Grava o descanso de alguém. */
+export function descansarAgora(usuario: string, agora = Date.now()): Descanso {
+  const r = descansar(necessidadesDe(usuario, agora), agora, vidaMaximaDe(usuario));
+  NECESSIDADES.gravar(usuario, r.depois);
+  return r;
+}
+/** "⚡ Energia 40 → 100 ・ 🧼 Higiene 30 → 100 ・ ❤️ Vida +28", para a resposta do descanso. */
+export function fraseDoDescanso(r: Descanso): string {
+  return [
+    `⚡ Energia ${Math.floor(energiaDe(r.antes))} → 100`,
+    `🧼 Higiene ${Math.floor(higieneDe(r.antes))} → 100`,
+    r.curou > 0 ? `❤️ Vida +${Math.floor(r.curou)}` : danoDe(r.depois) > 0 ? `❤️ a vida volta no próximo descanso, ${HORAS_ENTRE_CURAS} h depois do último` : null,
+  ].filter(Boolean).join(" ・ ");
 }
 
 /** As necessidades de alguém AGORA (cria cheias na primeira vez). Não grava. */
@@ -147,16 +294,22 @@ export function necessidadesDe(usuario: string, agora = Date.now()): Necessidade
 
 // ---------------- Tela ----------------
 
-/** As duas barras e os debuffs, para a mochila e o perfil. */
-export function textoDasNecessidades(n: Necessidades): string {
-  const linhaDe = (emoji: string, nome: string, v: number) => `${emoji} **${nome}** ${barra(v / MAXIMO)} **${Math.floor(v)}**`;
-  const debuffs = debuffsDe(n);
+/** As cinco barras e os debuffs, para a mochila e o perfil. */
+export function textoDasNecessidades(n: Necessidades, vidaMax: number): string {
+  const linhaDe = (emoji: string, nome: string, v: number, max = MAXIMO) =>
+    `${emoji} **${nome}** ${barra(v / max)} **${Math.floor(v)}**${max !== MAXIMO ? `/${max}` : ""}`;
+  const debuffs = debuffsDe(n, vidaMax);
   return [
+    linhaDe("❤️", "Vida", vidaDe(n, vidaMax), vidaMax),
     linhaDe("🍙", "Fome", n.fome),
     linhaDe("💧", "Sede", n.sede),
     linhaDe("⚡", "Energia", energiaDe(n)),
+    linhaDe("🧼", "Higiene", higieneDe(n)),
     debuffs.length
       ? `-# ${debuffs.map((d) => `${DEBUFFS[d].emoji} **${DEBUFFS[d].nome}** (${DEBUFFS[d].efeito})`).join(" ・ ")}`
-      : QUEDA_LIGADA ? "-# Tudo em dia. Fome, sede e energia caem com o tempo: coma, beba e descanse." : "-# Tudo em dia. Coma e beba pela mochila; descanse em casa, no hotel ou no dormitório.",
+      : "-# Tudo em dia. RP e trabalho gastam fome, sede, energia e higiene: coma e beba pela mochila; descanse (com banho) em casa, no hotel ou no dormitório.",
   ].join("\n");
 }
+
+/** As barras de alguém agora (a vida máxima pela ficha). */
+export const textoDoCorpo = (usuario: string, agora = Date.now()) => textoDasNecessidades(necessidadesDe(usuario, agora), vidaMaximaDe(usuario));

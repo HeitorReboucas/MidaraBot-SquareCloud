@@ -20,6 +20,7 @@ import { SemSaldo, mover } from "./economia.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, darDoCatalogo, mochilaDe, remover, semEspaco } from "./mochila.ts";
+import { impedimento } from "./necessidades.ts";
 
 export type Distancia = "perto" | "longe" | "muito";
 /** Transporte público ("trem", "onibus", "taxi") ou o MODELO de um veículo próprio (o ID do item). */
@@ -166,6 +167,8 @@ export function partir(u: string, destino: ChaveCidade, meio: Meio, pagamento: P
   if (!FICHAS.pegar(u)) return { ok: false, erro: "Você ainda não tem ficha aprovada." };
   const l = localDe(u);
   if (l.viagem) return { ok: false, erro: "Você já está viajando." };
+  const impede = impedimento(u, "viajar", agora);
+  if (impede) return { ok: false, erro: impede };
   const c = cotar(l.cidade, destino, meio);
   if (!c.ok) return c;
   if (!t) return { ok: false, erro: "Esse transporte não existe." };

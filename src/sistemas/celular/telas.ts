@@ -48,7 +48,7 @@ import { empregoDe, minimoDoTurno, trabalhaEm } from "../empregos.ts";
 import { localDe, veiculosDe } from "../viagem.ts";
 import { botaoDoVeiculo } from "../viagem-telas.ts";
 import { hojeEmBrasilia } from "../aniversarios.ts";
-import { energiaDe, necessidadesDe } from "../necessidades.ts";
+import { energiaDe, higieneDe, necessidadesDe, vidaDe, vidaMaximaDe } from "../necessidades.ts";
 import { saldoDe } from "../economia.ts";
 import {
   ANUNCIOS, APPS, CONVERSAS, MATCH, MAX_BIO, MAX_COMENTARIO, MAX_LEGENDA, MAX_MENSAGEM, NOTICIAS, POSTS, TIERS, alternarBloqueio,
@@ -155,9 +155,14 @@ export async function telaInicial(u: string, cor: number, recado?: Recado): Prom
     [ondeCurto(u), `Carteira ${carteira} ・ Conta ${conta}`, textoDoTurno(u), total ? `${total} notificação(ões) nova(s)` : "Nada novo por aqui"],
   ][tier - 1];
   const n = necessidadesDe(u);
+  const vidaMax = vidaMaximaDe(u);
   const png = await desenharTelaInicial({
     nome: nomeDe(u), cor, hora, data, modelo: TIERS[tier], tier: tier as 1 | 2 | 3 | 4, widget,
-    barras: tier >= 4 ? [{ emoji: "🍙", nome: "Fome", valor: n.fome }, { emoji: "💧", nome: "Sede", valor: n.sede }, { emoji: "⚡", nome: "Energia", valor: energiaDe(n) }] : undefined,
+    barras: tier >= 4 ? [
+      { emoji: "❤️", nome: "Vida", valor: vidaDe(n, vidaMax), max: vidaMax }, { emoji: "🍙", nome: "Fome", valor: n.fome },
+      { emoji: "💧", nome: "Sede", valor: n.sede }, { emoji: "⚡", nome: "Energia", valor: energiaDe(n) },
+      { emoji: "🧼", nome: "Higiene", valor: higieneDe(n) },
+    ] : undefined,
     apps: APPS.map((a) => ({ emoji: a.emoji, nome: a.nome, contador: notif[a.id] ?? 0, bloqueado: !podeUsar(u, a) })),
     papel: papelDaTela(u),
   });
