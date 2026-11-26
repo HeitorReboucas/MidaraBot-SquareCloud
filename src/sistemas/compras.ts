@@ -9,15 +9,19 @@
 //      loja:q:<empresa>:<via>:<item> (formulário da quantidade → lojaform:q:...)
 //      loja:p:<empresa>:<via>:<item>:<qtd>:<c|b> (confirmar) | loja:c:... (comprar)
 
-import { ButtonStyle, MessageFlags, type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, MessageFlags, type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction } from "discord.js";
 import { colecao } from "../data/banco.ts";
 import { empresaPorId, type Empresa } from "../data/empresas.ts";
 import { lerEstado } from "../data/estado.ts";
 import { itemPorId } from "../data/itens.ts";
 import { LOJAS, lojaDa } from "../data/lojas.ts";
 import { cartaoDoLugar, lugarDoCanal } from "../mensagens/lugares.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Cor, type Payload, type TipoAviso } from "../ui/container.ts";
+import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, texto, tituloComIcone, type Cor, type Payload, type TipoAviso } from "../ui/container.ts";
+import { desenharLista, linhasDaLista } from "../ui/apps-imagem.ts";
 import { anexos } from "../ui/icone.ts";
+import { CIDADES, ESCOLAS } from "../data/cidades.ts";
+import { barraDoApp, horaDeBrasilia, inicioValido, navegacao, rolagem } from "./celular/nav.ts";
+import { corDoUsuario } from "./cor-pessoal.ts";
 import { saldoDe } from "./economia.ts";
 import { sincronizarCelulares } from "./celular/cargo.ts";
 import { FICHAS } from "./ficha/dados.ts";
@@ -72,34 +76,75 @@ export async function garantirPaineisDasLojas(guild: Guild): Promise<void> {
 
 // ---------------- App MidaraMarket ----------------
 
-export async function telaApp(u: string, recado?: Recado): Promise<Payload> {
-  const a = anexos();
+const nomeDaCidade = (e: Empresa) => [...CIDADES, ...ESCOLAS].find((c) => c.chave === e.canal.split("_")[0])?.nome ?? "";
+const png = (b: Buffer) => [new AttachmentBuilder(b, { name: "app.png" })];
+const ate = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+
+/** O app (imagem de celular): as lojas da cidade, com rolagem. Só no celular tier III+. */
+export async function telaApp(u: string, cor: number, inicio = 0, recado?: Recado): Promise<Payload> {
   const pode = tierDoCelular(u) >= TIER_DO_APP;
-  const opcoes = LOJAS.map((l) => empresaPorId(l.empresa)!).map((e) => ({
-    valor: e.id, rotulo: e.nome, emoji: e.emoji,
-    descricao: prateleira(e.id).map((p) => p.item.nome).join(", ").slice(0, 100),
-  }));
-  return cartao("personagens", [
-    tituloComIcone(await a.icone("🛒"), "🛒", "MidaraMarket", `${LOJAS.length} lojas da cidade, entrega em casa`, "brilho", saldos(u)),
+  const lojas = LOJAS.map((l) => empresaPorId(l.empresa)!);
+  const janela = linhasDaLista({ resumo: true, rotulo: true });
+  const i = inicioValido(inicio, lojas.length, janela);
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraMarket", emoji: "🛒" }, "Tudo o que a cidade vende", {
+    resumo: [{ rotulo: "Na sua conta", valor: ienes(saldoDe(`banco:${u}`)) }, { rotulo: "Entrega", valor: `+${taxaDaEntrega(tierDoCelular(u)) * 100}%` }],
+    rotulo: `Lojas ・ ${i + 1}-${Math.min(lojas.length, i + janela)} de ${lojas.length}`,
+    linhas: lojas.slice(i, i + janela).map((e) => {
+      const itens = prateleira(e.id);
+      const vazia = itens.every((p) => !p.estoque);
+      return { emoji: e.emoji, titulo: e.nome, sub: `${nomeDaCidade(e)} ・ ${itens.length} produto(s)${vazia ? " ・ esgotada" : ""}`, direita: `desde ${ienes(Math.min(...itens.map((p) => p.preco)))}`, apagada: vazia };
+    }),
+    posicao: { inicio: i, total: lojas.length },
+  });
+  return cartao(cor, [
+    imagem("attachment://app.png", "MidaraMarket: lojas"),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
     texto(pode
-      ? `📦 Mesmo preço do balcão, mais **${taxaDaEntrega(tierDoCelular(u)) * 100}% de entrega** (o top de linha paga 5%). Paga pela **conta** do MiBank (MidaraPay).\n-# Indo até a loja (o painel fixado no canal dela) não tem entrega e dá para pagar com a carteira.`
-      : `📵 O MidaraMarket é um app de **celular tier III ou IV**.\n-# Sem ele, compre no balcão: o painel fica fixado no canal de cada loja.`),
-    rodape("Tudo o que a cidade vende, na palma da mão", "comida", u),
-    pode ? menu("loja:menu", "🏬 Escolha a loja", opcoes) : null,
-    pode ? linha(botao({ id: "cel:anuncio", rotulo: "Classificados", emoji: "📢" })) : null,
-  ], { banner: "lojas", anexos: a.lista, efemera: true, modulo: "colecao" });
+      ? "-# 📦 Mesmo preço do balcão + entrega, pago pela **conta** do MiBank. No balcão (o cartão fixado no canal da loja) não tem entrega e dá para pagar com a carteira."
+      : "-# 📵 O MidaraMarket é um app de **celular tier III ou IV**. Sem ele, compre no balcão: o painel fica fixado no canal de cada loja."),
+    pode ? menu("loja:menu", "🏬 Escolha a loja", lojas.map((e) => ({
+      valor: e.id, rotulo: e.nome, emoji: e.emoji, descricao: prateleira(e.id).map((p) => p.item.nome).join(", ").slice(0, 100),
+    }))) : null,
+    rolagem("loja:l", i, lojas.length, janela, Math.max(1, janela - 2)),
+    navegacao(null, ...(pode ? [botao({ id: "cel:anuncio", rotulo: "Classificados", emoji: "📢", estilo: ButtonStyle.Primary })] : [])),
+  ], { anexos: png(img), efemera: true, modulo: "celular" });
+}
+
+/** A prateleira de uma loja no app (imagem), com rolagem. */
+async function telaLojaNoApp(u: string, e: Empresa, cor: number, inicio = 0, recado?: Recado): Promise<Payload> {
+  const itens = prateleira(e.id);
+  const janela = linhasDaLista({ resumo: true, rotulo: true });
+  const i = inicioValido(inicio, itens.length, janela);
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: e.nome, emoji: e.emoji }, `MidaraMarket ・ ${nomeDaCidade(e)}`, {
+    resumo: [{ rotulo: "Na sua conta", valor: ienes(saldoDe(`banco:${u}`)) }, { rotulo: "Entrega", valor: `+${taxaDaEntrega(tierDoCelular(u)) * 100}%` }],
+    rotulo: `Produtos ・ ${itens.length}`,
+    linhas: itens.slice(i, i + janela).map((p) => ({
+      emoji: p.item.emoji, titulo: p.item.nome, sub: p.estoque ? `${p.estoque} em estoque ・ ${ate(p.item.efeito, 60)}` : "Esgotado: volta quando a loja repuser",
+      direita: ienes(p.preco), corDireita: "#3F8F5A", apagada: !p.estoque,
+    })),
+    posicao: { inicio: i, total: itens.length },
+  });
+  return cartao(cor, [
+    imagem("attachment://app.png", e.nome),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    menu(`loja:s:${e.id}:a`, "🛒 O que vai levar?", itens.map((p) => ({
+      valor: p.id, rotulo: `${p.item.nome} ・ ${ienes(p.preco)}`.slice(0, 100), emoji: p.item.emoji,
+      descricao: (p.estoque ? `${p.estoque} em estoque ・ ${p.item.efeito}` : "Esgotado").slice(0, 100),
+    }))),
+    rolagem(`loja:pl:${e.id}`, i, itens.length, janela, Math.max(1, janela - 2)),
+    navegacao({ id: "loja:app", rotulo: "Lojas" }),
+  ], { anexos: png(img), efemera: true, modulo: "celular" });
 }
 
 // ---------------- A loja, o item e a confirmação ----------------
 
-async function telaLoja(u: string, e: Empresa, via: Via, recado?: Recado): Promise<Payload> {
+async function telaLoja(u: string, e: Empresa, via: Via, recado?: Recado, cor = 0xd9659f): Promise<Payload> {
+  if (via === "app") return telaLojaNoApp(u, e, cor, 0, recado);
   const a = anexos();
   const itens = prateleira(e.id);
   const v = LETRA[via];
   return cartao(corDa(e), [
-    tituloComIcone(await a.icone(e.emoji), e.emoji, e.nome, via === "app" ? `MidaraMarket ・ entrega +${taxaDaEntrega(tierDoCelular(u)) * 100}%` : "No balcão", "brilho", saldos(u)),
+    tituloComIcone(await a.icone(e.emoji), e.emoji, e.nome, "No balcão", "brilho", saldos(u)),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(itens.map((p) => `${p.item.emoji} **${p.item.nome}** ・ ${ienes(p.preco)} ・ ${p.estoque ? `📦 ${p.estoque}` : "❌ esgotado"}`).join("\n")),
@@ -108,7 +153,6 @@ async function telaLoja(u: string, e: Empresa, via: Via, recado?: Recado): Promi
       valor: p.id, rotulo: `${p.item.nome} ・ ${ienes(p.preco)}`.slice(0, 100), emoji: p.item.emoji,
       descricao: (p.estoque ? `${p.estoque} em estoque ・ ${p.item.efeito}` : "Esgotado").slice(0, 100),
     }))),
-    via === "app" ? linha(botao({ id: "loja:app", rotulo: "Outras lojas", emoji: "↩️" })) : null,
   ], { anexos: a.lista, efemera: true, modulo: "colecao", banner: BANNER_DA_LOJA[e.id] ?? null });
 }
 
@@ -124,7 +168,9 @@ async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number
     desativado: !p.estoque || saldoDe(`${pg}:${u}`) < pagar,
   });
   const menorDeIdade = p.item.alcool && (FICHAS.pegar(u)?.idade ?? 0) < IDADE_PARA_ALCOOL;
+  const app = via === "app";
   return cartao(corDa(e), [
+    app ? barraDoApp("MidaraMarket", e.nome) : null,
     tituloComIcone(await a.icone(p.item.emoji), p.item.emoji, p.item.nome, `${e.nome} ・ ${ienes(p.preco)} cada`, "brilho", `-# ${p.item.efeito}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     menorDeIdade ? aviso("bloqueio", `Bebida alcoólica: só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.`) : null,
@@ -143,8 +189,8 @@ async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number
     menorDeIdade ? null : via === "app"
       ? linha(pagar_("banco", "Pagar com a conta", "🏦"))
       : linha(pagar_("carteira", "Pagar com a carteira", "💴"), pagar_("banco", "Pagar com a conta", "🏦")),
-    linha(botao({ id: `loja:v:${e.id}:${LETRA[via]}`, rotulo: "Voltar", emoji: "↩️" })),
-  ], { anexos: a.lista, efemera: true, modulo: "colecao", banner: BANNER_DA_LOJA[e.id] ?? null });
+    app ? navegacao({ id: `loja:v:${e.id}:a`, rotulo: "Voltar" }) : linha(botao({ id: `loja:v:${e.id}:b`, rotulo: "Voltar", emoji: "↩️" })),
+  ], { anexos: a.lista, efemera: true, modulo: "colecao", banner: app ? null : BANNER_DA_LOJA[e.id] ?? null });
 }
 
 async function telaConfirmar(u: string, e: Empresa, via: Via, id: string, qtd: number, pg: Pagamento): Promise<Payload> {
@@ -152,7 +198,9 @@ async function telaConfirmar(u: string, e: Empresa, via: Via, id: string, qtd: n
   const a = anexos();
   const { pagar, entrega } = conta(e.id, id, qtd, via, tierDoCelular(u));
   const sufixo = `${e.id}:${LETRA[via]}:${id}:${qtd}:${LETRA_PAGA[pg]}`;
+  const app = via === "app";
   return cartao(corDa(e), [
+    app ? barraDoApp("MidaraMarket", e.nome) : null,
     tituloComIcone(await a.icone(item.emoji), item.emoji, `Comprar ${qtd}× ${item.nome}?`, e.nome, "brilho"),
     divisoria(),
     texto([
@@ -161,10 +209,13 @@ async function telaConfirmar(u: string, e: Empresa, via: Via, id: string, qtd: n
       via === "app" ? `-# Entrega em casa: o item chega na hora.` : `-# Retirada no balcão: ${mencao(e)}.`,
     ].join("\n")),
     divisoria(),
-    linha(
-      botao({ id: `loja:c:${sufixo}`, rotulo: "Confirmar compra", emoji: "✅", estilo: ButtonStyle.Success }),
-      botao({ id: `loja:i:${e.id}:${LETRA[via]}:${id}:${qtd}`, rotulo: "Voltar", emoji: "↩️" }),
-    ),
+    app
+      ? linha(botao({ id: `loja:c:${sufixo}`, rotulo: "Confirmar compra", emoji: "✅", estilo: ButtonStyle.Success }))
+      : linha(
+        botao({ id: `loja:c:${sufixo}`, rotulo: "Confirmar compra", emoji: "✅", estilo: ButtonStyle.Success }),
+        botao({ id: `loja:i:${e.id}:${LETRA[via]}:${id}:${qtd}`, rotulo: "Voltar", emoji: "↩️" }),
+      ),
+    app ? navegacao({ id: `loja:i:${e.id}:a:${id}:${qtd}`, rotulo: "Voltar" }) : null,
   ], { anexos: a.lista, efemera: true, modulo: "colecao" });
 }
 
@@ -196,14 +247,17 @@ export async function tratarLoja(i: Interaction): Promise<boolean> {
   if (publico || acao === "abrir") await i.deferReply({ flags: MessageFlags.Ephemeral });
   else await (i as MessageComponentInteraction | ModalSubmitInteraction).deferUpdate();
   const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));
+  const cor = await corDoUsuario(i.guild, u);
 
-  if (acao === "app" || acao === "abrir") return void (await mostrar(await telaApp(u))), true;
+  if (acao === "app" || acao === "abrir") return void (await mostrar(await telaApp(u, cor))), true;
+  if (acao === "l") return void (await mostrar(await telaApp(u, cor, Number(emp)))), true;
   if (acao === "menu" && i.isStringSelectMenu()) {
     const escolhida = empresaPorId(i.values[0]);
-    return void (await mostrar(escolhida ? await telaLoja(u, escolhida, "app") : await telaApp(u))), true;
+    return void (await mostrar(escolhida && tierDoCelular(u) >= TIER_DO_APP ? await telaLojaNoApp(u, escolhida, cor) : await telaApp(u, cor))), true;
   }
-  if (!e || !lojaDa(e.id)) return void (await mostrar(await telaApp(u, { tipo: "erro", frase: "Essa loja não existe mais." }))), true;
-  if (via === "app" && tierDoCelular(u) < TIER_DO_APP) return void (await mostrar(await telaApp(u))), true;
+  if (!e || !lojaDa(e.id)) return void (await mostrar(await telaApp(u, cor, 0, { tipo: "erro", frase: "Essa loja não existe mais." }))), true;
+  if ((via === "app" || acao === "pl") && tierDoCelular(u) < TIER_DO_APP) return void (await mostrar(await telaApp(u, cor))), true;
+  if (acao === "pl") return void (await mostrar(await telaLojaNoApp(u, e, cor, Number(v)))), true;
 
   if (prefixo === "lojaform" && i.isModalSubmit()) {
     const p = prateleira(e.id).find((x) => x.id === item);
@@ -211,7 +265,7 @@ export async function tratarLoja(i: Interaction): Promise<boolean> {
     return void (await mostrar(await telaItem(u, e, via, item, q ?? 1, q ? undefined : { tipo: "erro", frase: `Digite um número de 1 a ${p?.estoque ?? 1}.` }))), true;
   }
   switch (acao) {
-    case "v": await mostrar(await telaLoja(u, e, via)); break;
+    case "v": await mostrar(await telaLoja(u, e, via, undefined, cor)); break;
     case "s": if (i.isStringSelectMenu()) await mostrar(await telaItem(u, e, via, i.values[0] ?? "", 1)); break;
     case "i": await mostrar(await telaItem(u, e, via, item, Number(n) || 1)); break;
     case "p": await mostrar(await telaConfirmar(u, e, via, item, Number(n) || 1, PAGA[pg] ?? "carteira")); break;
@@ -223,7 +277,7 @@ export async function tratarLoja(i: Interaction): Promise<boolean> {
         // Comprou celular: já libera a 📱 MIDARAHUB (o cargo do celular).
         if (r.ok && r.item.tier && i.guild) await sincronizarCelulares(i.guild, u).catch(() => 0);
         await mostrar(r.ok
-          ? await telaLoja(u, e, via, { tipo: "sucesso", frase: `Comprou **${r.qtd}× ${r.item.nome}** por ${ienes(r.pago)}. Já está na sua 🎒 mochila!` })
+          ? await telaLoja(u, e, via, { tipo: "sucesso", frase: `Comprou **${r.qtd}× ${r.item.nome}** por ${ienes(r.pago)}. Já está na sua 🎒 mochila!` }, cor)
           : await telaItem(u, e, via, item, Number(n) || 1, { tipo: "erro", frase: r.erro }));
       } finally {
         comprando.delete(u);

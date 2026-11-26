@@ -122,7 +122,7 @@ test("telas: a tela inicial (imagem retrato) e o post do Gram cabem nos limites 
   const inicial = await telaInicial("a", 0xd9659f);
   assert.deepEqual(foraDosLimitesV2(medirV2(inicial.components)), []);
   const m = await sharp(inicial.files![0]!.attachment as Buffer).metadata();
-  assert.deepEqual([m.width, m.height], [600, 1000]);
+  assert.deepEqual([m.width, m.height], [600, 1200], "celular em pé: 1:2");
   const post = await cartaoDoPost("p1", C.POSTS.pegar("p1")!, 0xd9659f);
   assert.deepEqual(foraDosLimitesV2(medirV2(post.components)), []);
   const sem = await telaInicial("ninguem", 0xd9659f);
@@ -138,20 +138,36 @@ test("ranking do banco: carteira + conta, do maior para o menor", () => {
   assert.deepEqual(r.map((x) => [x.usuario, x.total]), [["a", ini + 300], ["b", ini], ["c", ini - 300]]);
 });
 
-test("apps em imagem: News, Gram, Match e Map saem no formato de celular (600x1000)", async () => {
-  const { desenharNews, desenharGram, desenharMatch, desenharMapa } = await import("../src/ui/apps-imagem.ts");
+test("apps em imagem: em pé saem em 1:2 (600x1200); a conversa sai deitada", async () => {
+  const { desenharNews, desenharGram, desenharMatch, desenharMapa, desenharPost, desenharComentarios, desenharLista, desenharAnuncio } = await import("../src/ui/apps-imagem.ts");
+  const { desenharConversa } = await import("../src/ui/chat-imagem.ts");
   const telas = [
     await desenharNews(0xd9659f, "21:45", { titulo: "🎉 Festival", texto: "Sábado tem matsuri.", assinatura: "Equipe Midara", quando: "25/11 21:00" }, ["Outra"], "1/2"),
     await desenharNews(0xffffff, "21:45", null, [], "vazio"),
-    await desenharGram(0xd9659f, "21:45", { nome: "A", foto: null, emoji: "🧑", posts: 1, curtidas: 2 }, [{ arquivo: null, curtidas: 2 }]),
+    await desenharGram(0xd9659f, "21:45", { nome: "A", foto: null, emoji: "🧑", posts: 1, curtidas: 2 }, [{ arquivo: null, curtidas: 2, numero: 1 }], { inicio: 0, total: 1 }),
+    await desenharPost(0xd9659f, "21:45", { autor: "A", retrato: null, emoji: "🧑", onde: "Tokyo", foto: null, legenda: "oi", curtidas: 1, curtiu: true, comentarios: [{ nome: "B", texto: "lindo" }], totalDeComentarios: 1, posicao: "1 de 1" }),
+    (await desenharComentarios(0xd9659f, "21:45", "A", [{ nome: "B", texto: "lindo", quando: "agora", retrato: null, emoji: "🧝" }], { inicio: 0, total: 1 })).png,
     await desenharMatch(0xd9659f, "21:45", { nome: "B", idade: 25, raca: "Elfo", cidade: "Kyoto", bio: "Oi", foto: null, emoji: "🧝" }, "Curta ou passe"),
     await desenharMatch(0x000000, "21:45", null, "Crie seu perfil"),
-    await desenharMapa(0xd9659f, "21:45", [{ chave: "tokyo", nome: "Tokyo" }], "tokyo", "1 cidade"),
+    await desenharMapa(0xd9659f, "21:45", [{ chave: "tokyo", nome: "Tokyo" }], "tokyo", "1 cidade", "tokyo"),
+    await desenharLista(0xd9659f, "21:45", { nome: "MidaraChat", emoji: "🗨️" }, "Conversas", { resumo: [{ rotulo: "x", valor: "1" }], linhas: [{ emoji: "💬", titulo: "B", sub: "oi", selo: 2 }], posicao: { inicio: 0, total: 30 } }),
+    await desenharLista(0xd9659f, "21:45", { nome: "MidaraChat", emoji: "🗨️" }, "Conversas", { linhas: [], vazio: { emoji: "💬", frase: "Nada" } }),
+    await desenharAnuncio(0xd9659f, "21:45", { titulo: "3× Onigiri", emoji: "🍙", preco: "M¥ 50", texto: "fresquinhos", efeito: "+fome", vendedor: "A", retrato: null, emojiDoVendedor: "🧑", quando: "agora", estado: "À venda" }),
   ];
   for (const png of telas) {
     const m = await sharp(png).metadata();
-    assert.deepEqual([m.format, m.width, m.height], ["png", 600, 1000]);
+    assert.deepEqual([m.format, m.width, m.height], ["png", 600, 1200]);
   }
+  const msgs = Array.from({ length: 30 }, (_, n) => ({ minha: n % 2 === 0, sistema: false, texto: `mensagem ${n}`, quando: "21:00" }));
+  const conv = { nome: "B", numero: "090-0000-0000", retrato: null, emoji: "🧝", hora: "21:45", msgs };
+  const fim = await desenharConversa(0xd9659f, conv, { ate: 30 });
+  const m = await sharp(fim.png).metadata();
+  assert.ok(m.width! > m.height!, "deitada");
+  assert.equal(fim.ate, 30);
+  assert.ok(fim.de > 0 && fim.de < 30, "não cabe tudo: mostra as últimas");
+  const comeco = await desenharConversa(0xd9659f, conv, { de: 0 });
+  assert.equal(comeco.de, 0);
+  assert.ok(comeco.ate < 30);
 });
 
 test("MidaraNews no canal: só as que faltam postar, da mais antiga; cartão e anúncio cabem no Discord", async () => {
@@ -176,4 +192,60 @@ test("MidaraGram: apagar a postagem tira o registro (e o post do canal tem o bot
   assert.equal((await apagarPostDoGram(null, "px"))?.autor, "a");
   assert.equal(C.POSTS.pegar("px"), null);
   assert.equal(await apagarPostDoGram(null, "px"), null, "apagar de novo não faz nada");
+});
+
+test("navegação do celular: 🏠 Início na última linha; rolagem com IDs diferentes e só quando não cabe", async () => {
+  const N = await import("../src/sistemas/celular/nav.ts");
+  const ultima = (p: { components: { toJSON(): unknown }[] }) => {
+    const c = p.components[0]!.toJSON() as { components: { type: number; components?: { custom_id?: string }[] }[] };
+    const linhas = c.components.filter((x) => x.type === 1);
+    return (linhas.at(-1)?.components ?? []).map((x) => x.custom_id);
+  };
+  const nav = N.navegacao({ id: "x:voltar" }).toJSON() as { components: { custom_id?: string }[] };
+  assert.deepEqual(nav.components.map((x) => x.custom_id), ["x:voltar", "cel:inicio"]);
+  assert.equal(N.rolagem("x:l", 0, 5, 8), null, "cabe tudo: sem rolagem");
+  const r = N.rolagem("x:l", 0, 20, 8)!.toJSON() as { components: { custom_id?: string }[] };
+  const ids = r.components.map((x) => x.custom_id);
+  assert.equal(new Set(ids).size, 4, "quatro IDs diferentes mesmo no topo");
+  assert.deepEqual(ids, ["x:l:0:t", "x:l:0:s", "x:l:4:d", "x:l:12:f"]);
+  // As telas de entrada dos apps que vêm de outros sistemas também terminam com o Início.
+  const { telaBanco } = await import("../src/sistemas/banco.ts");
+  const { telaHome } = await import("../src/sistemas/moradia-telas.ts");
+  const { telaDoTrabalho } = await import("../src/sistemas/trabalho.ts");
+  const { telaApp } = await import("../src/sistemas/compras.ts");
+  const { telaClassificados } = await import("../src/sistemas/celular/market.ts");
+  for (const p of [await telaBanco("a", undefined, 0xd9659f), await telaHome("a", 0xd9659f, null), await telaDoTrabalho("a", 0xd9659f), await telaApp("a", 0xd9659f), await telaClassificados("a", 0xd9659f, 0)]) {
+    assert.ok(ultima(p).includes("cel:inicio"), `sem Início: ${JSON.stringify(ultima(p))}`);
+    assert.deepEqual(foraDosLimitesV2(medirV2(p.components)), []);
+  }
+});
+
+test("MidaraMarket: anuncia um item da mochila e outra pessoa compra direto (conta → conta, item junto)", async () => {
+  const K = await import("../src/sistemas/celular/classificados.ts");
+  const { mochilaDe } = await import("../src/sistemas/mochila.ts");
+  MOCHILAS.gravar("a", { itens: [{ id: "celular_top", nome: "x", emoji: "📱", qtd: 1 }, { id: "onigiri", nome: "Onigiri", emoji: "🍙", qtd: 3 }] });
+  assert.equal(K.validarAnuncio("a", { item: "onigiri", qtd: 4, preco: 50, texto: "" }).ok, false, "mais do que tem");
+  assert.equal(K.validarAnuncio("a", { item: "onigiri", qtd: 3, preco: 0, texto: "" }).ok, false, "preço zero");
+  const v = K.validarAnuncio("a", { item: "onigiri", qtd: 3, preco: 50, texto: "fresquinhos" });
+  assert.ok(v.ok);
+  C.ANUNCIOS.gravar("an1", { ...(v as { anuncio: Omit<import("../src/sistemas/celular/dados.ts").Anuncio, "canal" | "mensagem"> }).anuncio, canal: "1", mensagem: "2" });
+  assert.equal(K.vendaveis("a").find((x) => x.id === "onigiri"), undefined, "o que está anunciado não anuncia de novo");
+  assert.equal(K.comprarAnuncio("a", "an1").ok, false, "o próprio anúncio");
+  E.mover("carteira:c", "banco:c", 100, "deposito", "teste");
+  const contaA = E.saldoDe("banco:a");
+  const contaC = E.saldoDe("banco:c");
+  const r = K.comprarAnuncio("c", "an1");
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.equal(E.saldoDe("banco:a"), contaA + 50);
+  assert.equal(E.saldoDe("banco:c"), contaC - 50);
+  assert.equal(mochilaDe("c").itens.find((x) => x.id === "onigiri")?.qtd, 3);
+  assert.equal(mochilaDe("a").itens.find((x) => x.id === "onigiri"), undefined);
+  assert.equal(C.ANUNCIOS.pegar("an1")?.comprador, "c");
+  assert.equal(K.comprarAnuncio("b", "an1").ok, false, "vendido não vende de novo");
+  // Vendedor sem o item na hora: não compra e o anúncio fecha.
+  C.ANUNCIOS.gravar("an2", { autor: "a", titulo: "1× Onigiri", texto: "", preco: 10, ativo: true, canal: "1", mensagem: "3", em: 1, item: "onigiri", qtd: 1 });
+  const sem = K.comprarAnuncio("b", "an2");
+  assert.equal(sem.ok, false);
+  assert.equal(C.ANUNCIOS.pegar("an2")?.ativo, false);
+  assert.equal(E.saldoDe("banco:a"), contaA + 50, "ninguém pagou nada");
 });

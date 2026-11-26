@@ -17,6 +17,9 @@ import { ATRIBUTOS } from "../data/racas.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
 import { desenharCartaz, desenharCracha } from "../ui/trabalho-imagem.ts";
+import { desenharLista, linhasDaLista } from "../ui/apps-imagem.ts";
+import { CIDADES, ESCOLAS } from "../data/cidades.ts";
+import { barraDoApp, horaDeBrasilia, inicioValido, navegacao, rolagem } from "./celular/nav.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import {
@@ -46,35 +49,47 @@ const ehVaga = (x: string): x is Vaga => x === "principal" || x === "meio";
 
 /** A tela do trabalho de quem abre (crachá se tem emprego, MidaraJobs se não): o app do celular usa. */
 export async function telaDoTrabalho(u: string, cor: number): Promise<Payload> {
-  return empregoDe(u) ? telaEmprego(u, cor) : telaJobs(u);
+  return empregoDe(u) ? telaEmprego(u, cor) : telaJobs(u, cor);
 }
 
-async function telaJobs(u: string, recado?: Recado): Promise<Payload> {
-  const a = anexos();
+const cidadeDa = (e: Empresa) => [...CIDADES, ...ESCOLAS].find((c) => c.chave === e.canal.split("_")[0])?.nome ?? "";
+const png = (b: Buffer, nome = "app.png") => [new AttachmentBuilder(b, { name: nome })];
+/** Uma empresa na lista do app: salário de entrada, cidade, atributo; contorno se você já pode entrar. */
+function linhaDaEmpresa(u: string, e: Empresa) {
+  const ok = podeContratar(u, e, vagaNova(u)).ok;
+  const c = cargosDe(e)[0]!;
+  const at = ATRIBUTOS.find((x) => x.chave === e.atributo);
+  const salario = Math.round(c.salario * (vagaNova(u) === "meio" ? FATOR_MEIO_PERIODO : 1));
+  return {
+    emoji: e.emoji, titulo: e.nome, destaque: ok, apagada: !vagasLivres(e, 0),
+    sub: `${ok ? "Você pode entrar ・ " : ""}${cidadeDa(e)} ・ ${e.tipo === "publica" ? "Pública" : "Comércio"} ・ ${at?.nome ?? ""} ・ ${vagasLivres(e, 0)} vaga(s)`,
+    direita: ienes(salario), corDireita: "#3F8F5A",
+  };
+}
+
+async function telaJobs(u: string, cor: number, recado?: Recado): Promise<Payload> {
   const celular = temCelular(u);
-  const abertas = EMPRESAS.filter((e) => podeContratar(u, e, vagaNova(u)).ok).length;
-  return cartao("personagens", [
-    tituloComIcone(await retratoDe(a, u, "💼"), "💼", "O que você quer fazer da vida?", "MidaraJobs, o app de vagas da cidade", "brilho",
-      celular ? `-# **${abertas}** vaga(s) em que você já cumpre os requisitos` : "-# 📵 Precisa de um celular para abrir o app"),
+  const abertas = EMPRESAS.filter((e) => podeContratar(u, e, vagaNova(u)).ok).sort((a, b) => cargosDe(b)[0]!.salario - cargosDe(a)[0]!.salario);
+  const janela = linhasDaLista({ resumo: true, rotulo: true });
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraJobs", emoji: "💼" }, "O que você quer fazer da vida?", {
+    resumo: [{ rotulo: "Vagas para você", valor: String(abertas.length) }, { rotulo: "Empresas", valor: String(EMPRESAS.length) }],
+    rotulo: "Onde você já pode entrar (o salário é por turno)",
+    linhas: abertas.slice(0, janela).map((e) => linhaDaEmpresa(u, e)),
+    vazio: { emoji: "💼", frase: "Ainda nenhuma vaga com os seus requisitos. Faça RP para subir de nível e veja todas as vagas." },
+  });
+  return cartao(cor, [
+    imagem("attachment://app.png", "MidaraJobs"),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
     texto([
-      "**Como funciona**",
-      "🎤 Para entrar, passe na **entrevista**: o minigame da empresa (1 tentativa por dia em cada uma)",
-      `🕐 **Bata o ponto** (o minigame mexe no salário: de −20% a +30%) e faça RP no lugar do trabalho: com **${MINIMO_DO_TURNO}** caracteres, o turno vale`,
-      "💴 O salário cai na sua **conta** do MiBank (/celular → 💳 MidaraPay)",
-      "📈 Juntando turnos e cumprindo os requisitos, a **promoção** vem sozinha",
-      `-# Até dois empregos: o segundo é de **meio período** (metade do salário, turno de ${minimoDoTurno("meio")} caracteres, até o 2º cargo) ・ 1 turno por dia em cada ・ 14 dias sem turno e a vaga volta a abrir`,
+      `🎤 Para entrar, passe na **entrevista** (o minigame da empresa, 1 tentativa por dia em cada) ・ 🕐 **Bata o ponto** e faça RP no lugar do trabalho: com **${MINIMO_DO_TURNO}** caracteres, o turno vale e o salário cai na conta.`,
+      `-# A promoção vem sozinha ・ até dois empregos (o segundo de meio período: metade do salário, ${minimoDoTurno("meio")} caracteres) ・ 14 dias sem turno e a vaga volta a abrir`,
     ].join("\n")),
-    rodape("Toda cidade precisa de gente trabalhando", "animado", u),
-    divisoria(),
     !celular ? texto("-# O MidaraJobs é um app: com um 📱 celular na mochila, as vagas aparecem aqui.") : null,
-    linha(botao({ id: "trab:vagas", rotulo: "Ver vagas", emoji: "📋", estilo: ButtonStyle.Primary, desativado: !celular })),
-  ], { banner: "trabalho", anexos: a.lista, efemera: true, modulo: "sistema" });
+    navegacao(null, botao({ id: "trab:vagas", rotulo: "Ver todas as vagas", emoji: "📋", estilo: ButtonStyle.Primary, desativado: !celular })),
+  ], { anexos: png(img), efemera: true, modulo: "sistema" });
 }
 
-async function telaVagas(u: string): Promise<Payload> {
-  const a = anexos();
+async function telaVagas(u: string, cor: number, inicio = 0): Promise<Payload> {
   const opcoes = (lista: Empresa[]) => lista.map((e) => {
     const ok = podeContratar(u, e, vagaNova(u)).ok;
     const at = ATRIBUTOS.find((x) => x.chave === e.atributo)!;
@@ -83,14 +98,24 @@ async function telaVagas(u: string): Promise<Payload> {
       descricao: `${ok ? "✅ Você pode se candidatar" : "Requisitos ou vaga faltando"} ・ ${e.tipo === "publica" ? "Pública" : "Comércio"} ・ ${at.nome}`.slice(0, 100),
     };
   });
-  return cartao("personagens", [
-    tituloComIcone(await a.icone("📋"), "📋", vagaNova(u) === "meio" ? "Vagas de meio período" : "Vagas abertas", `${EMPRESAS.length} empresas na cidade`, "brilho",
-      vagaNova(u) === "meio" ? `-# Seu segundo emprego: metade do salário, turno de ${minimoDoTurno("meio")} caracteres e no máximo o 2º cargo` : "-# Escolha uma para ver o cartaz: salário, vagas e requisitos"),
-    divisoria(),
+  // Primeiro as que você já pode, depois pelo salário.
+  const todas = [...EMPRESAS].sort((a, b) => Number(podeContratar(u, b, vagaNova(u)).ok) - Number(podeContratar(u, a, vagaNova(u)).ok) || cargosDe(b)[0]!.salario - cargosDe(a)[0]!.salario);
+  const janela = linhasDaLista({ rotulo: true, frase: true });
+  const i = inicioValido(inicio, todas.length, janela);
+  const meio = vagaNova(u) === "meio";
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraJobs", emoji: "📋" }, meio ? "Vagas de meio período" : "Vagas abertas", {
+    frase: meio ? `Seu segundo emprego: metade do salário, turno de ${minimoDoTurno("meio")} caracteres e no máximo o 2º cargo.` : "Contorno: você já cumpre os requisitos. Escolha no menu para ver o cartaz.",
+    rotulo: `Empresas ・ ${i + 1}-${Math.min(todas.length, i + janela)} de ${todas.length}`,
+    linhas: todas.slice(i, i + janela).map((e) => linhaDaEmpresa(u, e)),
+    posicao: { inicio: i, total: todas.length },
+  });
+  return cartao(cor, [
+    imagem("attachment://app.png", "Vagas do MidaraJobs"),
     // Em grupos de até 25 (o teto de um menu do Discord).
     ...gruposDeEmpresas().map((g) => menu(`trab:empresa:${g.id}`, g.rotulo, opcoes(g.lista))),
-    linha(botao({ id: "trab:jobs", rotulo: "Voltar", emoji: "↩️" })),
-  ], { anexos: a.lista, efemera: true, modulo: "sistema" });
+    rolagem("trab:vagas", i, todas.length, janela, Math.max(1, janela - 2)),
+    navegacao({ id: "trab:jobs", rotulo: "Voltar" }),
+  ], { anexos: png(img), efemera: true, modulo: "sistema" });
 }
 
 async function telaVaga(u: string, e: Empresa, cor: number): Promise<Payload> {
@@ -105,10 +130,8 @@ async function telaVaga(u: string, e: Empresa, cor: number): Promise<Payload> {
     imagem("attachment://vaga.png", `Vagas de ${e.nome}`),
     divisoria(),
     pode.ok ? null : texto(`-# ${pode.erro}`),
-    linha(
-      botao({ id: `trab:candidatar:${e.id}`, rotulo: "Candidatar", emoji: "✍️", estilo: ButtonStyle.Success, desativado: !pode.ok }),
-      botao({ id: "trab:vagas", rotulo: "Outras vagas", emoji: "↩️" }),
-    ),
+    navegacao({ id: "trab:vagas", rotulo: "Vagas" },
+      botao({ id: `trab:candidatar:${e.id}`, rotulo: "Candidatar", emoji: "✍️", estilo: ButtonStyle.Success, desativado: !pode.ok })),
   ], { anexos: [new AttachmentBuilder(png, { name: "vaga.png" })], efemera: true });
 }
 
@@ -118,6 +141,7 @@ async function telaConfirmar(u: string, e: Empresa): Promise<Payload> {
   const jogo = jogoDa(e.id);
   const feita = entrevistouHoje(u, e.id);
   return cartao("personagens", [
+    barraDoApp("MidaraJobs", "entrevista"),
     tituloComIcone(await a.icone(e.emoji), e.emoji, `Entrevista na ${e.nome}`, `Vaga de ${c.nome} ・ ${ienes(c.salario)} por turno`, "brilho"),
     divisoria(),
     texto([
@@ -131,10 +155,8 @@ async function telaConfirmar(u: string, e: Empresa): Promise<Payload> {
     texto(vagaNova(u) === "meio"
       ? `-# Meio período em ${mencao(e, u)}: metade do salário (${ienes(Math.round(c.salario * FATOR_MEIO_PERIODO))} por turno), turno de ${minimoDoTurno("meio")} caracteres, até o 2º cargo.`
       : `-# O trabalho acontece em ${mencao(e, u)}. Depois, dá para ter um segundo emprego, de meio período.`),
-    linha(
-      botao({ id: `trab:contratar:${e.id}`, rotulo: "Começar a entrevista", emoji: "🎤", estilo: ButtonStyle.Success, desativado: feita }),
-      botao({ id: `trab:vaga:${e.id}`, rotulo: "Voltar", emoji: "↩️" }),
-    ),
+    linha(botao({ id: `trab:contratar:${e.id}`, rotulo: "Começar a entrevista", emoji: "🎤", estilo: ButtonStyle.Success, desativado: feita })),
+    navegacao({ id: `trab:vaga:${e.id}`, rotulo: "Voltar" }),
   ], { anexos: a.lista, efemera: true, modulo: "sistema" });
 }
 
@@ -162,10 +184,10 @@ export async function imagemDoCracha(u: string, cor: number, vaga: Vaga = "princ
 async function telaEmprego(u: string, cor: number, recado?: Recado, vaga: Vaga = "principal"): Promise<Payload> {
   const emp = empregoDe(u, vaga);
   const e = emp && empresaPorId(emp.empresa);
-  const png = await imagemDoCracha(u, cor, vaga);
+  const cracha = await imagemDoCracha(u, cor, vaga);
   const outro = vaga === "meio" ? "principal" : "meio";
   const temOutro = !!empregoDe(u, outro);
-  if (!emp || !e || !png) return telaJobs(u, recado);
+  if (!emp || !e || !cracha) return telaJobs(u, cor, recado);
   const feito = emp.diaDoTurno === hojeEmBrasilia().chave;
   const ponto = emp.turno?.nivel ? RESULTADOS[emp.turno.nivel] : null;
   return cartao(cor, [
@@ -188,21 +210,21 @@ async function telaEmprego(u: string, cor: number, recado?: Recado, vaga: Vaga =
         : vaga === "principal" ? [botao({ id: "trab:vagas", rotulo: "Meio período", emoji: "➕" })] : []),
       botao({ id: `trab:demissao:${vaga}`, rotulo: "Pedir demissão", emoji: "🚪", estilo: ButtonStyle.Danger }),
     ),
-  ], { anexos: [new AttachmentBuilder(png, { name: "cracha.png" })], efemera: true });
+    navegacao(null),
+  ], { anexos: png(cracha, "cracha.png"), efemera: true });
 }
 
 async function telaDemissao(u: string, vaga: Vaga): Promise<Payload> {
   const a = anexos();
   const e = empresaPorId(empregoDe(u, vaga)?.empresa);
   return cartao("personagens", [
+    barraDoApp("MidaraJobs"),
     tituloComIcone(await a.icone("🚪"), "🚪", `Sair da ${e?.nome ?? "empresa"}?`, "Os turnos nela não voltam se você entrar de novo", "brilho"),
     divisoria(),
     aviso("aviso", "Você perde o cargo e os turnos desta empresa. O XP profissional e os salários pendentes continuam seus."),
     divisoria(),
-    linha(
-      botao({ id: `trab:demitir:${vaga}`, rotulo: "Pedir demissão", emoji: "🚪", estilo: ButtonStyle.Danger }),
-      botao({ id: "trab:jobs", rotulo: "Cancelar", emoji: "↩️" }),
-    ),
+    linha(botao({ id: `trab:demitir:${vaga}`, rotulo: "Pedir demissão", emoji: "🚪", estilo: ButtonStyle.Danger })),
+    navegacao({ id: "trab:jobs", rotulo: "Cancelar" }),
   ], { anexos: a.lista, efemera: true, modulo: "sistema" });
 }
 
@@ -232,19 +254,19 @@ export async function tratarTrabalho(i: Interaction): Promise<boolean> {
 
 async function escolheuEmpresa(i: StringSelectMenuInteraction, cor: number) {
   const e = empresaPorId(i.values[0]);
-  await i.editReply(edicao(e ? await telaVaga(i.user.id, e, cor) : await telaVagas(i.user.id)));
+  await i.editReply(edicao(e ? await telaVaga(i.user.id, e, cor) : await telaVagas(i.user.id, cor)));
 }
 
 async function clique(i: ButtonInteraction, acao: string, arg: string, cor: number, mostrar: (p: Payload) => Promise<void>) {
   const u = i.user.id;
   const vaga: Vaga = ehVaga(arg) ? arg : "principal";
-  const inicio = async (recado?: Recado, v: Vaga = vaga) => mostrar(empregoDe(u, v) ? await telaEmprego(u, cor, recado, v) : empregoDe(u) ? await telaEmprego(u, cor, recado) : await telaJobs(u, recado));
+  const inicio = async (recado?: Recado, v: Vaga = vaga) => mostrar(empregoDe(u, v) ? await telaEmprego(u, cor, recado, v) : empregoDe(u) ? await telaEmprego(u, cor, recado) : await telaJobs(u, cor, recado));
   switch (acao) {
     case "ver": return inicio();
     case "abrir": case "jobs": return inicio();
-    case "vagas": return mostrar(temCelular(u) ? await telaVagas(u) : await telaJobs(u, { tipo: "info", frase: "Precisa de um celular na mochila." }));
-    case "vaga": { const e = empresaPorId(arg); return mostrar(e ? await telaVaga(u, e, cor) : await telaVagas(u)); }
-    case "candidatar": { const e = empresaPorId(arg); return mostrar(e ? await telaConfirmar(u, e) : await telaVagas(u)); }
+    case "vagas": return mostrar(temCelular(u) ? await telaVagas(u, cor, Number(arg) || 0) : await telaJobs(u, cor, { tipo: "info", frase: "Precisa de um celular na mochila." }));
+    case "vaga": { const e = empresaPorId(arg); return mostrar(e ? await telaVaga(u, e, cor) : await telaVagas(u, cor)); }
+    case "candidatar": { const e = empresaPorId(arg); return mostrar(e ? await telaConfirmar(u, e) : await telaVagas(u, cor)); }
     case "contratar": {
       // Começa a ENTREVISTA (o minigame); contrata só no fim, se passar.
       const e = empresaPorId(arg);
@@ -320,7 +342,7 @@ async function seguir(i: MessageComponentInteraction | ModalSubmitInteraction, a
   const u = i.user.id;
   const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));
   const v: Vaga = turnoAberto(u) ?? "principal";
-  const inicio = async (recado: Recado, vv: Vaga = v) => mostrar(empregoDe(u, vv) ? await telaEmprego(u, cor, recado, vv) : await telaJobs(u, recado));
+  const inicio = async (recado: Recado, vv: Vaga = v) => mostrar(empregoDe(u, vv) ? await telaEmprego(u, cor, recado, vv) : await telaJobs(u, cor, recado));
   if (a.estado === "sem-partida") return inicio({ tipo: "info", frase: "Esse minigame já acabou." });
   if (a.estado === "continua") {
     const tipo = a.recado?.startsWith("Certo") ? "sucesso" : a.recado?.includes("outra chance") ? "aviso" : "erro";

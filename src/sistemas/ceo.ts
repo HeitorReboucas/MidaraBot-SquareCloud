@@ -10,17 +10,19 @@
 // IDs: ceo:<painel|repor> | ceo:pessoa (menu) | ceo:item (menu) | ceo:<promover|rebaixar|demitir>:<alvo>
 //      formulários ceoform:<promover|rebaixar|demitir>:<alvo> | ceoform:preco:<item>
 
-import { ButtonStyle, MessageFlags, type Interaction, type ModalSubmitInteraction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction, type ModalSubmitInteraction } from "discord.js";
 import { empresaPorId, indiceDoCeo, type Empresa } from "../data/empresas.ts";
 import { lojaDa, precoPadrao } from "../data/lojas.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
+import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
+import { barraDoApp, horaDeBrasilia, navegacao } from "./celular/nav.ts";
+import { desenharLista } from "../ui/apps-imagem.ts";
 import { avisoNaConversa } from "./celular/dados.ts";
 import { atualizarPainelDaLoja } from "./compras.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { saldoDe } from "./economia.ts";
 import { CARGO_MAXIMO_MEIO, PENDENTES, cargosDe, desligar, empregados, empregoDe, empregoNa, pagoNoMes, requisitos, tabelaDa, vagasLivres, type Emprego, type Vaga } from "./empregos.ts";
-import { FICHAS } from "./ficha/dados.ts";
+import { FICHAS, caminhoDaImagem } from "./ficha/dados.ts";
 import { LOJAS_CONFIG, prateleira, repor } from "./lojas.ts";
 import { ienes } from "./mochila.ts";
 import { campoDeTexto, formularioDeAdmin, motivoDe, registrar } from "./registro.ts";
@@ -101,31 +103,36 @@ export function mudarPreco(ceo: string, item: string, preco: number): Resultado 
 async function telaPainel(u: string, cor: number, recado?: Recado): Promise<Payload> {
   const e = empresaDoCeo(u);
   if (!e) return cartao("aviso", [aviso("bloqueio", "Só o CEO administra a empresa.")], { efemera: true, modulo: "sistema" });
-  const a = anexos();
   const cargos = cargosDe(e);
   const gente = empregados(e.id).filter(([x]) => x !== u).sort(([, x], [, y]) => y.cargo - x.cargo);
   const pendente = PENDENTES.todos().filter(([, p]) => p.empresa === e.id).reduce((s, [, p]) => s + p.valor, 0);
   const loja = lojaDa(e.id);
   const itens = loja ? prateleira(e.id) : [];
+  const quando = (ms: number) => new Date(ms).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: e.nome, emoji: e.emoji }, `Painel do CEO ・ ${cargos.at(-1)!.nome}`, {
+    resumo: [
+      { rotulo: "Caixa", valor: ienes(saldoDe(`empresa:${e.id}`)) }, { rotulo: "Folha do mês", valor: ienes(pagoNoMes(e.id)) },
+      { rotulo: "Pendente", valor: ienes(pendente), cor: pendente ? "#C2415B" : undefined },
+    ],
+    rotulo: `Equipe ・ ${gente.length} pessoa(s) ・ vagas ${cargos.slice(0, -1).map((c, n) => `${vagasLivres(e, n)}/${c.vagas}`).join(" ")}`,
+    altura: 80,
+    linhas: [
+      ...gente.slice(0, 20).map(([x, emp, v]) => ({
+        foto: caminhoDaImagem(FICHAS.pegar(x)?.aparencia), emoji: "👤", titulo: nome(x), destaque: !!emp.turno,
+        sub: `${cargos[emp.cargo]!.nome}${v === "meio" ? " (meio período)" : ""} ・ ${emp.ultimoTurno ? `último turno ${quando(emp.ultimoTurno)}` : "sem turno ainda"}${emp.turno ? " ・ trabalhando" : ""}`,
+        direita: `${emp.turnos} turno(s)`,
+      })),
+      ...itens.map((p) => ({ emoji: p.item.emoji, titulo: p.item.nome, sub: `Estoque ${p.estoque}/${p.maximo}`, direita: ienes(p.preco), apagada: !p.estoque })),
+    ],
+    vazio: { emoji: "👑", frase: "Ninguém trabalha aqui além de você." },
+  });
   return cartao(cor, [
-    tituloComIcone(await a.icone(e.emoji), "👑", e.nome, `Painel do CEO ・ ${cargos.at(-1)!.nome}`, "brilho",
-      `-# 💰 Caixa **${ienes(saldoDe(`empresa:${e.id}`))}** ・ folha do mês **${ienes(pagoNoMes(e.id))}**${pendente ? ` ・ ⚠️ pendente ${ienes(pendente)}` : ""}`),
+    imagem("attachment://app.png", `Painel do CEO: ${e.nome}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto(gente.length
-      ? gente.slice(0, 20).map(([x, emp, v]) => `**${nome(x)}** ・ ${cargos[emp.cargo]!.nome}${v === "meio" ? " (meio período)" : ""} ・ ${emp.turnos} turno(s)${emp.ultimoTurno ? ` ・ último <t:${Math.floor(emp.ultimoTurno / 1000)}:R>` : " ・ sem turno ainda"}${emp.turno ? " ・ 🕐" : ""}`).join("\n")
-      : "-# Ninguém trabalha aqui além de você."),
-    texto(`-# Vagas: ${cargos.slice(0, -1).map((c, n) => `${c.nome} ${vagasLivres(e, n)}/${c.vagas}`).join(" ・ ")}`),
     gente.length ? menu("ceo:pessoa", "👥 Escolha um funcionário", gente.slice(0, 25).map(([x, emp]) => ({ valor: x, rotulo: nome(x), descricao: cargos[emp.cargo]!.nome }))) : null,
-    loja ? divisoria() : null,
-    loja ? texto(itens.map((p) => `${p.item.emoji} **${p.item.nome}** ・ ${ienes(p.preco)} ・ 📦 ${p.estoque}/${p.maximo}`).join("\n")) : null,
     loja && itens.some((p) => faixaDePreco(e.id, p.id)) ? menu("ceo:item", "💲 Mudar o preço de um item", itens.filter((p) => faixaDePreco(e.id, p.id)).map((p) => ({ valor: p.id, rotulo: p.item.nome, emoji: p.item.emoji, descricao: `Agora ${ienes(p.preco)}` }))) : null,
-    linha(
-      ...(loja ? [botao({ id: "ceo:repor", rotulo: "Repor tudo (caixa)", emoji: "📦" })] : []),
-      botao({ id: "trab:jobs", rotulo: "Voltar ao crachá", emoji: "↩️" }),
-      botao({ id: "cel:inicio", rotulo: "Início", emoji: "🏠" }),
-    ),
-  ], { anexos: a.lista, efemera: true, modulo: "sistema" });
+    navegacao({ id: "trab:jobs", rotulo: "Crachá" }, ...(loja ? [botao({ id: "ceo:repor", rotulo: "Repor tudo (caixa)", emoji: "📦" })] : [])),
+  ], { anexos: [new AttachmentBuilder(img, { name: "app.png" })], efemera: true, modulo: "sistema" });
 }
 
 async function telaFuncionario(ceo: string, alvo: string, cor: number): Promise<Payload> {
@@ -136,6 +143,7 @@ async function telaFuncionario(ceo: string, alvo: string, cor: number): Promise<
   const prox = f.emp.cargo + 1 < indiceDoCeo(f.e) ? cargos[f.emp.cargo + 1]! : null;
   const req = prox ? requisitos(alvo, f.e, f.emp.cargo + 1, f.emp.turnos) : [];
   return cartao(cor, [
+    barraDoApp("MidaraJobs", "👑 painel do CEO"),
     tituloComIcone(await a.icone("👤"), "👤", nome(alvo), `${cargos[f.emp.cargo]!.nome} ・ ${f.e.nome}`, "brilho",
       `-# ${f.emp.turnos} turno(s) ・ desde <t:${Math.floor(f.emp.desde / 1000)}:d>`),
     divisoria(),
@@ -145,8 +153,8 @@ async function telaFuncionario(ceo: string, alvo: string, cor: number): Promise<
       botao({ id: `ceo:promover:${alvo}`, rotulo: "Promover", emoji: "📈", estilo: ButtonStyle.Success, desativado: !prox }),
       botao({ id: `ceo:rebaixar:${alvo}`, rotulo: "Rebaixar", emoji: "📉", desativado: f.emp.cargo === 0 }),
       botao({ id: `ceo:demitir:${alvo}`, rotulo: "Demitir", emoji: "🚪", estilo: ButtonStyle.Danger }),
-      botao({ id: "ceo:painel", rotulo: "Voltar", emoji: "↩️" }),
     ),
+    navegacao({ id: "ceo:painel", rotulo: "Voltar" }),
   ], { anexos: a.lista, efemera: true, modulo: "sistema" });
 }
 

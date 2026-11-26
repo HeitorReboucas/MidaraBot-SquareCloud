@@ -204,11 +204,19 @@ Já funcionam (24/11/2026):
   **Categoria 📱 MIDARAHUB** (pedido do dono, 25/11/2026; só quem TEM CELULAR vê: o bot dá e tira o cargo 📱 Celular
   sozinho, `src/sistemas/celular/cargo.ts`, perfil de canal "celular"): 📸・midaragram, 📰・midaranews (toda notícia vira post; a rotina
   posta as automáticas; **jornalista é EMPREGO**, pedido do dono: quem trabalha no **📰 Midara Shimbun** (empresa da
-  📢・redação-midara-shimbun, em Tokyo, minigame Revisão) escreve pelo app, com **imagem opcional** na matéria (`dados/news/`); a equipe também) e 🛍️・midaramarket (**classificados**: até 3
-  anúncios ativos por pessoa, pelo Market tier II; "💬 Tenho interesse" abre o MidaraChat com quem anunciou; a troca é
-  pelo /dar e /trocar). **Visual misto** (decisão do dono): Gram, Map, Match, News e **Pay** (o cartão do MiBank, refeito a pedido do dono) são telas de celular em imagem
-  (`src/ui/apps-imagem.ts`; miniaturas do Gram em `dados/gram/`); Chat, Jobs e Market em container com o esqueleto
-  padrão (barra do app no topo, 🏠 Início embaixo).
+  📢・redação-midara-shimbun, em Tokyo, minigame Revisão) escreve pelo app, com **imagem opcional** na matéria (`dados/news/`); a equipe também) e 🛍️・midaramarket (**classificados
+  com COMPRA DIRETA**, pedido do dono 26/11/2026, `celular/classificados.ts` regras e `market.ts` telas: anuncia-se um **item
+  da mochila** (catálogo), a quantidade e o preço do lote; quem compra paga pela **conta** e o dinheiro vai para a **conta**
+  de quem anunciou, item e dinheiro numa transação; o item fica na mochila até vender e, se sumir, a compra falha e o
+  anúncio fecha; tier III para anunciar e comprar; vendedor avisado no MidaraChat; "💬 Tenho interesse" continua).
+  **Telas do celular em IMAGEM** (pedido do dono, 26/11/2026; antes era "visual misto"): toda tela de app tem imagem de
+  celular **em pé, 1:2** (600 × 1200; kit `src/ui/celular-kit.ts`: moldura, `lista()` padrão, `resumo()`, `vazio()`), e a
+  **conversa do Chat é deitada** (`src/ui/chat-imagem.ts`, bolhas). O que a imagem mostra **não se repete em texto** no
+  chat. **Navegação padrão** (`celular/nav.ts`): a última linha é sempre [↩️ Voltar] [🏠 Início], em todos os apps
+  (Jobs, CEO, Pay, Home e lojas incluídos); lista que não cabe tem a linha de **rolagem** ⏫ 🔼 🔽 ⏬ (Chat sobe e desce a
+  conversa). Só o **minigame** não tem Início (sair no meio conta como Mal). Gram: abrir uma **postagem** no app (foto
+  grande em `dados/gram/<post>-g.jpg`, curtir, comentar, comentários com rolagem). Map: **mapa ilustrado** do Codex
+  (`assets/celular/mapa.webp`, lote 22; pinos em `PINOS` de `apps-imagem.ts`).
 - **Moradia** (`src/data/moradias.ts`, `src/sistemas/moradia.ts` regras, `moradia-canais.ts` Discord, `moradia-telas.ts` telas,
   25/11/2026, decidido com o dono): uma categoria por tipo: **🏢 APARTAMENTOS** (chave "moradias"), **🏡 CASAS** e **🏰 MANSÕES** (cheia com 50 canais, o bot abre "CASAS 2"). **TODA moradia é +18** e **só aparece para quem está na cidade dela** (cargo `loc_`; dono/moradores/convidados longe perdem a
   vista, o bot refaz ao viajar; descansar e baú pedem estar lá); **apartamento é sempre em Tokyo**

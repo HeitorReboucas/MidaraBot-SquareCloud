@@ -106,7 +106,14 @@ export const noticiasSemPost = () => NOTICIAS.todos().filter(([, n]) => !n.mensa
 
 // ---------------- MidaraMarket: classificados ----------------
 
-export interface Anuncio { autor: string; titulo: string; texto: string; preco: number | null; ativo: boolean; canal: string; mensagem: string; em: number }
+/**
+ * `item`/`qtd`: VENDA DIRETA (26/11/2026): o item do catálogo e a quantidade do lote, pelo `preco`; quem compra paga
+ * pelo app (classificados.ts). Sem item: anúncio antigo, de texto livre ("Tenho interesse" abre o MidaraChat).
+ */
+export interface Anuncio {
+  autor: string; titulo: string; texto: string; preco: number | null; ativo: boolean; canal: string; mensagem: string; em: number;
+  item?: string; qtd?: number; comprador?: string; vendidoEm?: number;
+}
 export const ANUNCIOS = colecao<Anuncio>("anuncios");
 export const MAX_ANUNCIOS_ATIVOS = 3;
 export const maxAnuncios = (u: string) => POR_TIER.anuncios[tierDe(u)] ?? 0;

@@ -18,7 +18,8 @@ import { randomUUID } from "node:crypto";
 import { AttachmentBuilder, ButtonStyle, ModalBuilder, type ButtonInteraction, type Interaction, type ModalSubmitInteraction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import { COR, aviso, botao, cabecalho, cartao, divisoria, edicao, imagem, linha, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
-import { desenharPay } from "../ui/apps-imagem.ts";
+import { desenharLista, desenharPay, linhasDaLista } from "../ui/apps-imagem.ts";
+import { barraDoApp, horaDeBrasilia, inicioValido, navegacao, rolagem } from "./celular/nav.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { anexos } from "../ui/icone.ts";
 import {
@@ -63,10 +64,9 @@ export const POR_PAGINA_DO_EXTRATO = 10;
 
 const nome = (u: string) => FICHAS.pegar(u)?.nome ?? "essa pessoa";
 
-/** Barra do app no topo das telas do banco (como os outros apps do celular). */
-const barraDoPay = () => texto(`📱 **MidaraPay** ・ 🕐 ${new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}`);
-/** Volta para a tela inicial do celular (tratado em celular/telas.ts). */
-const inicioDoCelular = () => botao({ id: "cel:inicio", rotulo: "Início", emoji: "🏠" });
+/** Barra do app no topo das telas do banco só de texto (as outras têm a imagem). */
+const barraDoPay = () => barraDoApp("MidaraPay");
+const png = (b: Buffer) => [new AttachmentBuilder(b, { name: "app.png" })];
 
 /** A tela do MidaraPay (pedido do dono, 25/11/2026: "seguindo o celular"): o cartão do MiBank em imagem, na cor pessoal. */
 export async function telaBanco(usuario: string, recado?: Recado, cor: number = COR.personagens): Promise<Payload> {
@@ -76,7 +76,7 @@ export async function telaBanco(usuario: string, recado?: Recado, cor: number = 
     const entrou = l.para === c;
     return { descricao: `${entrou ? "de" : "para"} ${nomeDaConta(entrou ? l.de : l.para)} ・ ${l.descricao}`, valor: ienes(l.valor), entrou };
   });
-  const png = await desenharPay(cor, new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }), {
+  const img = await desenharPay(cor, horaDeBrasilia(), {
     nome: nome(usuario), conta: ienes(saldoDaConta(usuario)), carteira: ienes(saldoDe(`carteira:${usuario}`)), investido: ienes(investimentoDe(usuario).saldo),
     chave: chave ?? null, movimentos,
   });
@@ -90,45 +90,46 @@ export async function telaBanco(usuario: string, recado?: Recado, cor: number = 
       botao({ id: "banco:depositar", rotulo: "Depositar", emoji: "⬇️", estilo: ButtonStyle.Primary }),
       botao({ id: "banco:sacar", rotulo: "Sacar", emoji: "⬆️" }),
       botao({ id: "banco:transferir", rotulo: falta(usuario, "transferir") ? "Transferir (tier II)" : "Transferir", emoji: "💸", estilo: ButtonStyle.Success, desativado: falta(usuario, "transferir") }),
-      botao({ id: "banco:extrato:0", rotulo: "Extrato", emoji: "🧾" }),
+      botao({ id: "banco:extrato:0:t", rotulo: "Extrato", emoji: "🧾" }),
       botao({ id: "banco:ranking", rotulo: falta(usuario, "ranking") ? "Ranking (tier IV)" : "Ranking", emoji: "🏆", desativado: falta(usuario, "ranking") }),
     ),
-    linha(
+    navegacao(null,
       botao({ id: "banco:investir", rotulo: falta(usuario, "investir") ? "Investimentos (tier III)" : "Investimentos", emoji: "📈", estilo: ButtonStyle.Success, desativado: falta(usuario, "investir") && !investimentoDe(usuario).saldo }),
       ...(chave ? [] : [botao({ id: "banco:chave", rotulo: "Escolher minha chave", emoji: "🔑", estilo: ButtonStyle.Primary })]),
-      inicioDoCelular(),
     ),
-  ], { anexos: [new AttachmentBuilder(png, { name: "app.png" })], efemera: true, modulo: "banco" });
+  ], { anexos: png(img), efemera: true, modulo: "banco" });
 }
 
 // ---------------- Investimentos ----------------
 
-async function telaInvestimentos(u: string, recado?: Recado): Promise<Payload> {
-  const a = anexos();
+async function telaInvestimentos(u: string, cor: number, recado?: Recado): Promise<Payload> {
   const inv = investimentoDe(u);
   const teto = tetoDe(u);
   const livre = liberado(u);
-  const prazo = inv.desde ? `<t:${Math.floor((inv.desde + PRAZO_MS) / 1000)}:R>` : "";
-  return cartao("personagens", [
-    barraDoPay(),
-    tituloComIcone(await a.icone("📈"), "📈", "Investimentos", "MidaraPay ・ renda passiva (bem baixa)", "brilho",
-      `-# Rende **${(TAXA_POR_DIA * 100).toLocaleString("pt-BR")}% ao dia**, pago pela reserva do MiBank`),
+  const libera = inv.desde ? new Date(inv.desde + PRAZO_MS).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraPay", emoji: "📈" }, `Investimentos ・ ${(TAXA_POR_DIA * 100).toLocaleString("pt-BR")}% ao dia`, {
+    resumo: [{ rotulo: "Aplicado agora", valor: ienes(inv.saldo) }, { rotulo: "Rende amanhã", valor: `~${ienes(inv.saldo ? rendimentoDoDia(inv.saldo) : 0)}`, cor: "#3F8F5A" }],
+    frase: "Renda passiva bem baixa, paga pela reserva do MiBank. Cada aplicação recomeça o prazo de 7 dias.",
+    rotulo: "Sua aplicação",
+    linhas: [
+      { emoji: "💰", titulo: "Você aplicou", sub: "Soma das aplicações", direita: ienes(inv.principal) },
+      { emoji: "🌱", titulo: "Já rendeu", sub: "No total, desde a primeira", direita: ienes(inv.rendido), corDireita: "#3F8F5A" },
+      { emoji: "📱", titulo: "Teto do seu celular", sub: "Quanto dá para deixar aplicado", direita: ienes(teto) },
+      { emoji: "🏦", titulo: "Na sua conta", sub: "De onde sai a aplicação", direita: ienes(saldoDaConta(u)) },
+      ...(inv.saldo ? [livre
+        ? { emoji: "✅", titulo: "Prazo cumprido", sub: "Resgate quanto quiser, sem multa", destaque: true }
+        : { emoji: "⏳", titulo: `Libera em ${libera}`, sub: "Antes: só resgate total, sem o rendimento e com 2% de multa" }] : []),
+    ],
+  });
+  return cartao(cor, [
+    imagem("attachment://app.png", "Investimentos"),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto([
-      `${cabecalho("💰", "Aplicado agora")}\n**${ienes(inv.saldo)}**${inv.saldo ? ` ・ amanhã rende ~**${ienes(rendimentoDoDia(inv.saldo))}**` : ""}`,
-      `-# Você aplicou ${ienes(inv.principal)} ・ já rendeu ${ienes(inv.rendido)} no total`,
-      `-# Teto do seu celular: **${ienes(teto)}** ・ na conta: ${ienes(saldoDaConta(u))}`,
-      inv.saldo ? (livre ? "✅ **Prazo cumprido:** resgate quanto quiser, sem multa." : `⏳ **Prazo de 7 dias:** libera ${prazo}. Antes disso, só resgate total, sem o rendimento e com 2% de multa.`) : null,
-    ].filter(Boolean).join("\n")),
-    rodape("Cada aplicação recomeça o prazo de 7 dias", "fofo", u),
-    divisoria(),
     linha(
       botao({ id: "banco:aplicar", rotulo: "Aplicar", emoji: "➕", estilo: ButtonStyle.Success, desativado: inv.saldo >= teto }),
       botao({ id: "banco:resgatar", rotulo: livre ? "Resgatar" : "Resgatar tudo (antecipado)", emoji: "➖", estilo: livre ? ButtonStyle.Primary : ButtonStyle.Danger, desativado: !inv.saldo }),
-      botao({ id: "banco:voltar", rotulo: "Voltar", emoji: "↩️" }), inicioDoCelular(),
     ),
-  ], { anexos: a.lista, efemera: true, modulo: "banco" });
+    navegacao({ id: "banco:voltar", rotulo: "MidaraPay" }),
+  ], { anexos: png(img), efemera: true, modulo: "banco" });
 }
 
 /** Resgate antes do prazo: mostra o que se perde e pede confirmação. */
@@ -144,10 +145,8 @@ async function telaResgateAntecipado(u: string): Promise<Payload> {
       `-# Perde o rendimento: ${ienes(perde)} ・ multa de 2%: ${ienes(multa)} (os dois voltam para a reserva)`,
     ].join("\n")),
     divisoria(),
-    linha(
-      botao({ id: "banco:resgatetudo", rotulo: "Resgatar tudo mesmo assim", emoji: "➖", estilo: ButtonStyle.Danger }),
-      botao({ id: "banco:investir", rotulo: "Voltar", emoji: "↩️" }), inicioDoCelular(),
-    ),
+    linha(botao({ id: "banco:resgatetudo", rotulo: "Resgatar tudo mesmo assim", emoji: "➖", estilo: ButtonStyle.Danger })),
+    navegacao({ id: "banco:investir", rotulo: "Voltar" }),
   ], { anexos: a.lista, efemera: true, modulo: "banco" });
 }
 
@@ -162,32 +161,28 @@ export function ranking(): { usuario: string; nome: string; total: number }[] {
 
 const MEDALHAS = ["🥇", "🥈", "🥉"];
 
-async function telaRanking(usuario: string): Promise<Payload> {
-  const a = anexos();
+async function telaRanking(usuario: string, cor: number): Promise<Payload> {
   const lista = ranking();
   const minha = lista.findIndex((x) => x.usuario === usuario);
-  const top = lista.slice(0, 10).map((x, n) => `${MEDALHAS[n] ?? `**${n + 1}.**`} ${x.usuario === usuario ? `__${x.nome}__` : x.nome} ・ **${ienes(x.total)}**`);
   const t = auditoria();
   const jogadores = t.carteiras + t.contas + t.investimentos;
   const pct = (v: number) => (t.emitido ? `${Math.round((v / t.emitido) * 100)}%` : "0%");
-  return cartao("personagens", [
-    barraDoPay(),
-    tituloComIcone(await a.icone("🏆"), "🏆", "Ranking do MiBank", "Os personagens com mais Mi-Yens (carteira + conta)", "brilho"),
-    divisoria(),
-    texto(top.length ? top.join("\n") : "-# Ninguém tem dinheiro ainda."),
-    minha >= 10 ? texto(`-# Você: **${minha + 1}º** de ${lista.length} ・ ${ienes(lista[minha]!.total)}`) : null,
-    divisoria(),
-    texto([
-      cabecalho("💴", "Dinheiro no servidor"),
-      `**${ienes(t.emitido)}** no total`,
-      `👥 Com os jogadores: **${ienes(jogadores)}** (${pct(jogadores)})`,
-      `🏢 Nos caixas das empresas: **${ienes(t.caixas)}** (${pct(t.caixas)})`,
-      `🏦 Na reserva do MiBank: **${ienes(t.reserva)}** (${pct(t.reserva)})`,
-    ].join("\n")),
-    rodape("O dinheiro só muda de mãos: nada nasce nem some", "fofo", usuario),
-    divisoria(),
-    linha(botao({ id: "banco:voltar", rotulo: "Voltar", emoji: "↩️" }), inicioDoCelular()),
-  ], { anexos: a.lista, efemera: true, modulo: "banco" });
+  const linhaDe = (x: { usuario: string; nome: string; total: number }, n: number) => ({
+    emoji: MEDALHAS[n] ?? "🏅", numero: n >= 3 ? n + 1 : undefined, titulo: x.nome, direita: ienes(x.total), destaque: x.usuario === usuario,
+    sub: x.usuario === usuario ? `Você ・ ${n + 1}º lugar` : `${n + 1}º lugar`,
+  });
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraPay", emoji: "🏆" }, "Ranking do MiBank ・ carteira + conta", {
+    resumo: [{ rotulo: `Jogadores ${pct(jogadores)}`, valor: ienes(jogadores) }, { rotulo: `Empresas ${pct(t.caixas)}`, valor: ienes(t.caixas) }, { rotulo: `Reserva ${pct(t.reserva)}`, valor: ienes(t.reserva) }],
+    rotulo: `Os mais ricos ・ ${ienes(t.emitido)} no servidor`,
+    altura: 78,
+    linhas: [...lista.slice(0, 10).map(linhaDe), ...(minha >= 10 ? [linhaDe(lista[minha]!, minha)] : [])],
+    vazio: { emoji: "🏆", frase: "Ninguém tem dinheiro ainda." },
+  });
+  return cartao(cor, [
+    imagem("attachment://app.png", "Ranking do MiBank"),
+    texto("-# O dinheiro só muda de mãos: nada nasce nem some."),
+    navegacao({ id: "banco:voltar", rotulo: "MidaraPay" }),
+  ], { anexos: png(img), efemera: true, modulo: "banco" });
 }
 
 /** Uma linha do extrato, vista pela conta `c`. */
@@ -214,21 +209,37 @@ export function blocoDoExtrato(c: Conta, pagina: number): { texto: string; pagin
   return { texto: daPagina.length ? daPagina.map(({ l, depois }) => linhaDoExtrato(l, c, depois)).join("\n") : "-# Nenhuma movimentação ainda.", paginas, pagina: p };
 }
 
-async function telaExtrato(usuario: string, pagina: number): Promise<Payload> {
-  const a = anexos();
-  const e = blocoDoExtrato(`banco:${usuario}`, pagina);
-  return cartao("personagens", [
-    barraDoPay(),
-    tituloComIcone(await a.icone("🧾"), "🧾", `Extrato de ${nome(usuario)}`, `Conta no MiBank ・ saldo ${ienes(saldoDaConta(usuario))}`, "brilho", `-# Página ${e.pagina + 1} de ${e.paginas}`),
-    divisoria(),
-    texto(e.texto),
-    divisoria(),
-    linha(
-      botao({ id: `banco:extrato:${e.pagina - 1}`, rotulo: "Mais novos", emoji: "◀️", desativado: e.pagina === 0 }),
-      botao({ id: `banco:extrato:${e.pagina + 1}`, rotulo: "Mais antigos", emoji: "▶️", desativado: e.pagina >= e.paginas - 1 }),
-      botao({ id: "banco:voltar", rotulo: "Voltar", emoji: "↩️" }), inicioDoCelular(),
-    ),
-  ], { anexos: a.lista, efemera: true, modulo: "banco" });
+/** O extrato no app (imagem), com rolagem: do mais novo para o mais antigo, com o saldo depois de cada um. */
+async function telaExtrato(usuario: string, inicio: number, cor: number): Promise<Payload> {
+  const c: Conta = `banco:${usuario}`;
+  const todos = extratoDe(c);
+  let saldo = saldoDe(c);
+  const comSaldo = todos.map((l) => {
+    const depois = saldo;
+    saldo -= l.para === c ? l.valor : -l.valor;
+    return { l, depois };
+  });
+  const janela = linhasDaLista({ resumo: true, rotulo: true });
+  const i = inicioValido(inicio, comSaldo.length, janela);
+  const dia = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MidaraPay", emoji: "🧾" }, `Extrato de ${nome(usuario)}`, {
+    resumo: [{ rotulo: "Saldo na conta", valor: ienes(saldoDaConta(usuario)) }, { rotulo: "Movimentos", valor: String(comSaldo.length) }],
+    rotulo: comSaldo.length ? `Do mais novo ・ ${i + 1}-${Math.min(comSaldo.length, i + janela)} de ${comSaldo.length}` : "Movimentações",
+    linhas: comSaldo.slice(i, i + janela).map(({ l, depois }) => {
+      const entrou = l.para === c;
+      return {
+        emoji: entrou ? "📥" : "📤", titulo: `${entrou ? "de" : "para"} ${nomeDaConta(entrou ? l.de : l.para)}`,
+        sub: `${dia(l.em)} ・ ${l.descricao} ・ saldo ${ienes(depois)}`, direita: `${entrou ? "+" : "−"} ${ienes(l.valor)}`, corDireita: entrou ? "#3F8F5A" : "#C2415B",
+      };
+    }),
+    posicao: { inicio: i, total: comSaldo.length },
+    vazio: { emoji: "🧾", frase: "Nenhuma movimentação ainda." },
+  });
+  return cartao(cor, [
+    imagem("attachment://app.png", `Extrato de ${nome(usuario)}`),
+    rolagem("banco:extrato", i, comSaldo.length, janela, Math.max(1, janela - 2), { topo: "Mais novos", fim: "Mais antigos" }),
+    navegacao({ id: "banco:voltar", rotulo: "MidaraPay" }),
+  ], { anexos: png(img), efemera: true, modulo: "banco" });
 }
 
 async function telaConfirmarTransferencia(de: string, para: string, chave: string, valor: number): Promise<Payload> {
@@ -242,10 +253,8 @@ async function telaConfirmarTransferencia(de: string, para: string, chave: strin
     texto(`**Valor:** ${ienesPorExtenso(valor)}\n**Sai de:** sua conta (fica com ${ienes(saldoDaConta(de) - valor)})`),
     aviso("aviso", "Confira o NOME do personagem: transferência feita não volta."),
     divisoria(),
-    linha(
-      botao({ id: `banco:enviar:${ordem}`, rotulo: "Transferir", emoji: "✅", estilo: ButtonStyle.Success }),
-      botao({ id: "banco:voltar", rotulo: "Cancelar", emoji: "↩️" }), inicioDoCelular(),
-    ),
+    linha(botao({ id: `banco:enviar:${ordem}`, rotulo: "Transferir", emoji: "✅", estilo: ButtonStyle.Success })),
+    navegacao({ id: "banco:voltar", rotulo: "Cancelar" }),
   ], { anexos: a.lista, efemera: true, modulo: "banco" });
 }
 
@@ -257,10 +266,8 @@ async function telaConfirmarChave(chave: string): Promise<Payload> {
     divisoria(),
     aviso("aviso", "A chave NÃO troca nunca depois de escolhida. Confira a escrita."),
     divisoria(),
-    linha(
-      botao({ id: `banco:confirmarchave:${chave}`, rotulo: "Confirmar", emoji: "✅", estilo: ButtonStyle.Success }),
-      botao({ id: "banco:voltar", rotulo: "Cancelar", emoji: "↩️" }), inicioDoCelular(),
-    ),
+    linha(botao({ id: `banco:confirmarchave:${chave}`, rotulo: "Confirmar", emoji: "✅", estilo: ButtonStyle.Success })),
+    navegacao({ id: "banco:voltar", rotulo: "Cancelar" }),
   ], { anexos: a.lista, efemera: true, modulo: "banco" });
 }
 
@@ -296,9 +303,9 @@ async function clique(i: ButtonInteraction, [acao = "", a1 = ""]: string[]) {
     : acao === "aplicar" || (acao === "investir" && !investimentoDe(u).saldo) ? "investir" : null;
   if (bloqueio && falta(u, bloqueio)) return tela(inicioDoBanco({ tipo: "bloqueio", frase: `Isso pede um celular tier ${NOME_DO_TIER[TIER_PARA[bloqueio]]} ou melhor.` }));
   if (acao === "voltar") return tela(inicioDoBanco());
-  if (acao === "extrato") return tela(telaExtrato(u, Number(a1) || 0));
-  if (acao === "ranking") return tela(telaRanking(u));
-  if (acao === "investir") return tela(telaInvestimentos(u));
+  if (acao === "extrato") return tela(telaExtrato(u, Number(a1) || 0, cor));
+  if (acao === "ranking") return tela(telaRanking(u, cor));
+  if (acao === "investir") return tela(telaInvestimentos(u, cor));
   if (acao === "aplicar") {
     const espaco = Math.max(0, tetoDe(u) - investimentoDe(u).saldo);
     return void (await i.showModal(formulario("aplicar", "Aplicar no investimento", [campoDeTexto("valor", `Quanto (até ${ienes(Math.min(espaco, saldoDaConta(u)))})`, { max: 12 })])));
@@ -309,7 +316,7 @@ async function clique(i: ButtonInteraction, [acao = "", a1 = ""]: string[]) {
   }
   if (acao === "resgatetudo") {
     const r = resgatar(u, investimentoDe(u).saldo);
-    return tela(telaInvestimentos(u, r.ok ? { tipo: "sucesso", frase: `Resgatado: ${ienes(r.recebido)} na conta${r.multa ? ` (multa ${ienes(r.multa)}, rendimento perdido ${ienes(r.perdeu)})` : ""}.` } : { tipo: "erro", frase: r.erro }));
+    return tela(telaInvestimentos(u, cor, r.ok ? { tipo: "sucesso", frase: `Resgatado: ${ienes(r.recebido)} na conta${r.multa ? ` (multa ${ienes(r.multa)}, rendimento perdido ${ienes(r.perdeu)})` : ""}.` } : { tipo: "erro", frase: r.erro }));
   }
   if (acao === "depositar") return void (await i.showModal(formulario("depositar", "Depositar na conta", [campoDeTexto("valor", `Quanto (em mãos: ${ienes(saldoDe(`carteira:${u}`))})`, { max: 12 })])));
   if (acao === "sacar") return void (await i.showModal(formulario("sacar", "Sacar da conta", [campoDeTexto("valor", `Quanto (na conta: ${ienes(saldoDaConta(u))})`, { max: 12 })])));
@@ -348,11 +355,11 @@ async function formularioEnviado(i: ModalSubmitInteraction, acao: string) {
   const valor = valorDe(i.fields.getTextInputValue("valor"));
   if (acao === "aplicar") {
     const r = aplicar(u, valor);
-    return tela(telaInvestimentos(u, r.ok ? { tipo: "sucesso", frase: `Aplicado: ${ienes(valor)}. O prazo de 7 dias recomeçou.` } : { tipo: "erro", frase: r.erro }));
+    return tela(telaInvestimentos(u, cor, r.ok ? { tipo: "sucesso", frase: `Aplicado: ${ienes(valor)}. O prazo de 7 dias recomeçou.` } : { tipo: "erro", frase: r.erro }));
   }
   if (acao === "resgatar") {
     const r = resgatar(u, valor);
-    return tela(telaInvestimentos(u, r.ok ? { tipo: "sucesso", frase: `Resgatado: ${ienes(r.recebido)} na conta.` } : { tipo: "erro", frase: r.erro }));
+    return tela(telaInvestimentos(u, cor, r.ok ? { tipo: "sucesso", frase: `Resgatado: ${ienes(r.recebido)} na conta.` } : { tipo: "erro", frase: r.erro }));
   }
   if (acao === "transferir") {
     const chave = i.fields.getTextInputValue("chave").trim().toLowerCase();
