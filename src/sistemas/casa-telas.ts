@@ -132,7 +132,7 @@ export async function telaComodo(u: string, cor: number, dono: string, tipo: Tip
 
 // ---------------- Confirmar a obra ----------------
 
-function telaConfirmar(u: string, cor: number, m: Moradia, oque: string, custo: number, h: number, ok: string, voltar: string): Payload {
+export function telaConfirmar(u: string, cor: number, m: Moradia, oque: string, custo: number, h: number, ok: string, voltar: string): Payload {
   const conta = saldoDaConta(u);
   return cartao(cor, [
     texto(`## 🔨 ${oque}\n-# ${nomeDaMoradia(m)}`),
