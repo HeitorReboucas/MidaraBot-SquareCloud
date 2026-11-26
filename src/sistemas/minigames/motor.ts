@@ -32,7 +32,8 @@ export type Resposta =
   | { tipo: "form"; campos: Record<string, string | readonly string[]> };
 
 /** fim: a rodada acabou (certa ou não). continua: o jogo andou um passo dentro da rodada (sequências). */
-export type Veredito = { fim: true; certo: boolean } | { fim: false; dados: unknown };
+/** `motivo`: o que deu errado, em poucas palavras (vira o recado da próxima tela no lugar de "Errou essa"). */
+export type Veredito = { fim: true; certo: boolean; motivo?: string } | { fim: false; dados: unknown };
 
 export interface Contexto {
   rodada: number;
@@ -40,13 +41,16 @@ export interface Contexto {
   prazo: number;
   /** Escolhas já feitas nos menus mg:m:<chave> desta rodada. */
   escolhas: Record<string, string>;
+  /** Como foram as rodadas anteriores (true = acertou). */
+  resultados?: readonly boolean[];
 }
 
 export interface Jogo<D = any> {
   nome: string;
-  /** O que fazer, numa linha (aparece em toda rodada). */
-  instrucao: string;
-  sortear(sorte: Sorte): D;
+  /** O que fazer, numa linha (aparece em toda rodada). Pode mudar com a rodada (a cozinha: uma etapa por rodada). */
+  instrucao: string | ((d: D, ctx: Contexto) => string);
+  /** `antes`: os dados da rodada anterior (ou da tentativa perdoada), para o jogo manter o que vale a partida toda. */
+  sortear(sorte: Sorte, antes?: D): D;
   corpo(d: D, ctx: Contexto): Promise<{ filhos: Filho[]; anexos?: AttachmentBuilder[] }> | { filhos: Filho[]; anexos?: AttachmentBuilder[] };
   formulario?(d: D): ModalBuilder;
   julgar(d: D, r: Resposta, agora: number, ctx: Contexto): Veredito;
@@ -70,6 +74,8 @@ export interface Partida {
   prazo: number;
   dados: unknown;
   escolhas: Record<string, string>;
+  /** Como foram as rodadas já jogadas (partidas antigas não têm). */
+  resultados?: boolean[];
 }
 
 /** Coleção "partidas": a partida em andamento de cada pessoa (uma por vez). */
@@ -104,24 +110,26 @@ export function donoDoJogo(id: string): { nome: string; emoji: string; atributo:
   return e ? { nome: e.nome, emoji: e.emoji, atributo: e.atributo } : jogoDa(id)?.dono ?? null;
 }
 
-export const contexto = (p: Partida): Contexto => ({ rodada: p.rodada, inicio: p.inicio, prazo: p.prazo, escolhas: p.escolhas });
+export const contexto = (p: Partida): Contexto => ({ rodada: p.rodada, inicio: p.inicio, prazo: p.prazo, escolhas: p.escolhas, resultados: p.resultados ?? [] });
+/** A instrução da rodada (fixa ou pela rodada). */
+export const instrucaoDe = (jogo: Jogo, p: Partida) => (typeof jogo.instrucao === "function" ? jogo.instrucao(p.dados, contexto(p)) : jogo.instrucao);
 
 /** Começa a partida da pessoa naquela empresa (substitui uma antiga). */
-export function iniciarPartida(usuario: string, empresa: string, modo: Modo, agora = Date.now(), sorte: Sorte = Math.random): Partida | null {
+export function iniciarPartida(usuario: string, empresa: string, modo: Modo, agora = Date.now(), sorte: Sorte = Math.random, segundosExtra = 0): Partida | null {
   const jogo = jogoDa(empresa);
   const dono = donoDoJogo(empresa);
   if (!jogo || !dono) return null;
   const atributo = FICHAS.pegar(usuario)?.atributos[dono.atributo] ?? 1;
   // O 💻 Escritório de casa dá segundos a mais por rodada (cômodos, casa-efeitos.ts).
-  const segundos = segundosPorRodada(atributo) + segundosDoEscritorio(usuario);
+  const segundos = segundosPorRodada(atributo) + segundosDoEscritorio(usuario) + segundosExtra;
   return PARTIDAS.gravar(usuario, {
     empresa, modo, rodada: 0, acertos: 0, perdoes: margemDeErro(atributo), segundos,
-    inicio: agora, prazo: agora + segundos * 1000, dados: jogo.sortear(sorte), escolhas: {},
+    inicio: agora, prazo: agora + segundos * 1000, dados: jogo.sortear(sorte), escolhas: {}, resultados: [],
   });
 }
 
 export type Andamento =
-  | { estado: "continua"; partida: Partida; recado?: string }
+  | { estado: "continua"; partida: Partida; recado?: string; acertou?: boolean }
   | { estado: "fim"; empresa: string; modo: Modo; nivel: Nivel; acertos: number }
   | { estado: "sem-partida" };
 
@@ -135,17 +143,20 @@ export function responder(usuario: string, r: Resposta, agora = Date.now(), sort
   if (!v.fim) return { estado: "continua", partida: PARTIDAS.gravar(usuario, { ...p, dados: v.dados }) };
   // Errou (ou o tempo acabou) com margem: outra chance na mesma rodada, com outra situação.
   if (!v.certo && p.perdoes > 0) {
-    const novo = { ...p, perdoes: p.perdoes - 1, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte), escolhas: {} };
-    return { estado: "continua", partida: PARTIDAS.gravar(usuario, novo), recado: `${atrasou ? "O tempo acabou" : "Não foi dessa vez"}, mas o seu atributo te deu outra chance!` };
+    const novo = { ...p, perdoes: p.perdoes - 1, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte, p.dados), escolhas: {} };
+    const erro = atrasou ? "O tempo acabou" : v.motivo ?? "Não foi dessa vez";
+    return { estado: "continua", partida: PARTIDAS.gravar(usuario, novo), recado: `${erro}, mas o seu atributo te deu outra chance!` };
   }
   const acertos = p.acertos + (v.certo ? 1 : 0);
   const rodada = p.rodada + 1;
+  const resultados = [...(p.resultados ?? []), v.certo];
   if (rodada >= RODADAS) {
     PARTIDAS.apagar(usuario);
     return { estado: "fim", empresa: p.empresa, modo: p.modo, nivel: nivelPelosAcertos(acertos), acertos };
   }
-  const prox = { ...p, rodada, acertos, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte), escolhas: {} };
-  return { estado: "continua", partida: PARTIDAS.gravar(usuario, prox), recado: v.certo ? "Certo!" : atrasou ? "O tempo acabou." : "Errou essa." };
+  const prox = { ...p, rodada, acertos, resultados, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte, p.dados), escolhas: {} };
+  const recado = v.certo ? "Certo!" : atrasou ? "O tempo acabou." : v.motivo ? `${v.motivo}.` : "Errou essa.";
+  return { estado: "continua", partida: PARTIDAS.gravar(usuario, prox), recado, acertou: v.certo && !atrasou };
 }
 
 /** Escolha num menu mg:m:<chave> (fica guardada até o mg:ok). */

@@ -168,6 +168,13 @@ export const RECEITAS: readonly Receita[] = [
   { item: "curry_caseiro", nivel: 3, ingredientes: 4, porcoes: 3 },
   { item: "nabe", nivel: 4, ingredientes: 6, porcoes: 5 },
 ];
+/** Prática na cozinha (pedido do dono, 26/11/2026): cada prato COM CAPRICHO dá pontos pela nota; o nível de cozinheiro
+ *  dá segundos a mais por rodada no minigame (o índice do nível: Aprendiz 0 ... Mestre-cuca +4 s). O rápido não conta. */
+export const PONTOS_DE_PRATICA = { excelente: 3, bom: 2, raspando: 1, mal: 0 } as const;
+export const NIVEIS_DE_COZINHEIRO: readonly { nome: string; pontos: number }[] = [
+  { nome: "Aprendiz", pontos: 0 }, { nome: "Ajudante de cozinha", pontos: 15 }, { nome: "Cozinheiro(a)", pontos: 40 },
+  { nome: "Chef da casa", pontos: 90 }, { nome: "Mestre-cuca", pontos: 160 },
+];
 /** A cozinha no nível 5 faz uma porção a mais em toda receita. */
 export const PORCAO_EXTRA_NO_NIVEL = 5;
 export const ID_DOS_INGREDIENTES = "ingredientes";

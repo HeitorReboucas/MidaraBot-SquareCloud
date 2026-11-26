@@ -292,8 +292,13 @@ Já funcionam (24/11/2026):
   a cada clique, 26/11/2026, `minigames/jogos-cozinha.ts` + `ui/cozinha-imagem.ts`: 3 etapas sorteadas entre as da receita (🧺 cesta,
   🔪 cortar, 🥄 panela e mexer, 🧂 temperar, 🔥 fogo, 🍳 frigideira); os GIFs do relógio seguem o tempo (brilham no ponto); no fim a
   **mascote** prova e reage pela nota; panelas de **inox** (o dono não quer rosa nelas); Destreza; Excelente +1 porção, Mal queima uma;
-  os Ingredientes saem ao começar e a panela largada conta Mal. Arte própria de ingrediente/tempero em `rp_ing_<id>.png`, da mascote em
-  `rp_mascote_encantada`/`rp_mascote_decepcionada` (sem ela, Twemoji e a mascote de sempre). GIF pede sharp 0.34+), 🛋️ Sala (**RP dentro da moradia dá
+  os Ingredientes saem ao começar e a panela largada conta Mal. Erro diz o motivo ("O morango não vai nessa receita", "Passou do
+  ponto"), a mascote tem 4 falas por nota, a ficha tem a **faixa das 3 etapas** (✓/✗), a página da receita e o prato (3 **estrelas**)
+  são imagens. **Prática na cozinha** (`PRATICA`, `NIVEIS_DE_COZINHEIRO` em comodos.ts): Excelente 3, Bom 2, Raspando 1 ponto;
+  Aprendiz → Ajudante (15) → Cozinheiro(a) (40) → Chef da casa (90) → Mestre-cuca (160), cada nível +1 s por etapa. Arte: ingredientes
+  e temperos em `assets/emojis/rp_ing_<id>.png` (lote 31), mascote `rp_mascote_encantada`/`_decepcionada` (31b), **utensílios e o
+  tampo da mesa** em `assets/cozinha/<nome>.png` (31c: tábua, faca, colher, cesta, pratinho, panela de cima/de lado, tampa, fogão,
+  boca, frigideira, tigela, prato); sem a arte, o desenho de código entra. GIF pede sharp 0.34+), 🛋️ Sala (**RP dentro da moradia dá
   20-100% do XP**, `progresso.ts`), 📦 Armazém (o baú), 💻 Escritório (+1-5 s nos minigames), 🅿️ Garagem (combustível −10-50% saindo da
   cidade da casa, `cotarPara`), 🌱 Horta (regar 1×/dia: Ingredientes e rosas), e só na mansão 🧖 Spa (convidados usam), 🏋️ Academia
   (treino 1×/dia: XP, gasta o corpo), 🍷 Adega (baú só de bebidas), 🛬 Heliponto (manutenção das aeronaves −25-75%). **Obra**: só o

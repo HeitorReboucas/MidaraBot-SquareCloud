@@ -6,7 +6,7 @@ import { aviso, cartao, divisoria, texto, type Payload, type TipoAviso } from ".
 import "./jogos.ts";
 import "./jogos-estudo.ts";
 import "./jogos-cozinha.ts";
-import { RODADAS, contexto, donoDoJogo, jogoDa, margemDeErro, segundosPorRodada, type Modo, type Partida } from "./motor.ts";
+import { RODADAS, contexto, donoDoJogo, instrucaoDe, jogoDa, margemDeErro, segundosPorRodada, type Modo, type Partida } from "./motor.ts";
 
 const QUAL: Record<Modo, (nome: string) => string> = {
   entrevista: (n) => `Entrevista na ${n}`,

@@ -16,13 +16,13 @@ import { desenharLista } from "../ui/apps-imagem.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, rodape, texto, type Payload, type TipoAviso } from "../ui/container.ts";
 import { desenharPlanta } from "../ui/planta-imagem.ts";
 import {
-  cancelarObra, comecarComCapricho, comodoDe, concluirObras, construiveis, construir, cozinhar, evoluir, podeCancelarObra, porcoesDa, porcoesPeloPlacar,
+  cancelarObra, comecarComCapricho, comodoDe, cozinheiroDe, concluirObras, construiveis, construir, cozinhar, evoluir, podeCancelarObra, porcoesDa, porcoesPeloPlacar,
   proximoNivel, receitasDa, reembolsoDaObra, usar, type PratoServido,
 } from "./casa.ts";
 import { comodosDe, espacoDaAdega, espacoDoBau, espacosLivres, maxMoradores, nivelDo, nomeDoComodo, ocupadoNoBau, segundosDoEscritorio, semLuz } from "./casa-efeitos.ts";
 import { RECEITAS, ID_DOS_INGREDIENTES } from "../data/comodos.ts";
-import { desenharPrato } from "../ui/cozinha-imagem.ts";
-import { idDoJogo } from "./minigames/jogos-cozinha.ts";
+import { desenharPrato, desenharReceita } from "../ui/cozinha-imagem.ts";
+import { EMOJI_DA_ETAPA, INGREDIENTES_DA_MESA, NA_RECEITA, idDoJogo } from "./minigames/jogos-cozinha.ts";
 import { RESULTADOS, type Nivel } from "./minigames/motor.ts";
 import { telaDoMinigame, vantagemDoAtributo } from "./minigames/tela.ts";
 import { mochilaDe } from "./mochila.ts";
@@ -151,49 +151,59 @@ export async function telaComodo(u: string, cor: number, dono: string, tipo: Tip
 
 // ---------------- 🍳 A receita (rápido ou com capricho) ----------------
 
-export function telaReceita(u: string, cor: number, dono: string, tipo: TipoDeMoradia, item: string, recado?: Recado, noCelular = true): Payload {
+export async function telaReceita(u: string, cor: number, dono: string, tipo: TipoDeMoradia, item: string, recado?: Recado, noCelular = true): Promise<Payload> {
   const m = moradiaDe(dono, tipo);
   const r = RECEITAS.find((x) => x.item === item);
   const prato = itemPorId(item);
+  const cena = NA_RECEITA[item];
   const id = `${dono}:${tipo}`;
   const voltar = { id: `comodo:c:${id}:cozinha`, rotulo: "Cozinha" };
-  if (!m || !r || !prato || !entraEm(u, m)) return cartao("aviso", [aviso("erro", "Essa receita não está mais aqui."), rodapeNav(noCelular, voltar)], { efemera: true, modulo: "celular" });
+  if (!m || !r || !prato || !cena || !entraEm(u, m)) return cartao("aviso", [aviso("erro", "Essa receita não está mais aqui."), rodapeNav(noCelular, voltar)], { efemera: true, modulo: "celular" });
   const nivel = nivelDo(m, "cozinha");
   const porcoes = porcoesDa(r, nivel);
   const tem = mochilaDe(u).itens.find((x) => x.id === ID_DOS_INGREDIENTES)?.qtd ?? 0;
   const falta = tem < r.ingredientes;
+  const ck = cozinheiroDe(u);
+  // A página da receita é uma imagem: o prato, o que leva, as etapas, as porções por nota e o nível de cozinheiro.
+  const png = await desenharReceita({ nome: prato.nome, emoji: prato.emoji }, {
+    ingredientes: cena.ingredientes.map((x) => INGREDIENTES_DA_MESA[x]!),
+    etapas: cena.etapas.map((ops) => ops.map((e) => EMOJI_DA_ETAPA[e])),
+    porcoes: { rapido: porcoes, excelente: porcoesPeloPlacar(porcoes, "excelente"), normal: porcoes, mal: porcoesPeloPlacar(porcoes, "mal") },
+    tem, gasta: r.ingredientes, nivelDaCozinha: nivel,
+    cozinheiro: { nome: ck.nome, pontos: ck.pontos, proximo: ck.proximo, segundos: ck.indice },
+  });
   const destreza = FICHAS.pegar(u)?.atributos.destreza ?? 1;
-  const p = (n: number) => `${n} porç${n === 1 ? "ão" : "ões"}`;
   return cartao(cor, [
     texto(`## ${prato.emoji} ${prato.nome}
--# 🍳 Cozinha nível ${nivel} ・ ${r.ingredientes} 🥕 Ingredientes (você tem ${tem}) ・ ${p(porcoes)} ・ ${prato.efeito}`),
+-# ${prato.efeito}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto([
-      `⚡ **Rápido:** sai na hora, ${p(porcoes)}.`,
-      "👩‍🍳 **Com capricho:** a mesa de preparo em 3 etapas, sorteadas entre as da receita: 🧺 separar na cesta, 🔪 cortar, 🥄 panela e mexer, 🧂 temperar, 🔥 fogo ou 🍳 frigideira. No fim, a mascote prova.",
-      `🌟 Excelente: **${p(porcoesPeloPlacar(porcoes, "excelente"))}** ・ ✨ Bom e 😅 Raspando: ${p(porcoes)} ・ 💦 Mal: ${porcoesPeloPlacar(porcoes, "mal") ? `**${p(porcoesPeloPlacar(porcoes, "mal"))}** (uma queima)` : "**queima tudo**"}`,
-    ].join("\n")),
-    texto(`-# ${vantagemDoAtributo(idDoJogo(item), destreza, segundosDoEscritorio(u))}. Os Ingredientes vão para a panela quando você começa: largar no meio conta como Mal.`),
+    imagem("attachment://receita.png", `Receita: ${prato.nome}`),
+    texto(`-# ${vantagemDoAtributo(idDoJogo(item), destreza, segundosDoEscritorio(u) + ck.indice)}. Os Ingredientes vão para a panela quando você começa: largar no meio conta como Mal.`),
     linha(
       botao({ id: `comodo:rap:${id}:${item}`, rotulo: "Rápido", emoji: "⚡", estilo: ButtonStyle.Primary, desativado: falta }),
       botao({ id: `comodo:cap:${id}:${item}`, rotulo: "Com capricho", emoji: "👩‍🍳", estilo: ButtonStyle.Success, desativado: falta }),
     ),
     rodapeNav(noCelular, voltar),
-  ], { efemera: true, modulo: "celular" });
+  ], { anexos: [new AttachmentBuilder(png, { name: "receita.png" })], efemera: true, modulo: "celular" });
 }
 
-/** O fim do capricho: o prato pronto (ou queimado) em imagem, com o placar. trabalho.ts chama quando o minigame acaba. */
+/** O fim do capricho: o prato pronto (ou queimado) em imagem, com as estrelas e a mascote. trabalho.ts chama quando o minigame acaba. */
 export async function telaDoPratoPronto(cor: number, servido: PratoServido | null, nivel: Nivel, acertos: number): Promise<Payload> {
   const res = RESULTADOS[nivel];
   if (!servido) return cartao("aviso", [aviso("info", `${res.emoji} ${res.nome}, mas a panela já tinha saído do fogo.`)], { efemera: true, modulo: "celular" });
   const prato = itemPorId(servido.item);
-  const img = await desenharPrato({ nome: prato?.nome ?? servido.item, emoji: prato?.emoji ?? "🍳" }, servido.porcoes, nivel, `${res.nome} (${acertos}/3)`, servido.queimou);
+  const img = await desenharPrato({ nome: prato?.nome ?? servido.item, emoji: prato?.emoji ?? "🍳" }, {
+    porcoes: servido.porcoes, nota: nivel, acertos, queimou: servido.queimou,
+    cozinheiro: { nome: servido.pratica.nivel.nome, subiu: servido.pratica.subiu },
+  });
   const nome = img.gif ? "prato.gif" : "prato.png";
   const id = `${servido.dono}:${servido.tipo}`;
+  const ck = servido.pratica.nivel;
+  const pratica = servido.pratica.ganhou ? ` ・ +${servido.pratica.ganhou} de prática${ck.proximo ? ` (${ck.pontos}/${ck.proximo.pontos})` : ""}` : "";
   return cartao(cor, [
     imagem(`attachment://${nome}`, servido.queimou ? "O prato queimou" : "Prato pronto"),
     aviso(servido.queimou || nivel === "mal" ? "aviso" : "sucesso", `${res.emoji} **${res.nome}** (${acertos}/3). ${servido.frase}`),
+    texto(`-# 👩‍🍳 ${ck.nome}${pratica}`),
     linha(
       botao({ id: `comodo:cap:${id}:${servido.item}`, rotulo: "Cozinhar de novo", emoji: "👩‍🍳", estilo: ButtonStyle.Success }),
       botao({ id: `comodo:c:${id}:cozinha`, rotulo: "Voltar à cozinha", emoji: "↩️" }),
@@ -310,14 +320,14 @@ export async function tratarComodo(i: Interaction): Promise<boolean> {
       if (publico) return void (await mostrar(cartao("aviso", [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true }))), true;
       return void (await mostrar(await telaComodo(u, cor, dono, tipo, c.id, res(r)))), true;
     }
-    case "coz": return void (await mostrar(telaReceita(u, cor, dono, tipo, valor, undefined, noCelular))), true;
+    case "coz": return void (await mostrar(await telaReceita(u, cor, dono, tipo, valor, undefined, noCelular))), true;
     case "rap": {
       const r = cozinhar(u, dono, tipo, extra);
       return void (await mostrar(await telaComodo(u, cor, dono, tipo, "cozinha", res(r), noCelular))), true;
     }
     case "cap": {
       const r = comecarComCapricho(u, dono, tipo, extra);
-      if (!r.ok) return void (await mostrar(telaReceita(u, cor, dono, tipo, extra, { tipo: "erro", frase: r.erro }, noCelular))), true;
+      if (!r.ok) return void (await mostrar(await telaReceita(u, cor, dono, tipo, extra, { tipo: "erro", frase: r.erro }, noCelular))), true;
       return void (await mostrar(await telaDoMinigame(r.partida, cor))), true;
     }
     case "ev": {

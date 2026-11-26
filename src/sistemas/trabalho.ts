@@ -371,7 +371,7 @@ async function seguir(i: MessageComponentInteraction | ModalSubmitInteraction, a
   const inicio = async (recado: Recado, vv: Vaga = v) => mostrar(await telaDoTrabalho(u, cor, recado, vv));
   if (a.estado === "sem-partida") return inicio({ tipo: "info", frase: "Esse minigame já acabou." });
   if (a.estado === "continua") {
-    const tipo = a.recado?.startsWith("Certo") ? "sucesso" : a.recado?.includes("outra chance") ? "aviso" : "erro";
+    const tipo = a.acertou ? "sucesso" : a.recado?.includes("outra chance") ? "aviso" : "erro";
     return mostrar(await telaDoMinigame(a.partida, cor, a.recado ? { tipo, frase: a.recado } : undefined));
   }
   // Vestibular e prova são dos estudos (src/sistemas/estudos-telas.ts); o teste da equipe só mostra o placar.

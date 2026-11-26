@@ -161,6 +161,32 @@ test("cozinha com capricho: Ingredientes saem ao começar, porções pelo placar
   assert.equal(C.comecarComCapricho("b", "a", "casa", "curry_caseiro", t0).ok, false, "quem não mora não cozinha");
 });
 
+test("prática na cozinha: pontos pela nota, níveis de cozinheiro dão segundos no capricho", async () => {
+  const MO = await import("../src/sistemas/minigames/motor.ts");
+  C.PRATICA.apagar("a");
+  assert.equal(C.cozinheiroDe("a").nome, "Aprendiz");
+  MOCHILAS.gravar("a", { itens: [{ id: "ingredientes", nome: "Ingredientes", emoji: "🥕", qtd: 40 }] });
+  const cozinhar = (nota: "excelente" | "bom" | "raspando" | "mal") => {
+    assert.ok(C.comecarComCapricho("a", "a", "casa", "refeicao_caseira", t0).ok);
+    MO.PARTIDAS.apagar("a");
+    return C.servirPrato("a", nota)!;
+  };
+  assert.equal(cozinhar("raspando").pratica.ganhou, 1);
+  assert.equal(cozinhar("mal").pratica.ganhou, 0);
+  let ultimo = cozinhar("excelente");
+  for (let k = 0; k < 4; k++) ultimo = cozinhar("excelente");
+  assert.equal(C.PRATICA.pegar("a")!.pontos, 16);
+  assert.ok(ultimo.pratica.subiu, "passou de 15: subiu");
+  assert.equal(ultimo.pratica.nivel.nome, D.NIVEIS_DE_COZINHEIRO[1]!.nome);
+  assert.match(ultimo.frase, /Ajudante/);
+  assert.equal(C.PRATICA.pegar("a")!.excelentes, 5);
+  const r = C.comecarComCapricho("a", "a", "casa", "refeicao_caseira", t0);
+  assert.ok(r.ok);
+  assert.equal(r.ok && r.partida.segundos, MO.segundosPorRodada(3) + F.segundosDoEscritorio("a") + 1, "Ajudante: +1 s por etapa");
+  MO.PARTIDAS.apagar("a");
+  C.servirPrato("a", "bom");
+});
+
 test("horta: uma vez por dia por moradia; colhe pelo nível", () => {
   MOCHILAS.gravar("a", { itens: [] });
   C.definirNivel("a", "casa", "horta", 1, 4);
@@ -229,8 +255,8 @@ test("telas dos cômodos cabem no Discord (planta, cômodo, cozinha, post da man
     await T.telaPlanta("a", 0xffaacc, "a", "mansao"), await T.telaPlanta("a", 0xffaacc, "a", "apartamento", undefined, false),
     await T.telaComodo("a", 0xffaacc, "a", "casa", "cozinha"), await T.telaComodo("a", 0xffaacc, "a", "mansao", "quarto"),
     T.cartaoDoComodo(m, C.comodoDe(m, "spa")!),
-    T.telaReceita("a", 0xffaacc, "a", "casa", "curry_caseiro"), T.telaReceita("a", 0xffaacc, "a", "casa", "nabe", undefined, false),
-    await T.telaDoPratoPronto(0xffaacc, { dono: "a", tipo: "casa", item: "nabe", porcoes: 6, queimou: false, frase: "Ficou perfeito!" }, "excelente", 3),
+    await T.telaReceita("a", 0xffaacc, "a", "casa", "curry_caseiro"), await T.telaReceita("a", 0xffaacc, "a", "casa", "nabe", undefined, false),
+    await T.telaDoPratoPronto(0xffaacc, { dono: "a", tipo: "casa", item: "nabe", porcoes: 6, queimou: false, frase: "Ficou perfeito!", pratica: { ganhou: 3, nivel: C.cozinheiroDe("a"), subiu: false } }, "excelente", 3),
     await T.telaDoPratoPronto(0xffaacc, null, "mal", 0),
   ];
   for (const t of telas) assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);

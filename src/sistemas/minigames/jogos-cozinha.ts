@@ -17,7 +17,7 @@ import { itemPorId } from "../../data/itens.ts";
 import { botao, imagem, linha, texto, type Filho } from "../../ui/container.ts";
 import { desenharMesa, registrarArtesDosIngredientes, type CenaDaCozinha, type IngredienteNaMesa } from "../../ui/cozinha-imagem.ts";
 import { FOLGA_DO_FORNO_MS, entre, fim, passo } from "./jogos.ts";
-import { embaralhar, escolher, registrarJogos, type Jogo, type Sorte } from "./motor.ts";
+import { embaralhar, escolher, registrarJogos, type Jogo, type Sorte, type Veredito } from "./motor.ts";
 
 export const INGREDIENTES_DA_MESA: Record<string, IngredienteNaMesa> = {
   arroz: { emoji: "🍚", nome: "Arroz" }, ovo: { emoji: "🥚", nome: "Ovo" }, peixe: { emoji: "🐟", nome: "Peixe" },
@@ -41,6 +41,7 @@ registrarArtesDosIngredientes([...Object.entries(INGREDIENTES_DA_MESA).map(([id,
 const CORTAVEIS = new Set(["peixe", "frango", "brocolis", "cenoura", "batata", "cebola", "carne", "repolho", "cogumelo"]);
 
 export type Etapa = "cesta" | "cortar" | "panela" | "temperar" | "fogo" | "frigideira";
+export const EMOJI_DA_ETAPA: Record<Etapa, string> = { cesta: "🧺", cortar: "🔪", panela: "🥄", temperar: "🧂", fogo: "🔥", frigideira: "🍳" };
 interface DaReceita {
   ingredientes: readonly string[];
   /** As etapas possíveis em cada uma das 3 rodadas (sorteia uma). */
@@ -95,12 +96,13 @@ const comEmoji = (b: ReturnType<typeof botao>, emoji: string) => b.setEmoji({ na
 const desde = (inicio: number) => Math.min(3, Math.max(0, (Date.now() - inicio) / 1000 + LATENCIA_S));
 const quando = (ms: number) => `<t:${Math.round(ms / 1000)}:R>`;
 
-function sortearDados(r: DaReceita, sorte: Sorte): DadosDaCozinha {
+/** `antes`: as etapas já sorteadas valem a partida toda (a faixa mostra as 3 desde o começo). */
+function sortearDados(r: DaReceita, sorte: Sorte, antes?: DadosDaCozinha): DadosDaCozinha {
   const ordem = embaralhar(r.ingredientes, sorte);
   const cortaveis = embaralhar(r.ingredientes.filter((x) => CORTAVEIS.has(x)), sorte).slice(0, 2);
   const temperos = embaralhar(TEMPEROS.map((_, k) => k), sorte).slice(0, entre(2, 3, sorte));
   return {
-    etapas: r.etapas.map((lista) => escolher(lista, sorte)),
+    etapas: antes?.etapas ?? r.etapas.map((lista) => escolher(lista, sorte)),
     mesa: embaralhar([...r.ingredientes, ...embaralhar(DISTRACOES, sorte).slice(0, PRATINHOS - r.ingredientes.length)], sorte),
     pegos: [],
     cortes: cortaveis.map((id) => ({ id, pedacos: entre(3, 5, sorte) })), atual: 0, feitos: 0,
@@ -110,6 +112,27 @@ function sortearDados(r: DaReceita, sorte: Sorte): DadosDaCozinha {
   };
 }
 
+/** A instrução da etapa (vai no cabeçalho da tela, no lugar de um texto fixo). */
+function instrucaoDaEtapa(d: DadosDaCozinha, etapa: Etapa): string {
+  switch (etapa) {
+    case "cesta": return "🧺 Separe na cesta só o que a ficha pede.";
+    case "cortar": return "🔪 Corte no número de pedaços da ficha e aperte Pronto. Um corte a mais estraga.";
+    case "panela": return d.naPanela >= d.ordem.length ? "🥄 Mexa até a barra encher (nem uma a mais) e tampe." : "🥄 Ponha na panela na ordem da ficha.";
+    case "temperar": return "🧂 As pitadas que a ficha pede de cada pote, nem uma a mais, e prove.";
+    case "fogo": return "🔥 Tire do fogo no ponto: a panela brilha na hora.";
+    case "frigideira": return d.virouEm === null ? "🍳 Vire quando brilhar." : "🍳 Agora tire da frigideira quando brilhar de novo.";
+  }
+}
+
+/** Errou a etapa, com o motivo (vira o recado da próxima tela). */
+const erro = (motivo: string): Veredito => ({ fim: true, certo: false, motivo });
+/** Cedo ou tarde no relógio (com a folga do forno). */
+function noTempo(agora: number, alvo: number, cedo: string, tarde: string): Veredito | null {
+  if (Math.abs(agora - alvo) <= FOLGA_DO_FORNO_MS) return null;
+  return erro(agora < alvo ? cedo : tarde);
+}
+const artigo = (nome: string) => (/a$|ã$|gem$/.test(nome.toLowerCase()) && !/^(alho|milho|tomate|pepino|queijo)$/i.test(nome) ? "A" : "O");
+
 function jogoDaReceita(item: string): Jogo<DadosDaCozinha> {
   const prato = itemPorId(item)!;
   const r = NA_RECEITA[item]!;
@@ -117,26 +140,25 @@ function jogoDaReceita(item: string): Jogo<DadosDaCozinha> {
   const frigir = ing(r.frigideira ?? r.ingredientes[0]!);
   return {
     nome: prato.nome,
-    instrucao: "Cozinhe com capricho: cada etapa da receita tem a sua vez, e o tempo corre.",
+    instrucao: (d, ctx) => instrucaoDaEtapa(d, d.etapas[ctx.rodada] ?? "cesta"),
     dono: { nome: "Cozinha de casa", emoji: "🍳", atributo: "destreza" },
-    sortear: (sorte) => sortearDados(r, sorte),
+    sortear: (sorte, antes) => sortearDados(r, sorte, antes),
     async corpo(d, ctx) {
       const etapa = d.etapas[ctx.rodada] ?? "cesta";
-      const n = `Etapa ${ctx.rodada + 1}`;
+      const faixa = { emojis: d.etapas.map((e) => EMOJI_DA_ETAPA[e]), atual: ctx.rodada, resultados: ctx.resultados ?? [] };
       let desenho: CenaDaCozinha;
-      let topo: string;
+      // Texto só quando tem relógio (a contagem ao vivo não cabe na imagem).
+      let relogio: string | null = null;
       let botoes: Filho[];
       switch (etapa) {
         case "cesta": {
-          desenho = { etapa, pedidos: r.ingredientes.map(ing), mesa: d.mesa.map(ing), pegos: d.pegos };
-          topo = `### 🧺 ${n} ・ Separar os ingredientes\n-# Pegue da mesa só o que a ficha pede. Um que a receita não leva estraga a etapa.`;
+          desenho = { etapa, faixa, pedidos: r.ingredientes.map(ing), mesa: d.mesa.map(ing), pegos: d.pegos };
           const bts = d.mesa.map((id, k) => comEmoji(botao({ id: `mg:b:p${k}`, rotulo: String(k + 1), desativado: d.pegos.includes(k) }), ing(id).emoji));
           botoes = [linha(...bts.slice(0, 4)), linha(...bts.slice(4))];
           break;
         }
         case "cortar": {
-          desenho = { etapa, cortes: d.cortes.map((x) => ({ ing: ing(x.id), pedacos: x.pedacos })), atual: d.atual, feitos: d.feitos };
-          topo = `### 🔪 ${n} ・ Cortar\n-# Corte no número de pedaços da ficha e aperte Pronto. Um corte a mais estraga.`;
+          desenho = { etapa, faixa, cortes: d.cortes.map((x) => ({ ing: ing(x.id), pedacos: x.pedacos })), atual: d.atual, feitos: d.feitos };
           botoes = [linha(
             botao({ id: "mg:b:cortar", rotulo: "Cortar", emoji: "🔪", estilo: ButtonStyle.Primary }),
             botao({ id: "mg:b:pronto", rotulo: "Pronto", emoji: "✅", estilo: ButtonStyle.Success }),
@@ -145,8 +167,7 @@ function jogoDaReceita(item: string): Jogo<DadosDaCozinha> {
         }
         case "panela": {
           const todos = d.naPanela >= d.ordem.length;
-          desenho = { etapa, ordem: d.ordem.map(ing), naPanela: d.naPanela, mexidas: d.mexidas, precisa: d.precisa };
-          topo = `### 🥄 ${n} ・ Panela\n-# ${todos ? `Mexa até a barra encher (**${d.precisa}** mexidas; uma a mais desmancha) e tampe.` : "Ponha na panela na ordem da ficha."}`;
+          desenho = { etapa, faixa, ordem: d.ordem.map(ing), naPanela: d.naPanela, mexidas: d.mexidas, precisa: d.precisa };
           botoes = [
             linha(...d.botoes.map((k) => comEmoji(botao({ id: `mg:b:o${k}`, rotulo: ing(d.ordem[k]!).nome, desativado: k < d.naPanela }), ing(d.ordem[k]!).emoji))),
             linha(
@@ -157,15 +178,14 @@ function jogoDaReceita(item: string): Jogo<DadosDaCozinha> {
           break;
         }
         case "temperar": {
-          desenho = { etapa, base: r.ingredientes.map(ing), prateleira: TEMPEROS, pede: d.pede, postos: d.postos };
-          topo = `### 🧂 ${n} ・ Temperar\n-# As pitadas que a ficha pede de cada pote, nem uma a mais, e prove.`;
+          desenho = { etapa, faixa, base: r.ingredientes.map(ing), prateleira: TEMPEROS, pede: d.pede, postos: d.postos };
           const bts = TEMPEROS.map((t, k) => comEmoji(botao({ id: `mg:b:t${k}`, rotulo: t.nome }), t.emoji));
           botoes = [linha(...bts.slice(0, 3)), linha(...bts.slice(3)), linha(botao({ id: "mg:b:provar", rotulo: "Provar", emoji: "😋", estilo: ButtonStyle.Success }))];
           break;
         }
         case "fogo": {
-          desenho = { etapa, ingredientes: r.ingredientes.map(ing), espera: d.espera, desde: desde(ctx.inicio) };
-          topo = `### 🔥 ${n} ・ No fogo\n## Fica no ponto ${quando(ctx.inicio + d.espera * 1000)}`;
+          desenho = { etapa, faixa, ingredientes: r.ingredientes.map(ing), espera: d.espera, desde: desde(ctx.inicio) };
+          relogio = `## 🔥 Fica no ponto ${quando(ctx.inicio + d.espera * 1000)}`;
           botoes = [linha(botao({ id: "mg:b:tirar", rotulo: "Tirar do fogo", emoji: "🧤", estilo: ButtonStyle.Danger }))];
           break;
         }
@@ -173,8 +193,8 @@ function jogoDaReceita(item: string): Jogo<DadosDaCozinha> {
           const virou = d.virouEm !== null;
           const base = virou ? d.virouEm! : ctx.inicio;
           const espera = virou ? d.tirar : d.virar;
-          desenho = { etapa, ing: frigir, virou, espera, desde: desde(base) };
-          topo = `### 🍳 ${n} ・ Na frigideira\n## ${virou ? "Tire" : "Vire"} ${quando(base + espera * 1000)}`;
+          desenho = { etapa, faixa, ing: frigir, virou, espera, desde: desde(base) };
+          relogio = `## 🍳 ${virou ? "Tire" : "Vire"} ${quando(base + espera * 1000)}`;
           botoes = [linha(virou
             ? botao({ id: "mg:b:sair", rotulo: "Tirar da frigideira", emoji: "🍽️", estilo: ButtonStyle.Danger })
             : botao({ id: "mg:b:virar", rotulo: "Virar", emoji: "🔄", estilo: ButtonStyle.Primary }))];
@@ -183,7 +203,10 @@ function jogoDaReceita(item: string): Jogo<DadosDaCozinha> {
       }
       const d2 = await desenharMesa(cena, desenho);
       const nome = d2.gif ? "mesa.gif" : "mesa.png";
-      return { filhos: [texto(topo), imagem(`attachment://${nome}`, "Mesa de preparo"), ...botoes], anexos: [new AttachmentBuilder(d2.imagem, { name: nome })] };
+      return {
+        filhos: [...(relogio ? [texto(relogio)] : []), imagem(`attachment://${nome}`, "Mesa de preparo"), ...botoes],
+        anexos: [new AttachmentBuilder(d2.imagem, { name: nome })],
+      };
     },
     julgar(d, resposta, agora, ctx) {
       const v = resposta.tipo === "botao" ? resposta.valor : "";
@@ -192,16 +215,18 @@ function jogoDaReceita(item: string): Jogo<DadosDaCozinha> {
         case "cesta": {
           const k = num("p");
           if (!Number.isInteger(k) || !d.mesa[k] || d.pegos.includes(k)) return passo(d);
-          if (!r.ingredientes.includes(d.mesa[k]!)) return fim(false);
+          const nome = ing(d.mesa[k]!).nome;
+          if (!r.ingredientes.includes(d.mesa[k]!)) return erro(`${artigo(nome)} ${nome.toLowerCase()} não vai nessa receita`);
           const pegos = [...d.pegos, k];
           return pegos.length >= r.ingredientes.length ? fim(true) : passo({ ...d, pegos });
         }
         case "cortar": {
           const atual = d.cortes[d.atual];
           if (!atual) return fim(true);
-          if (v === "cortar") return d.feitos >= atual.pedacos - 1 ? fim(false) : passo({ ...d, feitos: d.feitos + 1 });
+          const nome = ing(atual.id).nome.toLowerCase();
+          if (v === "cortar") return d.feitos >= atual.pedacos - 1 ? erro(`Cortou demais: era ${nome} em ${atual.pedacos}`) : passo({ ...d, feitos: d.feitos + 1 });
           if (v !== "pronto") return passo(d);
-          if (d.feitos !== atual.pedacos - 1) return fim(false);
+          if (d.feitos !== atual.pedacos - 1) return erro(`Faltou cortar: era ${nome} em ${atual.pedacos}`);
           return d.atual + 1 >= d.cortes.length ? fim(true) : passo({ ...d, atual: d.atual + 1, feitos: 0 });
         }
         case "panela": {
@@ -209,34 +234,37 @@ function jogoDaReceita(item: string): Jogo<DadosDaCozinha> {
           const k = num("o");
           if (Number.isInteger(k)) {
             if (k < d.naPanela || k >= d.ordem.length) return passo(d);
-            return k === d.naPanela ? passo({ ...d, naPanela: d.naPanela + 1 }) : fim(false);
+            const vez = ing(d.ordem[d.naPanela]!).nome;
+            return k === d.naPanela ? passo({ ...d, naPanela: d.naPanela + 1 }) : erro(`Fora da ordem: era a vez de ${artigo(vez).toLowerCase()} ${vez.toLowerCase()}`);
           }
           if (v === "mexer") {
             if (!todos) return passo(d);
-            return d.mexidas >= d.precisa ? fim(false) : passo({ ...d, mexidas: d.mexidas + 1 });
+            return d.mexidas >= d.precisa ? erro("Mexeu demais e desmanchou") : passo({ ...d, mexidas: d.mexidas + 1 });
           }
-          if (v === "tampar") return fim(todos && d.mexidas === d.precisa);
+          if (v === "tampar") return !todos ? erro("Tampou com coisa faltando na panela") : d.mexidas < d.precisa ? erro("Tampou antes do ponto: faltou mexer") : fim(true);
           return passo(d);
         }
         case "temperar": {
           const k = num("t");
           if (Number.isInteger(k) && k >= 0 && k < TEMPEROS.length) {
-            if (!d.pede[k] || d.postos[k]! >= d.pede[k]!) return fim(false);
+            const nome = TEMPEROS[k]!.nome;
+            if (!d.pede[k]) return erro(`${artigo(nome)} ${nome.toLowerCase()} não vai nessa receita`);
+            if (d.postos[k]! >= d.pede[k]!) return erro(`Exagerou: era ${d.pede[k]} de ${nome.toLowerCase()}`);
             return passo({ ...d, postos: d.postos.map((x, j) => (j === k ? x + 1 : x)) });
           }
-          if (v === "provar") return fim(d.pede.every((x, j) => d.postos[j] === x));
+          if (v === "provar") return d.pede.every((x, j) => d.postos[j] === x) ? fim(true) : erro("Provou e faltava tempero");
           return passo(d);
         }
         case "fogo":
           if (v !== "tirar") return passo(d);
-          return fim(Math.abs(agora - (ctx.inicio + d.espera * 1000)) <= FOLGA_DO_FORNO_MS);
+          return noTempo(agora, ctx.inicio + d.espera * 1000, "Tirou cru", "Passou do ponto") ?? fim(true);
         case "frigideira": {
           if (d.virouEm === null) {
             if (v !== "virar") return passo(d);
-            return Math.abs(agora - (ctx.inicio + d.virar * 1000)) <= FOLGA_DO_FORNO_MS ? passo({ ...d, virouEm: agora }) : fim(false);
+            return noTempo(agora, ctx.inicio + d.virar * 1000, "Virou cedo, ainda cru", "Virou tarde e queimou um lado") ?? passo({ ...d, virouEm: agora });
           }
           if (v !== "sair") return passo(d);
-          return fim(Math.abs(agora - (d.virouEm + d.tirar * 1000)) <= FOLGA_DO_FORNO_MS);
+          return noTempo(agora, d.virouEm + d.tirar * 1000, "Tirou cru", "Passou do ponto") ?? fim(true);
         }
       }
     },
