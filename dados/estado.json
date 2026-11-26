@@ -248,7 +248,8 @@
     "yokohama_minato-motors": "1575237186830340236",
     "tokyo_hangar-haneda": "1575239738657472544",
     "osaka_moto-kaze": "1575239831510974656",
-    "apartamentos": "1575310311844610090"
+    "apartamentos": "1575310311844610090",
+    "mifans": "1575545305062055966"
   },
   "mensagens": {
     "boas_vindas": [
@@ -678,6 +679,9 @@
     ],
     "apartamentos": [
       "1575310657379639307"
+    ],
+    "mifans": [
+      "1575545642217111602"
     ]
   }
 }
