@@ -1,131 +1,115 @@
-// Anúncio da atualização de 26/11/2026 no 🆕・atualizações, em duas mensagens: a parte 1 com os dois trailers
-// (npm run trailer / npm run trailer:cozinha) na galeria de mídia; a parte 2 com o resto do que chegou desde o anúncio
-// anterior (25/11, 22:27): cômodos e obras, convivência e contas, corpo, estudos, guias e detalhes.
+// Anúncio da atualização de 27/11/2026 no 🆕・atualizações, em 4 mensagens: os três trailers em HD (um por mensagem; o bot
+// consegue mandar o HD, testado em 27/11) e a parte final com o resto e o que mudou. O anúncio de 26/11 está no histórico do Git.
 //
-//   npm run anuncio            -> só monta e mede (limites do Components V2); não manda nada
-//   npm run anuncio -- dm teceemi   -> manda a PRÉVIA na DM dessa pessoa (nome de usuário ou id)
-//   npm run anuncio -- canal   -> posta no 🆕・atualizações (só com o ok do dono)
+//   npm run anuncio                       -> só monta e mede (limites do Components V2); não manda nada
+//   npm run anuncio -- dm teceemi         -> manda a PRÉVIA na DM dessa pessoa (nome de usuário ou id)
+//   npm run anuncio -- canal [--marcar]   -> posta no 🆕・atualizações (só com o ok do dono); --marcar avisa o cargo 🆕 Atualizações
+//   ... --partes 3,4                      -> só essas partes (completar um envio que parou no meio)
+// Limite do bot por mensagem: ~20 MB (o HD de 20,5 MB foi recusado, o de 19,6 MB passou): vídeo acima disso, recomprima.
 //
-// Os vídeos vão nas versões de até 10 MB (`*-discord.mp4`): o bot só envia arquivo maior com boost nível 2 (50 MB).
+// Os vídeos saem de `npm run trailer:vida|personagem|cidade` (dados/trailer/27-11 (vida, personagem, cidade)/).
 
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AttachmentBuilder, Client, GatewayIntentBits, type SendableChannels } from "discord.js";
-import { cartao, divisoria, imagem, medirV2, foraDosLimitesV2, secao, texto, titulo } from "../src/ui/container.ts";
+import { cartao, divisoria, imagem, medirV2, foraDosLimitesV2, secao, texto, titulo, type Payload } from "../src/ui/container.ts";
 import { divisoria as enfeite, kaomoji, lista } from "../src/ui/enfeites.ts";
 import { lerEstado } from "../src/data/estado.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const LIMITE = 10 * 1024 * 1024;
+const PASTA = path.join(RAIZ, "dados", "trailer", "27-11 (vida, personagem, cidade)");
 const VIDEOS = {
-  telas: { arquivo: path.join(RAIZ, "dados/trailer/26-11 (telas e cozinha)/telas-discord.mp4"), nome: "trailer-telas.mp4" },
-  cozinha: { arquivo: path.join(RAIZ, "dados/trailer/26-11 (telas e cozinha)/cozinha-discord.mp4"), nome: "trailer-cozinha.mp4" },
+  vida: { arquivo: path.join(PASTA, "vida-a-dois.mp4"), nome: "trailer-vida-a-dois.mp4" },
+  personagem: { arquivo: path.join(PASTA, "personagem.mp4"), nome: "trailer-seu-personagem.mp4" },
+  cidade: { arquivo: path.join(PASTA, "cidade.mp4"), nome: "trailer-uma-cidade-viva.mp4" },
 };
-
-for (const v of Object.values(VIDEOS)) {
-  if (!existsSync(v.arquivo)) throw new Error(`Falta ${v.arquivo}: rode npm run trailer e npm run trailer:cozinha`);
-  if (statSync(v.arquivo).size > LIMITE) throw new Error(`${v.arquivo} passa de 10 MB (limite do bot sem boost nível 2)`);
-}
+for (const v of Object.values(VIDEOS)) if (!existsSync(v.arquivo)) throw new Error(`Falta ${v.arquivo}: rode npm run trailer:vida, trailer:personagem e trailer:cidade`);
 
 /** `--marcar`: o cargo 🆕 Atualizações vai no topo da parte 1 (marcação só avisa quando a mensagem é ENVIADA, não editada). */
 const CARGO_DO_AVISO = process.argv.includes("--marcar") ? lerEstado().cargos["ping_atualizacoes"] ?? null : null;
+const DATA = "27 de novembro";
 
-function parte1() {
+/** Uma parte com trailer: título, o vídeo e o que tem nele. */
+function parteComTrailer(n: number, emoji: string, nome: string, sub: string, video: { arquivo: string; nome: string }, itens: string[], fim: string, marcador: "coracao" | "flor" | "fita"): Payload {
   const p = cartao("info", [
-    titulo("🆕", "Telas novas e cozinha", "26 de novembro ・ parte 1 de 2 ・ os trailers"),
-    CARGO_DO_AVISO ? texto(`-# 🔔 <@&${CARGO_DO_AVISO}>`) : null,
+    titulo(emoji, nome, `${DATA} ・ parte ${n} de 4 ・ ${sub}`),
+    n === 1 && CARGO_DO_AVISO ? texto(`-# 🔔 <@&${CARGO_DO_AVISO}>`) : null,
     divisoria(),
-    secao("🎬", "Trailer 1: as telas novas", null, "perfil, celular, mochila e patrimônio"),
-    imagem(`attachment://${VIDEOS.telas.nome}`, "Trailer: as telas novas"),
-    texto(lista([
-      "**/perfil** virou um diário: polaroid, nível, atributos e como você está",
-      "Tudo na **cor do seu cargo**: troque a cor e o perfil e o celular acompanham",
-      "**/celular** em imagem, nos **4 tiers**: quanto melhor o aparelho, mais apps abrem",
-      "**Papel de parede**: 10 artes grátis ou uma foto sua do MiGram",
-      "**MiGram**: poste, curta, comente e siga quem você gosta",
-      "**Mochila** em grade de jogo: a maior bolsa muda o fundo e o espaço",
-      "**Patrimônio** em vitrine: dinheiro, imóveis, garagem e experiência",
-    ], "coracao")),
+    imagem(`attachment://${video.nome}`, `Trailer: ${nome}`),
+    texto(lista(itens, marcador)),
     divisoria(),
-    secao("🍳", "Trailer 2: cozinhar com capricho", null, "o minigame da cozinha da sua casa"),
-    imagem(`attachment://${VIDEOS.cozinha.nome}`, "Trailer: cozinhar com capricho"),
-    texto(lista([
-      "**10 receitas**, do Tamagoyaki ao Tempurá: o nível da cozinha libera mais",
-      "⚡ **Rápido** ou 👩‍🍳 **Com capricho**: 3 etapas sorteadas (cesta, cortar, panela, temperar, fogo ou frigideira)",
-      "A **mascote prova**: Excelente rende **+1 porção**; queimou, perde uma",
-      "**Nível de cozinheiro**: de Aprendiz a Mestre-cuca, cada nível dá **+1 s** por etapa",
-      "**Cozinhar junto**: chame alguém e sai **+1 porção**, dividida entre os dois",
-    ], "flor")),
-    divisoria(),
-    texto(`${enfeite("coracao", "atualizacao")}\n-# Abra o /perfil e o /celular para ver o seu ・ continua na parte 2 ${kaomoji("animado", "atualizacao")}`),
-  ], {
-    banner: "atualizacao",
-    anexos: Object.values(VIDEOS).map((v) => new AttachmentBuilder(v.arquivo, { name: v.nome })),
-  });
+    texto(`-# ${fim}`),
+  ], { banner: n === 1 ? "atualizacao" : undefined, anexos: [new AttachmentBuilder(video.arquivo, { name: video.nome })] });
   // cartao() não deixa marcar ninguém por padrão: aqui só o cargo do aviso.
-  return CARGO_DO_AVISO ? { ...p, allowedMentions: { roles: [CARGO_DO_AVISO] } } : p;
+  return n === 1 && CARGO_DO_AVISO ? { ...p, allowedMentions: { roles: [CARGO_DO_AVISO] } } : p;
 }
 
-/** O resto do que chegou, sem trailer: só anotado. */
-function parte2() {
+const parte1 = () => parteComTrailer(1, "💞", "Vida a dois", "relações, encontros e família", VIDEOS.vida, [
+  "**Relações** em escada: 🤝 Amizade → 💓 Interesse → 💑 Namoro → 💟 Noivado → 💒 Casamento, cada passo um **pedido aceito** (poliamor só com o sim de todos)",
+  "A **afinidade** (10 corações) sobe com presentes pelo `/dar`, RP juntos, encontros e conversas no MiChat",
+  "🌸 **Encontros**: convide para um lugar da cidade e troquem RP lá, um respondendo ao outro: afinidade e XP para os dois",
+  "💒 O casamento sai no **MiNews**, e os casados escolhem o **sobrenome** da família",
+  "👶 **Filhos**: 7 dias de gestação; de raças diferentes nasce um **híbrido** (anjo com demônio = Nefilim)",
+  "🔄 **Assumir um filho** é trocar de personagem com herança, e **os pais decidem** quem assume",
+  "🌳 A **árvore** da família e o 🏆 ranking de **ships**",
+], "Abra o `/perfil` → 💞 Relações para começar ・ continua na parte 2", "coracao");
+
+const parte2 = () => parteComTrailer(2, "🧬", "Seu personagem", "raças, níveis, combate e o seu dia", VIDEOS.personagem, [
+  "🧬 **Raças em carta**: lore, 2 vantagens e 1 desvantagem com efeito de verdade; **quanto mais rara, mais forte**",
+  "🌟 O aviso de **subiu de nível** chega só para você, e há 1 ponto de atributo a cada 3 níveis",
+  "⚔️ **Combate**: o hexágono dos 6 status (Ataque, Defesa, Precisão, Esquiva, Foco e Iniciativa) no `/perfil`",
+  "🎀 **Acessórios**: 3 espaços, do comum ao luxo; o bônus passa do potencial, mas eles **sujam** (lave na lavanderia ou em casa)",
+  "📅 **Hoje**: missões do dia e da semana, **55 conquistas** e 26 marcos, que dão 💎 Onyra",
+  "💎 **Premium**: rolls de raça e de potencial, com as chances à vista e a escolha entre o novo e o atual",
+  "🎨 Todas as telas novas seguem a **cor do seu cargo**",
+], "Abra o `/perfil` e veja o seu ・ continua na parte 3", "flor");
+
+const parte3 = () => parteComTrailer(3, "🏙️", "Uma cidade viva", "viagens, lazer e lojas", VIDEOS.cidade, [
+  "🛬 Quem chega e quem parte ganha um cartão na 🛎️ **Recepção**",
+  "🪟 **A janela da viagem**: a paisagem muda com o caminho, o transporte e a hora do dia",
+  "🚆 **Chat da viagem**: um tópico só de quem viaja junto, com o RP valendo XP; fecha na chegada",
+  "👥 **Trem e ônibus em grupo**: chame os amigos, cada um paga a sua passagem e vocês partem juntos",
+  "🎟️ **Lazer** em 12 lugares: relaxar, diversão com minigames (karaokê, boliche, tiro ao alvo...) e noite, sozinho ou em dupla",
+  "🛒 Balcão das lojas, consumir, mesa de troca e aniversários, tudo em imagem",
+  "📈 **MiBank**: poupança, CDB, ações das empresas do servidor e MiCoin, com gráfico; e empréstimos",
+], "Abra a bilheteria de uma estação e viaje ・ continua na parte 4", "fita");
+
+function parte4(): Payload {
   return cartao("info", [
-    titulo("✨", "E mais nesta atualização", "26 de novembro ・ parte 2 de 2 ・ casa, corpo, estudos e guias"),
+    titulo("✨", "E mais nesta atualização", `${DATA} ・ parte 4 de 4 ・ o resto e o que mudou`),
     divisoria(),
-    secao("🏠", "Moradia: cômodos e obras", lista([
-      "Toda moradia virou uma **planta**: vem com Quarto, Banheiro, Cozinha, Sala e Armazém, e tem **espaços livres** (apartamento 1, casa 3, mansão 7)",
-      "Cada cômodo sobe de nível por **obra** (de 6 h a 4 dias), e cada nível faz algo: dormir, banho, cozinhar, XP na Sala, baú maior",
-      "Extras: 💻 Escritório (mais tempo nos minigames), 🅿️ Garagem (combustível mais barato) e 🌱 Horta; na mansão, 🧖 Spa, 🏋️ Academia, 🍷 Adega e 🛬 Heliponto",
-      "A qualidade (simples, confortável, luxo) virou nível de cômodo: as moradias antigas mudaram **sem perder nada**",
+    secao("🌸", "E mais", lista([
+      "🔞 **MiFans** (assinatura semanal, no canal restrito) e 🚩 **denúncia** de post no MiGram",
+      "🍰 **63 itens novos**, comidas com efeito (XP ou tempo nos minigames) e presentes que sobem a afinidade",
+      "💼 **Minigames de emprego** que combinam com o lugar e ficam mais difíceis conforme o cargo",
+      "📥 Ficha aprovada e 🎫 tickets em imagem",
+      "🗺️ Canais com **divisórias**, organizados por seção",
     ], "coracao")),
     divisoria(),
-    secao("🫂", "Convivência e contas da casa", lista([
-      "👑 Dono, 🔑 Responsável, 🫂 Morador e 💌 Convidado, cada um com as suas permissões (o dono liga e desliga)",
-      "O convidado **pede** para usar Quarto, Banheiro, Cozinha, Horta ou Academia, e quem pode libera por **24 h**",
-      "**Contas da casa** toda semana (luz, água e gás); sem pagar, a casa fica **sem luz e água** até quitar",
-    ], "coracao")),
-    divisoria(),
-    secao("❤️", "Corpo do personagem", lista([
-      "Barras novas: **Vida** e **Higiene**, junto de fome, sede e energia",
-      "Elas caem com **atividade** (RP, turno e estudo), não com o tempo parado",
-      "Higiene baixa: **Mal cheiroso** (−1 em Social); zerada: **Imundo(a)**, que não trabalha",
-      "Lenço umedecido, Desodorante e Kit de higiene na Farmácia e no Mercado; Curativo e Kit de primeiros socorros devolvem a vida",
+    secao("⚠️", "O que mudou", lista([
+      "**Preços +25%** (salários e dinheiro inicial continuam iguais)",
+      "**Teto de 25 mensagens de RP com XP por dia**; chegar nele é a missão diária fixa (💎 30 Onyra)",
+      "**Raças rebalanceadas**: as fichas foram ajustadas sozinhas, sem perder nada",
+      "**Potencial até 3×** e **1 ponto de atributo a cada 3 níveis**: quem já tinha nível ganhou os pontos",
+      "**Requisitos dos empregos ×1,2**, e \"turnos\" agora se chama **Tempo de experiência** (quem estava no cargo continua)",
+      "**MiFans**: a assinatura passou a ser de **7 dias** (era 30)",
+      "O canal 🌟・níveis saiu: o aviso de nível chega **só para você**",
     ], "flor")),
     divisoria(),
-    secao("🎓", "Estudos", lista([
-      "**Técnico Geral 1, 2 e 3** na Escola Técnica Hanazono e **Faculdade** (Exatas, Humanas, Saúde ou Geral) na Universidade Seiran, com **vestibular**",
-      "Aula é RP nos canais da escola; **prova** no fim de cada período; no fim, **diploma** e notícia de formatura",
-      "Quem estuda tem só o emprego de **meio período** (estudante é a profissão principal)",
-      "Cargos com 🛠️ ou 🎓 agora **pedem o diploma** (quem já estava no cargo continua)",
-    ], "flor")),
-    divisoria(),
-    secao("📖", "Guias", lista([
-      "**/guia**: todos os sistemas explicados, com os números de verdade e os **seus** (o que falta para a promoção, matrícula, corpo...)",
-      "Botão **❓ Como funciona** nos apps do celular, na mochila e na bilheteria",
-      "No MiMap, cada cidade tem o **mapa visto de cima** e um **Guia** (pontos turísticos, onde comer, compras, serviços)",
-    ], "fita")),
-    divisoria(),
-    secao("🌸", "Detalhes", lista([
-      "MiChat **ao vivo**: ✓✓ visualizada e a conversa se atualiza sozinha",
-      "Posts dos canais em imagem: o Gram parece rede social, o News um portal e o Market um app de classificados",
-      "MiMarket com **compra direta**: anuncie um item da mochila; quem compra paga pela conta e o item muda de mão na hora",
-      "Ficha com **sexo** e **gênero** separados ・ quem posta no Gram pode apagar o próprio post",
-      "🎫 Passe de trem na bilheteria ・ o balcão das lojas abre a lista só para quem clica",
-    ], "fita")),
-    divisoria(),
-    texto(`${enfeite("coracao", "atualizacao-2")}\n-# Boas histórias na cidade! ${kaomoji("amor", "atualizacao")}`),
+    texto(`${enfeite("coracao", "atualizacao-27")}\n-# Boas histórias na cidade! ${kaomoji("amor", "atualizacao-27")}`),
   ]);
 }
 
-const mensagens = [parte1(), parte2()];
+const mensagens = [parte1(), parte2(), parte3(), parte4()];
 let problemas = 0;
 for (const [i, m] of mensagens.entries()) {
   const medida = medirV2(m.components);
   const fora = foraDosLimitesV2(medida);
   problemas += fora.length;
-  console.log(`Parte ${i + 1}: ${medida.componentes} componentes ・ ${medida.caracteres} caracteres${fora.length ? ` ・ PROBLEMAS: ${fora.join("; ")}` : " ・ dentro dos limites"}`);
+  const mb = ((m.files ?? []) as { attachment: unknown }[]).reduce((s, f) => s + (typeof f.attachment === "string" ? statSync(f.attachment).size : 0), 0) / 1048576;
+  console.log(`Parte ${i + 1}: ${medida.componentes} componentes ・ ${medida.caracteres} caracteres ・ ${mb.toFixed(1)} MB${fora.length ? ` ・ PROBLEMAS: ${fora.join("; ")}` : " ・ dentro dos limites"}`);
 }
-for (const v of Object.values(VIDEOS)) console.log(`${v.nome}: ${(statSync(v.arquivo).size / 1048576).toFixed(1)} MB`);
 if (problemas) process.exit(1);
 
 const modo = process.argv[2];
@@ -154,7 +138,11 @@ try {
     if (!canal?.isSendable()) throw new Error("Canal 🆕・atualizações não encontrado (estado.json)");
     destino = canal;
   }
-  for (const m of mensagens) {
+  // `--partes 3,4`: manda só essas (para completar um envio que parou no meio).
+  const iPartes = process.argv.indexOf("--partes");
+  const so = iPartes >= 0 ? new Set((process.argv[iPartes + 1] ?? "").split(",").map(Number)) : null;
+  for (const [k, m] of mensagens.entries()) {
+    if (so && !so.has(k + 1)) continue;
     const msg = await destino.send(m);
     console.log(`Enviado (${modo}): ${msg.url}`);
   }

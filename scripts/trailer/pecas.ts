@@ -1,7 +1,7 @@
 // Peças comuns aos trailers (parte 1: telas; parte 2: cozinha): letreiros, placas, cartões, o fundo rosa com renda,
 // as sakuras caindo, a legenda do topo, quadros de GIF e o laço de render (prévia em PNG ou vídeo completo).
 
-import { mkdirSync, statSync } from "node:fs";
+import { mkdirSync, renameSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -194,6 +194,12 @@ export async function renderizar(nome: string, duracao: number, cena: (t: number
     if (f % 90 === 0) console.log(`quadro ${f}/${total} (${Math.round((Date.now() - inicio) / 1000)} s)`);
   }
   await ff.fechar();
+  // O bot manda até ~20 MB por mensagem (testado em 27/11/2026): o HD passa de 19 MB, recomprime (continua Full HD).
+  if (statSync(master).size > 19 * 1048576) {
+    const menor = master.replace(/\.mp4$/, "-19mb.mp4");
+    await versaoLeve(master, menor, duracao, 18.5);
+    renameSync(menor, master);
+  }
   console.log(`Vídeo: ${master} (${(statSync(master).size / 1048576).toFixed(1)} MB)`);
   await versaoLeve(master, leve, duracao, 9.5);
   console.log(`Até 10 MB: ${leve} (${(statSync(leve).size / 1048576).toFixed(1)} MB)`);
