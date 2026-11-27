@@ -128,3 +128,14 @@ test("cenas: os 9 jogos de atendimento e os 5 de lazer saem com a imagem do luga
     }
   }
 });
+
+test("tempo: os jogos de ler e montar dão segundos a mais (pedido do dono: não dava tempo de ler)", async () => {
+  await import("../src/sistemas/minigames/jogos-lazer.ts");
+  const extra = (id: string) => M.jogoDa(id)!.segundosExtra ?? 0;
+  assert.ok(extra("sapporo_pista-de-patinação") >= 30, "a patinação é a de mais conta");
+  assert.equal(extra("cafeteria"), 10 + 5 * 4, "o pedido: 10 s + 5 s por menu");
+  for (const id of [...Object.keys(A.JOGOS_DE_ATENDIMENTO), "osaka_boliche-strike", "tokyo_karaokê-utahime"]) assert.ok(extra(id) >= 10, id);
+  // O tempo extra entra na partida (e a dificuldade continua tirando).
+  const p = M.iniciarPartida("dif", "lavanderia", "turno", 0, Math.random, 0, 0)!;
+  assert.equal(p.segundos, M.segundosPorRodada(5) + extra("lavanderia"));
+});

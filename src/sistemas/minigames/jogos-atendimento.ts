@@ -40,6 +40,8 @@ export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: st
   return {
     nome: o.nome,
     instrucao: o.instrucao,
+    // Ler a fala, achar a nota e escolher em cada menu: 10 s + 5 s por menu.
+    segundosExtra: 10 + 5 * o.campos.length,
     sortear(sorte, _antes, dificuldade = 0) {
       // Os campos que podem ser pedidos de jeito indireto (têm opção com frases); deles, sai o número da dificuldade.
       const podem = embaralhar(o.campos.filter((c) => c.opcoes.some((x) => x.frases?.length)), sorte).sort((a, b) => Number(!!b.principal) - Number(!!a.principal));
@@ -257,6 +259,7 @@ interface Cha { cha: number; pedido: string | null; forte: boolean; cliente: str
 export const tempoDoPedido = (d: Cha) => CHAS[d.cha]!.tempo + (d.forte ? 1 : 0);
 const casaDeCha: Jogo<Cha> = {
   nome: "O chá no ponto",
+  segundosExtra: 20,
   instrucao: "Prepare o chá do cliente na **temperatura** e no **tempo** da tabela da casa. Mais forte: +30 s.",
   sortear(sorte, antes, dificuldade = 0) {
     let cha = Math.floor(sorte() * CHAS.length);
@@ -319,6 +322,7 @@ interface Inspecao { itens: ({ chave: string } & Leitura)[]; problema: string | 
 const itemDeVoo = (chave: string) => ITENS_DE_VOO.find((x) => x.chave === chave)!;
 const hangar: Jogo<Inspecao> = {
   nome: "Inspeção antes do voo",
+  segundosExtra: 20,
   instrucao: "Confira cada leitura com o limite ao lado. Achou uma fora do limite? Aponte. Tudo certo? Libere o voo.",
   sortear(sorte, _antes, dificuldade = 0) {
     const peso = ITENS_DE_VOO.find((i) => i.soNoTopo)!;
@@ -372,6 +376,7 @@ export const TECIDOS: readonly { nome: string; emoji: string; lavagem: number; s
 interface Etiqueta { tecido: number; peca: string; cortada: boolean; cliente: string }
 const lavanderia: Jogo<Etiqueta> = {
   nome: "A etiqueta",
+  segundosExtra: 25,
   instrucao: "Leia a etiqueta (o tecido) e cuide da peça como diz a tabela da casa: **lavagem**, **secagem** e **ferro**.",
   sortear(sorte, antes, dificuldade = 0) {
     let tecido = Math.floor(sorte() * TECIDOS.length);

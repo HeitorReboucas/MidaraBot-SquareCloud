@@ -136,7 +136,7 @@ test("dupla na diversão: a partida fica com quem convidou, a vez alterna (1 e 3
   assert.equal(L.duplaDaDiversao("ana"), "bia", "o jogo é de quem convidou, com quem aceitou");
   const p = L.comecarJogoEmDupla("ana", "bia", k, t0 + 200)!;
   // O fliperama é de Destreza: vale o melhor tempo e a melhor margem dos dois (Bia, 9).
-  assert.equal(p.segundos, M.segundosPorRodada(9));
+  assert.equal(p.segundos, M.segundosPorRodada(9) + (M.jogoDa(k)!.segundosExtra ?? 0));
   assert.equal(p.perdoes, M.margemDeErro(9));
   assert.deepEqual([0, 1, 2].map((r) => vezDe(r, "ana", "bia")), ["ana", "bia", "ana"]);
   const tela = await L.telaDaDupla(p, "ana", "bia", 0xd9659f);

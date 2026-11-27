@@ -43,7 +43,8 @@ export function vantagemDoAtributo(empresa: string, valor: number, escritorio = 
   const e = donoDoJogo(empresa);
   const at = ATRIBUTOS.find((a) => a.chave === e?.atributo);
   const margem = margemDeErro(valor);
-  return `${at?.emoji ?? "⭐"} Seu ${at?.nome ?? "atributo"} **${valor}**: **${segundosPorRodada(valor) + escritorio} s** por rodada${escritorio ? ` (+${escritorio} s do 💻 Escritório)` : ""}` +
+  const doJogo = jogoDa(empresa)?.segundosExtra ?? 0;
+  return `${at?.emoji ?? "⭐"} Seu ${at?.nome ?? "atributo"} **${valor}**: **${segundosPorRodada(valor) + escritorio + doJogo} s** por rodada${escritorio ? ` (+${escritorio} s do 💻 Escritório)` : ""}${doJogo ? ` (+${doJogo} s deste jogo, que é de ler)` : ""}` +
     (margem ? ` e **${margem}** chance(s) extra se errar` : " (com 6 ganha uma chance extra se errar)");
 }
 

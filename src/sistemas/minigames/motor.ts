@@ -65,6 +65,9 @@ export interface Jogo<D = any> {
   julgar(d: D, r: Resposta, agora: number, ctx: Contexto): Veredito;
   /** Jogo que não é de uma empresa (os dos estudos): de quem é e o atributo que ajuda. */
   dono?: { nome: string; emoji: string; atributo: ChaveAtributo };
+  /** Segundos A MAIS por rodada, para o jogo de ler e montar (pedido do dono, 27/11/2026: "nem dá tempo de ler e aplicar").
+   *  Soma ao tempo do atributo; a dificuldade do cargo continua tirando. */
+  segundosExtra?: number;
 }
 
 /** "teste": a equipe jogando para ver como é (`/admin-economia empresas testar`); no fim, só o placar.
@@ -143,7 +146,7 @@ export function iniciarPartida(usuario: string, empresa: string, modo: Modo, ago
   const atributo = atributoDe(usuario, dono.atributo);
   // O 💻 Escritório de casa dá segundos a mais por rodada (cômodos, casa-efeitos.ts).
   const segundos = segundosPorRodada(atributo) + segundosDoEscritorio(usuario) + segundosDoBuff(usuario) + (efeitoDe(usuario).minigame?.[dono.atributo] ?? 0) + segundosExtra
-    - SEGUNDOS_POR_DIFICULDADE * dificuldade;
+    + (jogo.segundosExtra ?? 0) - SEGUNDOS_POR_DIFICULDADE * dificuldade;
   return PARTIDAS.gravar(usuario, {
     empresa, modo, rodada: 0, acertos: 0, perdoes: margemDeErro(atributo), segundos,
     inicio: agora, prazo: agora + segundos * 1000, dados: jogo.sortear(sorte, undefined, dificuldade), escolhas: {}, resultados: [],

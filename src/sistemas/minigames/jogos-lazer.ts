@@ -47,6 +47,7 @@ export const VERSOS: readonly (readonly [string, string, string, string])[] = [
 interface Karaoke { verso: number; botoes: string[]; feitos: number }
 const karaoke: Jogo<Karaoke> = {
   nome: "Siga a letra",
+  segundosExtra: 10,
   instrucao: "A letra passa na tela: cante os trechos **na ordem**. Cuidado: um deles é de outra música!",
   sortear(sorte, antes) {
     const verso = outroIndice(VERSOS.length, antes?.verso, sorte);
@@ -102,6 +103,7 @@ export function melhorMira(emPe: readonly number[]): number | null {
 interface Spare { emPe: number[] }
 const boliche: Jogo<Spare> = {
   nome: "O spare",
+  segundosExtra: 20,
   instrucao: "Sobraram pinos em pé: jogue a bola na seta que derruba **mais pinos**. Ela derruba os que estão **na linha**, e cada pino que cai derruba os **dois logo atrás** dele.",
   sortear(sorte) {
     // Sorteia sobras até ter uma mira melhor que todas (sem empate) que derrube 2 ou mais.
@@ -147,6 +149,7 @@ export const tamanhoDoCombo = (rodada: number) => 4 + rodada;
 interface Combo { combo: number[]; vendo: boolean; feitos: number }
 const fliperama: Jogo<Combo> = {
   nome: "Combo do chefão",
+  segundosExtra: 10,
   instrucao: "O chefão mostra o combo: **decore**. Depois ele some e você repete, golpe por golpe. A cada rodada o combo cresce.",
   sortear(sorte) {
     // Sem o mesmo golpe duas vezes seguidas (senão parece que o botão não pegou).
@@ -209,6 +212,7 @@ interface Patinacao { alvo: Programa; pista: number; tecnica: string }
 const TECNICAS = ["Técnica Aoyama", "Técnico Morita", "Técnica Hoshino", "Técnico Kuroda"];
 const patinacao: Jogo<Patinacao> = {
   nome: "O programa",
+  segundosExtra: 30,
   instrucao: "Monte o programa que a técnica pediu: **um salto, um giro e os passos**, com o total de pontos e a pista dela.",
   sortear(sorte) {
     for (let i = 0; i < 500; i++) {
@@ -257,6 +261,7 @@ export const ALVOS_POR_RODADA = 3;
 interface TiroAoAlvo { familia: number; alvo: number; grade: number[]; acertos: number[] }
 const yumeland: Jogo<TiroAoAlvo> = {
   nome: "Tiro ao alvo",
+  segundosExtra: 5,
   instrucao: `Barraca de tiro ao alvo: acerte **só** os ${ALVOS_POR_RODADA} alvos da rodada. Errou o alvo, perdeu a rodada.`,
   sortear(sorte, antes) {
     const familia = outroIndice(FAMILIAS_DE_ALVO.length, antes?.familia, sorte);
