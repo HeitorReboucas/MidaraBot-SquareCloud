@@ -151,6 +151,16 @@ export function ranking(): { usuario: string; nome: string; total: number }[] {
 }
 
 const MEDALHAS = ["🥇", "🥈", "🥉"];
+/** Valor curto para as caixinhas do ranking (a cheia não cabe: "M¥ 95.000.000" virava "M¥ 95.00···"). */
+export function ienesCurtos(n: number): string {
+  const um = (v: number) => (v < 10 ? (Math.floor(v * 10) / 10).toLocaleString("pt-BR") : Math.floor(v).toLocaleString("pt-BR"));
+  if (n >= 1e9) return `M¥ ${um(n / 1e9)} bi`;
+  if (n >= 1e6) return `M¥ ${um(n / 1e6)} mi`;
+  if (n >= 1e5) return `M¥ ${um(n / 1e3)} mil`;
+  return ienes(n);
+}
+/** Linhas do ranking mais baixas e sem a linha de baixo (o lugar já está na medalha/número): cabem os 10 e "você". */
+const ALTURA_DO_RANKING = 72;
 
 async function telaRanking(usuario: string, cor: number): Promise<Payload> {
   const lista = ranking();
@@ -159,13 +169,13 @@ async function telaRanking(usuario: string, cor: number): Promise<Payload> {
   const jogadores = t.carteiras + t.contas + t.investimentos;
   const pct = (v: number) => (t.emitido ? `${Math.round((v / t.emitido) * 100)}%` : "0%");
   const linhaDe = (x: { usuario: string; nome: string; total: number }, n: number) => ({
-    emoji: MEDALHAS[n] ?? "🏅", numero: n >= 3 ? n + 1 : undefined, titulo: x.nome, direita: ienes(x.total), destaque: x.usuario === usuario,
-    sub: x.usuario === usuario ? `Você ・ ${n + 1}º lugar` : `${n + 1}º lugar`,
+    emoji: MEDALHAS[n] ?? "🏅", numero: n >= 3 ? n + 1 : undefined, titulo: x.usuario === usuario ? `Você ・ ${x.nome}` : x.nome,
+    direita: ienes(x.total), destaque: x.usuario === usuario,
   });
   const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiBank", emoji: "🏆" }, "Ranking ・ carteira + conta", {
-    resumo: [{ rotulo: `Jogadores ${pct(jogadores)}`, valor: ienes(jogadores) }, { rotulo: `Empresas ${pct(t.caixas)}`, valor: ienes(t.caixas) }, { rotulo: `Reserva ${pct(t.reserva)}`, valor: ienes(t.reserva) }],
+    resumo: [{ rotulo: `Jogadores ${pct(jogadores)}`, valor: ienesCurtos(jogadores) }, { rotulo: `Empresas ${pct(t.caixas)}`, valor: ienesCurtos(t.caixas) }, { rotulo: `Reserva ${pct(t.reserva)}`, valor: ienesCurtos(t.reserva) }],
     rotulo: `Os mais ricos ・ ${ienes(t.emitido)} no servidor`,
-    altura: 92,
+    altura: ALTURA_DO_RANKING,
     linhas: [...lista.slice(0, 10).map(linhaDe), ...(minha >= 10 ? [linhaDe(lista[minha]!, minha)] : [])],
     vazio: { emoji: "🏆", frase: "Ninguém tem dinheiro ainda." },
   });
