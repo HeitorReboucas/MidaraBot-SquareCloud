@@ -190,8 +190,8 @@ export const SECOES_DE_CARGOS: SecaoDeCargos[] = [
       // O bot dá e tira sozinho (pedido do dono, 25/11/2026): quem tem celular na mochila vê a 📱 MIHUB.
       cargo("celular", "📱", "Celular", { descricao: "Tem celular na mochila: libera a categoria MIHUB. O bot dá e tira sozinho.", autoatribuivel: false }),
       cargo("estudante", "🏫", "Estudante"),
-      // Dormitório (moradia, 25/11/2026): só quem a equipe marca como estudante escreve lá (até os estudos existirem).
-      cargo("matriculado", "🎓", "Matriculado(a)", { descricao: "Estudante de verdade no jogo: usa o dormitório. Dado pela equipe (/admin-mundo moradia).", autoatribuivel: false }),
+      // Dormitório: o bot dá a quem tem matrícula ativa numa faculdade (ehEstudante em moradia.ts) e tira quando acaba.
+      cargo("matriculado", "🎓", "Matriculado(a)", { descricao: "Matriculado(a) numa faculdade: usa o dormitório. O bot dá e tira sozinho.", autoatribuivel: false }),
       cargo("universitario", "🎓", "Universitário"),
       cargo("trabalhador", "💼", "Trabalhador"),
       cargo("morador", "🏠", "Morador"),

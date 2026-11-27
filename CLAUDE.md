@@ -463,7 +463,7 @@ Já funcionam (24/11/2026):
   vender devolve 50%. Começa **privada**; o dono
   convida, escolhe moradores (descansam e usam o **baú**) e abre a visitas. **Hotel Lumière**: quarto por noite (1-7) no cartão dos
   🛏️ Quartos do Lumière, tópico privado que tranca ao vencer e reabre ao pagar de novo; dinheiro para o caixa do hotel. **Dormitório**:
-  só quem tem 🎓 Matriculado(a) (matrícula ativa nos estudos, ou a marca da equipe em `/admin-mundo moradia estudante`). **Energia** (`necessidades.ts`):
+  só quem tem 🎓 Matriculado(a): **automático** para matrícula ativa numa **faculdade** (pedido do dono, 27/11/2026; o técnico é em Hanazono e não dá; `ehEstudante` em moradia.ts), que o bot dá/tira na matrícula, conclusão e trancamento, confere em todos ao ligar e devolve na volta ao servidor; a marca da equipe (`/admin-mundo moradia estudante`) fica para casos especiais. **Energia** (`necessidades.ts`):
   descansar enche; queda desligada como fome/sede.
 - **Cômodos e obras** (`src/data/comodos.ts` catálogo e números, `src/sistemas/casa.ts` regras, `casa-efeitos.ts` efeitos para os
   outros sistemas, `casa-telas.ts` telas, `src/ui/planta-imagem.ts` a planta; 26/11/2026, plano aprovado pelo dono): toda moradia é
@@ -533,7 +533,7 @@ Já funcionam (24/11/2026):
   (`nivelTecnico`: 1º técnico = 1, "mestres" perto do topo = 3); `@f` pede a faculdade da área da empresa (`AREA_DA_EMPRESA`; empresa
   nova com `@f` precisa estar lá). Minigames: Bancada (técnico, Destreza), Cálculo (Exatas, Mental), Linha do tempo (Humanas, Social),
   Caso clínico (Saúde, Mental), Balanço do mês (Geral, Social). Telas no **MiJobs → 🎓 Estudos** (lista de cursos, página do curso,
-  **carteirinha** em imagem). Matrícula ativa dá 🎓 Matriculado(a) (dormitório) sozinha; `/admin-mundo moradia estudante` continua
+  **carteirinha** em imagem). Matrícula ativa numa FACULDADE dá 🎓 Matriculado(a) (dormitório) sozinha (o técnico não); `/admin-mundo moradia estudante` continua
   como marca manual. `/admin-economia estudos ver|matricular|aulas|periodo|diploma|trancar|cancelar|liberar`. **Pós-graduação: fica
   para depois** (decisão do dono).
 - **Guias** (`/guia`, `src/guias/`, pedido do dono 26/11/2026, molde do /guias do Umamusume): menu efêmero com os guias por

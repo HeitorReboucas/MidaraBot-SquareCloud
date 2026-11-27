@@ -82,7 +82,7 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     hotel ? secao("🛎️", "Hospedagem", Object.values(QUARTOS).map((q) => `${q.emoji} **${q.nome}** ・ ${ienes(q.noite)} por noite`),
       `De 1 a ${MAX_NOITES} noites; o quarto é um tópico privado (acabou o prazo, ele tranca; pagou de novo, reabre)`) : null,
     dormitorio ? divisoria() : null,
-    dormitorio ? secao("😴", "Descanso", "Só estudantes matriculados (🎓 Matriculado(a), dado pela equipe) escrevem e descansam aqui.") : null,
+    dormitorio ? secao("😴", "Descanso", "Só quem está matriculado(a) numa faculdade da Universidade Seiran (🎓 Matriculado(a), o bot dá sozinho) escreve e descansa aqui.") : null,
     lazer ? divisoria() : null,
     lazer ? secao(TIPOS_DE_LAZER[lazer.tipo].emoji, `Lazer: ${TIPOS_DE_LAZER[lazer.tipo].nome.toLowerCase()}`, [
       `🎟️ Entrada **${ienes(lazer.preco)}**: ${textoDoEfeito(lazer)}`,

@@ -45,6 +45,7 @@ import { tratarComodo } from "./sistemas/casa-telas.ts";
 import { tratarConvivencia } from "./sistemas/convivencia-telas.ts";
 import { sincronizarMatricula, sincronizarMoradiasDe } from "./sistemas/moradia-canais.ts";
 import { ehEstudante } from "./sistemas/moradia.ts";
+import { FICHAS } from "./sistemas/ficha/dados.ts";
 import { garantirPaineisDasLojas, tratarLoja } from "./sistemas/compras.ts";
 import { reajustarPrecosDasLojas } from "./sistemas/lojas.ts";
 import { postarNoticiasPendentes, redesenharCanaisDoHub, tratarCelular } from "./sistemas/celular/telas.ts";
@@ -181,6 +182,8 @@ client.once(Events.ClientReady, async (c) => {
   const rodarCelulares = () => sincronizarCelulares(guild).catch((e) => console.error("Cargo do celular:", e));
   await rodarCelulares();
   setInterval(rodarCelulares, DEZ_MINUTOS);
+  // Cargo 🎓 Matriculado(a) (o dormitório): segue a matrícula na faculdade sozinho, para todo personagem, ao ligar.
+  void (async () => { for (const [u] of FICHAS.todos()) await sincronizarMatricula(guild, u, ehEstudante(u)).catch(() => {}); })();
   // Gestações que chegaram ao fim viram vagas de filho (familia.ts).
   setInterval(() => { try { nascimentos(); } catch (e) { console.error("Nascimentos:", e); } }, DEZ_MINUTOS);
   // Resumo do dia por DM (só para quem ligou na tela 📅 Hoje), uma vez por dia a partir das 10h.

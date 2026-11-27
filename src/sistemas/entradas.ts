@@ -224,6 +224,9 @@ async function devolverPersonagem(guild: Guild, usuario: string, cidade: string)
     const { sincronizarCelulares } = await import("./celular/cargo.ts");
     const deu = await devolverCargos(guild, usuario, cidade);
     await sincronizarCelulares(guild, usuario).catch((e) => console.error("Celular na volta:", e));
+    const { ehEstudante } = await import("./moradia.ts");
+    const { sincronizarMatricula } = await import("./moradia-canais.ts");
+    await sincronizarMatricula(guild, usuario, ehEstudante(usuario)).catch((e) => console.error("Dormitório na volta:", e));
     return deu;
   } catch (e) {
     console.error("Cargos na volta:", e);
