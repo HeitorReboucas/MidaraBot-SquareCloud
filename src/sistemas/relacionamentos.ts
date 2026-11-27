@@ -1,8 +1,8 @@
 // RELACIONAMENTOS entre personagens (pedido do dono, 26/11/2026; fase 1: família, filhos e troca de personagem vêm depois).
 // A barra é a AFINIDADE do par (afinidade.ts, 0 a 1.000), que sobe com presentes, RP juntos, encontros e MiChat.
 //
-//   - STATUS do par (um de cada vez): 🤝 Amizade → 💓 Interesse → 💑 Namoro → 💍 Noivado → 💒 Casamento. Cada passo é um PEDIDO
-//     que o outro aceita, com afinidade mínima (Noivado gasta uma 💍 Aliança de quem pede; Casamento pede 3 dias de noivado).
+//   - STATUS do par (um de cada vez): 🤝 Amizade → 💓 Interesse → 💑 Namoro → 💟 Noivado → 💒 Casamento. Cada passo é um PEDIDO
+//     que o outro aceita, com afinidade mínima (Noivado gasta uma 💒 Aliança de quem pede; Casamento pede 3 dias de noivado).
 //   - POLIAMOR permitido (decisão do dono), com CONSENTIMENTO: pedido de Namoro ou mais só vale quando também aceitam os
 //     parceiros (Namoro+) que os dois já têm.
 //   - TERMINAR: romance volta para Amizade e a afinidade cai 200; Amizade termina de vez.
@@ -28,7 +28,7 @@ export const STATUS: Record<Status, { nome: string; emoji: string; ordem: number
   amizade: { nome: "Amizade", emoji: "🤝", ordem: 1, afinidade: 0, romance: false, acao: "Pedir amizade" },
   interesse: { nome: "Interesse", emoji: "💓", ordem: 2, afinidade: 200, romance: true, acao: "Declarar interesse" },
   namoro: { nome: "Namoro", emoji: "💑", ordem: 3, afinidade: 400, romance: true, acao: "Pedir em namoro" },
-  noivado: { nome: "Noivado", emoji: "💍", ordem: 4, afinidade: 700, romance: true, acao: "Pedir em noivado" },
+  noivado: { nome: "Noivado", emoji: "💟", ordem: 4, afinidade: 700, romance: true, acao: "Pedir em noivado" },
   casamento: { nome: "Casamento", emoji: "💒", ordem: 5, afinidade: 900, romance: true, acao: "Pedir em casamento" },
 };
 export const ORDEM: Status[] = ["amizade", "interesse", "namoro", "noivado", "casamento"];
@@ -85,7 +85,7 @@ export function pedir(de: string, para: string, tipo: Status, agora = Date.now()
     const r = relacaoEntre(de, para)!;
     if (agora - r.desde < NOIVADO_MINIMO_MS) return erro("O casamento pede pelo menos 3 dias de noivado.");
   }
-  if (tipo === "noivado" && !mochilaDe(de).itens.some((x) => x.id === ALIANCA)) return erro("O pedido de noivado pede uma 💍 Aliança na mochila (no Shopping).");
+  if (tipo === "noivado" && !mochilaDe(de).itens.some((x) => x.id === ALIANCA)) return erro("O pedido de noivado pede uma 💒 Aliança na mochila (no Shopping).");
   // Poliamor com consentimento: para Namoro ou mais, os parceiros que os dois já têm também precisam aceitar.
   const outros = s.ordem >= STATUS.namoro.ordem ? [...new Set([...parceirosDe(de), ...parceirosDe(para)])].filter((x) => x !== de && x !== para) : [];
   PEDIDOS.gravar(idDoPedido(de, para), { de, para, tipo, em: agora, precisa: [para, ...outros], aceitaram: [] });
@@ -115,7 +115,7 @@ export function responder(u: string, id: string, aceita: boolean, agora = Date.n
       const r = remover(mochilaDe(p.de), mochilaDe(p.de).itens.find((x) => x.id === ALIANCA)?.nome ?? "", 1);
       if (!r.ok) {
         PEDIDOS.apagar(id);
-        return erro(`${nomeDe(p.de)} não tem mais a 💍 Aliança: o pedido caiu.`);
+        return erro(`${nomeDe(p.de)} não tem mais a 💒 Aliança: o pedido caiu.`);
       }
       MOCHILAS.gravar(p.de, r.mochila);
     }

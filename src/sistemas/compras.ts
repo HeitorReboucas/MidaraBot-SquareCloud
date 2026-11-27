@@ -88,7 +88,7 @@ export async function atualizarPainelDaLoja(guild: Guild, empresa: string): Prom
 
 /**
  * Ao ligar: apaga os painéis à parte da primeira versão e redesenha os cartões das lojas (preços em dia) e das
- * bilheterias (o 🎟️ Passe de trem saiu da loja da Estação para a bilheteria, 26/11/2026).
+ * bilheterias (o 🚃 Passe de trem saiu da loja da Estação para a bilheteria, 26/11/2026).
  */
 export async function garantirPaineisDasLojas(guild: Guild): Promise<void> {
   for (const [empresa, p] of PAINEIS_ANTIGOS.todos()) {

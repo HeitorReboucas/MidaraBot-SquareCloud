@@ -49,7 +49,7 @@ const CLIMA: Record<string, (cor: string) => string> = {
  * Emojis cuja arte própria é OUTRA coisa (♨️ e 🌌 viram a árvore da natureza, 🌙 a rua): no ingresso sai o Twemoji.
  * Quando chegar arte própria do onsen, do mirante e da noite, tire daqui.
  */
-const SO_TWEMOJI = new Set(["♨️", "🌌", "🌙"]);
+const SO_TWEMOJI = new Set<string>([]);
 const arte = (emoji: string, lado: number) => (SO_TWEMOJI.has(emoji) ? pngDoEmoji(emoji, lado, true).catch(() => null) : icone(emoji, lado));
 
 export const LARGURA_DO_INGRESSO = 1000;

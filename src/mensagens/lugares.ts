@@ -76,7 +76,7 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     terminal ? secao("🎫", "Bilheteria", [
       "Quer ir para outra cidade? Toque em **🎫 Abrir bilheteria**: você escolhe o destino, o transporte e paga (só você vê).",
       ...MEIOS_PUBLICOS.map((m) => `${MEIOS[m]!.emoji} **${MEIOS[m]!.nome}**: de ${MEIOS[m]!.minutos.perto} a ${MEIOS[m]!.minutos.muito ?? MEIOS[m]!.minutos.longe} min`),
-      `🎟️ **Passe de trem** (${ienes(PRECO_DO_PASSE)}): vale uma viagem de trem para qualquer cidade; compre lá dentro`,
+      `🚃 **Passe de trem** (${ienes(PRECO_DO_PASSE)}): vale uma viagem de trem para qualquer cidade; compre lá dentro`,
     ], "Durante a viagem nenhuma cidade aparece; a de destino abre quando você chegar") : null,
     hotel ? divisoria() : null,
     hotel ? secao("🛎️", "Hospedagem", Object.values(QUARTOS).map((q) => `${q.emoji} **${q.nome}** ・ ${ienes(q.noite)} por noite`),

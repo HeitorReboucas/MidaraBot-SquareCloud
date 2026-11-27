@@ -19,7 +19,7 @@ export interface RelacaoNoPainel extends Retrato {
   ship: string | null;
 }
 export interface ItemDaCaixa extends Retrato {
-  /** O emoji do pedido (💓 interesse, 💍 noivado...) ou 🌸 do encontro. */
+  /** O emoji do pedido (💓 interesse, 💟 noivado...) ou 🌸 do encontro. */
   emoji: string;
   /** "quer namorar com você", "convidou para um encontro". */
   texto: string;

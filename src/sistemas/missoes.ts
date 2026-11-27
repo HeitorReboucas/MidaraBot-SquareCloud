@@ -234,7 +234,7 @@ export const CONQUISTAS_LISTA: readonly Conquista[] = [
   mc("familia", "m_amizade", "Primeira amizade", "🤝", "Faça uma amizade"),
   mc("familia", "m_melhores", "Melhores amigos", "🫶", "Chegue a 600 de afinidade numa amizade"),
   mc("familia", "m_namoro", "Primeiro namoro", "💑", "Comece um namoro"),
-  mc("familia", "m_noivado", "Noivado", "💍", "Fique noivo(a)"),
+  mc("familia", "m_noivado", "Noivado", "💟", "Fique noivo(a)"),
   mc("familia", "m_casamento", "Se case", "💒", "Case-se"),
   mc("familia", "m_coracoes", "Coração cheio", "💗", "Chegue aos 10 corações com alguém"),
   mc("familia", "m_ship", "Ship famoso", "💘", "Seja shippado(a) por 5 pessoas"),

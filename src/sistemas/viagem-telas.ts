@@ -8,6 +8,7 @@
 //      via:p:<o>:<destino>:<meio>:<pagamento> | via:c:<o>:<destino>:<meio> (→ formulário viaform:c:...)
 //      via:e:<carona> (embarcar) | via:go:<carona>:<pagamento> | via:x:<carona> (cancelar)
 //      via:passe:<cidade> (Passe de trem, da bilheteria) | via:passe:<cidade>:<carteira|banco> (comprar)
+//      via:j (🪟 olhar pela janela durante a viagem)
 //      <o> = b (bilheteria) ou v (veículo)
 
 import { sincronizarMoradiasDe } from "./moradia-canais.ts";
@@ -21,6 +22,7 @@ import { CIDADES, type ChaveCidade } from "../data/cidades.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
 import { desenharBilhete, desenharRotas } from "../ui/viagem-imagem.ts";
+import { desenharJanela, janelaDoMeio } from "../ui/janela-imagem.ts";
 import { botaoDoGuia } from "../guias/atalho.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { FICHAS } from "./ficha/dados.ts";
@@ -85,7 +87,7 @@ async function imagemDasRotas(u: string, o: Origem, cor: number) {
     })),
     rodape: o === "b"
       ? [
-        ...(temPasse(u) ? [{ emoji: "🎟️", texto: `${passesDe(u)} Passe${passesDe(u) > 1 ? "s" : ""} de trem` }] : []),
+        ...(temPasse(u) ? [{ emoji: "🚃", texto: `${passesDe(u)} Passe${passesDe(u) > 1 ? "s" : ""} de trem` }] : []),
         { emoji: "💴", texto: `Carteira ${ienes(saldoDe(`carteira:${u}`))}` },
         { emoji: "🏦", texto: `Conta ${ienes(saldoDe(`banco:${u}`))}` },
       ]
@@ -116,7 +118,7 @@ async function telaDestino(u: string, o: Origem, cor: number, recado?: Recado): 
     menu(`via:dest:${o}`, "🧭 Para onde?", opcoes),
     // O Voltar do guia reabre esta tela (via:b:<cidade> ou via:v).
     linha(
-      ...(o === "b" ? [botao({ id: `via:passe:${aqui}`, rotulo: `Passe de trem ・ ${ienes(PRECO_DO_PASSE)}`, emoji: "🎟️" })] : []),
+      ...(o === "b" ? [botao({ id: `via:passe:${aqui}`, rotulo: `Passe de trem ・ ${ienes(PRECO_DO_PASSE)}`, emoji: "🚃" })] : []),
       botaoDoGuia("viagem", o === "b" ? `via:b:${aqui}` : "via:v"),
     ),
   ], { anexos: a.lista, efemera: true, modulo: "viagem" });
@@ -151,8 +153,8 @@ async function telaPasse(u: string, cidade: ChaveCidade, cor: number, recado?: R
   const a = anexos();
   const tem = passesDe(u);
   return cartao(cor, [
-    tituloComIcone(await a.icone("🎟️"), "🎟️", "Passe de trem", `${ienes(PRECO_DO_PASSE)} ・ uma viagem de trem para qualquer cidade`, "brilho",
-      "-# Vai para a mochila (ocupa 1 espaço). Na hora de pagar a viagem de trem, toque em 🎟️ Usar Passe. Dá para dar ou trocar com alguém."),
+    tituloComIcone(await a.icone("🚃"), "🚃", "Passe de trem", `${ienes(PRECO_DO_PASSE)} ・ uma viagem de trem para qualquer cidade`, "brilho",
+      "-# Vai para a mochila (ocupa 1 espaço). Na hora de pagar a viagem de trem, toque em 🚃 Usar Passe. Dá para dar ou trocar com alguém."),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(`-# 🎫 Você tem **${tem}** passe(s) ・ 💴 Carteira **${ienes(saldoDe(`carteira:${u}`))}** ・ 🏦 Conta **${ienes(saldoDe(`banco:${u}`))}**`),
@@ -168,7 +170,7 @@ async function telaPasse(u: string, cidade: ChaveCidade, cor: number, recado?: R
 function botoesDePagar(u: string, meio: Meio, custo: number, id: (p: Pagamento) => string) {
   if (!custo) return [botao({ id: id("carteira"), rotulo: "Partir", emoji: MEIOS[meio].emoji, estilo: ButtonStyle.Success })];
   return [
-    ...(meio === "trem" && temPasse(u) ? [botao({ id: id("passe"), rotulo: "Usar Passe", emoji: "🎟️", estilo: ButtonStyle.Primary })] : []),
+    ...(meio === "trem" && temPasse(u) ? [botao({ id: id("passe"), rotulo: "Usar Passe", emoji: "🚃", estilo: ButtonStyle.Primary })] : []),
     botao({ id: id("carteira"), rotulo: "Pagar com a carteira", emoji: "💴", estilo: ButtonStyle.Success }),
     botao({ id: id("banco"), rotulo: "Pagar com a conta", emoji: "🏦", estilo: ButtonStyle.Success }),
   ];
@@ -207,13 +209,48 @@ async function telaConfirmar(u: string, o: Origem, destino: ChaveCidade, meio: M
   ], { anexos: a.lista, efemera: true, modulo: "viagem", banner: bannerDo(meio) });
 }
 
-async function telaPartiu(chega: number, destino: ChaveCidade, meio: Meio, cor: number, juntos: number): Promise<Payload> {
-  const a = anexos();
+const ARQUIVO_JANELA = "janela.gif";
+
+/**
+ * A JANELA (pedido do dono, 27/11/2026): a tela de "loading" da viagem, a vista da janela do passageiro pelo transporte
+ * (src/ui/janela-imagem.ts). Aparece ao partir, ao olhar de novo (via:j) e no lugar do "você já está viajando". A paisagem
+ * segue o ponto da viagem: quem olha de novo na metade vê outra coisa.
+ */
+async function telaJanela(u: string, cor: number, chegou?: { destino: ChaveCidade; meio: Meio; origem: ChaveCidade }, juntos = 0): Promise<Payload> {
+  const l = localDe(u);
+  const v = chegou ? null : l.viagem;
+  if (!chegou && !v) return cartao(cor, [aviso("info", `Você não está viajando: ${ondeEsta(u)}.`)], { efemera: true, modulo: "viagem" });
+  const origem = chegou?.origem ?? l.cidade;
+  const destino = chegou?.destino ?? v!.destino;
+  const meio = chegou?.meio ?? v!.meio;
+  const t = MEIOS[meio]!;
+  const agora = Date.now();
+  const progresso = v ? Math.min(1, Math.max(0, (agora - v.saiu) / Math.max(1, v.chega - v.saiu))) : 1;
+  const faltam = v ? Math.max(1, Math.ceil((v.chega - agora) / 60_000)) : 0;
+  const hora = Number(new Date(agora).toLocaleString("en-US", { timeZone: "America/Sao_Paulo", hour: "2-digit", hour12: false })) % 24;
+  const q = t.publico ? cotarPara(u, origem, destino, meio) : null;
+  const { imagem: gif } = await desenharJanela(cor, {
+    janela: janelaDoMeio(meio, t.classe),
+    origem: { chave: origem, nome: nomeDaCidade(origem) },
+    destino: { chave: destino, nome: nomeDaCidade(destino) },
+    distancia: distancia(origem, destino) ?? "perto",
+    progresso, hora, emoji: t.emoji, chegou: !!chegou,
+    titulo: chegou ? `Chegou em ${nomeDaCidade(destino)}` : `Indo para ${nomeDaCidade(destino)}`,
+    linha: `${t.nome} ・ ${chegou ? "chegou na hora" : `chega em ${faltam} min`}${juntos ? ` ・ com ${juntos} passageiro(s)` : ""}`,
+    taximetro: q?.ok ? ienes(q.custo) : undefined,
+  });
   return cartao(cor, [
-    tituloComIcone(await a.icone(MEIOS[meio]!.emoji), MEIOS[meio]!.emoji, MEIOS[meio]!.instantaneo ? "Pousou!" : "Boa viagem!", `${MEIOS[meio]!.nome} para ${nomeDaCidade(destino)}`, "brilho",
-      `-# ${MEIOS[meio]!.instantaneo ? "Já chegou" : `Chega <t:${Math.ceil(chega / 1000)}:R>`}${juntos ? ` ・ com ${juntos} passageiro(s)` : ""}`),
-    texto(MEIOS[meio]!.instantaneo ? `🗺️ Você já está em **${nomeDaCidade(destino)}**: a categoria de lá já apareceu.` : "🗺️ Enquanto viaja, nenhuma cidade aparece. Ao chegar, a categoria de lá aparece sozinha."),
-  ], { anexos: a.lista, efemera: true, modulo: "viagem", banner: bannerDo(meio) });
+    imagem(`attachment://${ARQUIVO_JANELA}`, `${t.nome}: ${nomeDaCidade(origem)} → ${nomeDaCidade(destino)}`),
+    texto(chegou
+      ? `-# 🗺️ Você já está em **${nomeDaCidade(destino)}**: a categoria de lá já apareceu.`
+      : `-# 🗺️ Chega <t:${Math.ceil(v!.chega / 1000)}:R> ・ enquanto viaja, nenhuma cidade aparece; ao chegar, a de lá aparece sozinha.`),
+    chegou ? null : linha(botaoDaJanela()),
+  ], { anexos: [new AttachmentBuilder(gif, { name: ARQUIVO_JANELA })], efemera: true, modulo: "viagem" });
+}
+
+/** Partiu: a janela logo de cara (a aeronave já chegou). */
+async function telaPartiu(u: string, origem: ChaveCidade, destino: ChaveCidade, meio: Meio, cor: number, juntos: number): Promise<Payload> {
+  return telaJanela(u, cor, MEIOS[meio]!.instantaneo ? { origem, destino, meio } : undefined, juntos);
 }
 
 // ---------------- Carona (convite no canal) ----------------
@@ -286,7 +323,9 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
   const cor = await corDoUsuario(i.guild, u);
   const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));
   const l = localDe(u);
-  if (l.viagem && acao !== "x") return void (await mostrar(cartao(cor, [aviso("info", `Você já está viajando: ${ondeEsta(u)}.`)], { efemera: true }))), true;
+  // Em viagem, qualquer tela da viagem (e o 🪟) mostra a janela.
+  if (l.viagem && acao !== "x") return void (await mostrar(await telaJanela(u, cor))), true;
+  if (acao === "j") return void (await mostrar(await telaJanela(u, cor))), true;
 
   if (prefixo === "viaform" && i.isModalSubmit() && acao === "c") {
     const o = a1 as Origem;
@@ -312,7 +351,7 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
       if (l.cidade !== cidade) return void (await mostrar(cartao(cor, [aviso("bloqueio", `Essa bilheteria é de **${nomeDaCidade(cidade)}**, e você está em **${nomeDaCidade(l.cidade)}**.`)], { efemera: true }))), true;
       if (a2 !== "carteira" && a2 !== "banco") return void (await mostrar(await telaPasse(u, cidade, cor))), true;
       const r = comprarPasse(u, a2);
-      return void (await mostrar(await telaPasse(u, cidade, cor, r.ok ? { tipo: "sucesso", frase: "Passe de trem na mochila! Na próxima viagem de trem, toque em 🎟️ Usar Passe." } : { tipo: "erro", frase: r.erro }))), true;
+      return void (await mostrar(await telaPasse(u, cidade, cor, r.ok ? { tipo: "sucesso", frase: "Passe de trem na mochila! Na próxima viagem de trem, toque em 🚃 Usar Passe." } : { tipo: "erro", frase: r.erro }))), true;
     }
     case "v": {
       if (!veiculosDe(u).length) return void (await mostrar(cartao(cor, [aviso("info", "Você não tem veículo. 🚲 Bicicleta no Shopping Hoshizora; 🏍️ moto e 🚗 carro na Minato Motors. Sem veículo, viaje pela bilheteria de uma estação.")], { efemera: true }))), true;
@@ -328,17 +367,19 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
       return void (await mostrar(await telaMeios(u, a1 as Origem, a2 as ChaveCidade, cor, r.ok ? { tipo: "sucesso", frase: "Manutenção paga: pode voar." } : { tipo: "erro", frase: r.erro }))), true;
     }
     case "p": {
+      const saiuDe = l.cidade;
       const r = partir(u, a2 as ChaveCidade, a3 as Meio, a4 as Pagamento);
       if (!r.ok) return void (await mostrar(await telaConfirmar(u, a1 as Origem, a2 as ChaveCidade, a3 as Meio, cor, { tipo: "erro", frase: r.erro }))), true;
       if (i.guild) {
         await sincronizarLocalizacao(i.guild, r.viajantes).catch(() => 0);
         await sincronizarMoradiasDe(i.guild, r.viajantes).catch(() => {});
       }
-      return void (await mostrar(await telaPartiu(r.chega, a2 as ChaveCidade, a3 as Meio, cor, 0))), true;
+      return void (await mostrar(await telaPartiu(u, saiuDe, a2 as ChaveCidade, a3 as Meio, cor, 0))), true;
     }
     case "go": {
       const c = CARONAS.pegar(a1);
       if (!c || c.motorista !== u) return void (await mostrar(await telaDestino(u, "v", cor, { tipo: "erro", frase: "Essa carona já acabou." }))), true;
+      const saiuDe = l.cidade;
       const r = partir(u, c.destino, c.meio, a2 as Pagamento, c.embarcados);
       if (!r.ok) return void (await mostrar(await telaCarona(a1, c, cor, { tipo: "erro", frase: r.erro }))), true;
       CARONAS.apagar(a1);
@@ -347,7 +388,7 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
         await sincronizarLocalizacao(i.guild, r.viajantes).catch(() => 0);
         await sincronizarMoradiasDe(i.guild, r.viajantes).catch(() => {});
       }
-      return void (await mostrar(await telaPartiu(r.chega, c.destino, c.meio, cor, r.viajantes.length - 1))), true;
+      return void (await mostrar(await telaPartiu(u, saiuDe, c.destino, c.meio, cor, r.viajantes.length - 1))), true;
     }
     case "x": {
       const c = CARONAS.pegar(a1);
@@ -363,5 +404,7 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
 
 /** Botão da bilheteria (vai no cartão fixado dos canais de transporte). */
 export const botaoDaBilheteria = (cidade: ChaveCidade) => botao({ id: `via:b:${cidade}`, rotulo: "Abrir bilheteria", emoji: "🎫", estilo: ButtonStyle.Primary });
+/** 🪟 Olhar pela janela (em viagem: no /perfil e na própria janela). */
+export const botaoDaJanela = () => botao({ id: "via:j", rotulo: "Olhar pela janela", emoji: "🪟", estilo: ButtonStyle.Primary });
 /** Botão de viajar com o próprio veículo (perfil e MiMap). */
 export const botaoDoVeiculo = () => botao({ id: "via:v", rotulo: "Viajar", emoji: "🚗" });

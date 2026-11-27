@@ -91,7 +91,7 @@ export const STATUS_DE_COMBATE: readonly { chave: StatusDeCombate; nome: string;
   { chave: "precisao", nome: "Precisão", emoji: "🎯", de: ["destreza", "destreza"], texto: "acertar o alvo" },
   { chave: "esquiva", nome: "Esquiva", emoji: "💨", de: ["destreza", "mental"], texto: "sair do caminho" },
   { chave: "foco", nome: "Foco", emoji: "🔮", de: ["mental", "mental"], texto: "a base dos poderes" },
-  { chave: "iniciativa", nome: "Iniciativa", emoji: "⚡", de: ["destreza", "social"], texto: "quem age primeiro" },
+  { chave: "iniciativa", nome: "Iniciativa", emoji: "👟", de: ["destreza", "social"], texto: "quem age primeiro" },
 ];
 export interface Traco { nome: string; emoji: string; texto: string; efeito: Efeito }
 export interface Lore { origem: string; noJapao: string; aparencia: string; ganchos: readonly string[] }
@@ -254,7 +254,7 @@ function hibridoDe(a: Raca, b: Raca): Raca {
   return {
     chave: `hibrido:${[a.chave, b.chave].sort().join("+")}` as ChaveHibrida,
     nome,
-    emoji: humano?.emoji ?? (nome === "Nefilim" ? "🌗" : a.emoji),
+    emoji: humano?.emoji ?? (nome === "Nefilim" ? "🪽" : a.emoji),
     chance: 0,
     // Combate: a média dos dois lados, arredondada (os pontos fortes dos pais aparecem pela metade).
     combate: Object.fromEntries(STATUS_DE_COMBATE.map((s) => [s.chave, Math.round(((a.combate[s.chave] ?? 0) + (b.combate[s.chave] ?? 0)) / 2)]).filter(([, v]) => v)),
