@@ -77,8 +77,9 @@ Já funcionam (24/11/2026):
   moldura desenhada por código.
   **🚆 Chat da viagem** (`src/sistemas/viagem-chat.ts`, pedido do dono, 27/11/2026: "um chat temporário para vocês durante a viagem"):
   ao partir (menos aeronave), o bot abre um **tópico privado** no 🚆・vagões (categoria 🚆 EM VIAGEM, perfil "viagem": só quem tem o
-  cargo **🚆 Em viagem** vê; o bot dá e tira junto com os `loc_`, `cargosDeLocal`) com quem viaja junto; a 1ª mensagem é a janela,
-  redesenhada quando muda o trecho (rotina de 30 s); o RP lá **vale XP** (`canaisDeRP` inclui o perfil "viagem"); na chegada, a janela
+  cargo **🚆 Em viagem** vê; o bot dá e tira junto com os `loc_`, `cargosDeLocal`) com quem viaja junto; a janela vai PÚBLICA para
+  todos do tópico (pedido do dono, 27/11/2026): uma NOVA quando muda o trecho (rotina de 30 s; a anterior é apagada) e a cada 🪟 Olhar
+  pela janela de quem viaja (no tópico ou no /perfil; `janelaNoVagao`); o RP lá **vale XP** (`canaisDeRP` inclui o perfil "viagem"); na chegada, a janela
   de chegada e o tópico tranca. **👥 Em grupo** no trem e no ônibus (`partirEmGrupo`, `GRUPO_MAXIMO` 8): o convite no canal tem
   "Entrar: carteira / conta / Passe", **cada um paga a sua** na partida, quem não pode fica; o táxi segue como carona (quem chama paga).
 - **Ficha** (`src/sistemas/ficha/`, 25/11/2026, molde do Umamusume): painel só de botões no

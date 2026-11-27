@@ -23,7 +23,7 @@ import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, texto, ti
 import { anexos } from "../ui/icone.ts";
 import { desenharBilhete, desenharRotas } from "../ui/viagem-imagem.ts";
 import { desenharJanela, janelaDoMeio } from "../ui/janela-imagem.ts";
-import { abrirChatDaViagem } from "./viagem-chat.ts";
+import { abrirChatDaViagem, chatDe, janelaNoVagao } from "./viagem-chat.ts";
 import { botaoDoGuia } from "../guias/atalho.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { FICHAS } from "./ficha/dados.ts";
@@ -220,7 +220,7 @@ const ARQUIVO_JANELA = "janela.gif";
  * (src/ui/janela-imagem.ts). Aparece ao partir, ao olhar de novo (via:j) e no lugar do "você já está viajando". A paisagem
  * segue o ponto da viagem: quem olha de novo na metade vê outra coisa.
  */
-async function telaJanela(u: string, cor: number, chegou?: { destino: ChaveCidade; meio: Meio; origem: ChaveCidade }, juntos = 0): Promise<Payload> {
+async function telaJanela(u: string, cor: number, chegou?: { destino: ChaveCidade; meio: Meio; origem: ChaveCidade }, juntos = 0, chat = chatDe(u)): Promise<Payload> {
   const l = localDe(u);
   const v = chegou ? null : l.viagem;
   if (!chegou && !v) return cartao(cor, [aviso("info", `Você não está viajando: ${ondeEsta(u)}.`)], { efemera: true, modulo: "viagem" });
@@ -247,7 +247,7 @@ async function telaJanela(u: string, cor: number, chegou?: { destino: ChaveCidad
     imagem(`attachment://${ARQUIVO_JANELA}`, `${t.nome}: ${nomeDaCidade(origem)} → ${nomeDaCidade(destino)}`),
     texto(chegou
       ? `-# 🗺️ Você já está em **${nomeDaCidade(destino)}**: a categoria de lá já apareceu.`
-      : `-# 🗺️ Chega <t:${Math.ceil(v!.chega / 1000)}:R> ・ enquanto viaja, nenhuma cidade aparece; ao chegar, a de lá aparece sozinha.`),
+      : `-# 🗺️ Chega <t:${Math.ceil(v!.chega / 1000)}:R> ・ enquanto viaja, nenhuma cidade aparece; ao chegar, a de lá aparece sozinha.${chat ? `\n-# 🚆 O chat da viagem, com a janela para todos: <#${chat}>` : ""}`),
     chegou ? null : linha(botaoDaJanela()),
   ], { anexos: [new AttachmentBuilder(gif, { name: ARQUIVO_JANELA })], efemera: true, modulo: "viagem" });
 }
@@ -347,6 +347,13 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
     ))), true;
   }
 
+  // 🪟 no próprio chat da viagem: a janela nova vai para TODOS do tópico (pedido do dono), sem resposta só para quem apertou.
+  if (acao === "j" && i.isButton() && i.guild && localDe(u).viagem && i.channelId === chatDe(u)) {
+    await i.deferUpdate();
+    await janelaNoVagao(i.guild, u).catch((e) => console.error("Chat da viagem (🪟):", e));
+    return true;
+  }
+
   const publico = "message" in i && i.message && !i.message.flags.has(MessageFlags.Ephemeral);
   if (publico || acao === "v") await i.deferReply({ flags: MessageFlags.Ephemeral });
   else await (i as MessageComponentInteraction | ModalSubmitInteraction).deferUpdate();
@@ -354,6 +361,8 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
   const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));
   const l = localDe(u);
   // Em viagem, qualquer tela da viagem (e o 🪟) mostra a janela.
+  // 🪟 de fora do tópico (o /perfil): a janela vai também para todos do chat da viagem.
+  if (l.viagem && acao === "j" && i.guild) await janelaNoVagao(i.guild, u).catch((e) => console.error("Chat da viagem (🪟):", e));
   if (l.viagem && acao !== "x") return void (await mostrar(await telaJanela(u, cor))), true;
   if (acao === "j") return void (await mostrar(await telaJanela(u, cor))), true;
 
