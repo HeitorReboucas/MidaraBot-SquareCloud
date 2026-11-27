@@ -260,9 +260,9 @@ Já funcionam (24/11/2026):
   `/perfil`. Edição de ficha aprovada não desfaz pontos.
 
 - **Entrada e saída** (`src/sistemas/entradas.ts`, pedido do dono, 27/11/2026): quem entra no servidor ganha um cartão de
-  boas-vindas no 🌸・boas-vindas (avatar, marca a pessoa, nº do morador, primeiros passos); quem sai, um cartão de despedida
-  no mesmo canal (sem marcar). Bots não. Usa a intent **GuildMembers** (ligada no Developer Portal) e o partial GuildMember.
-  A mensagem fixa do 🌸・boas-vindas agora fica **fixada** (`fixar: true`), porque os cartões a empurram para cima.
+  boas-vindas no 🛬・chegadas (avatar, marca a pessoa, nº do morador, primeiros passos); quem sai, um cartão de despedida
+  no 🛫・partidas (sem marcar). Os dois na categoria 🛎️ **RECEPÇÃO** (logo depois de INFORMAÇÕES, só leitura, pedido do dono:
+  "2 chats numa categoria de recepção"). Bots não. Usa a intent **GuildMembers** (ligada no Developer Portal) e o partial GuildMember.
 
 - **Ferramentas da equipe + registro** (`src/sistemas/registro.ts`, 25/11/2026, pedido do dono): **todo sistema tem o
   seu `/admin <sistema>` com edição completa**, e **toda ação de admin pede MOTIVO** e vira um cartão no 📋・logs

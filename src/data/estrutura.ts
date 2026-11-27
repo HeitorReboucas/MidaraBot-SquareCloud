@@ -184,13 +184,19 @@ function regiao(chave: Regiao["chave"]): Regiao {
 export const CATEGORIAS: Categoria[] = [
   categoria("info", "🌸", "INFORMAÇÕES", "案内", "leitura", [
     div("info", "Primeiros passos"),
-    // Cartão de quem entra e de quem sai (src/sistemas/entradas.ts): a mensagem de boas-vindas fica fixada.
-    canal("boas_vindas", "🌸", "boas-vindas", "Bem-vindo(a) à cidade! Comece por aqui ♡ 📌 Primeiros passos nos fixados.", { fixar: true }),
+    canal("boas_vindas", "🌸", "boas-vindas", "Bem-vindo(a) à cidade! Comece por aqui ♡"),
     canal("regras", "📜", "regras", "Os combinados da cidade. Leia antes de tudo. Servidor +18."),
     canal("guia", "🗺️", "guia-do-servidor", "Mapa das cidades, primeiros passos e como tudo funciona."),
     div("info", "Novidades"),
     canal("anuncios", "📢", "anúncios", "Avisos importantes da equipe."),
     canal("atualizacoes", "🆕", "atualizações", "Novidades e mudanças no servidor, versão por versão."),
+  ]),
+  // Recepção (pedido do dono, 27/11/2026): o cartão de quem entra e o de quem sai, cada um no seu canal
+  // (src/sistemas/entradas.ts). Só o bot escreve; sem mensagem fixa (os cartões falam por si).
+  categoria("recepcao", "🛎️", "RECEPÇÃO", "受付", "leitura", [
+    div("recepcao", "Chegadas e partidas"),
+    canal("chegadas", "🛬", "chegadas", "Quem acabou de chegar à cidade: um cartão de boas-vindas para cada pessoa que entra ♡"),
+    canal("partidas", "🛫", "partidas", "Quem pegou o último trem: um cartão de despedida para cada pessoa que sai."),
   ]),
   categoria("comunidade", "🎀", "COMUNIDADE", "広場", "aberto", [
     div("comunidade", "Conversa"),

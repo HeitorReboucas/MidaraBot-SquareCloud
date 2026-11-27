@@ -1,5 +1,6 @@
 // ENTRADA E SAÍDA (pedido do dono, 27/11/2026): toda vez que alguém entra no servidor, um cartão de boas-vindas
-// no 🌸・boas-vindas marcando a pessoa; quando alguém sai, um cartão de despedida no mesmo canal (sem marcar).
+// no 🛬・chegadas marcando a pessoa; quando alguém sai, um cartão de despedida no 🛫・partidas (sem marcar). Os dois
+// canais ficam na categoria 🛎️ RECEPÇÃO.
 // Bots não ganham cartão. Precisa da intent GuildMembers (Server Members Intent, ligada no Developer Portal) e do
 // partial GuildMember (quem saiu sem estar no cache chega incompleto, mas com o usuário).
 
@@ -51,8 +52,8 @@ const dados = (m: GuildMember | PartialGuildMember) => ({
   total: m.guild.memberCount,
 });
 
-async function postar(m: GuildMember | PartialGuildMember, payload: Payload) {
-  const id = lerEstado().canais.boas_vindas;
+async function postar(m: GuildMember | PartialGuildMember, chave: "chegadas" | "partidas", payload: Payload) {
+  const id = lerEstado().canais[chave];
   if (!id) return;
   const ch = await m.guild.channels.fetch(id).catch(() => null);
   if (ch?.isSendable()) await ch.send(payload);
@@ -60,10 +61,10 @@ async function postar(m: GuildMember | PartialGuildMember, payload: Payload) {
 
 export async function aoEntrar(m: GuildMember) {
   if (m.user.bot) return;
-  await postar(m, cartaoDeEntrada(dados(m)));
+  await postar(m, "chegadas", cartaoDeEntrada(dados(m)));
 }
 
 export async function aoSair(m: GuildMember | PartialGuildMember) {
   if (m.user.bot) return;
-  await postar(m, cartaoDeSaida(dados(m)));
+  await postar(m, "partidas", cartaoDeSaida(dados(m)));
 }
