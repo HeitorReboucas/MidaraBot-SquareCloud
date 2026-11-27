@@ -216,6 +216,8 @@ test("o site: página, arte, API com sessão, e nada de caminho solto", async ()
     assert.equal(await status("/arte/ing/ovo.webp"), 200);
     assert.equal(await status("/arte/cozinha/..%2F..%2Fpackage.webp"), 404);
     assert.equal(await status("/arte/rp/qualquer.webp"), 404);
+    // Os ícones do lote 38, pedidos pelo nome (docs/pedidos-emoji/lote-38-atividade.md).
+    for (const n of ["musica", "som", "mudo", "provar", "ficha_da_receita", "teste_da_equipe"]) assert.equal(await status(`/arte/rp/${n}.webp`), 200, n);
     assert.equal(await status("/package.json"), 404);
     assert.equal(await status("/api/estado"), 401);
     assert.equal(await status("/api/comecar", { method: "POST" }), 401);
