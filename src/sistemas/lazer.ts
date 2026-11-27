@@ -192,6 +192,12 @@ export function premioDaDiversao(u: string, nivel: Nivel): { frase: string; xp: 
   return { frase: xp ? `+${xp} XP${d.dupla ? ` para você e ${nomeDe(d.dupla)}` : ""}!` : "Dessa vez não deu: sem XP. Amanhã tem mais!", xp };
 }
 
+/** O cenário de cada diversão (assets/minigames/cenarios/): o placar aparece desfocado no lugar do jogo. */
+const CENARIO_DA_DIVERSAO: Record<string, string> = {
+  "tokyo_karaokê-utahime": "karaoke", "osaka_boliche-strike": "boliche", "osaka_fliperama-game-center": "fliperama",
+  "sapporo_pista-de-patinação": "pista_de_gelo", "osaka_parque-yumeland": "yumeland",
+};
+
 /** O 🏆 placar do fim em imagem (src/ui/minigame-cenas.ts); null se o desenho falhar (fica o texto). */
 export async function telaDoPlacar(cor: number, a: Extract<Andamento, { estado: "fim" }>, premio: { frase: string; xp: number }, dupla?: readonly [string, string], efemera = true): Promise<Payload | null> {
   const res = RESULTADOS[a.nivel];
@@ -201,7 +207,7 @@ export async function telaDoPlacar(cor: number, a: Extract<Andamento, { estado: 
     const png = await desenharPlacar({
       jogo: jogoDa(a.empresa)?.nome ?? "Diversão", emoji: dono?.emoji ?? "🎮", nota: res.nome, emojiDaNota: res.emoji, rodadas,
       premio: premio.xp ? `+${premio.xp} XP` : "Sem XP", sub: premio.xp ? (dupla ? "para cada um dos dois" : "de experiência") : "amanhã tem mais!",
-      ...(dupla ? { dupla } : {}),
+      ...(dupla ? { dupla } : {}), cenario: CENARIO_DA_DIVERSAO[a.empresa],
     });
     return cartao(cor, [
       imagem("attachment://placar.webp", `${res.nome} (${a.acertos}/${RODADAS}). ${premio.frase}`),

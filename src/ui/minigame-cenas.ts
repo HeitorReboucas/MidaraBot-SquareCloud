@@ -68,11 +68,12 @@ const temCenario = (nome: string) => !!arquivoDe("cenarios", nome, "webp");
  * da cena, os `extras` (o cliente do balcão) e os textos, com os cantos arredondados. Sem o arquivo, o fundo desenhado.
  */
 /** `posicao`: que parte do cenário fica quando o corte é mais deitado que a arte ("top" guarda o alto e corta o de baixo). */
-async function fecharNoCenario(t: Tela, A: number, nome: string, fundoReserva: string, defs = "", extras: sharp.OverlayOptions[] = [], posicao: "centre" | "top" = "centre"): Promise<Buffer> {
+async function fecharNoCenario(t: Tela, A: number, nome: string, fundoReserva: string, defs = "", extras: sharp.OverlayOptions[] = [], posicao: "centre" | "top" = "centre", desfoque = 0): Promise<Buffer> {
   const cenario = arquivoDe("cenarios", nome, "webp");
   if (!cenario) return fecharCena(t, A, fundoReserva, defs);
   const camada = Buffer.from(`<svg width="${L}" height="${A}" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs>${t.svg.join("")}${moldura(A, "#FFFFFF", 0.75)}</svg>`);
-  const fundo = await sharp(readFileSync(cenario)).resize(L, A, { fit: "cover", position: posicao }).png().toBuffer();
+  const corte = sharp(readFileSync(cenario)).resize(L, A, { fit: "cover", position: posicao });
+  const fundo = await (desfoque ? corte.blur(desfoque) : corte).png().toBuffer();
   const pronto = await sharp(fundo).composite([{ input: camada }, ...extras, ...t.pecas]).png().toBuffer();
   const cantos = Buffer.from(`<svg width="${L}" height="${A}"><rect width="${L}" height="${A}" rx="36" fill="#fff"/></svg>`);
   return sharp(pronto).composite([{ input: cantos, blend: "dest-in" }]).webp({ quality: 90 }).toBuffer();
@@ -520,6 +521,8 @@ export interface PlacarDoJogo {
   sub: string;
   /** Em dupla: os dois nomes. */
   dupla?: readonly [string, string];
+  /** O cenário do jogo (assets/minigames/cenarios/), desfocado atrás do cartão; sem ele, o rosa liso. */
+  cenario?: string;
 }
 
 /** O placar do fim de um jogo de lazer: a nota, as 3 rodadas (✓/✗) e o XP. */
@@ -535,8 +538,8 @@ export async function desenharPlacar(d: PlacarDoJogo): Promise<Buffer> {
   await escrever(t, d.jogo, 34, "#7A2E5A", cx - 340, 66, 560);
   await escrever(t, d.dupla ? `${d.dupla[0]} e ${d.dupla[1]}` : "Fim de jogo", 22, "#B0628E", cx - 338, 112, 560);
   // A nota grande à direita do título.
-  await porIcone(t, d.emojiDaNota, 70, cx + 250, 56);
-  await escrever(t, d.nota, 34, "#C2336F", cx + 330, 70, 140);
+  await porIcone(t, d.emojiDaNota, 70, cx + 200, 56);
+  await escrever(t, d.nota, 34, "#C2336F", cx + 280, 70, 170);
   // As rodadas: três bolinhas com ✓ ou ✗.
   const y = 200;
   for (const [n, ok] of d.rodadas.entries()) {
@@ -551,5 +554,5 @@ export async function desenharPlacar(d: PlacarDoJogo): Promise<Buffer> {
   await centrado(t, d.sub, 20, "#9A7A8E", cx + 240, y + 30, 370);
   t.svg.push(sakura(cx + 440, 60, 18, 15, "#F7B6D8", "#FFFFFF", 0.9), brilho(cx - 450, A - 70, 8, "#FFD6F0"));
   const fundo = `<rect width="${L}" height="${A}" rx="36" fill="#FFE3EE"/>` + moldura(A, "#FF9EC4");
-  return fecharCena(t, A, fundo);
+  return d.cenario ? fecharNoCenario(t, A, d.cenario, fundo, "", [], "centre", 6) : fecharCena(t, A, fundo);
 }
