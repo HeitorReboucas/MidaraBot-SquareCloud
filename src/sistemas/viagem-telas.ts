@@ -100,7 +100,7 @@ async function imagemDasRotas(u: string, o: Origem, cor: number) {
   return { url: `attachment://${ARQUIVO_ROTAS}`, arquivo: new AttachmentBuilder(png, { name: ARQUIVO_ROTAS }) };
 }
 
-async function telaDestino(u: string, o: Origem, cor: number, recado?: Recado): Promise<Payload> {
+export async function telaDestino(u: string, o: Origem, cor: number, recado?: Recado): Promise<Payload> {
   const a = anexos();
   const aqui = localDe(u).cidade;
   const meios = meiosDa(u, o);
@@ -178,7 +178,7 @@ function botoesDePagar(u: string, meio: Meio, custo: number, id: (p: Pagamento) 
 
 const ARQUIVO_BILHETE = "bilhete.webp";
 
-async function telaConfirmar(u: string, o: Origem, destino: ChaveCidade, meio: Meio, cor: number, recado?: Recado): Promise<Payload> {
+export async function telaConfirmar(u: string, o: Origem, destino: ChaveCidade, meio: Meio, cor: number, recado?: Recado): Promise<Payload> {
   const a = anexos();
   const aqui = localDe(u).cidade;
   const q = cotarPara(u, aqui, destino, meio);

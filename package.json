@@ -16,6 +16,9 @@
     "checar": "tsc && tsc -p web",
     "trailer": "node scripts/trailer/index.ts",
     "trailer:cozinha": "node scripts/trailer/cozinha.ts",
+    "trailer:vida": "node scripts/trailer/vida-a-dois.ts",
+    "trailer:personagem": "node scripts/trailer/personagem.ts",
+    "trailer:cidade": "node scripts/trailer/cidade.ts",
     "anuncio": "node --env-file=.env scripts/anunciar-atualizacao.ts",
     "atividade": "node scripts/montar-atividade.ts",
     "atividade:demo": "node scripts/atividade-demo.ts"

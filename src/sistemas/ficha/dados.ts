@@ -66,7 +66,8 @@ export function parecidosCom(chave: string, exceto: string): Uso[] {
 // ---------------- Imagens ----------------
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const PASTA_IMAGENS = path.join(RAIZ, "dados", "imagens");
+/** `MIDARA_IMAGENS` troca a pasta (o trailer usa as fotos de demonstração sem tocar nas de verdade). */
+const PASTA_IMAGENS = process.env.MIDARA_IMAGENS ?? path.join(RAIZ, "dados", "imagens");
 const TIPOS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
 export const IMAGEM_MAX_MB = 8;
 

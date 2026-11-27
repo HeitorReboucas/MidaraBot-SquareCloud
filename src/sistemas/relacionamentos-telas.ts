@@ -270,7 +270,7 @@ export async function telaFamilia(u: string, cor: number): Promise<Payload> {
 
 /** 👶 Vagas de filho: quem tem nível 10+ assume (troca de personagem). A grade é imagem (src/ui/familia-imagem.ts). */
 const VAGAS_NA_TELA = 6;
-async function telaVagas(u: string, cor: number, recado?: Recado): Promise<Payload> {
+export async function telaVagas(u: string, cor: number, recado?: Recado): Promise<Payload> {
   const vagas = vagasAbertas();
   const img = await desenharVagas(cor, {
     titulo: "Filhos esperando", sub: "assumir um é trocar de personagem",
@@ -304,7 +304,7 @@ async function telaVagas(u: string, cor: number, recado?: Recado): Promise<Paylo
  * números (dinheiro, dívida paga pelo espólio, imposto, o que o filho recebe, imóveis e veículos) e o que fica para trás.
  * A conta é uma estimativa (investimento pelo custo); a de verdade é a de trocarDePersonagem, na aprovação.
  */
-async function telaConfirmarVaga(u: string, id: string, cor: number): Promise<Payload> {
+export async function telaConfirmarVaga(u: string, id: string, cor: number): Promise<Payload> {
   const v = VAGAS.pegar(id);
   if (!v) return telaVagas(u, cor, { tipo: "erro", frase: "Esse filho já foi assumido." });
   const raca = racaPorChave(v.raca);
@@ -360,7 +360,7 @@ async function telaConfirmarVaga(u: string, id: string, cor: number): Promise<Pa
 }
 
 /** 🏆 Ships mais shippados: pódio e lista em imagem (src/ui/familia-imagem.ts). */
-async function telaRanking(cor: number): Promise<Payload> {
+export async function telaRanking(cor: number): Promise<Payload> {
   const top = rankingDeShips();
   const img = await desenharShips(cor, {
     titulo: "Ships mais shippados", sub: "qualquer um shippa qualquer par pelo /perfil → Relação",
