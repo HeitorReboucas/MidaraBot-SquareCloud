@@ -497,6 +497,7 @@ const TREINOS: [string, string[]][] = [
   ["cardio e fôlego", ["Esteira", "Bicicleta", "Pular corda", "Escada"]],
 ];
 const academia: Jogo<{ objetivo: number; certos: string[]; opcoes: string[]; aluno: string }> = {
+  segundosExtra: 10,
   nome: "Ficha de treino",
   instrucao: "Monte a ficha: escolha **todos** os exercícios do foco do aluno, e só eles.",
   sortear(sorte, _antes, dificuldade = 0) {
@@ -506,10 +507,20 @@ const academia: Jogo<{ objetivo: number; certos: string[]; opcoes: string[]; alu
     const outros = embaralhar(TREINOS.filter((_, n) => n !== objetivo).flatMap(([, l]) => l), sorte).slice(0, 3 + dificuldade);
     return { objetivo, certos, opcoes: embaralhar([...certos, ...outros], sorte), aluno: escolher(NOMES, sorte) };
   },
-  corpo: (d) => ({ filhos: [
-    texto(`💪 **${d.aluno.split(" ")[1]}:** "Quero focar em **${TREINOS[d.objetivo]![0]}** hoje!"`),
-    menu("mg:s", "📋 Exercícios da ficha", d.opcoes.map((o) => ({ valor: o, rotulo: o })), { min: 1, max: d.opcoes.length }),
-  ] }),
+  corpo(d) {
+    const quem = d.aluno.split(" ")[1] ?? d.aluno;
+    const fala = `Quero focar em **${TREINOS[d.objetivo]![0]}** hoje!`;
+    return comCena(
+      () => desenharBalcao({
+        lugar: { emoji: "🏋️", quadro: "Exercícios por foco", cor: "#7FB08C", cenario: "academia" }, cliente: quem, pessoa: retratoDoNome(d.aluno), fala, quadro: 600,
+        notas: [{ titulo: "Guia do treinador", emoji: "📋", itens: TREINOS.map(([foco, l]) => ({ nome: foco, nota: l.join(", ") })) }],
+      }),
+      `${quem}: ${fala.replace(/\*\*/g, "")}`,
+      [texto(`💪 **${quem}:** "${fala}"`)],
+      [menu("mg:s", "📋 Exercícios da ficha", d.opcoes.map((o) => ({ valor: o, rotulo: o })), { min: 1, max: d.opcoes.length })],
+      `acad:${JSON.stringify(d)}`,
+    );
+  },
   julgar: (d, r) => fim(mesmoConjunto(respostaDe(r, "s"), d.certos)),
 };
 
@@ -561,7 +572,8 @@ const farmacia: Jogo<Receita> = {
 type Necessidade = "camera" | "bateria" | "memoria";
 interface Aparelho { nome: string; camera: number; bateria: number; memoria: number; preco: number }
 const NECESSIDADES: Record<Necessidade, string> = { camera: "a **melhor câmera**", bateria: "a **bateria que mais dura**", memoria: "o **maior espaço**" };
-const shopping: Jogo<{ aparelhos: Aparelho[]; orcamento: number; precisa: Necessidade; certo: number }> = {
+const shopping: Jogo<{ aparelhos: Aparelho[]; orcamento: number; precisa: Necessidade; certo: number; cliente?: string }> = {
+  segundosExtra: 10,
   nome: "Vitrine",
   instrucao: "Indique o celular que **cabe no orçamento** e é o melhor **no que o cliente precisa**.",
   sortear(sorte, _antes, dificuldade = 0) {
@@ -577,16 +589,27 @@ const shopping: Jogo<{ aparelhos: Aparelho[]; orcamento: number; precisa: Necess
       const cabem = aparelhos.map((a, n) => [a, n] as const).filter(([a]) => a.preco <= orcamento);
       const melhor = Math.max(...cabem.map(([a]) => a[precisa]));
       const empatados = cabem.filter(([a]) => a[precisa] === melhor);
-      if (cabem.length >= 2 && cabem.length < n && empatados.length === 1) return { aparelhos, orcamento, precisa, certo: empatados[0]![1] };
+      if (cabem.length >= 2 && cabem.length < n && empatados.length === 1) return { aparelhos, orcamento, precisa, certo: empatados[0]![1], cliente: escolher(NOMES, sorte) };
     }
   },
   corpo(d) {
     const letras = ["A", "B", "C", "D"].slice(0, d.aparelhos.length);
-    return { filhos: [
-      texto(`🛍️ **Cliente:** "Tenho até **${m(d.orcamento)}** e quero ${NECESSIDADES[d.precisa]}."`),
-      texto(d.aparelhos.map((a, n) => `**${letras[n]} ・ ${a.nome}** ・ ${m(a.preco)}\n-# 📷 ${a.camera} MP ・ 🔋 ${a.bateria} h ・ 💾 ${a.memoria} GB`).join("\n")),
-      linha(...letras.map((l, n) => botao({ id: `mg:b:${n}`, rotulo: `Celular ${l}`, emoji: "📱" }))),
-    ] };
+    const cliente = d.cliente ?? NOMES[0]!;
+    const quem = cliente.split(" ")[1] ?? cliente;
+    const fala = `Tenho até **${m(d.orcamento)}** e quero ${NECESSIDADES[d.precisa]}.`;
+    return comCena(
+      () => desenharBalcao({
+        lugar: { emoji: "📱", quadro: "Fichas técnicas", cor: "#7C93D4", cenario: "shopping" }, cliente: quem, pessoa: retratoDoNome(cliente), fala, quadro: 560,
+        notas: d.aparelhos.map((a, n) => ({ titulo: `${letras[n]} ・ ${a.nome} ・ ${m(a.preco)}`, emoji: "📱", itens: [{ nome: `${a.camera} MP`, nota: `câmera ・ ${a.bateria} h de bateria ・ ${a.memoria} GB` }] })),
+      }),
+      `${quem}: ${fala.replace(/\*\*/g, "")} ${d.aparelhos.map((a, n) => `${letras[n]}: ${a.nome}, ${m(a.preco)}, ${a.camera} MP, ${a.bateria} h, ${a.memoria} GB`).join("; ")}`,
+      [
+        texto(`🛍️ **Cliente:** "${fala}"`),
+        texto(d.aparelhos.map((a, n) => `**${letras[n]} ・ ${a.nome}** ・ ${m(a.preco)}\n-# 📷 ${a.camera} MP ・ 🔋 ${a.bateria} h ・ 💾 ${a.memoria} GB`).join("\n")),
+      ],
+      [linha(...letras.map((l, n) => botao({ id: `mg:b:${n}`, rotulo: `Celular ${l}`, emoji: "📱" })))],
+      `shop:${JSON.stringify(d)}`,
+    );
   },
   julgar: (d, r) => fim(umaDe(r, "b") === String(d.certo)),
 };
@@ -595,13 +618,19 @@ const shopping: Jogo<{ aparelhos: Aparelho[]; orcamento: number; precisa: Necess
 
 const GRAOS = ["cogumelos shiitake", "tofu firme", "salmão fresco", "camarão", "nabo daikon", "gengibre", "morangos", "edamame"];
 const pesoEmTexto = (g: number) => (g >= 1000 ? `${(g / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} kg` : `${g} g`);
-const mercado: Jogo<{ produto: string; alvo: number; peso: number }> = {
+const mercado: Jogo<{ produto: string; alvo: number; peso: number; cliente?: string }> = {
   nome: "Balança",
   instrucao: "Ponha na balança o **peso exato** do pedido e feche o pacote.",
-  sortear: (sorte, _antes, dificuldade = 0) => ({ produto: escolher(GRAOS, sorte), alvo: dificuldade >= 2 ? 10 * entre(30, 195, sorte) : 50 * entre(6, 39, sorte), peso: 0 }),
-  corpo: (d) => ({ filhos: [
-    texto(`🧺 **Cliente:** "Me vê **${pesoEmTexto(d.alvo)}** de **${d.produto}**, por favor."`),
-    texto(`## ⚖️ ${pesoEmTexto(d.peso)}`),
+  sortear: (sorte, _antes, dificuldade = 0) => ({ produto: escolher(GRAOS, sorte), alvo: dificuldade >= 2 ? 10 * entre(30, 195, sorte) : 50 * entre(6, 39, sorte), peso: 0, cliente: escolher(NOMES, sorte) }),
+  corpo: (d) => comCena(
+    () => desenharBalcao({
+      lugar: { emoji: "⚖️", quadro: "A balança", cor: "#8DB36E", cenario: "mercado" }, cliente: (d.cliente ?? NOMES[0]!).split(" ")[1] ?? "Cliente",
+      pessoa: retratoDoNome(d.cliente ?? NOMES[0]!), fala: `Me vê **${pesoEmTexto(d.alvo)}** de **${d.produto}**, por favor.`, quadro: 440,
+      notas: [{ titulo: "Na balança agora", emoji: "⚖️", itens: [{ nome: pesoEmTexto(d.peso), nota: d.peso === d.alvo ? "no ponto!" : d.peso > d.alvo ? "passou" : "falta" }] }],
+    }),
+    `Pedido: ${pesoEmTexto(d.alvo)} de ${d.produto}. Na balança: ${pesoEmTexto(d.peso)}.`,
+    [texto(`🧺 **Cliente:** "Me vê **${pesoEmTexto(d.alvo)}** de **${d.produto}**, por favor."`), texto(`## ⚖️ ${pesoEmTexto(d.peso)}`)],
+    [
     linha(
       botao({ id: "mg:b:500", rotulo: "+500 g", emoji: "⬆️" }),
       botao({ id: "mg:b:100", rotulo: "+100 g", emoji: "🔼" }),
@@ -610,7 +639,8 @@ const mercado: Jogo<{ produto: string; alvo: number; peso: number }> = {
       ...(d.alvo % 50 ? [botao({ id: "mg:b:10", rotulo: "+10 g", emoji: "🔹" })] : []),
     ),
     linha(botao({ id: "mg:b:fechar", rotulo: "Fechar o pacote", emoji: "✅", estilo: ButtonStyle.Success })),
-  ] }),
+    ],
+  ),
   julgar(d, r) {
     const v = umaDe(r, "b");
     if (v === "fechar") return fim(d.peso === d.alvo);
@@ -629,7 +659,7 @@ const LINHAS_DE_TREM = [
 ];
 const ESTACOES = ["Harajuku", "Yoyogi", "Shinjuku", "Ikebukuro", "Ueno", "Akihabara", "Shinagawa", "Ebisu", "Meguro", "Omotesando", "Ginza", "Asakusa",
   "Roppongi", "Akasaka", "Nihonbashi", "Ochanomizu", "Kanda", "Gotanda", "Oshiage", "Kudanshita", "Nagatacho", "Hamamatsucho", "Tamachi", "Korakuen"];
-interface Mapa { trilhos: string[][][]; destino: string; linha: number; plataforma: number }
+interface Mapa { trilhos: string[][][]; destino: string; linha: number; plataforma: number; cliente?: string }
 const estacao: Jogo<Mapa> = {
   nome: "Bilheteria",
   instrucao: "Ache o destino no mapa e venda o bilhete da **linha** e da **plataforma** certas.",
@@ -640,7 +670,7 @@ const estacao: Jogo<Mapa> = {
     const trilhos = LINHAS_DE_TREM.map((_, l) => [0, 1].map((p) => nomes.slice(l * 2 * k + p * k, l * 2 * k + p * k + k)));
     const linha_ = entre(0, 3, sorte);
     const plataforma = entre(0, 1, sorte);
-    return { trilhos, destino: escolher(trilhos[linha_]![plataforma]!, sorte), linha: linha_, plataforma };
+    return { trilhos, destino: escolher(trilhos[linha_]![plataforma]!, sorte), linha: linha_, plataforma, cliente: escolher(NOMES, sorte) };
   },
   corpo(d, ctx) {
     const mapa = LINHAS_DE_TREM.map((l, n) => [
@@ -648,13 +678,22 @@ const estacao: Jogo<Mapa> = {
       ...d.trilhos[n]!.map((t, p) => `  Plat. ${p + 1}: Shibuya → ${t.join(" → ")}`),
     ].join("\n")).join("\n");
     const pronto = ctx.escolhas.linha && ctx.escolhas.plataforma;
-    return { filhos: [
-      texto(`🗺️ **Mapa da estação**\n\`\`\`ansi\n${mapa}\n\`\`\``),
-      texto(`🎫 **Passageiro:** "Um bilhete para **${d.destino}**, por favor!"`),
+    const cliente = d.cliente ?? NOMES[0]!;
+    return comCena(
+      () => desenharBalcao({
+        lugar: { emoji: "🚉", quadro: "Mapa das linhas", cor: "#6FAE8E", cenario: "estacao" }, cliente: cliente.split(" ")[1] ?? cliente, pessoa: retratoDoNome(cliente),
+        fala: `Um bilhete para **${d.destino}**, por favor!`, quadro: 600,
+        notas: LINHAS_DE_TREM.map((l, n) => ({ titulo: `Linha ${l.nome}`, emoji: l.emoji, itens: d.trilhos[n]!.map((t, p) => ({ nome: `Plat. ${p + 1}`, nota: `Shibuya → ${t.join(" → ")}` })) })),
+      }),
+      `Passageiro quer ir a ${d.destino}. ${LINHAS_DE_TREM.map((l, n) => `Linha ${l.nome}: ${d.trilhos[n]!.map((t, p) => `plataforma ${p + 1}: ${t.join(", ")}`).join("; ")}`).join(". ")}`,
+      [texto(`🗺️ **Mapa da estação**\n\`\`\`ansi\n${mapa}\n\`\`\``), texto(`🎫 **Passageiro:** "Um bilhete para **${d.destino}**, por favor!"`)],
+      [
       menu("mg:m:linha", "🚆 Linha", LINHAS_DE_TREM.map((l, n) => ({ valor: String(n), rotulo: `Linha ${l.nome}`, emoji: l.emoji, padrao: ctx.escolhas.linha === String(n) }))),
       menu("mg:m:plataforma", "🚏 Plataforma", [0, 1].map((p) => ({ valor: String(p), rotulo: `Plataforma ${p + 1}`, padrao: ctx.escolhas.plataforma === String(p) }))),
       linha(botao({ id: "mg:ok", rotulo: "Emitir bilhete", emoji: "🎫", estilo: ButtonStyle.Success, desativado: !pronto })),
-    ] };
+      ],
+      `est:${JSON.stringify(d)}`,
+    );
   },
   julgar: (d, r) => fim(umaDe(r, "linha") === String(d.linha) && umaDe(r, "plataforma") === String(d.plataforma)),
 };
@@ -703,7 +742,7 @@ const jornal: Jogo<{ linhas: { texto: string; erro: boolean }[] }> = {
 
 // ---------------- Molde: Diagnóstico (Minato Motors, Moto Kaze) ----------------
 
-function diagnostico(defeitos: [string, string][], veiculo: string): Jogo<{ defeito: number; cliente: string; opcoes: string[] }> {
+function diagnostico(defeitos: [string, string][], veiculo: string, cena: { emoji: string; cor: string; cenario: string }): Jogo<{ defeito: number; cliente: string; opcoes: string[] }> {
   return {
     nome: "Diagnóstico",
     instrucao: `Ouça a reclamação do cliente e diga **qual peça** ${veiculo} está com problema.`,
@@ -712,10 +751,20 @@ function diagnostico(defeitos: [string, string][], veiculo: string): Jogo<{ defe
       const outras = embaralhar(defeitos.map(([, p]) => p).filter((p) => p !== defeitos[defeito]![1]), sorte).slice(0, 4 + dificuldade);
       return { defeito, cliente: escolher(NOMES, sorte), opcoes: embaralhar([defeitos[defeito]![1], ...outras], sorte) };
     },
-    corpo: (d) => ({ filhos: [
-      texto(`🔧 **${d.cliente.split(" ")[1]}:** "${defeitos[d.defeito]![0]}. O que será?"`),
-      menu("mg:s", "🔩 Qual peça?", d.opcoes.map((o) => ({ valor: o, rotulo: o, emoji: "🔧" }))),
-    ] }),
+    corpo(d) {
+      const quem = d.cliente.split(" ")[1] ?? d.cliente;
+      const fala = `${defeitos[d.defeito]![0]}. O que será?`;
+      return comCena(
+        () => desenharBalcao({
+          lugar: { emoji: cena.emoji, quadro: "Peças para conferir", cor: cena.cor, cenario: cena.cenario }, cliente: quem, pessoa: retratoDoNome(d.cliente), fala, quadro: 440,
+          notas: [{ titulo: `O que pode ser ${veiculo}`, emoji: "🔩", itens: d.opcoes.map((o) => ({ nome: o, nota: "" })) }],
+        }),
+        `${quem}: ${fala} Peças: ${d.opcoes.join(", ")}.`,
+        [texto(`🔧 **${quem}:** "${fala}"`)],
+        [menu("mg:s", "🔩 Qual peça?", d.opcoes.map((o) => ({ valor: o, rotulo: o, emoji: "🔧" })))],
+        `diag:${JSON.stringify(d)}`,
+      );
+    },
     julgar: (d, r) => fim(umaDe(r, "s") === defeitos[d.defeito]![1]),
   };
 }
@@ -727,13 +776,13 @@ const concessionaria = diagnostico([
   ["Não dá partida e as luzes estão fracas", "Bateria"], ["O carro puxa para um lado sozinho", "Alinhamento"],
   ["A marcha arranha ao trocar", "Embreagem"], ["A luz do óleo acendeu no painel", "Óleo do motor"],
   ["O pneu murcha toda semana", "Pneu furado"], ["Fumaça escura saindo do escapamento", "Filtro de ar"],
-], "do carro");
+], "do carro", { emoji: "🚗", cor: "#6F9DB8", cenario: "concessionaria" });
 const motokaze = diagnostico([
   ["A corrente faz barulho e pula", "Corrente"], ["A moto morre no semáforo", "Vela de ignição"],
   ["O freio da frente está esponjoso", "Fluido de freio"], ["A moto vibra muito acima de 60 km/h", "Balanceamento da roda"],
   ["O farol pisca sozinho", "Fiação do farol"], ["Demora para pegar de manhã", "Bateria"],
   ["Cheiro de gasolina perto do tanque", "Mangueira de combustível"], ["A embreagem escorrega na subida", "Cabo da embreagem"],
-], "da moto");
+], "da moto", { emoji: "🏍️", cor: "#D58E6B", cenario: "motokaze" });
 
 // Cafeteria, Casa de chá, Floricultura, Confeitaria, Bubble tea, Hangar, Boutique, Galeria e Lavanderia foram refeitos em
 // 27/11/2026 e moram em jogos-atendimento.ts (registram-se lá).
