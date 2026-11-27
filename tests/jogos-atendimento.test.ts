@@ -153,7 +153,8 @@ test("balcão ilustrado: todo cenário e todo retrato de cliente usado existe no
   const pasta = (p: string) => new URL(`../assets/minigames/${p}`, import.meta.url);
   for (const c of ["cafeteria", "bubble_tea", "confeitaria", "floricultura", "boutique", "joalheria", "casa_de_cha", "lavanderia", "pista_de_gelo",
     "boliche", "karaoke", "fliperama", "yumeland", "hangar",
-    "konbini", "pet_shop", "brinquedos", "games", "lanchonete", "izakaya", "restaurante", "ramen", "hotel", "banco", "farmacia", "hospital"]) {
+    "konbini", "pet_shop", "brinquedos", "games", "lanchonete", "izakaya", "restaurante", "ramen", "hotel", "banco", "farmacia", "hospital",
+    "shopping", "mercado", "estacao", "academia", "concessionaria", "motokaze"]) {
     assert.ok(existsSync(pasta(`cenarios/${c}.webp`)), `cenário ${c}`);
   }
   for (const n of NOMES) assert.ok(existsSync(pasta(`clientes/${retratoDoNome(n)}.png`)), `retrato de ${n}`);
