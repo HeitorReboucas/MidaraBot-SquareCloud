@@ -75,6 +75,12 @@ Já funcionam (24/11/2026):
   moldura é a de cada transporte (trem, ônibus, táxi com taxímetro, 4 carros, bicicleta, moto/viseira, helicóptero, jato). A arte
   do interior vem do lote 42 (`assets/janela/<nome>.png`, vidro transparente; o horizonte sai da janela da arte); sem ela, a
   moldura desenhada por código.
+  **🚆 Chat da viagem** (`src/sistemas/viagem-chat.ts`, pedido do dono, 27/11/2026: "um chat temporário para vocês durante a viagem"):
+  ao partir (menos aeronave), o bot abre um **tópico privado** no 🚆・vagões (categoria 🚆 EM VIAGEM, perfil "viagem": só quem tem o
+  cargo **🚆 Em viagem** vê; o bot dá e tira junto com os `loc_`, `cargosDeLocal`) com quem viaja junto; a 1ª mensagem é a janela,
+  redesenhada quando muda o trecho (rotina de 30 s); o RP lá **vale XP** (`canaisDeRP` inclui o perfil "viagem"); na chegada, a janela
+  de chegada e o tópico tranca. **👥 Em grupo** no trem e no ônibus (`partirEmGrupo`, `GRUPO_MAXIMO` 8): o convite no canal tem
+  "Entrar: carteira / conta / Passe", **cada um paga a sua** na partida, quem não pode fica; o táxi segue como carona (quem chama paga).
 - **Ficha** (`src/sistemas/ficha/`, 25/11/2026, molde do Umamusume): painel só de botões no
   📝・criação-de-fichas → tópico privado por capítulos (identidade, **sexo** (Masculino/Feminino/Intersexo) e **gênero** (Homem/Mulher/Não binário/Gênero fluido/Agênero) num capítulo só, com cis/trans CALCULADO pelas duas respostas (pedido do dono, 26/11/2026; o "gênero" antigo migra ao ligar), origem OC/outra obra, aparência,
   personalidade e história, cidade, 🎲 raça, idade pela raça, 🎲 atributos), staff analisa no
@@ -181,6 +187,9 @@ Já funcionam (24/11/2026):
   **investimentos viram dinheiro** e a **dívida do empréstimo é paga pelo espólio** (só o que sobrar passa); a cidade do antigo não passa
   (o filho começa na cidade da ficha).
   Itens, nível, emprego, estudos e relações não passam; o filho não recebe o inicial. Os posts do MiGram do antigo passam para o NPC com o nome dele (`nomeDoAutor`).
+  **O sim dos pais** (pedido do dono, 27/11/2026: "para ser algo divertido para os pais"): para assumir, quem quer pede (💌 Pedir aos
+  pais) e os pais que ainda jogam aceitam ou recusam pela caixa de 💞 Relações (`quemAprova`, `pedirParaAssumir`, `responderAssumir`);
+  separados, só a mãe; aceito, a vaga fica `liberadaPara` a pessoa e a ficha do filho abre (`criarFichaDeFilho` confere).
   🌳 Árvore, 👶 Filhos esperando, 👶 **Assumir um filho** e 🏆 Ships são **imagens deitadas** (`src/ui/familia-imagem.ts`, 27/11/2026):
   gerações em faixas ligadas POR PAPEL (`ligacoes`: os pais ligam a você e aos irmãos, os sogros ao cônjuge; 💞 entre o casal), cartões
   das vagas (até 6), a confirmação com o filho (raça, atributos de começo → máximo, traços) e a **herança em números** (dinheiro,
@@ -837,6 +846,11 @@ Referência do dono:
 ```
 
 ## Trailer das atualizações
+
+**Trailers de 27/11** (`npm run trailer:vida|personagem|cidade`): Vida a dois, Seu personagem e Uma cidade viva, com as telas DE
+VERDADE num mundo de demonstração (`scripts/trailer/mundo.ts`: banco em memória, fotos em `dados/trailer/_fotos-de-demonstracao` via
+`MIDARA_IMAGENS`; Akemi e a Rin, a anja par dela) e um trecho em que a tela troca de cor com o cargo (`cenas.ts`). Cada atualização tem
+a sua pasta em `dados/trailer/` (`26-11 (telas e cozinha)`, `27-11 (vida, personagem, cidade)`); prévias em `previas/`.
 
 `npm run trailer` (`scripts/trailer/`, pedido do dono 26/11/2026) gera um vídeo Full HD deitado (~1 min e 25 s) com as telas
 DE VERDADE (as funções de `src/ui/`) e uma personagem de demonstração (Akemi Kurogane, retrato da mascote): perfil

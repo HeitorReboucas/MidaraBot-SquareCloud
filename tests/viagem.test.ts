@@ -37,7 +37,7 @@ test("trem: começa em Hanazono, passagem vai para a Estação, em trânsito nã
   const r = V.partir("a", "tokyo", "trem", "carteira", [], t0);
   assert.ok(r.ok);
   assert.equal(E.saldoDe("empresa:estacao"), caixa + V.MEIOS.trem!.custo.perto!);
-  assert.deepEqual(V.cargosDeLocal("a"), [], "em trânsito, nenhuma cidade");
+  assert.deepEqual(V.cargosDeLocal("a"), ["em_viagem"], "em trânsito, nenhuma cidade: só o 🚆 Em viagem (o chat da viagem)");
   assert.equal(V.partir("a", "kyoto", "trem", "carteira", [], t0).ok, false, "já viajando");
   assert.deepEqual(V.chegadas(t0 + 9 * 60_000), []);
   assert.deepEqual(V.chegadas(t0 + 10 * 60_000), ["a"]);
@@ -125,4 +125,21 @@ test("enxergaCanal: só a cidade onde está e a escola dela (o resto não vira #
   assert.ok(V.enxergaCanal("vis", "colegio_patio"), "a Escola Técnica segue Hanazono");
   assert.equal(V.enxergaCanal("vis", "tokyo_shibuya"), false);
   assert.equal(V.enxergaCanal("vis", "universidade_campus"), false);
+});
+
+test("grupo no trem: cada um paga a sua (carteira ou conta), quem não pode fica e o resto parte junto", () => {
+  for (const u of ["g1", "g2", "g3"]) { ficha(u); V.definirCidade(u, "tokyo"); }
+  E.mover("mibank", "carteira:g1", 5000, "admin", "teste");
+  E.mover("mibank", "banco:g2", 5000, "admin", "teste");
+  const custo = (V.cotarPara("g1", "tokyo", "kyoto", "trem") as { custo: number }).custo;
+  const estacao = E.saldoDe("empresa:estacao");
+  const r = V.partirEmGrupo("g1", "kyoto", "trem", "carteira", [{ u: "g2", pagamento: "banco" }, { u: "g3", pagamento: "carteira" }]);
+  assert.ok(r.ok, r.ok ? "" : r.erro);
+  assert.deepEqual(r.ok && r.viajantes, ["g1", "g2"]);
+  assert.deepEqual((r as { ficaram?: string[] }).ficaram, ["g3"], "sem saldo, fica");
+  assert.equal(E.saldoDe("empresa:estacao") - estacao, custo * 2, "as duas passagens vão para a Estação");
+  assert.equal(V.localDe("g2").viagem?.destino, "kyoto");
+  assert.equal(V.localDe("g3").viagem, undefined);
+  assert.equal(V.aceitaGrupo("taxi"), false, "o táxi é carona (quem chama paga)");
+  bate();
 });

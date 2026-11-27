@@ -7,6 +7,7 @@
 //
 // Precisa ficar LIGADO para os botões responderem.
 
+import { atualizarChatsDeViagem } from "./sistemas/viagem-chat.ts";
 import { existsSync } from "node:fs";
 import { Client, Events, GatewayIntentBits, Partials } from "discord.js";
 import { comandosEmJson, tratarComando } from "./comandos/index.ts";
@@ -196,6 +197,8 @@ client.once(Events.ClientReady, async (c) => {
       sincronizarLocalizacao(guild, chegaram).catch((e) => console.error("Chegadas:", e));
       sincronizarMoradiasDe(guild, chegaram).catch((e) => console.error("Moradias (chegada):", e));
     }
+    // O chat da viagem: a janela muda com o caminho e o tópico fecha na chegada (src/sistemas/viagem-chat.ts).
+    atualizarChatsDeViagem(guild).catch((e) => console.error("Chats de viagem:", e));
   }, 30 * 1000);
   // Tela presa num quadro de animação (bot reiniciou no meio) volta a ter os botões.
   await consertarTelas(guild).catch((e) => console.error("Consertar telas:", e));

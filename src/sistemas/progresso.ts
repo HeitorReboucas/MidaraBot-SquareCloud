@@ -138,7 +138,8 @@ export const cargosDoNivel = (nivel: number) => ({ novato: nivel < 5, veterano: 
 /** Ids dos canais de RP (perfil "rp": cidades e escolas). */
 export function canaisDeRP(): Set<string> {
   const ids = lerEstado().canais;
-  return new Set(TODOS_OS_CANAIS.filter((c) => !c.divisoria && (c.perfil ?? c.categoria.perfil) === "rp").map((c) => ids[c.chave]).filter((id): id is string => !!id));
+  // Cidades e escolas (perfil "rp") e o 🚆・vagões: o RP no chat da viagem vale como nas cidades (decisão do dono, 27/11/2026).
+  return new Set(TODOS_OS_CANAIS.filter((c) => !c.divisoria && ["rp", "viagem"].includes(c.perfil ?? c.categoria.perfil)).map((c) => ids[c.chave]).filter((id): id is string => !!id));
 }
 
 // ---------------- Mensagem de RP ----------------

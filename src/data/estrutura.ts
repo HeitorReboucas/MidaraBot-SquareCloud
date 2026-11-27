@@ -27,7 +27,8 @@ export const REGIOES: Regiao[] = [...CIDADES, ...ESCOLAS];
 /** O que @everyone pode no canal (ver o cabeçalho deste arquivo). */
 /** "celular": como leitura, mas só quem tem o cargo 📱 Celular (dado pelo bot a quem tem celular) vê. */
 /** "moradia": só quem tem ficha vê; ninguém escreve no canal, só nos tópicos (os apartamentos) que o bot abre. */
-export type Perfil = "leitura" | "aberto" | "rp" | "oculto" | "voz" | "ticket" | "forum" | "celular" | "moradia";
+/** "viagem": só quem está viajando (cargo 🚆 Em viagem, dado pelo bot) vê; fala só nos tópicos privados das viagens. */
+export type Perfil = "leitura" | "aberto" | "rp" | "oculto" | "voz" | "ticket" | "forum" | "celular" | "moradia" | "viagem";
 
 /** Tag de fórum. `equipe`: só a equipe pode aplicar. */
 export interface TagForum {
@@ -259,6 +260,11 @@ export const CATEGORIAS: Categoria[] = [
     // MiFans (pedido do dono, 26/11/2026): nasce restrito por idade; cada criador tem um tópico privado (src/sistemas/celular/fans.ts).
     div("midarahub", "Mais de 18"),
     canal("mifans", "🔞", "mifans", "🔞 +18 ・ Os tópicos privados dos criadores do MiFans: assine pelo /celular → 💋 MiFans. 📌 Regras nos fixados.", { fixar: true, adulto: true }),
+  ]),
+  // Em viagem (pedido do dono, 27/11/2026): durante a viagem nenhuma cidade aparece; cada viagem vira um tópico privado aqui,
+  // com quem viaja junto, a janela e o RP valendo (src/sistemas/viagem-chat.ts). Só quem está viajando vê.
+  categoria("viagem", "🚆", "EM VIAGEM", "旅の途中", "viagem", [
+    canal("vagoes", "🚆", "vagões", "Os chats das viagens: cada viagem é um tópico privado com quem viaja junto, e fecha na chegada."),
   ]),
   // Moradias (pedido do dono, 25/11/2026): uma categoria por tipo, para todas as cidades, TODA +18 (decisão do dono).
   // Apartamento é um tópico no canal de apartamentos; casas (canais) e mansões (fóruns) o bot cria na categoria

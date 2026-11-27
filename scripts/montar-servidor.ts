@@ -244,6 +244,15 @@ try {
           ...staffEscreve, { ...bot, allow: [...bot.allow, P.CreatePrivateThreads, P.ManageThreads, P.SendMessagesInThreads, P.ManageRoles] },
         ];
       }
+      case "viagem": {
+        // Só quem está viajando vê (o bot dá e tira o cargo 🚆 Em viagem); fala só dentro do tópico privado da viagem.
+        return [
+          { id: everyone, type: OverwriteType.Role, deny: [P.ViewChannel, ...ESCREVER] },
+          { id: exigirCargo("em_viagem"), type: OverwriteType.Role, allow: [P.ViewChannel, P.ReadMessageHistory, P.SendMessagesInThreads, P.AttachFiles, P.EmbedLinks, P.AddReactions], deny: [P.SendMessages, P.CreatePublicThreads, P.CreatePrivateThreads] },
+          ...staffEscreve,
+          { ...bot, allow: [...bot.allow, P.CreatePrivateThreads, P.ManageThreads, P.SendMessagesInThreads] },
+        ];
+      }
       case "moradia": {
         // Quem vê: quem está na cidade da categoria (cat.local; os apartamentos são em Tokyo) ou, sem ela, quem tem ficha.
         // No canal ninguém escreve, só dentro dos tópicos (apartamentos) que o bot abre.

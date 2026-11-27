@@ -8,6 +8,7 @@
 // IDs: rel:ver | rel:par:<alvo> | rel:resp (menu a|r:<pedido>) | rel:enc (menu: aceitar encontro) | rel:abrir (menu)
 //      rel:pedir:<alvo> | rel:fim:<alvo> | rel:fimok:<alvo> | rel:ranking | rel:local:<alvo> (menu do lugar)
 //      rel:shipcom:<alvo> (menu de usuário) | rel:nome:<alvo> (formulário relform:nome:<alvo>)
+//      rel:pedirfilho:<vaga> (pedir aos pais para assumir) | rel:assresp (menu a|r:<vaga>: os pais respondem)
 
 import {
   ActionRowBuilder, ButtonStyle, LabelBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder,
@@ -33,7 +34,7 @@ import { imagem } from "../ui/container.ts";
 import { criarFichaDeFilho } from "./ficha/fluxo.ts";
 import {
   GESTACAO_MS, GESTACOES, IMPOSTO_DA_HERANCA, NIVEL_PARA_TROCAR, VAGAS, ehNpc, parentesDe, escolherSobrenome, filhosDe, nomeNaArvore, paisDe, pedirFilho,
-  racaNaArvore, responderFilho, soAMae, sobrenomeDoCasal, vagasAbertas,
+  racaNaArvore, responderFilho, soAMae, sobrenomeDoCasal, vagasAbertas, pedidosDeAssumirPara, pedirParaAssumir, quemAprova, responderAssumir,
 } from "./familia.ts";
 import { ATRIBUTOS, faixaDoPotencial, racaPorChave } from "../data/racas.ts";
 import { emprestimoDe } from "./emprestimos.ts";
@@ -63,12 +64,14 @@ export async function telaRelacoes(u: string, cor: number, recado?: Recado): Pro
   const minhas = relacoesDe(u).sort(([a], [b]) => afinidadeEntre(u, b) - afinidadeEntre(u, a));
   const pedidos = pedidosPara(u);
   const convites = encontrosPara(u);
+  // Quem pediu para assumir um filho seu (o sim dos pais).
+  const assumir = pedidosDeAssumirPara(u);
   // A imagem (src/ui/relacoes-imagem.ts) mostra a caixa de pedidos e convites, as relações, os corações e os ships; abaixo, só os menus.
   const img = await desenharRelacoes(cor, {
     titulo: `Relações de ${nomeDe(u)}`,
     sub: "a afinidade sobe com presentes, RP juntos, encontros e MiChat",
     chips: [
-      ...(pedidos.length ? [{ emoji: "📨", texto: `${pedidos.length} pedido${pedidos.length > 1 ? "s" : ""}` }] : []),
+      ...(pedidos.length + assumir.length ? [{ emoji: "📨", texto: `${pedidos.length + assumir.length} pedido${pedidos.length + assumir.length > 1 ? "s" : ""}` }] : []),
       ...(convites.length ? [{ emoji: "🌸", texto: `${convites.length} convite${convites.length > 1 ? "s" : ""}` }] : []),
       { emoji: "💗", texto: String(minhas.length) },
     ],
@@ -86,6 +89,7 @@ export async function telaRelacoes(u: string, cor: number, recado?: Recado): Pro
         sub: p.para === u ? "responda no menu abaixo" : "precisa do seu sim",
       })),
       ...convites.map(([, e]) => ({ nome: nomeDe(e.de), foto: foto(e.de), emoji: "🌸", texto: "convidou para um encontro", sub: `em ${e.lugar}` })),
+      ...assumir.map(([, v]) => ({ nome: nomeDe(v.pedido!.u), foto: foto(v.pedido!.u), emoji: "👶", texto: "quer assumir o filho de vocês", sub: racaPorChave(v.raca)?.nome ?? "" })),
     ],
     mais: Math.max(0, minhas.length - NA_TELA),
     vazio: "Nenhuma relação ainda: abra o /perfil de alguém e toque em Relação",
@@ -97,6 +101,10 @@ export async function telaRelacoes(u: string, cor: number, recado?: Recado): Pro
     pedidos.length ? menu("rel:resp", "📨 Responder um pedido", pedidos.slice(0, 12).flatMap(([id, p]) => [
       { valor: `a:${id}`, rotulo: `Aceitar: ${nomeDe(p.de)} (${STATUS[p.tipo].nome})`, emoji: "✅" },
       { valor: `r:${id}`, rotulo: `Recusar: ${nomeDe(p.de)} (${STATUS[p.tipo].nome})`, emoji: "❌" },
+    ])) : null,
+    assumir.length ? menu("rel:assresp", "👶 Responder quem quer assumir um filho seu", assumir.slice(0, 12).flatMap(([id, v]) => [
+      { valor: `a:${id}`, rotulo: `Deixar: ${nomeDe(v.pedido!.u)} assumir`.slice(0, 100), emoji: "✅" },
+      { valor: `r:${id}`, rotulo: `Não deixar: ${nomeDe(v.pedido!.u)}`.slice(0, 100), emoji: "❌" },
     ])) : null,
     convites.length ? menu("rel:enc", "🌸 Aceitar um encontro", convites.slice(0, 25).map(([, e]) => ({ valor: e.de, rotulo: `${nomeDe(e.de)} em ${e.lugar}`.slice(0, 100), emoji: "🌸" }))) : null,
     minhas.length ? menu("rel:abrir", "💞 Abrir uma relação", minhas.slice(0, 25).map(([o, r]) => ({
@@ -304,7 +312,7 @@ export async function telaVagas(u: string, cor: number, recado?: Recado): Promis
  * números (dinheiro, dívida paga pelo espólio, imposto, o que o filho recebe, imóveis e veículos) e o que fica para trás.
  * A conta é uma estimativa (investimento pelo custo); a de verdade é a de trocarDePersonagem, na aprovação.
  */
-export async function telaConfirmarVaga(u: string, id: string, cor: number): Promise<Payload> {
+export async function telaConfirmarVaga(u: string, id: string, cor: number, recado?: Recado): Promise<Payload> {
   const v = VAGAS.pegar(id);
   if (!v) return telaVagas(u, cor, { tipo: "erro", frase: "Esse filho já foi assumido." });
   const raca = racaPorChave(v.raca);
@@ -318,10 +326,20 @@ export async function telaConfirmarVaga(u: string, id: string, cor: number): Pro
   const veiculos = veiculosDe(u).length;
   const mae = soAMae(v);
   const outro = !!v.reservada && v.reservada !== u;
+  // O sim dos pais (pedido do dono, 27/11/2026): quem ainda joga precisa aceitar.
+  const aprova = quemAprova(v, u);
+  const precisaDoSim = aprova.length > 0 && v.liberadaPara !== u;
+  const faltam = v.pedido?.u === u ? aprova.filter((p) => !v.pedido!.aceitaram.includes(p)) : aprova;
   const situacao = mae && mae !== u
     ? { ok: false, emoji: "🔒", texto: `Os pais se separaram: só a mãe (${nomeNaArvore(mae)}) pode assumir este filho.` }
     : nivel < NIVEL_PARA_TROCAR
       ? { ok: false, emoji: "🔒", texto: `Trocar de personagem pede nível ${NIVEL_PARA_TROCAR}: ${eu} está no nível ${nivel}.` }
+      : precisaDoSim
+        ? v.pedido && v.pedido.u !== u
+          ? { ok: false, emoji: "🔒", texto: `${nomeDe(v.pedido.u)} já pediu aos pais para assumir este filho.` }
+          : v.pedido?.u === u
+            ? { ok: false, emoji: "⏳", texto: `Pedido feito: esperando o sim de ${faltam.map(nomeDe).join(" e ")}.` }
+            : { ok: true, emoji: "💌", texto: `Os pais decidem: ${aprova.map(nomeDe).join(" e ")} precisa${aprova.length > 1 ? "m" : ""} aceitar. Peça abaixo.` }
       : outro
         ? { ok: true, emoji: "✍️", texto: "Alguém começou a ficha deste filho: se a pessoa ainda estiver criando, o bot avisa ao abrir." }
         : { ok: true, emoji: "✅", texto: `Pode assumir. Quando a ficha for aprovada, ${eu} vira NPC e você joga com o filho. Não tem volta.` };
@@ -352,8 +370,11 @@ export async function telaConfirmarVaga(u: string, id: string, cor: number): Pro
   return cartao(cor, [
     imagem("attachment://assumir.webp", `Assumir o filho de ${nomeNaArvore(v.pais[0])} e ${nomeNaArvore(v.pais[1])}: ${raca?.nome ?? v.raca}. ${situacao.texto}`.slice(0, 1000)),
     texto("-# A herança é uma estimativa: os investimentos são vendidos na aprovação, pelo preço do dia."),
+    recado ? aviso(recado.tipo, recado.frase) : null,
     linha(
-      botao({ id: `rel:assumir:${id}`, rotulo: "Criar a ficha do filho", emoji: "📝", estilo: ButtonStyle.Success, desativado: !situacao.ok }),
+      precisaDoSim
+        ? botao({ id: `rel:pedirfilho:${id}`, rotulo: "Pedir aos pais", emoji: "💌", estilo: ButtonStyle.Primary, desativado: !situacao.ok })
+        : botao({ id: `rel:assumir:${id}`, rotulo: "Criar a ficha do filho", emoji: "📝", estilo: ButtonStyle.Success, desativado: !situacao.ok }),
       botao({ id: "rel:vagas", rotulo: "Voltar", emoji: "↩️" }),
     ),
   ], { anexos: [webp(img, "assumir.webp")], efemera: true, modulo: "perfil" });
@@ -430,6 +451,11 @@ export async function tratarRelacoes(i: Interaction): Promise<boolean> {
     // Aceitou e o status chegou (o último sim): o momento em imagem para quem recebeu o pedido.
     if (r.ok && o === "a" && p && p.para === u && relacaoEntre(p.de, p.para)?.status === p.tipo) return mostrar(telaMomento(momentoDoStatus(p.de, p.para, p.tipo), cor, p.de)), true;
     return mostrar(telaRelacoes(u, cor, res(r))), true;
+  }
+  if (acao === "pedirfilho") return mostrar(telaConfirmarVaga(u, alvo, cor, res(pedirParaAssumir(u, alvo)))), true;
+  if (acao === "assresp" && i.isStringSelectMenu()) {
+    const [o = "", vaga = ""] = (i.values[0] ?? "").split(/:(.*)/s);
+    return mostrar(telaRelacoes(u, cor, res(responderAssumir(u, vaga, o === "a")))), true;
   }
   if (acao === "enc" && i.isStringSelectMenu()) {
     const outro = i.values[0] ?? "";

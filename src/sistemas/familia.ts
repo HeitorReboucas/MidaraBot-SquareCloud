@@ -87,7 +87,12 @@ export function escolherSobrenome(u: string, outro: string, sobrenome: string): 
 export interface Gestacao { de: string; para: string; aceito: boolean; desde: number; nasce?: number; mae?: string }
 export const GESTACOES = colecao<Gestacao>("gestacoes");
 /** `reservada`: quem está criando a ficha do filho (vale enquanto a ficha dela for desta vaga). `mae`: quem gestou. */
-export interface Vaga { pais: [string, string]; raca: ChaveRaca; sobrenome?: string; criada: number; reservada?: string; mae?: string }
+/**
+ * `pedido`: quem quer assumir e o sim dos pais (pedido do dono, 27/11/2026: "assumir um filho precisa da confirmação dos pais,
+ * para ser algo divertido para os pais"); `liberadaPara`: os pais aceitaram, essa pessoa pode criar a ficha do filho.
+ */
+export interface PedidoDeAssumir { u: string; em: number; precisa: string[]; aceitaram: string[] }
+export interface Vaga { pais: [string, string]; raca: ChaveRaca; sobrenome?: string; criada: number; reservada?: string; mae?: string; pedido?: PedidoDeAssumir; liberadaPara?: string }
 
 /** A mãe do casal (quem gesta), ou null se o casal não pode ter filho (dois do mesmo sexo, sem ninguém intersexo). */
 export function maeDoCasal(quemPede: string, quemAceita: string): string | null {
@@ -107,6 +112,52 @@ export function soAMae(v: Vaga): string | null {
 }
 export const VAGAS = colecao<Vaga>("vagas-de-filho");
 export const vagasAbertas = () => VAGAS.todos().sort(([, a], [, b]) => a.criada - b.criada);
+
+// ---------------- O sim dos pais para assumir ----------------
+
+/** Os pais que precisam aceitar quem quer assumir: os que ainda jogam (têm ficha e não viraram NPC), menos a própria pessoa.
+ *  Separados, só a mãe decide (e só ela assume: `soAMae`). Sem ninguém para aceitar, não precisa de pedido. */
+export function quemAprova(v: Vaga, u: string): string[] {
+  const mae = soAMae(v);
+  return (mae ? [mae] : v.pais).filter((p) => p !== u && !!FICHAS.pegar(p) && !ehNpc(p));
+}
+/** Pode criar a ficha do filho agora: os pais aceitaram (ou não há quem precise aceitar). */
+export const liberadaPara = (v: Vaga, u: string) => !quemAprova(v, u).length || v.liberadaPara === u;
+/** Os pedidos de assumir que esperam o sim de `p`: [id da vaga, vaga]. */
+export const pedidosDeAssumirPara = (p: string) => VAGAS.todos().filter(([, v]) => v.pedido?.precisa.includes(p) && !v.pedido.aceitaram.includes(p));
+
+export function pedirParaAssumir(u: string, id: string, agora = Date.now()): Resultado {
+  const v = VAGAS.pegar(id);
+  if (!v) return erro("Esse filho já foi assumido.");
+  const pode = podeAssumir(u);
+  if (!pode.ok) return pode;
+  const precisa = quemAprova(v, u);
+  if (!precisa.length || v.liberadaPara === u) return { ok: true, frase: "Os pais já deixaram: crie a ficha do filho." };
+  if (v.pedido && v.pedido.u !== u) return erro(`${nomeDe(v.pedido.u)} já pediu para assumir este filho: espere a resposta dos pais.`);
+  if (v.pedido?.u === u) return erro("Seu pedido já está com os pais.");
+  VAGAS.gravar(id, { ...v, pedido: { u, em: agora, precisa, aceitaram: [] } });
+  for (const p of precisa) avisoNaConversa(u, p, `👶 ${nomeDe(u)} quer assumir o filho de ${nomeNaArvore(v.pais[0])} & ${nomeNaArvore(v.pais[1])}. Responda em /perfil → 💞 Relações.`, agora);
+  return { ok: true, frase: `Pedido feito: falta o sim de ${precisa.map(nomeDe).join(" e ")}.` };
+}
+
+export function responderAssumir(p: string, id: string, aceita: boolean, agora = Date.now()): Resultado {
+  const v = VAGAS.pegar(id);
+  const ped = v?.pedido;
+  if (!v || !ped || !ped.precisa.includes(p) || ped.aceitaram.includes(p)) return erro("Não há pedido para você responder.");
+  if (!aceita) {
+    VAGAS.gravar(id, { ...v, pedido: undefined });
+    avisoNaConversa(p, ped.u, `👶 ${nomeDe(p)} não deixou você assumir o filho deles desta vez.`, agora);
+    return { ok: true, frase: "Pedido recusado." };
+  }
+  const aceitaram = [...ped.aceitaram, p];
+  if (ped.precisa.every((x) => aceitaram.includes(x))) {
+    VAGAS.gravar(id, { ...v, pedido: undefined, liberadaPara: ped.u });
+    avisoNaConversa(p, ped.u, `👶 Os pais deixaram! Crie a ficha do filho em 💞 Relações → 👶 Filhos esperando.`, agora);
+    return { ok: true, frase: `Aceito: ${nomeDe(ped.u)} já pode criar a ficha do filho de vocês.` };
+  }
+  VAGAS.gravar(id, { ...v, pedido: { ...ped, aceitaram } });
+  return { ok: true, frase: "Aceito: falta o sim do outro pai ou mãe." };
+}
 
 export function pedirFilho(de: string, para: string, agora = Date.now()): Resultado {
   const r = relacaoEntre(de, para);

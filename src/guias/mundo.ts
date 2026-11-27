@@ -14,7 +14,7 @@ import { APPS, POR_TIER, TIERS, TIER_DA_FOTO_NO_JORNAL, tierDe } from "../sistem
 import { TETO_POR_TIER } from "../sistemas/investimentos.ts";
 import { TIER_DO_APP, taxaDaEntrega } from "../sistemas/lojas.ts";
 import { DIAS_DE_ATRASO, hospedado, moradiasDe, nomeDaMoradia, ondeEMorador, semanalDe, type Moradia } from "../sistemas/moradia.ts";
-import { MEIOS, MEIOS_PROPRIOS, MEIOS_PUBLICOS, PRECO_DO_PASSE, REGIAO, TERMINAIS, cotarPara, distancia, localDe, nomeDaCidade, veiculosDe, type Distancia } from "../sistemas/viagem.ts";
+import { GRUPO_MAXIMO, MEIOS, MEIOS_PROPRIOS, MEIOS_PUBLICOS, PRECO_DO_PASSE, REGIAO, TERMINAIS, cotarPara, distancia, localDe, nomeDaCidade, veiculosDe, type Distancia } from "../sistemas/viagem.ts";
 import { canal, cidadeDaEmpresa, cidadeDoLeitor, fichaDoLeitor, menorPreco, ondeFica } from "./dados.ts";
 import { faixa, juntar, lista, my, nota, num, pct, qtd, type Guia, type Secao } from "./guia.ts";
 
@@ -112,6 +112,7 @@ export const VIAGEM: Guia = {
           ...regioes.map((r) => `**${NOME_DA_REGIAO[r]}**: ${juntar(cidadesDa(r))}`),
           `Mesma região: perto. ${pares.join(". ")}.`,
           "A viagem demora minutos de verdade: em trânsito, nenhuma cidade aparece. Ao chegar, só a categoria da cidade nova.",
+          "🚆 **Chat da viagem**: ao partir, abre um tópico privado em 🚆 EM VIAGEM com quem viaja junto. A janela muda com o caminho, o RP lá vale XP como nas cidades e o tópico fecha na chegada.",
         ]),
       },
       {
@@ -123,6 +124,7 @@ export const VIAGEM: Guia = {
         }).join("\n") + "\n" + lista([
           `🎫 **Passe de trem**: ${my(PRECO_DO_PASSE)}, vale uma viagem de trem para qualquer cidade.`,
           `Passagem e passe só na bilheteria: ${juntar(bilheterias)}.`,
+          `👥 **Em grupo** (trem e ônibus): chame até ${num(GRUPO_MAXIMO - 1)} amigos; cada um entra pagando a própria passagem (ou com o Passe) e vocês partem juntos. O táxi é um carro só: quem chama paga e leva até ${num(MEIOS.taxi!.passageiros)}.`,
         ]),
       },
       {

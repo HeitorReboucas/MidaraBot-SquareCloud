@@ -17,7 +17,7 @@ import { CIDADES, ESCOLAS, type ChaveCidade } from "../data/cidades.ts";
 import { lerEstado } from "../data/estado.ts";
 import { itemPorId } from "../data/itens.ts";
 import { descontoDaGaragem, descontoDoHeliponto } from "./casa-efeitos.ts";
-import { SemSaldo, mover } from "./economia.ts";
+import { SemSaldo, mover, saldoDe } from "./economia.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, darDoCatalogo, mochilaDe, remover, semEspaco } from "./mochila.ts";
@@ -225,6 +225,62 @@ export function partir(u: string, destino: ChaveCidade, meio: Meio, pagamento: P
   }
 }
 
+/** Quantos cabem num grupo de trem ou ônibus (quem abre + os convidados). */
+export const GRUPO_MAXIMO = 8;
+/** Trem e ônibus aceitam grupo (cada um paga a sua); o táxi é um carro só (carona, quem chama paga). */
+export const aceitaGrupo = (meio: Meio) => meio === "trem" || meio === "onibus";
+
+/**
+ * VIAGEM EM GRUPO no transporte público (pedido do dono, 27/11/2026: "viajar de trem ou ônibus junto com amigo se todos
+ * tiverem as passagens"): quem abre paga a dele e cada um que entrou paga a SUA (carteira, conta ou Passe, escolhido ao
+ * entrar). Quem não pode (sem saldo, sem passe, em outra cidade, viajando, impedido) FICA, e o resto parte junto. A
+ * cobrança de todos é uma transação só.
+ */
+export function partirEmGrupo(u: string, destino: ChaveCidade, meio: Meio, pagamento: Pagamento, membros: readonly { u: string; pagamento: Pagamento }[], agora = Date.now()): Partida & { ficaram?: string[] } {
+  const t = MEIOS[meio];
+  if (!t || !aceitaGrupo(meio)) return { ok: false, erro: "Grupo é só no trem e no ônibus." };
+  const l = localDe(u);
+  const c = cotarPara(u, l.cidade, destino, meio);
+  if (!c.ok) return c;
+  // Quem dá para levar: na mesma cidade, parado, sem impedimento e com como pagar (conferido antes; a transação cobra).
+  const podePagar = (x: string, pg: Pagamento) => {
+    if (pg === "passe") return meio === "trem" && passesDe(x) > 0;
+    const cx = cotarPara(x, l.cidade, destino, meio);
+    return cx.ok && saldoDe(`${pg}:${x}`) >= cx.custo;
+  };
+  const vao: { u: string; pagamento: Pagamento }[] = [];
+  const ficaram: string[] = [];
+  for (const m of membros.filter((x) => x.u !== u).slice(0, GRUPO_MAXIMO - 1)) {
+    const lm = localDe(m.u);
+    const ok = FICHAS.pegar(m.u) && !lm.viagem && lm.cidade === l.cidade && !impedimento(m.u, "viajar", agora) && podePagar(m.u, m.pagamento);
+    if (ok) vao.push(m);
+    else ficaram.push(m.u);
+  }
+  const r = partir(u, destino, meio, pagamento, [], agora);
+  if (!r.ok) return r;
+  try {
+    transacao(() => {
+      for (const m of vao) {
+        if (m.pagamento === "passe") {
+          const x = remover(mochilaDe(m.u), "Passe de trem", 1);
+          if (!x.ok) throw new Recusa(`${FICHAS.pegar(m.u)?.nome ?? "Alguém"} não tem mais Passe de trem.`);
+          MOCHILAS.gravar(m.u, x.mochila);
+        } else {
+          const cx = cotarPara(m.u, l.cidade, destino, meio);
+          if (cx.ok && cx.custo > 0) mover(`${m.pagamento}:${m.u}`, "empresa:estacao", cx.custo, "passagem", `Passagem (${t.nome}: ${nomeDaCidade(l.cidade)} → ${nomeDaCidade(destino)}, em grupo)`);
+        }
+        LOCAIS.gravar(m.u, { cidade: l.cidade, viagem: { destino, meio, saiu: agora, chega: r.chega } });
+        registrarAcao(m.u, "viagem", 1, agora);
+      }
+    });
+  } catch (e) {
+    // A de quem abriu já foi; os outros ficam (o saldo mudou entre a conferência e a cobrança).
+    if (e instanceof Recusa || e instanceof SemSaldo) return { ...r, ficaram: [...ficaram, ...vao.map((m) => m.u)] };
+    throw e;
+  }
+  return { ...r, viajantes: [u, ...vao.map((m) => m.u)], ficaram };
+}
+
 /** Quem já chegou (o tempo da viagem acabou): muda a cidade. Devolve quem chegou. */
 export function chegadas(agora = Date.now()): string[] {
   const chegaram: string[] = [];
@@ -295,7 +351,8 @@ export function pagarManutencao(u: string, modelo: string, agora = Date.now()): 
 /** Os cargos `loc_` que essa pessoa deve ter: a cidade e a escola dela (em trânsito, nenhum). */
 export function cargosDeLocal(u: string): string[] {
   const l = localDe(u);
-  if (l.viagem) return [];
+  // Em trânsito: nenhuma cidade, só o 🚆 Em viagem (a categoria do chat da viagem).
+  if (l.viagem) return ["em_viagem"];
   const nome = nomeDaCidade(l.cidade);
   return [`loc_${l.cidade}`, ...ESCOLAS.filter((e) => e.local === nome).map((e) => `loc_${e.chave}`)];
 }
@@ -303,7 +360,7 @@ export function cargosDeLocal(u: string): string[] {
 /** Acerta os cargos de localização (de uma pessoa ou de todas com ficha). Devolve quantas mudaram. */
 export async function sincronizarLocalizacao(guild: Guild, so?: string[]): Promise<number> {
   const cargos = lerEstado().cargos;
-  const todos = [...CIDADES, ...ESCOLAS].map((r) => cargos[`loc_${r.chave}`]).filter((x): x is string => !!x);
+  const todos = [...[...CIDADES, ...ESCOLAS].map((r) => cargos[`loc_${r.chave}`]), cargos.em_viagem].filter((x): x is string => !!x);
   let mudou = 0;
   for (const u of so ?? FICHAS.todos().map(([x]) => x)) {
     const membro = await guild.members.fetch(u).catch(() => null);
