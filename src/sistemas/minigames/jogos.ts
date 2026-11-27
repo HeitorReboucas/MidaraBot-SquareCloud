@@ -43,13 +43,23 @@ export function grade(botoes: ReturnType<typeof botao>[]): Filho[] {
   return linhas;
 }
 
+/** Cenas já desenhadas (as últimas 60), pela `chave` que o jogo dá: escolher num menu não redesenha a cena. */
+const CENAS = new Map<string, Buffer>();
 /**
  * O corpo do jogo com a CENA em imagem (src/ui/minigame-cenas.ts) em cima e os controles embaixo. Se o desenho falhar,
- * volta à `reserva` (a tela de texto), para o jogo nunca travar por causa da imagem.
+ * volta à `reserva` (a tela de texto), para o jogo nunca travar por causa da imagem. `chave`: a cena não muda enquanto a
+ * pessoa só escolhe nos menus (balcão, tabela): desenha uma vez por rodada (pedido do dono: cada clique demorava).
  */
-export async function comCena(desenho: () => Promise<Buffer>, alt: string, reserva: Filho[], controles: Filho[]): Promise<{ filhos: Filho[]; anexos?: AttachmentBuilder[] }> {
+export async function comCena(desenho: () => Promise<Buffer>, alt: string, reserva: Filho[], controles: Filho[], chave?: string): Promise<{ filhos: Filho[]; anexos?: AttachmentBuilder[] }> {
   try {
-    const img = await desenho();
+    let img = chave ? CENAS.get(chave) : undefined;
+    if (!img) {
+      img = await desenho();
+      if (chave) {
+        CENAS.set(chave, img);
+        if (CENAS.size > 60) CENAS.delete(CENAS.keys().next().value!);
+      }
+    }
     return { filhos: [imagem("attachment://cena.webp", alt.slice(0, 1000)), ...controles], anexos: [new AttachmentBuilder(img, { name: "cena.webp" })] };
   } catch (e) {
     console.error("Cena do minigame:", e);

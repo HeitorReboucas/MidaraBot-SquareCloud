@@ -59,19 +59,25 @@ test("pedido do jeito do cliente: nunca é só copiar (1 + dificuldade partes in
   assert.ok(media(2) > media(1) && media(1) > media(0));
 });
 
-test("🍵 chá: temperatura e tempo da tabela; no topo, 'mais forte' é +30 s; no cargo acima o cliente descreve o chá", () => {
+test("🍵 chá: o cliente sempre descreve; temperatura e tempo da tabela; do meio em diante 'mais forte' (+30 s); no topo, colheres por pessoa", () => {
   const j = jogo("casa_de_cha");
   for (let n = 1; n <= 40; n++) {
     for (const dificuldade of [0, 1, 2]) {
-      const d = j.sortear(semente(n + dificuldade * 100), undefined, dificuldade) as { cha: number; pedido: string | null; forte: boolean };
+      const d = j.sortear(semente(n + dificuldade * 100), undefined, dificuldade) as { cha: number; pedido: string; forte: boolean; pessoas: number };
       const c = A.CHAS[d.cha]!;
-      assert.equal(d.pedido === null, dificuldade === 0, "o primeiro cargo ouve o nome do chá");
-      if (dificuldade < 2) assert.equal(d.forte, false);
+      assert.ok(c.pedidos.includes(d.pedido), "o cliente descreve o chá (nunca diz o nome)");
+      assert.ok(!d.pedido.includes(c.nome), "a descrição não entrega o nome");
+      if (dificuldade < 1) assert.equal(d.forte, false);
+      assert.equal(d.pessoas > 1, dificuldade === 2, "colheres por pessoa só no topo");
       const tempo = A.tempoDoPedido(d as never);
       assert.equal(tempo, c.tempo + (d.forte ? 1 : 0));
       assert.ok(A.TEMPOS_DO_CHA[tempo], "o tempo existe no menu");
-      assert.deepEqual(j.julgar(d, menu({ temp: c.temp, tempo }), 0, ctx()), { fim: true, certo: true });
-      const errado = j.julgar(d, menu({ temp: c.temp === 60 ? 70 : 60, tempo }), 0, ctx());
+      assert.deepEqual(j.julgar(d, menu({ temp: c.temp, tempo, colheres: d.pessoas }), 0, ctx()), { fim: true, certo: true });
+      if (d.pessoas > 1) {
+        const poucas = j.julgar(d, menu({ temp: c.temp, tempo, colheres: 1 }), 0, ctx());
+        assert.ok(poucas.fim && !poucas.certo && /colheres/.test(poucas.motivo ?? ""));
+      }
+      const errado = j.julgar(d, menu({ temp: c.temp === 60 ? 70 : 60, tempo, colheres: d.pessoas }), 0, ctx());
       assert.ok(errado.fim && !errado.certo && /°C/.test(errado.motivo ?? ""));
     }
   }

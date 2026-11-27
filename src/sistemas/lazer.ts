@@ -17,6 +17,7 @@ import { colecao, transacao } from "../data/banco.ts";
 import { CIDADES } from "../data/cidades.ts";
 import { aviso, botao, cartao, edicao, imagem, linha, texto, type Payload, type TipoAviso } from "../ui/container.ts";
 import { desenharIngresso, type EfeitoNoIngresso, type Ingresso } from "../ui/lazer-imagem.ts";
+import { desenharPlacar } from "../ui/minigame-cenas.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
@@ -24,7 +25,7 @@ import { FICHAS, caminhoDaImagem } from "./ficha/dados.ts";
 import "./minigames/jogos-lazer.ts";
 import { atributoDe } from "./acessorios-dados.ts";
 import {
-  PARTIDAS, RESULTADOS, RODADAS, donoDoJogo, guardarEscolha, iniciarPartida, margemDeErro, responder, segundosPorRodada, type Andamento, type Nivel,
+  PARTIDAS, RESULTADOS, RODADAS, donoDoJogo, guardarEscolha, iniciarPartida, jogoDa, margemDeErro, responder, segundosPorRodada, type Andamento, type Nivel,
   type Partida, type Resposta,
 } from "./minigames/motor.ts";
 import { idsDaDupla, telaDoMinigame, vezDe } from "./minigames/tela.ts";
@@ -182,13 +183,33 @@ export function responderDupla(de: string, para: string, chave: string, aceitou:
 }
 
 /** Fim do minigame de diversão: XP pelo placar (em dupla, o dobro para os dois). Devolve a frase. */
-export function premioDaDiversao(u: string, nivel: Nivel): string {
+export function premioDaDiversao(u: string, nivel: Nivel): { frase: string; xp: number } {
   const d = DIVERSOES.pegar(u);
-  if (!d) return "O jogo acabou.";
+  if (!d) return { frase: "O jogo acabou.", xp: 0 };
   DIVERSOES.apagar(u);
   const xp = XP_DA_DIVERSAO[nivel] * (d.dupla ? 2 : 1);
   for (const x of d.dupla ? [u, d.dupla] : [u]) if (xp) PROGRESSO.gravar(x, { ...progressoDe(x), xp: progressoDe(x).xp + xp });
-  return xp ? `+${xp} XP${d.dupla ? ` para você e ${nomeDe(d.dupla)}` : ""}!` : "Dessa vez não deu: sem XP. Amanhã tem mais!";
+  return { frase: xp ? `+${xp} XP${d.dupla ? ` para você e ${nomeDe(d.dupla)}` : ""}!` : "Dessa vez não deu: sem XP. Amanhã tem mais!", xp };
+}
+
+/** O 🏆 placar do fim em imagem (src/ui/minigame-cenas.ts); null se o desenho falhar (fica o texto). */
+export async function telaDoPlacar(cor: number, a: Extract<Andamento, { estado: "fim" }>, premio: { frase: string; xp: number }, dupla?: readonly [string, string], efemera = true): Promise<Payload | null> {
+  const res = RESULTADOS[a.nivel];
+  const dono = donoDoJogo(a.empresa);
+  const rodadas = a.resultados ?? Array.from({ length: RODADAS }, (_, n) => n < a.acertos);
+  try {
+    const png = await desenharPlacar({
+      jogo: jogoDa(a.empresa)?.nome ?? "Diversão", emoji: dono?.emoji ?? "🎮", nota: res.nome, emojiDaNota: res.emoji, rodadas,
+      premio: premio.xp ? `+${premio.xp} XP` : "Sem XP", sub: premio.xp ? (dupla ? "para cada um dos dois" : "de experiência") : "amanhã tem mais!",
+      ...(dupla ? { dupla } : {}),
+    });
+    return cartao(cor, [
+      imagem("attachment://placar.webp", `${res.nome} (${a.acertos}/${RODADAS}). ${premio.frase}`),
+    ], { anexos: [new AttachmentBuilder(png, { name: "placar.webp" })], efemera });
+  } catch (e) {
+    console.error("Placar do lazer:", e);
+    return null;
+  }
 }
 
 /** A diversão em dupla de quem convidou (a partida fica no nome dele): o parceiro, ou null. */
@@ -409,5 +430,7 @@ async function seguirEmDupla(i: MessageComponentInteraction, a: Andamento, de: s
     const tipo = a.acertou ? "sucesso" : a.recado?.includes("outra chance") ? "aviso" : "erro";
     return void (await i.editReply(edicao(await telaDaDupla(a.partida, de, para, cor, a.recado ? { tipo, frase: a.recado } : undefined))));
   }
-  await i.editReply(edicao(telaDoFimDaDupla(cor, a, de, para, premioDaDiversao(de, a.nivel))));
+  const premio = premioDaDiversao(de, a.nivel);
+  const placar = await telaDoPlacar(cor, a, premio, [nomeDe(de), nomeDe(para)], false);
+  await i.editReply(edicao(placar ?? telaDoFimDaDupla(cor, a, de, para, premio.frase)));
 }

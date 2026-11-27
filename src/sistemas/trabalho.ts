@@ -41,7 +41,7 @@ import { fimDoEstudo, linhaDosEstudos } from "./estudos-telas.ts";
 import { servirPrato } from "./casa.ts";
 import { telaDoPratoPronto } from "./casa-telas.ts";
 import { atributoDe } from "./acessorios-dados.ts";
-import { LAZERES, XP_DA_DIVERSAO, premioDaDiversao } from "./lazer.ts";
+import { LAZERES, XP_DA_DIVERSAO, premioDaDiversao, telaDoPlacar } from "./lazer.ts";
 import { JOGOS_DE_ESTUDO } from "./minigames/jogos-estudo.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
@@ -400,7 +400,10 @@ async function seguir(i: MessageComponentInteraction | ModalSubmitInteraction, a
   // 🎮 Lazer de diversão (src/sistemas/lazer.ts): o placar vira XP.
   if (a.modo === "lazer") {
     const res = RESULTADOS[a.nivel];
-    return mostrar(cartao(cor, [aviso(a.nivel === "mal" ? "aviso" : "sucesso", `${res.emoji} **${res.nome}** (${a.acertos}/3): ${premioDaDiversao(u, a.nivel)}`)], { efemera: true }));
+    const premio = premioDaDiversao(u, a.nivel);
+    // O 🏆 placar em imagem; se o desenho falhar, a linha de texto de antes.
+    const placar = await telaDoPlacar(cor, a, premio);
+    return mostrar(placar ?? cartao(cor, [aviso(a.nivel === "mal" ? "aviso" : "sucesso", `${res.emoji} **${res.nome}** (${a.acertos}/3): ${premio.frase}`)], { efemera: true }));
   }
   const res = RESULTADOS[a.nivel];
   const placar = `${res.emoji} **${res.nome}** (${a.acertos}/3)`;

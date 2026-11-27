@@ -273,7 +273,8 @@ export async function desenharPrancheta(d: PranchetaDeVoo): Promise<Buffer> {
 
 // ---------------- 🎤 Karaokê: a TV ----------------
 
-export interface TelaDoKaraoke { trechos: readonly string[]; feitos: number }
+/** `decorar`: a hora de decorar (o verso inteiro em branco); senão, cantando de memória (o que falta vira "♪ ♪ ♪"). */
+export interface TelaDoKaraoke { trechos: readonly string[]; feitos: number; decorar?: boolean }
 
 export async function desenharKaraoke(d: TelaDoKaraoke): Promise<Buffer> {
   const A = 560;
@@ -284,10 +285,11 @@ export async function desenharKaraoke(d: TelaDoKaraoke): Promise<Buffer> {
     `<rect x="${tx}" y="${ty}" width="${tl}" height="${ta}" rx="20" fill="url(#tela)"/>`,
     `<rect x="${tx + tl / 2 - 120}" y="${ty + ta + 18}" width="240" height="22" rx="8" fill="#2A2233"/>`,
   );
-  await centrado(t, "♪ Karaokê Utahime ♪", 24, "#FFC2E2", tx + tl / 2, ty + 22);
-  // A letra: o que já foi cantado fica rosa; o próximo trecho, sublinhado; o resto, branco.
-  const partes = d.trechos.map((p, n) =>
-    `<span foreground="${n < d.feitos ? "#FF7AC0" : "#FFFFFF"}"${n === d.feitos ? ' underline="single"' : ""}>${escapar(p)}</span>`);
+  await centrado(t, d.decorar ? "♪ DECORE O VERSO ♪" : "♪ CANTE DE MEMÓRIA ♪", 24, "#FFC2E2", tx + tl / 2, ty + 22);
+  // A letra: decorando, o verso inteiro; cantando, só o que já foi cantado (rosa) e "♪ ♪ ♪" no que falta.
+  const partes = d.trechos.map((p, n) => d.decorar
+    ? `<span foreground="#FFFFFF">${escapar(p)}</span>`
+    : n < d.feitos ? `<span foreground="#FF7AC0">${escapar(p)}</span>` : `<span foreground="#8F7FB8">♪ ♪ ♪</span>`);
   const barra = `<span foreground="#B8A6D9"> / </span>`;
   const letra = await paragrafoMarcado(`${partes.slice(0, 2).join(barra)}\n${partes.slice(2).join(barra)}`, 36, tl - 100);
   t.pecas.push({ input: letra.input, left: Math.round(tx + (tl - letra.w) / 2), top: Math.round(ty + ta / 2 - letra.h / 2) });
@@ -362,5 +364,54 @@ export async function desenharBarraca(d: BarracaDeTiro): Promise<Buffer> {
   for (const [n, e] of ["🎁", "🎀", "🍬", "🎁"].entries()) await porIcone(t, e, 80, n < 2 ? 50 + n * 110 : 940 + (n - 2) * 110, 300);
   const fundo = `<rect width="${L}" height="${A}" rx="36" fill="#FFE3EE"/>` +
     `<rect x="0" y="${A - 70}" width="${L}" height="70" fill="#C89B72"/><rect x="0" y="${A - 70}" width="${L}" height="10" fill="#B3855C"/>` + moldura(A, "#FF9EC4");
+  return fecharCena(t, A, fundo);
+}
+
+// ---------------- 🏆 O placar do fim (lazer) ----------------
+
+export interface PlacarDoJogo {
+  jogo: string;
+  emoji: string;
+  /** A nota (Excelente, Bom...) e o emoji dela. */
+  nota: string;
+  emojiDaNota: string;
+  /** Como foi cada rodada (true = acertou). */
+  rodadas: readonly boolean[];
+  /** O prêmio grande ("+80 XP") e a linha de baixo. */
+  premio: string;
+  sub: string;
+  /** Em dupla: os dois nomes. */
+  dupla?: readonly [string, string];
+}
+
+/** O placar do fim de um jogo de lazer: a nota, as 3 rodadas (✓/✗) e o XP. */
+export async function desenharPlacar(d: PlacarDoJogo): Promise<Buffer> {
+  const A = 340;
+  const t = nova("#FF8CC6");
+  const cx = L / 2;
+  t.svg.push(
+    `<rect x="${cx - 470}" y="44" width="940" height="${A - 88}" rx="34" fill="#000000" opacity="0.12"/>`,
+    `<rect x="${cx - 470}" y="36" width="940" height="${A - 88}" rx="34" fill="#FFFFFF"/>`,
+  );
+  await porIcone(t, d.emoji, 84, cx - 440, 60);
+  await escrever(t, d.jogo, 34, "#7A2E5A", cx - 340, 66, 560);
+  await escrever(t, d.dupla ? `${d.dupla[0]} e ${d.dupla[1]}` : "Fim de jogo", 22, "#B0628E", cx - 338, 112, 560);
+  // A nota grande à direita do título.
+  await porIcone(t, d.emojiDaNota, 70, cx + 250, 56);
+  await escrever(t, d.nota, 34, "#C2336F", cx + 330, 70, 140);
+  // As rodadas: três bolinhas com ✓ ou ✗.
+  const y = 200;
+  for (const [n, ok] of d.rodadas.entries()) {
+    const x = cx - 330 + n * 120;
+    t.svg.push(`<circle cx="${x}" cy="${y}" r="42" fill="${ok ? "#DFF7EA" : "#FBE0E6"}" stroke="${ok ? "#3F9A62" : "#C2415B"}" stroke-width="5"/>`);
+    await centrado(t, ok ? "✓" : "✗", 46, ok ? "#3F9A62" : "#C2415B", x, y - 30);
+    await centrado(t, `rodada ${n + 1}`, 18, "#9A7A8E", x, y + 52);
+  }
+  // O prêmio.
+  t.svg.push(`<rect x="${cx + 40}" y="${y - 60}" width="400" height="140" rx="28" fill="#FFF1F7" stroke="#FFB3D6" stroke-width="4"/>`);
+  await centrado(t, d.premio, 52, "#C2336F", cx + 240, y - 42, 360);
+  await centrado(t, d.sub, 20, "#9A7A8E", cx + 240, y + 30, 370);
+  t.svg.push(sakura(cx + 440, 60, 18, 15, "#F7B6D8", "#FFFFFF", 0.9), brilho(cx - 450, A - 70, 8, "#FFD6F0"));
+  const fundo = `<rect width="${L}" height="${A}" rx="36" fill="#FFE3EE"/>` + moldura(A, "#FF9EC4");
   return fecharCena(t, A, fundo);
 }

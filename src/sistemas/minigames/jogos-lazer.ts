@@ -45,28 +45,39 @@ export const VERSOS: readonly (readonly [string, string, string, string])[] = [
   ["Lanternas de papel", "descendo o rio", "levam o meu pedido", "até você"],
   ["Microfone na mão", "coração disparado", "canta mais alto", "que hoje é o nosso dia"],
 ];
-interface Karaoke { verso: number; botoes: string[]; feitos: number }
+interface Karaoke { verso: number; botoes: string[]; feitos: number; vendo?: boolean }
 const karaoke: Jogo<Karaoke> = {
   nome: "Siga a letra",
-  segundosExtra: 10,
-  instrucao: "A letra passa na tela: cante os trechos **na ordem**. Cuidado: um deles é de outra música!",
+  segundosExtra: 15,
+  // De memória (27/11/2026: com a letra inteira na tela era só copiar a ordem): decore o verso; depois ele some e você
+  // canta os trechos na ordem. Um botão é de outra música.
+  instrucao: "**Decore** o verso na tela. Depois ele some: cante os trechos **na ordem**. Um deles é de outra música!",
   sortear(sorte, antes) {
     const verso = outroIndice(VERSOS.length, antes?.verso, sorte);
     const outra = VERSOS[outroIndice(VERSOS.length, verso, sorte)]!;
-    return { verso, botoes: embaralhar([...VERSOS[verso]!, escolher(outra, sorte)], sorte), feitos: 0 };
+    return { verso, botoes: embaralhar([...VERSOS[verso]!, escolher(outra, sorte)], sorte), feitos: 0, vendo: true };
   },
   corpo(d) {
     const v: readonly string[] = VERSOS[d.verso]!;
-    // A tela do karaokê: o que já foi cantado fica rosa, o resto em branco.
-    const tela = v.map((t, n) => `${n < d.feitos ? ANSI.rosa : ANSI.branco}${t}${ANSI.fim}`).join(" / ");
+    if (d.vendo) {
+      return comCena(
+        () => desenharKaraoke({ trechos: v, feitos: 0, decorar: true }),
+        `Decore o verso: ${v.join(" / ")}.`,
+        [texto(`📺 **Decore o verso:**\n\`\`\`ansi\n♪ ${v.map((t) => `${ANSI.branco}${t}${ANSI.fim}`).join(" / ")} ♪\n\`\`\``)],
+        [linha(botao({ id: "mg:b:pronto", rotulo: "Decorei! Cantar", emoji: "🎤", estilo: ButtonStyle.Primary }))],
+      );
+    }
+    // Cantando: na tela só o que já foi cantado (rosa); o resto virou "♪ ♪ ♪".
+    const tela = v.map((t, n) => (n < d.feitos ? `${ANSI.rosa}${t}${ANSI.fim}` : `${ANSI.cinza}♪ ♪ ♪${ANSI.fim}`)).join(" / ");
     return comCena(
-      () => desenharKaraoke({ trechos: v, feitos: d.feitos }),
-      `Na tela do karaokê: ${v.join(" / ")}. Cantados: ${d.feitos} de ${v.length}.`,
-      [texto(`📺 **Na tela do karaokê:**\n\`\`\`ansi\n♪ ${tela} ♪\n\`\`\``)],
+      () => desenharKaraoke({ trechos: v, feitos: d.feitos, decorar: false }),
+      `Cante o verso de memória: ${d.feitos} de ${v.length} trechos cantados.`,
+      [texto(`📺 **Cante de memória:**\n\`\`\`ansi\n♪ ${tela} ♪\n\`\`\``)],
       grade(d.botoes.map((t, n) => botao({ id: `mg:b:${n}`, rotulo: t, emoji: "🎵", desativado: v.slice(0, d.feitos).includes(t) }))),
     );
   },
   julgar(d, r) {
+    if (d.vendo) return umaDe(r, "b") === "pronto" ? passo({ ...d, vendo: false }) : passo(d);
     const t = d.botoes[Number(umaDe(r, "b"))] ?? "";
     const v: readonly string[] = VERSOS[d.verso]!;
     if (t !== v[d.feitos]) return { fim: true, certo: false, motivo: v.includes(t) ? "Atravessou a letra" : "Esse trecho era de outra música" };
@@ -232,16 +243,18 @@ const patinacao: Jogo<Patinacao> = {
     return comCena(
       () => desenharBalcao({
         lugar: { emoji: "⛸️", quadro: "Elementos e pontos", cor: "#9FD3F0" }, cliente: d.tecnica, fala, chao: "gelo", quadro: 470,
-        rodape: `Você montou: ${soma} ponto${soma === 1 ? "" : "s"}`,
         notas: PARTES.map((k) => ({ titulo: ELEMENTOS[k].nome, emoji: ELEMENTOS[k].emoji, itens: ELEMENTOS[k].lista.map(([nome, v]) => ({ nome, nota: `${v} pt${v === 1 ? "" : "s"}` })) })),
       }),
-      `${d.tecnica}: ${fala.replace(/\*\*/g, "")} Você montou ${soma} pontos.`,
-      [texto(`💬 **${d.tecnica}:** "${fala}"\n-# Você montou: **${soma}** ponto(s)`)],
+      `${d.tecnica}: ${fala.replace(/\*\*/g, "")}`,
+      [texto(`💬 **${d.tecnica}:** "${fala}"`)],
       [
+      // Os pontos montados ficam no texto (a cena não muda a cada menu: desenha uma vez por rodada).
+      texto(`-# ⛸️ Você montou: **${soma}** ponto${soma === 1 ? "" : "s"} de **${pontos(d.alvo)}**`),
       ...PARTES.map((k) => menu(`mg:m:${k}`, `${ELEMENTOS[k].emoji} ${ELEMENTOS[k].nome}`,
         ELEMENTOS[k].lista.map(([nome, v]) => ({ valor: String(v), rotulo: `${nome} (${v} pt${v === 1 ? "" : "s"})`, padrao: ctx.escolhas[k] === String(v) })))),
       linha(botao({ id: "mg:ok", rotulo: "Patinar o programa", emoji: "⛸️", estilo: ButtonStyle.Success, desativado: !pronto })),
       ],
+      `pat:${JSON.stringify(d)}`,
     );
   },
   julgar(d, r) {
@@ -262,37 +275,45 @@ export const FAMILIAS_DE_ALVO: readonly (readonly [string, string][])[] = [
   [["🌸", "flor de sakura"], ["🌷", "tulipa"], ["🌹", "rosa vermelha"], ["💐", "buquê"]],
 ];
 export const ALVOS_POR_RODADA = 3;
-interface TiroAoAlvo { familia: number; alvo: number; grade: number[]; acertos: number[] }
+interface TiroAoAlvo { familia: number; alvo: number; grade: number[]; acertos: number }
+/** Embaralha sem sorteio de fora (o julgar não recebe sorte): a semente sai do estado, então é sempre o mesmo resultado. */
+function embaralharPelaSemente<T>(lista: readonly T[], semente: number): T[] {
+  let s = (semente * 2654435761) >>> 0 || 1;
+  const prox = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
+  return embaralhar(lista, prox);
+}
 const yumeland: Jogo<TiroAoAlvo> = {
   nome: "Tiro ao alvo",
   segundosExtra: 5,
-  instrucao: `Barraca de tiro ao alvo: acerte **só** os ${ALVOS_POR_RODADA} alvos da rodada. Errou o alvo, perdeu a rodada.`,
+  // A cada acerto a barraca gira e os alvos mudam de lugar (27/11/2026: só achar 3 iguais era fácil demais).
+  instrucao: `Barraca de tiro ao alvo: acerte **só** os ${ALVOS_POR_RODADA} alvos da rodada. A cada acerto a barraca **gira** e tudo muda de lugar!`,
   sortear(sorte, antes) {
     const familia = outroIndice(FAMILIAS_DE_ALVO.length, antes?.familia, sorte);
     const alvo = Math.floor(sorte() * FAMILIAS_DE_ALVO[familia]!.length);
     const outros = FAMILIAS_DE_ALVO[familia]!.map((_, n) => n).filter((n) => n !== alvo);
     const grade = embaralhar([...Array(ALVOS_POR_RODADA).fill(alvo), ...Array.from({ length: 12 - ALVOS_POR_RODADA }, () => escolher(outros, sorte))], sorte);
-    return { familia, alvo, grade, acertos: [] };
+    return { familia, alvo, grade, acertos: 0 };
   },
   corpo(d) {
     const f = FAMILIAS_DE_ALVO[d.familia]!;
     const [emoji, nome] = f[d.alvo]!;
     return comCena(
-      () => desenharBarraca({ alvo: emoji, nome, acertos: d.acertos.length, total: ALVOS_POR_RODADA }),
-      `Tiro ao alvo: acerte só ${nome}. Acertou ${d.acertos.length} de ${ALVOS_POR_RODADA}.`,
-      [texto(`🎯 **Alvo da rodada: ${emoji} ${nome}** ・ acertou ${d.acertos.length}/${ALVOS_POR_RODADA}`)],
+      () => desenharBarraca({ alvo: emoji, nome, acertos: d.acertos, total: ALVOS_POR_RODADA }),
+      `Tiro ao alvo: acerte só ${nome}. Acertou ${d.acertos} de ${ALVOS_POR_RODADA}.`,
+      [texto(`🎯 **Alvo da rodada: ${emoji} ${nome}** ・ acertou ${d.acertos}/${ALVOS_POR_RODADA}`)],
       // A barraca: 3 prateleiras de 4 alvos (os botões).
-      [0, 4, 8].map((i) => linha(...d.grade.slice(i, i + 4).map((g, k) => d.acertos.includes(i + k)
-        ? botao({ id: `mg:b:${i + k}`, rotulo: "", emoji: "💥", estilo: ButtonStyle.Success, desativado: true })
-        : botao({ id: `mg:b:${i + k}`, rotulo: "", emoji: f[g]![0] })))),
+      [0, 4, 8].map((i) => linha(...d.grade.slice(i, i + 4).map((g, k) => botao({ id: `mg:b:${i + k}`, rotulo: "", emoji: f[g]![0] })))),
     );
   },
   julgar(d, r) {
     const n = Number(umaDe(r, "b"));
-    if (d.acertos.includes(n)) return passo(d);
     if (d.grade[n] !== d.alvo) return { fim: true, certo: false, motivo: `Esse era um(a) ${FAMILIAS_DE_ALVO[d.familia]![d.grade[n] ?? 0]![1]}` };
-    const acertos = [...d.acertos, n];
-    return acertos.length >= ALVOS_POR_RODADA ? fim(true) : passo({ ...d, acertos });
+    const acertos = d.acertos + 1;
+    if (acertos >= ALVOS_POR_RODADA) return fim(true);
+    // O alvo acertado vira outro prêmio e a barraca gira (tudo muda de lugar).
+    const outros = FAMILIAS_DE_ALVO[d.familia]!.map((_, i) => i).filter((i) => i !== d.alvo);
+    const nova = d.grade.map((g, i) => (i === n ? outros[(n + acertos) % outros.length]! : g));
+    return passo({ ...d, acertos, grade: embaralharPelaSemente(nova, d.grade.join("").length * 31 + n * 7 + acertos) });
   },
 };
 

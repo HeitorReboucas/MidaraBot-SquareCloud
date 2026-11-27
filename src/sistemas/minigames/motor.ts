@@ -156,7 +156,7 @@ export function iniciarPartida(usuario: string, empresa: string, modo: Modo, ago
 
 export type Andamento =
   | { estado: "continua"; partida: Partida; recado?: string; acertou?: boolean }
-  | { estado: "fim"; empresa: string; modo: Modo; nivel: Nivel; acertos: number }
+  | { estado: "fim"; empresa: string; modo: Modo; nivel: Nivel; acertos: number; resultados?: boolean[] }
   | { estado: "sem-partida" };
 
 /** Uma resposta do jogador. Confere o relógio, julga, aplica a margem e avança. */
@@ -178,7 +178,7 @@ export function responder(usuario: string, r: Resposta, agora = Date.now(), sort
   const resultados = [...(p.resultados ?? []), v.certo];
   if (rodada >= RODADAS) {
     PARTIDAS.apagar(usuario);
-    return { estado: "fim", empresa: p.empresa, modo: p.modo, nivel: nivelPelosAcertos(acertos), acertos };
+    return { estado: "fim", empresa: p.empresa, modo: p.modo, nivel: nivelPelosAcertos(acertos), acertos, resultados };
   }
   const prox = { ...p, rodada, acertos, resultados, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte, p.dados, p.dificuldade ?? 0), escolhas: {} };
   const recado = v.certo ? "Certo!" : atrasou ? "O tempo acabou." : v.motivo ? `${v.motivo}.` : "Errou essa.";

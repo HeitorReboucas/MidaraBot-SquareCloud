@@ -45,10 +45,15 @@ test("toda diversão tem jogo próprio e toda tela cabe nos limites do Discord",
   }
 });
 
-test("🎤 karaokê: trechos na ordem; o trecho de outra música e a ordem errada perdem, com o motivo", () => {
+test("🎤 karaokê de memória: decora, o verso some, canta os trechos na ordem; o de outra música e a ordem errada perdem", async () => {
   const k = "tokyo_karaokê-utahime";
   for (let n = 1; n <= 30; n++) {
-    const d = jogo(k).sortear(semente(n)) as { verso: number; botoes: string[] };
+    const inicio = jogo(k).sortear(semente(n)) as { verso: number; botoes: string[]; vendo: boolean };
+    assert.equal(inicio.vendo, true, "começa decorando");
+    const passou = jogo(k).julgar(inicio, botao("pronto"), 0, ctx());
+    assert.ok(!passou.fim);
+    const d = passou.dados as typeof inicio;
+    assert.equal(d.vendo, false, "depois do Decorei, a letra some");
     const verso = JL.VERSOS[d.verso]!;
     assert.equal(d.botoes.length, 5);
     assert.equal(d.botoes.filter((b) => !verso.includes(b as never)).length, 1, "um trecho é de outra música");
@@ -62,6 +67,12 @@ test("🎤 karaokê: trechos na ordem; o trecho de outra música e a ordem errad
     const outra = jogo(k).sortear(semente(n + 100), d) as { verso: number };
     assert.notEqual(outra.verso, d.verso, "a rodada seguinte é outra música");
   }
+  // Cantando, o texto da tela não mostra o que falta cantar.
+  const d = { ...(jogo(k).sortear(semente(9)) as { verso: number }), vendo: false, feitos: 1 } as { verso: number; vendo: boolean; feitos: number };
+  const c = await jogo(k).corpo(d, ctx());
+  // Só a TV (a imagem; os botões mostram os trechos embaralhados, de propósito).
+  const alt = JSON.stringify((c.filhos[0] as { toJSON?: () => unknown })?.toJSON?.() ?? null);
+  assert.ok(!alt.includes(JL.VERSOS[d.verso]![3]!), "o último trecho não aparece enquanto canta");
 });
 
 test("🎳 boliche (dominó): sempre há UMA seta melhor, e só ela acerta", () => {
@@ -116,16 +127,24 @@ test("🎡 Yumeland: todo alvo tem arte própria do bot (nada genérico no botã
   for (const f of JL.FAMILIAS_DE_ALVO) for (const [e, nome] of f) assert.ok(arteDoEmoji(e), `${e} ${nome} sem arte própria`);
 });
 
-test("🎡 Yumeland: 3 alvos no meio dos parecidos; acertar os 3 vence, errar um perde", () => {
+test("🎡 Yumeland: 3 alvos no meio dos parecidos; a cada acerto a barraca gira; acertar os 3 vence, errar um perde", () => {
   const k = "osaka_parque-yumeland";
   for (let n = 1; n <= 30; n++) {
-    const d = jogo(k).sortear(semente(n)) as { alvo: number; grade: number[] };
+    let d = jogo(k).sortear(semente(n)) as { alvo: number; grade: number[]; acertos: number };
     assert.equal(d.grade.length, 12);
-    const alvos = d.grade.flatMap((g, i) => (g === d.alvo ? [i] : []));
-    assert.equal(alvos.length, JL.ALVOS_POR_RODADA);
-    assert.deepEqual(jogar(k, d, [...alvos, alvos[0]!].slice(0, 3).map(botao)), { fim: true, certo: true });
-    const v = jogar(k, d, [botao(d.grade.findIndex((g) => g !== d.alvo))]);
-    assert.ok(v.fim && !v.certo && v.motivo);
+    assert.equal(d.grade.filter((g) => g === d.alvo).length, JL.ALVOS_POR_RODADA);
+    const errado = jogo(k).julgar(d, botao(d.grade.findIndex((g) => g !== d.alvo)), 0, ctx());
+    assert.ok(errado.fim && !errado.certo && errado.motivo);
+    // Acerta um de cada vez, achando o alvo de novo depois de cada giro.
+    for (let a = 1; a <= JL.ALVOS_POR_RODADA; a++) {
+      const v = jogo(k).julgar(d, botao(d.grade.indexOf(d.alvo)), 0, ctx());
+      if (a === JL.ALVOS_POR_RODADA) { assert.deepEqual(v, { fim: true, certo: true }); break; }
+      assert.ok(!v.fim);
+      const prox = v.dados as typeof d;
+      assert.equal(prox.acertos, a);
+      assert.equal(prox.grade.filter((g) => g === d.alvo).length, JL.ALVOS_POR_RODADA - a, "o acertado sai da barraca");
+      d = prox;
+    }
   }
 });
 

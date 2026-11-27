@@ -76,6 +76,7 @@ export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: st
           })))),
           linha(botao({ id: "mg:ok", rotulo: o.servir[0], emoji: o.servir[1], estilo: ButtonStyle.Success, desativado: !pronto })),
         ],
+        `${o.nome}:${JSON.stringify(d)}`,
       );
     },
     julgar(d, r) {
@@ -201,7 +202,7 @@ const boutique = pedidoDoJeitoDele({
       { nome: "Chapéu", nota: "Protege do sol", frases: ["Vai ser ao ar livre, com sol forte na cabeça."] },
       { nome: "Lenço", nota: "Leve, para o pescoço", frases: ["Vai ventar e quero algo leve no pescoço."] },
       { nome: "Broche", nota: "Prende na lapela", frases: ["Quero algo brilhante para prender no casaco."] },
-      { nome: "Óculos", nota: "Ar intelectual", frases: ["Quero parecer mais intelectual na entrevista."] },
+      { nome: "Óculos", nota: "Para o rosto: ar intelectual", frases: ["Quero algo para o rosto, com cara de intelectual."] },
     ] },
     { chave: "cor", espera: "🎨 Cor", diz: (n) => `na cor **${n.toLowerCase()}**`, opcoes: [
       { nome: "Preto", nota: "Black tie", frases: ["O convite diz \"black tie\"."] },
@@ -229,7 +230,7 @@ const galeria = pedidoDoJeitoDele({
     { chave: "metal", espera: "✨ Metal", diz: (n) => `em **${n.toLowerCase()}**`, opcoes: [
       { nome: "Ouro" },
       { nome: "Ouro rosé", nota: "Tom rosado", frases: ["Ela ama tudo rosadinho."] },
-      { nome: "Prata", nota: "O metal branco mais em conta", frases: ["Quero um metal branco, mas sem gastar muito."] },
+      { nome: "Prata", nota: "O mais em conta da loja", frases: ["Quero o metal mais em conta da loja."] },
       { nome: "Platina", nota: "O mais raro e caro", frases: ["Dinheiro não é problema: o metal mais raro da loja."] },
       { nome: "Titânio", nota: "Hipoalergênico", frases: ["Ela tem alergia a bijuteria e a qualquer metal comum."] },
     ] },
@@ -254,42 +255,49 @@ export const CHAS: readonly { nome: string; como: string; temp: number; tempo: n
   { nome: "Bancha", como: "folha grande, tardia", temp: 90, tempo: 0, pedidos: ["Quero o de folha grande, colhida no fim da estação."] },
   { nome: "Hojicha", como: "torrado, sem cafeína", temp: 95, tempo: 0, pedidos: ["Quero o marronzinho torrado, que quase não tem cafeína."] },
 ];
-interface Cha { cha: number; pedido: string | null; forte: boolean; cliente: string }
+interface Cha { cha: number; pedido: string; forte: boolean; pessoas: number; cliente: string }
 /** O tempo certo do pedido (índice em TEMPOS_DO_CHA): o do chá, +30 s se pediu mais forte. */
 export const tempoDoPedido = (d: Cha) => CHAS[d.cha]!.tempo + (d.forte ? 1 : 0);
 const casaDeCha: Jogo<Cha> = {
   nome: "O chá no ponto",
   segundosExtra: 20,
-  instrucao: "Prepare o chá do cliente na **temperatura** e no **tempo** da tabela da casa. Mais forte: +30 s.",
+  instrucao: "O cliente descreve o chá: ache na tabela e prepare na **temperatura** e no **tempo** certos. Mais forte: +30 s; **1 colher por pessoa**.",
   sortear(sorte, antes, dificuldade = 0) {
     let cha = Math.floor(sorte() * CHAS.length);
     if (antes && cha === antes.cha) cha = (cha + 1) % CHAS.length;
-    // No cargo acima, o cliente descreve o chá em vez de dizer o nome; no topo, metade das vezes quer mais forte.
-    return { cha, pedido: dificuldade >= 1 ? escolher(CHAS[cha]!.pedidos, sorte) : null, forte: dificuldade >= 2 && sorte() < 0.5, cliente: escolher(NOMES, sorte) };
+    // O cliente sempre DESCREVE o chá (dizer o nome era só olhar a tabela); do cargo do meio em diante, metade das vezes
+    // quer mais forte; no topo, é para 2 ou 3 pessoas (as colheres de folha, um menu a mais).
+    return {
+      cha, pedido: escolher(CHAS[cha]!.pedidos, sorte), forte: dificuldade >= 1 && sorte() < 0.5,
+      pessoas: dificuldade >= 2 ? entre(2, 3, sorte) : 1, cliente: escolher(NOMES, sorte),
+    };
   },
   corpo(d, ctx) {
     const c = CHAS[d.cha]!;
-    const pede = `${d.pedido ?? `Um **${c.nome}**, por favor.`}${d.forte ? " Ah, e eu gosto bem forte." : ""}`;
+    const pede = `${d.pedido}${d.forte ? " Ah, e eu gosto bem forte." : ""}${d.pessoas > 1 ? ` É para **${d.pessoas} pessoas**.` : ""}`;
     const tabela = CHAS.map((x) => `🍵 **${x.nome}** ・ ${x.como} ・ **${x.temp} °C** ・ **${TEMPOS_DO_CHA[x.tempo]}**`).join("\n");
     const quem = primeiroNome(d.cliente);
     return comCena(
       () => desenharBalcao({
         lugar: { emoji: "🍵", quadro: "Tabela da casa", cor: "#A8C98A" }, cliente: quem, fala: pede, quadro: 640,
-        notas: [{ titulo: "Chás (mais forte: +30 s)", emoji: "🌡️", itens: CHAS.map((x) => ({ nome: x.nome, nota: `${x.temp} °C · ${TEMPOS_DO_CHA[x.tempo]} · ${x.como}` })) }],
+        notas: [{ titulo: "Chás (forte: +30 s · 1 colher por pessoa)", emoji: "🌡️", itens: CHAS.map((x) => ({ nome: x.nome, nota: `${x.temp} °C · ${TEMPOS_DO_CHA[x.tempo]} · ${x.como}` })) }],
       }),
       `${quem} pede: ${pede.replace(/\*\*/g, "")} ・ ${CHAS.map((x) => `${x.nome}: ${x.temp} °C, ${TEMPOS_DO_CHA[x.tempo]}, ${x.como}`).join("; ")}`,
       [texto(`💬 **${quem}:** "${pede}"`), texto(`📜 **Tabela da casa**\n${tabela}`)],
       [
       menu("mg:m:temp", "🌡️ Temperatura da água", TEMPERATURAS_DO_CHA.map((t) => ({ valor: String(t), rotulo: `${t} °C`, padrao: ctx.escolhas.temp === String(t) }))),
       menu("mg:m:tempo", "⏳ Tempo de infusão", TEMPOS_DO_CHA.map((t, n) => ({ valor: String(n), rotulo: t, padrao: ctx.escolhas.tempo === String(n) }))),
-      linha(botao({ id: "mg:ok", rotulo: "Servir o chá", emoji: "🍵", estilo: ButtonStyle.Success, desativado: !(ctx.escolhas.temp && ctx.escolhas.tempo) })),
+      ...(d.pessoas > 1 ? [menu("mg:m:colheres", "🥄 Colheres de folha", [1, 2, 3, 4].map((n) => ({ valor: String(n), rotulo: `${n} colher${n > 1 ? "es" : ""}`, padrao: ctx.escolhas.colheres === String(n) })))] : []),
+      linha(botao({ id: "mg:ok", rotulo: "Servir o chá", emoji: "🍵", estilo: ButtonStyle.Success, desativado: !(ctx.escolhas.temp && ctx.escolhas.tempo && (d.pessoas === 1 || ctx.escolhas.colheres)) })),
       ],
+      `cha:${JSON.stringify(d)}`,
     );
   },
   julgar(d, r) {
     const c = CHAS[d.cha]!;
     if (Number(umaDe(r, "temp")) !== c.temp) return { fim: true, certo: false, motivo: `O ${c.nome} pede água a ${c.temp} °C` };
     if (Number(umaDe(r, "tempo")) !== tempoDoPedido(d)) return { fim: true, certo: false, motivo: `O ${c.nome}${d.forte ? " mais forte" : ""} pede ${TEMPOS_DO_CHA[tempoDoPedido(d)]}` };
+    if (d.pessoas > 1 && Number(umaDe(r, "colheres")) !== d.pessoas) return { fim: true, certo: false, motivo: `Para ${d.pessoas} pessoas são ${d.pessoas} colheres` };
     return { fim: true, certo: true };
   },
 };
@@ -375,6 +383,8 @@ export const TECIDOS: readonly { nome: string; emoji: string; lavagem: number; s
   { nome: "Atoalhado", emoji: "🛁", lavagem: 2, secagem: 1, ferro: 0, pecas: ["Toalha de banho", "Roupão"], pista: "É felpudo, de se enxugar depois do banho." },
 ];
 interface Etiqueta { tecido: number; peca: string; cortada: boolean; cliente: string }
+/** Peças que podem ser de vários tecidos (para quando a etiqueta foi cortada). */
+export const PECAS_AMBIGUAS = ["Blusa", "Camisa", "Casaco", "Lenço", "Calça", "Vestido", "Saia"] as const;
 const lavanderia: Jogo<Etiqueta> = {
   nome: "A etiqueta",
   segundosExtra: 25,
@@ -382,7 +392,9 @@ const lavanderia: Jogo<Etiqueta> = {
   sortear(sorte, antes, dificuldade = 0) {
     let tecido = Math.floor(sorte() * TECIDOS.length);
     if (antes && tecido === antes.tecido) tecido = (tecido + 1) % TECIDOS.length;
-    return { tecido, peca: escolher(TECIDOS[tecido]!.pecas, sorte), cortada: dificuldade >= 1, cliente: escolher(NOMES, sorte) };
+    // Etiqueta cortada: a peça é das que podem ser de vários tecidos ("roupão" entregava o atoalhado).
+    const cortada = dificuldade >= 1;
+    return { tecido, peca: escolher(cortada ? PECAS_AMBIGUAS : TECIDOS[tecido]!.pecas, sorte), cortada, cliente: escolher(NOMES, sorte) };
   },
   corpo(d, ctx) {
     const t = TECIDOS[d.tecido]!;
@@ -406,6 +418,7 @@ const lavanderia: Jogo<Etiqueta> = {
       menu("mg:m:ferro", "♨️ Ferro", FERROS.map((x, n) => ({ valor: String(n), rotulo: x, padrao: ctx.escolhas.ferro === String(n) }))),
       linha(botao({ id: "mg:ok", rotulo: "Lavar e embalar", emoji: "🎀", estilo: ButtonStyle.Success, desativado: !(ctx.escolhas.lavagem && ctx.escolhas.secagem && ctx.escolhas.ferro) })),
       ],
+      `lav:${JSON.stringify(d)}`,
     );
   },
   julgar(d, r) {
