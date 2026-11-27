@@ -9,7 +9,7 @@ import {
 } from "discord.js";
 import { botao, imagem, linha, menu, opcoesDeMenu, texto, type Filho } from "../../ui/container.ts";
 import { desenharReferencia, desenharRequerimento, type Corte } from "../../ui/minigame-imagem.ts";
-import { desenharBalcao, desenharCartaz } from "../../ui/minigame-cenas.ts";
+import { desenharBalcao, desenharCartaz, desenharNoCenario } from "../../ui/minigame-cenas.ts";
 import { embaralhar, escolher, registrarJogos, type Jogo, type Resposta, type Sorte, type Veredito } from "./motor.ts";
 
 // ---------------- Ajudas ----------------
@@ -116,17 +116,18 @@ const prefeitura: Jogo<Requerimento> = {
   },
   async corpo(d) {
     const png = await desenharRequerimento(d);
-    return {
-      filhos: [
-        texto(`📅 Hoje é **${d.hoje}**.`),
-        imagem("attachment://requerimento.png", `Requerimento ${d.numero}`),
-        linha(
-          botao({ id: "mg:b:sim", rotulo: "Aprovar", emoji: "✅", estilo: ButtonStyle.Success }),
-          botao({ id: "mg:b:nao", rotulo: "Recusar", emoji: "❌", estilo: ButtonStyle.Danger }),
-        ),
-      ],
-      anexos: [anexo(png, "requerimento.png")],
-    };
+    const botoes = linha(
+      botao({ id: "mg:b:sim", rotulo: "Aprovar", emoji: "✅", estilo: ButtonStyle.Success }),
+      botao({ id: "mg:b:nao", rotulo: "Recusar", emoji: "❌", estilo: ButtonStyle.Danger }),
+    );
+    // O requerimento em cima do balcão da prefeitura (cenário do Codex), com o "hoje" na plaquinha.
+    return comCena(
+      () => desenharNoCenario({ cenario: "prefeitura", cor: "#7FA878", imagem: png, largura: 820, placa: `Hoje é ${d.hoje}` }),
+      `Requerimento ${d.numero} de ${d.nome}: ${d.pedido}, válido até ${d.validade}. Hoje é ${d.hoje}.`,
+      [texto(`📅 Hoje é **${d.hoje}**.`), imagem("attachment://requerimento.png", `Requerimento ${d.numero}`)],
+      [botoes],
+      `pref:${JSON.stringify(d)}`,
+    ).then((c) => (c.anexos ? c : { ...c, anexos: [anexo(png, "requerimento.png")] }));
   },
   julgar: (d, r) => fim(umaDe(r, "b") === (d.valido ? "sim" : "nao")),
 };
@@ -386,13 +387,16 @@ const salao: Jogo<{ corte: Corte; cabelo: string; pele: string; roupa: string }>
     roupa: escolher(["#F7B6C8", "#9ED9C3", "#A9C3F0", "#F5D68A", "#C9B2E8"], sorte),
   }),
   async corpo(d) {
-    return {
-      filhos: [
-        imagem("attachment://referencia.png", "Referência do cliente"),
-        menu("mg:s", "✂️ Qual corte?", CORTES.map(([v, r, desc]) => ({ valor: v, rotulo: r, descricao: desc }))),
-      ],
-      anexos: [anexo(await desenharReferencia(d.corte, d.cabelo, d.pele, d.roupa), "referencia.png")],
-    };
+    const ref = await desenharReferencia(d.corte, d.cabelo, d.pele, d.roupa);
+    const escolha = menu("mg:s", "✂️ Qual corte?", CORTES.map(([v, r, desc]) => ({ valor: v, rotulo: r, descricao: desc })));
+    // A foto de referência em cima do salão (cenário do Codex).
+    return comCena(
+      () => desenharNoCenario({ cenario: "salao", cor: "#9C8BD0", imagem: ref, largura: 520, placa: "A foto que o cliente trouxe" }),
+      "Foto de referência do cliente",
+      [imagem("attachment://referencia.png", "Referência do cliente")],
+      [escolha],
+      `sal:${JSON.stringify(d)}`,
+    ).then((c) => (c.anexos ? c : { ...c, anexos: [anexo(ref, "referencia.png")] }));
   },
   julgar: (d, r) => fim(umaDe(r, "s") === d.corte),
 };

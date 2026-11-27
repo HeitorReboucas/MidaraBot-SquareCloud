@@ -660,3 +660,27 @@ export async function desenharCartaz(d: CartazDoJogo): Promise<Buffer> {
   const fundo = `<rect width="${L}" height="${A}" rx="36" fill="${tom(d.cor, 0.8)}"/>` + moldura(A, tom(d.cor, 0.2));
   return d.cenario ? fecharNoCenario(t, A, d.cenario, fundo) : fecharCena(t, A, fundo);
 }
+
+// ---------------- 📄 Um papel em cima do cenário (o requerimento da prefeitura, a foto de referência do salão) ----------------
+
+/** Põe uma imagem pronta (o documento do jogo) no meio do cenário, com uma plaquinha em cima. */
+export async function desenharNoCenario(d: { cenario: string; cor: string; imagem: Buffer; largura: number; placa?: string }): Promise<Buffer> {
+  const t = nova(d.cor);
+  const meta = await sharp(d.imagem).metadata();
+  const l = d.largura, a = Math.round((l * (meta.height ?? 1)) / (meta.width ?? 1));
+  const A = Math.max(520, a + (d.placa ? 150 : 100));
+  const x = Math.round((L - l) / 2), y = Math.round((A - a) / 2) + (d.placa ? 26 : 0);
+  const doc = await sharp(d.imagem).resize(l, a).png().toBuffer();
+  t.svg.push(`<rect x="${x}" y="${y + 10}" width="${l}" height="${a}" rx="26" fill="#000000" opacity="0.22"/>`);
+  if (d.placa) {
+    const p = await escrever(t, d.placa, 22, "#FFFFFF", 0, 0, l - 40);
+    t.pecas.pop();
+    // A plaquinha fica toda ACIMA do papel (a camada SVG vai por baixo do documento).
+    t.svg.push(`<rect x="${x + 24}" y="${y - 52}" width="${p.w + 40}" height="40" rx="20" fill="${tom(d.cor, -0.2)}" stroke="#FFFFFF" stroke-width="3"/>`);
+    t.pecas.push({ input: p.input, left: x + 44, top: Math.round(y - 32 - p.h / 2) });
+  }
+  // O documento entra antes dos textos (a plaquinha fica por cima dele).
+  t.pecas.unshift({ input: doc, left: x, top: y });
+  const fundo = `<rect width="${L}" height="${A}" rx="36" fill="${tom(d.cor, 0.8)}"/>` + moldura(A, tom(d.cor, 0.2));
+  return fecharNoCenario(t, A, d.cenario, fundo);
+}
