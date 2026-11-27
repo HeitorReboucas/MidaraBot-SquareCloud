@@ -88,6 +88,8 @@ export const PARTIDAS = colecao<Partida>("partidas");
 export const RODADAS = 3;
 /** Depois do prazo, quanto esperar até contar como abandono. */
 export const TOLERANCIA_MS = 60_000;
+/** A partida aberta na Activity espera na tela inicial (receita, etapas, chamar alguém) até 15 min antes de contar como largada. */
+export const ESPERA_DA_TELA_INICIAL_MS = 15 * 60_000;
 
 export type Nivel = "excelente" | "bom" | "raspando" | "mal";
 export const RESULTADOS: Record<Nivel, { nome: string; emoji: string; bonus: number }> = {
@@ -184,8 +186,8 @@ export function guardarEscolha(usuario: string, chave: string, valor: string): P
 export function abandonadas(agora = Date.now()): { usuario: string; empresa: string; modo: Modo }[] {
   const lista: { usuario: string; empresa: string; modo: Modo }[] = [];
   for (const [usuario, p] of PARTIDAS.todos()) {
-    // Esperando a Activity carregar: mais 2 min de folga (o relógio nem começou).
-    if (agora <= p.prazo + TOLERANCIA_MS + (p.esperando ? 2 * 60_000 : 0)) continue;
+    // Na tela inicial da Activity (o relógio nem começou): espera mais, para dar tempo de chamar alguém.
+    if (agora <= p.prazo + TOLERANCIA_MS + (p.esperando ? ESPERA_DA_TELA_INICIAL_MS : 0)) continue;
     PARTIDAS.apagar(usuario);
     lista.push({ usuario, empresa: p.empresa, modo: p.modo });
   }

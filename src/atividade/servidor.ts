@@ -8,13 +8,17 @@
 //                              mascote e qualquer emoji (a arte própria ou o Twemoji)
 //   GET  /api/config           o id do app (a página precisa dele para falar com o Discord)
 //   POST /api/token            troca o código do login do Discord pela identidade da pessoa e devolve uma SESSÃO
-//   GET  /api/estado           a partida da pessoa (começa o relógio de quem estava esperando a página; ?armar=0 só olha)
+//   GET  /musica.mp3           a música de fundo (Apple Cider, CC0; assets/atividade/)
+//   GET  /arte/avatar/<id>     a foto do Discord de quem entrou (para a sala e a dupla)
+//   GET  /api/estado           a partida da pessoa, a tela inicial ou a sala (?sala=<instância da Activity> marca que
+//                              a pessoa está nela: a página pergunta a cada segundo); só olha, nunca começa o relógio
+//   POST /api/comecar          a tela inicial: Começar ({ com?: id } chama alguém da sala para cozinhar junto)
 //   POST /api/jogar            um clique ({ valor }), julgado pelo motor dos minigames
 //   GET  /api/imagem/<id>      o prato pronto do fim
 //
 // Precisa no ambiente: DISCORD_CLIENT_ID e DISCORD_CLIENT_SECRET (OAuth2 do Developer Portal). Porta: PORT (a Square
 // Cloud define), senão ATIVIDADE_PORTA, senão 80. ATIVIDADE_DEMO=1 (só no `npm run atividade:demo`) libera o login de
-// mentira "demo", para ver a página num navegador comum.
+// mentira "demo" (e "demo:<nome>", outra pessoa de mentira, para testar a dupla em duas abas).
 
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -24,12 +28,13 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { PASTA_EMOJIS } from "../data/emojis.ts";
 import { pngDoEmoji } from "../ui/icone.ts";
-import { estadoDaCozinha, imagemGuardada, jogarNaCozinha } from "./cozinha.ts";
+import { avatarDe, comecarNaCozinha, estadoDaCozinha, imagemGuardada, jogarNaCozinha, lembrarPessoa } from "./cozinha.ts";
 import type { Configuracao, RespostaDoToken } from "./tipos.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const PASTA_PUBLICA = path.join(RAIZ, "web", "publico");
 const PASTA_DA_COZINHA = path.join(RAIZ, "assets", "cozinha");
+const MUSICA = path.join(RAIZ, "assets", "atividade", "musica.mp3");
 
 const demo = () => process.env.ATIVIDADE_DEMO === "1";
 export const USUARIO_DEMO = "demo";
@@ -54,7 +59,16 @@ export function usuarioDaSessao(cabecalho: string | undefined, agora = Date.now(
 
 /** O login da Activity: o código que o Discord deu à página vira um token (com o segredo do app, que só o bot tem). */
 async function trocarCodigo(codigo: string): Promise<{ ok: true; resposta: RespostaDoToken } | { ok: false; status: number; erro: string }> {
-  if (demo() && codigo === "demo") return { ok: true, resposta: { access_token: "demo", sessao: abrirSessao(USUARIO_DEMO) } };
+  if (demo() && codigo === "demo") {
+    lembrarPessoa(USUARIO_DEMO, "Akemi", null);
+    return { ok: true, resposta: { access_token: "demo", sessao: abrirSessao(USUARIO_DEMO) } };
+  }
+  const outro = demo() ? /^demo:([a-z]{1,12})$/.exec(codigo) : null;
+  if (outro) {
+    const u = `demo-${outro[1]}`;
+    lembrarPessoa(u, outro[1]![0]!.toUpperCase() + outro[1]!.slice(1), null);
+    return { ok: true, resposta: { access_token: "demo", sessao: abrirSessao(u) } };
+  }
   const id = process.env.DISCORD_CLIENT_ID;
   const segredo = process.env.DISCORD_CLIENT_SECRET;
   if (!id || !segredo) return { ok: false, status: 503, erro: "Falta DISCORD_CLIENT_SECRET (ou DISCORD_CLIENT_ID) no ambiente do bot." };
@@ -65,8 +79,9 @@ async function trocarCodigo(codigo: string): Promise<{ ok: true; resposta: Respo
   }).then((r) => (r.ok ? (r.json() as Promise<{ access_token?: string }>) : null)).catch(() => null);
   if (!token?.access_token) return { ok: false, status: 401, erro: "O Discord não aceitou o login." };
   const eu = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: `Bearer ${token.access_token}` } })
-    .then((r) => (r.ok ? (r.json() as Promise<{ id?: string }>) : null)).catch(() => null);
+    .then((r) => (r.ok ? (r.json() as Promise<{ id?: string; username?: string; global_name?: string | null; avatar?: string | null }>) : null)).catch(() => null);
   if (!eu?.id) return { ok: false, status: 401, erro: "Não deu para saber quem é você." };
+  lembrarPessoa(eu.id, eu.global_name || eu.username || "Alguém", eu.avatar ?? null);
   return { ok: true, resposta: { access_token: token.access_token, sessao: abrirSessao(eu.id) } };
 }
 
@@ -80,7 +95,10 @@ async function webp(chave: string, fazer: () => Promise<Buffer | null>): Promise
 const encolher = (b: Buffer, lado: number) => sharp(b).resize(lado, lado, { fit: "inside", withoutEnlargement: true }).webp({ quality: 86 }).toBuffer();
 /** Os nomes que a página pode pedir (nada de caminho solto vindo da URL). */
 const NOME = /^[a-z_]{1,32}$/;
-const RP_LIBERADOS = new Set(["mascote", "mascote_encantada", "mascote_decepcionada", "cozinheiro"]);
+/** A arte própria que a página pede pelo nome: a mascote e os ícones da Activity (os do lote 38 ainda vêm sem arte e a
+ *  página cai no Twemoji; docs/pedidos-emoji/lote-38-atividade.md). */
+const RP_LIBERADOS = new Set(["mascote", "mascote_encantada", "mascote_decepcionada", "cozinheiro",
+  "musica", "som", "mudo", "provar", "ficha_da_receita", "teste_da_equipe"]);
 
 async function arte(caminho: string, busca: URLSearchParams): Promise<Buffer | null> {
   const [, grupo = "", arquivo = ""] = caminho.split("/").slice(1);
@@ -97,10 +115,20 @@ async function arte(caminho: string, busca: URLSearchParams): Promise<Buffer | n
     const arq = path.join(PASTA_EMOJIS, `rp_${nome}.png`);
     return existsSync(arq) ? webp(caminho, () => encolher(readFileSync(arq), 384)) : null;
   }
+  if (grupo === "avatar" && /^d{5,25}$/.test(nome)) {
+    const hash = avatarDe(nome);
+    if (!hash || !/^(a_)?[0-9a-f]{32}$/.test(hash)) return null;
+    return webp(`avatar:${nome}:${hash}`, async () => {
+      const r = await fetch(`https://cdn.discordapp.com/avatars/${nome}/${hash}.png?size=128`);
+      return r.ok ? encolher(Buffer.from(await r.arrayBuffer()), 128) : null;
+    });
+  }
   if (grupo === "emoji") {
     const e = busca.get("e") ?? "";
     if (!e || e.length > 16) return null;
-    return webp(`emoji:${e}`, async () => sharp(await pngDoEmoji(e, 192)).webp({ quality: 86 }).toBuffer());
+    // ?tw=1: o desenho cru do Twemoji, sem a arte própria (que às vezes quer dizer outra coisa: 🧺 é a lavanderia).
+    const cru = busca.get("tw") === "1";
+    return webp(`emoji:${e}:${cru}`, async () => sharp(await pngDoEmoji(e, 192, cru)).webp({ quality: 86 }).toBuffer());
   }
   return null;
 }
@@ -141,6 +169,9 @@ export async function atender(req: IncomingMessage, res: ServerResponse): Promis
     const arq = path.join(PASTA_PUBLICA, estatico[1]!);
     return existsSync(arq) ? enviar(res, 200, readFileSync(arq), TIPOS[path.extname(arq)]!) : enviar(res, 404, "não existe", "text/plain");
   }
+  if (metodo === "GET" && caminho === "/musica.mp3") {
+    return existsSync(MUSICA) ? enviar(res, 200, readFileSync(MUSICA), "audio/mpeg", "public, max-age=86400") : enviar(res, 404, "sem música", "text/plain");
+  }
   if (metodo === "GET" && caminho.startsWith("/arte/")) {
     const b = await arte(caminho, url.searchParams);
     return b ? enviar(res, 200, b, "image/webp", "public, max-age=86400") : enviar(res, 404, "sem arte", "text/plain");
@@ -163,10 +194,15 @@ export async function atender(req: IncomingMessage, res: ServerResponse): Promis
     return x ? enviar(res, 200, x.dados, x.tipo, "private, max-age=600") : enviar(res, 404, "a imagem já expirou", "text/plain");
   }
 
-  if (caminho === "/api/estado" || caminho === "/api/jogar") {
+  if (caminho === "/api/estado" || caminho === "/api/jogar" || caminho === "/api/comecar") {
     const u = usuarioDaSessao(req.headers.authorization);
     if (!u) return json(res, 401, { erro: "Sessão expirada: abra a Activity de novo." });
-    if (caminho === "/api/estado" && metodo === "GET") return json(res, 200, estadoDaCozinha(u, Date.now(), url.searchParams.get("armar") !== "0"));
+    if (caminho === "/api/estado" && metodo === "GET") return json(res, 200, estadoDaCozinha(u, Date.now(), url.searchParams.get("sala") ?? undefined));
+    if (caminho === "/api/comecar" && metodo === "POST") {
+      const corpo = (await lerCorpo(req).catch(() => null)) as { com?: unknown } | null;
+      const com = typeof corpo?.com === "string" && /^[\w-]{1,30}$/.test(corpo.com) ? corpo.com : undefined;
+      return json(res, 200, comecarNaCozinha(u, com));
+    }
     if (caminho === "/api/jogar" && metodo === "POST") {
       const corpo = (await lerCorpo(req).catch(() => null)) as { valor?: unknown } | null;
       const valor = typeof corpo?.valor === "string" ? corpo.valor : "";

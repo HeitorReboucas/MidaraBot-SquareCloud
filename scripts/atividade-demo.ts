@@ -1,10 +1,11 @@
 // Ver a cozinha da Activity num navegador comum, sem o Discord: liga só o site (sem o bot), com um banco em memória
-// e o login de mentira "demo". Cada vez que a página abre (ou recarrega), começa um teste de uma receita.
+// e o login de mentira "demo". Cada vez que a página abre (ou recarrega), começa um teste de uma receita, na tela inicial.
 // Para ver uma etapa: `-- gyudon` repete a mesma receita (as etapas são sorteadas a cada vez).
 //
 //   npm run atividade:demo                 receita sorteada, em http://localhost:5173
 //   npm run atividade:demo -- gyudon       uma receita (o id do prato: refeicao_caseira, curry_caseiro, nabe...)
 //   http://localhost:5173/?etapa=fogo      começa direto numa etapa (cesta, cortar, panela, temperar, fogo, frigideira)
+//   http://localhost:5173/?quem=ana        outra aba entra como "Ana" na mesma sala (não começa receita): para a dupla
 //
 // Não toca no dados/midara.db nem no Discord.
 
@@ -41,7 +42,7 @@ const porta = Number(process.env.ATIVIDADE_PORTA);
 createServer((req, res) => {
   // Abrir (ou recarregar) a página começa uma receita nova.
   const url = new URL(req.url ?? "/", "http://demo");
-  if (url.pathname === "/") novoTeste(url.searchParams.get("etapa"));
+  if (url.pathname === "/" && !url.searchParams.has("quem")) novoTeste(url.searchParams.get("etapa"));
   atender(req, res).catch((e) => {
     console.error(e);
     res.writeHead(500).end();

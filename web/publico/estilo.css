@@ -66,7 +66,8 @@ html, body {
 #tempo-barra { height: 100%; width: 100%; background: linear-gradient(90deg, #F2A0BF, var(--rosa)); border-radius: 999px; transition: width 0.1s linear; }
 #tempo-barra.pouco { background: linear-gradient(90deg, #F08A6B, #E0402F); }
 #tempo-num { font-weight: 800; min-width: 42px; text-align: right; }
-#som { border: 0; background: none; font-size: 24px; cursor: pointer; }
+.icone-topo { border: 0; background: none; font-size: 24px; cursor: pointer; padding: 0 2px; }
+.icone-topo.desligado { opacity: 0.35; text-decoration: line-through; }
 
 /* ---- A ficha (papel preso na mesa) ---- */
 #ficha {
@@ -236,3 +237,41 @@ html, body {
 .carinha { font-size: 28px; color: var(--destaque); margin: 6px 0; }
 .moldura { color: var(--rosa); }
 .prato-pronto { width: 100%; border-radius: 16px; margin-top: 8px; }
+
+/* ---- Tela inicial, sala e dupla (27/11/2026) ---- */
+.cartao.largo { width: min(720px, 100%); text-align: left; }
+.cartao.largo .moldura, .cartao.largo h2 { text-align: center; }
+.cabeca { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.cabeca .figurinha { width: 56px; height: 56px; }
+.cabeca h2 { margin: 6px 0; }
+.cartao.largo > .suave { text-align: center; }
+.etapas { list-style: none; padding: 0; margin: 10px 0 4px; display: flex; flex-direction: column; gap: 8px; }
+.etapas li { display: flex; align-items: center; gap: 12px; background: #FFF3F7; border: 2px solid var(--borda); border-radius: 16px; padding: 8px 12px; }
+.etapas li .icone { font-size: 28px; width: 36px; text-align: center; }
+.etapas li div { flex: 1; display: flex; flex-direction: column; }
+.etapas li b { font-size: 16px; color: var(--destaque); }
+.etapas li span { font-size: 15px; }
+.junto { margin-top: 12px; border-top: 2px dashed var(--borda); padding-top: 8px; }
+.junto h3 { margin: 4px 0 6px; font-size: 18px; color: var(--destaque); }
+.gente { display: flex; flex-direction: column; gap: 8px; }
+.pessoa { display: flex; align-items: center; gap: 12px; padding: 6px 4px; }
+.pessoa > div { flex: 1; display: flex; flex-direction: column; }
+.pessoa small { color: var(--suave); font-size: 13px; }
+.pessoa .bt { margin: 0; }
+.rosto { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--borda); object-fit: cover; background: var(--rosa-claro); flex: none; }
+.rosto.inicial { display: grid; place-items: center; font-weight: 900; color: var(--destaque); font-size: 18px; }
+.rosto.mini { width: 30px; height: 30px; border-width: 2px; font-size: 13px; }
+.bt.grande { display: block; width: 100%; font-size: 20px; padding: 14px; margin-top: 14px; }
+.bt.pequeno { display: block; margin: 10px auto 0; font-size: 14px; padding: 6px 14px; background: #fff; }
+.selo.vez { display: inline-flex; align-items: center; gap: 6px; padding-left: 4px; background: #EEF3FF; border-color: #8FB3E8; }
+.selo.vez[hidden] { display: none; }
+.selo.vez.minha { background: #DDF5E3; border-color: #7FC795; animation: pulsar 1.2s ease-in-out infinite; }
+@keyframes pulsar { 50% { transform: scale(1.06); } }
+#palco.assistindo #cena { cursor: default; filter: saturate(0.85); }
+.etapas li .tag { background: #EEF3FF; border: 2px solid #8FB3E8; border-radius: 999px; padding: 3px 10px; font-weight: 800; font-size: 14px; white-space: nowrap; }
+
+/* Emoji desenhado pela figurinha do bot (arte própria ou Twemoji), não pela fonte do aparelho. */
+.emo { height: 1.2em; width: 1.2em; object-fit: contain; vertical-align: -0.24em; margin: 0 0.06em; }
+.icone-topo .emo { height: 30px; width: 30px; vertical-align: middle; }
+.passo .emo { height: 30px; width: 30px; }
+.etapas li .icone .emo { height: 32px; width: 32px; }

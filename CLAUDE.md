@@ -488,12 +488,20 @@ Já funcionam (24/11/2026):
   virar no ar, sons da Web Audio) e manda os cliques; **quem julga é o motor dos minigames** (`responder`, os mesmos valores dos
   botões: p3, cortar, o1, mexer, t2, provar, tirar, virar, sair; "tempo" quando o relógio acaba), então a partida é a mesma do
   Discord e não dá para trapacear. Login: o SDK pede o código, o bot troca com o `DISCORD_CLIENT_SECRET` e abre uma sessão
-  (memória, 6 h). A partida aberta na Activity fica `esperando` e o relógio só começa quando a página carrega (`armarRelogio`).
-  Hoje abre pela equipe: `/admin-economia empresas testar jogo:<receita> atividade:true` (a resposta do comando É abrir a Activity).
-  Jogador: ainda não (Activity não distribuída só abre para o time do app no Developer Portal); cozinhar junto continua só no Discord.
-  **Mudou web/cozinha/: `npm run atividade`** (esbuild monta `web/publico/cozinha.js`, que VAI para o Git; o teste confere que está em
-  dia). `npm run atividade:demo` abre a cozinha num navegador comum (banco em memória, `?etapa=fogo` começa numa etapa). Portal:
-  Activities ligadas, URL Mapping "/" → o site, OAuth2 redirect `https://127.0.0.1`.
+  (memória, 6 h). **Tela inicial** (pedido do dono, 27/11/2026): a partida aberta na Activity fica `esperando` e a página mostra a
+  receita, as 3 etapas e como jogar; o relógio só corre no Começar (`comecarNaCozinha` → `armarRelogio`; a rotina espera 15 min,
+  `ESPERA_DA_TELA_INICIAL_MS`). **👫 Em dupla** (mesmo pedido): a "sala" é a instância da Activity (`sdk.instanceId`; a página pergunta
+  o estado a cada segundo e isso marca quem está nela); quem cozinha chama alguém da sala na tela inicial, e vale a regra do cozinhar
+  junto (`vezDe`: quem chamou faz as etapas 1 e 3, quem ajuda a 2; o bot recusa o clique de quem não é da vez; os dois veem o fim).
+  No teste a dupla fica em "atividade-duplas"; o cozinhar junto de casa (convite do Discord, `COZINHANDO.junto`) também abre aqui,
+  mas só começa pelo convite. **🎵 Música** de fundo (Apple Cider, CC0, `assets/atividade/musica.mp3`) com botão próprio, separado
+  dos efeitos 🔊. Todo emoji da página sai pela figurinha do bot (`pintar`; os utensílios da cozinha no lugar de 🧺🔪🥄🫕; ícones
+  sem arte no lote 38). Hoje abre pela equipe: `/admin-economia empresas testar jogo:<receita> atividade:true` (a resposta do comando
+  É abrir a Activity; quem entra pelo Entrar do canal é a dupla). Jogador: ainda não (Activity não distribuída só abre para o time
+  do app no Developer Portal). **Mudou web/cozinha/: `npm run atividade`** (esbuild monta `web/publico/cozinha.js`, que VAI para o
+  Git; o teste confere que está em dia). `npm run atividade:demo` abre a cozinha num navegador comum (banco em memória,
+  `?etapa=fogo` começa numa etapa, outra aba com `?quem=ana` é a dupla). Hospedagem: o app-site da Square Cloud
+  (`midara-atividades.squareweb.app`). Portal: Activities ligadas, URL Mapping "/" → o site, OAuth2 redirect `https://127.0.0.1`.
 
 - **💎 Premium** (`src/sistemas/premium.ts`, `/premium`, pedido do dono 27/11/2026): microtransações. A pessoa paga por fora e a
   equipe credita **Onyra** 💎 (a moeda premium, nome do dono; `/admin premium dar|tirar|ver`, motivo + 📋 logs). Onyra NÃO é Mi-Yens (fora do livro-razão, não compra

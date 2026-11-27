@@ -1,27 +1,59 @@
 // A página da ACTIVITY da 🍳 cozinha (pedido do dono, 26/11/2026). Roda dentro do Discord (iframe da Activity):
 //   1. login: o SDK do Discord pede a autorização da pessoa e o bot troca o código por uma sessão (api/token);
-//   2. busca a partida dela (api/estado): o relógio só começa agora, com a página aberta;
+//   2. TELA INICIAL (27/11/2026): a receita, as 3 etapas e como jogar; quem cozinha começa sozinho ou chama alguém que
+//      entrou na mesma Activity (👫 em dupla). O relógio só corre depois do Começar (api/comecar);
 //   3. desenha a cozinha ao vivo (cena.ts) e manda cada clique ao bot (api/jogar), que julga com o MESMO motor dos
 //      botões do Discord. A página nunca decide se acertou: só mostra o que o bot respondeu.
-// Fora do Discord só abre no modo demonstração (`npm run atividade:demo`).
+// Na tela inicial, na sala e na dupla (quando não é a sua vez), a página pergunta o estado a cada segundo (api/estado),
+// e assim vê o outro jogar. Fora do Discord só abre no modo demonstração (`npm run atividade:demo`).
 
 import { DiscordSDK, RPCCloseCodes } from "@discord/embedded-app-sdk";
-import type { Configuracao, RespostaDoToken, Vista, VistaDoFim, VistaDoJogo } from "../../src/atividade/tipos.ts";
+import type { Configuracao, EtapaDaCozinha, NaSala, Pessoa, RespostaDoToken, Vista, VistaDaSala, VistaDoFim, VistaDoJogo } from "../../src/atividade/tipos.ts";
 import { preCarregar, urlDoEmoji } from "./arte.ts";
 import * as cena from "./cena.ts";
+import { alternarMusica, musicaLigada, tocarSePuder } from "./musica.ts";
 import { alternarSom, pararChiado, som } from "./som.ts";
 
-type Etapa = VistaDoJogo["dados"]["etapas"][number];
-const ETAPAS: Record<Etapa, { emoji: string; nome: string }> = {
-  cesta: { emoji: "🧺", nome: "Cesta" }, cortar: { emoji: "🔪", nome: "Cortar" }, panela: { emoji: "🥄", nome: "Panela" },
-  temperar: { emoji: "🧂", nome: "Temperar" }, fogo: { emoji: "🔥", nome: "Fogo" }, frigideira: { emoji: "🍳", nome: "Frigideira" },
+const ETAPAS: Record<EtapaDaCozinha, { emoji: string; nome: string; como: string }> = {
+  cesta: { emoji: "🧺", nome: "Cesta", como: "Toque nos pratinhos com o que a ficha pede." },
+  cortar: { emoji: "🔪", nome: "Cortar", como: "Corte cada um no número de pedaços da ficha e aperte Pronto." },
+  panela: { emoji: "🥄", nome: "Panela", como: "Ponha na ordem, gire a colher até encher a barra e tampe." },
+  temperar: { emoji: "🧂", nome: "Temperar", como: "As pitadas certas de cada pote, depois Provar." },
+  fogo: { emoji: "🔥", nome: "Fogo", como: "Tire do fogo quando o relógio chegar no verde." },
+  frigideira: { emoji: "🍳", nome: "Frigideira", como: "Vire no verde e tire no verde de novo." },
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+/** Um emoji inteiro (com o seletor de variação e as junções ‍, como 👩‍🍳). */
+const EMOJI = /(\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*)/u;
+/** Escreve o texto trocando cada emoji pela figurinha do bot (a arte própria do Midara; sem ela, o Twemoji), em vez do
+ *  emoji da fonte do aparelho. Emoji sem arte própria fica anotado em docs/pedidos-emoji/lote-38-atividade.md. */
+function pintar(alvo: HTMLElement, texto: string): void {
+  alvo.replaceChildren(...texto.split(EMOJI).filter(Boolean).map((parte) => {
+    if (!EMOJI.test(parte)) return document.createTextNode(parte);
+    const img = document.createElement("img");
+    img.className = "emo";
+    img.alt = parte;
+    img.src = urlDoIcone(parte);
+    img.onerror = () => { img.onerror = null; img.src = `${urlDoEmoji(parte)}&tw=1`; };
+    return img;
+  }));
+}
+/** Na cozinha, o utensílio de verdade no lugar do emoji (🧺 seria a lavanderia na arte própria). */
+const NA_COZINHA: Record<string, string> = {
+  "🧺": "arte/cozinha/cesta.webp", "🔪": "arte/cozinha/faca.webp", "🥄": "arte/cozinha/colher.webp",
+  "🫕": "arte/cozinha/tampa.webp", "🍳": "arte/cozinha/frigideira.webp", "🧂": "arte/ing/sal.webp",
+};
+/** Ícones pedidos (docs/pedidos-emoji/lote-38-atividade.md): o Unicode já tem arte com outro sentido (🎵 é a vida noturna,
+ *  📋 o conselho, 🧪 o estudo) ou não tem nenhuma. Enquanto a arte não chega, o servidor dá 404 e cai no Twemoji. */
+const PEDIDOS: Record<string, string> = {
+  "🎵": "musica", "🔊": "som", "🔇": "mudo", "😋": "provar", "📋": "ficha_da_receita", "🧪": "teste_da_equipe",
+};
+const urlDoIcone = (e: string) => NA_COZINHA[e] ?? (PEDIDOS[e] ? `arte/rp/${PEDIDOS[e]}.webp` : urlDoEmoji(e));
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, classe = "", texto = ""): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (classe) e.className = classe;
-  if (texto) e.textContent = texto;
+  if (texto) pintar(e, texto);
   return e;
 }
 function figurinha(emoji: string, id?: string): HTMLImageElement {
@@ -31,11 +63,24 @@ function figurinha(emoji: string, id?: string): HTMLImageElement {
   if (id) img.onerror = () => { img.onerror = null; img.src = urlDoEmoji(emoji); };
   return img;
 }
+/** A foto do Discord (ou a inicial, numa bolinha). */
+function rosto(p: Pessoa, classe = "rosto"): HTMLElement {
+  if (p.avatar) {
+    const img = el("img", classe);
+    img.src = p.avatar;
+    img.alt = p.nome;
+    return img;
+  }
+  return el("span", `${classe} inicial`, p.nome.slice(0, 1).toUpperCase());
+}
+const primeiro = (p: Pessoa) => p.nome.split(" ")[0]!;
 
 // ---------------- Estado ----------------
 
 let sdk: DiscordSDK | null = null;
 let sessao = "";
+/** A instância da Activity: quem entrou nela está na mesma "sala" (e pode cozinhar junto). */
+let sala = "";
 let vista: Vista | null = null;
 /** Relógio do bot: agoraBot() = Date.now() + diferenca; meioRtt = quanto um clique leva para chegar lá. */
 const relogio = { diferenca: 0, meioRtt: 80, melhor: Infinity };
@@ -44,8 +89,12 @@ const agoraBot = () => Date.now() + relogio.diferenca;
 const agoraDoClique = () => agoraBot() + relogio.meioRtt;
 const tempo = () => performance.now() / 1000;
 const jogo = (): VistaDoJogo | null => (vista?.tipo === "jogo" ? vista : null);
+/** A partida já começou (passou da tela inicial). */
+const emJogo = (): VistaDoJogo | null => { const v = jogo(); return v && !v.esperando ? v : null; };
 /** Rodada + tentativa: clique feito numa tentativa não vale na seguinte. */
 const chaveDa = (v: VistaDoJogo) => `${v.rodada}:${v.inicio}`;
+const minhaVez = (v: VistaDoJogo) => !v.dupla || v.dupla.vez === v.dupla.eu;
+const daVez = (v: VistaDoJogo): Pessoa | null => (!v.dupla ? null : v.dupla.vez === v.dupla.quemChamou.id ? v.dupla.quemChamou : v.dupla.parceiro);
 
 // ---------------- API ----------------
 
@@ -70,24 +119,28 @@ async function api<T>(caminho: string, corpo?: unknown): Promise<T> {
   }
   return dados;
 }
+const perguntar = () => api<Vista>(`api/estado${sala ? `?sala=${encodeURIComponent(sala)}` : ""}`);
 
 let fila: Promise<void> = Promise.resolve();
+let ocupada = 0;
 let tempoMandado = "";
 
 /** Um clique: a animação começa na hora e o bot julga (um de cada vez, na ordem). */
 function enviar(valor: string, animar = true): void {
-  const v = jogo();
+  const v = emJogo();
   if (!v) return;
+  if (valor !== "tempo" && !minhaVez(v)) return void avisar("info", `É a vez de ${primeiro(daVez(v)!)}. Torça daí! ♡`);
   const chave = chaveDa(v);
   if (animar) {
     cena.animarValor(valor, v, tempo());
     somDoValor(valor);
   }
+  ocupada++;
   fila = fila.then(async () => {
-    const atual = jogo();
+    const atual = emJogo();
     if (!atual || chaveDa(atual) !== chave) return; // a rodada mudou: esse clique era da anterior
     receber(await api<Vista>("api/jogar", { valor }));
-  }).catch((e: Error) => avisar("erro", e.message));
+  }).catch((e: Error) => avisar("erro", e.message)).finally(() => void ocupada--);
 }
 
 function somDoValor(valor: string): void {
@@ -101,31 +154,65 @@ function somDoValor(valor: string): void {
   else if (valor === "tirar" || valor === "sair") som.plop();
 }
 
-function receber(nova: Vista): void {
-  const antes = jogo();
+/** Uma tela nova do bot. `doOutro`: veio da pergunta de cada segundo (o outro da dupla jogou, ou alguém chamou). */
+function receber(nova: Vista, doOutro = false): void {
+  const antes = emJogo();
   vista = nova;
   if (nova.tipo === "jogo") {
-    const mudou = !antes || chaveDa(antes) !== chaveDa(nova);
-    if (mudou) cena.novaRodada();
-    if (nova.acertou) {
-      som.certo();
-      cena.comemorar();
-    } else if (nova.recado?.tipo === "erro") {
-      som.erro();
-      cena.tremer(tempo());
-    } else if (nova.recado?.tipo === "aviso") {
-      som.chance();
-      cena.tremer(tempo());
+    if (nova.esperando) {
+      telaInicial(nova);
+      montarHud(nova);
+      if (nova.recado) avisar(nova.recado.tipo, nova.recado.frase);
+      return;
+    }
+    if (!antes) {
+      // Começou agora (o Começar, ou alguém chamou para ajudar).
+      fecharPorCima();
+      cena.novaRodada();
+      void preCarregar(Object.values(nova.ingredientes)).catch(() => null);
+      mostrarEtapa(nova);
+    } else {
+      const mudou = chaveDa(antes) !== chaveDa(nova);
+      if (mudou) cena.novaRodada();
+      const passou = antes.rodada !== nova.rodada;
+      if (doOutro && passou) {
+        // O outro terminou a etapa dele: comemora (ou lamenta) junto.
+        if (nova.resultados[antes.rodada]) { som.certo(); cena.comemorar(); } else { som.erro(); cena.tremer(tempo()); }
+      } else if (nova.acertou) {
+        som.certo();
+        cena.comemorar();
+      } else if (nova.recado?.tipo === "erro") {
+        som.erro();
+        cena.tremer(tempo());
+      } else if (nova.recado?.tipo === "aviso") {
+        som.chance();
+        cena.tremer(tempo());
+      }
+      if (mudou && passou) mostrarEtapa(nova);
     }
     if (nova.recado) avisar(nova.recado.tipo, nova.recado.frase);
-    if (mudou && antes && antes.rodada !== nova.rodada) mostrarEtapa(nova);
     montarHud(nova);
     return;
   }
   pararChiado();
   if (nova.tipo === "fim") mostrarFim(nova);
+  else if (nova.tipo === "sala") telaDaSala(nova);
   else mostrarAviso(nova.frase);
 }
+
+/** Pergunta o estado a cada segundo quando alguém de fora pode mudar a tela: tela inicial, sala, dupla fora da vez. */
+function precisaPerguntar(): boolean {
+  const v = vista;
+  if (!v || !sessao) return false;
+  if (v.tipo === "jogo") return v.esperando || !minhaVez(v);
+  if (v.tipo === "sala") return true;
+  return v.tipo === "nada" && Boolean(sala);
+}
+setInterval(() => {
+  if (!precisaPerguntar() || ocupada) return;
+  ocupada++;
+  perguntar().then((v) => receber(v, true)).catch(() => null).finally(() => void ocupada--);
+}, 1000);
 
 // ---------------- HUD (o que é HTML em volta da cena) ----------------
 
@@ -133,6 +220,8 @@ let assinatura = "";
 
 function instrucao(v: VistaDoJogo): string {
   const d = v.dados;
+  const vez = daVez(v);
+  if (vez && !minhaVez(v)) return `👀 ${primeiro(vez)} está fazendo esta etapa. Acompanhe a ficha e torça! A sua vem já.`;
   switch (cena.etapaDe(v)) {
     case "cesta": return "Toque nos pratinhos com o que a ficha pede. Um que a receita não leva estraga a etapa.";
     case "cortar": return "Toque na tábua para cortar. Cada um no número de pedaços da ficha, depois ✅ Pronto. Um corte a mais estraga.";
@@ -158,11 +247,11 @@ function montarFicha(v: VistaDoJogo): void {
   const faixa = $("faixa");
   faixa.replaceChildren(...d.etapas.map((e, k) => {
     const passo = el("span", k === v.rodada ? "passo agora" : k < v.rodada ? (v.resultados[k] ? "passo certo" : "passo errado") : "passo");
-    passo.textContent = ETAPAS[e].emoji;
+    pintar(passo, ETAPAS[e].emoji);
     if (k < v.rodada) passo.append(el("i", "", v.resultados[k] ? "✓" : "✗"));
     return passo;
   }));
-  $("instrucao").textContent = instrucao(v);
+  pintar($("instrucao"), instrucao(v));
   const lista = $("pede");
   const itens: HTMLElement[] = [];
   switch (cena.etapaDe(v)) {
@@ -213,6 +302,9 @@ function montarBotoes(v: VistaDoJogo): void {
   const d = v.dados;
   const ing = (id: string) => v.ingredientes[id] ?? { id, nome: id, emoji: "❓" };
   const bts: HTMLElement[] = [];
+  const vez = daVez(v);
+  if (v.esperando) return void $("botoes").replaceChildren();
+  if (vez && !minhaVez(v)) return void $("botoes").replaceChildren(el("span", "dica", `👀 Vez de ${primeiro(vez)} ・ torça daí! ♡`));
   switch (cena.etapaDe(v)) {
     case "cesta": bts.push(el("span", "dica", "Toque no pratinho (ou aperte 1 a 8)")); break;
     case "cortar": bts.push(botao("🔪 Cortar", "cortar", "azul"), botao("✅ Pronto", "pronto", "verde")); break;
@@ -232,14 +324,23 @@ function montarBotoes(v: VistaDoJogo): void {
 function montarHud(v: VistaDoJogo): void {
   $("prato-img").setAttribute("src", urlDoEmoji(v.prato.emoji));
   $("prato-nome").textContent = v.prato.nome;
-  $("prato-sub").textContent = `${v.modo === "teste" ? "🧪 Teste da equipe" : "👩‍🍳 Cozinhando com capricho"} ・ ${v.personagem}`;
+  const quem = v.dupla ? `👫 ${primeiro(v.dupla.quemChamou)} e ${primeiro(v.dupla.parceiro)}` : v.personagem;
+  pintar($("prato-sub"), `${v.modo === "teste" ? "🧪 Teste da equipe" : "👩‍🍳 Com capricho"} ・ ${quem}`);
   $("rodada").textContent = `Etapa ${v.rodada + 1}/${v.rodadas}`;
-  $("acertos").textContent = `✅ ${v.acertos}`;
-  $("chances").textContent = v.perdoes ? `🛡️ ${v.perdoes}` : "";
+  pintar($("acertos"), `✅ ${v.acertos}`);
+  pintar($("chances"), v.perdoes ? `🛡️ ${v.perdoes}` : "");
   $("chances").hidden = !v.perdoes;
+  const vez = daVez(v);
+  const selo = $("vez");
+  selo.hidden = !vez || v.esperando;
+  if (vez) {
+    selo.replaceChildren(rosto(vez, "rosto mini"), el("span", "", minhaVez(v) ? "Sua vez!" : `Vez de ${primeiro(vez)}`));
+    selo.classList.toggle("minha", minhaVez(v));
+  }
+  $("palco").classList.toggle("assistindo", Boolean(vez) && !minhaVez(v) && !v.esperando);
   montarFicha(v);
   const d = v.dados;
-  const nova = `${chaveDa(v)}:${cena.etapaDe(v)}:${d.naPanela}:${d.naPanela >= d.ordem.length}:${d.virouEm}`;
+  const nova = `${chaveDa(v)}:${v.esperando}:${v.dupla?.vez}:${cena.etapaDe(v)}:${d.naPanela}:${d.naPanela >= d.ordem.length}:${d.virouEm}`;
   if (nova !== assinatura) {
     assinatura = nova;
     montarBotoes(v);
@@ -249,13 +350,13 @@ function montarHud(v: VistaDoJogo): void {
 /** A barra do tempo da rodada (a cada quadro). */
 function atualizarTempo(v: VistaDoJogo): void {
   const total = v.prazo - v.inicio;
-  const falta = Math.max(0, v.prazo - agoraBot());
+  const falta = v.esperando ? total : Math.max(0, v.prazo - agoraBot());
   const barra = $("tempo-barra");
   barra.style.width = `${(falta / total) * 100}%`;
   barra.classList.toggle("pouco", falta < 5000);
   $("tempo-num").textContent = `${Math.ceil(falta / 1000)} s`;
-  // O tempo acabou: avisa o bot (ele confere o relógio dele e passa a rodada).
-  if (falta <= 0 && agoraBot() > v.prazo + 300 && tempoMandado !== chaveDa(v)) {
+  // O tempo acabou: avisa o bot (ele confere o relógio dele e passa a rodada). Na dupla, qualquer um dos dois avisa.
+  if (!v.esperando && falta <= 0 && agoraBot() > v.prazo + 300 && tempoMandado !== chaveDa(v)) {
     tempoMandado = chaveDa(v);
     enviar("tempo", false);
   }
@@ -265,37 +366,148 @@ let avisoTimer = 0;
 function avisar(tipo: string, frase: string): void {
   const a = $("aviso");
   a.className = `aviso t-${tipo} mostra`;
-  a.textContent = frase;
+  pintar(a, frase);
   clearTimeout(avisoTimer);
   avisoTimer = window.setTimeout(() => a.classList.remove("mostra"), 2600);
 }
 function mostrarEtapa(v: VistaDoJogo): void {
   const e = ETAPAS[cena.etapaDe(v)];
+  const vez = daVez(v);
   const b = $("etapa");
-  b.textContent = `${e.emoji} Etapa ${v.rodada + 1}: ${e.nome}`;
+  pintar(b, `${e.emoji} Etapa ${v.rodada + 1}: ${e.nome}${vez ? (minhaVez(v) ? " ・ sua vez!" : ` ・ vez de ${primeiro(vez)}`) : ""}`);
   b.classList.remove("mostra");
   void b.offsetWidth;
   b.classList.add("mostra");
 }
 
-// ---------------- Telas por cima (carregando, fim, aviso) ----------------
+// ---------------- Telas por cima (carregando, tela inicial, sala, fim, aviso) ----------------
 
-function telaPorCima(...filhos: HTMLElement[]): void {
+/** O que está na tela por cima agora (para não redesenhar igual a cada segundo e perder o clique no meio). */
+let porCima = "";
+function telaPorCima(chave: string, classe: string, ...filhos: HTMLElement[]): void {
+  if (chave && chave === porCima) return;
+  porCima = chave;
   const t = $("por-cima");
-  const cartao = el("div", "cartao");
+  const cartao = el("div", `cartao ${classe}`);
   cartao.append(...filhos);
   t.replaceChildren(cartao);
   t.hidden = false;
+}
+function fecharPorCima(): void {
+  porCima = "";
+  $("por-cima").hidden = true;
 }
 function fechar(): HTMLButtonElement {
   const b = el("button", "bt verde", "Fechar");
   b.onclick = () => (sdk ? sdk.close(RPCCloseCodes.CLOSE_NORMAL, "Fim da cozinha") : location.reload());
   return b;
 }
-function mostrarAviso(frase: string): void {
-  telaPorCima(el("div", "carinha", "૮꒰ ˶• ༝ •˶꒱ა"), el("p", "", frase), fechar());
+function botaoDeMusica(): HTMLButtonElement {
+  const b = el("button", "bt pequeno");
+  const desenhar = () => pintar(b, musicaLigada() ? "🎵 Música ligada" : "🔇 Música desligada");
+  desenhar();
+  b.onclick = () => {
+    alternarMusica();
+    desenhar();
+    pintarMusicaDoTopo();
+  };
+  return b;
 }
+function mostrarAviso(frase: string): void {
+  telaPorCima(`aviso:${frase}`, "", el("div", "carinha", "૮꒰ ˶• ༝ •˶꒱ა"), el("p", "", frase), fechar());
+}
+
+/** As 3 etapas da receita (na dupla, de quem é cada uma). */
+function listaDeEtapas(etapas: readonly EtapaDaCozinha[], segundos: number, deQuem?: (k: number) => string | null): HTMLElement {
+  const ol = el("ol", "etapas");
+  etapas.forEach((e, k) => {
+    const li = el("li");
+    const quem = deQuem?.(k);
+    const texto = el("div");
+    texto.append(el("b", "", `${k + 1}. ${ETAPAS[e].nome}`), el("span", "", ETAPAS[e].como));
+    li.append(el("span", "icone", ETAPAS[e].emoji), texto);
+    if (quem) li.append(el("span", "tag", quem));
+    ol.append(li);
+  });
+  const rodape = el("p", "suave", `⏱️ ${segundos} s por etapa ・ 📋 a ficha à esquerda mostra o que falta ・ ⌨️ 1 a 8 na cesta, Espaço na ação principal`);
+  const caixa = el("div");
+  caixa.append(ol, rodape);
+  return caixa;
+}
+
+/** A TELA INICIAL de quem vai cozinhar: a receita, as etapas, quem está na sala e o Começar. */
+function telaInicial(v: VistaDoJogo): void {
+  const souEu = !v.dupla || v.dupla.eu === v.dupla.quemChamou.id;
+  const gente = v.sala ?? [];
+  const chave = `inicio:${v.inicio}:${musicaLigada()}:${gente.map((x) => `${x.id}${x.pode}`).join(",")}`;
+  const cabeca = el("div", "cabeca");
+  cabeca.append(figurinha(v.prato.emoji), el("h2", "", v.prato.nome));
+  const sub = el("p", "suave", `${v.modo === "teste" ? "🧪 Teste da equipe: nada muda no personagem" : "👩‍🍳 Cozinhando com capricho"}${v.perdoes ? ` ・ 🛡️ ${v.perdoes} chance${v.perdoes > 1 ? "s" : ""} extra` : ""}`);
+  const filhos: HTMLElement[] = [el("div", "moldura", "╭─────── ♡ COZINHA ♡ ───────╮"), cabeca, sub, listaDeEtapas(v.dados.etapas, v.segundos)];
+  if (souEu) {
+    const junto = el("div", "junto");
+    junto.append(el("h3", "", "👫 Cozinhar junto"));
+    if (!v.podeChamar && v.modo === "cozinha") {
+      junto.append(el("p", "suave", "Em casa, cozinhar junto começa pelo 👫 da receita, no Discord."));
+    } else if (!gente.length) {
+      junto.append(el("p", "suave", "Ninguém mais entrou. Para cozinhar a quatro mãos, chame alguém para entrar nesta Activity (no canal, o botão Entrar). Quem chamou faz as etapas 1 e 3; quem ajuda, a 2."));
+    } else {
+      const lista = el("div", "gente");
+      for (const x of gente) lista.append(linhaDaSala(x));
+      junto.append(lista, el("p", "suave", "Você faz as etapas 1 e 3; quem você chamar faz a 2."));
+    }
+    const sozinho = el("button", "bt verde grande", "▶️ Começar sozinho(a)");
+    sozinho.onclick = () => comecarCom();
+    filhos.push(junto, sozinho);
+  } else {
+    filhos.push(el("p", "", `Esperando ${primeiro(v.dupla!.quemChamou)} começar...`));
+  }
+  filhos.push(botaoDeMusica(), el("div", "moldura", "╰─────── ♡ ───────╯"));
+  telaPorCima(chave, "largo", ...filhos);
+}
+
+function linhaDaSala(x: NaSala): HTMLElement {
+  const linha = el("div", "pessoa");
+  const nome = el("div");
+  nome.append(el("b", "", x.nome), ...(x.porque ? [el("small", "", x.porque)] : []));
+  linha.append(rosto(x), nome);
+  if (x.pode) {
+    const b = el("button", "bt azul", `👫 Cozinhar com ${primeiro(x)}`);
+    b.onclick = () => comecarCom(x.id);
+    linha.append(b);
+  }
+  return linha;
+}
+
+let comecando = false;
+function comecarCom(com?: string): void {
+  if (comecando) return;
+  comecando = true;
+  tocarSePuder();
+  ocupada++;
+  api<Vista>("api/comecar", com ? { com } : {})
+    .then((v) => receber(v))
+    .catch((e: Error) => avisar("erro", e.message))
+    .finally(() => { comecando = false; ocupada--; });
+}
+
+/** Na sala de quem vai cozinhar: a receita dele e como funciona, esperando ser chamado. */
+function telaDaSala(s: VistaDaSala): void {
+  const cabeca = el("div", "cabeca");
+  cabeca.append(figurinha(s.prato.emoji), el("h2", "", s.prato.nome));
+  const anfitriao = el("div", "pessoa");
+  const nome = el("div");
+  nome.append(el("b", "", s.anfitriao.nome), el("small", "", "vai cozinhar"));
+  anfitriao.append(rosto(s.anfitriao), nome);
+  telaPorCima(`sala:${s.anfitriao.id}:${s.frase}:${musicaLigada()}`, "largo",
+    el("div", "moldura", "╭─────── ♡ COZINHA ♡ ───────╮"), cabeca, anfitriao, el("p", "", s.frase),
+    listaDeEtapas(s.etapas, s.segundos, (k) => (k === 1 ? "👫 Você" : null)),
+    el("p", "suave", "Se for chamado(a), você faz a etapa 2."),
+    botaoDeMusica(), el("div", "moldura", "╰─────── ♡ ───────╯"));
+}
+
 function mostrarFim(f: VistaDoFim): void {
+  if (porCima === `fim:${f.prato.item}:${f.nota}:${f.acertos}`) return;
   som.fim(f.nota !== "mal");
   const filhos: HTMLElement[] = [el("div", "moldura", "╭─────── ♡ ───────╮")];
   if (f.imagem) {
@@ -304,10 +516,12 @@ function mostrarFim(f: VistaDoFim): void {
     img.alt = f.prato.nome;
     filhos.push(img);
   }
-  filhos.push(el("h2", "", `${f.emojiDaNota} ${f.nomeDaNota} (${f.acertos}/3)`), el("p", "", f.frase));
+  filhos.push(el("h2", "", `${f.emojiDaNota} ${f.nomeDaNota} (${f.acertos}/3)`));
+  if (f.com) filhos.push(el("p", "suave", `👫 Feito a quatro mãos com ${f.com}`));
+  filhos.push(el("p", "", f.frase));
   if (f.cozinheiro) filhos.push(el("p", "suave", f.cozinheiro));
   filhos.push(fechar(), el("div", "moldura", "╰─────── ♡ ───────╯"));
-  telaPorCima(...filhos);
+  telaPorCima(`fim:${f.prato.item}:${f.nota}:${f.acertos}`, "", ...filhos);
 }
 
 // ---------------- O palco (escala, toque, teclado, quadros) ----------------
@@ -330,8 +544,9 @@ function noPalco(e: PointerEvent): { x: number; y: number } {
   return { x: ((e.clientX - r.left) / r.width) * cena.L, y: ((e.clientY - r.top) / r.height) * cena.A };
 }
 tela.addEventListener("pointerdown", (e) => {
-  const v = jogo();
+  const v = emJogo();
   if (!v) return;
+  if (!minhaVez(v)) return void avisar("info", `É a vez de ${primeiro(daVez(v)!)}. Torça daí! ♡`);
   const p = noPalco(e);
   if (cena.pressionar(p.x, p.y, v)) return void tela.setPointerCapture(e.pointerId);
   const valor = cena.tocar(p.x, p.y, v);
@@ -344,23 +559,38 @@ tela.addEventListener("pointermove", (e) => {
 const largar = () => cena.soltarDedo();
 tela.addEventListener("pointerup", largar);
 tela.addEventListener("pointercancel", largar);
+// O navegador só toca som depois do primeiro toque: a música começa nele.
+window.addEventListener("pointerdown", () => tocarSePuder(), { capture: true });
 
 window.addEventListener("keydown", (e) => {
-  const v = jogo();
-  if (!v || e.repeat) return;
+  tocarSePuder();
+  const v = emJogo();
+  if (!v || e.repeat || !minhaVez(v)) return;
   const etapa = cena.etapaDe(v);
   const n = Number(e.key);
   if (etapa === "cesta" && n >= 1 && n <= v.dados.mesa.length && !v.dados.pegos.includes(n - 1)) return enviar(`p${n - 1}`);
   if (e.key !== " ") return;
   e.preventDefault();
-  const principal: Partial<Record<Etapa, string>> = { cortar: "cortar", fogo: "tirar", frigideira: v.dados.virouEm === null ? "virar" : "sair" };
+  const principal: Partial<Record<EtapaDaCozinha, string>> = { cortar: "cortar", fogo: "tirar", frigideira: v.dados.virouEm === null ? "virar" : "sair" };
   const valor = principal[etapa] ?? (etapa === "panela" && v.dados.naPanela >= v.dados.ordem.length ? "mexer" : null);
   if (valor) enviar(valor);
 });
 
 $("som").onclick = () => {
-  $("som").textContent = alternarSom() ? "🔊" : "🔇";
+  pintar($("som"), alternarSom() ? "🔊" : "🔇");
 };
+function pintarMusicaDoTopo(): void {
+  const b = $("musica");
+  pintar(b, "🎵");
+  b.classList.toggle("desligado", !musicaLigada());
+  b.title = musicaLigada() ? "Música: ligada" : "Música: desligada";
+}
+$("musica").onclick = () => {
+  alternarMusica();
+  pintarMusicaDoTopo();
+};
+pintarMusicaDoTopo();
+pintar($("som"), "🔊");
 
 function quadro(): void {
   const v = jogo();
@@ -372,14 +602,18 @@ function quadro(): void {
 // ---------------- Login e começo ----------------
 
 async function entrar(cfg: Configuracao): Promise<void> {
-  const dentroDoDiscord = new URLSearchParams(location.search).has("frame_id");
-  if (!dentroDoDiscord) {
+  const busca = new URLSearchParams(location.search);
+  if (!busca.has("frame_id")) {
     if (!cfg.demo) throw new Error("Abra a cozinha pela Activity, dentro do Discord.");
-    sessao = (await api<RespostaDoToken>("api/token", { code: "demo" })).sessao;
+    // Demonstração: ?quem=ana entra como outra pessoa (para testar a dupla em duas abas) na mesma sala.
+    const quem = busca.get("quem");
+    sala = busca.get("sala") ?? "demo";
+    sessao = (await api<RespostaDoToken>("api/token", { code: quem ? `demo:${quem}` : "demo" })).sessao;
     return;
   }
   sdk = new DiscordSDK(cfg.clientId);
   await sdk.ready();
+  sala = sdk.instanceId;
   const { code } = await sdk.commands.authorize({ client_id: cfg.clientId, response_type: "code", state: "", prompt: "none", scope: ["identify"] });
   const r = await api<RespostaDoToken>("api/token", { code });
   sessao = r.sessao;
@@ -388,17 +622,15 @@ async function entrar(cfg: Configuracao): Promise<void> {
 
 async function comecar(): Promise<void> {
   encaixar();
-  telaPorCima(el("div", "carinha", "(｡•̀ᴗ-)✧"), el("p", "", "🍳 Acendendo o fogão..."));
+  telaPorCima("", "", el("div", "carinha", "(｡•̀ᴗ-)✧"), el("p", "", "🍳 Acendendo o fogão..."));
   try {
     const cfg = await api<Configuracao>("api/config");
     await entrar(cfg);
-    // Primeiro só olha (o relógio ainda não corre), baixa a arte e aí sim começa: carregar não come o tempo da rodada.
-    const v = await api<Vista>("api/estado?armar=0");
+    // Baixa a arte antes de mostrar (na tela inicial o relógio ainda não corre).
+    const v = await perguntar();
     if (v.tipo === "jogo") await preCarregar(Object.values(v.ingredientes)).catch(() => null);
-    const atual = v.tipo === "jogo" ? await api<Vista>("api/estado") : v;
-    $("por-cima").hidden = atual.tipo === "jogo";
-    receber(atual);
-    if (atual.tipo === "jogo") mostrarEtapa(atual);
+    // Já no meio (a partida veio do Discord, ou a página recarregou): o receber vai direto para a cozinha.
+    receber(await perguntar());
   } catch (e) {
     mostrarAviso((e as Error).message || "Não deu para abrir a cozinha.");
   }
