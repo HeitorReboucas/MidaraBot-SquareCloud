@@ -582,6 +582,7 @@ async function cartaoDoTrajeto(t: Tela, v: VistaDaJanela, y: number): Promise<vo
 
 /** O taxímetro (só no táxi): o valor em verde no visor. */
 async function taximetro(t: Tela, valor: string): Promise<void> {
+  t.svg.push(`<path d="${rr(790, 14, 190, 62, 12)}" fill="#111015" stroke="#46434D" stroke-width="2"/>`);
   await escrever(t, "料金", 14, "#F0B44A", 806, 22, 60);
   await escreverDireita(t, valor, 26, "#6CF08A", 966, 32, 140);
 }
@@ -592,8 +593,8 @@ const svgDe = (corpo: string, l = L, a = A) => Buffer.from(`<svg width="${l}" he
 
 // ---------------- As paisagens do Codex (lote 44) ----------------
 
-/** As paisagens prontas: `assets/janela/paisagem/fundo_<cena>.png` (céu transparente, horizonte a 55%, 1000 × 560) e
- *  `meio_<cena>.png` (a faixa já emendada nas pontas, fundo transparente). */
+/** As paisagens prontas: `assets/janela/paisagem/fundo_<cena>.webp` (céu transparente, horizonte a 55%, 1000 × 560) e
+ *  `meio_<cena>.webp` (a faixa já emendada nas pontas, fundo transparente). */
 export const PASTA_DAS_PAISAGENS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "janela", "paisagem");
 /** Onde fica o horizonte na arte do fundo (fração da altura). */
 const HORIZONTE_DA_ARTE = 0.55;
@@ -619,7 +620,7 @@ const PAISAGENS = new Map<string, { png: Buffer; w: number; h: number } | null>(
 async function paisagem(nome: string, periodo: PeriodoDoDia): Promise<{ png: Buffer; w: number; h: number } | null> {
   const chave = `${nome}:${periodo}`;
   if (PAISAGENS.has(chave)) return PAISAGENS.get(chave)!;
-  const arquivo = path.join(PASTA_DAS_PAISAGENS, `${nome}.png`);
+  const arquivo = path.join(PASTA_DAS_PAISAGENS, `${nome}.webp`);
   let r: { png: Buffer; w: number; h: number } | null = null;
   if (existsSync(arquivo)) {
     const base = sharp(arquivo).ensureAlpha();
@@ -659,7 +660,7 @@ async function faixaDaArte(arte: { png: Buffer; w: number; h: number }, chao: nu
   return sharp({ create: { width: largura, height: A, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(pecas).png().toBuffer();
 }
 
-/** A arte do interior (lote 42, Codex): `assets/janela/<arquivo>.png`, já com o vidro transparente, em 1000 × 560. */
+/** A arte do interior (lote 42, Codex): `assets/janela/<arquivo>.webp`, já com o vidro transparente, em 1000 × 560. */
 export const PASTA_DAS_JANELAS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "janela");
 export const ARTE_DA_JANELA: Record<Janela, string> = {
   trem: "trem", onibus: "onibus", taxi: "taxi", compacto: "compacto", carro: "carro", minivan: "minivan", luxo: "luxo",
@@ -670,7 +671,7 @@ const ARTES = new Map<string, { png: Buffer; H: number } | null>();
 async function arteDa(janela: Janela): Promise<{ png: Buffer; H: number } | null> {
   const nome = ARTE_DA_JANELA[janela];
   if (ARTES.has(nome)) return ARTES.get(nome)!;
-  const arquivo = path.join(PASTA_DAS_JANELAS, `${nome}.png`);
+  const arquivo = path.join(PASTA_DAS_JANELAS, `${nome}.webp`);
   let r: { png: Buffer; H: number } | null = null;
   if (existsSync(arquivo)) {
     const png = await sharp(arquivo).resize(L, A, { fit: "cover" }).ensureAlpha().png().toBuffer();
@@ -705,10 +706,17 @@ export async function desenharJanela(corNumero: number, v: VistaDaJanela, o: Ani
   const semente = `${v.origem.chave}>${v.destino.chave}`;
 
   // A moldura (estática) com o cartão por cima.
-  const tm: Tela = { ...t, pecas: [], svg: [m.svg] };
+  // A ordem: a moldura (arte ou desenho), depois o cartão do trajeto e o taxímetro por cima dela.
+  const tm: Tela = { ...t, pecas: [], svg: [] };
   if (v.janela === "taxi") await taximetro(tm, v.taximetro ?? "M¥ 0");
   await cartaoDoTrajeto(tm, v, 470);
-  const molduraPng = await sharp(svgDe(tm.svg.join(""))).composite([...(arte ? [{ input: arte.png, left: 0, top: 0 }] : []), ...tm.pecas]).png().toBuffer();
+  // A bicicleta é ao ar livre: a arte (guidão e cestinha embaixo) sobe um pouco para o cartão não esconder tudo.
+  const subir = v.janela === "bicicleta" ? 80 : 0;
+  const base = arte
+    ? subir ? await sharp({ create: { width: L, height: A, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite([{ input: await sharp(arte.png).extract({ left: 0, top: subir, width: L, height: A - subir }).png().toBuffer(), left: 0, top: 0 }]).png().toBuffer() : arte.png
+    : await sharp(svgDe(m.svg)).png().toBuffer();
+  const molduraPng = await sharp(base).composite([{ input: svgDe(tm.svg.join("")), left: 0, top: 0 }, ...tm.pecas]).png().toBuffer();
 
   // A paisagem: o fundo parado e as faixas que passam. Com a arte do lote 44 (paisagem do Codex), o fundo e a faixa do meio
   // vêm dela (tingidos pela hora); sem a arte, o desenho de código.

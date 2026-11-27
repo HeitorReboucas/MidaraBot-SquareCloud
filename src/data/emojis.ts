@@ -473,6 +473,11 @@ export const EMOJIS: Record<string, readonly string[]> = {
   aberto: ["🔓"],
   noivado: ["💟"],
   nefilim: ["🪽"],
+  // Lote 43: o Foco do combate (o 🔮 era a categoria Especiais da mochila, um baú), a janela da viagem e o mais/menos.
+  foco: ["🕯️"],
+  janela: ["🪟"],
+  mais: ["➕"],
+  menos: ["➖"],
 };
 
 const semVariacao = (e: string) => e.replace(/️/g, "");
