@@ -16,7 +16,7 @@
 import { ButtonStyle } from "discord.js";
 import { botao, linha, menu, texto } from "../../ui/container.ts";
 import { embaralhar, escolher, registrarJogos, type Jogo, type Sorte } from "./motor.ts";
-import { NOMES, comCena, entre, umaDe } from "./jogos.ts";
+import { NOMES, comCena, entre, retratoDoNome, umaDe } from "./jogos.ts";
 import { desenharBalcao, desenharPrancheta } from "../../ui/minigame-cenas.ts";
 
 const rotulo = (espera: string) => espera.replace(/^\S+\s/, "");
@@ -34,7 +34,7 @@ export interface PedidoFalado { alvo: Record<string, string>; indiretas: Record<
 export const indiretasPara = (dificuldade = 0) => 1 + dificuldade;
 
 /** O lugar na cena: o emoji e o título do quadro, e a cor. */
-export interface CenaDoPedido { emoji: string; quadro: string; cor: string }
+export interface CenaDoPedido { emoji: string; quadro: string; cor: string; cenario: string }
 
 export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: string; campos: readonly CampoDoPedido[]; servir: [string, string]; cena: CenaDoPedido }): Jogo<PedidoFalado> {
   return {
@@ -67,7 +67,7 @@ export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: st
         return itens.length ? [{ titulo: rotulo(c.espera), emoji: c.espera.split(" ")[0]!, itens }] : [];
       });
       return comCena(
-        () => desenharBalcao({ lugar: o.cena, cliente: quem, fala, notas }),
+        () => desenharBalcao({ lugar: o.cena, cliente: quem, pessoa: retratoDoNome(d.cliente), fala, notas }),
         `${quem} pede: ${fala.replace(/\*\*/g, "")} ・ ${notas.map((s) => `${s.titulo}: ${s.itens.map((i) => `${i.nome} (${i.nota})`).join(", ")}`).join(" ・ ")}`,
         [texto(`💬 **${quem}:** "${fala}"\n-# A nota de cada opção (no menu) diz para que ela serve.`)],
         [
@@ -90,7 +90,7 @@ export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: st
 
 const cafeteria = pedidoDoJeitoDele({
   nome: "O café do cliente", instrucao: "Monte o café do jeito que o cliente pediu. Ele nem sempre diz o nome: leia as notas do cardápio.",
-  abre: "Oi, bom dia!", servir: ["Servir", "☕"], cena: { emoji: "☕", quadro: "Cardápio da casa", cor: "#E8A87C" },
+  abre: "Oi, bom dia!", servir: ["Servir", "☕"], cena: { emoji: "☕", quadro: "Cardápio da casa", cor: "#D9905F", cenario: "cafeteria" },
   campos: [
     { chave: "base", espera: "☕ Bebida", diz: (n) => `um **${n.toLowerCase()}**`, opcoes: [
       { nome: "Latte", nota: "Café e leite vaporizado: o mais suave", frases: ["Quero o mais suave, só café e leite vaporizado."] },
@@ -120,7 +120,7 @@ const cafeteria = pedidoDoJeitoDele({
 
 const bubbleTea = pedidoDoJeitoDele({
   nome: "O bubble tea do pedido", instrucao: "Prepare o bubble tea do jeito que a pessoa pediu. Leia as notas do cardápio.",
-  abre: "Oi! Um bubble tea, por favor.", servir: ["Selar o copo", "🧋"], cena: { emoji: "🧋", quadro: "Cardápio do bubble tea", cor: "#C9A0DC" },
+  abre: "Oi! Um bubble tea, por favor.", servir: ["Selar o copo", "🧋"], cena: { emoji: "🧋", quadro: "Cardápio do bubble tea", cor: "#B98AD6", cenario: "bubble_tea" },
   campos: [
     { chave: "cha", espera: "🍵 Chá", diz: (n) => (n === "Só leite" ? "**só leite, sem chá**" : `chá **${n.toLowerCase()}**`), opcoes: [
       { nome: "Preto", nota: "O mais encorpado", frases: ["Quero o chá mais encorpado."] },
@@ -148,7 +148,7 @@ const bubbleTea = pedidoDoJeitoDele({
 
 const confeitaria = pedidoDoJeitoDele({
   nome: "A encomenda", instrucao: "Anote a encomenda do bolo. O tamanho sai do número de pessoas: veja quantas cada um serve.",
-  abre: "Oi! Queria encomendar um bolo.", servir: ["Anotar a encomenda", "📝"], cena: { emoji: "🍰", quadro: "Encomendas", cor: "#F4A6B8" },
+  abre: "Oi! Queria encomendar um bolo.", servir: ["Anotar a encomenda", "📝"], cena: { emoji: "🍰", quadro: "Encomendas", cor: "#E58FA8", cenario: "confeitaria" },
   campos: [
     { chave: "massa", espera: "🍰 Massa", diz: (n) => `massa de **${n.toLowerCase()}**`, opcoes: [
       { nome: "Pão de ló" }, { nome: "Chocolate" }, { nome: "Baunilha" },
@@ -173,7 +173,7 @@ const confeitaria = pedidoDoJeitoDele({
 
 const floricultura = pedidoDoJeitoDele({
   nome: "Linguagem das flores", instrucao: "Cada flor quer dizer uma coisa (veja a nota): monte o buquê certo para o momento do cliente.",
-  abre: "Boa tarde! Queria um buquê.", servir: ["Entregar o buquê", "💐"], cena: { emoji: "💐", quadro: "A linguagem das flores", cor: "#9ACD8A" },
+  abre: "Boa tarde! Queria um buquê.", servir: ["Entregar o buquê", "💐"], cena: { emoji: "💐", quadro: "A linguagem das flores", cor: "#7DB86C", cenario: "floricultura" },
   campos: [
     { chave: "flor", espera: "💐 Flor", principal: true, diz: (n) => `**${n.toLowerCase()}**`, opcoes: [
       { nome: "Rosas vermelhas", nota: "Amor", frases: ["Vou me declarar hoje à noite!", "É o nosso aniversário de namoro."] },
@@ -195,7 +195,7 @@ const floricultura = pedidoDoJeitoDele({
 
 const boutique = pedidoDoJeitoDele({
   nome: "O visual da ocasião", instrucao: "Ajude a cliente a escolher o acessório e a cor certos para a ocasião dela (veja as notas).",
-  abre: "Oi! Preciso de ajuda com um acessório.", servir: ["Embrulhar o visual", "🛍️"], cena: { emoji: "👗", quadro: "Guia de estilo", cor: "#E79AC6" },
+  abre: "Oi! Preciso de ajuda com um acessório.", servir: ["Embrulhar o visual", "🛍️"], cena: { emoji: "👗", quadro: "Guia de estilo", cor: "#D97DB8", cenario: "boutique" },
   campos: [
     { chave: "peca", espera: "👗 Peça", principal: true, diz: (n) => `um(a) **${n.toLowerCase()}**`, opcoes: [
       { nome: "Gravata", nota: "Vai com terno", frases: ["Vou de terno e falta algo no colarinho."] },
@@ -218,7 +218,7 @@ const boutique = pedidoDoJeitoDele({
 
 const galeria = pedidoDoJeitoDele({
   nome: "Cliente VIP", instrucao: "Atenda a cliente VIP: a peça, o metal e a embalagem certos para o que ela contou (veja as notas).",
-  abre: "Boa noite. Vim buscar um presente especial.", servir: ["Entregar a peça", "💎"], cena: { emoji: "💎", quadro: "Coleção Midōsuji", cor: "#B9A4E8" },
+  abre: "Boa noite. Vim buscar um presente especial.", servir: ["Entregar a peça", "💎"], cena: { emoji: "💎", quadro: "Coleção Midōsuji", cor: "#9F86D9", cenario: "joalheria" },
   campos: [
     { chave: "joia", espera: "💎 Peça", principal: true, diz: (n) => `um(a) **${n.toLowerCase()}**`, opcoes: [
       { nome: "Colar", nota: "Para vestido decotado", frases: ["É para usar com um vestido decotado."] },
@@ -279,7 +279,7 @@ const casaDeCha: Jogo<Cha> = {
     const quem = primeiroNome(d.cliente);
     return comCena(
       () => desenharBalcao({
-        lugar: { emoji: "🍵", quadro: "Tabela da casa", cor: "#A8C98A" }, cliente: quem, fala: pede, quadro: 640,
+        lugar: { emoji: "🍵", quadro: "Tabela da casa", cor: "#7FA865", cenario: "casa_de_cha" }, cliente: quem, pessoa: retratoDoNome(d.cliente), fala: pede, quadro: 600,
         notas: [{ titulo: "Chás (forte: +30 s · 1 colher por pessoa)", emoji: "🌡️", itens: CHAS.map((x) => ({ nome: x.nome, nota: `${x.temp} °C · ${TEMPOS_DO_CHA[x.tempo]} · ${x.como}` })) }],
       }),
       `${quem} pede: ${pede.replace(/\*\*/g, "")} ・ ${CHAS.map((x) => `${x.nome}: ${x.temp} °C, ${TEMPOS_DO_CHA[x.tempo]}, ${x.como}`).join("; ")}`,
@@ -407,7 +407,7 @@ const lavanderia: Jogo<Etiqueta> = {
     const fala = `Pode lavar o(a) **${d.peca.toLowerCase()}**? ${d.cortada ? `A etiqueta foi cortada... ${t.pista}` : `A etiqueta diz: **100% ${t.nome.toLowerCase()}**.`}`;
     return comCena(
       () => desenharBalcao({
-        lugar: { emoji: "🧺", quadro: "Cuidados da casa", cor: "#8CC7E8" }, cliente: quem, fala, quadro: 640,
+        lugar: { emoji: "🧺", quadro: "Cuidados da casa", cor: "#6FAFD6", cenario: "lavanderia" }, cliente: quem, pessoa: retratoDoNome(d.cliente), fala, quadro: 600,
         notas: [{ titulo: "Tecido: lavagem · secagem · ferro", emoji: "🫧", itens: TECIDOS.map((x) => ({ nome: x.nome, nota: cuidado(x) })) }],
       }),
       `${quem}: ${fala.replace(/\*\*/g, "")} ・ ${TECIDOS.map((x) => `${x.nome}: ${cuidado(x)}`).join("; ")}`,

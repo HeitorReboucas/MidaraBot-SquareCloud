@@ -145,3 +145,14 @@ test("tempo: os jogos de ler e montar dão segundos a mais (pedido do dono: não
   const p = M.iniciarPartida("dif", "lavanderia", "turno", 0, Math.random, 0, 0)!;
   assert.equal(p.segundos, M.segundosPorRodada(5) + extra("lavanderia"));
 });
+
+test("balcão ilustrado: todo cenário e todo retrato de cliente usado existe no disco", async () => {
+  const { existsSync } = await import("node:fs");
+  const { NOMES, retratoDoNome } = await import("../src/sistemas/minigames/jogos.ts");
+  const pasta = (p: string) => new URL(`../assets/minigames/${p}`, import.meta.url);
+  for (const c of ["cafeteria", "bubble_tea", "confeitaria", "floricultura", "boutique", "joalheria", "casa_de_cha", "lavanderia", "pista_de_gelo"]) {
+    assert.ok(existsSync(pasta(`cenarios/${c}.webp`)), `cenário ${c}`);
+  }
+  for (const n of NOMES) assert.ok(existsSync(pasta(`clientes/${retratoDoNome(n)}.png`)), `retrato de ${n}`);
+  for (const t of ["tecnica_patinacao", "tecnico_patinacao"]) assert.ok(existsSync(pasta(`clientes/${t}.png`)), t);
+});

@@ -67,6 +67,15 @@ export async function comCena(desenho: () => Promise<Buffer>, alt: string, reser
   }
 }
 
+/** O retrato (chibi do lote 42, assets/minigames/clientes/) de cada nome de NOMES: combina com o nome. */
+const RETRATO_DO_NOME: Record<string, string> = {
+  "Tanaka Hiroshi": "cliente_executivo", "Suzuki Yuki": "cliente_universitaria", "Takahashi Haruka": "cliente_fashion",
+  "Watanabe Kenji": "cliente_senhor", "Ito Aiko": "cliente_vovo", "Yamamoto Ren": "cliente_rapaz", "Nakamura Sakura": "cliente_esportiva",
+  "Kobayashi Daichi": "cliente_executivo", "Kato Mei": "cliente_universitaria", "Yoshida Sora": "cliente_esportiva",
+  "Yamada Takumi": "cliente_rapaz", "Sasaki Hana": "cliente_fashion",
+};
+export const retratoDoNome = (nome: string) => RETRATO_DO_NOME[nome] ?? "cliente_universitaria";
+
 export const NOMES = ["Tanaka Hiroshi", "Suzuki Yuki", "Takahashi Haruka", "Watanabe Kenji", "Ito Aiko", "Yamamoto Ren", "Nakamura Sakura", "Kobayashi Daichi", "Kato Mei", "Yoshida Sora", "Yamada Takumi", "Sasaki Hana"];
 
 // ---------------- 🏢 Prefeitura: Carimbo certo (imagem gerada + Aprovar/Recusar) ----------------

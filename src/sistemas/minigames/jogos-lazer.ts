@@ -242,7 +242,8 @@ const patinacao: Jogo<Patinacao> = {
     const fala = `Quero um programa de **${pontos(d.alvo)} pontos**. ${PISTAS[d.pista]!.frase(d.alvo)}`;
     return comCena(
       () => desenharBalcao({
-        lugar: { emoji: "⛸️", quadro: "Elementos e pontos", cor: "#9FD3F0" }, cliente: d.tecnica, fala, chao: "gelo", quadro: 470,
+        lugar: { emoji: "⛸️", quadro: "Elementos e pontos", cor: "#6FB3DE", cenario: "pista_de_gelo" }, cliente: d.tecnica, fala, chao: "gelo", quadro: 470,
+        pessoa: d.tecnica.startsWith("Técnica") ? "tecnica_patinacao" : "tecnico_patinacao",
         notas: PARTES.map((k) => ({ titulo: ELEMENTOS[k].nome, emoji: ELEMENTOS[k].emoji, itens: ELEMENTOS[k].lista.map(([nome, v]) => ({ nome, nota: `${v} pt${v === 1 ? "" : "s"}` })) })),
       }),
       `${d.tecnica}: ${fala.replace(/\*\*/g, "")}`,

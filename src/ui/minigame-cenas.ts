@@ -3,14 +3,18 @@
 // embaixo, no container. O arquivo recebe os dados prontos e não lê sistema (regra de src/ui/).
 //   🎳 a pista do boliche (pinos de cima, setas A–G no chão como nas pistas de verdade, a linha reta de cada uma atravessando a
 //      pista inteira, e o quadro com o desenho da regra do dominó)
-//   ☕ o BALCÃO: a pessoa, o balão da fala e o quadro (cardápio, tabela da casa). Serve ao pedido do jeito do cliente (6
-//      jogos), ao chá, à lavanderia e à patinação (com o chão de gelo)
+//   ☕ o BALCÃO: o cenário ilustrado da loja, o cliente chibi, o balão da fala e o quadro (cardápio, tabela da casa). Serve ao
+//      pedido do jeito do cliente (6 jogos), ao chá, à lavanderia e à patinação (a pista de gelo e a técnica)
 //   🛫 a prancheta da inspeção antes do voo
 //   🎤 a TV do karaokê, 🕹️ a tela do fliperama, 🎡 a barraca de tiro ao alvo
-// Pessoa genérica (o cliente) é SILHUETA lisa, sem rosto (decisão do dono). Emoji cuja arte própria quer dizer outra coisa
+// Os clientes do balcão são chibis COM rosto (escolha do dono para os minigames; fora daqui, pessoa genérica continua
+// silhueta lisa). Emoji cuja arte própria quer dizer outra coisa
 // (🛞 é a moto, 🔋 o energético...) usa aqui a arte própria pelo NOME (`ARTE_DA_CENA`, lote 40); "rp:<nome>" pede uma arte
 // direto pelo nome (os golpes e o chefão do fliperama, lote 41). Sem o arquivo, o Twemoji (`SO_TWEMOJI`).
 
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { brilho, escapar, paragrafoMarcado, sakura, semEmoji, tom } from "./banner.ts";
 import { escrever, escreverDireita, type Tela } from "./celular-kit.ts";
@@ -146,9 +150,11 @@ export async function desenharPista(d: PistaDoBoliche): Promise<Buffer> {
 // ---------------- ☕ O balcão: a pessoa, a fala e o quadro ----------------
 
 export interface BalcaoDoPedido {
-  /** O lugar: título do quadro, emoji e a cor da cena. */
-  lugar: { emoji: string; quadro: string; cor: string };
+  /** O lugar: título do quadro, emoji, a cor da cena e o cenário ilustrado (assets/minigames/cenarios/<cenario>.webp). */
+  lugar: { emoji: string; quadro: string; cor: string; cenario?: string };
   cliente: string;
+  /** A arte do cliente (assets/minigames/clientes/<pessoa>.png); sem ela, a silhueta. */
+  pessoa?: string;
   fala: string;
   /** O que o quadro mostra: por parte, as opções e a nota de cada uma. */
   notas: readonly { titulo: string; emoji: string; itens: readonly { nome: string; nota: string }[] }[];
@@ -160,7 +166,99 @@ export interface BalcaoDoPedido {
   rodape?: string;
 }
 
+// O BALCÃO ILUSTRADO (pedido do dono, 27/11/2026: "tá meio feio as telas"): o cenário da loja (arte do Codex, lote 43, em
+// assets/minigames/cenarios/), o cliente CHIBI com rosto atrás do balcão (lote 42, assets/minigames/clientes/; o dono escolheu
+// chibi com rosto para os clientes dos minigames), o balão da fala com a plaquinha do nome e o quadro num cartão com a cor da
+// loja. Sem o cenário, o balcão desenhado em código (`desenharBalcaoSimples`).
+const PASTA_MINIGAMES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "minigames");
+const arquivoDe = (pasta: "cenarios" | "clientes", nome: string | undefined, ext: string) => {
+  if (!nome) return null;
+  const f = path.join(PASTA_MINIGAMES, pasta, `${nome}.${ext}`);
+  return existsSync(f) ? f : null;
+};
+
 export async function desenharBalcao(d: BalcaoDoPedido): Promise<Buffer> {
+  const cenario = arquivoDe("cenarios", d.lugar.cenario, "webp");
+  if (!cenario) return desenharBalcaoSimples(d);
+  const t = nova(d.lugar.cor);
+  const forte = tom(d.lugar.cor, -0.25);
+  const escuro = tom(d.lugar.cor, -0.55);
+  // O quadro (direita): cartão claro com a faixa da cor da loja; a altura sai das notas.
+  const ql = d.quadro ?? 480, qx = L - 28 - ql, linhaA = 32, tituloA = 42;
+  let qa = 92;
+  for (const s of d.notas) qa += tituloA + s.itens.length * linhaA + 8;
+  const A = Math.max(675, qa + 56);
+  const qy = Math.round((A - qa) / 2);
+  t.svg.push(
+    `<rect x="${qx}" y="${qy + 8}" width="${ql}" height="${qa}" rx="26" fill="#000000" opacity="0.22"/>`,
+    `<rect x="${qx}" y="${qy}" width="${ql}" height="${qa}" rx="26" fill="#FFFCF8" opacity="0.96"/>`,
+    `<path d="M${qx},${qy + 66} V${qy + 26} Q${qx},${qy} ${qx + 26},${qy} H${qx + ql - 26} Q${qx + ql},${qy} ${qx + ql},${qy + 26} V${qy + 66} Z" fill="${forte}"/>`,
+    `<rect x="${qx + 10}" y="${qy + 76}" width="${ql - 20}" height="${qa - 86}" rx="18" fill="none" stroke="${tom(d.lugar.cor, 0.35)}" stroke-width="2" stroke-dasharray="6 6"/>`,
+  );
+  await porIcone(t, d.lugar.emoji, 44, qx + 20, qy + 11);
+  await escrever(t, d.lugar.quadro, 28, "#FFFFFF", qx + 74, qy + 16, ql - 100);
+  let y = qy + 88;
+  for (const s of d.notas) {
+    await porIcone(t, s.emoji, 28, qx + 24, y + 2);
+    await escrever(t, s.titulo.toUpperCase(), 18, escuro, qx + 60, y + 6, ql - 90, 1);
+    y += tituloA;
+    for (const it of s.itens) {
+      const nome = await escrever(t, it.nome, 21, TINTA, qx + 40, y, 210);
+      if (it.nota) await escrever(t, `· ${it.nota}`, 19, tom(d.lugar.cor, -0.45), qx + 48 + nome.w, y + 2, ql - 80 - nome.w);
+      y += linhaA;
+    }
+    y += 8;
+  }
+  // O cliente: o chibi atrás do balcão (a cintura na linha do balcão do cenário).
+  const lado = Math.round(A * 0.6);
+  const balcao = Math.round(A * 0.86);
+  const cx = 24, cy = balcao - Math.round(lado * 0.94);
+  const retrato = arquivoDe("clientes", d.pessoa, "png");
+  const cliente = retrato ? await sharp(readFileSync(retrato)).resize(lado, lado).png().toBuffer() : null;
+  if (!cliente) {
+    // Sem a arte: a silhueta de antes, no mesmo lugar.
+    t.svg.push(`<ellipse cx="${cx + lado / 2}" cy="${balcao + 10}" rx="${lado * 0.3}" ry="${lado * 0.22}" fill="${forte}"/>`,
+      `<circle cx="${cx + lado / 2}" cy="${balcao - lado * 0.36}" r="${lado * 0.16}" fill="${forte}"/>`);
+  }
+  // O balão: em cima, do canto até o quadro, com a ponta descendo para a cabeça. A letra encolhe até caber.
+  const bx = 28, by = 44, bl = qx - 56;
+  const topoDaCabeca = cy + Math.round(lado * 0.1);
+  const maxA = Math.max(120, topoDaCabeca - 36 - by);
+  let tam = 27;
+  let fala = await paragrafoMarcado(marcado(`"${d.fala}"`, escuro), tam, bl - 56);
+  while (fala.h + 48 > maxA && tam > 18) {
+    tam -= 2;
+    fala = await paragrafoMarcado(marcado(`"${d.fala}"`, escuro), tam, bl - 56);
+  }
+  const ba = Math.min(fala.h + 48, maxA);
+  const pontaX = cx + Math.round(lado * 0.52);
+  t.svg.push(
+    `<rect x="${bx}" y="${by + 6}" width="${bl}" height="${ba}" rx="28" fill="#000000" opacity="0.16"/>`,
+    `<rect x="${bx}" y="${by}" width="${bl}" height="${ba}" rx="28" fill="#FFFFFF" stroke="${forte}" stroke-width="4"/>`,
+    `<polygon points="${pontaX - 26},${by + ba - 2} ${pontaX + 22},${by + ba - 2} ${pontaX - 6},${by + ba + 30}" fill="#FFFFFF" stroke="${forte}" stroke-width="4" stroke-linejoin="round"/>`,
+    `<rect x="${pontaX - 24}" y="${by + ba - 8}" width="44" height="10" fill="#FFFFFF"/>`,
+  );
+  const corte = fala.h > ba - 48 ? await sharp(fala.input).extract({ left: 0, top: 0, width: fala.w, height: ba - 48 }).png().toBuffer() : fala.input;
+  t.pecas.push({ input: corte, left: bx + 28, top: by + 26 });
+  // A plaquinha do nome em cima do balão.
+  const nome = await escrever(t, d.cliente, 21, "#FFFFFF", 0, 0, 260);
+  t.pecas.pop();
+  t.svg.push(`<rect x="${bx + 22}" y="${by - 18}" width="${nome.w + 36}" height="36" rx="18" fill="${forte}" stroke="#FFFFFF" stroke-width="3"/>`);
+  t.pecas.push({ input: nome.input, left: bx + 40, top: Math.round(by - nome.h / 2) });
+  if (d.rodape) {
+    t.svg.push(`<rect x="${bx}" y="${by + ba + 44}" width="${Math.min(bl, 420)}" height="40" rx="20" fill="#FFFFFF" opacity="0.92"/>`);
+    await escrever(t, d.rodape, 21, escuro, bx + 20, by + ba + 52, Math.min(bl, 420) - 40);
+  }
+  // Monta: o cenário, a camada SVG (quadro, balão), o cliente e os textos; cantos arredondados como as outras telas.
+  const camada = Buffer.from(`<svg width="${L}" height="${A}" xmlns="http://www.w3.org/2000/svg">${t.svg.join("")}${moldura(A, "#FFFFFF", 0.75)}</svg>`);
+  const fundo = await sharp(readFileSync(cenario)).resize(L, A, { fit: "cover" }).png().toBuffer();
+  const pronto = await sharp(fundo).composite([{ input: camada }, ...(cliente ? [{ input: cliente, left: cx, top: cy }] : []), ...t.pecas]).png().toBuffer();
+  const cantos = Buffer.from(`<svg width="${L}" height="${A}"><rect width="${L}" height="${A}" rx="36" fill="#fff"/></svg>`);
+  return sharp(pronto).composite([{ input: cantos, blend: "dest-in" }]).webp({ quality: 90 }).toBuffer();
+}
+
+/** O balcão desenhado em código (sem o cenário ilustrado). */
+async function desenharBalcaoSimples(d: BalcaoDoPedido): Promise<Buffer> {
   const t = nova(d.lugar.cor);
   const claro = tom(d.lugar.cor, 0.85);
   // O quadro (direita): a altura sai das notas.
