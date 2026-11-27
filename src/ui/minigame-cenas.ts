@@ -544,8 +544,9 @@ export async function desenharPlacar(d: PlacarDoJogo): Promise<Buffer> {
   const y = 200;
   for (const [n, ok] of d.rodadas.entries()) {
     const x = cx - 330 + n * 120;
-    t.svg.push(`<circle cx="${x}" cy="${y}" r="42" fill="${ok ? "#DFF7EA" : "#FBE0E6"}" stroke="${ok ? "#3F9A62" : "#C2415B"}" stroke-width="5"/>`);
-    await centrado(t, ok ? "✓" : "✗", 46, ok ? "#3F9A62" : "#C2415B", x, y - 30);
+    // O ícone do bot (sucesso / erro) no lugar do ✓/✗ de fonte, que ficava fino (pedido do dono).
+    t.svg.push(`<circle cx="${x}" cy="${y}" r="44" fill="${ok ? "#DFF7EA" : "#FBE0E6"}" stroke="${ok ? "#3F9A62" : "#C2415B"}" stroke-width="5"/>`);
+    await porIcone(t, ok ? "✅" : "❌", 62, x - 31, y - 31);
     await centrado(t, `rodada ${n + 1}`, 18, "#9A7A8E", x, y + 52);
   }
   // O prêmio.
