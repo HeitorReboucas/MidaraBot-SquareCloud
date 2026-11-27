@@ -536,7 +536,11 @@ Já funcionam (24/11/2026):
   junto (`vezDe`: quem chamou faz as etapas 1 e 3, quem ajuda a 2; o bot recusa o clique de quem não é da vez; os dois veem o fim).
   No teste a dupla fica em "atividade-duplas"; o cozinhar junto de casa (convite do Discord, `COZINHANDO.junto`) também abre aqui,
   mas só começa pelo convite. **🎵 Música** de fundo (Apple Cider, CC0, `assets/atividade/musica.mp3`) com botão próprio, separado
-  dos efeitos 🔊. Todo emoji da página sai pela figurinha do bot (`pintar`; os utensílios da cozinha no lugar de 🧺🔪🥄🫕; ícones
+  dos efeitos 🔊. **Gestos estilo Cooking Mama** (pedido do dono, 27/11/2026; padrão, "Usar botões" embaixo volta aos botões,
+  escolha guardada no navegador): arrastar à cesta, riscar a faca nas linhas pontilhadas (risco deitado empurra os pedaços =
+  "pronto"), arrastar à panela na ordem, girar para mexer, levar a tampa, sacudir o pote sobre a tigela (só conta a sacudida que
+  começa em cima dela), levar a colher para provar, puxar a panela do fogo, puxão para virar e levar ao prato. Cada gesto vira o
+  MESMO valor do botão (`apertar`/`arrastar`/`largar` em `cena.ts`), então o bot julga igual. Todo emoji da página sai pela figurinha do bot (`pintar`; os utensílios da cozinha no lugar de 🧺🔪🥄🫕; ícones
   sem arte no lote 38). Hoje abre pela equipe: `/admin-economia empresas testar jogo:<receita> atividade:true` (a resposta do comando
   É abrir a Activity; quem entra pelo Entrar do canal é a dupla). Jogador: ainda não (Activity não distribuída só abre para o time
   do app no Developer Portal). **Mudou web/cozinha/: `npm run atividade`** (esbuild monta `web/publico/cozinha.js`, que VAI para o

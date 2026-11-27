@@ -22,8 +22,20 @@ const icone = (x: IngNaTela) => arte.ingrediente(x.id, x.emoji);
 
 // ---------------- O que só a página lembra (animações) ----------------
 
-/** `fica`: continua voando mesmo se a rodada passar (o peixe saindo da frigideira na última jogada da etapa). */
-interface Voo { id: string; emoji: string; x0: number; y0: number; x1: number; y1: number; inicio: number; dur: number; lado: number; fica?: boolean }
+/** `fica`: continua voando mesmo se a rodada passar (o peixe saindo da frigideira na última jogada da etapa). `baixo`:
+ *  voo curto, sem o arco (o que o dedo já levou até perto e só cai no lugar). */
+interface Voo { id: string; emoji: string; x0: number; y0: number; x1: number; y1: number; inicio: number; dur: number; lado: number; fica?: boolean; baixo?: boolean }
+
+/** O que o dedo está segurando (modo gestos, estilo Cooking Mama). Cada gesto, ao se completar, vira o MESMO valor
+ *  dos botões (p3, cortar, o1, t2, tampar, provar, tirar, virar, sair): quem julga continua sendo o bot. */
+type Pegada =
+  | { tipo: "ingrediente"; k: number; id: string; emoji: string; x: number; y: number }
+  | { tipo: "tampa" | "colher" | "peixe"; x: number; y: number }
+  | { tipo: "pote"; k: number; x: number; y: number; ultimoY: number; ext: number; extSobre: boolean; dir: number; pitadaEm: number }
+  | { tipo: "faca"; x0: number; y0: number; minY: number; maxY: number; feito: boolean; rastro: { x: number; y: number; t: number }[] }
+  | { tipo: "mexer"; ultimo: number; soma: number }
+  | { tipo: "panela"; x0: number; y0: number; dx: number; dy: number; feito: boolean }
+  | { tipo: "frigideira"; y0: number; dy: number; feito: boolean };
 interface Particula { x: number; y: number; vx: number; vy: number; g: number; vida: number; max: number; cor: string; r: number; tipo: "ponto" | "vapor" | "brilho" }
 const local = {
   voos: [] as Voo[],
@@ -40,7 +52,17 @@ const local = {
   poteEm: [-10, -10, -10, -10, -10, -10],
   tampaEm: -10,
   ultimoT: 0,
+  pegada: null as Pegada | null,
+  /** Os pedaços cortados escorregando para o lado (o gesto do "pronto"). */
+  deslizeEm: -10,
+  /** Onde a frigideira e a panela do fogo voltam depois de soltas (deslocamento que vai sumindo). */
+  solta: { dx: 0, dy: 0, em: -10 },
 };
+
+/** Modo gestos (padrão) ou botões (a reserva): no de gestos a cena mostra a fila de ingredientes, a tampa, a colher de
+ *  provar e o prato, que o dedo leva até o lugar. */
+let comGestos = true;
+export const usarGestos = (sim: boolean) => void ((comGestos = sim), (local.pegada = null));
 
 /** Rodada nova (ou outra chance): limpa o que era da anterior. */
 export function novaRodada(): void {
@@ -48,6 +70,8 @@ export function novaRodada(): void {
   local.saiuEm = -10;
   local.mexendo = null;
   local.viradaEm = -10;
+  local.pegada = null;
+  local.deslizeEm = -10;
 }
 
 // ---------------- Geometria (a mesma para desenhar e para saber onde o dedo tocou) ----------------
@@ -60,6 +84,14 @@ const POTE = (k: number) => ({ x: 525 + k * 118, y: 158 });
 const TIGELA = { x: 820, y: 455, l: 300 };
 const FOGAO = { x: 820, y: 548, l: 600 };
 const FRIGIDEIRA = { x: 760, y: 370, r: 128 };
+/** Modo gestos: os ingredientes da panela numa fila no balcão, a tampa ao lado da panela, a colher de provar ao lado da
+ *  tigela e o prato ao lado da frigideira. */
+const FILA = (i: number, n: number) => ({ x: CX + (i - (n - 1) / 2) * 150, y: 600 });
+const TAMPA_AO_LADO = { x: 1120, y: 330 };
+const COLHER_DE_PROVAR = { x: 1085, y: 470 };
+const PRATO_FINAL = { x: 1120, y: 585 };
+/** O ingrediente na tábua (cortar): largura e onde fica. */
+const NA_TABUA = { l: 230, topo: 275, base: 505 };
 /** A cor das pitadas de cada pote da prateleira (sal, pimenta, alho, gengibre, mel, manteiga). */
 const COR_DO_TEMPERO = ["#FFFFFF", "#E0402F", "#F4ECD2", "#D9A35B", "#F2A922", "#FBE38A"];
 
@@ -316,6 +348,261 @@ export function mover(x: number, y: number): string | null {
 }
 export const soltarDedo = () => void (local.mexendo = null);
 
+// ---------------- Gestos (estilo Cooking Mama, pedido do dono em 27/11/2026) ----------------
+// apertar → arrastar → largar. Cada gesto completo devolve o valor do jogo (o mesmo do botão); main.ts manda ao bot.
+// Errar o alvo (soltar fora da cesta, da panela...) só devolve a coisa ao lugar: não manda nada.
+
+/** Toque cancelado pelo sistema: larga o que segurava sem completar nada. */
+export const largarSemFazer = () => void (local.pegada = null);
+
+/** O dedo encostou: pega o que estiver ali. true = começou um gesto (o main.ts prende o ponteiro). */
+export function apertar(x: number, y: number, v: VistaDoJogo, t: number): boolean {
+  local.ponteiro = { x, y };
+  const d = v.dados;
+  const ponto = { x, y };
+  const pegar = (p: Pegada) => ((local.pegada = p), true);
+  switch (etapaDe(v)) {
+    case "cesta": {
+      const k = d.mesa.findIndex((_, j) => !d.pegos.includes(j) && dist(ponto, PRATO(j)) < 66);
+      if (k < 0) return false;
+      const x0 = ing(v, d.mesa[k]!);
+      return pegar({ tipo: "ingrediente", k, id: x0.id, emoji: x0.emoji, x, y });
+    }
+    case "cortar":
+      if (Math.abs(x - TABUA.x) > TABUA.l / 2 || Math.abs(y - TABUA.y) > TABUA.a / 2 + 80) return false;
+      return pegar({ tipo: "faca", x0: x, y0: y, minY: y, maxY: y, feito: false, rastro: [{ x, y, t }] });
+    case "panela": {
+      if (d.naPanela < d.ordem.length) {
+        const fila = d.botoes.filter((k) => k >= d.naPanela);
+        const i = fila.findIndex((_, j) => dist(ponto, FILA(j, fila.length)) < 62);
+        if (i < 0) return false;
+        const k = fila[i]!;
+        const x0 = ing(v, d.ordem[k]!);
+        return pegar({ tipo: "ingrediente", k, id: x0.id, emoji: x0.emoji, x, y });
+      }
+      if (dist(ponto, TAMPA_AO_LADO) < 110) return pegar({ tipo: "tampa", x, y });
+      if (dist(ponto, PANELA) > PANELA.r + 20) return false;
+      return pegar({ tipo: "mexer", ultimo: Math.atan2(y - PANELA.y, x - PANELA.x), soma: 0 });
+    }
+    case "temperar": {
+      if (dist(ponto, COLHER_DE_PROVAR) < 90) return pegar({ tipo: "colher", x, y });
+      const k = d.pede.findIndex((_, j) => Math.abs(x - POTE(j).x) < 52 && Math.abs(y - POTE(j).y) < 62);
+      if (k < 0) return false;
+      return pegar({ tipo: "pote", k, x, y, ultimoY: y, ext: y, extSobre: false, dir: 0, pitadaEm: -10 });
+    }
+    case "fogo":
+      if (Math.abs(x - FOGAO.x) > 230 || y < 200 || y > 600) return false;
+      return pegar({ tipo: "panela", x0: x, y0: y, dx: 0, dy: 0, feito: false });
+    case "frigideira": {
+      const naPanela = dist(ponto, FRIGIDEIRA) < FRIGIDEIRA.r + 30;
+      const noCabo = x > FRIGIDEIRA.x && x < FRIGIDEIRA.x + 470 && Math.abs(y - FRIGIDEIRA.y) < 70;
+      if (d.virouEm === null) return naPanela || noCabo ? pegar({ tipo: "frigideira", y0: y, dy: 0, feito: false }) : false;
+      if (t - local.saiuEm < 5) return false;
+      return naPanela ? pegar({ tipo: "peixe", x, y }) : false;
+    }
+  }
+}
+
+/** O dedo andou segurando algo. Pode completar um gesto no meio (mexer, cortar, uma pitada, virar, tirar do fogo). */
+export function arrastar(x: number, y: number, v: VistaDoJogo, t: number): string | null {
+  local.ponteiro = { x, y };
+  const p = local.pegada;
+  if (!p) return null;
+  switch (p.tipo) {
+    case "ingrediente": case "tampa": case "colher": case "peixe":
+      p.x = x;
+      p.y = y;
+      return null;
+    case "mexer": {
+      const ang = Math.atan2(y - PANELA.y, x - PANELA.x);
+      let delta = ang - p.ultimo;
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+      p.ultimo = ang;
+      p.soma += delta;
+      local.colher += delta;
+      if (Math.abs(p.soma) < Math.PI * 2) return null;
+      p.soma -= Math.sign(p.soma) * Math.PI * 2;
+      return "mexer";
+    }
+    case "faca": {
+      // Um risco de cima a baixo atravessando o ingrediente = um corte; um risco para o lado = empurrar os pedaços
+      // ("pronto"). Um gesto por vez: para o próximo corte, levanta o dedo e risca de novo.
+      p.minY = Math.min(p.minY, y);
+      p.maxY = Math.max(p.maxY, y);
+      p.rastro.push({ x, y, t });
+      if (p.feito) return null;
+      if (p.minY < NA_TABUA.topo + 40 && p.maxY > NA_TABUA.base - 40 && Math.abs(x - p.x0) < 130) {
+        p.feito = true;
+        local.corteEm = t;
+        for (let k = 0; k < 8; k++) soltar({ x, y: (NA_TABUA.topo + NA_TABUA.base) / 2, vx: (Math.random() - 0.5) * 200, vy: -100 - Math.random() * 80, g: 500, max: 0.5, cor: "#FFF4D6", r: 3, tipo: "ponto" });
+        return "cortar";
+      }
+      if (Math.abs(x - p.x0) > 230 && p.maxY - p.minY < 120) {
+        p.feito = true;
+        local.deslizeEm = t;
+        return "pronto";
+      }
+      return null;
+    }
+    case "pote": {
+      p.x = x;
+      p.y = y;
+      // Sacudir: cada vez que o pote desce e volta a subir (uma chacoalhada de verdade, não um tremido) sai uma pitada.
+      // Só conta a descida que COMEÇOU em cima da tigela: trazer o pote da prateleira até ela não é uma pitada.
+      const dir = Math.sign(y - p.ultimoY);
+      let pitada = false;
+      if (dir !== 0) {
+        if (p.dir !== 0 && dir !== p.dir) {
+          const sobreATigela = Math.abs(x - TIGELA.x) < 220 && y > 230 && y < 560;
+          const altura = Math.abs(p.ultimoY - p.ext);
+          if (p.dir === 1 && p.extSobre && altura >= 28 && altura <= 200 && sobreATigela && t - p.pitadaEm > 0.16) {
+            p.pitadaEm = t;
+            pitada = true;
+            local.poteEm[p.k] = t;
+            for (let j = 0; j < 12; j++) {
+              soltar({ x: x + (Math.random() - 0.5) * 24, y: p.ultimoY + 40, vx: (TIGELA.x - x) * 0.6 + (Math.random() - 0.5) * 60, vy: 40 + Math.random() * 60, g: 900, max: 0.55, cor: COR_DO_TEMPERO[p.k] ?? "#FFF", r: 3 + Math.random() * 3, tipo: "ponto" });
+            }
+          }
+          p.ext = p.ultimoY;
+          p.extSobre = sobreATigela;
+        }
+        p.dir = dir;
+      }
+      p.ultimoY = y;
+      return pitada ? `t${p.k}` : null;
+    }
+    case "panela": {
+      p.dx = limitar(x - p.x0, -90, 90);
+      p.dy = limitar(y - p.y0, -230, 20);
+      if (p.feito || p.dy > -110) return null;
+      p.feito = true;
+      return "tirar";
+    }
+    case "frigideira": {
+      p.dy = limitar(y - p.y0, -90, 20);
+      if (p.feito || p.dy > -60) return null;
+      p.feito = true;
+      local.viradaEm = t;
+      return "virar";
+    }
+  }
+}
+
+/** O dedo soltou. Completa o gesto de levar (cesta, panela, tampa, colher, prato) ou devolve a coisa ao lugar. */
+export function largar(v: VistaDoJogo, t: number): string | null {
+  const p = local.pegada;
+  local.pegada = null;
+  if (!p) return null;
+  const d = v.dados;
+  const aqui = { x: "x" in p ? p.x : 0, y: "y" in p ? p.y : 0 };
+  const voltar = (id: string, emoji: string, para: { x: number; y: number }, lado: number) =>
+    local.voos.push({ id, emoji, x0: aqui.x, y0: aqui.y, x1: para.x, y1: para.y, inicio: t, dur: 0.3, lado, baixo: true });
+  switch (p.tipo) {
+    case "ingrediente": {
+      const e = etapaDe(v);
+      if (e === "cesta") {
+        if (dist(aqui, CESTA) < 150) {
+          const n = d.pegos.length;
+          voltar(p.id, p.emoji, { x: CESTA.x - 50 + (n % 4) * 34, y: CESTA.y - 30 - Math.floor(n / 4) * 14 }, 62);
+          return `p${p.k}`;
+        }
+        voltar(p.id, p.emoji, PRATO(p.k), 80);
+        return null;
+      }
+      if (dist(aqui, PANELA) < PANELA.r + 40) {
+        voltar(p.id, p.emoji, PANELA, 74);
+        return `o${p.k}`;
+      }
+      const fila = d.botoes.filter((k) => k >= d.naPanela);
+      voltar(p.id, p.emoji, FILA(fila.indexOf(p.k), fila.length), 90);
+      return null;
+    }
+    case "tampa":
+      if (dist(aqui, PANELA) < 130) {
+        local.tampaEm = t - 0.3; // já está em cima: só assenta
+        return "tampar";
+      }
+      return null;
+    case "colher":
+      return dist(aqui, TIGELA) < 130 ? "provar" : null;
+    case "peixe":
+      if (dist(aqui, PRATO_FINAL) < 120) {
+        const x0 = ing(v, v.frigideira);
+        local.saiuEm = t;
+        local.voos.push({ id: x0.id, emoji: x0.emoji, x0: aqui.x, y0: aqui.y, x1: PRATO_FINAL.x, y1: PRATO_FINAL.y - 10, inicio: t, dur: 0.25, lado: 150, fica: true, baixo: true });
+        return "sair";
+      }
+      return null;
+    case "panela":
+      local.solta = { dx: p.dx, dy: p.dy, em: t };
+      return null;
+    case "frigideira":
+      local.solta = { dx: 0, dy: p.dy, em: t };
+      return null;
+    default:
+      return null;
+  }
+}
+
+/** O deslocamento que sobra da panela/frigideira soltas, voltando ao lugar em 0,25 s. */
+function deslocamento(t: number): { dx: number; dy: number } {
+  const p = local.pegada;
+  if (p?.tipo === "panela") return { dx: p.dx, dy: p.dy };
+  if (p?.tipo === "frigideira") return { dx: 0, dy: p.dy };
+  const f = 1 - limitar((t - local.solta.em) / 0.25, 0, 1);
+  return { dx: local.solta.dx * f, dy: local.solta.dy * f };
+}
+
+/** O que o dedo segura, desenhado por cima de tudo. */
+function desenharPegada(c: Ctx, v: VistaDoJogo, t: number): void {
+  const p = local.pegada;
+  if (!p) return;
+  const sombra = (x: number, y: number, r: number) => bolinha(c, x + 8, y + 26, r, "#4A3B47", 0.18);
+  switch (p.tipo) {
+    case "ingrediente":
+      sombra(p.x, p.y, 34);
+      figura(c, arte.ingrediente(p.id, p.emoji), p.x, p.y - 6, 96, Math.sin(t * 8) * 0.08);
+      break;
+    case "tampa":
+      figura(c, arte.utensilio("tampa"), p.x, p.y, 300, -0.08);
+      break;
+    case "colher":
+      figura(c, arte.utensilio("colher"), p.x + 70, p.y, 220, -0.5);
+      break;
+    case "peixe": {
+      const x = ing(v, v.frigideira);
+      c.save();
+      c.filter = "sepia(0.55) saturate(1.5) brightness(0.9)";
+      figura(c, icone(x), p.x, p.y, 160, Math.sin(t * 6) * 0.06);
+      c.restore();
+      break;
+    }
+    case "pote": {
+      const sobre = Math.abs(p.x - TIGELA.x) < 220 && p.y > 230 && p.y < 560;
+      // Na mão: o pote pende um pouco acima do dedo; em cima da tigela, de cabeça para baixo (a tampa para a tigela).
+      desenharPote(c, v, p.k, p.x, p.y - 40, sobre ? Math.PI * 0.85 + Math.sin(t * 9) * 0.05 : 0.25, "meio");
+      break;
+    }
+    case "faca": {
+      const rastro = p.rastro.filter((r) => t - r.t < 0.25);
+      p.rastro = rastro;
+      if (rastro.length > 1) {
+        c.save();
+        c.strokeStyle = "rgba(255,255,255,0.85)";
+        c.lineCap = "round";
+        c.lineJoin = "round";
+        c.lineWidth = 10;
+        c.beginPath();
+        rastro.forEach((r, k) => (k ? c.lineTo(r.x, r.y) : c.moveTo(r.x, r.y)));
+        c.stroke();
+        c.restore();
+      }
+      break;
+    }
+  }
+}
+
 // ---------------- As etapas ----------------
 
 function cenaCesta(c: Ctx, v: VistaDoJogo, t: number): void {
@@ -323,8 +610,9 @@ function cenaCesta(c: Ctx, v: VistaDoJogo, t: number): void {
   d.mesa.forEach((id, k) => {
     const p = PRATO(k);
     figura(c, arte.utensilio("pratinho"), p.x, p.y + 6, 128);
-    const voando = local.voos.some((w) => w.x0 === p.x && w.y0 === p.y);
-    if (!d.pegos.includes(k) && !voando) {
+    const voando = local.voos.some((w) => (w.x0 === p.x && w.y0 === p.y) || (w.baixo && w.x1 === p.x && w.y1 === p.y));
+    const naMao = local.pegada?.tipo === "ingrediente" && local.pegada.k === k;
+    if (!d.pegos.includes(k) && !voando && !naMao) {
       const quica = dist(local.ponteiro, p) < 66 ? Math.sin(t * 10) * 4 - 6 : 0;
       figura(c, icone(ing(v, id)), p.x, p.y + quica, 80);
     }
@@ -332,7 +620,7 @@ function cenaCesta(c: Ctx, v: VistaDoJogo, t: number): void {
   });
   const ca = figura(c, arte.utensilio("cesta"), CESTA.x, CESTA.y, CESTA.l);
   d.pegos.forEach((k, n) => {
-    if (local.voos.some((w) => w.x0 === PRATO(k).x && w.y0 === PRATO(k).y)) return;
+    if (local.voos.some((w) => (w.x0 === PRATO(k).x && w.y0 === PRATO(k).y) || (w.baixo && w.id === d.mesa[k]))) return;
     figura(c, icone(ing(v, d.mesa[k] ?? "")), CESTA.x - 50 + (n % 4) * 34, CESTA.y - 30 - Math.floor(n / 4) * 14, 62, (n % 2 ? 1 : -1) * 0.2);
   });
   if (!ca) bolinha(c, CESTA.x, CESTA.y, 90, "#D9A35B");
@@ -345,27 +633,68 @@ function cenaCortar(c: Ctx, v: VistaDoJogo, t: number): void {
   if (!atual) return;
   const im = icone(ing(v, atual.id));
   const pedacos = d.feitos + 1;
-  const lado = 230;
+  const lado = NA_TABUA.l;
+  const esq = TABUA.x - lado / 2;
+  // Escorregando para o lado (o gesto do "pronto"): os pedaços saem da tábua para a direita, sumindo.
+  const ds = (t - local.deslizeEm) / 0.35;
+  const desliza = ds >= 0 && ds < 1 ? suave(ds) : 0;
   if (im) {
-    const sl = im.naturalWidth / pedacos;
-    for (let k = 0; k < pedacos; k++) {
-      const desloca = (k - (pedacos - 1) / 2) * 16;
-      const x = TABUA.x - lado / 2 + (k * lado) / pedacos + desloca;
-      c.drawImage(im, k * sl, 0, sl, im.naturalHeight, x, TABUA.y - 10 - lado / 2, lado / pedacos, lado);
+    c.save();
+    c.globalAlpha = 1 - desliza;
+    if (comGestos) {
+      // Os cortes seguem as linhas da ficha, da esquerda para a direita: o último pedaço é o resto do ingrediente.
+      const alvo = Math.max(atual.pedacos, pedacos);
+      const corte = (j: number) => (j * lado) / alvo;
+      for (let k = 0; k < pedacos; k++) {
+        const de = corte(k);
+        const ate = k === pedacos - 1 ? lado : corte(k + 1);
+        const desloca = (k - (pedacos - 1) / 2) * 12 + desliza * 260;
+        c.drawImage(im, (de / lado) * im.naturalWidth, 0, ((ate - de) / lado) * im.naturalWidth, im.naturalHeight, esq + de + desloca, TABUA.y - 10 - lado / 2, ate - de, lado);
+      }
+    } else {
+      const sl = im.naturalWidth / pedacos;
+      for (let k = 0; k < pedacos; k++) {
+        const desloca = (k - (pedacos - 1) / 2) * 16;
+        c.drawImage(im, k * sl, 0, sl, im.naturalHeight, esq + (k * lado) / pedacos + desloca, TABUA.y - 10 - lado / 2, lado / pedacos, lado);
+      }
     }
+    c.restore();
   }
-  rotulo(c, `${pedacos} pedaço${pedacos > 1 ? "s" : ""}`, TABUA.x, TABUA.y + 150, 20);
+  // As linhas pontilhadas de onde ainda falta cortar.
+  if (comGestos && !desliza) {
+    c.save();
+    c.strokeStyle = "rgba(176,87,122,0.75)";
+    c.lineWidth = 4;
+    c.setLineDash([12, 10]);
+    for (let j = d.feitos + 1; j < atual.pedacos; j++) {
+      // No pedaço que sobra (o último), que está deslocado como os outros na hora de desenhar.
+      const x = esq + (j * lado) / atual.pedacos + ((pedacos - 1) / 2) * 12;
+      c.beginPath();
+      c.moveTo(x, NA_TABUA.topo - 18);
+      c.lineTo(x, NA_TABUA.base + 8);
+      c.stroke();
+    }
+    c.restore();
+    if (d.feitos >= atual.pedacos - 1) rotulo(c, "Arraste para o lado ➜", TABUA.x, TABUA.y + 150, 20, "#3F8F5A");
+    else rotulo(c, `${pedacos} pedaço${pedacos > 1 ? "s" : ""}`, TABUA.x, TABUA.y + 150, 20);
+  } else rotulo(c, `${pedacos} pedaço${pedacos > 1 ? "s" : ""}`, TABUA.x, TABUA.y + 150, 20);
   // Os próximos da tábua, pequenos, no canto.
   const depois = d.cortes.slice(d.atual + 1);
   if (depois.length) {
     rotulo(c, "Depois:", 1150, 120, 16);
     depois.forEach((x, k) => figura(c, icone(ing(v, x.id)), 1150, 180 + k * 70, 60));
   }
+  const faca = arte.utensilio("faca");
+  // Riscando (gestos): a faca vai com o dedo, de ponta para baixo.
+  if (local.pegada?.tipo === "faca") {
+    figura(c, faca, local.ponteiro.x + 14, local.ponteiro.y - 70, 240 * (161 / 900), -0.12);
+    return;
+  }
   // A faca segue o dedo e desce no corte.
   const desce = t - local.corteEm < 0.16 ? Math.sin(((t - local.corteEm) / 0.16) * Math.PI) : 0;
   const fx = limitar(local.ponteiro.x, TABUA.x - lado / 2 - 20, TABUA.x + lado / 2 + 20);
   // 240 de altura: a ponta fica logo acima do ingrediente (y ≈ 290) e desce até o meio dele.
-  figura(c, arte.utensilio("faca"), fx + 14, 175 + desce * 115, 240 * (161 / 900), -0.12);
+  figura(c, faca, fx + 14, 175 + desce * 115, 240 * (161 / 900), -0.12);
 }
 
 function cenaPanela(c: Ctx, v: VistaDoJogo, t: number): void {
@@ -404,7 +733,25 @@ function cenaPanela(c: Ctx, v: VistaDoJogo, t: number): void {
   }
   if (todos) {
     barra(c, PANELA.x, 545, 320, d.precisa, d.mexidas);
-    rotulo(c, local.mexendo ? "Girando..." : "Gire o dedo dentro da panela", PANELA.x, 580, 16, "#8A6F80", null);
+    const girando = local.mexendo || local.pegada?.tipo === "mexer";
+    rotulo(c, girando ? "Girando..." : comGestos && d.mexidas >= d.precisa ? "Agora arraste a tampa até a panela" : "Gire o dedo dentro da panela", PANELA.x, 580, 16, "#8A6F80", null);
+  }
+  if (comGestos && !todos) {
+    // A fila do balcão: o que falta pôr, na ordem embaralhada dos botões; o dedo leva até a panela.
+    const fila = d.botoes.filter((k) => k >= d.naPanela);
+    fila.forEach((k, i) => {
+      const id = d.ordem[k]!;
+      const p = FILA(i, fila.length);
+      const naMao = local.pegada?.tipo === "ingrediente" && local.pegada.k === k;
+      const voando = local.voos.some((w) => w.id === id);
+      bolinha(c, p.x, p.y + 30, 44, "#4A3B47", 0.12);
+      if (naMao || voando) return;
+      const quica = dist(local.ponteiro, p) < 62 ? Math.sin(t * 10) * 4 - 6 : 0;
+      figura(c, icone(ing(v, id)), p.x, p.y + quica, 90);
+    });
+  }
+  if (comGestos && todos && local.pegada?.tipo !== "tampa" && t - local.tampaEm > 1.6) {
+    figura(c, arte.utensilio("tampa"), TAMPA_AO_LADO.x, TAMPA_AO_LADO.y, 220, 0.12);
   }
   // Tampando: a tampa desce sobre a panela.
   const tp = (t - local.tampaEm) / 0.35;
@@ -437,32 +784,48 @@ function cenaTemperar(c: Ctx, v: VistaDoJogo, t: number): void {
       bolinha(c, TIGELA.x + Math.cos(a) * r, TIGELA.y + Math.sin(a) * r * 0.75, 3.2, COR_DO_TEMPERO[k] ?? "#FFF", 0.95);
     }
   });
-  v.temperos.forEach((id, k) => {
+  v.temperos.forEach((_, k) => {
     const p = POTE(k);
-    const balanca = t - (local.poteEm[k] ?? -10) < 0.35 ? Math.sin((t - local.poteEm[k]!) * 40) * 0.25 : 0;
-    const perto = Math.abs(local.ponteiro.x - p.x) < 52 && Math.abs(local.ponteiro.y - p.y) < 62;
-    c.save();
-    c.translate(p.x, p.y + 50);
-    c.rotate(balanca);
-    c.translate(-p.x, -(p.y + 50));
-    // O pote de vidro com a tampa colorida.
-    c.fillStyle = "rgba(255,255,255,0.55)";
-    c.strokeStyle = "#8A6F80";
-    c.lineWidth = 3;
-    c.beginPath();
-    c.roundRect(p.x - 40, p.y - 34, 80, 84, 16);
-    c.fill();
-    c.stroke();
-    c.fillStyle = COR_DO_TEMPERO[k] ?? "#FFF";
-    c.beginPath();
-    c.roundRect(p.x - 44, p.y - 50, 88, 20, 8);
-    c.fill();
-    c.stroke();
-    figura(c, icone(ing(v, id)), p.x, p.y + 10 - (perto ? 4 : 0), 58);
-    c.restore();
     const n = d.postos[k] ?? 0;
+    if (local.pegada?.tipo === "pote" && local.pegada.k === k) {
+      // Na mão: fica a marca dele na prateleira.
+      bolinha(c, p.x, p.y + 44, 34, "#4A3B47", 0.12);
+    } else {
+      const balanca = t - (local.poteEm[k] ?? -10) < 0.35 ? Math.sin((t - local.poteEm[k]!) * 40) * 0.25 : 0;
+      const perto = Math.abs(local.ponteiro.x - p.x) < 52 && Math.abs(local.ponteiro.y - p.y) < 62;
+      desenharPote(c, v, k, p.x, p.y - (perto ? 4 : 0), balanca);
+    }
     if (n) rotulo(c, `×${n}`, p.x + 34, p.y - 40, 15, "#FFFFFF", "#B0577A");
   });
+  // A colher de provar, deitada ao lado da tigela (gestos: arraste até a tigela).
+  if (comGestos && local.pegada?.tipo !== "colher") {
+    const balanca = Math.sin(t * 3) * 0.04;
+    figura(c, arte.utensilio("colher"), COLHER_DE_PROVAR.x + 40, COLHER_DE_PROVAR.y, 200, -0.35 + balanca);
+    rotulo(c, "Provar", COLHER_DE_PROVAR.x + 10, COLHER_DE_PROVAR.y + 62, 14, "#8A6F80");
+  }
+}
+
+/** O pote de vidro com a tampa colorida (na prateleira ou na mão, girado para sacudir). */
+function desenharPote(c: Ctx, v: VistaDoJogo, k: number, x: number, y: number, giro: number, pivo: "base" | "meio" = "base"): void {
+  const py = pivo === "base" ? y + 50 : y + 8;
+  c.save();
+  c.translate(x, py);
+  c.rotate(giro);
+  c.translate(-x, -py);
+  c.fillStyle = "rgba(255,255,255,0.55)";
+  c.strokeStyle = "#8A6F80";
+  c.lineWidth = 3;
+  c.beginPath();
+  c.roundRect(x - 40, y - 34, 80, 84, 16);
+  c.fill();
+  c.stroke();
+  c.fillStyle = COR_DO_TEMPERO[k] ?? "#FFF";
+  c.beginPath();
+  c.roundRect(x - 44, y - 50, 88, 20, 8);
+  c.fill();
+  c.stroke();
+  figura(c, icone(ing(v, v.temperos[k] ?? "")), x, y + 10, 58);
+  c.restore();
 }
 
 function cenaFogo(c: Ctx, v: VistaDoJogo, t: number, agora: number): void {
@@ -475,8 +838,10 @@ function cenaFogo(c: Ctx, v: VistaDoJogo, t: number, agora: number): void {
   const fa = figura(c, arte.utensilio("fogao_lado"), FOGAO.x, FOGAO.y, FOGAO.l);
   const topo = FOGAO.y - fa / 2;
   if (noPonto) brilhoEm(c, FOGAO.x, 380, 300, "rgba(255,227,138,0.9)", 0.55 + 0.25 * Math.sin(t * 10));
-  const pa = figura(c, arte.utensilio("panela_lado"), FOGAO.x, topo + 12 - 177 / 2, 400);
-  const borda = topo + 12 - pa;
+  // Gestos: a panela vai com o dedo (puxar para cima tira do fogo); solta, volta ao lugar.
+  const { dx, dy } = deslocamento(t);
+  const pa = figura(c, arte.utensilio("panela_lado"), FOGAO.x + dx, topo + 12 - 177 / 2 + dy, 400);
+  const borda = topo + 12 - pa + dy;
   // As chamas lambendo o fundo da panela (na frente dela: atrás, a panela esconderia tudo).
   const base = topo + 22;
   for (let k = 0; k < 11; k++) {
@@ -496,8 +861,8 @@ function cenaFogo(c: Ctx, v: VistaDoJogo, t: number, agora: number): void {
   }
   // A tampa pula quando está perto do ponto.
   const pulo = progresso > 0.65 && !queimando ? Math.abs(Math.sin(t * (10 + progresso * 14))) * 7 * progresso : 0;
-  figura(c, arte.utensilio("tampa"), FOGAO.x, borda + 8 - pulo, 330, Math.sin(t * 23) * 0.02 * progresso);
-  vaporDe(FOGAO.x, borda - 20, queimando ? 0.5 : 0.08 + progresso * 0.45, queimando);
+  figura(c, arte.utensilio("tampa"), FOGAO.x + dx, borda + 8 - pulo, 330, Math.sin(t * 23) * 0.02 * progresso);
+  vaporDe(FOGAO.x + dx, borda - 20, queimando ? 0.5 : 0.08 + progresso * 0.45, queimando);
   if (noPonto && Math.random() < 0.25) soltar({ x: FOGAO.x + (Math.random() - 0.5) * 300, y: borda + Math.random() * 120, vx: 0, vy: -30, g: 0, max: 0.6, cor: "#FFE38A", r: 9, tipo: "brilho" });
   relogio(c, 1165, 160, passou, d.espera, folga);
   rotulo(c, queimando ? "Passou do ponto!" : noPonto ? "No ponto! Tire agora" : "Esquentando...", 1165, 236, 15, noPonto ? "#3F8F5A" : "#4A3B47");
@@ -514,21 +879,30 @@ function cenaFrigideira(c: Ctx, v: VistaDoJogo, t: number, agora: number): void 
   const noPonto = Math.abs(passou - alvo) <= folga;
   const queimando = passou > alvo + folga;
   figura(c, arte.utensilio("boca_cima"), FRIGIDEIRA.x, FRIGIDEIRA.y, 330);
-  // Frigideira: a arte tem o cabo à direita e o centro da panela a ~25% da largura.
+  // O prato do lado (gestos: o que fritou vai para ele). Depois de tirar, fica servido nele.
+  if (comGestos) {
+    figura(c, arte.utensilio("prato"), PRATO_FINAL.x, PRATO_FINAL.y, 210);
+    const voando = local.voos.some((w) => w.fica && w.x1 === PRATO_FINAL.x);
+    if (t - local.saiuEm < 5 && !voando) figura(c, icone(ing(v, v.frigideira)), PRATO_FINAL.x, PRATO_FINAL.y - 10, 150);
+    else if (d.virouEm !== null && local.pegada?.tipo !== "peixe" && t - local.saiuEm >= 5) rotulo(c, "Prato", PRATO_FINAL.x, PRATO_FINAL.y + 78, 14, "#8A6F80");
+  }
+  // Frigideira: a arte tem o cabo à direita e o centro da panela a ~25% da largura. Gestos: o puxão para cima a levanta.
+  const { dy } = deslocamento(t);
+  const fy = FRIGIDEIRA.y + dy;
   const l = 620;
-  figura(c, arte.utensilio("frigideira"), FRIGIDEIRA.x + l / 2 - l * 0.255, FRIGIDEIRA.y, l);
-  bolinha(c, FRIGIDEIRA.x, FRIGIDEIRA.y, FRIGIDEIRA.r - 18, "#F2C14E", 0.18);
-  if (noPonto) brilhoEm(c, FRIGIDEIRA.x, FRIGIDEIRA.y, 230, "rgba(255,227,138,0.95)", 0.5 + 0.3 * Math.sin(t * 10));
+  figura(c, arte.utensilio("frigideira"), FRIGIDEIRA.x + l / 2 - l * 0.255, fy, l);
+  bolinha(c, FRIGIDEIRA.x, fy, FRIGIDEIRA.r - 18, "#F2C14E", 0.18);
+  if (noPonto) brilhoEm(c, FRIGIDEIRA.x, fy, 230, "rgba(255,227,138,0.95)", 0.5 + 0.3 * Math.sin(t * 10));
   // O que está fritando: vira no ar (meio segundo) e fica douradinho do outro lado.
   const vp = (t - local.viradaEm) / 0.5;
   const voando = vp >= 0 && vp < 1;
   const sobe = voando ? Math.sin(vp * Math.PI) * 110 : 0;
   const escala = voando ? Math.cos(vp * Math.PI * 2) : 1;
   const x = ing(v, v.frigideira);
-  const im = t - local.saiuEm < 5 ? null : icone(x);
+  const im = t - local.saiuEm < 5 || local.pegada?.tipo === "peixe" ? null : icone(x);
   if (im) {
     c.save();
-    c.translate(FRIGIDEIRA.x, FRIGIDEIRA.y - sobe);
+    c.translate(FRIGIDEIRA.x, fy - sobe);
     c.scale(1, Math.abs(escala) < 0.08 ? 0.08 : escala);
     if (virou || (voando && vp > 0.5)) c.filter = queimando ? "sepia(1) brightness(0.45)" : "sepia(0.55) saturate(1.5) brightness(0.9)";
     else if (queimando) c.filter = "sepia(0.9) brightness(0.55)";
@@ -587,9 +961,10 @@ export function desenhar(c: Ctx, v: VistaDoJogo | null, t: number, agora: number
   for (const w of local.voos) {
     const p = suave((t - w.inicio) / w.dur);
     const x = w.x0 + (w.x1 - w.x0) * p;
-    const y = w.y0 + (w.y1 - w.y0) * p - Math.sin(p * Math.PI) * 120;
-    figura(c, arte.ingrediente(w.id, w.emoji), x, y, w.lado * (1 - 0.25 * p), p * Math.PI * 1.5);
+    const y = w.y0 + (w.y1 - w.y0) * p - (w.baixo ? 0 : Math.sin(p * Math.PI) * 120);
+    figura(c, arte.ingrediente(w.id, w.emoji), x, y, w.lado * (1 - (w.baixo ? 0 : 0.25) * p), w.baixo ? 0 : p * Math.PI * 1.5);
   }
   andarParticulas(c, dt);
+  if (v) desenharPegada(c, v, t);
   c.restore();
 }
