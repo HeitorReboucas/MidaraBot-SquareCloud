@@ -21,6 +21,7 @@ import {
 } from "../../ui/container.ts";
 import { galhos, kaomoji, lista, ornar } from "../../ui/enfeites.ts";
 import { anexos, type Anexos } from "../../ui/icone.ts";
+import { imagemDaCarta, imagemDaVitrine } from "../carta-da-raca.ts";
 import { anexoDaImagem, caminhoDaImagem, IMAGEM_MAX_MB, type Uso } from "./dados.ts";
 import {
   ETAPAS, GENEROS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, SEXOS, etapaFeita, generoEmTexto, generoPorChave, proximaEtapa, sexoPorChave,
@@ -236,13 +237,14 @@ function blocoDePendencias(r: Rascunho): Filho[] {
   ];
 }
 
-function corpoDaEtapa(r: Rascunho, etapa: Etapa): Filho[] {
+function corpoDaEtapa(r: Rascunho, etapa: Etapa, vitrine: string | null = null): Filho[] {
   const raca = racaPorChave(r.raca);
   switch (etapa) {
     case "raca":
+      // A vitrine das raças em imagem (carta-da-raca.ts); sem ela, a lista em texto.
       return [
-        texto(lista(RACAS.map((x) => `${x.emoji} **${x.nome}** ${chanceEmTexto(x)} — ${x.destaque}`), "fita") +
-          "\n-# O sorteio acontece **uma vez só**: nem recomeçar a ficha refaz."),
+        vitrine ? imagem(vitrine, "As raças do sorteio") : texto(lista(RACAS.map((x) => `${x.emoji} **${x.nome}** ${chanceEmTexto(x)} — ${x.destaque}`), "fita")),
+        texto("-# O sorteio acontece **uma vez só**: nem recomeçar a ficha refaz."),
         divisoria(),
         linha(botao({ id: "ficha:rolar:raca", rotulo: "Rolar raça", emoji: "🎲", estilo: ButtonStyle.Primary })),
       ];
@@ -375,6 +377,16 @@ function respostaDaEtapa(r: Rascunho, etapa: Etapa, a: Anexos): Filho[] {
 
 const SO_CONTINUAR: Etapa[] = ["raca", "atributos"];
 
+/** Desenha uma imagem e põe nos anexos; se o desenho falhar, devolve null (a tela cai no texto). */
+async function desenhoOuNada(desenhar: () => Promise<Buffer>, a: Anexos, nome: string): Promise<string | null> {
+  try {
+    return a.incluir({ arquivo: new AttachmentBuilder(await desenhar(), { name: nome }), url: `attachment://${nome}` });
+  } catch (e) {
+    console.error(`Desenho ${nome}:`, e);
+    return null;
+  }
+}
+
 /** A tela do tópico no estado atual do rascunho. `erro`: aviso curto em cima dos botões. */
 export async function telaDoTopico(r: Rascunho, erro?: string): Promise<Payload> {
   const a = anexos();
@@ -395,10 +407,12 @@ export async function telaDoTopico(r: Rascunho, erro?: string): Promise<Payload>
     const banner = etapa === "raca" && raca ? `raca_${raca.chave}` : `ficha_${etapa}`;
     const nomeDoTitulo = etapa === "raca" && raca ? `Você é ${raca.nome}!` : etapa === "atributos" ? "Seu potencial" : "Ficou assim?";
     const sub = SO_CONTINUAR.includes(etapa) ? "Sorteado, não se refaz" : "Continue, ou refaça se quiser mudar";
+    // A raça revelada vira a CARTA dela (lore, traços, atributos, combate); a nota da raça fica embaixo.
+    const carta = etapa === "raca" && raca ? await desenhoOuNada(() => imagemDaCarta(COR.personagens, raca, "VOCÊ É"), a, "raca.webp") : null;
     return cartao("personagens", [
       tituloComIcone(await retrato(a, r), "✅", nomeDoTitulo, sub, "coracao", linhasDoTopo(r)),
       divisoria(),
-      ...respostaDaEtapa(r, etapa, a),
+      ...(carta ? [imagem(carta, raca!.nome), raca!.nota ? texto(`-# ${raca!.nota}`) : null] : respostaDaEtapa(r, etapa, a)),
       ...alerta,
       divisoria(),
       linha(
@@ -410,11 +424,12 @@ export async function telaDoTopico(r: Rascunho, erro?: string): Promise<Payload>
 
   const etapa = proximaEtapa(r);
   if (etapa) {
+    const vitrine = etapa === "raca" ? await desenhoOuNada(() => imagemDaVitrine(COR.personagens), a, "racas.webp") : null;
     return cartao("personagens", [
       tituloComIcone(await retrato(a, r), EMOJI_DA_ETAPA[etapa], pergunta(r, etapa), null, "sakura", linhasDoTopo(r)),
       ...blocoDePendencias(r),
       divisoria(),
-      ...corpoDaEtapa(r, etapa),
+      ...corpoDaEtapa(r, etapa, vitrine),
       ...alerta,
     ], { banner: `ficha_${etapa}`, anexos: a.lista });
   }
