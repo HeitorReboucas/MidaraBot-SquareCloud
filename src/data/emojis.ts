@@ -54,7 +54,7 @@ export const EMOJIS: Record<string, readonly string[]> = {
   comida: ["🍜"],
   doces_e_cafe: ["☕"],
   loja: ["🛍️"],
-  transporte: ["🚉", "🚇", "🚦", "🚌", "🚕"],
+  transporte: ["🚉", "🚇", "🚦"],
   rua: ["🌆", "🌃", "🏙️", "🏯", "🏮"],
   vida_noturna: ["🍸", "🎵", "🍻"],
   lazer: ["🎡"],
@@ -478,6 +478,9 @@ export const EMOJIS: Record<string, readonly string[]> = {
   janela: ["🪟"],
   mais: ["➕"],
   menos: ["➖"],
+  // Lote 45: táxi e ônibus (usavam a arte do trem, rp_transporte).
+  taxi: ["🚕"],
+  onibus: ["🚌"],
 };
 
 const semVariacao = (e: string) => e.replace(/️/g, "");
