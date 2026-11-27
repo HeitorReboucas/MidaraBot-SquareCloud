@@ -557,11 +557,10 @@ quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido d
 - Mudou comando, grupo ou opção: o bot registra sozinho ao ligar (deploy); `npm run comandos` faz na hora. O teste
   `tests/comandos.test.ts` confere o formato.
 
-### 6. Servidor 16+; personagem é sempre maior de idade
+### 6. Servidor +18; personagem é sempre maior de idade
 
-**Membros**: servidor **16+** (pedido do dono, 25/11/2026; antes era +18). Conteúdo **NSFW é proibido para
-menores de 18** (não envia, não recebe, não participa; envolver menor é banimento direto); para maiores de 18,
-NSFW só em canal específico restrito por idade. Isso aparece na Triagem (`src/data/comunidade.ts`), na descrição
+**Membros**: servidor **+18** (pedido do dono, 27/11/2026; foi 16+ de 25 a 27/11, não volte a ele). NSFW só em canal
+específico restrito por idade. Isso aparece na Triagem (`src/data/comunidade.ts`), na descrição
 do servidor, no tópico do 📜・regras, nas boas-vindas e nas regras (`src/mensagens/info.ts`).
 
 **Personagens**: em qualquer raça: corpo, aparência e jeito de adulto, idade mínima 18 e máxima pela raça
