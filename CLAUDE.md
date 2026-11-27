@@ -165,7 +165,9 @@ Já funcionam (24/11/2026):
   sistemas): a tela **Hoje** (`/perfil` e a tela inicial do `/celular`) junta agenda (turnos, aulas, parcela, contas, obras, fome/sede,
   com o que está vencido em destaque), **missões** (3 do dia e 2 da semana, sorteadas por pessoa só entre as possíveis; cada sistema
   chama `registrarAcao` quando a coisa acontece: rp, turno, turno_bom, aula, presente, cozinhar, capricho, compra, viagem, post;
-  🎁 Resgatar dá XP e Mi-Yens da reserva, numa transação), **conquistas** (marcos da vida toda e de nível; selos no `/perfil`),
+  🎁 Resgatar dá XP e Mi-Yens da reserva, numa transação), **55 conquistas** (pedido do dono: 50+; escada por ação e por nível,
+  `cq`/`nv` em missoes.ts; os 15 ids antigos não mudam; a tela agrupa por `GRUPOS_DE_CONQUISTA` com os selos e a próxima, porque a
+  lista inteira passa dos 4000 caracteres; o `/perfil` mostra os 8 selos mais recentes e o total),
   🍙 **Consumo rápido** e o **resumo do dia por DM** (DESLIGADO por padrão; quem liga recebe uma DM por dia a partir das 10h, só com
   pendência: a regra "notificação só no celular" continua para quem não ligou). **Conforto** (mesma revisão): 🧥 **conjuntos de
   acessórios** (3, salvar e trocar com um clique), 🔁 **Comprar de novo** no balcão e no MiMarket (a última compra de cada loja) e o

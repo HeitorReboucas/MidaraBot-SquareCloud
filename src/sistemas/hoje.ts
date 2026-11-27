@@ -19,7 +19,7 @@ import { empregoDe } from "./empregos.ts";
 import { aulasHoje, limiteDeAulas } from "./estudos.ts";
 import { matriculaAtiva } from "./estudos-dados.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { CONQUISTAS_LISTA, conferirConquistas, conquistasDe, marcarResgate, missoesDe, type MissaoAgora, type Pode } from "./missoes.ts";
+import { CONQUISTAS_LISTA, GRUPOS_DE_CONQUISTA, conferirConquistas, conquistasDe, marcarResgate, missoesDe, type MissaoAgora, type Pode } from "./missoes.ts";
 import { consumiveisDe, consumirUm, ienes, mochilaDe } from "./mochila.ts";
 import { MORADIAS_, moraEm } from "./moradia.ts";
 import { necessidadesDe, textoDoCorpo } from "./necessidades.ts";
@@ -98,11 +98,18 @@ export async function telaHoje(u: string, cor: number, recado?: Recado, agora = 
   ], { efemera: true, modulo: "perfil" });
 }
 
-async function telaConquistas(u: string, cor: number): Promise<Payload> {
+export async function telaConquistas(u: string, cor: number): Promise<Payload> {
   const tem = new Set(conquistasDe(u).map((c) => c.id));
+  // Uma linha por grupo (55 conquistas em lista passavam dos 4000 caracteres do Discord): os selos ganhos e a próxima.
+  const linhas = GRUPOS_DE_CONQUISTA.map((g) => {
+    const doGrupo = CONQUISTAS_LISTA.filter(g.de);
+    const ganhas = doGrupo.filter((c) => tem.has(c.id));
+    const proxima = doGrupo.find((c) => !tem.has(c.id));
+    return `${g.emoji} **${g.nome}** ${ganhas.length}/${doGrupo.length} ${ganhas.map((c) => c.emoji).join("")}\n-# ${proxima ? `Próxima: **${proxima.nome}** (${proxima.texto})` : "Completo! ✨"}`;
+  });
   return cartao(cor, [
-    texto(`## 🏅 Conquistas\n-# ${tem.size} de ${CONQUISTAS_LISTA.length} ・ elas aparecem como selos no seu /perfil`),
-    texto(lista(CONQUISTAS_LISTA.map((c) => `${tem.has(c.id) ? c.emoji : "🔒"} **${c.nome}** ・ ${c.texto}`))),
+    texto(`## 🏅 Conquistas\n-# ${tem.size} de ${CONQUISTAS_LISTA.length} ・ as mais recentes aparecem como selos no seu /perfil`),
+    texto(linhas.join("\n")),
     linha(botao({ id: "hoje:ver", rotulo: "Voltar", emoji: "↩️" })),
   ], { efemera: true, modulo: "perfil" });
 }

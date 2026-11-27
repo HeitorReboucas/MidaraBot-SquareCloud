@@ -107,22 +107,77 @@ export function marcarResgate(u: string, m: MissaoAgora, agora = Date.now()): bo
 // ---------------- Conquistas ----------------
 
 export interface Conquista { id: string; nome: string; emoji: string; texto: string; acao?: Acao; nivel?: number; meta: number }
+/** Conquista de contagem: o id fica "<prefixo><meta>" (os 15 primeiros ids não mudam: quem já ganhou continua com eles). */
+const cq = (prefixo: string, acao: Acao, meta: number, nome: string, emoji: string, texto: string): Conquista =>
+  ({ id: `${prefixo}${meta}`, nome, emoji, texto: `${meta.toLocaleString("pt-BR")} ${texto}`, acao, meta });
+const nv = (meta: number, nome: string, emoji: string): Conquista => ({ id: `nivel${meta}`, nome, emoji, texto: `Nível ${meta}`, nivel: meta, meta });
+
+/** 55 conquistas em escada por ação (pedido do dono, 26/11/2026: "no mínimo 50, nem que seja só mudança numérica"). */
 export const CONQUISTAS_LISTA: readonly Conquista[] = [
-  { id: "rp100", nome: "Contador(a) de histórias", emoji: "📖", texto: "100 mensagens de RP", acao: "rp", meta: 100 },
-  { id: "rp1000", nome: "Lenda do RP", emoji: "📚", texto: "1.000 mensagens de RP", acao: "rp", meta: 1_000 },
-  { id: "turno10", nome: "Trabalhador(a)", emoji: "💼", texto: "10 turnos", acao: "turno", meta: 10 },
-  { id: "turno100", nome: "Funcionário(a) do mês", emoji: "🏆", texto: "100 turnos", acao: "turno", meta: 100 },
-  { id: "bom25", nome: "Caprichoso(a)", emoji: "⭐", texto: "25 turnos Bom ou Excelente", acao: "turno_bom", meta: 25 },
-  { id: "aula20", nome: "Estudioso(a)", emoji: "🎓", texto: "20 aulas", acao: "aula", meta: 20 },
-  { id: "presente10", nome: "Coração generoso", emoji: "💝", texto: "10 presentes dados", acao: "presente", meta: 10 },
-  { id: "cozinha20", nome: "Mão na massa", emoji: "🍳", texto: "20 pratos cozinhados", acao: "cozinhar", meta: 20 },
-  { id: "capricho10", nome: "Chef de verdade", emoji: "👩‍🍳", texto: "10 pratos com capricho", acao: "capricho", meta: 10 },
-  { id: "compra50", nome: "Freguês(a) fiel", emoji: "🛍️", texto: "50 compras", acao: "compra", meta: 50 },
-  { id: "viagem10", nome: "Cidadão(ã) do mundo", emoji: "🗾", texto: "10 viagens", acao: "viagem", meta: 10 },
-  { id: "post10", nome: "Influencer", emoji: "📸", texto: "10 posts no MiGram", acao: "post", meta: 10 },
-  { id: "nivel10", nome: "Veterano(a) em formação", emoji: "🌱", texto: "Nível 10", nivel: 10, meta: 10 },
-  { id: "nivel25", nome: "Figura conhecida", emoji: "🌸", texto: "Nível 25", nivel: 25, meta: 25 },
-  { id: "nivel50", nome: "Lenda de Midara", emoji: "👑", texto: "Nível 50", nivel: 50, meta: 50 },
+  // ✍️ RP
+  cq("rp", "rp", 10, "Primeiras linhas", "✏️", "mensagens de RP"),
+  cq("rp", "rp", 50, "Pegando o ritmo", "📝", "mensagens de RP"),
+  cq("rp", "rp", 100, "Contador(a) de histórias", "📖", "mensagens de RP"),
+  cq("rp", "rp", 250, "Roteirista", "🎬", "mensagens de RP"),
+  cq("rp", "rp", 500, "Romancista", "🖋️", "mensagens de RP"),
+  cq("rp", "rp", 1_000, "Lenda do RP", "📚", "mensagens de RP"),
+  cq("rp", "rp", 2_500, "Autor(a) consagrado(a)", "🏛️", "mensagens de RP"),
+  cq("rp", "rp", 5_000, "Voz de Midara", "🌌", "mensagens de RP"),
+  // 💼 Trabalho
+  cq("turno", "turno", 1, "Primeiro expediente", "🪪", "turno"),
+  cq("turno", "turno", 10, "Trabalhador(a)", "💼", "turnos"),
+  cq("turno", "turno", 25, "Batendo ponto", "⏰", "turnos"),
+  cq("turno", "turno", 50, "Veterano(a) da firma", "🗂️", "turnos"),
+  cq("turno", "turno", 100, "Funcionário(a) do mês", "🏆", "turnos"),
+  cq("turno", "turno", 250, "Pilar da empresa", "🏢", "turnos"),
+  cq("bom", "turno_bom", 5, "Bom de serviço", "👍", "turnos Bom ou Excelente"),
+  cq("bom", "turno_bom", 25, "Caprichoso(a)", "⭐", "turnos Bom ou Excelente"),
+  cq("bom", "turno_bom", 50, "Exemplo da equipe", "🌟", "turnos Bom ou Excelente"),
+  cq("bom", "turno_bom", 100, "Perfeccionista", "💫", "turnos Bom ou Excelente"),
+  // 🎓 Estudos
+  cq("aula", "aula", 1, "Primeiro dia de aula", "🎒", "aula"),
+  cq("aula", "aula", 20, "Estudioso(a)", "🎓", "aulas"),
+  cq("aula", "aula", 50, "Rato de biblioteca", "📚", "aulas"),
+  cq("aula", "aula", 100, "Mestre dos cadernos", "🧠", "aulas"),
+  // 💝 Presentes
+  cq("presente", "presente", 1, "Primeiro mimo", "🎀", "presente dado"),
+  cq("presente", "presente", 10, "Coração generoso", "💝", "presentes dados"),
+  cq("presente", "presente", 25, "Papai Noel de Midara", "🎁", "presentes dados"),
+  cq("presente", "presente", 50, "Pura generosidade", "💖", "presentes dados"),
+  // 🍳 Cozinha
+  cq("cozinha", "cozinhar", 1, "Primeira panela", "🥄", "prato cozinhado"),
+  cq("cozinha", "cozinhar", 20, "Mão na massa", "🍳", "pratos cozinhados"),
+  cq("cozinha", "cozinhar", 50, "Cozinheiro(a) de mão cheia", "🍲", "pratos cozinhados"),
+  cq("cozinha", "cozinhar", 100, "Banquete em casa", "🍱", "pratos cozinhados"),
+  cq("capricho", "capricho", 1, "Com carinho", "🧁", "prato com capricho"),
+  cq("capricho", "capricho", 10, "Chef de verdade", "👩‍🍳", "pratos com capricho"),
+  cq("capricho", "capricho", 25, "Estrela da cozinha", "🌟", "pratos com capricho"),
+  cq("capricho", "capricho", 50, "Mestre-cuca", "🍣", "pratos com capricho"),
+  // 🛍️ Compras
+  cq("compra", "compra", 1, "Primeira compra", "🛒", "compra"),
+  cq("compra", "compra", 10, "Cliente da casa", "🧾", "compras"),
+  cq("compra", "compra", 50, "Freguês(a) fiel", "🛍️", "compras"),
+  cq("compra", "compra", 100, "Rei/rainha do shopping", "💳", "compras"),
+  cq("compra", "compra", 250, "Consumista assumido(a)", "💸", "compras"),
+  // 🚆 Viagem
+  cq("viagem", "viagem", 1, "Pé na estrada", "🎫", "viagem"),
+  cq("viagem", "viagem", 10, "Cidadão(ã) do mundo", "🗾", "viagens"),
+  cq("viagem", "viagem", 25, "Mochileiro(a)", "🧭", "viagens"),
+  cq("viagem", "viagem", 50, "Passaporte carimbado", "✈️", "viagens"),
+  // 📸 MiGram
+  cq("post", "post", 1, "Primeiro clique", "📷", "post no MiGram"),
+  cq("post", "post", 10, "Influencer", "📸", "posts no MiGram"),
+  cq("post", "post", 25, "Feed impecável", "🖼️", "posts no MiGram"),
+  cq("post", "post", 50, "Celebridade do MiGram", "🤳", "posts no MiGram"),
+  // 🌱 Nível
+  nv(5, "Chegando na cidade", "🌿"),
+  nv(10, "Veterano(a) em formação", "🌱"),
+  nv(15, "Rosto conhecido", "🍀"),
+  nv(20, "Morador(a) de raiz", "🌳"),
+  nv(25, "Figura conhecida", "🌸"),
+  nv(30, "Referência da cidade", "🏮"),
+  nv(40, "Lenda viva", "🔥"),
+  nv(50, "Lenda de Midara", "👑"),
 ];
 
 /** Liga as conquistas que chegaram (com o nível atual). Devolve as NOVAS. */
@@ -134,3 +189,22 @@ export function conferirConquistas(u: string, nivel: number, agora = Date.now())
   return novas;
 }
 export const conquistasDe = (u: string) => CONQUISTAS_LISTA.filter((c) => CONQUISTAS.pegar(u)?.[c.id]);
+/** As conquistas de alguém da mais nova para a mais antiga (o /perfil mostra só as últimas: 55 selos não cabem). */
+export const conquistasRecentes = (u: string) => {
+  const tem = CONQUISTAS.pegar(u) ?? {};
+  return conquistasDe(u).sort((a, b) => (tem[b.id] ?? 0) - (tem[a.id] ?? 0));
+};
+/** Os grupos da tela (uma linha por grupo: o que já tem e a próxima). */
+export const GRUPOS_DE_CONQUISTA: readonly { nome: string; emoji: string; de: (c: Conquista) => boolean }[] = [
+  { nome: "RP", emoji: "✍️", de: (c) => c.acao === "rp" },
+  { nome: "Trabalho", emoji: "💼", de: (c) => c.acao === "turno" },
+  { nome: "Turnos caprichados", emoji: "⭐", de: (c) => c.acao === "turno_bom" },
+  { nome: "Estudos", emoji: "🎓", de: (c) => c.acao === "aula" },
+  { nome: "Presentes", emoji: "💝", de: (c) => c.acao === "presente" },
+  { nome: "Cozinha", emoji: "🍳", de: (c) => c.acao === "cozinhar" },
+  { nome: "Com capricho", emoji: "👩‍🍳", de: (c) => c.acao === "capricho" },
+  { nome: "Compras", emoji: "🛍️", de: (c) => c.acao === "compra" },
+  { nome: "Viagens", emoji: "🗾", de: (c) => c.acao === "viagem" },
+  { nome: "MiGram", emoji: "📸", de: (c) => c.acao === "post" },
+  { nome: "Nível", emoji: "🌱", de: (c) => !!c.nivel },
+];
