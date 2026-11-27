@@ -14,6 +14,7 @@ import { cidadePorChave } from "../data/cidades.ts";
 import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
 import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
 import { textoDosAcessorios } from "./acessorios-dados.ts";
+import { linhaDeCombate } from "./combate.ts";
 import { CONQUISTAS_LISTA, conquistasDe, conquistasRecentes } from "./missoes.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { desenharFicha, type DadosDaImagem } from "../ui/ficha-imagem.ts";
@@ -109,6 +110,9 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     ...(avisos ? [divisoria(), texto(avisos)] : []),
     // Acessórios limpos somam no atributo (a imagem mostra só a ficha): src/sistemas/acessorios-dados.ts.
     ...(textoDosAcessorios(f.usuario) ? [texto(textoDosAcessorios(f.usuario)!)] : []),
+    // Status de combate (src/sistemas/combate.ts): prontos para quando o combate e os poderes chegarem.
+    texto(`⚔️ **Combate** ${linhaDeCombate(f.usuario)}
+-# Ataque, Defesa, Precisão, Esquiva, Foco e Iniciativa ・ veja o guia ⚔️ Combate`),
     // Conquistas (src/sistemas/missoes.ts): os selos de quem é dono da ficha.
     ...(conquistasDe(f.usuario).length ? [texto(`🏅 ${conquistasRecentes(f.usuario).slice(0, 8).map((c) => c.emoji).join(" ")} ・ ${conquistasDe(f.usuario).length} de ${CONQUISTAS_LISTA.length} conquistas`)] : []),
     // Afinidade com quem está olhando (presentes pelo /dar, src/sistemas/afinidade.ts).

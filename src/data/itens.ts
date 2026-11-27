@@ -17,6 +17,7 @@
 // senão a arte do item apareceria lá também.
 
 import { reajustado } from "./reajuste.ts";
+import type { Efeito } from "./racas.ts";
 
 export type ChaveCategoria = "comida" | "bebidas" | "saude" | "celulares" | "presentes" | "acessorios" | "especiais";
 export type Raridade = "comum" | "incomum" | "raro" | "lendario";
@@ -120,9 +121,33 @@ export const MARCAS: Record<EstiloDeAcessorio, Record<TierDeAcessorio, string>> 
   trabalho: { 1: "Hoshizora Basics", 2: "Kōgu Works", 3: "Takumi Pro", 4: "Meijin Kōbō" },
 };
 const ATRIBUTO_DO_ESTILO: Record<EstiloDeAcessorio, string> = { formal: "Social", esportivo: "Corpo", intelectual: "Mental", trabalho: "Destreza" };
+
+/**
+ * Os bônus PEQUENOS de cada acessório limpo, além do atributo (pedido do dono, 27/11/2026): um status de combate e um bônus de
+ * vida por ESTILO, crescendo com o tier (☆ Comum, ✦ De marca, ❀ Grife, ♛ Luxo). Somam em tudo pelo `efeitoDe` (tracos.ts).
+ */
+const PONTOS = [0, 1, 1, 2, 3] as const;
+const PCT = [0, 1, 2, 3, 5] as const;
+export const EFEITO_DO_ACESSORIO: Record<EstiloDeAcessorio, (t: TierDeAcessorio) => Efeito> = {
+  formal: (t) => ({ combate: { iniciativa: PONTOS[t] }, afinidade: PCT[t] }),
+  esportivo: (t) => ({ combate: { ataque: PONTOS[t], esquiva: PONTOS[t] - 1 }, gasto: { fome: 1 - PCT[t] / 100, sede: 1 - PCT[t] / 100, energia: 1 - PCT[t] / 100, higiene: 1 - PCT[t] / 100 } }),
+  intelectual: (t) => ({ combate: { foco: PONTOS[t] }, xp: PCT[t] }),
+  trabalho: (t) => ({ combate: { precisao: PONTOS[t] }, minigame: { corpo: PONTOS[t], destreza: PONTOS[t], mental: PONTOS[t], social: PONTOS[t] } }),
+};
+const NOME_DO_COMBATE: Record<string, string> = { ataque: "Ataque", defesa: "Defesa", precisao: "Precisão", esquiva: "Esquiva", foco: "Foco", iniciativa: "Iniciativa" };
+/** "+1 Iniciativa, +2% afinidade": o texto dos bônus pequenos. */
+export function textoDoEfeitoDoAcessorio(estilo: EstiloDeAcessorio, t: TierDeAcessorio): string {
+  const e = EFEITO_DO_ACESSORIO[estilo](t);
+  const partes = Object.entries(e.combate ?? {}).filter(([, v]) => v).map(([k, v]) => `+${v} ${NOME_DO_COMBATE[k]}`);
+  if (e.afinidade) partes.push(`+${e.afinidade}% afinidade`);
+  if (e.xp) partes.push(`+${e.xp}% XP de RP`);
+  if (e.gasto) partes.push(`corpo gasta ${PCT[t]}% menos`);
+  if (e.minigame) partes.push(`+${PONTOS[t]} s nos minigames`);
+  return partes.join(", ");
+}
 const acess = (id: string, nome: string, emoji: string, estilo: EstiloDeAcessorio, tier: TierDeAcessorio, preco: number) => {
   const t = TIERS_DE_ACESSORIO[tier];
-  return item(id, nome, emoji, "acessorios", t.raridade, `${t.marca} ${t.nome} ・ ${MARCAS[estilo][tier]}: +${t.bonus} ${ATRIBUTO_DO_ESTILO[estilo]} enquanto limpo`, { acessorio: { estilo, tier }, preco });
+  return item(id, nome, emoji, "acessorios", t.raridade, `${t.marca} ${t.nome} ・ ${MARCAS[estilo][tier]}: +${t.bonus} ${ATRIBUTO_DO_ESTILO[estilo]}, ${textoDoEfeitoDoAcessorio(estilo, tier)} enquanto limpo`, { acessorio: { estilo, tier }, preco });
 };
 
 export const ITENS: readonly ItemDoCatalogo[] = [

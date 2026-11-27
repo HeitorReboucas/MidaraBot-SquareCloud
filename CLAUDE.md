@@ -175,6 +175,15 @@ Já funcionam (24/11/2026):
   Midōsuji). As 3 lojas novas são empresas com minigame. Equipar pelo botão 🎀 do item na mochila ou `/perfil` → 🎀 Acessórios; o
   perfil mostra o bônus. `/admin mochila limpar-acessorios`. Guia 🎀 Acessórios. Arte no ar (lote 35, 27/11/2026).
   O menu de lojas do MiMarket segue a rolagem (passaram de 25).
+  **Bônus pequenos** (pedido do dono, 27/11/2026; `EFEITO_DO_ACESSORIO` em itens.ts, `efeitoDosAcessorios`): além do atributo, cada
+  acessório LIMPO dá, pelo estilo e crescendo com o tier (pontos 1/1/2/3, % 1/2/3/5): 👔 Iniciativa + afinidade, 🏃 Ataque (+Esquiva
+  do ✦ em diante) + corpo gasta menos, 👓 Foco + XP de RP, 🛠️ Precisão + segundos em todo minigame. Entram pelo `efeitoDe` (raça +
+  acessórios), então todo sistema que lia o traço da raça já soma.
+- **⚔️ Status de combate** (`src/sistemas/combate.ts`, `STATUS_DE_COMBATE` em racas.ts; pedido do dono, 27/11/2026: a BASE do
+  combate, ainda sem lutas): Ataque (Corpo+Corpo), Defesa (Corpo+Destreza), Precisão (Destreza+Destreza), Esquiva (Destreza+Mental),
+  Foco (Mental+Mental, base dos poderes) e Iniciativa (Destreza+Social), pelos atributos que VALEM; somam os pontos da raça
+  (`combate` em cada raça: +2/+1/−1, o Humano +1/+1; híbrido = média) e dos acessórios; os debuffs do corpo tiram (`penalidade`).
+  Linha no `/perfil`, guia ⚔️ Combate (grupo Personagem). As lutas e os poderes vêm depois e leem daqui.
   A tela 🎀 é uma **imagem** (`src/ui/acessorios-imagem.ts`, pedido do dono 27/11/2026): os 3 espaços como vitrine (faixa do tier,
   arte, marca, bônus do estilo, barra de sujeira; sujo = carimbo SUJO e bônus riscado) e o bônus de agora nos 4 atributos.
 - **📅 Hoje, missões e conquistas** (`src/sistemas/hoje.ts` tela, `missoes.ts` regras; pedido do dono, 26/11/2026, da revisão dos

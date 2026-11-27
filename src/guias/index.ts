@@ -5,7 +5,7 @@ import { COMANDOS_DE_MEMBRO, FICHA_E_RACAS, PRIMEIROS_PASSOS, RACAS_GUIA } from 
 import { DINHEIRO, EMPREGOS, ESTUDOS, LOJAS_E_COMPRAS } from "./economia.ts";
 import type { Guia } from "./guia.ts";
 import { CELULAR, CIDADES_E_ESCOLAS, LAZER, MORADIA, VIAGEM } from "./mundo.ts";
-import { ACESSORIOS, CORPO, HOJE, MOCHILA, NIVEIS, PREMIUM_GUIA } from "./personagem.ts";
+import { ACESSORIOS, COMBATE_GUIA, CORPO, HOJE, MOCHILA, NIVEIS, PREMIUM_GUIA } from "./personagem.ts";
 import { ANIVERSARIOS, CONVIVENCIA, COZINHA, REDES, RELACOES } from "./social.ts";
 
 export const GUIAS: readonly Guia[] = [
@@ -17,6 +17,7 @@ export const GUIAS: readonly Guia[] = [
   CORPO,
   MOCHILA,
   ACESSORIOS,
+  COMBATE_GUIA,
   HOJE,
   PREMIUM_GUIA,
   DINHEIRO,
