@@ -7,11 +7,14 @@
 //   📜 Humanas        Linha do tempo  sequência de botões (do mais antigo ao mais recente)
 //   🩺 Saúde          Caso clínico    menu (o diagnóstico pelos sintomas)
 //   💼 Geral          Balanço do mês  formulário com escolha única + texto (lucro ou prejuízo, e quanto)
+// Cada um mostra a tarefa num CARTÃO em cima do cenário (a sala da escola, a universidade, o hospital, o banco), arte do
+// Codex (27/11/2026); sem o cenário, o cartão no fundo liso; se o desenho falhar, a tela de texto (`comCena`).
 
 import { LabelBuilder, RadioGroupBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
 import { CURSOS, cursoPorId } from "../../data/estudos.ts";
 import { botao, menu, texto } from "../../ui/container.ts";
-import { abrir, entre, fim, formulario, grade, naOrdem, umaDe } from "./jogos.ts";
+import { abrir, comCena, entre, fim, formulario, grade, naOrdem, umaDe } from "./jogos.ts";
+import { desenharCartaz } from "../../ui/minigame-cenas.ts";
 import { embaralhar, escolher, registrarJogos, type Jogo } from "./motor.ts";
 
 const m = (n: number) => `M¥ ${n.toLocaleString("pt-BR")}`;
@@ -48,10 +51,13 @@ const tecnico: Jogo<{ tarefa: number; opcoes: number[] }> = {
     const outras = embaralhar(FERRAMENTAS.map((_, n) => n).filter((n) => n !== certa), sorte).slice(0, 4);
     return { tarefa, opcoes: embaralhar([certa, ...outras], sorte) };
   },
-  corpo: (d) => ({ filhos: [
-    texto(`🧰 **Tarefa da aula prática:**\n> ${TAREFAS[d.tarefa]![0]}`),
-    ...grade(d.opcoes.map((n) => botao({ id: `mg:b:${n}`, rotulo: FERRAMENTAS[n]![1], emoji: FERRAMENTAS[n]![0] }))),
-  ] }),
+  corpo: (d) => comCena(
+    () => desenharCartaz({ cenario: "escola", cor: "#7FA878", emoji: "🧰", titulo: "Tarefa da aula prática", grande: `**${TAREFAS[d.tarefa]![0]}**` }),
+    `Tarefa: ${TAREFAS[d.tarefa]![0]}`,
+    [texto(`🧰 **Tarefa da aula prática:**\n> ${TAREFAS[d.tarefa]![0]}`)],
+    grade(d.opcoes.map((n) => botao({ id: `mg:b:${n}`, rotulo: FERRAMENTAS[n]![1], emoji: FERRAMENTAS[n]![0] }))),
+    `tec:${JSON.stringify(d)}`,
+  ),
   julgar: (d, r) => fim(Number(umaDe(r, "b")) === TAREFAS[d.tarefa]![1]),
 };
 
@@ -71,7 +77,13 @@ const exatas: Jogo<Conta> = {
   instrucao: "Resolva a questão e responda **só o número**.",
   dono: { nome: "Faculdade de Exatas", emoji: "📐", atributo: cursoPorId("exatas")!.atributo },
   sortear: (sorte) => escolher(CONTAS, sorte)(sorte),
-  corpo: (d) => ({ filhos: [texto(`📝 **Questão**\n\`\`\`\n${d.pergunta}\n\`\`\``), abrir("Responder", "✍️")] }),
+  corpo: (d) => comCena(
+    () => desenharCartaz({ cenario: "universidade", cor: "#7C93D4", emoji: "📐", titulo: "Questão", grande: `**${d.pergunta}**` }),
+    `Questão: ${d.pergunta}`,
+    [texto(`📝 **Questão**\n\`\`\`\n${d.pergunta}\n\`\`\``)],
+    [abrir("Responder", "✍️")],
+    `exa:${d.pergunta}`,
+  ),
   formulario: (d) => formulario("Prova de Exatas", new LabelBuilder().setLabel("Resposta").setDescription(d.pergunta.slice(0, 100))
     .setTextInputComponent(new TextInputBuilder().setCustomId("resposta").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(12))),
   julgar: (d, r) => fim(so(umaDe(r, "resposta")) === d.resposta),
@@ -97,14 +109,28 @@ const FATOS: [string, string][] = [
   ["🧱", "Queda do Muro de Berlim"],
   ["🌐", "Nasce a internet comercial"],
 ];
-const humanas: Jogo = {
-  ...naOrdem({
-    nome: "Linha do tempo",
-    instrucao: "Clique nos fatos **do mais antigo ao mais recente**.",
-    titulo: "📜 **Linha do tempo:**",
-    passos: FATOS,
-  }),
+const linhaDoTempo = naOrdem({
+  nome: "Linha do tempo",
+  instrucao: "Clique nos fatos **do mais antigo ao mais recente**.",
+  titulo: "📜 **Linha do tempo:**",
+  passos: FATOS,
+});
+const humanas: Jogo<{ passos: number[]; botoes: number[]; feitos: number }> = {
+  ...linhaDoTempo,
   dono: { nome: "Faculdade de Humanas", emoji: "📜", atributo: cursoPorId("humanas")!.atributo },
+  // A linha do tempo montada até agora no cartão (os botões continuam os do molde).
+  async corpo(d, ctx) {
+    const base = await linhaDoTempo.corpo(d, ctx);
+    const feitos = d.passos.slice(0, d.feitos).map((n, i) => `${i + 1}.  ${FATOS[n]![1]}`);
+    return comCena(
+      () => desenharCartaz({
+        cenario: "universidade", cor: "#B39470", emoji: "📜", titulo: "Linha do tempo", sub: `${d.feitos} de ${d.passos.length}`,
+        ...(feitos.length ? { linhas: feitos } : { grande: "Comece pelo fato **mais antigo**." }),
+      }),
+      `Linha do tempo: ${feitos.length ? feitos.join("; ") : "nenhum fato ainda"}.`,
+      base.filhos.slice(0, 1), base.filhos.slice(1),
+    );
+  },
 };
 
 // ---------------- 🩺 Saúde: Caso clínico (menu) ----------------
@@ -133,10 +159,13 @@ const saude: Jogo<{ caso: number; opcoes: string[]; idade: number }> = {
     const outras = embaralhar(CASOS_CLINICOS.map(([, d]) => d).filter((d) => d !== certa), sorte).slice(0, 4);
     return { caso, opcoes: embaralhar([certa, ...outras], sorte), idade: entre(18, 75, sorte) };
   },
-  corpo: (d) => ({ filhos: [
-    texto(`🩺 **Paciente, ${d.idade} anos**\n> ${CASOS_CLINICOS[d.caso]![0]}`),
-    menu("mg:s", "🔎 Qual é o diagnóstico?", d.opcoes.map((o) => ({ valor: o, rotulo: o, emoji: "📋" }))),
-  ] }),
+  corpo: (d) => comCena(
+    () => desenharCartaz({ cenario: "hospital", cor: "#5E9CC4", emoji: "🩺", titulo: `Paciente, ${d.idade} anos`, grande: `**Sintomas:** ${CASOS_CLINICOS[d.caso]![0]}.` }),
+    `Paciente, ${d.idade} anos: ${CASOS_CLINICOS[d.caso]![0]}`,
+    [texto(`🩺 **Paciente, ${d.idade} anos**\n> ${CASOS_CLINICOS[d.caso]![0]}`)],
+    [menu("mg:s", "🔎 Qual é o diagnóstico?", d.opcoes.map((o) => ({ valor: o, rotulo: o, emoji: "📋" })))],
+    `sau:${JSON.stringify(d)}`,
+  ),
   julgar: (d, r) => fim(umaDe(r, "s") === CASOS_CLINICOS[d.caso]![1]),
 };
 
@@ -159,15 +188,21 @@ const geral: Jogo<Balanco> = {
       if (resultado(b) !== 0) return b;
     }
   },
-  corpo: (d) => ({ filhos: [
-    texto([
+  corpo: (d) => comCena(
+    () => desenharCartaz({
+      cenario: "banco", cor: "#C9A548", emoji: "📊", titulo: "Balanço da Loja Hoshi",
+      linhas: [...d.entradas.map(([n, v]) => `+  ${n}: ${m(v)}`), ...d.saidas.map(([n, v]) => `−  ${n}: ${m(v)}`)],
+    }),
+    `Entradas: ${d.entradas.map(([n, v]) => `${n} ${m(v)}`).join(", ")}. Saídas: ${d.saidas.map(([n, v]) => `${n} ${m(v)}`).join(", ")}.`,
+    [texto([
       "📊 **Balanço da Loja Hoshi**", "```",
       ...d.entradas.map(([n, v]) => `+ ${n.padEnd(26, ".")} ${m(v)}`),
       ...d.saidas.map(([n, v]) => `− ${n.padEnd(26, ".")} ${m(v)}`),
       "```",
-    ].join("\n")),
-    abrir("Fechar o balanço", "🧾"),
-  ] }),
+    ].join("\n"))],
+    [abrir("Fechar o balanço", "🧾")],
+    `ger:${JSON.stringify(d)}`,
+  ),
   formulario: () => formulario("Balanço do mês",
     new LabelBuilder().setLabel("O mês deu").setRadioGroupComponent(new RadioGroupBuilder().setCustomId("tipo").setRequired(true)
       .setOptions([{ label: "Lucro", value: "lucro" }, { label: "Prejuízo", value: "prejuizo" }])),

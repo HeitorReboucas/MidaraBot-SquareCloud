@@ -297,3 +297,14 @@ test("dificuldade em todos os jogos: as 3 telas cabem no Discord e o que cresce 
   assert.ok((JOGOS.padaria!.julgar(pao, botao("tirar"), naHora, { ...ctx(), dificuldade: 0 }) as { certo: boolean }).certo);
   assert.ok(!(JOGOS.padaria!.julgar(pao, botao("tirar"), naHora, { ...ctx(), dificuldade: 2 }) as { certo: boolean }).certo);
 });
+
+test("estudos: os 5 jogos (vestibular e provas) saem com a cena do cartão e cabem no Discord", async () => {
+  const { JOGOS_DE_ESTUDO } = await import("../src/sistemas/minigames/jogos-estudo.ts");
+  ficha("estudante", 6);
+  for (const id of Object.keys(JOGOS_DE_ESTUDO)) {
+    const p = M.iniciarPartida("estudante", id, "vestibular")!;
+    const tela = await telaDoMinigame(p, 0xd9659f);
+    assert.deepEqual(foraDosLimitesV2(medirV2(tela.components)), [], id);
+    assert.equal(tela.files?.length, 1, `${id}: com a cena`);
+  }
+});
