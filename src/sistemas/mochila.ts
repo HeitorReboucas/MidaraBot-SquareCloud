@@ -526,6 +526,7 @@ export async function telaItem(
     linha(
       ...(podeConsumir ? [botao({ id: `mochila:comer:${x.nome}`, rotulo: "Consumir", emoji: "🍽️", estilo: ButtonStyle.Success })] : []),
       ...(dono && c?.acessorio ? [botao({ id: `aces:equipar:${x.nome}`, rotulo: "Equipar", emoji: "🎀", estilo: ButtonStyle.Success })] : []),
+      ...(dono && c?.impulso ? [botao({ id: `mochila:ativar:${x.nome}`, rotulo: "Ativar (24 h)", emoji: "⏫", estilo: ButtonStyle.Success })] : []),
       ...(dono ? [botao({ id: `mochila:descartar:${x.nome}`, rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger })] : []),
       botao({ id: `${nav}:${vista}:${pagina}`, rotulo: "Voltar", emoji: "↩️" }),
     ),
@@ -754,6 +755,12 @@ async function botaoDaMochila(i: ButtonInteraction) {
     // Sobrou: continua na ficha do item; acabou: volta para a visão geral. As barras antes → depois vão em imagem.
     const opcoes = { dono: true, cor, ...(await resultadoDoConsumo(i.user.id, r, cor)) };
     return mostrar(r.sobrou ? telaItem(f, mochilaDe(i.user.id), r.c.nome, opcoes) : telaMochila(f, mochilaDe(i.user.id), opcoes));
+  }
+  if (acao === "ativar") {
+    const { ativarImpulso } = await import("./impulsos.ts");
+    const r = ativarImpulso(i.user.id, nome);
+    const recado: Recado = r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro };
+    return mostrar(acharItem(mochilaDe(i.user.id), nome) ? ficha(nome, recado) : casa(recado));
   }
   if (acao === "descartar") {
     if (!item) return mostrar(casa({ tipo: "erro", frase: "Esse item não está mais na sua mochila." }));

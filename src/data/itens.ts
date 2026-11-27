@@ -89,6 +89,8 @@ export interface ItemDoCatalogo {
   acessorio?: { estilo: EstiloDeAcessorio; tier: TierDeAcessorio };
   /** Abrir sorteia um item do catálogo (caixa misteriosa). */
   sorteia?: boolean;
+  /** Bilhete do /premium (comprado com Onyra): ⏫ Ativar liga 2× XP ou 2× Mi-Yens por 24 h (src/sistemas/impulsos.ts). */
+  impulso?: "xp" | "ienes";
   /** Veículo próprio (viagem): o MODELO (src/sistemas/viagem.ts, MODELOS). Fica no patrimônio, não ocupa a mochila. */
   veiculo?: string;
   /** Bolsa: aumenta o espaço da mochila nisto (só a MAIOR conta; a bolsa não ocupa espaço). */
@@ -334,6 +336,9 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("jato", "Jato particular", "🛩️", "especiais", "lendario", "Chega NA HORA em qualquer cidade, leva 8; manutenção de M¥ 8.000 por semana", { veiculo: "jato", preco: 1400000 }),
   item("passe_de_trem", "Passe de trem", "🚃", "especiais", "comum", "Uma viagem de trem para qualquer cidade (gasta 1)", { preco: 300 }),
   item("racao", "Ração", "🦴", "especiais", "comum", "Alimenta o animal de estimação (quando os pets chegarem)", { preco: 150 }),
+  // Bilhetes do /premium (pedido do dono, 27/11/2026): só se compram com Onyra; ficam na mochila até a pessoa ativar.
+  item("impulso_xp", "Bilhete 2× XP", "🌟", "especiais", "lendario", "Ative quando quiser: 2× o XP de RP e das missões por 24 h", { impulso: "xp" }),
+  item("impulso_ienes", "Bilhete 2× Ganhos", "💴", "especiais", "lendario", "Ative quando quiser: 2× o salário do turno e os Mi-Yens das missões por 24 h (o extra sai da reserva do MiBank)", { impulso: "ienes" }),
   item("caixa_misteriosa", "Caixa misteriosa", "🪅", "especiais", "raro", "Abrir: sorteia um item do catálogo (em breve)", { sorteia: true }),
 ];
 

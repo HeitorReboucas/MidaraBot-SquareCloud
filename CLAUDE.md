@@ -599,7 +599,7 @@ Já funcionam (24/11/2026):
   **Conquistas dão Onyra** (pedido do dono, 27/11/2026; `ONYRA_DAS_CONQUISTAS` em missoes.ts, carteira em `src/sistemas/onyra.ts`): pela
   dificuldade (dias até ela; topo de escada 200, nível 50 = 250) e pelos gastos (CEO, mansão, milhão 300); tudo ≈ 7.840. Paga **uma vez
   por pessoa, para sempre** (`pagas`, na coleção protegida: reset e troca não pagam de novo); as já ganhas foram pagas ao ligar
-  (`pagarConquistasAntigas`). Conquista nova precisa de valor na tabela (o teste confere). **Missões** também dão Onyra, valor BAIXO (pedido do dono): 10 na do dia e 50 na da semana (`ONYRA_DA_MISSAO`; era 2/10), no 🎁 Resgatar.
+  (`pagarConquistasAntigas`). Conquista nova precisa de valor na tabela (o teste confere). **Bilhetes 2×** (pedido do dono, 27/11/2026; `ITENS_DA_LOJA` em premium.ts, 💎 200 cada, `src/sistemas/impulsos.ts`): 🌟 Bilhete 2× XP e 💴 Bilhete 2× Ganhos (o nome não pode ter "Mi-Yens": regra do dinheiro) vão para a MOCHILA e a pessoa ATIVA quando quiser (⏫ Ativar na ficha do item): 24 h, outro igual soma +24 h. 2× XP dobra o XP de RP (o teto de 25 mensagens continua) e o das missões; 2× Ganhos dobra o salário do turno e os Mi-Yens das missões, o extra saindo da RESERVA (sem reserva, só o normal). **Missões** também dão Onyra, valor BAIXO (pedido do dono): 10 na do dia e 50 na da semana (`ONYRA_DA_MISSAO`; era 2/10), no 🎁 Resgatar.
 
 - **Mais telas em imagem** (pedido do dono, 27/11/2026: "faça todos"; todas deitadas, 1200 de largura, kit `painel-kit.ts`; o
   arquivo de `src/ui/` recebe os dados prontos e não lê sistema; desenho que falha volta à tela de texto onde é mensagem de canal):

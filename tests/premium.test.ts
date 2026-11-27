@@ -105,3 +105,25 @@ test("roll pendente: de outro personagem ou raça depois do nível 10 não se ap
   assert.equal(FICHAS.pegar("g")!.raca, "humano");
   assert.equal(P.gemasDe("g"), 1000);
 });
+
+test("bilhetes 2×: compra com Onyra, vão para a mochila, ativam por 24 h e somam mais 24 h", async () => {
+  const I = await import("../src/sistemas/impulsos.ts");
+  const { mochilaDe, acharItem } = await import("../src/sistemas/mochila.ts");
+  ficha("k");
+  assert.equal(P.comprarItemPremium("k", "impulso_xp").ok, false, "sem Onyra");
+  P.mudarGemas("k", 1000);
+  assert.ok(P.comprarItemPremium("k", "impulso_xp").ok);
+  assert.ok(P.comprarItemPremium("k", "impulso_xp").ok);
+  assert.equal(P.gemasDe("k"), 1000 - 2 * P.ITENS_DA_LOJA.impulso_xp!);
+  assert.equal(acharItem(mochilaDe("k"), "Bilhete 2× XP")?.qtd, 2, "guardado na mochila, não ativa sozinho");
+  const t = Date.UTC(2026, 10, 28, 12);
+  assert.equal(I.fatorDoImpulso("k", "xp", t), 1);
+  const r = I.ativarImpulso("k", "Bilhete 2× XP", t);
+  assert.ok(r.ok);
+  assert.equal(I.fatorDoImpulso("k", "xp", t + 1000), 2);
+  assert.equal(I.fatorDoImpulso("k", "ienes", t + 1000), 1, "só o tipo do bilhete");
+  assert.ok(I.ativarImpulso("k", "Bilhete 2× XP", t + 1000).ok);
+  assert.equal(I.impulsoAte("k", "xp", t + 1000), t + 2 * I.DURACAO_DO_IMPULSO, "o segundo soma mais 24 h");
+  assert.equal(I.fatorDoImpulso("k", "xp", t + 2 * I.DURACAO_DO_IMPULSO + 1), 1, "acabou");
+  assert.equal(I.ativarImpulso("k", "Bilhete 2× XP", t).ok, false, "acabaram os bilhetes");
+});

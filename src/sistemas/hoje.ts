@@ -31,6 +31,7 @@ import { FICHAS } from "./ficha/dados.ts";
 import { CONQUISTAS_LISTA, GRUPOS_DE_CONQUISTA, ONYRA_DA_MISSAO, conferirConquistas, conquistasDe, contagemDaVida, marcarResgate, missoesDe, type MissaoAgora, type Pode } from "./missoes.ts";
 import { somarOnyra } from "./onyra.ts";
 import { consumiveisDe, consumirUm, ienes, mochilaDe } from "./mochila.ts";
+import { fatorDoImpulso } from "./impulsos.ts";
 import { MORADIAS_, moraEm } from "./moradia.ts";
 import { necessidadesDe } from "./necessidades.ts";
 import { PROGRESSO, nivelDe, progressoDe, sincronizarCargosDoNivel } from "./progresso.ts";
@@ -194,8 +195,10 @@ export function resgatar(u: string, periodo: string, id: string, pode: Pode = po
   return transacao(() => {
     if (!marcarResgate(u, m)) return { tipo: "erro" as const, frase: "Essa missão não está pronta ou já foi resgatada." };
     const p = progressoDe(u);
-    PROGRESSO.gravar(u, { ...p, xp: p.xp + m.xp });
-    const din = saldoDe("mibank") >= m.ienes ? m.ienes : 0;
+    const xp = m.xp * fatorDoImpulso(u, "xp");
+    const ienesDaMissao = m.ienes * fatorDoImpulso(u, "ienes");
+    PROGRESSO.gravar(u, { ...p, xp: p.xp + xp });
+    const din = saldoDe("mibank") >= ienesDaMissao ? ienesDaMissao : saldoDe("mibank") >= m.ienes ? m.ienes : 0;
     if (din) mover("mibank", `banco:${u}`, din, "missao", `Missão: ${m.texto}`);
     const onyra = m.onyra ?? ONYRA_DA_MISSAO[m.periodo];
     somarOnyra(u, onyra);
@@ -203,13 +206,13 @@ export function resgatar(u: string, periodo: string, id: string, pode: Pode = po
       titulo: `Missão ${m.periodo === "s" ? "da semana" : "do dia"} cumprida!`,
       missao: { emoji: m.emoji, texto: m.texto },
       premios: [
-        ...(m.xp ? [{ emoji: "🌟", valor: `+${m.xp}`, rotulo: "XP" }] : []),
+        ...(xp ? [{ emoji: "🌟", valor: `+${xp}`, rotulo: "XP" }] : []),
         ...(din ? [{ emoji: "💴", valor: ienes(din), rotulo: "na conta" }] : []),
         { emoji: "💎", valor: `+${onyra}`, rotulo: "Onyra" },
       ],
       ...(m.ienes && !din ? { nota: "A reserva do MiBank estava vazia: sem Mi-Yens desta vez." } : {}),
     };
-    return { tipo: "sucesso" as const, frase: `Missão cumprida! ${[m.xp ? `+${m.xp} XP` : null, din ? `${ienes(din)} na conta` : null, `💎 ${onyra} Onyra`].filter(Boolean).join(", ")}.`, premio };
+    return { tipo: "sucesso" as const, frase: `Missão cumprida! ${[xp ? `+${xp} XP` : null, din ? `${ienes(din)} na conta` : null, `💎 ${onyra} Onyra`].filter(Boolean).join(", ")}.`, premio };
   });
 }
 

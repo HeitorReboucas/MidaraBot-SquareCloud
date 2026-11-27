@@ -24,6 +24,7 @@ import { gastarAgora, bonusDeXp } from "./necessidades.ts";
 import { TETO_DE_RP_POR_DIA, contagemDoDia, registrarAcao } from "./missoes.ts";
 import { rpNoCanal } from "./relacionamentos.ts";
 import { efeitoDe } from "./tracos.ts";
+import { fatorDoImpulso } from "./impulsos.ts";
 
 export interface Progresso {
   /** XP total acumulado. */
@@ -181,7 +182,7 @@ export async function registrarRP(m: Message): Promise<{ canal: string; contados
   const { contados } = ganho;
   // Comida e bebida com efeito (+% de XP por algumas horas, src/data/itens.ts `buff`).
   // + o traço da raça (humano: +10%), src/sistemas/tracos.ts.
-  const xp = Math.round(ganho.xp * fator * (1 + (bonusDeXp(m.author.id, m.createdTimestamp) + (efeitoDe(m.author.id).xp ?? 0)) / 100));
+  const xp = Math.round(ganho.xp * fator * (1 + (bonusDeXp(m.author.id, m.createdTimestamp) + (efeitoDe(m.author.id).xp ?? 0)) / 100)) * fatorDoImpulso(m.author.id, "xp", m.createdTimestamp);
   if (!xp) return null;
   // Teto do dia: passou, o RP segue valendo para turno, aula, RP juntos e encontros, só não dá XP (nem cansa).
   if ((contagemDoDia(m.author.id, m.createdTimestamp).rp ?? 0) >= TETO_DE_RP_POR_DIA) {

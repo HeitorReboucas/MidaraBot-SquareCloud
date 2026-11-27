@@ -17,7 +17,9 @@ import {
   ATRIBUTOS, RACAS, faixaDoPotencial, racaPorChave, rolar, rolarPotencial, sortearRaca,
   type Atributos, type ChaveAtributo, type ChaveRaca, type Raca, type Sorte,
 } from "../data/racas.ts";
-import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, menu, rodape, type Payload, type TipoAviso } from "../ui/container.ts";
+import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, menu, rodape, texto, type Payload, type TipoAviso } from "../ui/container.ts";
+import { itemPorId } from "../data/itens.ts";
+import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
 import { desenharLojaPremium, desenharResultadoPremium, type Raridade } from "../ui/premium-imagem.ts";
 import { aplicarPotencial } from "./ficha/analise.ts";
 import { FICHAS, ROLAGENS, caminhoDaImagem } from "./ficha/dados.ts";
@@ -73,6 +75,31 @@ export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; erro: stri
 const erro = (e: string) => ({ ok: false as const, erro: e });
 const ehProduto = (p: string): p is Produto => p in PRODUTOS;
 const ehAtributo = (c: string): c is ChaveAtributo => ATRIBUTOS.some((a) => a.chave === c);
+
+/**
+ * Bilhetes da loja premium (pedido do dono, 27/11/2026): compra com Onyra e o item vai para a mochila; a pessoa ativa quando quiser
+ * (⏫ Ativar na ficha do item: 24 h, src/sistemas/impulsos.ts). Preço em Onyra.
+ */
+export const ITENS_DA_LOJA: Readonly<Record<string, number>> = { impulso_xp: 200, impulso_ienes: 200 };
+
+export function comprarItemPremium(u: string, id: string): Resultado<{ nome: string }> {
+  const preco = ITENS_DA_LOJA[id];
+  const c = itemPorId(id);
+  if (!preco || !c) return erro("Esse item não está na loja premium.");
+  if (!FICHAS.pegar(u)) return erro("O bilhete vai para a mochila do personagem: você precisa de ficha aprovada.");
+  return transacao(() => {
+    const p = PREMIUM.pegar(u) ?? { gemas: 0 };
+    if (p.gemas < preco) return erro(`Falta Onyra: custa 💎 ${preco} e você tem 💎 ${p.gemas}.`);
+    const antes = mochilaDe(u);
+    const r = darDoCatalogo(antes, id, 1);
+    if (!r.ok) return erro(r.erro);
+    const cheia = semEspaco(u, antes, r.mochila);
+    if (cheia) return erro(cheia);
+    MOCHILAS.gravar(u, r.mochila);
+    PREMIUM.gravar(u, { ...p, gemas: p.gemas - preco, gastas: (p.gastas ?? 0) + preco });
+    return { ok: true as const, nome: c.nome };
+  });
+}
 
 /** Equipe: soma (ou tira, com n negativo) Onyra. Nunca deixa negativo. */
 export function mudarGemas(u: string, n: number): Resultado<{ antes: number; depois: number }> {
@@ -273,6 +300,10 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
     rodape("Obrigado por apoiar o servidor!", "fofo", u),
     divisoria(),
     linha(...botoes),
+    linha(...Object.entries(ITENS_DA_LOJA).map(([id, preco]) => botao({
+      id: `prem:item:${id}`, emoji: itemPorId(id)!.emoji, rotulo: `${itemPorId(id)!.nome} ・ 💎 ${preco}`, desativado: !f || p.gemas < preco,
+    }))),
+    texto("-# ⏫ Os bilhetes vão para a mochila: ative quando quiser (🔮 Especiais → ⏫ Ativar). Cada um vale 24 h; ativar outro igual soma mais 24 h."),
     f && p.gemas >= PRODUTOS.atributo.preco
       ? menu("prem:attr", `🎯 Roll de potencial(Único Atributo) (💎 ${PRODUTOS.atributo.preco}): escolha qual`, ATRIBUTOS.map((at) => ({
         valor: at.chave, rotulo: `${at.nome} (hoje ${f.potencial[at.chave]})`, emoji: at.emoji,
@@ -311,6 +342,11 @@ export async function tratarPremium(i: Interaction): Promise<boolean> {
       return true;
     }
     await mostrar(r.ok ? { tipo: "info", frase: r.devolvido ?? (arg === "novo" ? "Pronto!" : "Você manteve o que tinha.") } : { tipo: "erro", frase: r.erro });
+    return true;
+  }
+  if (acao === "item") {
+    const r = comprarItemPremium(u, arg ?? "");
+    await mostrar(r.ok ? { tipo: "sucesso", frase: `**${r.nome}** na sua mochila! Ative quando quiser: /perfil → 🎒 Mochila → 🔮 Especiais → ⏫ Ativar.` } : { tipo: "erro", frase: r.erro });
     return true;
   }
   if (acao === "abrir") {
