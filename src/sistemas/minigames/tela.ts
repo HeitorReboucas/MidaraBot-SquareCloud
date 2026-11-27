@@ -30,7 +30,7 @@ export async function telaDoMinigame(p: Partida, cor: number, recado?: Recado, s
   return cartao(cor, [
     texto(`## ${e.emoji} ${jogo.nome}\n-# ${qual} ・ rodada **${p.rodada + 1}/${RODADAS}** ・ ✅ ${p.acertos}${extras}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    texto(`📋 ${jogo.instrucao}\n⏱️ O tempo acaba <t:${Math.ceil(p.prazo / 1000)}:R>`),
+    texto(`📋 ${instrucaoDe(jogo, p)}\n⏱️ O tempo acaba <t:${Math.ceil(p.prazo / 1000)}:R>`),
     divisoria(),
     ...filhos,
   ], { anexos: anexos ?? [], efemera: true, modulo: "sistema" });
