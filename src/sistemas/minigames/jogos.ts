@@ -502,7 +502,7 @@ const hotel: Jogo<{ reservas: [string, string][]; hospede: number; extras: strin
 
 const padaria = noPonto({
   nome: "Ponto do forno", instrucao: "Tire do forno **quando o relógio chegar a zero** (nem antes, nem muito depois).",
-  itens: ["🥐 Croissant", "🍞 Pão de forma", "🥖 Baguete", "🥯 Bagel", "🍰 Bolo de morango"], onde: "no forno", botao: ["Tirar do forno", "🧤"],
+  itens: ["🥐 Croissant", "🍞 Pão de melão", "🥖 Baguete", "🥯 Kare pan", "🎂 Bolo"], onde: "no forno", botao: ["Tirar do forno", "🧤"],
   cena: { cenario: "padaria", cor: "#D9A45F" },
 });
 
@@ -744,7 +744,7 @@ const chocolateria = noPonto({
 });
 const doceria = noPonto({
   nome: "Vapor no ponto", instrucao: "Tire do vapor **quando o relógio chegar a zero**: nem antes, nem muito depois.",
-  itens: ["🍡 Dango", "🥮 Mochi", "🍙 Daifuku", "🍥 Manju"], onde: "no vapor", botao: ["Tirar do vapor", "🧤"],
+  itens: ["🍡 Dango", "🥮 Mochi", "🍮 Pudim"], onde: "no vapor", botao: ["Tirar do vapor", "🧤"],
   cena: { cenario: "doceria", cor: "#8DB38A" },
 });
 // ---------------- 📰 Midara Shimbun: Revisão (formulário com caixas de marcar) ----------------
