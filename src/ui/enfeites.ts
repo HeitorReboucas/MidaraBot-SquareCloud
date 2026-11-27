@@ -104,6 +104,7 @@ export const CABECALHOS = {
   banco: "✧ FINANCIAL RECORD ✧",
   social: "୨୧ SOCIAL CONNECTION ୨୧",
   viagem: "₊˚⊹ TRAVEL CENTER ⊹˚₊",
+  premium: "♡ PREMIUM SHOP ♡",
 };
 
 /** Rodapés da identidade MIDARA. */

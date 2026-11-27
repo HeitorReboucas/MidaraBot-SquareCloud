@@ -17,6 +17,7 @@ import {
   nivelDe, pontosDoNivel, pontosLivres, progressoDe, tituloDe, xpNoComecoDo, xpParaSubir, xpPorCaracteres,
 } from "../sistemas/progresso.ts";
 import { fichaDoLeitor, menorPreco, ondeVende } from "./dados.ts";
+import { NIVEL_MAX_DA_RACA, PRODUTOS, gemasDe, type Produto } from "../sistemas/premium.ts";
 import { progresso } from "../ui/container.ts";
 import { lista, my, nota, num, pct, type Guia, type Secao } from "./guia.ts";
 
@@ -315,6 +316,25 @@ export const HOJE: Guia = {
         titulo: "Conquistas",
         texto: lista(CONQUISTAS_LISTA.map((c) => `${c.emoji} **${c.nome}** · ${c.texto}`)) + "\n" + nota("Ligam sozinhas e aparecem como selos no seu /perfil."),
       },
+    ];
+  },
+};
+
+// Premium (pedido do dono, 27/11/2026): Gemas e rolls; preços e regras dos dados de premium.ts.
+export const PREMIUM_GUIA: Guia = {
+  id: "premium",
+  titulo: "Premium",
+  emoji: "💎",
+  resumo: "Gemas e os rolls de raça e de potencial do /premium.",
+  grupo: "personagem",
+  secoes(ctx) {
+    const f = fichaDoLeitor(ctx);
+    return [
+      ...(f ? [{ emoji: "📌", titulo: `${f.nome}`, texto: `Você tem 💎 **${num(gemasDe(f.usuario))}** Gema(s) ・ nível ${num(nivelDe(progressoDe(f.usuario).xp).nivel)}` }] : []),
+      { emoji: "💎", titulo: "Gemas", texto: "São compradas com a equipe: abra um ticket no 🎫 suporte. Não viram Mi-Yens, não compram nada do jogo e não somem no reset nem na troca de personagem." },
+      { emoji: "🛍️", titulo: "Os rolls", texto: lista((Object.keys(PRODUTOS) as Produto[]).map((k) => `${PRODUTOS[k].emoji} **${PRODUTOS[k].nome}** ・ 💎 ${num(PRODUTOS[k].preco)}: ${PRODUTOS[k].texto}${k === "raca" ? ` (até o nível ${num(NIVEL_MAX_DA_RACA)})` : ""}`)) },
+      { emoji: "⚖️", titulo: "Você escolhe", texto: "Depois de rolar, o resultado aparece ao lado do atual e você escolhe qual fica (as Gemas já foram). Raça nova devolve todos os pontos de atributo e ajusta a idade à faixa dela; potencial menor que o atributo faz ele descer e os pontos que sobram voltam livres." },
+      { emoji: "🕹️", titulo: "Onde", texto: "No comando `/premium`." },
     ];
   },
 };

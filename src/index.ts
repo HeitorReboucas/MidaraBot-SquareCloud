@@ -29,6 +29,7 @@ import { tratarPainelDeMochila } from "./comandos/admin/mochila.ts";
 import { tratarMontagem } from "./sistemas/montagem.ts";
 import { tratarMesa } from "./sistemas/mesa.ts";
 import { tratarPontos } from "./sistemas/pontos.ts";
+import { tratarPremium } from "./sistemas/premium.ts";
 import { tratarBanco } from "./sistemas/banco.ts";
 import { tratarInvestir } from "./sistemas/investir-telas.ts";
 import { tratarTrabalho } from "./sistemas/trabalho.ts";
@@ -215,6 +216,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarMontagem(interaction)) return;
     if (await tratarMesa(interaction)) return;
     if (await tratarPontos(interaction)) return;
+    if (await tratarPremium(interaction)) return;
     if (await tratarBanco(interaction)) return;
     if (await tratarInvestir(interaction)) return;
     if (await tratarTrabalho(interaction)) return;

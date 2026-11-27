@@ -11,9 +11,10 @@ import { DAR } from "./dar.ts";
 import { TROCAR } from "./trocar.ts";
 import { CELULAR } from "./celular.ts";
 import { GUIA } from "./guia.ts";
+import { PREMIUM_CMD } from "./premium.ts";
 import type { Comando, ComandoSimples } from "./tipos.ts";
 
-export const COMANDOS: Comando[] = [...COMANDOS_DA_EQUIPE, PERFIL, DAR, TROCAR, CELULAR, GUIA, PING];
+export const COMANDOS: Comando[] = [...COMANDOS_DA_EQUIPE, PERFIL, DAR, TROCAR, CELULAR, GUIA, PREMIUM_CMD, PING];
 
 /** JSON que vai para o Discord. */
 export function comandosEmJson() {

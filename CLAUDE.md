@@ -495,6 +495,13 @@ Já funcionam (24/11/2026):
   dia). `npm run atividade:demo` abre a cozinha num navegador comum (banco em memória, `?etapa=fogo` começa numa etapa). Portal:
   Activities ligadas, URL Mapping "/" → o site, OAuth2 redirect `https://127.0.0.1`.
 
+- **💎 Premium** (`src/sistemas/premium.ts`, `/premium`, pedido do dono 27/11/2026): microtransações. A pessoa paga por fora e a
+  equipe credita **Gemas** (`/admin premium dar|tirar|ver`, motivo + 📋 logs). Gemas NÃO são Mi-Yens (fora do livro-razão, não compram
+  nada do jogo) e sobrevivem ao reset/troca (coleção "premium" em `PROTEGIDAS`). Rolls (`PRODUTOS`): 🧬 raça (só até o nível 10,
+  `NIVEL_MAX_DA_RACA`; raça nova + potencial novo, devolve todos os pontos, idade entra na faixa), 🎲 potencial dos 4 atributos, 🎯
+  potencial de um atributo. O resultado fica **pendente** e a pessoa escolhe (decisão do dono): novo ou atual; atributo acima do potencial
+  novo desce e os pontos que sobram voltam livres. Guia 💎 no grupo Personagem.
+
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
 
 ### Especificação do Midara (PDF "Sistemas Fundamentais", 25/11/2026)
@@ -544,11 +551,11 @@ quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido d
   (`/admin mochila dar usuario item motivo [quantidade]`), com autocompletar para item/empresa/loja, e a ação
   acontece na hora. `motivo` é opção obrigatória (depois das outras obrigatórias). Só olhar é `ver`.
 
-- Poucos comandos raiz (hoje `/admin`, `/admin-economia`, `/admin-mundo`, `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia` e `/ping`).
+- Poucos comandos raiz (hoje `/admin`, `/admin-economia`, `/admin-mundo`, `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia`, `/premium` e `/ping`).
   **A equipe tem 3 raízes por ÁREA** (pedido do dono, 26/11/2026: o Discord recusa um comando raiz acima de 8000 caracteres
-  e o /admin estava no limite): `/admin` (ficha, aparencia, progresso, mochila, aniversario), `/admin-economia` (banco,
+  e o /admin estava no limite): `/admin` (ficha, aparencia, progresso, mochila, aniversario, premium), `/admin-economia` (banco,
   empresas, lojas, estudos) e `/admin-mundo` (moradia, viagem, celular). Sistema novo entra na área dele; área nova só com pedido. **Exceções** pedidas pelo dono
-  (25-26/11/2026): `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
+  (25-26/11/2026): `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia`, `/premium` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
   `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`; ou `/admin-economia`, `/admin-mundo`). Nunca
   comando raiz novo para um sistema.
 - Cada grupo num arquivo: `src/comandos/admin/<sistema>.ts` exporta um `Grupo` (`comandos/tipos.ts`),

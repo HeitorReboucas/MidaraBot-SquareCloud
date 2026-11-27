@@ -14,6 +14,7 @@ import { GRUPO_APARENCIA } from "./aparencia.ts";
 import { GRUPO_FICHA } from "./ficha.ts";
 import { GRUPO_MOCHILA } from "./mochila.ts";
 import { GRUPO_PROGRESSO } from "./progresso.ts";
+import { GRUPO_PREMIUM } from "./premium.ts";
 import { GRUPO_BANCO } from "./banco.ts";
 import { GRUPO_EMPRESAS } from "./empresas.ts";
 import { GRUPO_LOJAS } from "./lojas.ts";
@@ -28,7 +29,7 @@ export const ADMIN: Comando = {
   nome: "admin",
   descricao: "Equipe: o personagem (ficha, aparência, progresso, mochila, aniversário)",
   soEquipe: true,
-  grupos: [GRUPO_FICHA, GRUPO_MOCHILA, GRUPO_APARENCIA, GRUPO_ANIVERSARIO, GRUPO_PROGRESSO],
+  grupos: [GRUPO_FICHA, GRUPO_MOCHILA, GRUPO_APARENCIA, GRUPO_ANIVERSARIO, GRUPO_PROGRESSO, GRUPO_PREMIUM],
 };
 
 export const ADMIN_ECONOMIA: Comando = {

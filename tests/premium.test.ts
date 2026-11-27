@@ -1,0 +1,57 @@
+// Premium: Gemas da equipe, rolls pagos com resultado pendente e a escolha da pessoa.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+process.env.MIDARA_BANCO = ":memory:";
+const P = await import("../src/sistemas/premium.ts");
+const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
+const { PROGRESSO, progressoDe, xpNoComecoDo } = await import("../src/sistemas/progresso.ts");
+const { racaPorChave } = await import("../src/data/racas.ts");
+
+const humano = racaPorChave("humano")!;
+const ficha = (u: string) => FICHAS.gravar(u, { usuario: u, nome: "A", origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "tokyo", raca: "humano", idade: 25,
+  atributos: { ...humano.inicial, corpo: humano.inicial.corpo + 2 }, potencial: { corpo: humano.inicial.corpo + 2, destreza: 9, mental: 9, social: 9 }, aprovadaEm: "x", aprovadaPor: "0" });
+
+test("sem Gemas não rola; a equipe dá e tira, nunca negativo", () => {
+  ficha("a");
+  assert.equal(P.rolarPremium("a", "potencial").ok, false);
+  assert.ok(P.mudarGemas("a", 10).ok);
+  assert.equal(P.mudarGemas("a", -11).ok, false);
+  assert.equal(P.gemasDe("a"), 10);
+});
+
+test("roll de atributo: paga, fica pendente, só um por vez; manter não muda a ficha", () => {
+  const r = P.rolarPremium("a", "atributo", "mental", () => 0.99);
+  assert.ok(r.ok);
+  assert.equal(P.gemasDe("a"), 10 - P.PRODUTOS.atributo.preco);
+  assert.equal(P.rolarPremium("a", "potencial").ok, false, "decida antes");
+  const antes = FICHAS.pegar("a")!.potencial;
+  assert.ok(P.decidir("a", false).ok);
+  assert.deepEqual(FICHAS.pegar("a")!.potencial, antes);
+});
+
+test("potencial novo menor que o atributo: desce e o ponto volta livre", () => {
+  PROGRESSO.gravar("a", { ...progressoDe("a"), xp: xpNoComecoDo(9), pontosGastos: 2, distribuidos: { corpo: 2 } });
+  assert.ok(P.rolarPremium("a", "atributo", "corpo", () => 0).ok); // sorte 0 = potencial no inicial
+  const r = P.decidir("a", true);
+  assert.ok(r.ok && r.ficha);
+  assert.equal(FICHAS.pegar("a")!.atributos.corpo, humano.inicial.corpo);
+  assert.equal(progressoDe("a").pontosGastos, 0);
+});
+
+test("raça: só até o nível 10; ficar com a nova devolve os pontos e põe a idade na faixa", () => {
+  ficha("b");
+  P.mudarGemas("b", 20);
+  PROGRESSO.gravar("b", { ...progressoDe("b"), xp: xpNoComecoDo(11) });
+  assert.equal(P.rolarPremium("b", "raca").ok, false);
+  PROGRESSO.gravar("b", { ...progressoDe("b"), xp: xpNoComecoDo(5), pontosGastos: 1, distribuidos: { corpo: 1 } });
+  const r = P.rolarPremium("b", "raca", undefined, () => 0.999);
+  assert.ok(r.ok);
+  assert.ok(P.decidir("b", true).ok);
+  const f = FICHAS.pegar("b")!;
+  const nova = racaPorChave(f.raca)!;
+  assert.equal(f.raca, r.ok ? r.pendente.raca : "");
+  assert.deepEqual(f.atributos, nova.inicial);
+  assert.ok(f.idade >= nova.idade[0] && f.idade <= nova.idade[1]);
+  assert.equal(progressoDe("b").pontosGastos, 0);
+});
