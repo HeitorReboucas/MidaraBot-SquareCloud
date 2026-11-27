@@ -496,7 +496,7 @@ Já funcionam (24/11/2026):
   Activities ligadas, URL Mapping "/" → o site, OAuth2 redirect `https://127.0.0.1`.
 
 - **💎 Premium** (`src/sistemas/premium.ts`, `/premium`, pedido do dono 27/11/2026): microtransações. A pessoa paga por fora e a
-  equipe credita **Gemas** (`/admin premium dar|tirar|ver`, motivo + 📋 logs). Gemas NÃO são Mi-Yens (fora do livro-razão, não compram
+  equipe credita **Onyra** 💎 (a moeda premium, nome do dono; `/admin premium dar|tirar|ver`, motivo + 📋 logs). Onyra NÃO é Mi-Yens (fora do livro-razão, não compra
   nada do jogo) e sobrevivem ao reset/troca (coleção "premium" em `PROTEGIDAS`). Rolls (`PRODUTOS`): 🧬 raça (só até o nível 10,
   `NIVEL_MAX_DA_RACA`; raça nova + potencial novo, devolve todos os pontos, idade entra na faixa), 🎲 potencial dos 4 atributos, 🎯
   potencial de um atributo. O resultado fica **pendente** e a pessoa escolhe (decisão do dono): novo ou atual; atributo acima do potencial

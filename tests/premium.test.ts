@@ -1,4 +1,4 @@
-// Premium: Gemas da equipe, rolls pagos com resultado pendente e a escolha da pessoa.
+// Premium: Onyra da equipe, rolls pagos com resultado pendente e a escolha da pessoa.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -12,7 +12,7 @@ const humano = racaPorChave("humano")!;
 const ficha = (u: string) => FICHAS.gravar(u, { usuario: u, nome: "A", origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "tokyo", raca: "humano", idade: 25,
   atributos: { ...humano.inicial, corpo: humano.inicial.corpo + 2 }, potencial: { corpo: humano.inicial.corpo + 2, destreza: 9, mental: 9, social: 9 }, aprovadaEm: "x", aprovadaPor: "0" });
 
-test("sem Gemas não rola; a equipe dá e tira, nunca negativo", () => {
+test("sem Onyra não rola; a equipe dá e tira, nunca negativo", () => {
   ficha("a");
   assert.equal(P.rolarPremium("a", "potencial").ok, false);
   assert.ok(P.mudarGemas("a", 1000).ok);

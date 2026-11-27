@@ -1,11 +1,11 @@
-// 💎 PREMIUM (pedido do dono, 27/11/2026): microtransações. A pessoa paga por fora (Pix etc.) e a equipe credita GEMAS com
-// /admin premium dar (motivo + 📋 logs). As Gemas NÃO são Mi-Yens: ficam fora do livro-razão e não compram nada do jogo,
+// 💎 PREMIUM (pedido do dono, 27/11/2026): microtransações. A pessoa paga por fora (Pix etc.) e a equipe credita ONYRA (a moeda premium) com
+// /admin premium dar (motivo + 📋 logs). A Onyra NÃO é Mi-Yens: fica fora do livro-razão e não compra nada do jogo,
 // só os rolls daqui. Pagas com dinheiro real, sobrevivem ao reset e à troca de personagem (coleção em PROTEGIDAS).
 //
 //   - 🧬 Roll de raça: sorteia raça nova (pelas chances de sempre) com potencial novo para ela. Só até o nível 10.
 //   - 🎲 Roll de potencial: sorteia de novo o potencial dos 4 atributos.
 //   - 🎯 Roll de potencial(Único Atributo): sorteia de novo o potencial de um atributo só.
-// O resultado fica PENDENTE e a pessoa escolhe (decisão do dono): ficar com o novo ou manter o atual (as Gemas já foram).
+// O resultado fica PENDENTE e a pessoa escolhe (decisão do dono): ficar com o novo ou manter o atual (a Onyra já foi gasta).
 // Ficar com o novo: atributo acima do potencial novo desce até ele e os pontos que sobram voltam livres; raça nova volta
 // TODOS os pontos (os iniciais mudam) e a idade entra na faixa dela.
 //
@@ -42,12 +42,12 @@ const erro = (e: string) => ({ ok: false as const, erro: e });
 const ehProduto = (p: string): p is Produto => p in PRODUTOS;
 const ehAtributo = (c: string): c is ChaveAtributo => ATRIBUTOS.some((a) => a.chave === c);
 
-/** Equipe: soma (ou tira, com n negativo) Gemas. Nunca deixa negativo. */
+/** Equipe: soma (ou tira, com n negativo) Onyra. Nunca deixa negativo. */
 export function mudarGemas(u: string, n: number): Resultado<{ antes: number; depois: number }> {
   if (!Number.isInteger(n) || !n) return erro("Quantidade inválida.");
   return transacao(() => {
     const p = PREMIUM.pegar(u) ?? { gemas: 0 };
-    if (p.gemas + n < 0) return erro(`A pessoa só tem ${p.gemas} Gema(s).`);
+    if (p.gemas + n < 0) return erro(`A pessoa só tem ${p.gemas} Onyra.`);
     PREMIUM.gravar(u, { ...p, gemas: p.gemas + n });
     return { ok: true as const, antes: p.gemas, depois: p.gemas + n };
   });
@@ -62,7 +62,7 @@ export function rolarPremium(u: string, tipo: Produto, atributo?: ChaveAtributo,
     const p = PREMIUM.pegar(u) ?? { gemas: 0 };
     if (p.pendente) return erro("Escolha antes o resultado do roll anterior.");
     const { preco } = PRODUTOS[tipo];
-    if (p.gemas < preco) return erro(`Faltam Gemas: custa 💎 ${preco} e você tem 💎 ${p.gemas}.`);
+    if (p.gemas < preco) return erro(`Falta Onyra: custa 💎 ${preco} e você tem 💎 ${p.gemas}.`);
     if (tipo === "raca" && nivelDe(progressoDe(u).xp).nivel > NIVEL_MAX_DA_RACA) return erro(`A raça só pode ser trocada até o nível ${NIVEL_MAX_DA_RACA}.`);
     if (tipo === "atributo" && !atributo) return erro("Escolha o atributo.");
     let pendente: Pendente;
@@ -132,8 +132,8 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
   const p = PREMIUM.pegar(u) ?? { gemas: 0 };
   const raca = racaPorChave(f?.raca);
   const nivel = nivelDe(progressoDe(u).xp).nivel;
-  const cab = tituloComIcone(await a.icone("💎"), "💎", "Premium", `Você tem 💎 **${p.gemas}** Gema(s)`, "brilho",
-    "-# Gemas são compradas com a equipe (abra um ticket no 🎫 suporte). Elas não viram Mi-Yens e só servem aqui.");
+  const cab = tituloComIcone(await a.icone("💎"), "💎", "Premium", `Você tem 💎 **${p.gemas}** Onyra`, "brilho",
+    "-# A Onyra é comprada com a equipe (abra um ticket no 🎫 suporte). Ela não vira Mi-Yens e só serve aqui.");
 
   // Roll esperando escolha: mostra lado a lado.
   if (p.pendente && f && raca) {
