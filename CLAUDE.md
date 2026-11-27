@@ -252,7 +252,7 @@ Já funcionam (24/11/2026):
   empresas (6 públicas, 25 comércios, contando as 14 lojas da etapa 3 e o jornal; 25 é o teto de um menu do Discord), cada uma num lugar de RP, com **caixa** no livro-razão (`empresa:<id>`; ao abrir,
   3 turnos de até 3 vagas de cada cargo saem da reserva) e 3 cargos (inicial/efetivo/chefe) **sorteados por empresa** (semente do
   id, pedido do dono): salário numa faixa por cargo (público paga mais), vagas 10-20 / 5-15 / 1-5, e **requisitos derivados do
-  salário** (paga mais, pede mais; o atributo do chefe vai até 9, acima do teto de algumas raças, de propósito). Faixas em
+  salário** (paga mais, pede mais; o atributo do chefe vai até 11 e o do CEO até 12, acima do potencial de algumas raças, de propósito; atributos ×1,2 em 26/11/2026 para acompanhar o potencial 3×). Faixas em
   `NIVEIS_DE_CARGO`. Contratar: **requisitos obrigatórios** (atributo-chave e nível), vaga, orçamento e
   **celular** na mochila (MiJobs é um app). **Turno** = bater ponto + RP no canal da empresa (a contagem de turnos aparece para o jogador como **"Tempo de experiência"**, pedido do dono
   26/11/2026; só o nome) (300 caracteres úteis,
