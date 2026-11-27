@@ -603,7 +603,7 @@ const ALTURA_DA_FAIXA = 170;
 
 /** A cena da paisagem: a cidade no começo e no fim; no caminho, pela distância (e a neve perto de Sapporo). */
 export function cenaDa(trecho: Trecho, v: Pick<VistaDaJanela, "distancia">, cidade: string, neve: boolean): string | null {
-  if (trecho === "tunel") return null;
+  if (trecho === "tunel") return "tunel";
   if (trecho !== "caminho") return cidade;
   if (v.distancia === "perto") return "bairro";
   if (v.distancia === "longe") return "campo";
@@ -625,7 +625,8 @@ async function paisagem(nome: string, periodo: PeriodoDoDia): Promise<{ png: Buf
   if (existsSync(arquivo)) {
     const base = sharp(arquivo).ensureAlpha();
     const meta = await base.metadata();
-    const tinta = TINTA[periodo];
+    // Dentro do túnel a hora não muda nada (lote 46).
+    const tinta = nome.endsWith("_tunel") ? null : TINTA[periodo];
     let png = await base.png().toBuffer();
     if (tinta) {
       // Em raw: o sharp aplica as operações numa ordem fixa, e o removeAlpha de um passo só comeria o alfa devolvido.
@@ -730,7 +731,7 @@ export async function desenharJanela(corNumero: number, v: VistaDaJanela, o: Ani
     ? ceu({ ...l, ceu: l.periodo === "dia" ? ["#3F8FDB", "#88C6F0", "#D3ECFA"] : l.ceu }, 300, semente)
     : ceu(l, H, semente) + (fundoArte ? "" : horizonte(trecho, cidade, v, l, H, neve));
   const fundoPng = fundoArte
-    ? await sharp(svgDe(fundo)).composite([await noHorizonte(fundoArte.png, H)]).png().toBuffer()
+    ? await sharp(svgDe(fundo)).composite([cena === "tunel" ? { input: fundoArte.png, left: 0, top: 0 } : await noHorizonte(fundoArte.png, H)]).png().toBuffer()
     : await sharp(svgDe(fundo)).png().toBuffer();
   const meioSvg = v.janela === "jato" ? nuvensDoJato(l, TM) : faixaDoMeio(trecho, cidade, v, l, H, TM, neve);
   const pertoSvg = faixaDePerto(trecho, v.janela, l, TP);

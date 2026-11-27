@@ -57,5 +57,5 @@ test("a cena da paisagem (arte do lote 44): a cidade nas pontas, o caminho pela 
   assert.equal(J.cenaDa("caminho", { distancia: "longe" }, "kyoto", false), "campo");
   assert.equal(J.cenaDa("caminho", { distancia: "muito" }, "sapporo", false), "mar");
   assert.equal(J.cenaDa("caminho", { distancia: "muito" }, "sapporo", true), "neve");
-  assert.equal(J.cenaDa("tunel", { distancia: "muito" }, "sapporo", false), null);
+  assert.equal(J.cenaDa("tunel", { distancia: "muito" }, "sapporo", false), "tunel");
 });
