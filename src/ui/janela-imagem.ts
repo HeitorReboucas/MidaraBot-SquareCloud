@@ -356,7 +356,41 @@ function faixaDoMeio(trecho: Trecho, cidade: string, v: VistaDaJanela, l: Luz, H
 }
 
 /** A faixa de perto (passa rápido): os postes com os fios, a catenária do trem, a mureta, as luzes do túnel. Largura T. */
-function faixaDePerto(trecho: Trecho, janela: Janela, l: Luz, T: number): string {
+/** O chão da frente (com a arte das paisagens): cobre da faixa do meio até a borda e corre junto com os postes, para nada
+ *  parado aparecer embaixo (pedido do dono). Trilho (brita e dormentes), rua (grama e calçada), mar (a mureta da beira-mar:
+ *  o mar fica do outro lado) e neve (o barranco). */
+export type ChaoDaFrente = "trilho" | "rua" | "mar" | "neve";
+function chaoDaFrente(tipo: ChaoDaFrente, l: Luz, dx: number, T: number, y0: number): string {
+  const f = l.periodo === "noite" ? -0.55 : l.periodo === "tarde" ? -0.15 : 0;
+  const c = (cor: string) => (f ? tom(cor, f) : cor);
+  const h = A - y0;
+  const r = sorteador(`chao:${tipo}`);
+  switch (tipo) {
+    case "trilho": {
+      const pedras = Array.from({ length: 26 }, () => `<circle cx="${(dx + r() * T).toFixed(0)}" cy="${(y0 + 22 + r() * (h - 22)).toFixed(0)}" r="${(2 + r() * 3).toFixed(1)}" fill="${c("#B3A89C")}"/>`).join("");
+      const dormentes = [0, 50, 100, 150].map((x) => `<rect x="${dx + x + 8}" y="${y0 + 22}" width="30" height="${h}" fill="${c("#6E5444")}" opacity="0.55"/>`).join("");
+      return `<rect x="${dx}" y="${y0}" width="${T}" height="${h}" fill="${c("#8C8178")}"/>${dormentes}${pedras}` +
+        `<rect x="${dx}" y="${y0}" width="${T}" height="14" fill="${c(l.chao)}"/><rect x="${dx}" y="${y0 + 30}" width="${T}" height="7" fill="${c("#C9CDD6")}"/><rect x="${dx}" y="${y0 + 30}" width="${T}" height="2" fill="#FFFFFF" opacity="${f ? 0.2 : 0.6}"/>`;
+    }
+    case "rua": {
+      const tufos = Array.from({ length: 7 }, () => { const x = dx + r() * T; return `<path d="M${x.toFixed(0)} ${y0 + 16} l4 -12 l3 12 l4 -9 l3 9 z" fill="${c(tom(l.chao, -0.2))}"/>`; }).join("");
+      return `<rect x="${dx}" y="${y0}" width="${T}" height="${h}" fill="${c("#C9C4BE")}"/><rect x="${dx}" y="${y0}" width="${T}" height="18" fill="${c(l.chao)}"/>${tufos}` +
+        `<rect x="${dx}" y="${y0 + 18}" width="${T}" height="6" fill="${c("#E8E4DE")}"/><path d="M${dx + 2} ${y0 + 24} V${A} M${dx + T / 2} ${y0 + 24} V${A}" stroke="${c("#AFA9A2")}" stroke-width="3"/>`;
+    }
+    case "mar": {
+      const ralos = [40, 140].map((x) => `<rect x="${dx + x}" y="${y0 + 40}" width="16" height="9" rx="4" fill="${c("#7D766E")}"/>`).join("");
+      return `<rect x="${dx}" y="${y0}" width="${T}" height="${h}" fill="${c("#BDB4A6")}"/><rect x="${dx}" y="${y0}" width="${T}" height="16" fill="${c("#DCD5C8")}"/>` +
+        `<rect x="${dx}" y="${y0 + 16}" width="${T}" height="4" fill="${c("#9C9386")}"/><path d="M${dx + 1} ${y0 + 20} V${A} M${dx + T / 2} ${y0 + 20} V${A}" stroke="${c("#A39A8D")}" stroke-width="3"/>${ralos}`;
+    }
+    case "neve": {
+      return `<rect x="${dx}" y="${y0 + 10}" width="${T}" height="${h}" fill="${c("#F4F7FB")}"/><path d="M${dx} ${y0 + 14} Q${dx + T / 4} ${y0 - 4} ${dx + T / 2} ${y0 + 12} Q${dx + (3 * T) / 4} ${y0 - 6} ${dx + T} ${y0 + 14} V${y0 + 30} H${dx} Z" fill="${c("#FFFFFF")}"/>` +
+        `<path d="M${dx + 20} ${y0 + 40} q30 8 60 0 M${dx + 110} ${y0 + 60} q30 8 60 0" stroke="${c("#C9D6E8")}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    }
+  }
+}
+
+function faixaDePerto(trecho: Trecho, janela: Janela, l: Luz, T: number, chao?: { y: number; tipo: ChaoDaFrente }): string {
+  const solo = (dx: number) => (chao ? chaoDaFrente(chao.tipo, l, dx, T, chao.y) : "");
   if (trecho === "tunel") {
     return repetir(T, (dx) => `<ellipse cx="${dx + T / 2}" cy="120" rx="58" ry="7" fill="#FFB65C" opacity="0.95"/><ellipse cx="${dx + T / 2}" cy="120" rx="90" ry="16" fill="#FF9A3C" opacity="0.25"/>`);
   }
@@ -364,15 +398,15 @@ function faixaDePerto(trecho: Trecho, janela: Janela, l: Luz, T: number): string
   if (janela === "trem") {
     return repetir(T, (dx) => {
       const x = dx + 40;
-      return `<rect x="${x}" y="30" width="10" height="400" fill="${l.poste}"/><rect x="${x - 30}" y="46" width="70" height="8" fill="${l.poste}"/>` +
+      return solo(dx) + `<rect x="${x}" y="30" width="10" height="400" fill="${l.poste}"/><rect x="${x - 30}" y="46" width="70" height="8" fill="${l.poste}"/>` +
         `<path d="M${x} 62 Q${x + T / 2} 96 ${x + T} 62" stroke="${l.fio}" stroke-width="3" fill="none"/><path d="M${x} 84 Q${x + T / 2} 110 ${x + T} 84" stroke="${l.fio}" stroke-width="2" fill="none"/>` +
-        `<rect x="${dx}" y="402" width="${T}" height="40" fill="${tom(l.poste, -0.2)}"/><path d="M${dx} 410 H${dx + T}" stroke="${tom(l.poste, 0.3)}" stroke-width="2" opacity="0.6"/>`;
+        (chao ? "" : `<rect x="${dx}" y="402" width="${T}" height="40" fill="${tom(l.poste, -0.2)}"/><path d="M${dx} 410 H${dx + T}" stroke="${tom(l.poste, 0.3)}" stroke-width="2" opacity="0.6"/>`);
     });
   }
   // Rua: o poste de luz japonês com os fios e a mureta.
   return repetir(T, (dx) => {
     const x = dx + 60;
-    return `<rect x="${x}" y="50" width="12" height="380" fill="${l.poste}"/><rect x="${x - 20}" y="80" width="52" height="7" fill="${l.poste}"/><rect x="${x + 12}" y="120" width="16" height="22" rx="4" fill="${tom(l.poste, 0.15)}"/>` +
+    return solo(dx) + `<rect x="${x}" y="50" width="12" height="380" fill="${l.poste}"/><rect x="${x - 20}" y="80" width="52" height="7" fill="${l.poste}"/><rect x="${x + 12}" y="120" width="16" height="22" rx="4" fill="${tom(l.poste, 0.15)}"/>` +
       `<path d="M${x} 84 Q${x + T / 2} 120 ${x + T} 84" stroke="${l.fio}" stroke-width="2.5" fill="none"/><path d="M${x} 98 Q${x + T / 2} 128 ${x + T} 98" stroke="${l.fio}" stroke-width="2" fill="none"/>` +
       `<rect x="${dx}" y="388" width="${T}" height="9" fill="#E9EBF0" opacity="0.92"/><rect x="${dx}" y="400" width="${T}" height="9" fill="#D4D7DE" opacity="0.92"/>` +
       `<rect x="${dx + 10}" y="384" width="8" height="40" fill="#BFC3CC"/><rect x="${dx + T / 2 + 10}" y="384" width="8" height="40" fill="#BFC3CC"/>`;
@@ -642,6 +676,37 @@ async function paisagem(nome: string, periodo: PeriodoDoDia): Promise<{ png: Buf
   return r;
 }
 
+/** O túnel que corre: a parede é feita de vãos iguais (de nervura a nervura), então repete-se UM vão. O tamanho do vão sai
+ *  da própria arte (a distância em que as colunas mais se parecem) e o corte cai onde a coluna de lá é quase a de cá: sem
+ *  emenda nem fantasma. Guardado depois da primeira vez. */
+let TUNEL: { w: number; faixa: Buffer } | null = null;
+async function tunelQueCorre(png: Buffer): Promise<{ w: number; faixa: Buffer }> {
+  if (TUNEL) return TUNEL;
+  const { data } = await sharp(png).resize(L, A).removeAlpha().greyscale().raw().toBuffer({ resolveWithObject: true });
+  const coluna = (x: number) => Array.from({ length: A / 4 }, (_, k) => data[k * 4 * L + x]!);
+  const colunas = Array.from({ length: L }, (_, x) => coluna(x));
+  const dif = (a: number, b: number) => colunas[a]!.reduce((s, v, k) => s + Math.abs(v - colunas[b]![k]!), 0);
+  // O vão: a distância (180 a 480) em que, na média, a coluna mais se parece com a de um vão adiante.
+  let vao = 300;
+  let menor = Infinity;
+  for (let p = 180; p <= 480; p += 2) {
+    let soma = 0;
+    for (let x = 60; x + p < L - 60; x += 7) soma += dif(x, x + p);
+    const media = soma / Math.max(1, Math.floor((L - 120 - p) / 7));
+    if (media < menor) { menor = media; vao = p; }
+  }
+  // O corte: o começo do vão (longe das beiradas) cuja coluna é a mais parecida com a do fim.
+  let x0 = 150;
+  menor = Infinity;
+  for (let x = 150; x + vao < L - 150; x++) { const d = dif(x, x + vao); if (d < menor) { menor = d; x0 = x; } }
+  const tile = await sharp(png).resize(L, A).extract({ left: x0, top: 0, width: vao, height: A }).png().toBuffer();
+  const voltas = Math.ceil((L + vao * 2) / vao);
+  const faixa = await sharp({ create: { width: voltas * vao, height: A, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite(Array.from({ length: voltas }, (_, k) => ({ input: tile, left: k * vao, top: 0 }))).png().toBuffer();
+  TUNEL = { w: vao, faixa };
+  return TUNEL;
+}
+
 /** Põe o fundo com o horizonte da arte na linha H da janela (recorta em cima ou embaixo, sem sair da tela). */
 async function noHorizonte(png: Buffer, H: number): Promise<Peca> {
   const desloc = Math.round(H - A * HORIZONTE_DA_ARTE);
@@ -723,19 +788,23 @@ export async function desenharJanela(corNumero: number, v: VistaDaJanela, o: Ani
   // vêm dela (tingidos pela hora); sem a arte, o desenho de código.
   const cena = v.janela === "jato" ? null : cenaDa(trecho, v, cidade, neve);
   const fundoArte = cena ? await paisagem(`fundo_${cena}`, l.periodo) : null;
-  const meioArte = cena ? await paisagem(`meio_${cena}`, l.periodo) : null;
-  const TM = meioArte ? larguraDaFaixa(meioArte) : 500;
+  // O túnel (pedido do dono): só a parede do fundo, e ELA corre (emendada nas pontas); nada passa na frente.
+  const tunel = cena === "tunel" && fundoArte ? await tunelQueCorre(fundoArte.png) : null;
+  const meioArte = cena && !tunel ? await paisagem(`meio_${cena}`, l.periodo) : null;
+  const TM = tunel ? tunel.w : meioArte ? larguraDaFaixa(meioArte) : 500;
   const TP = 200;
   const TN = 280;
   const fundo = v.janela === "jato"
     ? ceu({ ...l, ceu: l.periodo === "dia" ? ["#3F8FDB", "#88C6F0", "#D3ECFA"] : l.ceu }, 300, semente)
     : ceu(l, H, semente) + (fundoArte ? "" : horizonte(trecho, cidade, v, l, H, neve));
-  const fundoPng = fundoArte
-    ? await sharp(svgDe(fundo)).composite([cena === "tunel" ? { input: fundoArte.png, left: 0, top: 0 } : await noHorizonte(fundoArte.png, H)]).png().toBuffer()
+  const fundoPng = fundoArte && !tunel
+    ? await sharp(svgDe(fundo)).composite([await noHorizonte(fundoArte.png, H)]).png().toBuffer()
     : await sharp(svgDe(fundo)).png().toBuffer();
   const meioSvg = v.janela === "jato" ? nuvensDoJato(l, TM) : faixaDoMeio(trecho, cidade, v, l, H, TM, neve);
-  const pertoSvg = faixaDePerto(trecho, v.janela, l, TP);
-  const meioPng = meioArte
+  // Com a arte, o chão da frente cobre o que ficaria parado embaixo da faixa do meio (e o mar fica atrás da mureta).
+  const chao = meioArte && v.janela !== "helicoptero" ? { y: H + 70, tipo: (cena === "mar" ? "mar" : cena === "neve" ? "neve" : v.janela === "trem" ? "trilho" : "rua") as ChaoDaFrente } : undefined;
+  const pertoSvg = tunel ? "" : faixaDePerto(trecho, v.janela, l, TP, chao);
+  const meioPng = tunel ? tunel.faixa : meioArte
     ? await faixaDaArte(meioArte, H + 78)
     : await sharp(svgDe(`<g transform="translate(${TM} 0)">${meioSvg}</g>`, L + TM * 2, A)).png().toBuffer();
   const pertoPng = pertoSvg ? await sharp(svgDe(`<g transform="translate(${TP} 0)">${pertoSvg}</g>`, L + TP * 2, A)).png().toBuffer() : null;
@@ -756,7 +825,9 @@ export async function desenharJanela(corNumero: number, v: VistaDaJanela, o: Ani
   ]);
   const quadros: Buffer[] = await Promise.all(Array.from({ length: N }, async (_, f) => {
     const fase = f / N;
-    const camadas: Peca[] = [await recortar(meioCru, TM + Math.round(fase * TM), 0)];
+    // O meio anda uma volta por loop; o túnel (vão curto) anda vários, para o trem não parecer devagar.
+    const voltas = tunel ? Math.max(1, Math.round(800 / TM)) : 1;
+    const camadas: Peca[] = [await recortar(meioCru, TM + (Math.round(fase * TM * voltas) % TM), 0)];
     if (pertoCru) camadas.push(await recortar(pertoCru, TP + (Math.round(fase * TP * 5) % TP), 0));
     if (neveCru) camadas.push(await recortar(neveCru, 0, TN - Math.round(fase * TN)));
     if (fixoCru) camadas.push(inteira(fixoCru));
