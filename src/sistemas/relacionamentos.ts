@@ -195,8 +195,6 @@ export const BUFF_DO_ENCONTRO = { valor: 10, horas: 3 };
 export const TROCAS_DO_ENCONTRO = 3;
 export interface Encontro {
   de: string; para: string; canal: string; lugar: string; ate: number; aceito: boolean;
-  /** Quem já escreveu lá (aparece na tela). */
-  escreveram: string[];
   /** A última mensagem de RP no encontro: de quem e quando (para contar as respostas). */
   ultimo?: { u: string; em: number };
   trocas?: number;
@@ -212,7 +210,7 @@ export function convidarEncontro(de: string, para: string, canal: string, lugar:
   }
   const atual = ENCONTROS.pegar(par(de, para));
   if (atual && atual.ate > agora) return erro("Vocês já têm um encontro marcado.");
-  ENCONTROS.gravar(par(de, para), { de, para, canal, lugar, ate: agora + ENCONTRO_VALE_MS, aceito: false, escreveram: [] });
+  ENCONTROS.gravar(par(de, para), { de, para, canal, lugar, ate: agora + ENCONTRO_VALE_MS, aceito: false });
   avisoNaConversa(de, para, `🌸 ${nomeDe(de)} te convidou para um encontro em **${lugar}** (vale 2 h). Aceite em /perfil → 💞 Relações.`, agora);
   return { ok: true, frase: `Convite enviado: encontro em **${lugar}**.` };
 }
@@ -225,7 +223,10 @@ export function aceitarEncontro(u: string, outro: string, agora = Date.now()): R
 }
 /** Encontro já confirmado pelos dois (o convite de lazer em dupla, aceito): só falta a interação. */
 export function marcarEncontro(de: string, para: string, canal: string, lugar: string, agora = Date.now()): void {
-  ENCONTROS.gravar(par(de, para), { de, para, canal, lugar, ate: agora + ENCONTRO_VALE_MS, aceito: true, escreveram: [] });
+  // Um encontro aceito ainda valendo não é trocado: o par perderia as respostas que já trocou.
+  const atual = ENCONTROS.pegar(par(de, para));
+  if (atual?.aceito && atual.ate > agora) return;
+  ENCONTROS.gravar(par(de, para), { de, para, canal, lugar, ate: agora + ENCONTRO_VALE_MS, aceito: true });
   avisoNaConversa(de, para, `🌸 Encontro em **${lugar}** confirmado pelos dois. Troquem RP lá (um respondendo ao outro) nas próximas 2 h!`, agora);
 }
 /** Convites de encontro esperando `u` responder. */
@@ -256,9 +257,8 @@ export function rpNoCanal(u: string, canal: string, agora = Date.now()): string[
     // Interação dos dois: só conta a mensagem que RESPONDE à do outro (a última foi dele, há até 10 min).
     const respondeu = !!e.ultimo && e.ultimo.u !== u && agora - e.ultimo.em <= JANELA_DO_RP_JUNTOS;
     const trocas = (e.trocas ?? 0) + (respondeu ? 1 : 0);
-    const escreveram = e.escreveram.includes(u) ? e.escreveram : [...e.escreveram, u];
     if (trocas < TROCAS_DO_ENCONTRO) {
-      ENCONTROS.gravar(id, { ...e, escreveram, trocas, ultimo: { u, em: agora } });
+      ENCONTROS.gravar(id, { ...e, trocas, ultimo: { u, em: agora } });
       continue;
     }
     ENCONTROS.apagar(id);

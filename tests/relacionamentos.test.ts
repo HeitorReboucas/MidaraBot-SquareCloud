@@ -102,3 +102,15 @@ test("telas de relações cabem no container", async () => {
     assert.deepEqual(foraDosLimitesV2(medirV2(p.components)), []);
   }
 });
+
+test("encontro em andamento não é trocado por outro (lazer em dupla) e não perde as respostas", () => {
+  const t = t0 + 10 * 24 * 60 * 60 * 1000;
+  assert.ok(R.convidarEncontro("b", "c", "canal-z", "Parque", "tokyo", t).ok);
+  assert.ok(R.aceitarEncontro("c", "b", t + 1).ok);
+  R.rpNoCanal("b", "canal-z", t + 1000);
+  R.rpNoCanal("c", "canal-z", t + 2000);
+  R.marcarEncontro("b", "c", "canal-outro", "Cinema", t + 3000);
+  const e = R.ENCONTROS.pegar(["b", "c"].sort().join(":"))!;
+  assert.equal(e.canal, "canal-z");
+  assert.equal(e.trocas, 1);
+});

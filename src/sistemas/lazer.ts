@@ -210,7 +210,8 @@ export async function tratarLazer(i: Interaction): Promise<boolean> {
     await i.deferReply({ flags: MessageFlags.Ephemeral });
     const r = responderDupla(de, u, chave, acao === "sim", i.channelId);
     // O convite público fica sem botões, com o resultado.
-    await i.message.edit(cartao("aviso", [texto(r.ok ? (acao === "sim" ? `💞 **${nomeDe(u)}** aceitou entrar em dupla com **${nomeDe(de)}**.` : `${nomeDe(u)} recusou o convite.`) : "Convite encerrado.")])).catch(() => {});
+    // Só quem resolveu o convite muda a mensagem (um 2º clique rápido em Aceitar daria erro e escreveria "encerrado" por cima).
+    if (r.ok) await i.message.edit(cartao("aviso", [texto(acao === "sim" ? `💞 **${nomeDe(u)}** aceitou entrar em dupla com **${nomeDe(de)}**.` : `${nomeDe(u)} recusou o convite.`)])).catch(() => {});
     const cor = await corDoUsuario(i.guild, u);
     const tela = r.ok && r.jogo ? await abrirJogo(u, chave, cor, res(r)) : cartao(cor, [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true });
     await i.editReply(edicao(tela));
