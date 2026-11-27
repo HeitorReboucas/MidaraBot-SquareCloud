@@ -20,6 +20,7 @@ import {
 import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, menu, rodape, texto, type Payload, type TipoAviso } from "../ui/container.ts";
 import { itemPorId } from "../data/itens.ts";
 import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
+import { linhaDaLoja, telaDosPacotes } from "./pagamentos.ts";
 import { desenharLojaPremium, desenharResultadoPremium, type Raridade } from "../ui/premium-imagem.ts";
 import { aplicarPotencial } from "./ficha/analise.ts";
 import { FICHAS, ROLAGENS, caminhoDaImagem } from "./ficha/dados.ts";
@@ -303,6 +304,7 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
     linha(...Object.entries(ITENS_DA_LOJA).map(([id, preco]) => botao({
       id: `prem:item:${id}`, emoji: itemPorId(id)!.emoji, rotulo: `${itemPorId(id)!.nome} ・ 💎 ${preco}`, desativado: !f || p.gemas < preco,
     }))),
+    linhaDaLoja(),
     texto("-# ⏫ Os bilhetes vão para a mochila: ative quando quiser (🔮 Especiais → ⏫ Ativar). Cada um vale 24 h; ativar outro igual soma mais 24 h."),
     f && p.gemas >= PRODUTOS.atributo.preco
       ? menu("prem:attr", `🎯 Roll de potencial(Único Atributo) (💎 ${PRODUTOS.atributo.preco}): escolha qual`, ATRIBUTOS.map((at) => ({
@@ -344,6 +346,7 @@ export async function tratarPremium(i: Interaction): Promise<boolean> {
     await mostrar(r.ok ? { tipo: "info", frase: r.devolvido ?? (arg === "novo" ? "Pronto!" : "Você manteve o que tinha.") } : { tipo: "erro", frase: r.erro });
     return true;
   }
+  if (acao === "loja") return void (await i.reply(telaDosPacotes(u))), true;
   if (acao === "item") {
     const r = comprarItemPremium(u, arg ?? "");
     await mostrar(r.ok ? { tipo: "sucesso", frase: `**${r.nome}** na sua mochila! Ative quando quiser: /perfil → 🎒 Mochila → 🔮 Especiais → ⏫ Ativar.` } : { tipo: "erro", frase: r.erro });

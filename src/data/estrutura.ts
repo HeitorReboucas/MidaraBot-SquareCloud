@@ -308,6 +308,7 @@ export const CATEGORIAS: Categoria[] = [
     canal("staff_denuncias", "🚨", "denúncias", "Avisos de ticket novo (denúncias e suporte) e como tratar."),
     canal("staff_moderacao", "🛡️", "moderação", "Registro de punições e casos em andamento."),
     canal("staff_logs", "📋", "logs", "Toda edição da equipe no jogo: quem, de quem, antes → depois e motivo."),
+    canal("staff_pagamentos", "💳", "pagamentos", "Pedidos de Onyra: aberto, pago ou recusado, com o tópico de cada um."),
     voz("staff_reuniao", "🔊", "Reunião da Equipe"),
   ]),
 ];
