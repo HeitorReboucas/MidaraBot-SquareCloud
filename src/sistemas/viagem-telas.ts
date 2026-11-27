@@ -1,5 +1,5 @@
 // Telas da VIAGEM (regras em viagem.ts).
-//   - Bilheteria: botão "🎫 Comprar passagem" no cartão fixado dos canais de transporte (trem, ônibus, táxi).
+//   - Bilheteria: botão "🎫 Abrir bilheteria" (o Passe de trem fica lá dentro) no cartão fixado dos canais de transporte (trem, ônibus, táxi).
 //   - Veículo próprio: "🚗 Viajar" no /perfil e no /celular → MiMap (bicicleta, moto, carro).
 //   - Carona (moto, carro, táxi): o motorista escolhe quem chamar; o convite sai no canal onde ele está, com
 //     "✅ Embarcar"; quem embarcou (na mesma cidade) vai junto quando ele parte.
@@ -60,12 +60,15 @@ async function telaDestino(u: string, o: Origem, cor: number, recado?: Recado): 
   });
   return cartao(cor, [
     tituloComIcone(await a.icone(o === "b" ? "🎫" : "🚗"), o === "b" ? "🎫" : "🚗", o === "b" ? "Bilheteria" : "Viajar com meu veículo", ondeEsta(u).replace(/\*\*/g, ""), "brilho",
-      o === "b" ? "-# Trem, ônibus e táxi: a passagem vai para o caixa da Estação." : `-# ${meios.map((m) => `${MEIOS[m].emoji} ${MEIOS[m].nome}`).join(" ・ ")} ・ o combustível volta para a reserva`),
+      o === "b" ? `-# Escolha o destino no menu abaixo e depois o transporte.${temPasse(u) ? ` Você tem 🎟️ ${passesDe(u)} Passe(s) de trem.` : ""}` : `-# ${meios.map((m) => `${MEIOS[m].emoji} ${MEIOS[m].nome}`).join(" ・ ")} ・ o combustível volta para a reserva`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     menu(`via:dest:${o}`, "🧭 Para onde?", opcoes),
     // O Voltar do guia reabre esta tela (via:b:<cidade> ou via:v).
-    linha(botaoDoGuia("viagem", o === "b" ? `via:b:${aqui}` : "via:v")),
+    linha(
+      ...(o === "b" ? [botao({ id: `via:passe:${aqui}`, rotulo: `Passe de trem ・ ${ienes(PRECO_DO_PASSE)}`, emoji: "🎟️" })] : []),
+      botaoDoGuia("viagem", o === "b" ? `via:b:${aqui}` : "via:v"),
+    ),
   ], { anexos: a.lista, efemera: true, modulo: "viagem" });
 }
 
@@ -87,9 +90,9 @@ async function telaMeios(u: string, o: Origem, destino: ChaveCidade, cor: number
     tituloComIcone(await a.icone("🧭"), "🧭", `${nomeDaCidade(aqui)} → ${nomeDaCidade(destino)}`, `Distância: ${DISTANCIA[distancia(aqui, destino)!]}`, "brilho"),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
-    texto(o === "b" ? "-# Trem e ônibus vão sozinhos; o táxi pode levar até 3 passageiros." : `-# Cada modelo tem velocidade, consumo e lugares próprios: ${meiosDa(u, o).map((m) => `${MEIOS[m]!.emoji} ${MEIOS[m]!.passageiros} lugar(es)`).join(" ・ ")}`.slice(0, 300)),
+    texto(o === "b" ? "-# Como você quer ir? Trem e ônibus levam só você; o táxi leva você e mais 3." : `-# Cada modelo tem velocidade, consumo e lugares próprios: ${meiosDa(u, o).map((m) => `${MEIOS[m]!.emoji} ${MEIOS[m]!.passageiros} lugar(es)`).join(" ・ ")}`.slice(0, 300)),
     ...linhas,
-    linha(botao({ id: o === "b" ? `via:b:${aqui}` : "via:v", rotulo: "Outro destino", emoji: "↩️" })),
+    linha(botao({ id: o === "b" ? `via:b:${aqui}` : "via:v", rotulo: "Trocar o destino", emoji: "↩️" })),
   ], { anexos: a.lista, efemera: true, modulo: "viagem" });
 }
 
@@ -98,16 +101,16 @@ async function telaPasse(u: string, cidade: ChaveCidade, cor: number, recado?: R
   const a = anexos();
   const tem = passesDe(u);
   return cartao(cor, [
-    tituloComIcone(await a.icone("🎫"), "🎫", "Passe de trem", `${ienes(PRECO_DO_PASSE)} ・ vale qualquer trecho de trem`, "brilho",
-      "-# Fica na mochila (ocupa 1 de espaço). Na hora de viajar de trem, escolha 🎫 Usar Passe de trem. Dá para dar ou trocar."),
+    tituloComIcone(await a.icone("🎟️"), "🎟️", "Passe de trem", `${ienes(PRECO_DO_PASSE)} ・ uma viagem de trem para qualquer cidade`, "brilho",
+      "-# Vai para a mochila (ocupa 1 espaço). Na hora de pagar a viagem de trem, toque em 🎟️ Usar Passe. Dá para dar ou trocar com alguém."),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(`-# 🎫 Você tem **${tem}** passe(s) ・ 💴 Carteira **${ienes(saldoDe(`carteira:${u}`))}** ・ 🏦 Conta **${ienes(saldoDe(`banco:${u}`))}**`),
     linha(
-      botao({ id: `via:passe:${cidade}:carteira`, rotulo: `Pagar ${ienes(PRECO_DO_PASSE)} com a carteira`, emoji: "💴", estilo: ButtonStyle.Success }),
-      botao({ id: `via:passe:${cidade}:banco`, rotulo: "Com a conta", emoji: "🏦", estilo: ButtonStyle.Success }),
+      botao({ id: `via:passe:${cidade}:carteira`, rotulo: "Pagar com a carteira", emoji: "💴", estilo: ButtonStyle.Success }),
+      botao({ id: `via:passe:${cidade}:banco`, rotulo: "Pagar com a conta", emoji: "🏦", estilo: ButtonStyle.Success }),
     ),
-    linha(botao({ id: `via:b:${cidade}`, rotulo: "Comprar passagem", emoji: "🧭" })),
+    linha(botao({ id: `via:b:${cidade}`, rotulo: "Voltar à bilheteria", emoji: "↩️" })),
   ], { anexos: a.lista, efemera: true, modulo: "viagem" });
 }
 
@@ -115,9 +118,9 @@ async function telaPasse(u: string, cidade: ChaveCidade, cor: number, recado?: R
 function botoesDePagar(u: string, meio: Meio, custo: number, id: (p: Pagamento) => string) {
   if (!custo) return [botao({ id: id("carteira"), rotulo: "Partir", emoji: MEIOS[meio].emoji, estilo: ButtonStyle.Success })];
   return [
-    botao({ id: id("carteira"), rotulo: `Pagar ${ienes(custo)} com a carteira`, emoji: "💴", estilo: ButtonStyle.Success }),
-    botao({ id: id("banco"), rotulo: "Com a conta", emoji: "🏦", estilo: ButtonStyle.Success }),
-    ...(meio === "trem" && temPasse(u) ? [botao({ id: id("passe"), rotulo: "Usar Passe de trem", emoji: "🎫", estilo: ButtonStyle.Primary })] : []),
+    ...(meio === "trem" && temPasse(u) ? [botao({ id: id("passe"), rotulo: "Usar Passe", emoji: "🎟️", estilo: ButtonStyle.Primary })] : []),
+    botao({ id: id("carteira"), rotulo: "Pagar com a carteira", emoji: "💴", estilo: ButtonStyle.Success }),
+    botao({ id: id("banco"), rotulo: "Pagar com a conta", emoji: "🏦", estilo: ButtonStyle.Success }),
   ];
 }
 
@@ -248,7 +251,7 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
       if (l.cidade !== cidade) return void (await mostrar(cartao(cor, [aviso("bloqueio", `Essa bilheteria é de **${nomeDaCidade(cidade)}**, e você está em **${nomeDaCidade(l.cidade)}**.`)], { efemera: true }))), true;
       if (a2 !== "carteira" && a2 !== "banco") return void (await mostrar(await telaPasse(u, cidade, cor))), true;
       const r = comprarPasse(u, a2);
-      return void (await mostrar(await telaPasse(u, cidade, cor, r.ok ? { tipo: "sucesso", frase: "Passe de trem na mochila! Use na próxima viagem de trem." } : { tipo: "erro", frase: r.erro }))), true;
+      return void (await mostrar(await telaPasse(u, cidade, cor, r.ok ? { tipo: "sucesso", frase: "Passe de trem na mochila! Na próxima viagem de trem, toque em 🎟️ Usar Passe." } : { tipo: "erro", frase: r.erro }))), true;
     }
     case "v": {
       if (!veiculosDe(u).length) return void (await mostrar(cartao(cor, [aviso("info", "Você não tem veículo. 🚲 Bicicleta no Shopping Hoshizora; 🏍️ moto e 🚗 carro na Minato Motors. Sem veículo, viaje pela bilheteria de uma estação.")], { efemera: true }))), true;
@@ -298,8 +301,6 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
 }
 
 /** Botão da bilheteria (vai no cartão fixado dos canais de transporte). */
-export const botaoDaBilheteria = (cidade: ChaveCidade) => botao({ id: `via:b:${cidade}`, rotulo: "Comprar passagem", emoji: "🎫", estilo: ButtonStyle.Primary });
-/** O Passe de trem, ao lado da passagem no cartão da bilheteria. */
-export const botaoDoPasse = (cidade: ChaveCidade) => botao({ id: `via:passe:${cidade}`, rotulo: "Passe de trem", emoji: "🎟️" });
+export const botaoDaBilheteria = (cidade: ChaveCidade) => botao({ id: `via:b:${cidade}`, rotulo: "Abrir bilheteria", emoji: "🎫", estilo: ButtonStyle.Primary });
 /** Botão de viajar com o próprio veículo (perfil e MiMap). */
 export const botaoDoVeiculo = () => botao({ id: "via:v", rotulo: "Viajar", emoji: "🚗" });
