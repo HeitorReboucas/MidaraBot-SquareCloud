@@ -250,12 +250,13 @@ const patinacao: Jogo<Patinacao> = {
 
 // ---------------- 🎡 Parque Yumeland: Tiro ao alvo ----------------
 
-/** Famílias de alvos parecidos: em cada rodada um é o alvo e os outros enganam. Só emoji SEM arte própria de outro sentido
- *  (nos botões o Discord mostra a arte do bot: 🐟 é o unajū, 🐠 o aquário, 🏮 a rua, 🍎 o suco), para o alvo ser o que diz. */
+/** Famílias de alvos parecidos (os prêmios da barraca): em cada rodada um é o alvo e os outros enganam. Só emoji com ARTE
+ *  PRÓPRIA do bot e do MESMO sentido (pedido do dono, 27/11/2026: o 🦈 saía genérico; e 🐟 é o unajū, 🐠 o aquário), para o
+ *  botão mostrar o que o nome diz. O teste confere. */
 export const FAMILIAS_DE_ALVO: readonly (readonly [string, string][])[] = [
-  [["🐥", "pintinho de frente"], ["🐤", "pintinho de lado"], ["🐣", "pintinho no ovo"], ["🐔", "galinha"]],
-  [["🐡", "baiacu"], ["🦈", "tubarão"], ["🐙", "polvo"], ["🦀", "caranguejo"]],
-  [["🎈", "balão"], ["🍓", "morango"], ["🍭", "pirulito"], ["🍪", "biscoito"]],
+  [["🧸", "ursinho marrom"], ["🐻", "ursinho bege"], ["🦉", "coruja"], ["🦋", "borboleta"]],
+  [["🍩", "donut"], ["🧁", "cupcake"], ["🍡", "dango"], ["🍦", "sorvete"]],
+  [["🌸", "flor de sakura"], ["🌷", "tulipa"], ["🌹", "rosa vermelha"], ["💐", "buquê"]],
 ];
 export const ALVOS_POR_RODADA = 3;
 interface TiroAoAlvo { familia: number; alvo: number; grade: number[]; acertos: number[] }

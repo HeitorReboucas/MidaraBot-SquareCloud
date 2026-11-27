@@ -19,7 +19,7 @@ const L = 1200;
 const TINTA = "#4A3B47";
 
 /** Emojis com arte própria de OUTRO sentido: aqui saem no desenho comum (Twemoji). */
-export const SO_TWEMOJI = new Set(["🌫️", "🛞", "🔋", "🫧", "♨️", "📏", "📺", "🥛", "🍯", "🥤", "🌡️", "🌀"]);
+export const SO_TWEMOJI = new Set(["🌫️", "🛞", "🔋", "🫧", "📏", "📺", "🥛", "🍯", "🥤", "🌡️", "🌀"]);
 async function porIcone(t: Tela, emoji: string, lado: number, x: number, y: number): Promise<void> {
   const ic = await pngDoEmoji(emoji, Math.round(lado), SO_TWEMOJI.has(emoji)).catch(() => null);
   if (ic) t.pecas.push({ input: ic, left: Math.round(x), top: Math.round(y) });
@@ -352,7 +352,7 @@ export async function desenharBarraca(d: BarracaDeTiro): Promise<Buffer> {
     if (i < d.acertos) await porIcone(t, "💥", 44, cx - 22, py + pa - 24);
   }
   // Os prêmios nos lados.
-  for (const [n, e] of ["🧸", "🎀", "🍭", "🧸"].entries()) await porIcone(t, e, 80, n < 2 ? 50 + n * 110 : 940 + (n - 2) * 110, 300);
+  for (const [n, e] of ["🎁", "🎀", "🍬", "🎁"].entries()) await porIcone(t, e, 80, n < 2 ? 50 + n * 110 : 940 + (n - 2) * 110, 300);
   const fundo = `<rect width="${L}" height="${A}" rx="36" fill="#FFE3EE"/>` +
     `<rect x="0" y="${A - 70}" width="${L}" height="70" fill="#C89B72"/><rect x="0" y="${A - 70}" width="${L}" height="10" fill="#B3855C"/>` + moldura(A, "#FF9EC4");
   return fecharCena(t, A, fundo);

@@ -111,6 +111,11 @@ test("⛸️ patinação: a pista da técnica deixa um programa só, e só ele v
   }
 });
 
+test("🎡 Yumeland: todo alvo tem arte própria do bot (nada genérico no botão)", async () => {
+  const { arteDoEmoji } = await import("../src/data/emojis.ts");
+  for (const f of JL.FAMILIAS_DE_ALVO) for (const [e, nome] of f) assert.ok(arteDoEmoji(e), `${e} ${nome} sem arte própria`);
+});
+
 test("🎡 Yumeland: 3 alvos no meio dos parecidos; acertar os 3 vence, errar um perde", () => {
   const k = "osaka_parque-yumeland";
   for (let n = 1; n <= 30; n++) {
