@@ -55,7 +55,9 @@ export const IDADE_DA_NOITE = 20;
 
 const USOS = colecao<{ dia: string }>("lazer-usos");
 /** A diversão em andamento (o prêmio sai no fim do minigame): id = quem joga. */
-const DIVERSOES = colecao<{ chave: string; dupla?: string }>("lazer-partidas");
+const DIVERSOES = colecao<{ chave: string; dupla?: string; em?: number }>("lazer-partidas");
+/** Partida de diversão aberta há mais que isso é largada: não segura a próxima. */
+const PARTIDA_LARGADA_MS = 30 * 60 * 1000;
 const nomeDe = (u: string) => FICHAS.pegar(u)?.nome ?? "alguém";
 const dia = (agora: number) => hojeEmBrasilia(new Date(agora)).chave;
 export const cidadeDo = (chave: string) => chave.split("_")[0]!;
@@ -107,6 +109,8 @@ export function entrar(u: string, chave: string, par?: string, agora = Date.now(
     const e = podeEntrar(x, chave, l, agora);
     if (e) return erro(e);
   }
+  const aberta = l.tipo === "diversao" ? DIVERSOES.pegar(quemJoga) : null;
+  if (aberta && agora - (aberta.em ?? 0) < PARTIDA_LARGADA_MS) return erro(`${nomeDe(quemJoga)} já tem um jogo de diversão aberto: termine ele antes.`);
   const vezes = par ? 2 : 1;
   let pago: "carteira" | "conta" = "carteira";
   try {
@@ -117,7 +121,7 @@ export function entrar(u: string, chave: string, par?: string, agora = Date.now(
         registrarAcao(x, "lazer", 1, agora);
         if (l.tipo !== "diversao") aplicar(x, l, vezes, agora);
       }
-      if (l.tipo === "diversao") DIVERSOES.gravar(quemJoga, { chave, ...(par ? { dupla: quemJoga === u ? par : u } : {}) });
+      if (l.tipo === "diversao") DIVERSOES.gravar(quemJoga, { chave, em: agora, ...(par ? { dupla: quemJoga === u ? par : u } : {}) });
     });
   } catch (e) {
     if (e instanceof SemSaldo) return erro(`Sem dinheiro: a entrada custa ${ienes(l.preco * vezes)}${par ? " (as duas)" : ""}.`);
@@ -129,6 +133,16 @@ export function entrar(u: string, chave: string, par?: string, agora = Date.now(
 }
 
 export const CONVITE_ACABOU = "Esse convite não vale mais.";
+/**
+ * O que a mensagem PÚBLICA do convite mostra depois de um clique (null = não mexe). Um 2º clique rápido em Aceitar cai em
+ * CONVITE_ACABOU (o 1º já apagou o convite) e não mexe: senão "encerrado" ficaria por cima do "aceitou". O motivo de uma
+ * falha (ex.: quem convidou ficou sem dinheiro) só vai na resposta privada.
+ */
+export function fimDoConvite(r: Entrada, venceu: boolean, aceitou: boolean, quem: string, de: string): string | null {
+  if (r.ok) return aceitou ? `💞 **${quem}** aceitou entrar em dupla com **${de}**.` : `${quem} recusou o convite.`;
+  if (venceu) return "⌛ Convite expirado.";
+  return r.erro === CONVITE_ACABOU ? null : "Convite encerrado.";
+}
 /** Convite de entrada em dupla (vale 10 min): id = `${quem convidou}:${chave}`. */
 const CONVITES = colecao<{ para: string; ate: number }>("lazer-convites");
 export const CONVITE_VALE_MS = 10 * 60 * 1000;
@@ -141,6 +155,7 @@ export function convidarDupla(de: string, para: string, chave: string, agora = D
     const e = podeEntrar(x, chave, l, agora);
     if (e) return erro(e);
   }
+  if ((CONVITES.pegar(`${de}:${chave}`)?.ate ?? 0) > agora) return erro("Você já tem um convite aberto aqui: espere a resposta (vale 10 min).");
   if (saldoDe(`carteira:${de}`) < l.preco * 2 && saldoDe(`banco:${de}`) < l.preco * 2) return erro(`Sem dinheiro: as duas entradas custam ${ienes(l.preco * 2)}.`);
   CONVITES.gravar(`${de}:${chave}`, { para, ate: agora + CONVITE_VALE_MS });
   return { ok: true, frase: `Convite enviado para **${nomeDe(para)}**: quando aceitar, você paga as duas entradas (${ienes(l.preco * 2)}).` };
@@ -270,11 +285,8 @@ export async function tratarLazer(i: Interaction): Promise<boolean> {
     await i.deferReply({ flags: MessageFlags.Ephemeral });
     const r = responderDupla(de, u, chave, acao === "sim", i.channelId);
     if (venceu) CONVITES.apagar(`${de}:${chave}`);
-    // O convite público fica sem botões, com o resultado. Um 2º clique rápido em Aceitar cai em CONVITE_ACABOU (o 1º já
-    // apagou o convite) e NÃO mexe: senão escreveria "encerrado" por cima do "aceitou". Vencido ou falhou: encerra.
-    const fim = r.ok
-      ? (acao === "sim" ? `💞 **${nomeDe(u)}** aceitou entrar em dupla com **${nomeDe(de)}**.` : `${nomeDe(u)} recusou o convite.`)
-      : venceu ? "⌛ Convite expirado." : r.erro !== CONVITE_ACABOU ? `Convite encerrado: ${r.erro}` : null;
+    // O convite público fica sem botões, com o resultado (fimDoConvite).
+    const fim = fimDoConvite(r, venceu, acao === "sim", nomeDe(u), nomeDe(de));
     if (fim) await i.message.edit(cartao("aviso", [texto(fim)])).catch(() => {});
     const cor = await corDoUsuario(i.guild, u);
     // Aceito: o 🎟️ ingresso dos dois (pago por quem convidou); na diversão o jogo de quem aceitou abre logo abaixo.

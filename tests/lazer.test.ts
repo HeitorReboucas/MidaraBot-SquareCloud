@@ -86,3 +86,25 @@ test("dupla com encontro já marcado em outro lugar: não troca e diz onde a tro
   assert.equal(R.ENCONTROS.pegar(["a", "b"].sort().join(":"))!.canal, "canal-aquario");
   assert.equal(L.responderDupla("a", "b", "tokyo_karaokê-utahime", true, "canal-karaoke", t + 200).ok, false, "convite usado não vale de novo");
 });
+
+test("convite em dupla: um aberto por vez; o texto público do fim não expõe o motivo e não pisa no 'aceitou'", () => {
+  const t = t0 + 5 * 24 * 60 * 60 * 1000;
+  for (const u of ["a", "b"]) LOCAIS.gravar(u, { cidade: "tokyo" });
+  assert.ok(L.convidarDupla("a", "b", "tokyo_bar-midnight-rose", t).ok);
+  assert.equal(L.convidarDupla("a", "b", "tokyo_bar-midnight-rose", t + 1000).ok, false, "sem convite repetido (cada um mencionava a pessoa)");
+  assert.ok(L.convidarDupla("a", "b", "tokyo_bar-midnight-rose", t + L.CONVITE_VALE_MS + 1).ok, "vencido, pode convidar de novo");
+  const ok = { ok: true as const, frase: "x" };
+  assert.match(L.fimDoConvite(ok, false, true, "B", "A")!, /aceitou/);
+  assert.equal(L.fimDoConvite({ ok: false, erro: L.CONVITE_ACABOU }, false, true, "B", "A"), null, "2º clique rápido não mexe");
+  assert.match(L.fimDoConvite({ ok: false, erro: L.CONVITE_ACABOU }, true, true, "B", "A")!, /expirado/);
+  assert.equal(L.fimDoConvite({ ok: false, erro: "Sem dinheiro: a entrada custa M¥ 1.000" }, false, true, "B", "A"), "Convite encerrado.", "o motivo fica no privado");
+});
+
+test("diversão: uma partida aberta não é apagada por outra entrada", () => {
+  const t = t0 + 6 * 24 * 60 * 60 * 1000;
+  for (const u of ["a"]) LOCAIS.gravar(u, { cidade: "osaka" });
+  assert.ok(L.entrar("a", "osaka_fliperama-game-center", undefined, t).ok);
+  assert.match((L.entrar("a", "osaka_boliche-strike", undefined, t + 1000) as { erro: string }).erro, /jogo de diversão aberto/);
+  L.premioDaDiversao("a", "bom");
+  assert.ok(L.entrar("a", "osaka_boliche-strike", undefined, t + 2000).ok, "terminou: pode outra");
+});

@@ -84,3 +84,24 @@ test("conquistas pagam Onyra uma vez por pessoa, para sempre (nem reset nem troc
   assert.equal(P.gemasDe("d"), antes + M.ONYRA_DAS_CONQUISTAS.m_ceo!);
   assert.equal(M.pagarConquistasAntigas(), 0, "as antigas já estão pagas");
 });
+
+test("roll pendente: de outro personagem ou raça depois do nível 10 não se aplica e a Onyra volta", () => {
+  ficha("g");
+  P.mudarGemas("g", 1000);
+  assert.ok(P.rolarPremium("g", "potencial").ok);
+  // Troca de personagem / reset: a ficha nova é outra (aprovadaEm diferente).
+  FICHAS.gravar("g", { ...FICHAS.pegar("g")!, aprovadaEm: "outra" });
+  const antes = FICHAS.pegar("g")!.potencial;
+  const r = P.decidir("g", true);
+  assert.ok(r.ok && r.devolvido);
+  assert.deepEqual(FICHAS.pegar("g")!.potencial, antes);
+  assert.equal(P.gemasDe("g"), 1000);
+  // Raça rolada no nível 10 e escolhida depois do 10.
+  PROGRESSO.gravar("g", { ...progressoDe("g"), xp: xpNoComecoDo(10) });
+  assert.ok(P.rolarPremium("g", "raca").ok);
+  PROGRESSO.gravar("g", { ...progressoDe("g"), xp: xpNoComecoDo(15) });
+  const r2 = P.decidir("g", true);
+  assert.ok(r2.ok && r2.devolvido);
+  assert.equal(FICHAS.pegar("g")!.raca, "humano");
+  assert.equal(P.gemasDe("g"), 1000);
+});
