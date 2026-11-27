@@ -61,9 +61,9 @@ export const textoDasChances = () => {
 };
 
 export interface Pendente { tipo: Produto; raca?: ChaveRaca; potencial: Atributos; atributo?: ChaveAtributo }
-export interface Premium { gemas: number; gastas?: number; pendente?: Pendente }
-export const PREMIUM = colecao<Premium>("premium");
-export const gemasDe = (u: string) => PREMIUM.pegar(u)?.gemas ?? 0;
+// A carteira mora em onyra.ts (as conquistas pagam por lá); aqui só se reexporta.
+import { PREMIUM, gemasDe, type Premium } from "./onyra.ts";
+export { PREMIUM, gemasDe, type Premium };
 
 export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; erro: string };
 const erro = (e: string) => ({ ok: false as const, erro: e });
@@ -161,7 +161,7 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
   const raca = racaPorChave(f?.raca);
   const nivel = nivelDe(progressoDe(u).xp).nivel;
   const cab = tituloComIcone(await a.icone("💎"), "💎", "Premium", `Você tem 💎 **${p.gemas}** Onyra`, "brilho",
-    "-# A Onyra é comprada com a equipe (abra um ticket no 🎫 suporte). Ela não vira Mi-Yens e só serve aqui.");
+    "-# Ganhe Onyra nas 🏅 conquistas (/perfil → Hoje) ou compre com a equipe (ticket no 🎫 suporte). Ela não vira Mi-Yens e só serve aqui.");
 
   // Roll esperando escolha: mostra lado a lado.
   if (p.pendente && f && raca) {

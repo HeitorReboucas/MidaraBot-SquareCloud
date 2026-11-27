@@ -106,10 +106,10 @@ export async function telaConquistas(u: string, cor: number): Promise<Payload> {
     const doGrupo = CONQUISTAS_LISTA.filter(g.de);
     const ganhas = doGrupo.filter((c) => tem.has(c.id));
     const proxima = doGrupo.find((c) => !tem.has(c.id));
-    return `${g.emoji} **${g.nome}** ${ganhas.length}/${doGrupo.length} ${ganhas.map((c) => c.emoji).join("")}\n-# ${proxima ? `Próxima: **${proxima.nome}** (${proxima.texto})` : "Completo! ✨"}`;
+    return `${g.emoji} **${g.nome}** ${ganhas.length}/${doGrupo.length} ${ganhas.map((c) => c.emoji).join("")}\n-# ${proxima ? `Próxima: **${proxima.nome}** (${proxima.texto}) ・ 💎 ${proxima.onyra}` : "Completo! ✨"}`;
   });
   return cartao(cor, [
-    texto(`## 🏅 Conquistas\n-# ${tem.size} de ${CONQUISTAS_LISTA.length} ・ as mais recentes aparecem como selos no seu /perfil`),
+    texto(`## 🏅 Conquistas\n-# ${tem.size} de ${CONQUISTAS_LISTA.length} ・ cada uma dá 💎 Onyra (a moeda do /premium) uma vez ・ as mais recentes viram selos no seu /perfil`),
     texto(linhas.join("\n")),
     linha(botao({ id: "hoje:ver", rotulo: "Voltar", emoji: "↩️" })),
   ], { efemera: true, modulo: "perfil" });

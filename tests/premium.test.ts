@@ -70,3 +70,17 @@ test("Roll premium: Humano em 50%, o resto na proporção do comum, soma 100, ra
   assert.ok(r.ok && r.pendente.raca === "demonio");
   assert.equal(P.gemasDe("c"), 0);
 });
+
+test("conquistas pagam Onyra uma vez por pessoa, para sempre (nem reset nem troca pagam de novo)", async () => {
+  const M = await import("../src/sistemas/missoes.ts");
+  for (const c of M.CONQUISTAS_LISTA) assert.ok(c.onyra > 0, `${c.id} sem Onyra`);
+  const antes = P.gemasDe("d");
+  M.ganharConquistas("d", ["m_ceo"]);
+  assert.equal(P.gemasDe("d"), antes + M.ONYRA_DAS_CONQUISTAS.m_ceo!);
+  // Reset apaga as conquistas; ganhar de novo não paga de novo.
+  const { colecao } = await import("../src/data/banco.ts");
+  colecao("conquistas").apagar("d");
+  M.ganharConquistas("d", ["m_ceo"]);
+  assert.equal(P.gemasDe("d"), antes + M.ONYRA_DAS_CONQUISTAS.m_ceo!);
+  assert.equal(M.pagarConquistasAntigas(), 0, "as antigas já estão pagas");
+});

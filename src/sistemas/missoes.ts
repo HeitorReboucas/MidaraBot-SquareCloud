@@ -9,6 +9,7 @@
 import { colecao, transacao } from "../data/banco.ts";
 import { sorteador } from "../ui/banner.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
+import { pagarConquistas } from "./onyra.ts";
 
 export type Acao = "rp" | "turno" | "turno_bom" | "aula" | "presente" | "cozinhar" | "capricho" | "compra" | "viagem" | "post" | "lazer";
 
@@ -109,12 +110,38 @@ export function marcarResgate(u: string, m: MissaoAgora, agora = Date.now()): bo
 
 /** `marco`: conquista de MOMENTO (casar, virar CEO...), conferida pelo estado do jogo em marcos.ts, não por contagem. */
 export type GrupoDeMarco = "familia" | "carreira" | "patrimonio" | "vida";
-export interface Conquista { id: string; nome: string; emoji: string; texto: string; acao?: Acao; nivel?: number; meta: number; marco?: GrupoDeMarco }
+export interface Conquista { id: string; nome: string; emoji: string; texto: string; acao?: Acao; nivel?: number; meta: number; marco?: GrupoDeMarco; onyra: number }
+/**
+ * 💎 Onyra de cada conquista (pedido do dono, 27/11/2026; proposta aprovada). Pela DIFICULDADE (dias de jogo ativo até ela; o
+ * topo de cada escada, ~1 ano, dá 200) e pelos GASTOS (mansão, milhão, CEO valem mais). Tudo junto ≈ 7.840 Onyra, uns 15 Rolls
+ * premium para quem fizer TUDO em mais de um ano; a primeira semana dá ~230. Paga uma vez por pessoa, para sempre (onyra.ts).
+ */
+export const ONYRA_DAS_CONQUISTAS: Readonly<Record<string, number>> = {
+  rp10: 5, rp100: 20, rp500: 45, rp1000: 70, rp2000: 100, rp3500: 125, rp5000: 175, rp7000: 200,
+  turno1: 10, turno10: 30, turno50: 70, turno100: 100, turno200: 150, turno300: 200,
+  bom10: 40, bom25: 70, bom100: 150, bom200: 225,
+  aula1: 10, aula20: 60, aula100: 125, aula200: 200,
+  presente1: 15, presente10: 45, presente50: 100, presente150: 200,
+  cozinha1: 10, cozinha20: 40, cozinha100: 100, cozinha300: 175,
+  capricho1: 15, capricho10: 45, capricho50: 100, capricho150: 200,
+  compra1: 5, compra50: 45, compra150: 90, compra350: 125, compra700: 200,
+  viagem1: 15, viagem10: 45, viagem50: 100, viagem150: 200,
+  post1: 15, post10: 60, post40: 125, post100: 200,
+  nivel5: 15, nivel10: 25, nivel15: 40, nivel20: 60, nivel25: 75, nivel30: 100, nivel40: 150, nivel50: 250,
+  m_amizade: 25, m_emprego: 25, m_veiculo: 25, m_visual: 25, m_investidor: 25,
+  m_namoro: 50, m_melhores: 50, m_ship: 50, m_promocao: 50, m_dois: 50, m_tecnico: 50, m_ginga: 50, m_quitou: 50, m_apartamento: 50,
+  m_noivado: 100, m_coracoes: 100, m_faculdade: 100, m_casa: 100, m_luxo: 100,
+  m_casamento: 150, m_filho: 150,
+  m_troca: 200, m_aeronave: 200,
+  m_ceo: 300, m_mansao: 300, m_milhao: 300,
+};
+const onyraDe = (id: string) => ONYRA_DAS_CONQUISTAS[id] ?? 0;
+
 /** Conquista de contagem: o id fica "<prefixo><meta>" (os 15 primeiros ids não mudam: quem já ganhou continua com eles). */
 const cq = (prefixo: string, acao: Acao, meta: number, nome: string, emoji: string, texto: string): Conquista =>
-  ({ id: `${prefixo}${meta}`, nome, emoji, texto: `${meta.toLocaleString("pt-BR")} ${texto}`, acao, meta });
-const mc = (marco: GrupoDeMarco, id: string, nome: string, emoji: string, texto: string): Conquista => ({ id, nome, emoji, texto, meta: 1, marco });
-const nv = (meta: number, nome: string, emoji: string): Conquista => ({ id: `nivel${meta}`, nome, emoji, texto: `Nível ${meta}`, nivel: meta, meta });
+  ({ id: `${prefixo}${meta}`, nome, emoji, texto: `${meta.toLocaleString("pt-BR")} ${texto}`, acao, meta, onyra: onyraDe(`${prefixo}${meta}`) });
+const mc = (marco: GrupoDeMarco, id: string, nome: string, emoji: string, texto: string): Conquista => ({ id, nome, emoji, texto, meta: 1, marco, onyra: onyraDe(id) });
+const nv = (meta: number, nome: string, emoji: string): Conquista => ({ id: `nivel${meta}`, nome, emoji, texto: `Nível ${meta}`, nivel: meta, meta, onyra: onyraDe(`nivel${meta}`) });
 
 /**
  * 55 conquistas em escada por ação (pedido do dono, 26/11/2026: "no mínimo 50, nem que seja só mudança numérica"). O TOPO de cada
@@ -220,15 +247,27 @@ export function conferirConquistas(u: string, nivel: number, agora = Date.now())
   const vida = contagemDaVida(u);
   const tem = CONQUISTAS.pegar(u) ?? {};
   const novas = CONQUISTAS_LISTA.filter((c) => !c.marco && !tem[c.id] && (c.nivel ? nivel >= c.nivel : (vida[c.acao!] ?? 0) >= c.meta));
-  if (novas.length) CONQUISTAS.gravar(u, { ...tem, ...Object.fromEntries(novas.map((c) => [c.id, agora])) });
+  if (novas.length) transacao(() => {
+    CONQUISTAS.gravar(u, { ...tem, ...Object.fromEntries(novas.map((c) => [c.id, agora])) });
+    pagarConquistas(u, novas);
+  });
   return novas;
 }
 /** Dá conquistas pelo id (marcos), uma vez. Devolve as que eram novas. */
 export function ganharConquistas(u: string, ids: string[], agora = Date.now()): Conquista[] {
   const tem = CONQUISTAS.pegar(u) ?? {};
   const novas = CONQUISTAS_LISTA.filter((c) => ids.includes(c.id) && !tem[c.id]);
-  if (novas.length) CONQUISTAS.gravar(u, { ...tem, ...Object.fromEntries(novas.map((c) => [c.id, agora])) });
+  if (novas.length) transacao(() => {
+    CONQUISTAS.gravar(u, { ...tem, ...Object.fromEntries(novas.map((c) => [c.id, agora])) });
+    pagarConquistas(u, novas);
+  });
   return novas;
+}
+/** Ao ligar: paga a Onyra das conquistas ganhas antes dela existir (uma vez: o `pagas` impede repetir). Devolve o total. */
+export function pagarConquistasAntigas(): number {
+  let total = 0;
+  for (const [u, tem] of CONQUISTAS.todos()) total += pagarConquistas(u, CONQUISTAS_LISTA.filter((c) => tem[c.id]));
+  return total;
 }
 export const conquistasDe = (u: string) => CONQUISTAS_LISTA.filter((c) => CONQUISTAS.pegar(u)?.[c.id]);
 /** As conquistas de alguém da mais nova para a mais antiga (o /perfil mostra só as últimas: 55 selos não cabem). */
