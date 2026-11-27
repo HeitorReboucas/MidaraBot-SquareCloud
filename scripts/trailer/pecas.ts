@@ -166,7 +166,8 @@ export function quadroDoGif(g: Gif, s: number, repetir = false): Img {
  * Prévia (`--previa 5,20`: PNGs desses segundos) ou o vídeo completo (`<nome>.mp4` e `<nome>-discord.mp4`).
  * `cena(t)` devolve as camadas do segundo t (as sakuras vão por baixo sozinhas).
  */
-export async function renderizar(nome: string, duracao: number, cena: (t: number) => Camada[]): Promise<void> {
+/** A pasta de cada atualização (`26-11 (telas e cozinha)`) e as prévias à parte: a pasta dos trailers não vira bagunça. */
+export async function renderizar(nome: string, duracao: number, cena: (t: number) => Camada[], lote = "avulsos"): Promise<void> {
   const fundo = await fundoRaw();
   const ps = await petalas(18);
   const camadas = (t: number) => [...camadasDasPetalas(ps, t), ...cena(t)];
@@ -175,14 +176,16 @@ export async function renderizar(nome: string, duracao: number, cena: (t: number
   if (iPrevia >= 0) {
     for (const t of (args[iPrevia + 1] ?? "5").split(",").map(Number)) {
       const raw = await quadro(fundo, camadas(t));
-      const arq = path.join(PASTA, `previa-${nome}-${String(t).replace(".", "_")}.png`);
+      mkdirSync(path.join(PASTA, "previas"), { recursive: true });
+      const arq = path.join(PASTA, "previas", `${nome}-${String(t).replace(".", "_")}.png`);
       await sharp(raw, { raw: { width: L, height: A, channels: 4 } }).png().toFile(arq);
       console.log(arq);
     }
     return;
   }
-  const master = path.join(PASTA, `${nome}.mp4`);
-  const leve = path.join(PASTA, `${nome}-discord.mp4`);
+  mkdirSync(path.join(PASTA, lote), { recursive: true });
+  const master = path.join(PASTA, lote, `${nome}.mp4`);
+  const leve = path.join(PASTA, lote, `${nome}-discord.mp4`);
   const total = Math.round(duracao * FPS);
   const ff = abrirFfmpeg(master, duracao, MUSICA);
   const inicio = Date.now();

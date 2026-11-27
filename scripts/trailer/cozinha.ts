@@ -3,7 +3,7 @@
 // sakuras e a música Apple Cider. As 10 receitas, a ficha do Curry, as 6 etapas (Curry: cesta, panela, fogo; Marmita:
 // cortar, temperar, frigideira), a mascote provando (Excelente e queimado) e o nível de cozinheiro.
 //
-//   npm run trailer:cozinha                      -> dados/trailer/trailer-cozinha.mp4 (e -discord.mp4, até 10 MB)
+//   npm run trailer:cozinha                      -> dados/trailer/26-11 (telas e cozinha)/cozinha.mp4 (e -discord.mp4, até 10 MB)
 //   npm run trailer:cozinha -- --previa 12,30    -> só os quadros desses segundos, em PNG
 
 process.env.MIDARA_BANCO = ":memory:";
@@ -167,4 +167,4 @@ function cena(t: number): Camada[] {
   return [...c, ...cima].filter((x): x is Camada => x !== null);
 }
 
-await renderizar("trailer-cozinha", DURACAO, cena);
+await renderizar("cozinha", DURACAO, cena, "26-11 (telas e cozinha)");

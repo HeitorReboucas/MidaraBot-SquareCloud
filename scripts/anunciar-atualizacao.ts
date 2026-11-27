@@ -19,8 +19,8 @@ import { lerEstado } from "../src/data/estado.ts";
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LIMITE = 10 * 1024 * 1024;
 const VIDEOS = {
-  telas: { arquivo: path.join(RAIZ, "dados/trailer/trailer-discord.mp4"), nome: "trailer-telas.mp4" },
-  cozinha: { arquivo: path.join(RAIZ, "dados/trailer/trailer-cozinha-discord.mp4"), nome: "trailer-cozinha.mp4" },
+  telas: { arquivo: path.join(RAIZ, "dados/trailer/26-11 (telas e cozinha)/telas-discord.mp4"), nome: "trailer-telas.mp4" },
+  cozinha: { arquivo: path.join(RAIZ, "dados/trailer/26-11 (telas e cozinha)/cozinha-discord.mp4"), nome: "trailer-cozinha.mp4" },
 };
 
 for (const v of Object.values(VIDEOS)) {

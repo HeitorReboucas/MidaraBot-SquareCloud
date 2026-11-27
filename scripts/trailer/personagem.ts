@@ -2,7 +2,7 @@
 // combate, acessórios com sujeira, o dia com missões, o baú e as conquistas, e o Premium). Mesmo motor dos outros trailers;
 // as telas são as dos sistemas de verdade, no mundo de demonstração (mundo.ts) com a Akemi.
 //
-//   npm run trailer:personagem                    -> dados/trailer/trailer-personagem.mp4 (e -discord.mp4, até 10 MB)
+//   npm run trailer:personagem                    -> dados/trailer/27-11 (vida, personagem, cidade)/personagem.mp4 (e -discord.mp4, até 10 MB)
 //   npm run trailer:personagem -- --previa 5,20   -> só os quadros desses segundos, em PNG
 
 const M = await import("./mundo.ts");
@@ -139,4 +139,4 @@ function cena(t: number): Camada[] {
   return [...c, ...cima].filter((x): x is Camada => x !== null);
 }
 
-await renderizar("trailer-personagem", DURACAO, cena);
+await renderizar("personagem", DURACAO, cena, "27-11 (vida, personagem, cidade)");

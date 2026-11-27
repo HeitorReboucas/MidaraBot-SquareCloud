@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const FOTOS = path.join(RAIZ, "dados", "trailer", "imagens");
+const FOTOS = path.join(RAIZ, "dados", "trailer", "_fotos-de-demonstracao");
 process.env.MIDARA_BANCO = ":memory:";
 process.env.MIDARA_IMAGENS = FOTOS;
 mkdirSync(FOTOS, { recursive: true });

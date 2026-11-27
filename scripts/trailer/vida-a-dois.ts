@@ -2,7 +2,7 @@
 // ships). Mesmo motor dos trailers de 26/11 (motor.ts, pecas.ts): Full HD, sakuras e a música Apple Cider. As telas são as
 // dos sistemas de verdade, num mundo de demonstração (mundo.ts) com a Akemi e a Rin.
 //
-//   npm run trailer:vida                    -> dados/trailer/trailer-vida-a-dois.mp4 (e -discord.mp4, até 10 MB)
+//   npm run trailer:vida                    -> dados/trailer/27-11 (vida, personagem, cidade)/vida-a-dois.mp4 (e -discord.mp4, até 10 MB)
 //   npm run trailer:vida -- --previa 5,20   -> só os quadros desses segundos, em PNG
 
 const M = await import("./mundo.ts");
@@ -188,4 +188,4 @@ function cena(t: number): Camada[] {
   return [...c, ...cima].filter((x): x is Camada => x !== null);
 }
 
-await renderizar("trailer-vida-a-dois", DURACAO, cena);
+await renderizar("vida-a-dois", DURACAO, cena, "27-11 (vida, personagem, cidade)");

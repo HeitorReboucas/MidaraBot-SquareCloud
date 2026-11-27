@@ -2,7 +2,7 @@
 // Apple Cider (CC0, assets/trailer/musica.ogg). Mostra as telas de verdade (perfil, celular nos 4 tiers, apps,
 // mochila nas 4 bolsas, patrimônio da rua à mansão) e a cor de cargo mudando o perfil e o celular.
 //
-//   npm run trailer                      -> dados/trailer/trailer.mp4 e trailer-discord.mp4 (até 10 MB)
+//   npm run trailer                      -> dados/trailer/26-11 (telas e cozinha)/telas.mp4 e telas-discord.mp4 (até 10 MB)
 //   npm run trailer -- --previa 5,20,33  -> só os quadros desses segundos, em PNG (para conferir o layout)
 // A parte 2 (a cozinha) é scripts/trailer/cozinha.ts (npm run trailer:cozinha). Peças comuns em pecas.ts.
 //
@@ -332,4 +332,4 @@ function cena(t: number): Camada[] {
 
 // ---------------- Render ----------------
 
-await renderizar("trailer", DURACAO, cena);
+await renderizar("telas", DURACAO, cena, "26-11 (telas e cozinha)");

@@ -2,7 +2,7 @@
 // viagem, o lazer com os jogos, o balcão das lojas, consumir, a mesa de troca, os aniversários, o gráfico do MiBank e a
 // partida). Mesmo motor dos outros trailers; telas de verdade, no mundo de demonstração (mundo.ts).
 //
-//   npm run trailer:cidade                    -> dados/trailer/trailer-cidade.mp4 (e -discord.mp4, até 10 MB)
+//   npm run trailer:cidade                    -> dados/trailer/27-11 (vida, personagem, cidade)/cidade.mp4 (e -discord.mp4, até 10 MB)
 //   npm run trailer:cidade -- --previa 5,20   -> só os quadros desses segundos, em PNG
 
 const M = await import("./mundo.ts");
@@ -206,4 +206,4 @@ function cena(t: number): Camada[] {
   return [...c, ...cima].filter((x): x is Camada => x !== null);
 }
 
-await renderizar("trailer-cidade", DURACAO, cena);
+await renderizar("cidade", DURACAO, cena, "27-11 (vida, personagem, cidade)");

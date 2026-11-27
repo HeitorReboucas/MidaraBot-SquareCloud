@@ -2,6 +2,8 @@
 // opacidade, sombra) e vai cru para o ffmpeg pelo stdin. Sem editor de vídeo: rodar de novo refaz tudo.
 
 import { spawn } from "node:child_process";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import sharp from "sharp";
 
 export const L = 1920;
@@ -141,7 +143,8 @@ export async function versaoLeve(entrada: string, saida: string, duracao: number
     p.on("close", (c) => (c === 0 ? ok() : erro(new Error(`ffmpeg saiu com ${c}`))));
   });
   const base = ["-y", "-loglevel", "error", "-i", entrada, "-c:v", "libx264", "-preset", "veryslow", "-tune", "animation", "-b:v", `${videoK}k`, "-pix_fmt", "yuv420p"];
-  const log = saida.replace(/\.mp4$/, "-2pass");
+  // O log das 2 passadas vai para a pasta temporária do sistema (não suja a pasta dos trailers).
+  const log = path.join(tmpdir(), `${path.basename(saida, ".mp4")}-2pass`);
   await rodar([...base, "-pass:v", "1", "-passlogfile:v", log, "-an", "-f", "mp4", process.platform === "win32" ? "NUL" : "/dev/null"]);
   await rodar([...base, "-pass:v", "2", "-passlogfile:v", log, "-c:a", "aac", "-b:a", `${audioK}k`, "-movflags", "+faststart", saida]);
 }
