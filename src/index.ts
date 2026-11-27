@@ -30,6 +30,7 @@ import { tratarMontagem } from "./sistemas/montagem.ts";
 import { tratarMesa } from "./sistemas/mesa.ts";
 import { tratarPontos } from "./sistemas/pontos.ts";
 import { tratarPremium } from "./sistemas/premium.ts";
+import { pagarConquistasAntigas } from "./sistemas/missoes.ts";
 import { tratarBanco } from "./sistemas/banco.ts";
 import { tratarInvestir } from "./sistemas/investir-telas.ts";
 import { tratarTrabalho } from "./sistemas/trabalho.ts";
@@ -96,6 +97,8 @@ client.once(Events.ClientReady, async (c) => {
   setInterval(rodarAniv, 10 * 60 * 1000);
   const rodarInatividade = () => verificarInatividade(c).catch((e) => console.error("Inatividade:", e));
   await rodarInatividade();
+  // Onyra das conquistas ganhas antes dela existir: paga uma vez (o registro `pagas` impede repetir).
+  try { const n = pagarConquistasAntigas(); if (n) console.log(`[onyra] ${n} pagas por conquistas antigas`); } catch (e) { console.error("Onyra (conquistas antigas):", e); }
   setInterval(rodarInatividade, UMA_HORA);
   const guild = process.env.DISCORD_GUILD_ID ? await c.guilds.fetch(process.env.DISCORD_GUILD_ID).catch(() => null) : null;
   if (!guild) return;

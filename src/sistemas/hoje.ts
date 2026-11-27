@@ -25,7 +25,8 @@ import { empregoDe } from "./empregos.ts";
 import { aulasHoje, limiteDeAulas } from "./estudos.ts";
 import { matriculaAtiva } from "./estudos-dados.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { CONQUISTAS_LISTA, GRUPOS_DE_CONQUISTA, conferirConquistas, conquistasDe, conquistasRecentes, marcarResgate, missoesDe, type MissaoAgora, type Pode } from "./missoes.ts";
+import { CONQUISTAS_LISTA, GRUPOS_DE_CONQUISTA, ONYRA_DA_MISSAO, conferirConquistas, conquistasDe, conquistasRecentes, marcarResgate, missoesDe, type MissaoAgora, type Pode } from "./missoes.ts";
+import { somarOnyra } from "./onyra.ts";
 import { consumiveisDe, consumirUm, ienes, mochilaDe } from "./mochila.ts";
 import { MORADIAS_, moraEm } from "./moradia.ts";
 import { necessidadesDe } from "./necessidades.ts";
@@ -79,7 +80,7 @@ const origemDe = (x: string | undefined): OrigemDoHoje => (x === "c" ? "c" : "p"
 const voltar = (o: OrigemDoHoje, ...extras: ReturnType<typeof botao>[]) => (o === "c" ? navegacao(null, ...extras) : linha(...extras, botaoDoPerfil()));
 
 const naImagem = (m: MissaoAgora): MissaoNoPainel => ({
-  emoji: m.emoji, texto: m.texto, feito: m.feito, meta: m.meta, premio: `+${m.xp} XP ・ ${ienes(m.ienes)}`,
+  emoji: m.emoji, texto: m.texto, feito: m.feito, meta: m.meta, premio: `+${m.xp} XP ・ ${ienes(m.ienes)} ・ ${ONYRA_DA_MISSAO[m.periodo]} Onyra`,
   estado: m.resgatada ? "resgatada" : m.pronta ? "pronta" : "andando",
 });
 
@@ -122,11 +123,11 @@ export async function telaConquistas(u: string, cor: number, o: OrigemDoHoje = "
   // Em imagem (src/ui/hoje-imagem.ts): um cartão por grupo, com os selos e a próxima. Em texto, a lista com os emojis
   // próprios passava dos 4000 caracteres do Discord.
   const png = await desenharConquistas(cor, {
-    titulo: "Conquistas", tem: tem.size, de: CONQUISTAS_LISTA.length,
+    titulo: "Conquistas", sub: "cada uma dá Onyra (a moeda do /premium) uma vez ・ as recentes viram selos no /perfil", tem: tem.size, de: CONQUISTAS_LISTA.length,
     grupos: GRUPOS_DE_CONQUISTA.map((g) => {
       const doGrupo = CONQUISTAS_LISTA.filter(g.de);
       const proxima = doGrupo.find((c) => !tem.has(c.id));
-      return { emoji: g.emoji, nome: g.nome, selos: doGrupo.map((c) => ({ emoji: c.emoji, tem: tem.has(c.id) })), proxima: proxima ? `Próxima: ${proxima.nome} (${proxima.texto})` : null };
+      return { emoji: g.emoji, nome: g.nome, selos: doGrupo.map((c) => ({ emoji: c.emoji, tem: tem.has(c.id) })), proxima: proxima ? `Próxima: ${proxima.nome} (${proxima.texto}) ・ ${proxima.onyra} Onyra` : null };
     }),
   });
   return cartao(cor, [
@@ -160,7 +161,9 @@ export function resgatar(u: string, periodo: string, id: string, pode: Pode = po
     PROGRESSO.gravar(u, { ...p, xp: p.xp + m.xp });
     const din = saldoDe("mibank") >= m.ienes ? m.ienes : 0;
     if (din) mover("mibank", `banco:${u}`, din, "missao", `Missão: ${m.texto}`);
-    return { tipo: "sucesso" as const, frase: `Missão cumprida! +${m.xp} XP${din ? ` e ${ienes(din)} na conta` : ""}.` };
+    const onyra = ONYRA_DA_MISSAO[m.periodo];
+    somarOnyra(u, onyra);
+    return { tipo: "sucesso" as const, frase: `Missão cumprida! +${m.xp} XP${din ? `, ${ienes(din)} na conta` : ""} e 💎 ${onyra} Onyra.` };
   });
 }
 

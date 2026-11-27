@@ -12,7 +12,7 @@ export interface MissaoNoPainel {
   texto: string;
   feito: number;
   meta: number;
-  /** "+40 XP ・ M¥ 120". */
+  /** "+40 XP ・ M¥ 120 ・ 10 Onyra". */
   premio: string;
   estado: "andando" | "pronta" | "resgatada";
 }
@@ -39,11 +39,12 @@ async function missao(t: ReturnType<typeof novaTela>, m: MissaoNoPainel, x: numb
   await porIcone(t, feita ? "✅" : pronta ? "🎁" : m.emoji, 34, x + 12, y + 14, false);
   const tx = x + 58;
   const direita = x + l - 14;
-  const premio = await escreverDireita(t, feita ? "resgatada" : pronta ? "pronta!" : m.premio, 15, feita ? "#A898A2" : pronta ? VERDE : t.suave, direita, y + 10, 190);
-  await escrever(t, m.texto, 17, feita ? "#A898A2" : t.escuro, tx, y + 9, direita - tx - premio.w - 12);
-  const bl = l - 58 - 14 - 64;
-  t.svg.push(barraSvg(tx, y + 40, bl, 10, m.meta ? m.feito / m.meta : 0, feita ? "#CDBFC7" : pronta ? VERDE : t.cor, "#FFFFFF"));
-  await escreverDireita(t, `${m.feito}/${m.meta}`, 15, feita ? "#A898A2" : t.escuro, direita, y + 34);
+  // Linha 1: o texto com a largura toda. Linha 2: a barra, a contagem e, à direita, a recompensa (ou o estado).
+  await escrever(t, m.texto, 17, feita ? "#A898A2" : t.escuro, tx, y + 9, direita - tx);
+  const bl = 150;
+  t.svg.push(barraSvg(tx, y + 42, bl, 10, m.meta ? m.feito / m.meta : 0, feita ? "#CDBFC7" : pronta ? VERDE : t.cor, "#FFFFFF"));
+  const cont = await escrever(t, `${m.feito}/${m.meta}`, 15, feita ? "#A898A2" : t.escuro, tx + bl + 10, y + 36);
+  await escreverDireita(t, feita ? "resgatada" : pronta ? "pronta para resgatar!" : m.premio, 15, feita ? "#A898A2" : pronta ? VERDE : t.suave, direita, y + 36, direita - (tx + bl + 10 + cont.w + 16));
 }
 
 export async function desenharHoje(corNumero: number, p: PainelDeHoje): Promise<Buffer> {
@@ -141,9 +142,9 @@ export interface GrupoNoPainel {
 
 const ALTURA_DO_GRUPO = 128;
 
-export async function desenharConquistas(corNumero: number, p: { titulo: string; tem: number; de: number; grupos: readonly GrupoNoPainel[] }): Promise<Buffer> {
+export async function desenharConquistas(corNumero: number, p: { titulo: string; sub: string; tem: number; de: number; grupos: readonly GrupoNoPainel[] }): Promise<Buffer> {
   const t = novaTela(corNumero);
-  let y = (await cabecalho(t, "🏅", p.titulo, "as mais recentes aparecem como selos no seu /perfil", [{ emoji: "🏅", texto: `${p.tem}/${p.de}` }])) + 20;
+  let y = (await cabecalho(t, "🏅", p.titulo, p.sub, [{ emoji: "🏅", texto: `${p.tem}/${p.de}` }])) + 20;
   const gap = 16;
   const l = (UTIL - gap) / 2;
   for (const [n, g] of p.grupos.entries()) {
