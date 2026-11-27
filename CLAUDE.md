@@ -267,6 +267,14 @@ Já funcionam (24/11/2026):
   boas-vindas no 🛬・chegadas (avatar, marca a pessoa, nº do morador, primeiros passos); quem sai, um cartão de despedida
   no 🛫・partidas (sem marcar). Os dois na categoria 🛎️ **RECEPÇÃO** (logo depois de INFORMAÇÕES, só leitura, pedido do dono:
   "2 chats numa categoria de recepção"). Bots não. Usa a intent **GuildMembers** (ligada no Developer Portal) e o partial GuildMember.
+  **Versão 2** (pedido do dono, 27/11/2026: "melhor que a do Umamusume"): os cartões são **imagens** (`src/ui/recepcao-imagem.ts`):
+  a chegada é a plataforma da estação (trem ao fundo, polaroide com fita washi, a **placa da estação** com ようこそ, o nome e a
+  linha Regras ← você está aqui → Personagem, pílulas de morador nº e data); a saída é o **bilhete** carimbado PARTIU ao pôr do sol
+  (polaroide desbotada, quanto tempo ficou, "a ficha de X fica guardada"). A coleção **"recepcao"** (`VISITAS`, em `PROTEGIDAS`)
+  lembra entradas e saídas: quem volta ganha o おかえり com a volta nº e o tempo fora; quem volta **com personagem recebe os cargos,
+  a cidade e o 📱 Celular na hora** (`devolverCargos` + `sincronizarCelulares`) e a polaroide mostra o retrato dele com o avatar
+  num selinho. Morador nº redondo (10, 25, 50, cada 100 até 1.000, depois cada 250) ganha o selo de **MARCO**. Botões: 📖 Abrir os
+  guias, 📜 Regras e 📝 Criar personagem (links). Desenho que falha volta ao cartão de texto.
 
 - **Ferramentas da equipe + registro** (`src/sistemas/registro.ts`, 25/11/2026, pedido do dono): **todo sistema tem o
   seu `/admin <sistema>` com edição completa**, e **toda ação de admin pede MOTIVO** e vira um cartão no 📋・logs

@@ -216,6 +216,11 @@ test("o site: página, arte, API com sessão, e nada de caminho solto", async ()
   try {
     const status = async (c: string, init?: RequestInit) => (await fetch(base + c, init)).status;
     assert.equal(await status("/"), 200);
+    // O .js e o .css vão com a versão no endereço (o Cloudflare da Square Cloud os guarda por 31 dias).
+    const pagina = await (await fetch(`${base}/`)).text();
+    assert.match(pagina, /src="cozinha\.js\?v=[\w-]{10}"/);
+    assert.match(pagina, /href="estilo\.css\?v=[\w-]{10}"/);
+    assert.equal(await status(`/${/src="(cozinha\.js\?v=[\w-]+)"/.exec(pagina)![1]}`), 200);
     assert.equal(await status("/cozinha.js"), 200);
     assert.equal(await status("/estilo.css"), 200);
     assert.equal(await status("/arte/cozinha/panela_cima.webp"), 200);

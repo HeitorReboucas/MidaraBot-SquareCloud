@@ -136,6 +136,19 @@ async function arte(caminho: string, busca: URLSearchParams): Promise<Buffer | n
   return null;
 }
 
+/** A página com a versão de cada arquivo no endereço (`cozinha.js?v=<hash>`). O Cloudflare da Square Cloud guarda .js e
+ *  .css por 31 DIAS (ignora o no-cache do bot): sem isso, o Discord seguia com a página velha depois de cada atualização
+ *  (27/11/2026). O HTML em si não fica guardado, então o endereço novo chega na hora. */
+export function paginaComVersoes(): string | null {
+  const arq = path.join(PASTA_PUBLICA, "index.html");
+  if (!existsSync(arq)) return null;
+  const versaoDe = (nome: string) => {
+    const f = path.join(PASTA_PUBLICA, nome);
+    return existsSync(f) ? createHash("sha1").update(readFileSync(f)).digest("base64url").slice(0, 10) : "0";
+  };
+  return readFileSync(arq, "utf8").replace(/(src|href)="([a-z0-9-]+\.(?:js|css))"/g, (_, atributo: string, nome: string) => `${atributo}="${nome}?v=${versaoDe(nome)}"`);
+}
+
 /** A versão da arte: nome e tamanho de cada PNG da cozinha e dos emojis (a data não: o clone do deploy muda todas). A arte
  *  é guardada 1 dia pelo navegador (e pelo Discord); com a versão no endereço, arte nova aparece na hora (o 👫 genérico
  *  ficou preso assim, 27/11/2026). */
@@ -181,8 +194,8 @@ export async function atender(req: IncomingMessage, res: ServerResponse): Promis
   const metodo = req.method ?? "GET";
 
   if (metodo === "GET" && (caminho === "/" || caminho === "/index.html")) {
-    const arq = path.join(PASTA_PUBLICA, "index.html");
-    return existsSync(arq) ? enviar(res, 200, readFileSync(arq), TIPOS[".html"]!) : enviar(res, 404, "sem página", "text/plain");
+    const html = paginaComVersoes();
+    return html ? enviar(res, 200, html, TIPOS[".html"]!) : enviar(res, 404, "sem página", "text/plain");
   }
   const estatico = /^\/([a-z0-9-]+\.(?:js|css|map))$/.exec(caminho);
   if (metodo === "GET" && estatico) {
