@@ -9,6 +9,7 @@ import {
 } from "discord.js";
 import { botao, imagem, linha, menu, opcoesDeMenu, texto, type Filho } from "../../ui/container.ts";
 import { desenharReferencia, desenharRequerimento, type Corte } from "../../ui/minigame-imagem.ts";
+import { desenharBalcao } from "../../ui/minigame-cenas.ts";
 import { embaralhar, escolher, registrarJogos, type Jogo, type Resposta, type Sorte, type Veredito } from "./motor.ts";
 
 // ---------------- Ajudas ----------------
@@ -159,16 +160,28 @@ const hospital: Jogo<{ caso: number; dificil?: boolean; nome: string; idade: num
     const dificil = dificuldade >= 1 && sorte() < 0.35 + 0.25 * dificuldade;
     return { caso: Math.floor(sorte() * (dificil ? CASOS_DIFICEIS : CASOS).length), dificil, nome: escolher(NOMES, sorte), idade: entre(18, 80, sorte) };
   },
-  corpo: (d) => ({
-    filhos: [
-      texto(`🩺 **${d.nome}**, ${d.idade} anos\n> ${(d.dificil ? CASOS_DIFICEIS : CASOS)[d.caso]![0]}`),
-      menu("mg:s", "🏷️ Qual pulseira?", [
+  corpo(d) {
+    const queixa = (d.dificil ? CASOS_DIFICEIS : CASOS)[d.caso]![0];
+    const quem = d.nome.split(" ")[1] ?? d.nome;
+    // O balcão ilustrado (27/11/2026): o paciente conta o que sente e o quadro tem a legenda das pulseiras.
+    return comCena(
+      () => desenharBalcao({
+        lugar: { emoji: "🏥", quadro: "Triagem", cor: "#5E9CC4", cenario: "hospital" }, cliente: `${quem}, ${d.idade} anos`, pessoa: retratoDoNome(d.nome),
+        fala: queixa, quadro: 470,
+        notas: [{ titulo: "Pulseiras", emoji: "🏷️", itens: [
+          { nome: "🔴 Vermelha", nota: "emergência: risco de vida" }, { nome: "🟡 Amarela", nota: "urgente, sem risco imediato" }, { nome: "🟢 Verde", nota: "pode esperar" },
+        ] }],
+      }),
+      `${quem}, ${d.idade} anos: ${queixa}`,
+      [texto(`🩺 **${d.nome}**, ${d.idade} anos\n> ${queixa}`)],
+      [menu("mg:s", "🏷️ Qual pulseira?", [
         { valor: "vermelha", rotulo: "Vermelha: emergência", emoji: "🔴", descricao: "Atender agora: risco de vida" },
         { valor: "amarela", rotulo: "Amarela: urgente", emoji: "🟡", descricao: "Atender logo, mas sem risco imediato" },
         { valor: "verde", rotulo: "Verde: pode esperar", emoji: "🟢", descricao: "Caso simples" },
-      ]),
-    ],
-  }),
+      ])],
+      `hosp:${JSON.stringify(d)}`,
+    );
+  },
   julgar: (d, r) => fim(umaDe(r, "s") === (d.dificil ? CASOS_DIFICEIS : CASOS)[d.caso]![1]),
 };
 
@@ -213,7 +226,7 @@ const delegacia: Jogo<{ suspeitos: Suspeito[]; culpado: number }> = {
 // ---------------- 🏦 Banco: Troco exato (formulário com texto) ----------------
 
 const PRODUTOS_DO_BANCO = ["Boleto da luz", "Taxa do cartório", "Parcela da moto", "Conta de água", "Mensalidade da academia", "Seguro do celular"];
-const banco: Jogo<{ itens: [string, number][]; pago: number }> = {
+const banco: Jogo<{ itens: [string, number][]; pago: number; cliente?: string }> = {
   nome: "Troco exato",
   instrucao: "Some as contas do cliente e devolva o **troco exato** (abra o caixa).",
   sortear(sorte, _antes, dificuldade = 0) {
@@ -221,14 +234,23 @@ const banco: Jogo<{ itens: [string, number][]; pago: number }> = {
     const itens = nomes.map((n) => [n, entre(5, 480, sorte) * 10] as [string, number]);
     const total = itens.reduce((s, [, v]) => s + v, 0);
     const pago = [1000, 2000, 5000, 10000, 20000, 50000].find((n) => n > total)!;
-    return { itens, pago };
+    return { itens, pago, cliente: escolher(NOMES, sorte) };
   },
-  corpo: (d) => ({
-    filhos: [
-      texto(["```", ...d.itens.map(([n, v]) => `${n.padEnd(24, ".")} ${m(v)}`), "```", `💴 O cliente pagou com **${m(d.pago)}**.`].join("\n")),
-      abrir("Abrir o caixa", "🏧"),
-    ],
-  }),
+  corpo(d) {
+    const cliente = d.cliente ?? NOMES[0]!;
+    const quem = cliente.split(" ")[1] ?? cliente;
+    const fala = `Quero pagar ${d.itens.length === 1 ? "esta conta" : `estas ${d.itens.length} contas`}. Aqui estão **${m(d.pago)}**.`;
+    return comCena(
+      () => desenharBalcao({
+        lugar: { emoji: "🏦", quadro: "Caixa ・ some e dê o troco", cor: "#5F8FC9", cenario: "banco" }, cliente: quem, pessoa: retratoDoNome(cliente), fala, quadro: 470,
+        notas: [{ titulo: "Contas", emoji: "🧾", itens: d.itens.map(([n, v]) => ({ nome: n, nota: m(v) })) }],
+      }),
+      `${quem} paga ${d.itens.map(([n, v]) => `${n} ${m(v)}`).join(", ")} com ${m(d.pago)}.`,
+      [texto(["```", ...d.itens.map(([n, v]) => `${n.padEnd(24, ".")} ${m(v)}`), "```", `💴 O cliente pagou com **${m(d.pago)}**.`].join("\n"))],
+      [abrir("Abrir o caixa", "🏧")],
+      `banco:${JSON.stringify(d)}`,
+    );
+  },
   formulario: () => formulario("Caixa do Banco Mitsuboshi", new LabelBuilder().setLabel("Troco (M¥)").setDescription("Só o número, ex.: 1530")
     .setTextInputComponent(new TextInputBuilder().setCustomId("troco").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(12))),
   julgar(d, r) {
@@ -413,12 +435,22 @@ const hotel: Jogo<{ reservas: [string, string][]; hospede: number; extras: strin
     return { reservas: nomes.map((nome, i) => [nome, quartos[i]!]), hospede: entre(0, n - 1, sorte), extras: quartos.slice(n, n + 2) };
   },
   corpo(d) {
-    const [sobrenome, nome] = d.reservas[d.hospede]![0].split(" ");
-    return { filhos: [
-      texto(["📖 **Livro de reservas**", "```", ...d.reservas.map(([n, q]) => `${n.padEnd(20, ".")} quarto ${q}`), "```"].join("\n")),
-      texto(`🛎️ **Hóspede:** "Boa noite! Sou ${nome} ${sobrenome}, tenho uma reserva."`),
-      abrir("Fazer o check-in", "🔑"),
-    ] };
+    const cheio = d.reservas[d.hospede]![0];
+    const [sobrenome, nome] = cheio.split(" ");
+    return comCena(
+      () => desenharBalcao({
+        lugar: { emoji: "🏨", quadro: "Livro de reservas", cor: "#8E7FC7", cenario: "hotel" }, cliente: nome ?? cheio, pessoa: retratoDoNome(cheio),
+        fala: `Boa noite! Sou **${nome} ${sobrenome}**, tenho uma reserva.`, quadro: 470,
+        notas: [{ titulo: "Reservas de hoje", emoji: "📖", itens: d.reservas.map(([n, q]) => ({ nome: n, nota: `quarto ${q}` })) }],
+      }),
+      `Hóspede: ${nome} ${sobrenome}. Reservas: ${d.reservas.map(([n, q]) => `${n}, quarto ${q}`).join("; ")}.`,
+      [
+        texto(["📖 **Livro de reservas**", "```", ...d.reservas.map(([n, q]) => `${n.padEnd(20, ".")} quarto ${q}`), "```"].join("\n")),
+        texto(`🛎️ **Hóspede:** "Boa noite! Sou ${nome} ${sobrenome}, tenho uma reserva."`),
+      ],
+      [abrir("Fazer o check-in", "🔑")],
+      `hotel:${JSON.stringify(d)}`,
+    );
   },
   formulario: (d) => formulario("Check-in no Hotel Lumière",
     new LabelBuilder().setLabel("Nome na reserva").setDescription("Exatamente como está no livro")
@@ -496,10 +528,25 @@ const farmacia: Jogo<Receita> = {
     const dias = escolher(dificuldade >= 2 ? [7, 10, 14, 21] : [3, 5, 7, 10], sorte);
     return { remedio: escolher(opcoes, sorte), dose: entre(1, dificuldade >= 1 ? 3 : 2, sorte), intervalo: escolher([6, 8, 12, 24], sorte), dias, paciente: escolher(NOMES, sorte), opcoes };
   },
-  corpo: (d) => ({ filhos: [
-    texto(["```", "℞  RECEITA MÉDICA", `Paciente: ${d.paciente}`, "", d.remedio, `Tomar ${d.dose} comprimido(s) de ${d.intervalo} em ${d.intervalo} horas`, `por ${d.dias} dias.`, "", "        Dr(a). Sato ・ Hospital Minato", "```"].join("\n")),
-    abrir("Separar o remédio", "💊"),
-  ] }),
+  corpo(d) {
+    const quem = d.paciente.split(" ")[1] ?? d.paciente;
+    return comCena(
+      () => desenharBalcao({
+        lugar: { emoji: "💊", quadro: "℞ Receita médica", cor: "#4FA584", cenario: "farmacia" }, cliente: quem, pessoa: retratoDoNome(d.paciente),
+        fala: "Oi! Vim buscar o remédio desta receita. Dá para o tratamento inteiro?", quadro: 470,
+        notas: [{ titulo: `Paciente: ${d.paciente}`, emoji: "📋", itens: [
+          { nome: d.remedio, nota: "" },
+          { nome: "Tomar", nota: `${d.dose} comprimido(s)` },
+          { nome: "A cada", nota: `${d.intervalo} horas` },
+          { nome: "Por", nota: `${d.dias} dias` },
+        ] }],
+      }),
+      `Receita de ${d.paciente}: ${d.remedio}, ${d.dose} comprimido(s) a cada ${d.intervalo} h por ${d.dias} dias.`,
+      [texto(["```", "℞  RECEITA MÉDICA", `Paciente: ${d.paciente}`, "", d.remedio, `Tomar ${d.dose} comprimido(s) de ${d.intervalo} em ${d.intervalo} horas`, `por ${d.dias} dias.`, "", "        Dr(a). Sato ・ Hospital Minato", "```"].join("\n"))],
+      [abrir("Separar o remédio", "💊")],
+      `farm:${JSON.stringify(d)}`,
+    );
+  },
   formulario: (d) => formulario("Balcão da farmácia",
     new LabelBuilder().setLabel("Remédio").setStringSelectMenuComponent(new StringSelectMenuBuilder().setCustomId("remedio").setPlaceholder("Qual caixa?")
       .addOptions(opcoesDeMenu(d.opcoes.map((x) => ({ valor: x, rotulo: x, emoji: "💊" }))))),
