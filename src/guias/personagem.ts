@@ -19,7 +19,9 @@ import {
 import { fichaDoLeitor, menorPreco, ondeVende } from "./dados.ts";
 import { RACAS, STATUS_DE_COMBATE } from "../data/racas.ts";
 import { statusDeCombate } from "../sistemas/combate.ts";
-import { NIVEL_MAX_DA_RACA, PRODUTOS, gemasDe, textoDasChances, type Produto } from "../sistemas/premium.ts";
+import { ITENS_DA_LOJA, NIVEL_MAX_DA_RACA, PRODUTOS, gemasDe, textoDasChances, type Produto } from "../sistemas/premium.ts";
+import { itemPorId as itemDoCatalogo } from "../data/itens.ts";
+import { DURACAO_DO_IMPULSO } from "../sistemas/impulsos.ts";
 import { progresso } from "../ui/container.ts";
 import { lista, my, nota, num, pct, type Guia, type Secao } from "./guia.ts";
 
@@ -335,6 +337,7 @@ export const PREMIUM_GUIA: Guia = {
     return [
       ...(f ? [{ emoji: "📌", titulo: `${f.nome}`, texto: `Você tem 💎 **${num(gemasDe(f.usuario))}** Onyra ・ nível ${num(nivelDe(progressoDe(f.usuario).xp).nivel)}` }] : []),
       { emoji: "💎", titulo: "Onyra", texto: `Ganha nas 🏅 conquistas (cada uma paga uma vez, de 💎 ${num(Math.min(...CONQUISTAS_LISTA.map((c) => c.onyra)))} a 💎 ${num(Math.max(...CONQUISTAS_LISTA.map((c) => c.onyra)))}) ou comprada com a equipe: abra um ticket no 🎫 suporte. Não vira Mi-Yens, não compra nada do jogo e não some no reset nem na troca de personagem.` },
+      { emoji: "🎫", titulo: "Bilhetes 2×", texto: lista(Object.entries(ITENS_DA_LOJA).map(([id, preco]) => `${itemDoCatalogo(id)!.emoji} **${itemDoCatalogo(id)!.nome}** ・ 💎 ${num(preco)}: ${itemDoCatalogo(id)!.efeito}`)) + "\n" + nota(`Vão para a mochila e você ativa quando quiser (🔮 Especiais → ⏫ Ativar): valem ${num(DURACAO_DO_IMPULSO / 3_600_000)} h, e ativar outro igual soma mais esse tempo. O 2× XP não aumenta o limite de mensagens do dia.`) },
       { emoji: "🛍️", titulo: "Os rolls", texto: lista((Object.keys(PRODUTOS) as Produto[]).map((k) => `${PRODUTOS[k].emoji} **${PRODUTOS[k].nome}** ・ 💎 ${num(PRODUTOS[k].preco)}: ${PRODUTOS[k].texto}${k.startsWith("raca") ? ` (até o nível ${num(NIVEL_MAX_DA_RACA)})` : ""}`)) },
       { emoji: "🌟", titulo: "Chances do Roll premium", texto: `${textoDasChances()}\n-# Comum → premium. No premium o Humano cai para metade das chances; as outras raças dividem a outra metade na mesma proporção do comum.` },
       { emoji: "⚖️", titulo: "Você escolhe", texto: "Depois de rolar, o resultado aparece ao lado do atual e você escolhe qual fica (a Onyra já foi gasta). Raça nova devolve todos os pontos de atributo e ajusta a idade à faixa dela; potencial menor que o atributo faz ele descer e os pontos que sobram voltam livres." },

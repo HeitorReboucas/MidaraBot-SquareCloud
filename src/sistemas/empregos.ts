@@ -27,6 +27,7 @@ import { itemPorId } from "../data/itens.ts";
 import { ATRIBUTOS } from "../data/racas.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
+import { fatorDoImpulso } from "./impulsos.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { RESULTADOS, abandonadas, type Nivel } from "./minigames/motor.ts";
 import { publicarNoticia } from "./celular/dados.ts";
@@ -277,6 +278,7 @@ export function contarNoTurno(u: string, canal: string, caracteres: number): voi
 function pagarSalario(u: string, empresa: string, valor: number, agora: number): boolean {
   try {
     mover(`empresa:${empresa}`, `banco:${u}`, valor, "salario", `Salário: ${empresaPorId(empresa)?.nome ?? empresa}`);
+    if (fatorDoImpulso(u, "ienes") > 1 && saldoDe("mibank") >= valor) mover("mibank", `banco:${u}`, valor, "salario", "Bônus 2× Mi-Yens (bilhete do /premium)");
     somarFolha(empresa, valor, agora);
     cobrar(u, agora); // com parcela vencida, o salário vai direto para a dívida
     return true;
