@@ -22,7 +22,8 @@ const icone = (x: IngNaTela) => arte.ingrediente(x.id, x.emoji);
 
 // ---------------- O que só a página lembra (animações) ----------------
 
-interface Voo { id: string; emoji: string; x0: number; y0: number; x1: number; y1: number; inicio: number; dur: number; lado: number }
+/** `fica`: continua voando mesmo se a rodada passar (o peixe saindo da frigideira na última jogada da etapa). */
+interface Voo { id: string; emoji: string; x0: number; y0: number; x1: number; y1: number; inicio: number; dur: number; lado: number; fica?: boolean }
 interface Particula { x: number; y: number; vx: number; vy: number; g: number; vida: number; max: number; cor: string; r: number; tipo: "ponto" | "vapor" | "brilho" }
 const local = {
   voos: [] as Voo[],
@@ -33,6 +34,8 @@ const local = {
   giroDoBotao: { de: 0, inicio: -10 },
   mexendo: null as null | { ultimo: number; soma: number },
   viradaEm: -10,
+  /** Quando saiu da frigideira (a panela fica vazia: o que fritava já voou para o prato). */
+  saiuEm: -10,
   tremerEm: -10,
   poteEm: [-10, -10, -10, -10, -10, -10],
   tampaEm: -10,
@@ -41,7 +44,8 @@ const local = {
 
 /** Rodada nova (ou outra chance): limpa o que era da anterior. */
 export function novaRodada(): void {
-  local.voos = [];
+  local.voos = local.voos.filter((w) => w.fica);
+  local.saiuEm = -10;
   local.mexendo = null;
   local.viradaEm = -10;
 }
@@ -244,7 +248,15 @@ export function animarValor(valor: string, v: VistaDoJogo, t: number): void {
     }
   } else if (valor === "tampar") local.tampaEm = t;
   else if (valor === "virar") local.viradaEm = t;
-  else if (valor === "sair" || valor === "tirar") festa(e === "fogo" ? FOGAO.x : FRIGIDEIRA.x, e === "fogo" ? 320 : FRIGIDEIRA.y, 10, ["#FFFFFF", "#FFE9B0"]);
+  else if (valor === "sair" || valor === "tirar") {
+    festa(e === "fogo" ? FOGAO.x : FRIGIDEIRA.x, e === "fogo" ? 320 : FRIGIDEIRA.y, 10, ["#FFFFFF", "#FFE9B0"]);
+    // Da frigideira para o prato: o que fritava salta para fora da tela, e a panela fica vazia.
+    if (e === "frigideira") {
+      const x = ing(v, v.frigideira);
+      local.saiuEm = t;
+      local.voos.push({ id: x.id, emoji: x.emoji, x0: FRIGIDEIRA.x, y0: FRIGIDEIRA.y, x1: 1210, y1: 640, inicio: t, dur: 0.6, lado: 160, fica: true });
+    }
+  }
 }
 
 // ---------------- Toque, arrasto ----------------
@@ -267,7 +279,10 @@ export function tocar(x: number, y: number, v: VistaDoJogo): string | null {
     case "fogo":
       return Math.abs(x - FOGAO.x) < 260 && y > 220 && y < 620 ? "tirar" : null;
     case "frigideira":
-      return dist(ponto, FRIGIDEIRA) < FRIGIDEIRA.r + 30 ? (d.virouEm === null ? "virar" : "sair") : null;
+      // Na panela ou no cabo (à direita): pegar pelo cabo é o natural para virar e tirar.
+      return dist(ponto, FRIGIDEIRA) < FRIGIDEIRA.r + 30 || (x > FRIGIDEIRA.x && x < FRIGIDEIRA.x + 470 && Math.abs(y - FRIGIDEIRA.y) < 70)
+        ? (d.virouEm === null ? "virar" : "sair")
+        : null;
     default:
       return null;
   }
@@ -510,7 +525,7 @@ function cenaFrigideira(c: Ctx, v: VistaDoJogo, t: number, agora: number): void 
   const sobe = voando ? Math.sin(vp * Math.PI) * 110 : 0;
   const escala = voando ? Math.cos(vp * Math.PI * 2) : 1;
   const x = ing(v, v.frigideira);
-  const im = icone(x);
+  const im = t - local.saiuEm < 5 ? null : icone(x);
   if (im) {
     c.save();
     c.translate(FRIGIDEIRA.x, FRIGIDEIRA.y - sobe);

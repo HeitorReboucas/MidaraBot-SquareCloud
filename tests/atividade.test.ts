@@ -9,7 +9,7 @@ import type { AddressInfo } from "node:net";
 
 process.env.MIDARA_BANCO = ":memory:";
 process.env.ATIVIDADE_DEMO = "1";
-const { comecarTesteNaAtividade, comecarNaCozinha, estadoDaCozinha, jogarNaCozinha, abreNaAtividade, lembrarPessoa, atualizarInstancia } = await import("../src/atividade/cozinha.ts");
+const { comecarTesteNaAtividade, comecarNaCozinha, estadoDaCozinha, jogarNaCozinha, abreNaAtividade, lembrarPessoa, atualizarInstancia, imagemGuardada } = await import("../src/atividade/cozinha.ts");
 const { atender, abrirSessao, usuarioDaSessao, USUARIO_DEMO } = await import("../src/atividade/servidor.ts");
 const M = await import("../src/sistemas/minigames/motor.ts");
 const { RECEITAS } = await import("../src/data/comodos.ts");
@@ -82,13 +82,19 @@ test("os cliques passam pelo motor: rodada certa, erro com motivo, clique invál
   assert.ok(v.recado!.frase.length > 3);
   // Rodada 3, o fogo: tira no ponto.
   assert.equal(v.dados.etapas[2], "fogo");
+  // O fim não espera o desenho do prato (segundos no servidor): a tela sai já, a imagem chega pelo endereço.
+  const t0 = performance.now();
   const fim = await jogarNaCozinha(u, "tirar", v.inicio + v.dados.espera * 1000);
+  assert.ok(performance.now() - t0 < 500, `o fim demorou ${Math.round(performance.now() - t0)} ms`);
   assert.equal(fim.tipo, "fim");
   if (fim.tipo !== "fim") return;
   assert.equal(fim.nota, "bom");
   assert.equal(fim.acertos, 2);
   assert.equal(fim.modo, "teste");
   assert.match(fim.imagem ?? "", /^api\/imagem\/[\w-]+$/);
+  const prato = await imagemGuardada(fim.imagem!.split("/").pop()!);
+  assert.match(prato?.tipo ?? "", /^image\/(gif|png)$/);
+  assert.ok((prato?.dados.length ?? 0) > 10_000);
   // Acabou: nada para jogar.
   assert.equal(estadoDaCozinha(u).tipo, "nada");
 });

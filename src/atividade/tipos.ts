@@ -108,4 +108,5 @@ export interface VistaDeNada { tipo: "nada"; frase: string }
 export type Vista = VistaDoJogo | VistaDoFim | VistaDaSala | VistaDeNada;
 
 export interface RespostaDoToken { access_token: string; sessao: string }
-export interface Configuracao { clientId: string; demo: boolean }
+/** `arte`: a versão da arte (muda quando um PNG muda): vai em todo endereço de imagem, para o navegador não ficar com a velha. */
+export interface Configuracao { clientId: string; demo: boolean; arte: string }

@@ -9,7 +9,7 @@
 
 import { DiscordSDK, RPCCloseCodes } from "@discord/embedded-app-sdk";
 import type { Configuracao, EtapaDaCozinha, NaSala, Pessoa, RespostaDoToken, Vista, VistaDaSala, VistaDoFim, VistaDoJogo } from "../../src/atividade/tipos.ts";
-import { preCarregar, urlDoEmoji } from "./arte.ts";
+import { comVersao, definirVersaoDaArte, preCarregar, urlDoEmoji } from "./arte.ts";
 import * as cena from "./cena.ts";
 import { alternarMusica, musicaLigada, tocarSePuder } from "./musica.ts";
 import { alternarSom, pararChiado, som } from "./som.ts";
@@ -49,7 +49,10 @@ const NA_COZINHA: Record<string, string> = {
 const PEDIDOS: Record<string, string> = {
   "🎵": "musica", "🔊": "som", "🔇": "mudo", "😋": "provar", "📋": "ficha_da_receita", "🧪": "teste_da_equipe",
 };
-const urlDoIcone = (e: string) => NA_COZINHA[e] ?? (PEDIDOS[e] ? `arte/rp/${PEDIDOS[e]}.webp` : urlDoEmoji(e));
+const urlDoIcone = (e: string) => {
+  const url = NA_COZINHA[e] ?? (PEDIDOS[e] ? `arte/rp/${PEDIDOS[e]}.webp` : null);
+  return url ? comVersao(url) : urlDoEmoji(e);
+};
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, classe = "", texto = ""): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (classe) e.className = classe;
@@ -59,7 +62,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, classe = "", texto = 
 function figurinha(emoji: string, id?: string): HTMLImageElement {
   const img = el("img", "figurinha");
   img.alt = emoji;
-  img.src = id ? `arte/ing/${id}.webp` : urlDoEmoji(emoji);
+  img.src = id ? comVersao(`arte/ing/${id}.webp`) : urlDoEmoji(emoji);
   if (id) img.onerror = () => { img.onerror = null; img.src = urlDoEmoji(emoji); };
   return img;
 }
@@ -149,7 +152,13 @@ function enviar(valor: string, animar = true): void {
   fila = fila.then(async () => {
     const atual = emJogo();
     if (!atual || chaveDa(atual) !== chave) return; // a rodada mudou: esse clique era da anterior
-    receber(await api<Vista>("api/jogar", { valor }));
+    const nova = await api<Vista>("api/jogar", { valor });
+    // Tirou da frigideira ou do fogo e a etapa acabou: segura a tela um instante para ver o prato saindo (senão ela
+    // pula para a próxima etapa antes da animação e parece que o clique não pegou; o dono, 27/11/2026).
+    if ((valor === "sair" || valor === "tirar") && (nova.tipo !== "jogo" || nova.rodada !== atual.rodada)) {
+      await new Promise((ok) => setTimeout(ok, 650));
+    }
+    receber(nova);
   }).catch((e: Error) => avisar("erro", e.message)).finally(() => void ocupada--);
 }
 
@@ -322,11 +331,22 @@ function montarBotoes(v: VistaDoJogo): void {
   if (vez && !minhaVez(v)) return void $("botoes").replaceChildren(el("span", "dica", `👀 Vez de ${primeiro(vez)} ・ torça daí! ♡`));
   switch (cena.etapaDe(v)) {
     case "cesta": bts.push(el("span", "dica", "Toque no pratinho (ou aperte 1 a 8)")); break;
-    case "cortar": bts.push(botao("🔪 Cortar", "cortar", "azul"), botao("✅ Pronto", "pronto", "verde")); break;
+    // "Pronto" sozinho parecia "o prato está pronto" (o dono, 27/11/2026): o botão diz o que acontece agora.
+    case "cortar": {
+      const ultimo = d.atual >= d.cortes.length - 1;
+      const proximo = d.cortes[d.atual + 1];
+      bts.push(botao("🔪 Cortar", "cortar", "azul"),
+        botao(ultimo ? "✅ Terminei de cortar" : `▶️ Próximo: ${ing(proximo?.id ?? "").nome}`, "pronto", "verde"));
+      break;
+    }
     case "panela": {
-      const todos = d.naPanela >= d.ordem.length;
-      for (const k of d.botoes) bts.push(botao(ing(d.ordem[k]!).nome, `o${k}`, "", k < d.naPanela, figurinha(ing(d.ordem[k]!).emoji, d.ordem[k])));
-      bts.push(botao("🥄 Mexer", "mexer", "azul", !todos), botao("🫕 Tampar", "tampar", "verde"));
+      // Uma parte por vez: primeiro pôr na ordem; só com tudo dentro aparecem o Mexer e o Tampar (o Tampar desde o
+      // começo também parecia "terminar o prato").
+      if (d.naPanela < d.ordem.length) {
+        for (const k of d.botoes) bts.push(botao(ing(d.ordem[k]!).nome, `o${k}`, "", k < d.naPanela, figurinha(ing(d.ordem[k]!).emoji, d.ordem[k])));
+      } else {
+        bts.push(botao(`🥄 Mexer (${d.mexidas}/${d.precisa})`, "mexer", "azul"), botao("🫕 Tampar a panela", "tampar", "verde"));
+      }
       break;
     }
     case "temperar": bts.push(botao("😋 Provar", "provar", "verde")); break;
@@ -355,7 +375,7 @@ function montarHud(v: VistaDoJogo): void {
   $("palco").classList.toggle("assistindo", Boolean(vez) && !minhaVez(v) && !v.esperando);
   montarFicha(v);
   const d = v.dados;
-  const nova = `${chaveDa(v)}:${v.esperando}:${v.dupla?.vez}:${cena.etapaDe(v)}:${d.naPanela}:${d.naPanela >= d.ordem.length}:${d.virouEm}`;
+  const nova = `${chaveDa(v)}:${v.esperando}:${v.dupla?.vez}:${cena.etapaDe(v)}:${d.naPanela}:${d.mexidas}:${d.atual}:${d.virouEm}`;
   if (nova !== assinatura) {
     assinatura = nova;
     montarBotoes(v);
@@ -527,10 +547,15 @@ function mostrarFim(f: VistaDoFim): void {
   som.fim(f.nota !== "mal");
   const filhos: HTMLElement[] = [el("div", "moldura", "╭─────── ♡ ───────╮")];
   if (f.imagem) {
+    // O bot desenha o prato em paralelo: a tela sai na hora, com "Empratando..." até a imagem chegar.
+    const caixa = el("div", "prato-caixa carregando");
     const img = el("img", "prato-pronto");
-    img.src = f.imagem;
     img.alt = f.prato.nome;
-    filhos.push(img);
+    img.onload = () => caixa.classList.remove("carregando");
+    img.onerror = () => caixa.remove();
+    img.src = f.imagem;
+    caixa.append(el("span", "empratando", "🍽️ Empratando..."), img);
+    filhos.push(caixa);
   }
   filhos.push(el("h2", "", `${f.emojiDaNota} ${f.nomeDaNota} (${f.acertos}/3)`));
   if (f.com) filhos.push(el("p", "suave", `👫 Feito a quatro mãos com ${f.com}`));
@@ -645,6 +670,7 @@ async function comecar(): Promise<void> {
   telaPorCima("", "", el("div", "carinha", "(｡•̀ᴗ-)✧"), el("p", "", "🍳 Acendendo o fogão..."));
   try {
     const cfg = await api<Configuracao>("api/config");
+    definirVersaoDaArte(cfg.arte);
     await entrar(cfg);
     configuracao = cfg;
     // Baixa a arte antes de mostrar (na tela inicial o relógio ainda não corre).

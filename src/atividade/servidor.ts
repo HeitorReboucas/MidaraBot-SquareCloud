@@ -20,8 +20,8 @@
 // Cloud define), senão ATIVIDADE_PORTA, senão 80. ATIVIDADE_DEMO=1 (só no `npm run atividade:demo`) libera o login de
 // mentira "demo" (e "demo:<nome>", outra pessoa de mentira, para testar a dupla em duas abas).
 
-import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -136,6 +136,23 @@ async function arte(caminho: string, busca: URLSearchParams): Promise<Buffer | n
   return null;
 }
 
+/** A versão da arte: nome e tamanho de cada PNG da cozinha e dos emojis (a data não: o clone do deploy muda todas). A arte
+ *  é guardada 1 dia pelo navegador (e pelo Discord); com a versão no endereço, arte nova aparece na hora (o 👫 genérico
+ *  ficou preso assim, 27/11/2026). */
+let versao: string | null = null;
+export function versaoDaArte(): string {
+  if (versao) return versao;
+  const h = createHash("sha1");
+  for (const pasta of [PASTA_DA_COZINHA, PASTA_EMOJIS]) {
+    if (!existsSync(pasta)) continue;
+    for (const f of readdirSync(pasta).filter((x) => x.endsWith(".png")).sort()) {
+      const s = statSync(path.join(pasta, f));
+      h.update(`${f}:${s.size};`);
+    }
+  }
+  return (versao = h.digest("base64url").slice(0, 10));
+}
+
 // ---------------- O servidor ----------------
 
 const TIPOS: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".map": "application/json" };
@@ -181,7 +198,7 @@ export async function atender(req: IncomingMessage, res: ServerResponse): Promis
   }
 
   if (caminho === "/api/config" && metodo === "GET") {
-    const c: Configuracao = { clientId: process.env.DISCORD_CLIENT_ID ?? "", demo: demo() };
+    const c: Configuracao = { clientId: process.env.DISCORD_CLIENT_ID ?? "", demo: demo(), arte: versaoDaArte() };
     return json(res, 200, c);
   }
   if (caminho === "/api/token" && metodo === "POST") {
@@ -193,7 +210,7 @@ export async function atender(req: IncomingMessage, res: ServerResponse): Promis
   }
   const imagem = /^\/api\/imagem\/([A-Za-z0-9_-]{8,40})$/.exec(caminho);
   if (imagem && metodo === "GET") {
-    const x = imagemGuardada(imagem[1]!);
+    const x = await imagemGuardada(imagem[1]!);
     return x ? enviar(res, 200, x.dados, x.tipo, "private, max-age=600") : enviar(res, 404, "a imagem já expirou", "text/plain");
   }
 

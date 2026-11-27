@@ -277,24 +277,23 @@ async function fimDaCozinha(a: Achou, modo: "teste" | "cozinha", nivel: Nivel, a
     const receita = RECEITAS.find((x) => x.item === item);
     const total = receita ? porcoesPeloPlacar(porcoesDa(receita, 1), nivel) : 0;
     const d = parceiro ? divisaoJunto(total) : null;
-    const img = await desenharPrato(cena, {
+    // O prato é desenhado em paralelo (leva segundos no servidor): a tela do fim sai na hora e a imagem chega depois.
+    const imagem = guardarImagem(desenharPrato(cena, {
       porcoes: d ? d.quemChamou + d.quemAjudou : total, nota: nivel, acertos, queimou: total === 0,
       ...(d && parceiro ? { divisao: `${d.quemChamou} para ${primeiroNome(chamou)} ・ ${d.quemAjudou} para ${primeiroNome(parceiro)}` } : {}),
       cozinheiro: { nome: cozinheiroDe(chamou).nome, subiu: false },
-    }).catch(() => null);
-    const imagem = img ? guardarImagem(img.imagem, img.gif) : null;
+    }));
     return paraOsDois((x) => ({ ...base, ...comQuem(x), frase: "🧪 Era só um teste: nada mudou no personagem.", imagem, cozinheiro: null }));
   }
   // As porções entram antes de qualquer await (a rotina não serve o mesmo prato junto).
   const servido = servirPrato(chamou, nivel);
   if (!servido) return paraOsDois((x) => ({ ...base, ...comQuem(x), frase: "A panela já tinha saído do fogo.", imagem: null, cozinheiro: null }));
   const junto = servido.junto;
-  const img = await desenharPrato(cena, {
+  const imagem = guardarImagem(desenharPrato(cena, {
     porcoes: servido.porcoes + (junto?.porcoes ?? 0), nota: nivel, acertos, queimou: servido.queimou,
     ...(junto ? { divisao: `${servido.porcoes} para ${primeiroNome(chamou)} ・ ${junto.porcoes} para ${primeiroNome(junto.quem)}` } : {}),
     cozinheiro: { nome: servido.pratica.nivel.nome, subiu: servido.pratica.subiu },
-  }).catch(() => null);
-  const imagem = img ? guardarImagem(img.imagem, img.gif) : null;
+  }));
   return paraOsDois((x) => {
     const pratica = x === chamou ? servido.pratica : junto?.pratica ?? servido.pratica;
     const ck = pratica.nivel;
@@ -316,15 +315,18 @@ export const abreNaAtividade = (jogo: string) => pratoDoJogo(jogo) !== null;
 
 // ---------------- As imagens do fim (servidas em /api/imagem/<id>) ----------------
 
-const IMAGENS = new Map<string, { dados: Buffer; tipo: string; expira: number }>();
+// A imagem é guardada AINDA SENDO DESENHADA (uma promessa): o endereço já vai na tela do fim, e quem pede espera ficar pronta.
+type Desenho = Promise<{ imagem: Buffer; gif: boolean } | null>;
+const IMAGENS = new Map<string, { desenho: Desenho; expira: number }>();
 const DEZ_MIN = 10 * 60_000;
-function guardarImagem(dados: Buffer, gif: boolean, agora = Date.now()): string {
+function guardarImagem(desenho: Promise<{ imagem: Buffer; gif: boolean }>, agora = Date.now()): string {
   for (const [id, x] of IMAGENS) if (x.expira < agora) IMAGENS.delete(id);
   const id = randomBytes(12).toString("base64url");
-  IMAGENS.set(id, { dados, tipo: gif ? "image/gif" : "image/png", expira: agora + DEZ_MIN });
+  IMAGENS.set(id, { desenho: desenho.catch(() => null), expira: agora + DEZ_MIN });
   return `api/imagem/${id}`;
 }
-export function imagemGuardada(id: string, agora = Date.now()): { dados: Buffer; tipo: string } | null {
+export async function imagemGuardada(id: string, agora = Date.now()): Promise<{ dados: Buffer; tipo: string } | null> {
   const x = IMAGENS.get(id);
-  return x && x.expira >= agora ? x : null;
+  const img = x && x.expira >= agora ? await x.desenho : null;
+  return img ? { dados: img.imagem, tipo: img.gif ? "image/gif" : "image/png" } : null;
 }

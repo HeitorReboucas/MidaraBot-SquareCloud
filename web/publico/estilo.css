@@ -276,3 +276,8 @@ html, body {
 .passo .emo { height: 30px; width: 30px; }
 .etapas li .icone .emo { height: 32px; width: 32px; }
 #aviso-fora { position: fixed; left: 50%; top: 16px; z-index: 20; max-width: calc(100vw - 32px); white-space: normal; text-align: center; }
+.prato-caixa { position: relative; }
+.prato-caixa.carregando { min-height: 220px; border-radius: 16px; background: #FFF3F7; border: 2px dashed var(--borda); display: grid; place-items: center; margin-top: 8px; }
+.prato-caixa.carregando .prato-pronto { position: absolute; opacity: 0; }
+.prato-caixa .empratando { display: none; font-weight: 800; color: var(--destaque); animation: pulsar 1.2s ease-in-out infinite; }
+.prato-caixa.carregando .empratando { display: block; }
