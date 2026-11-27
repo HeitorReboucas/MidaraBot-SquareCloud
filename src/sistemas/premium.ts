@@ -4,7 +4,7 @@
 //
 //   - 🧬 Roll de raça: sorteia raça nova (pelas chances de sempre) com potencial novo para ela. Só até o nível 10.
 //   - 🎲 Roll de potencial: sorteia de novo o potencial dos 4 atributos.
-//   - 🎯 Roll de um atributo: sorteia de novo o potencial de um atributo só.
+//   - 🎯 Roll de potencial(Único Atributo): sorteia de novo o potencial de um atributo só.
 // O resultado fica PENDENTE e a pessoa escolhe (decisão do dono): ficar com o novo ou manter o atual (as Gemas já foram).
 // Ficar com o novo: atributo acima do potencial novo desce até ele e os pontos que sobram voltam livres; raça nova volta
 // TODOS os pontos (os iniciais mudam) e a idade entra na faixa dela.
@@ -27,7 +27,7 @@ import { PROGRESSO, desfazerPontos, nivelDe, progressoDe } from "./progresso.ts"
 export const PRODUTOS = {
   raca: { nome: "Roll de raça", emoji: "🧬", preco: 500, texto: "Raça nova pelas chances de sempre, com potencial novo para ela" },
   potencial: { nome: "Roll de potencial", emoji: "🎲", preco: 300, texto: "Sorteia de novo o potencial dos 4 atributos" },
-  atributo: { nome: "Roll de um atributo", emoji: "🎯", preco: 100, texto: "Sorteia de novo o potencial de um atributo à sua escolha" },
+  atributo: { nome: "Roll de potencial(Único Atributo)", emoji: "🎯", preco: 100, texto: "Sorteia de novo o potencial de um atributo à sua escolha" },
 } as const;
 export type Produto = keyof typeof PRODUTOS;
 export const NIVEL_MAX_DA_RACA = 10;
@@ -99,7 +99,7 @@ export function decidir(u: string, ficarComNovo: boolean): Resultado<{ ficha?: F
       const rol = ROLAGENS.pegar(u);
       ROLAGENS.gravar(u, { ...(rol ?? {}), raca: r.chave, potencial: pendente.potencial });
     } else {
-      // Roll de um atributo: só ele muda (o resto vem da ficha de agora, caso a equipe tenha mexido no meio).
+      // Roll de potencial(Único Atributo): só ele muda (o resto vem da ficha de agora, caso a equipe tenha mexido no meio).
       const pot = pendente.tipo === "atributo" ? { ...f.potencial, [pendente.atributo!]: pendente.potencial[pendente.atributo!] } : pendente.potencial;
       // Atributo acima do potencial novo desce até ele; a diferença volta como ponto livre.
       const dist = { ...prog.distribuidos };
@@ -154,7 +154,7 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
       cab,
       recado ? aviso(recado.tipo, recado.frase) : null,
       divisoria(),
-      texto(`## ${PRODUTOS[pe.tipo].emoji} Resultado do ${PRODUTOS[pe.tipo].nome.toLowerCase()}\n${blocos.join("\n\n")}`),
+      texto(`## ${PRODUTOS[pe.tipo].emoji} Resultado: ${PRODUTOS[pe.tipo].nome}\n${blocos.join("\n\n")}`),
       aviso("aviso", "Escolha com calma: a opção que você deixar não volta."),
       linha(
         botao({ id: "prem:d:novo", rotulo: "Ficar com o novo", emoji: "✨", estilo: ButtonStyle.Success }),
@@ -179,7 +179,7 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
     divisoria(),
     linha(...botoes),
     f && p.gemas >= PRODUTOS.atributo.preco
-      ? menu("prem:attr", `🎯 Roll de um atributo (💎 ${PRODUTOS.atributo.preco}): escolha qual`, ATRIBUTOS.map((at) => ({
+      ? menu("prem:attr", `🎯 Roll de potencial(Único Atributo) (💎 ${PRODUTOS.atributo.preco}): escolha qual`, ATRIBUTOS.map((at) => ({
         valor: at.chave, rotulo: `${at.nome} (hoje ${f.potencial[at.chave]})`, emoji: at.emoji,
         descricao: `Sorteia de ${faixaDoPotencial(raca!.inicial[at.chave]).join(" a ")}`,
       })))
