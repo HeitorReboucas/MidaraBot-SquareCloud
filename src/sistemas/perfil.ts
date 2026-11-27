@@ -3,7 +3,7 @@
 // (dinheiro, imóveis, veículos e experiência: src/sistemas/patrimonio.ts). Tudo na cor do cargo de cor do dono
 // da ficha (src/sistemas/cor-pessoal.ts): a barra do container e a imagem.
 //
-// IDs dos botões: perfil:mochila:<usuário dono da ficha> | perfil:patrimonio:<usuário dono da ficha>
+// IDs dos botões: perfil:mochila:<usuário dono da ficha> | perfil:patrimonio:<usuário dono da ficha> | perfil:combate:<dono>
 //                 perfil:voltar[:<dono da ficha>] (o "↩️ Perfil" das telas que abrem do perfil: Acessórios, Relações, Hoje)
 
 import { PRESENTES_POR_SEMANA, afinidadeEntre, textoDeCoracoes } from "./afinidade.ts";
@@ -15,6 +15,7 @@ import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
 import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
 import { textoDosAcessorios } from "./acessorios-dados.ts";
 import { linhaDeCombate } from "./combate.ts";
+import { telaCombate } from "./combate-tela.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { desenharFicha, type DadosDaImagem } from "../ui/ficha-imagem.ts";
 import { semEmoji } from "../ui/banner.ts";
@@ -111,7 +112,7 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     ...(textoDosAcessorios(f.usuario) ? [texto(textoDosAcessorios(f.usuario)!)] : []),
     // Status de combate (src/sistemas/combate.ts): prontos para quando o combate e os poderes chegarem.
     texto(`⚔️ **Combate** ${linhaDeCombate(f.usuario)}
--# Ataque, Defesa, Precisão, Esquiva, Foco e Iniciativa ・ veja o guia ⚔️ Combate`),
+-# Ataque, Defesa, Precisão, Esquiva, Foco e Iniciativa ・ o hexágono e a conta no botão ⚔️ Combate`),
     // Conquistas: só no 📅 Hoje → 🏅 Conquistas (pedido do dono, 27/11/2026: o perfil não pode ficar lotado).
     // Afinidade com quem está olhando (presentes pelo /dar, src/sistemas/afinidade.ts).
     ...(!dono && quemVe && FICHAS.pegar(quemVe) ? [texto(`💞 **Afinidade com você** ${textoDeCoracoes(afinidadeEntre(quemVe, f.usuario))}
@@ -120,6 +121,7 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     linha(
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
       botao({ id: `perfil:patrimonio:${f.usuario}`, rotulo: "Patrimônio", emoji: EMOJI_PATRIMONIO, estilo: ButtonStyle.Primary }),
+      botao({ id: `perfil:combate:${f.usuario}`, rotulo: "Combate", emoji: "⚔️" }),
       // Banco, trabalho e lojas ficam só no /celular (MiBank, MiJobs, MiMarket): pedido do dono, 25/11/2026.
       // Em viagem, o 🪟 mostra a janela (viagem-telas.ts); parado, quem tem veículo viaja daqui.
       ...(dono && localDe(f.usuario).viagem ? [botaoDaJanela()] : dono && veiculosDe(f.usuario).length ? [botaoDoVeiculo()] : []),
@@ -159,6 +161,12 @@ export async function tratarPerfil(i: Interaction): Promise<boolean> {
     await i.deferUpdate();
     const de = dono || i.user.id;
     await i.editReply(edicao(await perfilDe(de, i.user.id, await corDoUsuario(i.guild, de))));
+    return true;
+  }
+  // ⚔️ Combate: o hexágono no lugar do perfil, com o ↩️ Perfil (combate-tela.ts).
+  if (acao === "combate" && dono) {
+    await i.deferUpdate();
+    await i.editReply(edicao(await telaCombate(dono, await corDoUsuario(i.guild, dono), botaoDoPerfil(dono))));
     return true;
   }
   if ((acao !== "mochila" && acao !== "patrimonio") || !dono) return true;
