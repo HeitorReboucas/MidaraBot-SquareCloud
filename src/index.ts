@@ -62,7 +62,7 @@ import { ARQUIVO_ESTADO } from "./data/estado.ts";
 import { ARQUIVO_BANCO } from "./data/banco.ts";
 import { pegarTrava } from "./sistemas/instancia.ts";
 import { ligarAtividade } from "./atividade/servidor.ts";
-import { tratarLazer } from "./sistemas/lazer.ts";
+import { tratarDiversaoEmDupla, tratarLazer } from "./sistemas/lazer.ts";
 import { aoEntrar, aoSair } from "./sistemas/entradas.ts";
 import { avisarSubidaDeNivel } from "./sistemas/aviso-de-nivel.ts";
 
@@ -231,6 +231,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarHoje(interaction)) return;
     if (await tratarRelacoes(interaction)) return;
     if (await tratarLazer(interaction)) return;
+    if (await tratarDiversaoEmDupla(interaction)) return;
     if (await tratarOferta(interaction)) return;
     if (await tratarMontagem(interaction)) return;
     if (await tratarMesa(interaction)) return;

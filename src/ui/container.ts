@@ -250,7 +250,9 @@ export interface OpcoesBotao {
 }
 
 export function botao({ id, rotulo, estilo = ButtonStyle.Secondary, emoji, desativado = false }: OpcoesBotao): ButtonBuilder {
-  const b = new ButtonBuilder().setCustomId(id).setLabel(rotulo).setStyle(estilo).setDisabled(desativado);
+  // Rótulo vazio = só o emoji (o Discord aceita botão sem texto quando tem emoji; o tiro ao alvo do Yumeland usa).
+  const b = new ButtonBuilder().setCustomId(id).setStyle(estilo).setDisabled(desativado);
+  if (rotulo) b.setLabel(rotulo);
   if (emoji) b.setEmoji(emojiDoBot(emoji)); // emoji próprio do bot, se já foi enviado
   return b;
 }

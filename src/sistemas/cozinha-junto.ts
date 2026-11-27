@@ -12,7 +12,7 @@
 // IDs: cozj:convidar:<dono>:<tipo>:<receita> (botão da receita) | cozj:quem:<dono>:<tipo>:<receita> (menu, valor = pessoa)
 //      cozj:entrar:<quem chamou> | cozj:recusar:<quem chamou> | cozj:mg:<quem chamou>:<b>:<valor> (o jogo)
 
-import { AttachmentBuilder, ButtonStyle, ContainerBuilder, type Interaction, type MessageComponentInteraction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, type Interaction, type MessageComponentInteraction } from "discord.js";
 import { colecao } from "../data/banco.ts";
 import { itemPorId } from "../data/itens.ts";
 import { ehTipo, type TipoDeMoradia } from "../data/moradias.ts";
@@ -22,7 +22,7 @@ import { COZINHANDO, comecarComCapricho, parceirosPossiveis, servirPrato, type P
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { PARTIDAS, RESULTADOS, responder, type Andamento, type Nivel, type Partida, type Resposta } from "./minigames/motor.ts";
-import { telaDoMinigame } from "./minigames/tela.ts";
+import { idsDaDupla, telaDoMinigame, vezDe } from "./minigames/tela.ts";
 import { moradiaDe, nomeDaMoradia } from "./moradia.ts";
 
 /** Coleção "cozinha-convites": o convite em aberto de cada um (quem chamou → quem, onde, qual receita). */
@@ -30,19 +30,10 @@ export const CONVITES_DA_COZINHA = colecao<{ parceiro: string; dono: string; tip
 export const VALIDADE_DO_CONVITE_MS = 10 * 60_000;
 
 const nome = (u: string) => FICHAS.pegar(u)?.nome ?? "alguém";
-/** De quem é a vez: quem chamou faz as etapas 1 e 3; quem ajuda, a 2. */
-export const vezDe = (rodada: number, quemChamou: string, parceiro: string) => (rodada === 1 ? parceiro : quemChamou);
+export { vezDe };
 
 /** Troca os ids do jogo (mg:…) pelos do cozinhar junto, que dizem de quem é a mesa. */
-export function trocarIds(p: Payload, quemChamou: string): Payload {
-  const troca = (o: unknown): unknown => {
-    if (Array.isArray(o)) return o.map(troca);
-    if (!o || typeof o !== "object") return o;
-    return Object.fromEntries(Object.entries(o).map(([k, v]) =>
-      [k, k === "custom_id" && typeof v === "string" && v.startsWith("mg:") ? `cozj:mg:${quemChamou}:${v.slice(3)}` : troca(v)]));
-  };
-  return { ...p, components: p.components.map((c) => new ContainerBuilder(troca(c.toJSON()) as ConstructorParameters<typeof ContainerBuilder>[0])) };
-}
+export const trocarIds = (p: Payload, quemChamou: string): Payload => idsDaDupla(p, "cozj", quemChamou);
 
 /** A mesa de preparo dos dois (pública), com de quem é a vez no título. */
 export async function telaDaMesaJunta(p: Partida, quemChamou: string, parceiro: string, cor: number, recado?: { tipo: "sucesso" | "erro" | "aviso"; frase: string }): Promise<Payload> {

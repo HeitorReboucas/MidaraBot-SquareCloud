@@ -4,12 +4,15 @@
 //   - 🎮 DIVERSÃO (karaokê, boliche, fliperama, patinação, Yumeland): um minigame curto (jogos-lazer.ts); o placar dá XP.
 //   - 🌙 NOITE (bar, clube, cinema): +% de XP de RP por algumas horas (vale o efeito mais forte, como a comida).
 // EM DUPLA (com alguém que está na mesma cidade): é um CONVITE no canal que a outra pessoa aceita (pedido do dono, 27/11/2026:
-// encontro com a confirmação dos dois). Aceito: quem convidou paga as duas entradas, o efeito DOBRA para os dois (na diversão,
-// joga quem aceitou) e fica marcado um ENCONTRO ali; a afinidade só sobe quando os dois trocam RP no lugar (relacionamentos.ts).
+// encontro com a confirmação dos dois). Aceito: quem convidou paga as duas entradas, o efeito DOBRA para os dois e fica marcado
+// um ENCONTRO ali; a afinidade só sobe quando os dois trocam RP no lugar (relacionamentos.ts). O convite vira o 🎟️ ingresso dos
+// dois, PÚBLICO (antes ia só para quem aceitou, e quem convidou não via nada). Na DIVERSÃO o jogo é COOP no canal (pedido do
+// dono, 27/11/2026, no molde do cozinhar junto): uma mensagem pública, quem convidou joga as rodadas 1 e 3 e quem aceitou a 2,
+// vale o melhor tempo e a melhor margem dos dois, o placar é um só e o XP dobra para os dois. Ids lazj:mg:<quem convidou>:…
 // Uma entrada por pessoa por lugar por dia (Brasília). Bar e clube: 20+.
-// Comprou: a resposta é um 🎟️ INGRESSO em imagem (src/ui/lazer-imagem.ts); na diversão o jogo abre numa efêmera logo abaixo.
+// Comprou sozinho: a resposta é um 🎟️ INGRESSO em imagem (src/ui/lazer-imagem.ts); na diversão o jogo abre numa efêmera logo abaixo.
 
-import { ActionRowBuilder, AttachmentBuilder, ButtonStyle, MessageFlags, UserSelectMenuBuilder, type Interaction } from "discord.js";
+import { ActionRowBuilder, AttachmentBuilder, ButtonStyle, MessageFlags, UserSelectMenuBuilder, type Interaction, type MessageComponentInteraction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import { CIDADES } from "../data/cidades.ts";
 import { aviso, botao, cartao, edicao, imagem, linha, texto, type Payload, type TipoAviso } from "../ui/container.ts";
@@ -19,8 +22,12 @@ import { corDoUsuario } from "./cor-pessoal.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
 import { FICHAS, caminhoDaImagem } from "./ficha/dados.ts";
 import "./minigames/jogos-lazer.ts";
-import { RODADAS, iniciarPartida, type Nivel } from "./minigames/motor.ts";
-import { telaDoMinigame } from "./minigames/tela.ts";
+import { atributoDe } from "./acessorios-dados.ts";
+import {
+  PARTIDAS, RESULTADOS, RODADAS, donoDoJogo, guardarEscolha, iniciarPartida, margemDeErro, responder, segundosPorRodada, type Andamento, type Nivel,
+  type Partida, type Resposta,
+} from "./minigames/motor.ts";
+import { idsDaDupla, telaDoMinigame, vezDe } from "./minigames/tela.ts";
 import { registrarAcao } from "./missoes.ts";
 import { ienes } from "./mochila.ts";
 import { NECESSIDADES, necessidadesDe } from "./necessidades.ts";
@@ -166,7 +173,7 @@ export function responderDupla(de: string, para: string, chave: string, aceitou:
   if (!c || c.para !== para || c.ate <= agora) return erro(CONVITE_ACABOU);
   CONVITES.apagar(`${de}:${chave}`);
   if (!aceitou) return { ok: true, frase: `${nomeDe(para)} recusou o convite.` };
-  const r = entrar(de, chave, para, agora, para);
+  const r = entrar(de, chave, para, agora, de);
   if (!r.ok) return r;
   // O encontro: aqui, ou o que o par já tinha aceito em outro lugar (ele não é trocado; dizer onde vale).
   const e = marcarEncontro(de, para, canal, lugarDoCanal(chave)?.lugar.titulo ?? "um lugar de lazer", agora);
@@ -182,6 +189,19 @@ export function premioDaDiversao(u: string, nivel: Nivel): string {
   const xp = XP_DA_DIVERSAO[nivel] * (d.dupla ? 2 : 1);
   for (const x of d.dupla ? [u, d.dupla] : [u]) if (xp) PROGRESSO.gravar(x, { ...progressoDe(x), xp: progressoDe(x).xp + xp });
   return xp ? `+${xp} XP${d.dupla ? ` para você e ${nomeDe(d.dupla)}` : ""}!` : "Dessa vez não deu: sem XP. Amanhã tem mais!";
+}
+
+/** A diversão em dupla de quem convidou (a partida fica no nome dele): o parceiro, ou null. */
+export const duplaDaDiversao = (u: string) => DIVERSOES.pegar(u)?.dupla ?? null;
+
+/** Começa o jogo da dupla no nome de quem convidou, com o melhor tempo e a melhor margem dos dois (como o cozinhar junto). */
+export function comecarJogoEmDupla(de: string, para: string, chave: string, agora = Date.now()): Partida | null {
+  const at = donoDoJogo(chave)?.atributo;
+  if (!at) return null;
+  const extra = Math.max(0, segundosPorRodada(atributoDe(para, at)) - segundosPorRodada(atributoDe(de, at)));
+  const p = iniciarPartida(de, chave, "lazer", agora, Math.random, extra);
+  if (!p) return null;
+  return PARTIDAS.gravar(de, { ...p, perdoes: Math.max(p.perdoes, margemDeErro(atributoDe(para, at))) });
 }
 
 // ---------------- Telas ----------------
@@ -231,12 +251,16 @@ export function dadosDoIngresso(u: string, chave: string, r: Extract<Entrada, { 
 }
 
 /** O 🎟️ ingresso (imagem) num container; null se o desenho falhar (aí sai o aviso de texto, como antes). */
-async function telaDoIngresso(u: string, chave: string, r: Extract<Entrada, { ok: true }>, cor: number, par?: string): Promise<Payload | null> {
+async function telaDoIngresso(u: string, chave: string, r: Extract<Entrada, { ok: true }>, cor: number, par?: string, publico = false): Promise<Payload | null> {
   try {
     const d = dadosDoIngresso(u, chave, r, par);
     const png = await desenharIngresso(cor, d);
     const alt = `Ingresso: ${d.lugar} (${d.cidade}), ${d.tipo.nome}. ${d.efeitos.map((e) => `${e.valor} ${e.rotulo}`).join(", ")}. ${d.pessoas.map((p) => p.nome).join(" e ")}, ${d.data}, ${d.preco}.`;
-    return cartao(cor, [imagem("attachment://ingresso.webp", alt.slice(0, 1000)), r.encontro ? texto(`-# ${r.encontro}`) : null], { anexos: [new AttachmentBuilder(png, { name: "ingresso.webp" })], efemera: true });
+    return cartao(cor, [
+      publico && par ? texto(`💞 **${nomeDe(par)}** aceitou entrar em dupla com **${nomeDe(u)}**.`) : null,
+      imagem("attachment://ingresso.webp", alt.slice(0, 1000)),
+      r.encontro ? texto(`-# ${r.encontro}`) : null,
+    ], { anexos: [new AttachmentBuilder(png, { name: "ingresso.webp" })], efemera: !publico });
   } catch (e) {
     console.error("Ingresso do lazer:", e);
     return null;
@@ -285,19 +309,25 @@ export async function tratarLazer(i: Interaction): Promise<boolean> {
     await i.deferReply({ flags: MessageFlags.Ephemeral });
     const r = responderDupla(de, u, chave, acao === "sim", i.channelId);
     if (venceu) CONVITES.apagar(`${de}:${chave}`);
-    // O convite público fica sem botões, com o resultado (fimDoConvite).
-    const fim = fimDoConvite(r, venceu, acao === "sim", nomeDe(u), nomeDe(de));
-    if (fim) await i.message.edit(cartao("aviso", [texto(fim)])).catch(() => {});
-    const cor = await corDoUsuario(i.guild, u);
-    // Aceito: o 🎟️ ingresso dos dois (pago por quem convidou); na diversão o jogo de quem aceitou abre logo abaixo.
-    const ingresso = r.ok && acao === "sim" ? await telaDoIngresso(de, chave, r, cor, u) : null;
-    if (r.ok && r.jogo && ingresso) {
-      await i.editReply(edicao(ingresso));
-      await i.followUp(await abrirJogo(u, chave, cor, res(r)));
+    const cor = await corDoUsuario(i.guild, de);
+    // Aceito: o convite (público) vira o 🎟️ ingresso dos dois; na diversão, o jogo da dupla abre logo abaixo, no canal.
+    if (r.ok && acao === "sim") {
+      const ingresso = await telaDoIngresso(de, chave, r, cor, u, true);
+      await i.message.edit(edicao(ingresso ?? cartao("aviso", [texto(fimDoConvite(r, false, true, nomeDe(u), nomeDe(de))!), texto(`-# ${r.frase}`)]))).catch(() => {});
+      if (r.jogo) {
+        const p = comecarJogoEmDupla(de, u, chave);
+        const enviada = p && i.channel?.isSendable() ? await i.channel.send(await telaDaDupla(p, de, u, cor)).catch(() => null) : null;
+        const frase = enviada
+          ? `Vocês entraram! O jogo está no canal, para os dois: **${nomeDe(de)}** joga as rodadas 1 e 3, você a 2.`
+          : "Vocês entraram, mas o jogo não abriu aqui. Chame a equipe: ela libera a entrada de hoje.";
+        await i.editReply(edicao(cartao(cor, [aviso(enviada ? "sucesso" : "erro", frase)], { efemera: true })));
+      } else await i.editReply(edicao(cartao(cor, [aviso("sucesso", r.frase)], { efemera: true })));
       return true;
     }
-    const tela = r.ok && r.jogo ? await abrirJogo(u, chave, cor, res(r)) : ingresso ?? cartao(cor, [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true });
-    await i.editReply(edicao(tela));
+    // Recusado, vencido ou falhou: o convite público fica sem botões, com o resultado (fimDoConvite).
+    const fim = fimDoConvite(r, venceu, acao === "sim", nomeDe(u), nomeDe(de));
+    if (fim) await i.message.edit(cartao("aviso", [texto(fim)])).catch(() => {});
+    await i.editReply(edicao(cartao(cor, [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true })));
     return true;
   }
   const publico = i.isButton() && !i.message.flags.has(MessageFlags.Ephemeral);
@@ -322,3 +352,62 @@ export const botoesDoLazer = (chave: string) => linha(
   botao({ id: `lazer:ir:${chave}`, rotulo: `Entrar (${ienes(LAZERES[chave]!.preco)})`, emoji: "🎟️", estilo: ButtonStyle.Primary }),
   botao({ id: `lazer:dupla:${chave}`, rotulo: "Em dupla", emoji: "💞" }),
 );
+
+// ---------------- 👫 Diversão em dupla (mensagem pública, os dois jogam) ----------------
+
+/** A tela do jogo da dupla (mensagem do canal): a tela padrão do minigame, com de quem é a vez e os ids lazj:mg:<quem convidou>:… */
+export async function telaDaDupla(p: Partida, de: string, para: string, cor: number, recado?: { tipo: TipoAviso; frase: string }): Promise<Payload> {
+  const vez = vezDe(p.rodada, de, para);
+  const t = await telaDoMinigame(p, cor, recado, `👫 ${nomeDe(de)} e ${nomeDe(para)} ・ rodada ${p.rodada + 1}/${RODADAS} ・ vez de **${nomeDe(vez)}**`);
+  const d = idsDaDupla(t, "lazj", de);
+  return { ...d, flags: d.flags & ~MessageFlags.Ephemeral };
+}
+
+/** O fim do jogo da dupla (público): o placar e o XP dos dois. */
+function telaDoFimDaDupla(cor: number, a: Extract<Andamento, { estado: "fim" }>, de: string, para: string, premio: string): Payload {
+  const res = RESULTADOS[a.nivel];
+  return cartao(cor, [
+    texto(`## 👫 ${nomeDe(de)} e ${nomeDe(para)}`),
+    aviso(a.nivel === "mal" ? "aviso" : "sucesso", `${res.emoji} **${res.nome}** (${a.acertos}/${RODADAS}): ${premio}`),
+  ]);
+}
+
+/** Trata lazj:mg:<quem convidou>:<tipo>:<valor>. Devolve true se era nosso. */
+export async function tratarDiversaoEmDupla(i: Interaction): Promise<boolean> {
+  const id = "customId" in i ? i.customId : "";
+  if (!id.startsWith("lazj:")) return false;
+  if (!(i.isButton() || i.isStringSelectMenu())) return true;
+  const [, , de = "", tipo = "", arg = ""] = id.split(":");
+  const u = i.user.id;
+  const soParaVoce = (frase: string, t: "info" | "bloqueio" = "info") => i.reply(cartao("aviso", [aviso(t, frase)], { efemera: true }));
+  const para = duplaDaDiversao(de);
+  const p = PARTIDAS.pegar(de);
+  if (!para || !p || p.modo !== "lazer") return void (await soParaVoce("Esse jogo já acabou.")), true;
+  if (u !== de && u !== para) return void (await soParaVoce(`Esse jogo é de **${nomeDe(de)}** e **${nomeDe(para)}**. Só olhando! (˶ᵔ ᵕ ᵔ˶)`)), true;
+  const vez = vezDe(p.rodada, de, para);
+  if (u !== vez) return void (await soParaVoce(`É a vez de **${nomeDe(vez)}** (rodada ${p.rodada + 1}). Torça daí! ♡`, "bloqueio")), true;
+  await i.deferUpdate();
+  const cor = await corDoUsuario(i.guild, de);
+  // Menu de várias escolhas (mg:m:<chave>): guarda e redesenha; o mg:ok responde com tudo que foi escolhido.
+  if (tipo === "m" && i.isStringSelectMenu()) {
+    const nova = guardarEscolha(de, arg, i.values[0] ?? "");
+    if (nova) await i.editReply(edicao(await telaDaDupla(nova, de, para, cor)));
+    return true;
+  }
+  let r: Resposta | null = null;
+  if (tipo === "b") r = { tipo: "botao", valor: arg };
+  else if (tipo === "s" && i.isStringSelectMenu()) r = { tipo: "menu", valores: { s: i.values } };
+  else if (tipo === "ok") r = { tipo: "menu", valores: Object.fromEntries(Object.entries(p.escolhas).map(([k, v]) => [k, [v]])) };
+  if (!r) return true;
+  await seguirEmDupla(i, responder(de, r), de, para, cor);
+  return true;
+}
+
+async function seguirEmDupla(i: MessageComponentInteraction, a: Andamento, de: string, para: string, cor: number): Promise<void> {
+  if (a.estado === "sem-partida") return void (await i.followUp(cartao("aviso", [aviso("info", "Esse jogo já acabou.")], { efemera: true })));
+  if (a.estado === "continua") {
+    const tipo = a.acertou ? "sucesso" : a.recado?.includes("outra chance") ? "aviso" : "erro";
+    return void (await i.editReply(edicao(await telaDaDupla(a.partida, de, para, cor, a.recado ? { tipo, frase: a.recado } : undefined))));
+  }
+  await i.editReply(edicao(telaDoFimDaDupla(cor, a, de, para, premioDaDiversao(de, a.nivel))));
+}

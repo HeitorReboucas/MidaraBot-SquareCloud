@@ -1,6 +1,7 @@
 // Guias do mundo: cidades, viagem, moradia e celular.
 
 import { IDADE_DA_NOITE, LAZERES, TIPOS_DE_LAZER, textoDoEfeito, type TipoDeLazer } from "../sistemas/lazer.ts";
+import { jogoDa } from "../sistemas/minigames/motor.ts";
 import { CIDADES, ESCOLAS, type ChaveCidade } from "../data/cidades.ts";
 import { COMODOS, HORAS_DE_OBRA, PLANTAS, TIPOS_DE_COMODO, efeitoDoNivel } from "../data/comodos.ts";
 import { EMPRESAS, empresaPorId } from "../data/empresas.ts";
@@ -272,7 +273,7 @@ export const LAZER: Guia = {
         titulo: "Como funciona",
         texto: lista([
           "No cartão fixado do lugar: **🎟️ Entrar** (da carteira; sem dinheiro nela, da conta). Precisa estar na cidade.",
-          "**💞 Em dupla**: convide alguém que está na mesma cidade; a pessoa **aceita** no canal, você paga as duas entradas e o efeito **dobra** para os dois (na diversão, joga quem aceitou). Trocando RP ali depois, vira **encontro**.",
+          "**💞 Em dupla**: convide alguém que está na mesma cidade; a pessoa **aceita** no canal, você paga as duas entradas e o efeito **dobra** para os dois. Na diversão, o jogo abre **no canal, para os dois**: você joga as rodadas 1 e 3, quem aceitou a 2, e vale o melhor tempo dos dois. Trocando RP ali depois, vira **encontro**.",
           `Uma entrada por dia em cada lugar. Bar e clube: só ${num(IDADE_DA_NOITE)}+.`,
         ]),
       },
@@ -281,7 +282,8 @@ export const LAZER: Guia = {
         titulo: TIPOS_DE_LAZER[t].nome,
         texto: lista(Object.entries(LAZERES).filter(([, l]) => l.tipo === t).map(([chave, l]) => {
           const x = lugar(chave);
-          return `${x.lugar?.emoji ?? "🎟️"} **${x.lugar?.titulo ?? chave}** (${x.cidade}) · ${my(l.preco)} · ${textoDoEfeito(l)}`;
+          const jogo = l.tipo === "diversao" ? jogoDa(chave) : null;
+          return `${x.lugar?.emoji ?? "🎟️"} **${x.lugar?.titulo ?? chave}** (${x.cidade}) · ${my(l.preco)} · ${jogo ? `🎮 ${jogo.nome}: ` : ""}${textoDoEfeito(l)}`;
         })),
       })),
     ];

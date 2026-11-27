@@ -1,0 +1,149 @@
+// Minigames do LAZER (refeitos em 27/11/2026: cada um é o que se faz no lugar e cada rodada é uma situação nova) e a
+// diversão EM DUPLA (coop no canal: a partida no nome de quem convidou, ids lazj:mg:…, a vez se alterna, XP dobrado aos dois).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+process.env.MIDARA_BANCO = ":memory:";
+const M = await import("../src/sistemas/minigames/motor.ts");
+const JL = await import("../src/sistemas/minigames/jogos-lazer.ts");
+const L = await import("../src/sistemas/lazer.ts");
+const E = await import("../src/sistemas/economia.ts");
+const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
+const { LOCAIS } = await import("../src/sistemas/viagem.ts");
+const { progressoDe } = await import("../src/sistemas/progresso.ts");
+const { telaDoMinigame, vezDe } = await import("../src/sistemas/minigames/tela.ts");
+const { medirV2, foraDosLimitesV2 } = await import("../src/ui/container.ts");
+
+const ficha = (u: string, destreza = 3) => FICHAS.gravar(u, {
+  usuario: u, nome: u.toUpperCase(), origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "osaka", raca: "humano", idade: 25,
+  atributos: { corpo: 3, destreza, mental: 3, social: 3 }, potencial: { corpo: 9, destreza: 9, mental: 9, social: 9 }, aprovadaEm: "x", aprovadaPor: "0",
+});
+const ctx = (rodada = 0, escolhas: Record<string, string> = {}) => ({ rodada, inicio: 0, prazo: 30_000, escolhas });
+const botao = (valor: string | number) => ({ tipo: "botao" as const, valor: String(valor) });
+const semente = (n: number) => { let s = n; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
+const jogo = (chave: string) => M.jogoDa(chave)!;
+/** Toca o jogo com as respostas até o fim da rodada. */
+function jogar(chave: string, dados: unknown, respostas: { tipo: "botao"; valor: string }[], rodada = 0) {
+  let d = dados;
+  for (const r of respostas) {
+    const v = jogo(chave).julgar(d, r, 0, ctx(rodada));
+    if (v.fim) return v;
+    d = v.dados;
+  }
+  return { fim: false as const, dados: d };
+}
+
+test("toda diversão tem jogo próprio e toda tela cabe nos limites do Discord", async () => {
+  ficha("t");
+  for (const [chave, l] of Object.entries(L.LAZERES)) {
+    if (l.tipo !== "diversao") continue;
+    assert.ok(JL.JOGOS_DE_LAZER[chave], chave);
+    const p = M.iniciarPartida("t", chave, "lazer")!;
+    const tela = await telaDoMinigame(p, 0xd9659f);
+    assert.deepEqual(foraDosLimitesV2(medirV2(tela.components)), [], chave);
+    assert.ok(!JSON.stringify(tela.components.map((c) => c.toJSON())).includes("=>"), `${chave}: a instrução não pode sair como código`);
+  }
+});
+
+test("🎤 karaokê: trechos na ordem; o trecho de outra música e a ordem errada perdem, com o motivo", () => {
+  const k = "tokyo_karaokê-utahime";
+  for (let n = 1; n <= 30; n++) {
+    const d = jogo(k).sortear(semente(n)) as { verso: number; botoes: string[] };
+    const verso = JL.VERSOS[d.verso]!;
+    assert.equal(d.botoes.length, 5);
+    assert.equal(d.botoes.filter((b) => !verso.includes(b as never)).length, 1, "um trecho é de outra música");
+    const certo = verso.map((t) => botao(d.botoes.indexOf(t)));
+    assert.deepEqual(jogar(k, d, certo), { fim: true, certo: true });
+    const intruso = d.botoes.findIndex((b) => !verso.includes(b as never));
+    const v = jogar(k, d, [botao(intruso)]);
+    assert.ok(v.fim && !v.certo && /outra música/.test(v.motivo ?? ""));
+    const v2 = jogar(k, d, [botao(d.botoes.indexOf(verso[1]!))]);
+    assert.ok(v2.fim && !v2.certo && /Atravessou/.test(v2.motivo ?? ""));
+    const outra = jogo(k).sortear(semente(n + 100), d) as { verso: number };
+    assert.notEqual(outra.verso, d.verso, "a rodada seguinte é outra música");
+  }
+});
+
+test("🎳 boliche: sempre há UMA mira melhor, e só ela acerta", () => {
+  const k = "osaka_boliche-strike";
+  for (let n = 1; n <= 200; n++) {
+    const d = jogo(k).sortear(semente(n)) as { emPe: number[] };
+    const m = JL.melhorMira(d.emPe);
+    assert.notEqual(m, null, `empate no topo: ${d.emPe}`);
+    for (let x = 0; x < JL.MIRAS.length; x++) {
+      const v = jogo(k).julgar(d, botao(x), 0, ctx());
+      assert.equal(v.fim && v.certo, x === m);
+    }
+  }
+  // A bola derruba a coluna dela e as vizinhas: mira no centro com 1, 2, 3, 5 em pé derruba os 4 (colunas −1, 0, +1).
+  assert.equal(JL.derrubados(0, [1, 2, 3, 5]), 4);
+  assert.equal(JL.derrubados(-2, [1, 2, 3, 5]), 1);
+});
+
+test("🕹️ fliperama: decora, repete; o combo cresce a cada rodada (4, 5, 6)", () => {
+  const k = "osaka_fliperama-game-center";
+  const d = jogo(k).sortear(semente(7)) as { combo: number[] };
+  for (const rodada of [0, 1, 2]) {
+    const tam = JL.tamanhoDoCombo(rodada);
+    assert.equal(tam, 4 + rodada);
+    const certo = [botao("pronto"), ...d.combo.slice(0, tam).map((g) => botao(g))];
+    assert.deepEqual(jogar(k, d, certo, rodada), { fim: true, certo: true });
+  }
+  for (let n = 0; n + 1 < d.combo.length; n++) assert.notEqual(d.combo[n], d.combo[n + 1], "sem o mesmo golpe duas vezes seguidas");
+  const errado = jogar(k, d, [botao("pronto"), botao((d.combo[0]! + 1) % JL.GOLPES.length)]);
+  assert.ok(errado.fim && !errado.certo && /golpe 1/.test(errado.motivo ?? ""));
+});
+
+test("⛸️ patinação: a pista da técnica deixa um programa só, e só ele vale", () => {
+  const k = "sapporo_pista-de-patinação";
+  for (let n = 1; n <= 100; n++) {
+    const d = jogo(k).sortear(semente(n)) as { alvo: { salto: number; giro: number; passo: number }; pista: number };
+    assert.equal(JL.programasPossiveis(d.alvo, d.pista).length, 1);
+    const menu = (p: { salto: number; giro: number; passo: number }) => ({ tipo: "menu" as const, valores: { salto: [String(p.salto)], giro: [String(p.giro)], passo: [String(p.passo)] } });
+    assert.deepEqual(jogo(k).julgar(d, menu(d.alvo), 0, ctx()), { fim: true, certo: true, motivo: undefined });
+    const outro = { ...d.alvo, passo: d.alvo.passo === 1 ? 2 : 1 };
+    const v = jogo(k).julgar(d, menu(outro), 0, ctx());
+    assert.ok(v.fim && !v.certo && v.motivo);
+  }
+});
+
+test("🎡 Yumeland: 3 alvos no meio dos parecidos; acertar os 3 vence, errar um perde", () => {
+  const k = "osaka_parque-yumeland";
+  for (let n = 1; n <= 30; n++) {
+    const d = jogo(k).sortear(semente(n)) as { alvo: number; grade: number[] };
+    assert.equal(d.grade.length, 12);
+    const alvos = d.grade.flatMap((g, i) => (g === d.alvo ? [i] : []));
+    assert.equal(alvos.length, JL.ALVOS_POR_RODADA);
+    assert.deepEqual(jogar(k, d, [...alvos, alvos[0]!].slice(0, 3).map(botao)), { fim: true, certo: true });
+    const v = jogar(k, d, [botao(d.grade.findIndex((g) => g !== d.alvo))]);
+    assert.ok(v.fim && !v.certo && v.motivo);
+  }
+});
+
+test("dupla na diversão: a partida fica com quem convidou, a vez alterna (1 e 3 dele, 2 de quem aceitou) e o XP dobra para os dois", async () => {
+  E.ligarEconomia();
+  const t0 = Date.UTC(2026, 10, 28, 15);
+  for (const u of ["ana", "bia"]) { ficha(u, u === "bia" ? 9 : 3); E.creditarPersonagem(u); LOCAIS.gravar(u, { cidade: "osaka" }); }
+  E.mover("mibank", "banco:ana", 5_000, "admin", "teste");
+  const k = "osaka_fliperama-game-center";
+  assert.ok(L.convidarDupla("ana", "bia", k, t0).ok);
+  const r = L.responderDupla("ana", "bia", k, true, "canal-fliperama", t0 + 100);
+  assert.ok(r.ok && r.jogo);
+  assert.equal(L.duplaDaDiversao("ana"), "bia", "o jogo é de quem convidou, com quem aceitou");
+  const p = L.comecarJogoEmDupla("ana", "bia", k, t0 + 200)!;
+  // O fliperama é de Destreza: vale o melhor tempo e a melhor margem dos dois (Bia, 9).
+  assert.equal(p.segundos, M.segundosPorRodada(9));
+  assert.equal(p.perdoes, M.margemDeErro(9));
+  assert.deepEqual([0, 1, 2].map((r) => vezDe(r, "ana", "bia")), ["ana", "bia", "ana"]);
+  const tela = await L.telaDaDupla(p, "ana", "bia", 0xd9659f);
+  const json = JSON.stringify(tela.components.map((c) => c.toJSON()));
+  assert.ok(json.includes("lazj:mg:ana:b:"), "os botões dizem de quem é a partida");
+  assert.ok(!json.includes('"mg:'), "nenhum botão cai no jogo de uma pessoa só");
+  assert.equal(tela.flags & 64, 0, "a mensagem do jogo é pública (os dois veem)");
+  assert.deepEqual(foraDosLimitesV2(medirV2(tela.components)), []);
+  const [xa, xb] = [progressoDe("ana").xp, progressoDe("bia").xp];
+  L.premioDaDiversao("ana", "excelente");
+  assert.equal(progressoDe("ana").xp, xa + 2 * L.XP_DA_DIVERSAO.excelente);
+  assert.equal(progressoDe("bia").xp, xb + 2 * L.XP_DA_DIVERSAO.excelente);
+  assert.equal(E.auditoria().diferenca, 0);
+});

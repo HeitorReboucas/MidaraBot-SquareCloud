@@ -66,9 +66,10 @@ test("diversão: o placar dá XP (o dobro em dupla, para os dois)", () => {
   for (const u of ["a", "b"]) LOCAIS.gravar(u, { cidade: "osaka" });
   assert.ok(L.convidarDupla("a", "b", "osaka_boliche-strike", t0).ok);
   const r = L.responderDupla("a", "b", "osaka_boliche-strike", true, "canal-bol", t0);
-  assert.ok(r.ok && r.jogo, "quem aceitou joga");
+  assert.ok(r.ok && r.jogo, "abre o jogo da dupla");
+  assert.equal(L.duplaDaDiversao("a"), "b", "a partida coop fica no nome de quem convidou");
   const [xa, xb] = [progressoDe("a").xp, progressoDe("b").xp];
-  L.premioDaDiversao("b", "excelente");
+  L.premioDaDiversao("a", "excelente");
   assert.equal(progressoDe("a").xp, xa + 2 * L.XP_DA_DIVERSAO.excelente);
   assert.equal(progressoDe("b").xp, xb + 2 * L.XP_DA_DIVERSAO.excelente);
   bate();

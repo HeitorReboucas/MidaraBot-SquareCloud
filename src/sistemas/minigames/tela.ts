@@ -1,6 +1,7 @@
 // A TELA de uma rodada do minigame (container efêmero do 💼 Trabalho): cabeçalho com a empresa, a
 // rodada, os acertos, as chances extras e o relógio ao vivo (<t:...:R>), e embaixo o corpo do jogo.
 
+import { ContainerBuilder } from "discord.js";
 import { ATRIBUTOS } from "../../data/racas.ts";
 import { aviso, cartao, divisoria, texto, type Payload, type TipoAviso } from "../../ui/container.ts";
 import "./jogos.ts";
@@ -43,4 +44,21 @@ export function vantagemDoAtributo(empresa: string, valor: number, escritorio = 
   const margem = margemDeErro(valor);
   return `${at?.emoji ?? "⭐"} Seu ${at?.nome ?? "atributo"} **${valor}**: **${segundosPorRodada(valor) + escritorio} s** por rodada${escritorio ? ` (+${escritorio} s do 💻 Escritório)` : ""}` +
     (margem ? ` e **${margem}** chance(s) extra se errar` : " (com 6 ganha uma chance extra se errar)");
+}
+
+// ---------------- Em dupla (cozinhar junto, lazer em dupla) ----------------
+
+/** De quem é a vez na partida em dupla: quem chamou joga as rodadas 1 e 3; quem aceitou, a 2. */
+export const vezDe = (rodada: number, quemChamou: string, parceiro: string) => (rodada === 1 ? parceiro : quemChamou);
+
+/** Troca os ids do jogo (mg:…) por `<prefixo>:mg:<quem chamou>:…`, para a partida em dupla (mensagem pública) não cair no
+ *  clique do jogo de uma pessoa só e dizer de quem é a partida (o motor guarda a partida no nome de quem chamou). */
+export function idsDaDupla(p: Payload, prefixo: string, quemChamou: string): Payload {
+  const troca = (o: unknown): unknown => {
+    if (Array.isArray(o)) return o.map(troca);
+    if (!o || typeof o !== "object") return o;
+    return Object.fromEntries(Object.entries(o).map(([k, v]) =>
+      [k, k === "custom_id" && typeof v === "string" && v.startsWith("mg:") ? `${prefixo}:mg:${quemChamou}:${v.slice(3)}` : troca(v)]));
+  };
+  return { ...p, components: p.components.map((c) => new ContainerBuilder(troca(c.toJSON()) as ConstructorParameters<typeof ContainerBuilder>[0])) };
 }

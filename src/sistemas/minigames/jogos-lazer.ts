@@ -1,37 +1,265 @@
-// Minigames do LAZER de diversão (src/sistemas/lazer.ts): um por lugar, nos moldes de jogos.ts. O id do jogo é a chave do
-// lugar ("osaka_boliche-strike"); o `dono` diz o nome, o emoji e o atributo que ajuda (como os jogos dos estudos).
+// Minigames do LAZER de diversão (src/sistemas/lazer.ts): um por lugar. O id do jogo é a chave do lugar
+// ("osaka_boliche-strike"); o `dono` diz o nome, o emoji e o atributo que ajuda (como os jogos dos estudos).
+//
+// Refeitos em 27/11/2026 (pedido do dono: "têm que fazer sentido"): cada jogo é o que se FAZ no lugar, e cada rodada é
+// uma situação nova (antes, karaokê e patinação tinham a mesma ordem fixa sempre, e o Yumeland era "atender um pedido"
+// sendo que ali você é o visitante). Todos usam só botões e menus (nada de formulário), porque EM DUPLA o jogo é uma
+// mensagem pública no canal e os dois jogam nela, revezando (lazer.ts, ids lazj:mg:...).
+//   🎤 Karaokê: a letra passa na tela; cante os trechos na ordem (um trecho é de outra música).
+//   🎳 Boliche: sobraram pinos; mire onde a bola derruba MAIS (a bola leva a coluna dela e as vizinhas).
+//   🕹️ Fliperama: decore o combo do chefão e repita; o combo cresce a cada rodada (4, 5, 6 golpes).
+//   ⛸️ Patinação: monte o programa que a técnica pediu (pontos e uma pista).
+//   🎡 Yumeland: barraca de tiro ao alvo; acerte só os 3 alvos da rodada no meio dos parecidos.
 
-import { registrarJogos, type Jogo } from "./motor.ts";
-import { naOrdem, noPonto, pedidoDoCliente, reporPrateleira } from "./jogos.ts";
+import { ButtonStyle } from "discord.js";
+import { botao, linha, menu, texto } from "../../ui/container.ts";
+import { embaralhar, escolher, registrarJogos, type Jogo, type Sorte } from "./motor.ts";
+import { entre, fim, grade, passo, umaDe } from "./jogos.ts";
 
 const comDono = <D>(j: Jogo<D>, nome: string, emoji: string, atributo: "corpo" | "destreza" | "mental" | "social"): Jogo => ({ ...(j as Jogo), dono: { nome, emoji, atributo } });
+/** Sorteia um índice diferente do da rodada anterior (para não repetir a mesma situação). */
+const outroIndice = (n: number, antes: number | undefined, sorte: Sorte) => {
+  const i = Math.floor(sorte() * (n - (antes === undefined ? 0 : 1)));
+  return antes !== undefined && i >= antes ? i + 1 : i;
+};
+const ANSI = { rosa: "\u001b[1;35m", cinza: "\u001b[0;30m", branco: "\u001b[1;37m", fim: "\u001b[0m" };
+
+// ---------------- 🎤 Karaokê Utahime: Siga a letra ----------------
+
+/** Músicas do karaokê (letras próprias do servidor), cada verso em 4 trechos. */
+export const VERSOS: readonly (readonly [string, string, string, string])[] = [
+  ["Na luz do neon", "eu canto sem medo", "a noite é nossa", "até o amanhecer"],
+  ["Sakura caindo", "no meio da rua", "segura a minha mão", "e não solta mais"],
+  ["O trem da meia-noite", "passou sem você", "mas a minha voz", "vai te alcançar"],
+  ["Chuva em Shibuya", "guarda-chuva rosa", "seu sorriso brilha", "mais que o letreiro"],
+  ["Um café no konbini", "um bilhete na mão", "hoje eu decido", "seguir o coração"],
+  ["Estrelas de papel", "no teto do quarto", "cada uma guarda", "um sonho seu"],
+  ["Se o mundo girar", "rápido demais", "dança comigo", "devagarinho"],
+  ["Fogos de verão", "yukata azul", "o céu se abriu", "e eu te encontrei"],
+  ["Lanternas de papel", "descendo o rio", "levam o meu pedido", "até você"],
+  ["Microfone na mão", "coração disparado", "canta mais alto", "que hoje é o nosso dia"],
+];
+interface Karaoke { verso: number; botoes: string[]; feitos: number }
+const karaoke: Jogo<Karaoke> = {
+  nome: "Siga a letra",
+  instrucao: "A letra passa na tela: cante os trechos **na ordem**. Cuidado: um deles é de outra música!",
+  sortear(sorte, antes) {
+    const verso = outroIndice(VERSOS.length, antes?.verso, sorte);
+    const outra = VERSOS[outroIndice(VERSOS.length, verso, sorte)]!;
+    return { verso, botoes: embaralhar([...VERSOS[verso]!, escolher(outra, sorte)], sorte), feitos: 0 };
+  },
+  corpo(d) {
+    const v: readonly string[] = VERSOS[d.verso]!;
+    // A tela do karaokê: o que já foi cantado fica rosa, o resto em branco.
+    const tela = v.map((t, n) => `${n < d.feitos ? ANSI.rosa : ANSI.branco}${t}${ANSI.fim}`).join(" / ");
+    return { filhos: [
+      texto(`📺 **Na tela do karaokê:**\n\`\`\`ansi\n♪ ${tela} ♪\n\`\`\``),
+      ...grade(d.botoes.map((t, n) => botao({ id: `mg:b:${n}`, rotulo: t, emoji: "🎵", desativado: v.slice(0, d.feitos).includes(t) }))),
+    ] };
+  },
+  julgar(d, r) {
+    const t = d.botoes[Number(umaDe(r, "b"))] ?? "";
+    const v: readonly string[] = VERSOS[d.verso]!;
+    if (t !== v[d.feitos]) return { fim: true, certo: false, motivo: v.includes(t) ? "Atravessou a letra" : "Esse trecho era de outra música" };
+    return d.feitos + 1 >= v.length ? fim(true) : passo({ ...d, feitos: d.feitos + 1 });
+  },
+};
+
+// ---------------- 🎳 Boliche Strike: o spare ----------------
+
+/** Coluna de cada pino (1 na frente, 7-10 no fundo), de −3 (esquerda) a +3 (direita). */
+export const COLUNA_DO_PINO: Record<number, number> = { 1: 0, 2: -1, 3: 1, 4: -2, 5: 0, 6: 2, 7: -3, 8: -1, 9: 1, 10: 3 };
+const FILEIRAS = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]];
+/** As miras: a bola derruba os pinos da coluna dela e das vizinhas. */
+export const MIRAS = [-2, -1, 0, 1, 2] as const;
+const LETRA_DA_MIRA = ["A", "B", "C", "D", "E"];
+export const derrubados = (mira: number, emPe: readonly number[]) => emPe.filter((p) => Math.abs(COLUNA_DO_PINO[p]! - mira) <= 1).length;
+/** A mira que derruba mais (null se houver empate no topo). */
+export function melhorMira(emPe: readonly number[]): number | null {
+  const contas = MIRAS.map((m) => derrubados(m, emPe));
+  const max = Math.max(...contas);
+  return contas.filter((c) => c === max).length === 1 ? contas.indexOf(max) : null;
+}
+interface Spare { emPe: number[] }
+const boliche: Jogo<Spare> = {
+  nome: "O spare",
+  instrucao: "Sobraram pinos em pé: jogue a bola na mira que derruba **mais pinos**. A bola leva a coluna dela e as **vizinhas**.",
+  sortear(sorte) {
+    // Sorteia sobras até ter uma mira melhor que todas (sem empate) que derrube 2 ou mais.
+    for (let i = 0; i < 500; i++) {
+      const emPe = embaralhar([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], sorte).slice(0, entre(3, 6, sorte)).sort((a, b) => a - b);
+      const m = melhorMira(emPe);
+      if (m !== null && derrubados(MIRAS[m]!, emPe) >= 2 && derrubados(MIRAS[m]!, emPe) < emPe.length) return { emPe };
+    }
+    return { emPe: [4, 7, 8, 10] };
+  },
+  corpo(d) {
+    // A pista vista de cima, num bloco de largura fixa: ● em pé, · caído; embaixo, as miras A-E nas colunas delas.
+    const pos = (col: number) => (col + 3) * 3 + 1;
+    const fileira = (pinos: number[]) => {
+      const l = Array(22).fill(" ");
+      for (const p of pinos) l[pos(COLUNA_DO_PINO[p]!)] = d.emPe.includes(p) ? `${ANSI.branco}●${ANSI.fim}` : `${ANSI.cinza}·${ANSI.fim}`;
+      return l.join("").trimEnd();
+    };
+    const miras = Array(22).fill(" ");
+    MIRAS.forEach((m, n) => { miras[pos(m)] = `${ANSI.rosa}${LETRA_DA_MIRA[n]}${ANSI.fim}`; });
+    const pista = [...FILEIRAS.map(fileira), "─".repeat(21), miras.join("").trimEnd()].join("\n");
+    return { filhos: [
+      texto(`🎳 **Pinos em pé: ${d.emPe.length}**\n\`\`\`ansi\n${pista}\n\`\`\``),
+      linha(...MIRAS.map((_, n) => botao({ id: `mg:b:${n}`, rotulo: `Mira ${LETRA_DA_MIRA[n]}`, emoji: "🎳", estilo: ButtonStyle.Primary }))),
+    ] };
+  },
+  julgar(d, r) {
+    const n = Number(umaDe(r, "b"));
+    const certo = n === melhorMira(d.emPe);
+    return { fim: true, certo, motivo: certo ? undefined : `Derrubou ${derrubados(MIRAS[n] ?? 0, d.emPe)}; dava ${derrubados(MIRAS[melhorMira(d.emPe) ?? 0]!, d.emPe)}` };
+  },
+};
+
+// ---------------- 🕹️ Fliperama Game Center: Combo do chefão ----------------
+
+export const GOLPES: readonly [string, string][] = [
+  ["⬆️", "Cima"], ["⬇️", "Baixo"], ["⬅️", "Trás"], ["➡️", "Frente"], ["👊", "Soco"], ["🦵", "Chute"], ["🛡️", "Defesa"], ["💥", "Especial"],
+];
+/** Tamanho do combo por rodada: cresce (4, 5, 6). */
+export const tamanhoDoCombo = (rodada: number) => 4 + rodada;
+interface Combo { combo: number[]; vendo: boolean; feitos: number }
+const fliperama: Jogo<Combo> = {
+  nome: "Combo do chefão",
+  instrucao: "O chefão mostra o combo: **decore**. Depois ele some e você repete, golpe por golpe. A cada rodada o combo cresce.",
+  sortear(sorte) {
+    // Sem o mesmo golpe duas vezes seguidas (senão parece que o botão não pegou).
+    const combo: number[] = [];
+    while (combo.length < tamanhoDoCombo(2)) {
+      const g = Math.floor(sorte() * GOLPES.length);
+      if (g !== combo.at(-1)) combo.push(g);
+    }
+    return { combo, vendo: true, feitos: 0 };
+  },
+  corpo(d, ctx) {
+    const combo = d.combo.slice(0, tamanhoDoCombo(ctx.rodada));
+    if (d.vendo) {
+      return { filhos: [
+        texto(`👾 **O chefão fez o combo (${combo.length} golpes):**\n# ${combo.map((g) => GOLPES[g]![0]).join(" ")}`),
+        linha(botao({ id: "mg:b:pronto", rotulo: "Decorei! Lutar", emoji: "🧠", estilo: ButtonStyle.Primary })),
+      ] };
+    }
+    const barra = combo.map((g, n) => (n < d.feitos ? GOLPES[g]![0] : "▫️")).join(" ");
+    return { filhos: [
+      texto(`🕹️ **Seu combo:** ${barra}`),
+      ...grade(GOLPES.map(([e, nome], n) => botao({ id: `mg:b:${n}`, rotulo: nome, emoji: e }))),
+    ] };
+  },
+  julgar(d, r, _agora, ctx) {
+    const v = umaDe(r, "b");
+    if (d.vendo) return v === "pronto" ? passo({ ...d, vendo: false }) : passo(d);
+    const combo = d.combo.slice(0, tamanhoDoCombo(ctx.rodada));
+    if (Number(v) !== combo[d.feitos]) return { fim: true, certo: false, motivo: `O golpe ${d.feitos + 1} era ${GOLPES[combo[d.feitos]!]![1].toLowerCase()}` };
+    return d.feitos + 1 >= combo.length ? fim(true) : passo({ ...d, feitos: d.feitos + 1 });
+  },
+};
+
+// ---------------- ⛸️ Pista de Patinação: o programa ----------------
+
+export const ELEMENTOS = {
+  salto: { nome: "Salto", emoji: "⤴️", lista: [["Salto simples", 1], ["Toe loop", 2], ["Salchow", 3], ["Lutz", 4], ["Axel", 5]] },
+  giro: { nome: "Giro", emoji: "🌀", lista: [["Giro em pé", 1], ["Giro sentado", 2], ["Giro camel", 3], ["Giro Biellmann", 4]] },
+  passo: { nome: "Passos", emoji: "🦢", lista: [["Espiral", 1], ["Sequência de passos", 2], ["Coreografia", 3]] },
+} as const;
+type Parte = keyof typeof ELEMENTOS;
+const PARTES: Parte[] = ["salto", "giro", "passo"];
+type Programa = Record<Parte, number>;
+/** As pistas da técnica: além do total, uma frase que deixa só UM programa possível. */
+const PISTAS: { frase: (p: Programa) => string; vale: (p: Programa, alvo: Programa) => boolean }[] = [
+  { frase: (p) => `O salto vale **${p.salto - p.giro >= 0 ? `${p.salto - p.giro} a mais` : `${p.giro - p.salto} a menos`}** que o giro.`, vale: (p, a) => p.salto - p.giro === a.salto - a.giro },
+  { frase: (p) => `O giro vale **${p.giro - p.passo >= 0 ? `${p.giro - p.passo} a mais` : `${p.passo - p.giro} a menos`}** que os passos.`, vale: (p, a) => p.giro - p.passo === a.giro - a.passo },
+  { frase: (p) => `Os passos valem **${p.passo}**${p.passo === 1 ? " ponto" : " pontos"}.`, vale: (p, a) => p.passo === a.passo },
+  { frase: (p) => `O salto vale **${p.salto}**${p.salto === 1 ? " ponto" : " pontos"}.`, vale: (p, a) => p.salto === a.salto },
+];
+const pontos = (p: Programa) => PARTES.reduce((s, k) => s + p[k], 0);
+const todosOsProgramas = (): Programa[] => {
+  const l: Programa[] = [];
+  for (let s = 1; s <= 5; s++) for (let g = 1; g <= 4; g++) for (let p = 1; p <= 3; p++) l.push({ salto: s, giro: g, passo: p });
+  return l;
+};
+/** Quantos programas cumprem o total e a pista (o jogo só usa pista que deixa um). */
+export const programasPossiveis = (alvo: Programa, pista: number) =>
+  todosOsProgramas().filter((p) => pontos(p) === pontos(alvo) && PISTAS[pista]!.vale(p, alvo));
+interface Patinacao { alvo: Programa; pista: number; tecnica: string }
+const TECNICAS = ["Técnica Aoyama", "Técnico Morita", "Técnica Hoshino", "Técnico Kuroda"];
+const patinacao: Jogo<Patinacao> = {
+  nome: "O programa",
+  instrucao: "Monte o programa que a técnica pediu: **um salto, um giro e os passos**, com o total de pontos e a pista dela.",
+  sortear(sorte) {
+    for (let i = 0; i < 500; i++) {
+      const alvo: Programa = { salto: entre(1, 5, sorte), giro: entre(1, 4, sorte), passo: entre(1, 3, sorte) };
+      const pista = Math.floor(sorte() * PISTAS.length);
+      if (programasPossiveis(alvo, pista).length === 1) return { alvo, pista, tecnica: escolher(TECNICAS, sorte) };
+    }
+    return { alvo: { salto: 4, giro: 2, passo: 1 }, pista: 0, tecnica: TECNICAS[0]! };
+  },
+  corpo(d, ctx) {
+    const pronto = PARTES.every((k) => ctx.escolhas[k]);
+    const soma = PARTES.reduce((s, k) => s + Number(ctx.escolhas[k] ?? 0), 0);
+    return { filhos: [
+      texto(`💬 **${d.tecnica}:** "Quero um programa de **${pontos(d.alvo)} pontos**. ${PISTAS[d.pista]!.frase(d.alvo)}"\n-# Você montou: **${soma}** ponto(s)`),
+      ...PARTES.map((k) => menu(`mg:m:${k}`, `${ELEMENTOS[k].emoji} ${ELEMENTOS[k].nome}`,
+        ELEMENTOS[k].lista.map(([nome, v]) => ({ valor: String(v), rotulo: `${nome} (${v} pt${v === 1 ? "" : "s"})`, padrao: ctx.escolhas[k] === String(v) })))),
+      linha(botao({ id: "mg:ok", rotulo: "Patinar o programa", emoji: "⛸️", estilo: ButtonStyle.Success, desativado: !pronto })),
+    ] };
+  },
+  julgar(d, r) {
+    const p = Object.fromEntries(PARTES.map((k) => [k, Number(umaDe(r, k))])) as Programa;
+    const certo = PARTES.every((k) => p[k] === d.alvo[k]);
+    return { fim: true, certo, motivo: certo ? undefined : pontos(p) !== pontos(d.alvo) ? `Deu ${pontos(p)} pontos, não ${pontos(d.alvo)}` : "Os pontos batem, mas a pista não" };
+  },
+};
+
+// ---------------- 🎡 Parque Yumeland: Tiro ao alvo ----------------
+
+/** Famílias de alvos parecidos: em cada rodada um é o alvo e os outros enganam. */
+export const FAMILIAS_DE_ALVO: readonly (readonly [string, string][])[] = [
+  [["🐥", "pintinho de frente"], ["🐤", "pintinho de lado"], ["🐣", "pintinho no ovo"], ["🐔", "galinha"]],
+  [["🐟", "peixe azul"], ["🐠", "peixe listrado"], ["🐡", "baiacu"], ["🦈", "tubarão"]],
+  [["🎈", "balão vermelho"], ["🏮", "lanterna"], ["🍎", "maçã"], ["🍓", "morango"]],
+];
+export const ALVOS_POR_RODADA = 3;
+interface TiroAoAlvo { familia: number; alvo: number; grade: number[]; acertos: number[] }
+const yumeland: Jogo<TiroAoAlvo> = {
+  nome: "Tiro ao alvo",
+  instrucao: `Barraca de tiro ao alvo: acerte **só** os ${ALVOS_POR_RODADA} alvos da rodada. Errou o alvo, perdeu a rodada.`,
+  sortear(sorte, antes) {
+    const familia = outroIndice(FAMILIAS_DE_ALVO.length, antes?.familia, sorte);
+    const alvo = Math.floor(sorte() * FAMILIAS_DE_ALVO[familia]!.length);
+    const outros = FAMILIAS_DE_ALVO[familia]!.map((_, n) => n).filter((n) => n !== alvo);
+    const grade = embaralhar([...Array(ALVOS_POR_RODADA).fill(alvo), ...Array.from({ length: 12 - ALVOS_POR_RODADA }, () => escolher(outros, sorte))], sorte);
+    return { familia, alvo, grade, acertos: [] };
+  },
+  corpo(d) {
+    const f = FAMILIAS_DE_ALVO[d.familia]!;
+    const [emoji, nome] = f[d.alvo]!;
+    return { filhos: [
+      texto(`🎯 **Alvo da rodada: ${emoji} ${nome}** ・ acertou ${d.acertos.length}/${ALVOS_POR_RODADA}`),
+      // A barraca: 3 prateleiras de 4 alvos.
+      ...[0, 4, 8].map((i) => linha(...d.grade.slice(i, i + 4).map((g, k) => d.acertos.includes(i + k)
+        ? botao({ id: `mg:b:${i + k}`, rotulo: "", emoji: "💥", estilo: ButtonStyle.Success, desativado: true })
+        : botao({ id: `mg:b:${i + k}`, rotulo: "", emoji: f[g]![0] })))),
+    ] };
+  },
+  julgar(d, r) {
+    const n = Number(umaDe(r, "b"));
+    if (d.acertos.includes(n)) return passo(d);
+    if (d.grade[n] !== d.alvo) return { fim: true, certo: false, motivo: `Esse era um(a) ${FAMILIAS_DE_ALVO[d.familia]![d.grade[n] ?? 0]![1]}` };
+    const acertos = [...d.acertos, n];
+    return acertos.length >= ALVOS_POR_RODADA ? fim(true) : passo({ ...d, acertos });
+  },
+};
 
 export const JOGOS_DE_LAZER: Record<string, Jogo> = {
-  "tokyo_karaokê-utahime": comDono(naOrdem({
-    nome: "Hora do karaokê", instrucao: "Cante a música **na ordem certa**: da introdução ao refrão final.", titulo: "🎤 **A música:**",
-    passos: [["🎹", "Introdução"], ["📝", "Primeiro verso"], ["⬆️", "Pré-refrão"], ["🎶", "Refrão"], ["🌉", "Ponte"], ["🌟", "Refrão final"]],
-  }), "Karaokê Utahime", "🎤", "social"),
-  "osaka_boliche-strike": comDono(noPonto({
-    nome: "Strike!", instrucao: "Solte a bola **no ponto**: quando a mira chegar ao centro da pista.", itens: ["🎳"], onde: "a pista",
-    botao: ["Soltar a bola", "🎳"],
-  }), "Boliche Strike", "🎳", "corpo"),
-  "osaka_fliperama-game-center": comDono(reporPrateleira(
-    [["🕹️", "Joystick"], ["🔴", "Botão A"], ["🔵", "Botão B"], ["⬆️", "Cima"], ["⬇️", "Baixo"], ["⬅️", "Esquerda"], ["➡️", "Direita"], ["⭐", "Especial"], ["💥", "Combo"], ["🛡️", "Defesa"]],
-    "Combo da máquina",
-  ), "Fliperama Game Center", "🕹️", "destreza"),
-  "sapporo_pista-de-patinação": comDono(naOrdem({
-    nome: "Coreografia no gelo", instrucao: "Faça a coreografia **na ordem**: do impulso ao giro final.", titulo: "⛸️ **A coreografia:**",
-    passos: [["➡️", "Impulso"], ["〰️", "Deslizar"], ["🔄", "Meia-volta"], ["🦢", "Espiral"], ["⤴️", "Salto"], ["🌀", "Giro final"]],
-  }), "Pista de Patinação", "⛸️", "destreza"),
-  "osaka_parque-yumeland": comDono(pedidoDoCliente({
-    instrucao: "Monte o roteiro do dia que a pessoa pediu.",
-    escolhas: [
-      { chave: "brinquedo", espera: "🎢 Brinquedo", opcoes: ["Montanha-russa", "Roda-gigante", "Carrossel", "Casa assombrada", "Xícaras"] },
-      { chave: "lanche", espera: "🍭 Lanche", opcoes: ["Algodão-doce", "Pipoca", "Churros", "Sorvete", "Maçã do amor"] },
-      { chave: "foto", espera: "📸 Foto", opcoes: ["Com o mascote", "No castelo", "Na saída", "Na fila"] },
-    ],
-    fala: (p) => `Quero ir no(a) **${p.brinquedo!.toLowerCase()}**, comer **${p.lanche!.toLowerCase()}** e tirar foto **${p.foto!.toLowerCase()}**!`,
-    servir: ["Partiu, Yumeland!", "🎡"],
-  }), "Parque Yumeland", "🎡", "social"),
+  "tokyo_karaokê-utahime": comDono(karaoke, "Karaokê Utahime", "🎤", "social"),
+  "osaka_boliche-strike": comDono(boliche, "Boliche Strike", "🎳", "corpo"),
+  "osaka_fliperama-game-center": comDono(fliperama, "Fliperama Game Center", "🕹️", "destreza"),
+  "sapporo_pista-de-patinação": comDono(patinacao, "Pista de Patinação", "⛸️", "destreza"),
+  "osaka_parque-yumeland": comDono(yumeland, "Parque Yumeland", "🎡", "destreza"),
 };
 registrarJogos(JOGOS_DE_LAZER);
