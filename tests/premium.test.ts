@@ -55,3 +55,32 @@ test("raça: só até o nível 10; ficar com a nova devolve os pontos e põe a i
   assert.ok(f.idade >= nova.idade[0] && f.idade <= nova.idade[1]);
   assert.equal(progressoDe("b").pontosGastos, 0);
 });
+
+test("Roll premium: Humano em 50%, o resto na proporção do comum, soma 100, raridade mantida e dá para sair raça rara", () => {
+  const ch = P.chancesDoPremium();
+  const soma = Object.values(ch).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(soma - 100) < 1e-9);
+  assert.equal(ch.humano, P.HUMANO_NO_PREMIUM);
+  assert.equal(ch.elfo, 12.5);
+  assert.equal(ch.anjo, 6.25);
+  assert.ok(ch.anjo! < ch.elfo! && ch.elfo! < ch.humano!);
+  ficha("c");
+  P.mudarGemas("c", P.PRODUTOS.raca_premium.preco);
+  const r = P.rolarPremium("c", "raca_premium", undefined, () => 0.999);
+  assert.ok(r.ok && r.pendente.raca === "demonio");
+  assert.equal(P.gemasDe("c"), 0);
+});
+
+test("conquistas pagam Onyra uma vez por pessoa, para sempre (nem reset nem troca pagam de novo)", async () => {
+  const M = await import("../src/sistemas/missoes.ts");
+  for (const c of M.CONQUISTAS_LISTA) assert.ok(c.onyra > 0, `${c.id} sem Onyra`);
+  const antes = P.gemasDe("d");
+  M.ganharConquistas("d", ["m_ceo"]);
+  assert.equal(P.gemasDe("d"), antes + M.ONYRA_DAS_CONQUISTAS.m_ceo!);
+  // Reset apaga as conquistas; ganhar de novo não paga de novo.
+  const { colecao } = await import("../src/data/banco.ts");
+  colecao("conquistas").apagar("d");
+  M.ganharConquistas("d", ["m_ceo"]);
+  assert.equal(P.gemasDe("d"), antes + M.ONYRA_DAS_CONQUISTAS.m_ceo!);
+  assert.equal(M.pagarConquistasAntigas(), 0, "as antigas já estão pagas");
+});

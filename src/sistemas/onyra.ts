@@ -1,0 +1,34 @@
+// 💎 A carteira de ONYRA (moeda premium) e o pagamento das conquistas. Fica à parte do premium.ts (que tem as telas e puxa a
+// ficha) para as missões pagarem sem ciclo de import. A coleção "premium" está em PROTEGIDAS: sobrevive ao reset e à troca.
+//
+// Cada conquista paga Onyra UMA VEZ por pessoa, para sempre (`pagas`): a troca de personagem e o reset apagam as conquistas e
+// deixam ganhar de novo, mas não pagam de novo (senão trocar de personagem viraria fábrica de Onyra).
+
+import { colecao, transacao } from "../data/banco.ts";
+import type { Pendente } from "./premium.ts";
+
+export interface Premium { gemas: number; gastas?: number; pendente?: Pendente; pagas?: string[]; ganhas?: number }
+export const PREMIUM = colecao<Premium>("premium");
+export const gemasDe = (u: string) => PREMIUM.pegar(u)?.gemas ?? 0;
+
+/** Soma Onyra ganha no jogo (missões). Quem chama já está numa transação. */
+export function somarOnyra(u: string, n: number): void {
+  if (!(n > 0)) return;
+  const p = PREMIUM.pegar(u) ?? { gemas: 0 };
+  PREMIUM.gravar(u, { ...p, gemas: p.gemas + n, ganhas: (p.ganhas ?? 0) + n });
+}
+
+/** Paga as conquistas que ainda não pagaram para essa pessoa. Devolve quanto pagou. */
+export function pagarConquistas(u: string, conquistas: readonly { id: string; onyra: number }[]): number {
+  if (!conquistas.length) return 0;
+  return transacao(() => {
+    const p = PREMIUM.pegar(u) ?? { gemas: 0 };
+    const pagas = new Set(p.pagas ?? []);
+    const novas = conquistas.filter((c) => c.onyra > 0 && !pagas.has(c.id));
+    if (!novas.length) return 0;
+    const total = novas.reduce((s, c) => s + c.onyra, 0);
+    for (const c of novas) pagas.add(c.id);
+    PREMIUM.gravar(u, { ...p, gemas: p.gemas + total, ganhas: (p.ganhas ?? 0) + total, pagas: [...pagas] });
+    return total;
+  });
+}

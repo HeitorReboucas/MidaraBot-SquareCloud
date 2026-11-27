@@ -6,7 +6,7 @@ import { CATEGORIAS_DE_ITEM, ITENS, MARCAS, RARIDADES, TIERS_DE_ACESSORIO, consu
 import { BONUS_MAXIMO, ESPACOS, ESTILOS, SUJO, textoDosAcessorios } from "../sistemas/acessorios-dados.ts";
 import { BANHEIRO_QUE_LIMPA, PRECO_DA_LIMPEZA } from "../sistemas/acessorios.ts";
 import { HORA_DO_RESUMO } from "../sistemas/hoje.ts";
-import { CONQUISTAS_LISTA, DIARIAS, POR_DIA, POR_SEMANA } from "../sistemas/missoes.ts";
+import { CONQUISTAS_LISTA, DIARIAS, ONYRA_DA_MISSAO, POR_DIA, POR_SEMANA } from "../sistemas/missoes.ts";
 import { ESPACO_BASE, ESPACO_POR_CORPO, capacidade, extraDaBolsa, mochilaDe, ocupado } from "../sistemas/mochila.ts";
 import {
   CURA_DO_DESCANSO, DEBUFFS, ESFORCO, GASTO_POR_ESFORCO, HORAS_ATE_DOENCA, HORAS_ENTRE_CURAS, LIMITE_DEBUFF, LIMITE_FERIDO,
@@ -17,7 +17,7 @@ import {
   nivelDe, pontosDoNivel, pontosLivres, progressoDe, tituloDe, xpNoComecoDo, xpParaSubir, xpPorCaracteres,
 } from "../sistemas/progresso.ts";
 import { fichaDoLeitor, menorPreco, ondeVende } from "./dados.ts";
-import { NIVEL_MAX_DA_RACA, PRODUTOS, gemasDe, type Produto } from "../sistemas/premium.ts";
+import { NIVEL_MAX_DA_RACA, PRODUTOS, gemasDe, textoDasChances, type Produto } from "../sistemas/premium.ts";
 import { progresso } from "../ui/container.ts";
 import { lista, my, nota, num, pct, type Guia, type Secao } from "./guia.ts";
 
@@ -307,7 +307,7 @@ export const HOJE: Guia = {
         titulo: "Missões",
         texto: lista([
           `**${num(POR_DIA)} do dia e ${num(POR_SEMANA)} da semana**, sorteadas entre as que você consegue fazer (turno pede emprego, aula pede matrícula...).`,
-          "Cumpriu: 🎁 **Resgatar** na tela Hoje dá XP e Mi-Yens (da reserva do MiBank).",
+          `Cumpriu: 🎁 **Resgatar** na tela Hoje dá XP, Mi-Yens (da reserva do MiBank) e 💎 Onyra (${num(ONYRA_DA_MISSAO.d)} na do dia, ${num(ONYRA_DA_MISSAO.s)} na da semana).`,
           `Do dia: ${DIARIAS.map((m) => `${m.emoji} ${m.texto.toLowerCase()} (+${num(m.xp)} XP, ${my(m.ienes)})`).join(" · ")}.`,
         ]),
       },
@@ -331,8 +331,9 @@ export const PREMIUM_GUIA: Guia = {
     const f = fichaDoLeitor(ctx);
     return [
       ...(f ? [{ emoji: "📌", titulo: `${f.nome}`, texto: `Você tem 💎 **${num(gemasDe(f.usuario))}** Onyra ・ nível ${num(nivelDe(progressoDe(f.usuario).xp).nivel)}` }] : []),
-      { emoji: "💎", titulo: "Onyra", texto: "É comprada com a equipe: abra um ticket no 🎫 suporte. Não vira Mi-Yens, não compra nada do jogo e não some no reset nem na troca de personagem." },
-      { emoji: "🛍️", titulo: "Os rolls", texto: lista((Object.keys(PRODUTOS) as Produto[]).map((k) => `${PRODUTOS[k].emoji} **${PRODUTOS[k].nome}** ・ 💎 ${num(PRODUTOS[k].preco)}: ${PRODUTOS[k].texto}${k === "raca" ? ` (até o nível ${num(NIVEL_MAX_DA_RACA)})` : ""}`)) },
+      { emoji: "💎", titulo: "Onyra", texto: `Ganha nas 🏅 conquistas (cada uma paga uma vez, de 💎 ${num(Math.min(...CONQUISTAS_LISTA.map((c) => c.onyra)))} a 💎 ${num(Math.max(...CONQUISTAS_LISTA.map((c) => c.onyra)))}) ou comprada com a equipe: abra um ticket no 🎫 suporte. Não vira Mi-Yens, não compra nada do jogo e não some no reset nem na troca de personagem.` },
+      { emoji: "🛍️", titulo: "Os rolls", texto: lista((Object.keys(PRODUTOS) as Produto[]).map((k) => `${PRODUTOS[k].emoji} **${PRODUTOS[k].nome}** ・ 💎 ${num(PRODUTOS[k].preco)}: ${PRODUTOS[k].texto}${k.startsWith("raca") ? ` (até o nível ${num(NIVEL_MAX_DA_RACA)})` : ""}`)) },
+      { emoji: "🌟", titulo: "Chances do Roll premium", texto: `${textoDasChances()}\n-# Comum → premium. No premium o Humano cai para metade das chances; as outras raças dividem a outra metade na mesma proporção do comum.` },
       { emoji: "⚖️", titulo: "Você escolhe", texto: "Depois de rolar, o resultado aparece ao lado do atual e você escolhe qual fica (a Onyra já foi gasta). Raça nova devolve todos os pontos de atributo e ajusta a idade à faixa dela; potencial menor que o atributo faz ele descer e os pontos que sobram voltam livres." },
       { emoji: "🕹️", titulo: "Onde", texto: "No comando `/premium`." },
     ];
