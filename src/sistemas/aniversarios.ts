@@ -2,11 +2,14 @@
 // e a criação de ficha. A pessoa marca DIA e MÊS (o ano não: privacidade) e, à meia-noite de
 // Brasília, a cidade comemora no canal: cartão com a foto e o cargo 🎂 Aniversariante por 24 h.
 // Todo dia 1º sai a lista dos aniversariantes do mês. É o aniversário da PESSOA, não do personagem.
+// Em IMAGEM (src/ui/aniversario-imagem.ts, pedido do dono 27/11/2026): os próximos e o mês viram calendário com os
+// retratos nos dias, e o parabéns vira um cartão de aniversário; se o desenho falhar, sai a tela de texto.
 //
 // Proteção: uma comemoração por pessoa por ano (trocar a data não dá parabéns de novo).
 // Toda mensagem é container (CLAUDE.md, regra 1).
 
 import {
+  AttachmentBuilder,
   ButtonStyle,
   LabelBuilder,
   ModalBuilder,
@@ -22,7 +25,8 @@ import {
 import { colecao } from "../data/banco.ts";
 import { lerEstado } from "../data/estado.ts";
 import type { Ctx } from "../mensagens/tipos.ts";
-import { aviso, botao, cartao, divisoria, linha, opcoesDeMenu, rodape, secao, texto, tituloComIcone, type Filho, type Payload } from "../ui/container.ts";
+import { COR, aviso, botao, cartao, divisoria, imagem, linha, opcoesDeMenu, rodape, secao, texto, tituloComIcone, type Filho, type Payload } from "../ui/container.ts";
+import { desenharMes, desenharParabens, desenharProximos, type Foto, type PessoaNoCalendario } from "../ui/aniversario-imagem.ts";
 import { DIVISORIAS, galhos, kaomoji, lista } from "../ui/enfeites.ts";
 import { anexos } from "../ui/icone.ts";
 
@@ -114,11 +118,35 @@ async function telaEfemera(emoji: string, titulo: string, sub: string | null, fi
   return cartao(cor, [tituloComIcone(await a.icone(emoji), emoji, titulo, sub, "brilho"), divisoria(), ...filhos], { anexos: a.lista, efemera: true });
 }
 
-/** Lista dos próximos (efêmera). */
-export async function telaProximos(todos: [string, Aniversario][], usuario: string, agora = new Date()): Promise<Payload> {
+// ---------------- Telas em imagem (src/ui/aniversario-imagem.ts, pedido do dono 27/11/2026) ----------------
+// Calendário dos próximos, calendário do mês e o cartão de parabéns. Se o desenho falhar, sai a tela de texto antiga.
+
+/** Nome e retrato de alguém no calendário: o do personagem (ficha); sem ficha, o nome no servidor e o 👤. */
+async function pessoaDe(id: string, guild?: Guild | null): Promise<{ nome: string; foto: string | null }> {
+  // Import na hora (como em comemorar): as fichas não precisam carregar com os aniversários.
+  const { FICHAS, caminhoDaImagem } = await import("./ficha/dados.ts");
+  const f = FICHAS.pegar(id);
+  return { nome: f?.nome ?? guild?.members.cache.get(id)?.displayName ?? "alguém", foto: caminhoDaImagem(f?.aparencia) };
+}
+
+const comImagem = (png: Buffer, nome: string, alt: string) =>
+  ({ filho: imagem(`attachment://${nome}`, alt.slice(0, 1000)), anexo: new AttachmentBuilder(png, { name: nome }) });
+
+/** Lista dos próximos (efêmera): o calendário das próximas semanas em imagem. */
+export async function telaProximos(todos: [string, Aniversario][], usuario: string, agora = new Date(), guild?: Guild | null): Promise<Payload> {
   const hoje = hojeEmBrasilia(agora);
-  const ordem = todos.map(([id, a]) => ({ id, a, n: diasAte(a, hoje) })).sort((x, y) => x.n - y.n).slice(0, 15);
   const meu = todos.find(([id]) => id === usuario)?.[1];
+  try {
+    const ordem = todos.map(([id, a]) => ({ id, a, n: diasAte(a, hoje) })).sort((x, y) => x.n - y.n);
+    const pessoas = await Promise.all(ordem.map(async ({ id, a, n }) => ({ ...(await pessoaDe(id, guild)), em: n, data: dataEmTexto(a), voce: id === usuario })));
+    const png = await desenharProximos(COR.central, { hoje, pessoas, total: todos.length, seu: meu ? dataEmTexto(meu) : null });
+    const alt = `Próximos aniversários: ${pessoas.slice(0, 15).map((p) => `${p.nome} (${p.data})`).join(", ") || "ninguém marcou ainda"}`;
+    const { filho, anexo } = comImagem(png, "aniversarios.webp", alt);
+    return cartao("central", [filho], { anexos: [anexo], efemera: true });
+  } catch (e) {
+    console.error("Calendário de aniversários:", e);
+  }
+  const ordem = todos.map(([id, a]) => ({ id, a, n: diasAte(a, hoje) })).sort((x, y) => x.n - y.n).slice(0, 15);
   const linhas = ordem.map(({ id, a, n }) => `**${dataEmTexto(a)}** ・ <@${id}>${n === 0 ? " 🎉 **hoje!**" : n === 1 ? " ・ amanhã" : ` ・ em ${n} dias`}`);
   return telaEfemera("📅", "Próximos aniversários", `${todos.length} marcados na cidade`, [
     texto(linhas.length ? lista(linhas, "coracao") : "Ninguém marcou o aniversário ainda. Seja o primeiro!"),
@@ -127,8 +155,23 @@ export async function telaProximos(todos: [string, Aniversario][], usuario: stri
   ]);
 }
 
-/** Cartão de parabéns no canal: banner, a foto da pessoa à direita e a marcação. */
-export function cartaoDeParabens(usuario: string, nome: string, avatar: string | null): Payload {
+/**
+ * Cartão de parabéns no canal: o CARTÃO DE ANIVERSÁRIO em imagem (retrato, nome e o bolo) e a marcação. `foto`: o retrato
+ * do personagem ou o avatar já baixado. Se o desenho falhar, sai o cartão antigo (banner e o avatar à direita).
+ */
+export async function cartaoDeParabens(usuario: string, nome: string, avatar: string | null, foto: Foto = null, agora = new Date()): Promise<Payload> {
+  try {
+    const png = await desenharParabens(COR.central, { nome, foto, data: dataEmTexto(hojeEmBrasilia(agora)) });
+    const { filho, anexo } = comImagem(png, "parabens.webp", `Feliz aniversário, ${nome}! Hoje a cidade inteira comemora com você.`);
+    return cartao("central", [
+      filho,
+      texto(`<@${usuario}> ganhou um dia só dele(a) ${kaomoji("animado", usuario)}`),
+      texto(lista(["Mande os parabéns no chat geral ou na DM ♡", "Bolo, velas e um pedido: hoje vale tudo"], "coracao")),
+      rodape("Que o novo ano seja cheio de pequenos momentos bons", "amor", usuario),
+    ], { anexos: [anexo], modulo: "social" });
+  } catch (e) {
+    console.error("Cartão de parabéns:", e);
+  }
   return cartao("central", [
     tituloComIcone(avatar, "🎂", `Feliz aniversário, ${nome}!`, "Hoje a cidade inteira comemora com você", "coracao",
       `<@${usuario}> ganhou um dia só dele(a) ${kaomoji("animado", usuario)}`),
@@ -138,8 +181,24 @@ export function cartaoDeParabens(usuario: string, nome: string, avatar: string |
   ], { banner: "aniversarios" });
 }
 
-/** Lista do mês (todo dia 1º). */
-export async function cartaoDoMes(mes: number, doMes: [string, Aniversario][]): Promise<Payload> {
+/** Lista do mês (todo dia 1º): o calendário do mês em imagem. */
+export async function cartaoDoMes(mes: number, doMes: [string, Aniversario][], ano = hojeEmBrasilia().ano, guild?: Guild | null): Promise<Payload> {
+  try {
+    const porDia = new Map<number, PessoaNoCalendario[]>();
+    const nomes: string[] = [];
+    for (const [id, a] of [...doMes].sort(([, x], [, y]) => x.dia - y.dia)) {
+      // 29/02 em ano que não é bissexto: comemora no 28 (como o fazAniversario).
+      const dia = a.mes === 2 && a.dia === 29 && !fazAniversario(a, { ano, mes: 2, dia: 29 }) ? 28 : a.dia;
+      const p = await pessoaDe(id, guild);
+      porDia.set(dia, [...(porDia.get(dia) ?? []), p]);
+      nomes.push(`${a.dia} ${p.nome}`);
+    }
+    const png = await desenharMes(COR.central, { mes, ano, porDia, total: doMes.length });
+    const { filho, anexo } = comImagem(png, "aniversarios-mes.webp", `Aniversariantes de ${MESES[mes - 1]}: ${nomes.join(", ") || "ninguém"}`);
+    return cartao("central", [filho, rodape("Marque o seu pelos botões do painel", "fofo", `mes-${mes}`)], { anexos: [anexo], modulo: "social" });
+  } catch (e) {
+    console.error("Calendário do mês:", e);
+  }
   const linhas = doMes.sort(([, a], [, b]) => a.dia - b.dia).map(([id, a]) => `**${a.dia}** ・ <@${id}>`);
   const mostrar = linhas.slice(0, 80);
   const an = anexos();
@@ -192,7 +251,7 @@ export async function tratarAniversario(i: Interaction): Promise<boolean> {
 async function cliqueNoBotao(i: ButtonInteraction, acao: string) {
   const meu = ANIVERSARIOS.pegar(i.user.id);
   if (acao === "marcar") return void (await (meu ? i.reply(jaMarcou(meu)) : i.showModal(formulario())));
-  if (acao === "proximos") return void (await i.reply(await telaProximos(ANIVERSARIOS.todos(), i.user.id)));
+  if (acao === "proximos") return void (await i.reply(await telaProximos(ANIVERSARIOS.todos(), i.user.id, new Date(), i.guild)));
   // "tirar" (botão de versões antigas do painel): não existe mais; marcar é uma vez só.
   if (acao === "tirar") return void (await i.reply(meu ? jaMarcou(meu) : efemera("info", "Você ainda não marcou o seu aniversário.")));
 }
@@ -244,11 +303,25 @@ async function comemorar(guild: Guild, usuario: string, ano: number): Promise<bo
   }
   // Import na hora: o celular depende da mochila e das fichas, que não precisam carregar com os aniversários.
   const { publicarNoticia } = await import("./celular/dados.ts");
-  const { FICHAS } = await import("./ficha/dados.ts");
-  publicarNoticia({ titulo: "🎂 Aniversário", texto: `Hoje é aniversário de **${FICHAS.pegar(usuario)?.nome ?? membro.displayName}**! Mande os parabéns ♡`, tipo: "auto" });
+  const { FICHAS, caminhoDaImagem } = await import("./ficha/dados.ts");
+  const nome = FICHAS.pegar(usuario)?.nome ?? membro.displayName;
+  publicarNoticia({ titulo: "🎂 Aniversário", texto: `Hoje é aniversário de **${nome}**! Mande os parabéns ♡`, tipo: "auto" });
   const canal = await canalDeAniversarios(guild);
-  await canal?.send({ ...cartaoDeParabens(usuario, membro.displayName, membro.displayAvatarURL({ extension: "png", size: 256 })), allowedMentions: { users: [usuario] } });
+  const avatar = membro.displayAvatarURL({ extension: "png", size: 256 });
+  // O retrato do cartão: o do personagem; sem ficha, o avatar do Discord (baixado; falhou, sai o 👤).
+  const foto = caminhoDaImagem(FICHAS.pegar(usuario)?.aparencia) ?? await baixar(avatar);
+  await canal?.send({ ...(await cartaoDeParabens(usuario, nome, avatar, foto)), allowedMentions: { users: [usuario] } });
   return true;
+}
+
+/** Baixa uma imagem (o avatar) com prazo curto; null se não der. */
+async function baixar(url: string): Promise<Buffer | null> {
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -278,7 +351,7 @@ export async function rodarAniversarios(client: Client): Promise<void> {
   if (hoje.dia === 1) {
     const canal = await canalDeAniversarios(guild);
     const doMes = ANIVERSARIOS.todos().filter(([, a]) => a.mes === hoje.mes);
-    await canal?.send(await cartaoDoMes(hoje.mes, doMes)).catch((e) => console.error("Lista do mês:", e));
+    await canal?.send(await cartaoDoMes(hoje.mes, doMes, hoje.ano, guild)).catch((e) => console.error("Lista do mês:", e));
   }
 }
 

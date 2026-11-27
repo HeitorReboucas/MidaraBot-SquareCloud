@@ -26,7 +26,8 @@ import { NOME_DO_FUNDO, POR_TELA, desenharInventario, type FundoDaBolsa } from "
 import { desenharCapa } from "../ui/banner-estilos.ts";
 import { CATEGORIAS_DE_ITEM, RARIDADES, categoriaPorChave, consumivel, itemPorId, type ChaveCategoria, type ItemDoCatalogo, type Raridade } from "../data/itens.ts";
 import { corDeDestaque, corDoMembro, corDoUsuario } from "./cor-pessoal.ts";
-import { NECESSIDADES, consumir, danoDe, higieneDe, necessidadesDe, textoDoCorpo } from "./necessidades.ts";
+import { DEBUFFS, NECESSIDADES, consumir, danoDe, debuffsDe, energiaDe, higieneDe, necessidadesDe, textoDoCorpo, vidaDe, vidaMaximaDe, type Necessidades } from "./necessidades.ts";
+import { desenharConsumo, type EfeitoDoConsumo } from "../ui/consumir-imagem.ts";
 import { ehEquipe } from "./equipe.ts";
 import { kaomoji } from "../ui/enfeites.ts";
 import { racaPorChave } from "../data/racas.ts";
@@ -327,6 +328,8 @@ export interface OpcoesDaMochila {
   nav?: string;
   /** Cor do cargo de cor do DONO da mochila (corDoUsuario): barra do container e banner. */
   cor?: number;
+  /** A imagem do que acabou de consumir (antes → depois das barras): entra no lugar do recado. */
+  consumo?: ImagemDoConsumo;
 }
 
 /** Nome da vista para o título e o menu. */
@@ -404,7 +407,7 @@ function bolsos(m: Mochila): string {
 /** Tela da mochila (efêmera): a visão geral ou um bolso. */
 export async function telaMochila(
   f: Ficha, m: Mochila,
-  { dono = false, recado, extras = [], vista = "geral", pagina = 0, nav = `mochila:nav:${f.usuario}`, cor = COR.personagens }: OpcoesDaMochila = {},
+  { dono = false, recado, extras = [], vista = "geral", pagina = 0, nav = `mochila:nav:${f.usuario}`, cor = COR.personagens, consumo }: OpcoesDaMochila = {},
 ): Promise<Payload> {
   const a = anexos();
   const capa = a.incluir(await capaDaMochila(f, cor));
@@ -430,9 +433,11 @@ export async function telaMochila(
       tituloComIcone(await retratoDe(a, f.usuario, EMOJI_MOCHILA), v.emoji, v.nome, resumo, "fita",
         `${EMOJI_DINHEIRO} **${MOEDA}:** ${ienes(dinheiroDe(m))}\n${EMOJI_MOCHILA} **Espaço:** ${progresso(ocupado(m), capacidade(f.usuario, m))}${extraDaBolsa(m) ? ` ・ 👜 +${extraDaBolsa(m)}` : ""}`),
       recado ? aviso(recado.tipo, recado.frase) : null,
+      // Acabou de consumir: a imagem já mostra as barras de agora (o texto do corpo não repete).
+      consumo ? imagem(a.incluir(consumo)!, consumo.alt) : null,
       divisoria(),
-      texto(textoDoCorpo(f.usuario)),
-      divisoria(),
+      consumo ? null : texto(textoDoCorpo(f.usuario)),
+      consumo ? null : divisoria(),
       texto([
         `${cabecalho("🗂️", "Bolsos")}\n${bolsos(m)}`,
         todos.length
@@ -495,10 +500,10 @@ function numerosDoItem(c: ItemDoCatalogo): string[] {
 /** Ficha de UM item: ícone grande, raridade, o que faz e as ações. */
 export async function telaItem(
   f: Ficha, m: Mochila, nome: string,
-  { dono = false, recado, extras = [], vista = "todas", pagina = 0, nav = `mochila:nav:${f.usuario}`, cor = COR.personagens }: OpcoesDaMochila = {},
+  { dono = false, recado, extras = [], vista = "todas", pagina = 0, nav = `mochila:nav:${f.usuario}`, cor = COR.personagens, consumo }: OpcoesDaMochila = {},
 ): Promise<Payload> {
   const x = acharItem(m, nome);
-  if (!x) return telaMochila(f, m, { dono, recado: recado ?? { tipo: "erro", frase: "Esse item não está mais na mochila." }, vista, pagina, nav, cor, extras });
+  if (!x) return telaMochila(f, m, { dono, recado: recado ?? { tipo: "erro", frase: "Esse item não está mais na mochila." }, vista, pagina, nav, cor, extras, ...(consumo ? { consumo } : {}) });
   const a = anexos();
   const c = itemPorId(x.id);
   const cat = c ? categoriaPorChave(c.categoria) : null;
@@ -507,6 +512,7 @@ export async function telaItem(
   return cartao(cor, [
     tituloComIcone(await a.icone(x.emoji), x.emoji, x.nome, sub, "brilho", `**Na mochila:** ${num(x.qtd)}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
+    consumo ? imagem(a.incluir(consumo)!, consumo.alt) : null,
     divisoria(),
     c
       ? secao("✨", "O que faz", [c.efeito, ...numerosDoItem(c)].join("\n"))
@@ -562,7 +568,9 @@ async function telaConsumir(f: Ficha, m: Mochila, cor: number): Promise<Payload>
   ], { anexos: a.lista, efemera: true, modulo: "mochila" });
 }
 
-type Consumido = { ok: true; c: ItemDoCatalogo; mochila: Mochila; sobrou: number; frase: string } | { ok: false; erro: string };
+type Consumido =
+  | { ok: true; c: ItemDoCatalogo; mochila: Mochila; sobrou: number; frase: string; antes: Necessidades; depois: Necessidades }
+  | { ok: false; erro: string };
 
 /** Gasta 1 do item `nome` da mochila de `usuario` e aplica nas necessidades. */
 export function consumirUm(usuario: string, nome: string): Consumido {
@@ -588,7 +596,66 @@ export function consumirUm(usuario: string, nome: string): Consumido {
     r.c.vida ? `Vida **+${Math.floor(danoDe(r.antes) - danoDe(r.depois))}**` : null,
     r.c.cura === "doenca" ? "**Doença curada**" : null,
   ].filter(Boolean).join(" ・ ");
-  return { ok: true, c: r.c, mochila: r.mochila, sobrou: r.sobrou, frase: `${r.c.emoji} ${r.c.nome}: ${mudou}` };
+  return { ok: true, c: r.c, mochila: r.mochila, sobrou: r.sobrou, frase: `${r.c.emoji} ${r.c.nome}: ${mudou}`, antes: r.antes, depois: r.depois };
+}
+
+// A imagem do consumo (pedido do dono, 27/11/2026): as barras antes → depois com o item no meio e os efeitos embaixo
+// (src/ui/consumir-imagem.ts). Os números são os do próprio consumo (antes e depois da transação).
+
+export interface ImagemDoConsumo { url: string; arquivo: AttachmentBuilder; alt: string }
+const ARQUIVO_CONSUMO = "consumo.webp";
+const horaDe = (ms: number) => new Date(ms).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const horas = (h: number) => `${h.toLocaleString("pt-BR")} h`;
+
+/** Os efeitos do consumo: o buff que pegou (ou o mais forte que já valia), Sem Cansaço, Doença curada e os debuffs que saíram ou ficaram. */
+export function efeitosDoConsumo(c: ItemDoCatalogo, antes: Necessidades, depois: Necessidades, vidaMax: number): EfeitoDoConsumo[] {
+  const bons: EfeitoDoConsumo[] = [];
+  if (c.buff) {
+    const campo = c.buff.tipo === "xp" ? "buffXp" : "buffMinigame";
+    const b = depois[campo];
+    const pegou = !!b && (b.ate !== antes[campo]?.ate || b.valor !== antes[campo]?.valor);
+    const nome = (v: number) => (c.buff!.tipo === "xp" ? `+${v}% de XP de RP` : `+${v} s nos minigames`);
+    const emoji = c.buff.tipo === "xp" ? "✨" : "🎯";
+    if (pegou) bons.push({ emoji, titulo: nome(b!.valor), sub: `por ${horas(c.buff.horas)}, até ${horaDe(b!.ate)}`, bom: true });
+    else if (b) bons.push({ emoji, titulo: `Já vale ${nome(b.valor)}`, sub: `o mais forte fica, até ${horaDe(b.ate)}`, bom: false });
+  }
+  if (c.semCansacoHoras && depois.semCansacoAte) bons.push({ emoji: "😌", titulo: "Sem Cansaço", sub: `por ${horas(c.semCansacoHoras)}, até ${horaDe(depois.semCansacoAte)}`, bom: true });
+  const eram = debuffsDe(antes, vidaMax);
+  const ficam = debuffsDe(depois, vidaMax);
+  for (const d of eram.filter((d) => !ficam.includes(d))) {
+    bons.push(d === "doenca"
+      ? { emoji: "💊", titulo: "Doença curada", sub: "a atividade não tira mais vida", bom: true }
+      : { emoji: DEBUFFS[d].emoji, titulo: `Saiu: ${DEBUFFS[d].nome}`, sub: "", bom: true });
+  }
+  const ruins = ficam.map((d): EfeitoDoConsumo => ({ emoji: DEBUFFS[d].emoji, titulo: `Ainda: ${DEBUFFS[d].nome}`, sub: DEBUFFS[d].efeito, bom: false }));
+  return [...bons, ...ruins];
+}
+
+/** Desenha o consumo; se a imagem falhar, volta o recado em texto (a tela continua inteira). */
+async function resultadoDoConsumo(usuario: string, r: Extract<Consumido, { ok: true }>, cor: number): Promise<{ consumo: ImagemDoConsumo } | { recado: Recado }> {
+  try {
+    const vidaMax = vidaMaximaDe(usuario);
+    const verbo = r.c.categoria === "comida" ? "comeu" : r.c.categoria === "bebidas" ? "bebeu" : "usou";
+    const raridade = RARIDADES[r.c.raridade];
+    const png = await desenharConsumo(cor, {
+      item: { emoji: r.c.emoji, nome: r.c.nome, raridade: r.c.raridade },
+      titulo: `Você ${verbo} ${r.c.nome}`,
+      sub: r.sobrou ? `${r.sobrou === 1 ? "Sobrou" : "Sobraram"} ${num(r.sobrou)} na mochila` : "Era o último da mochila",
+      chips: [{ emoji: raridade.marca, texto: raridade.nome }],
+      barras: [
+        { chave: "vida", emoji: "❤️", nome: "Vida", antes: vidaDe(r.antes, vidaMax), depois: vidaDe(r.depois, vidaMax), max: vidaMax },
+        { chave: "fome", emoji: "🍙", nome: "Fome", antes: r.antes.fome, depois: r.depois.fome, max: 100 },
+        { chave: "sede", emoji: "💧", nome: "Sede", antes: r.antes.sede, depois: r.depois.sede, max: 100 },
+        { chave: "energia", emoji: "⚡", nome: "Energia", antes: energiaDe(r.antes), depois: energiaDe(r.depois), max: 100 },
+        { chave: "higiene", emoji: "🧼", nome: "Higiene", antes: higieneDe(r.antes), depois: higieneDe(r.depois), max: 100 },
+      ],
+      efeitos: efeitosDoConsumo(r.c, r.antes, r.depois, vidaMax),
+    });
+    return { consumo: { url: `attachment://${ARQUIVO_CONSUMO}`, arquivo: new AttachmentBuilder(png, { name: ARQUIVO_CONSUMO }), alt: r.frase.slice(0, 1000) } };
+  } catch (err) {
+    console.error("[mochila] imagem do consumo:", err);
+    return { recado: { tipo: "sucesso", frase: r.frase } };
+  }
 }
 
 // ---------------- Descartar (na ficha do item, com confirmação) ----------------
@@ -684,8 +751,9 @@ async function botaoDaMochila(i: ButtonInteraction) {
     const r = consumirUm(i.user.id, nome);
     if (!r.ok) return mostrar(ficha(nome, { tipo: "erro", frase: r.erro }));
     console.log(`[mochila] ${i.user.tag} consumiu ${r.c.id}`);
-    // Sobrou: continua na ficha do item; acabou: volta para a visão geral.
-    return mostrar(r.sobrou ? ficha(r.c.nome, { tipo: "sucesso", frase: r.frase }) : casa({ tipo: "sucesso", frase: r.frase }));
+    // Sobrou: continua na ficha do item; acabou: volta para a visão geral. As barras antes → depois vão em imagem.
+    const opcoes = { dono: true, cor, ...(await resultadoDoConsumo(i.user.id, r, cor)) };
+    return mostrar(r.sobrou ? telaItem(f, mochilaDe(i.user.id), r.c.nome, opcoes) : telaMochila(f, mochilaDe(i.user.id), opcoes));
   }
   if (acao === "descartar") {
     if (!item) return mostrar(casa({ tipo: "erro", frase: "Esse item não está mais na sua mochila." }));
@@ -714,8 +782,8 @@ async function consumirPeloMenu(i: StringSelectMenuInteraction) {
   const cor = await corDeQuemClicou(i);
   const r = consumirUm(i.user.id, i.values[0] ?? "");
   if (r.ok) console.log(`[mochila] ${i.user.tag} consumiu ${r.c.id}`);
-  const recado: Recado = r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro };
-  await i.editReply(edicao(await telaMochila(f, mochilaDe(i.user.id), { dono: true, cor, recado })));
+  const feito = r.ok ? await resultadoDoConsumo(i.user.id, r, cor) : { recado: { tipo: "erro", frase: r.erro } satisfies Recado };
+  await i.editReply(edicao(await telaMochila(f, mochilaDe(i.user.id), { dono: true, cor, ...feito })));
 }
 
 async function quantidadeEnviada(i: ModalSubmitInteraction) {

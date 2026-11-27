@@ -76,5 +76,5 @@ test("pontos: 1 a cada 3 níveis, nunca acima do potencial, dois cliques não ga
   const tela = await telaPontos(f);
   assert.ok(tela.flags & MessageFlags.IsComponentsV2);
   assert.deepEqual(foraDosLimitesV2(medirV2(tela.components)), []);
-  assert.ok(tela.files?.some((a) => a.name === "banner-pontos.webp"), "banner dos pontos");
+  assert.ok(tela.files?.some((a) => a.name === "pontos.webp"), "a tela dos pontos é imagem (src/ui/pontos-imagem.ts)");
 });

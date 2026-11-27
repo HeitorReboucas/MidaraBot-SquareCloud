@@ -10,17 +10,18 @@
 //                  ficha:staff:<ação>:<usuário>  (cartão da staff)
 // IDs de formulário: fichaform:<etapa>  e  fichaform:staff:<ação>:<usuário>
 
-import { ButtonStyle } from "discord.js";
+import { AttachmentBuilder, ButtonStyle } from "discord.js";
 import { CIDADES, cidadePorChave } from "../../data/cidades.ts";
 import { ATRIBUTOS, POTENCIAL_X, RACAS, chanceEmTexto, faixaDeIdade, faixaDoPotencial, racaPorChave, type Raca } from "../../data/racas.ts";
 import type { Ctx } from "../../mensagens/tipos.ts";
+import { desenharAnalise, descricaoDaAnalise, type CampoDaAnalise, type DadosDaAnalise } from "../../ui/analise-imagem.ts";
 import {
-  aviso, barra, botao, cartao, divisoria, fatos, imagem, linha, menu, progresso, rodape, secao, secaoComIcone, texto, tituloComIcone,
+  COR, aviso, barra, botao, cartao, divisoria, fatos, imagem, linha, menu, progresso, rodape, secao, secaoComIcone, texto, tituloComIcone,
   type Filho, type Payload,
 } from "../../ui/container.ts";
 import { galhos, kaomoji, lista, ornar } from "../../ui/enfeites.ts";
 import { anexos, type Anexos } from "../../ui/icone.ts";
-import { anexoDaImagem, IMAGEM_MAX_MB, type Uso } from "./dados.ts";
+import { anexoDaImagem, caminhoDaImagem, IMAGEM_MAX_MB, type Uso } from "./dados.ts";
 import {
   ETAPAS, GENEROS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, SEXOS, etapaFeita, generoEmTexto, generoPorChave, proximaEtapa, sexoPorChave,
   type DadosDoPersonagem, type Etapa, type Ficha, type Parte, type Rascunho,
@@ -459,6 +460,8 @@ export interface InfoDaAnalise {
   /** Personagens de nome parecido já em uso. */
   parecidos: Uso[];
   decisao?: DecisaoDaStaff;
+  /** Ficha de filho (troca de personagem): os nomes dos pais, para o "Filho(a) de X & Y". */
+  pais?: readonly [string, string] | null;
 }
 
 function valorDaParte(d: Partial<DadosDoPersonagem>, p: Parte): unknown {
@@ -473,7 +476,51 @@ function valorDaParte(d: Partial<DadosDoPersonagem>, p: Parte): unknown {
   }
 }
 
-/** Cartão no 📥・análise-de-fichas. */
+const CAMPOS_DA_IMAGEM: readonly CampoDaAnalise[] = ["nome", "genero", "idade", "aparencia", "cidade"];
+
+/** Os dados do formulário em imagem da análise (ui/analise-imagem.ts). */
+function dadosDaAnalise(r: Rascunho, info: InfoDaAnalise, cor: number, mudou: readonly Parte[]): DadosDaAnalise {
+  const raca = racaPorChave(r.raca);
+  const sexo = sexoPorChave(r.sexo);
+  const genero = generoPorChave(r.genero);
+  const cidade = r.cidade ? cidadePorChave(r.cidade) : null;
+  const decisao = info.decisao;
+  const hibrida = !!raca?.chave.startsWith("hibrido:");
+  return {
+    cor,
+    tipo: r.tipo === "edicao" ? "edicao" : "nova",
+    situacao: decisao ? decisao.tipo : "pendente",
+    nome: r.nome ?? "Sem nome",
+    foto: caminhoDaImagem(r.aparencia),
+    emojiSemFoto: raca?.emoji ?? "👤",
+    sexo: sexo ? { emoji: sexo.emoji, nome: sexo.nome } : null,
+    genero: genero ? { emoji: genero.emoji, nome: generoEmTexto(r) ?? genero.nome } : null,
+    idade: r.idade ?? null,
+    faixaDeIdade: raca ? faixaDeIdade(raca) : null,
+    raca: raca ? { emoji: raca.emoji, nome: raca.nome, detalhe: hibrida ? "híbrida: só nasce por linhagem" : info.pais ? "herdada dos pais" : `sorteio: ${chanceEmTexto(raca)}` } : null,
+    cidade: cidade ? { emoji: cidade.emoji, nome: cidade.nome } : null,
+    origem: r.origem === "obra"
+      ? { emoji: "🎭", texto: r.personagem ?? "?", detalhe: r.obra ? `personagem de ${r.obra}` : "personagem de outra obra" }
+      : r.origem === "oc" ? { emoji: "🌸", texto: "Personagem original (OC)", detalhe: "criado(a) pelo jogador" } : { emoji: "❔", texto: "—", detalhe: "" },
+    filhoDe: info.pais ?? null,
+    atributos: ATRIBUTOS.map((at) => ({
+      nome: at.nome,
+      emoji: at.emoji,
+      atual: r.atributos?.[at.chave] ?? raca?.inicial[at.chave] ?? 0,
+      potencial: r.potencial?.[at.chave] ?? null,
+      teto: raca ? faixaDoPotencial(raca.inicial[at.chave])[1] : 0,
+    })),
+    mudou: CAMPOS_DA_IMAGEM.filter((c) => mudou.includes(c)),
+    mudouEmTexto: mudou.map((p) => ROTULO_DA_PARTE[p].nome),
+  };
+}
+
+/**
+ * Cartão no 📥・análise-de-fichas. A ficha vai num FORMULÁRIO EM IMAGEM (pedido do dono, 27/11/2026:
+ * nome, sexo/gênero, idade, raça, cidade, origem, atributos e o carimbo da decisão); personalidade e
+ * história, que podem ter milhares de caracteres, ficam em TEXTO embaixo, e a aparência original (para
+ * conferir a arte) vem por último. Se a imagem falhar, volta a ficha toda em texto.
+ */
 export async function cartaoDaAnalise(r: Rascunho, info: InfoDaAnalise): Promise<Payload> {
   const a = anexos();
   const edicao = r.tipo === "edicao";
@@ -488,7 +535,24 @@ export async function cartaoDaAnalise(r: Rascunho, info: InfoDaAnalise): Promise
   const decisao = info.decisao;
   const cor = !decisao ? "staff" : decisao.tipo === "aprovada" ? "sucesso" : decisao.tipo === "recusada" ? "erro" : "aviso";
   // Decidido: a ficha encolhe para caber o motivo (teto de 4.000 caracteres).
-  const blocos = await blocosDaFicha(r, a, { curto: edicao || !!decisao });
+  const curto = edicao || !!decisao;
+  const dados = dadosDaAnalise(r, info, COR[cor], mudou);
+  const doc = await desenharAnalise(dados).catch((e) => {
+    console.error("Imagem da análise de ficha:", e);
+    return null;
+  });
+  const docUrl = doc ? a.incluir({ arquivo: new AttachmentBuilder(doc, { name: "analise.webp" }), url: "attachment://analise.webp" }) : null;
+  const original = docUrl ? a.incluir(anexoDaImagem(r.aparencia)) : null;
+  const blocos: Filho[] = docUrl
+    ? [
+        imagem(docUrl, descricaoDaAnalise(dados)),
+        divisoria(),
+        secao("💭", "Personalidade", r.personalidade ? (curto ? cortar(r.personalidade, 400) : r.personalidade) : "—"),
+        divisoria(),
+        secao("📜", "História", r.historia ? (curto ? cortar(r.historia, 700) : r.historia) : "—"),
+        ...(original ? [divisoria(), texto("-# 🖼️ Aparência enviada, no tamanho original (para conferir a arte):"), imagem(original, r.nome ?? "aparência")] : []),
+      ]
+    : await blocosDaFicha(r, a, { curto });
   const antesImg = edicao && info.antes && info.antes.aparencia !== r.aparencia ? a.incluir(anexoDaImagem(info.antes.aparencia, "antes")) : null;
   const blocoAntes: Filho[] = antesImg ? [divisoria(), texto("-# Aparência antes:"), imagem(antesImg, "aparência antes")] : [];
 
@@ -508,7 +572,7 @@ export async function cartaoDaAnalise(r: Rascunho, info: InfoDaAnalise): Promise
       )];
 
   return cartao(cor, [
-    texto(`${edicao ? "✏️ **Edição de ficha**" : "📥 **Ficha nova**"} de <@${r.usuario}>` +
+    texto(`${edicao ? "✏️ **Edição de ficha**" : "📥 **Ficha nova**"} de <@${r.usuario}>${docUrl && r.nome ? ` ・ **${r.nome}**` : ""}` +
       (edicao ? `\n${mudou.length ? `**Mudou:** ${mudou.map((p) => ROTULO_DA_PARTE[p].nome).join(", ")}` : "-# Nada mudou."}` : "")),
     avisos.length > 0 && texto(lista(avisos, "fita")),
     divisoria(),

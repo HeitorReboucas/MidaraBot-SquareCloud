@@ -551,6 +551,35 @@ Já funcionam (24/11/2026):
   por pessoa, para sempre** (`pagas`, na coleção protegida: reset e troca não pagam de novo); as já ganhas foram pagas ao ligar
   (`pagarConquistasAntigas`). Conquista nova precisa de valor na tabela (o teste confere). **Missões** também dão Onyra, valor BAIXO (pedido do dono): 10 na do dia e 50 na da semana (`ONYRA_DA_MISSAO`; era 2/10), no 🎁 Resgatar.
 
+- **Mais telas em imagem** (pedido do dono, 27/11/2026: "faça todos"; todas deitadas, 1200 de largura, kit `painel-kit.ts`; o
+  arquivo de `src/ui/` recebe os dados prontos e não lê sistema; desenho que falha volta à tela de texto onde é mensagem de canal):
+  - 🎁 **Presente** (`ui/presente-imagem.ts`, `imagemDoPresente` em trocas.ts): a CAIXA aberta vista de cima (grade com arte,
+    ×quantidade, borda da raridade, 💗 +N de quem sobe a afinidade), envelope dos Mi-Yens e bilhete; no canal, tampa com laço e
+    etiqueta De/Para; aceito, carimbo ENTREGUE e a afinidade ganha (`concluirOferta` devolve o `ganho`).
+  - 🤝 **Mesa de troca** (`ui/mesa-imagem.ts`, lista por `coisasNaImagem` em oferecer.ts): mesa de madeira, um lado por pessoa
+    (retrato, estado, grade, Mi-Yens; na revisão, por extenso), carimbo PRONTO/CONFIRMADO/TROCADO, faixa do aviso; sem 💗 (troca
+    não dá afinidade). A mensagem da mesa menciona os dois (`<@a> ⇄ <@b>`).
+  - 💎 **Premium** (`ui/premium-imagem.ts`): vitrine dos 4 rolls (preço, trava, chances comum → premium, o personagem de hoje) e o
+    resultado como CARTA de gacha (moldura pela raridade, `raridadeDaRaca`; no potencial, `sorteDoPotencial`) com ATUAL × NOVO.
+  - 🌟 **Distribuir pontos** (`ui/pontos-imagem.ts`, na cor pessoal): a medalha do nível ("SUBIU DE NÍVEL!" quando há ponto livre:
+    é o "aviso de nível", que não existe à parte) e os atributos em bolinhas; a confirmação mostra "5 → 6" e o que muda
+    (`consequenciasDoPonto`: vida, mochila, combate, tempo/erros dos minigames, pelas funções dos sistemas).
+  - 🛒 **Balcão** (`ui/loja-imagem.ts`; só o balcão, o MiMarket continua): a VITRINE (placa com saldos, toldo, prateleiras com a
+    arte, etiqueta de preço, estoque, ESGOTADO, 20+) e o item ao lado do CUPOM (quantidade × preço, traço da raça, total por
+    extenso, carteira/conta com o que sobra ou falta).
+  - 🍙 **Consumir** (`ui/consumir-imagem.ts`): as 5 barras ANTES → DEPOIS com o item no meio e os efeitos (buff com prazo, debuff que
+    saiu ou ficou), pelo `antes`/`depois` de `consumirUm`; entra no lugar do recado (opção `consumo` da mochila).
+  - 🎂 **Aniversários** (`ui/aniversario-imagem.ts`): Próximos = calendário de 5 semanas com retratos e "Mais adiante"; dia 1º =
+    calendário do mês; meia-noite = cartão de parabéns (retrato do personagem, ou o avatar baixado; bolo, varal, confete).
+  - 🎟️ **Ingresso do lazer** (`ui/lazer-imagem.ts`, primo do bilhete da viagem: lugar, efeito em números, dupla, data, preço,
+    canhoto); na diversão o jogo abre numa efêmera logo abaixo. ♨️/🌌/🌙 saem em Twemoji (`SO_TWEMOJI`) até ter arte (lote 39).
+  - 🎁 **Resgatar missão** (`ui/recompensa-imagem.ts`): o BAÚ abrindo em cima do Hoje com XP, Mi-Yens e Onyra (e "Subiu para o nível N!").
+  - 📥 **Análise de ficha** (`ui/analise-imagem.ts`): formulário com a aparência inteira (clipe), nome/"Filho(a) de", sexo, gênero
+    (cis/trans), idade com a faixa da raça, raça, cidade, origem e atributos em bolinhas (atual → potencial → teto 3×); edição marca
+    "MUDOU"; decisão vira carimbo. Personalidade, história e a aparência grande continuam em texto/imagem embaixo.
+  - 🎫 **Ticket** (`ui/ticket-imagem.ts`, 1200×290): tipo, nº do caso, quem abriu e quando, ABERTO/ENCERRADO, no topo do tópico e
+    do alerta no 🚨; ao encerrar, as duas mensagens são editadas (`Caso.abertura`) e o botão fica desativado.
+
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
 
 ### Especificação do Midara (PDF "Sistemas Fundamentais", 25/11/2026)

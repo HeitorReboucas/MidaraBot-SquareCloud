@@ -1,11 +1,13 @@
 // O que o /dar (presente) e o /trocar (mesa de troca) têm em comum: a LISTA do que alguém oferece.
 // Item e Mi-Yens entram numa lista (o mesmo item junta), nunca mais do que a mochila tem, e saem dela.
 // Puro: não grava nada (quem chama grava e confere de novo na hora de passar de mão).
+// As duas telas são imagem (27/11/2026): `coisasNaImagem` prepara a lista para o desenho.
 
+import { itemPorId } from "../data/itens.ts";
 import type { OpcaoMenu } from "../ui/container.ts";
-import { lista } from "../ui/enfeites.ts";
+import type { CoisaNaCaixa } from "../ui/presente-imagem.ts";
 import {
-  EMOJI_DINHEIRO, MOEDA, acharItem, coisaEmTexto, dinheiroDe, ienes, mochilaDe,
+  EMOJI_DINHEIRO, MOEDA, acharItem, dinheiroDe, ienes, mochilaDe,
   type Coisa, type Mochila,
 } from "./mochila.ts";
 
@@ -78,9 +80,22 @@ export function opcoesParaTirar(dono: string, listaAtual: readonly Coisa[]): Opc
     : { valor: c.nome, rotulo: `${c.nome} × ${c.qtd}`.slice(0, 100), emoji: acharItem(m, c.nome)?.emoji ?? "📦" });
 }
 
-/** A lista em texto (marcadores Amino), com os emojis da mochila do dono. `vazio`: o que mostrar sem nada. */
-export function listaEmTexto(dono: string, listaAtual: readonly Coisa[], vazio: string): string {
-  if (!listaAtual.length) return `-# ${vazio}`;
+/**
+ * A lista para as IMAGENS do presente e da mesa (src/ui/presente-imagem.ts, mesa-imagem.ts): os itens com a arte, a
+ * raridade e a afinidade (do catálogo, pela mochila do dono) e os Mi-Yens à parte (vão no envelope).
+ */
+export function coisasNaImagem(dono: string, listaAtual: readonly Coisa[]): { itens: CoisaNaCaixa[]; dinheiro: number } {
   const m = mochilaDe(dono);
-  return lista(listaAtual.map((c) => coisaEmTexto(c, c.tipo === "item" ? acharItem(m, c.nome)?.emoji : undefined)), "flor");
+  const itens: CoisaNaCaixa[] = [];
+  let dinheiro = 0;
+  for (const c of listaAtual) {
+    if (c.tipo === "dinheiro") {
+      dinheiro += c.valor;
+      continue;
+    }
+    const x = acharItem(m, c.nome);
+    const cat = itemPorId(x?.id);
+    itens.push({ emoji: x?.emoji ?? "📦", nome: c.nome, qtd: c.qtd, raridade: cat?.raridade ?? "antigo", ...(cat?.afinidade ? { afinidade: cat.afinidade } : {}) });
+  }
+  return { itens, dinheiro };
 }

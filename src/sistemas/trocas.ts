@@ -10,17 +10,20 @@
 //      dinheiro só muda de mão (src/sistemas/mochila.ts).
 //
 // IDs: oferta:<aceitar|recusar>:<id da proposta>
+//
+// As telas são IMAGEM (pedido do dono, 27/11/2026; src/ui/presente-imagem.ts): a caixa aberta com os itens, o envelope
+// dos Mi-Yens e o bilhete; no canal, a tampa com o laço e a etiqueta "De / Para"; entregue, o carimbo e a afinidade ganha.
 
-import { registrarPresente } from "./afinidade.ts";
+import { registrarPresente, type Ganho } from "./afinidade.ts";
 import { randomUUID } from "node:crypto";
-import { ButtonStyle, type ButtonInteraction, type Interaction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, type ButtonInteraction, type Interaction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
-import { aviso, botao, cabecalho, cartao, divisoria, edicao, linha, rodape, texto, tituloComIcone, type Payload } from "../ui/container.ts";
+import { COR, aviso, botao, cartao, divisoria, edicao, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
 import { kaomoji } from "../ui/enfeites.ts";
-import { anexos } from "../ui/icone.ts";
-import { FICHAS } from "./ficha/dados.ts";
-import { MOCHILAS, mochilaDe, retratoDe, semEspaco, transferirVarias, type Coisa, type Mochila } from "./mochila.ts";
-import { listaEmTexto } from "./oferecer.ts";
+import { desenharPresente, type Chip, type Presente } from "../ui/presente-imagem.ts";
+import { FICHAS, caminhoDaImagem } from "./ficha/dados.ts";
+import { MOCHILAS, ienes, mochilaDe, semEspaco, transferirVarias, type Coisa, type Mochila } from "./mochila.ts";
+import { coisasNaImagem } from "./oferecer.ts";
 import { lancar } from "./economia.ts";
 
 export interface Oferta {
@@ -61,13 +64,26 @@ export function conferirJogadores(de: string, para: string, paraEhBot: boolean):
   return null;
 }
 
-/** O bilhete como citação, com a assinatura. */
-export const bilheteEmTexto = (bilhete: string, de: string) =>
-  `${cabecalho("💌", "Bilhete")}\n> ${bilhete.split("\n").join("\n> ")}\n-# — ${nomeDoPersonagem(de)}`;
+const ARQUIVO_PRESENTE = "presente.webp";
 
-/** O conteúdo do presente (embrulho e bilhete). */
-const blocoDoPresente = (o: Pick<Oferta, "de" | "itens" | "bilhete">) =>
-  [`${cabecalho("🎁", "No embrulho")}\n${listaEmTexto(o.de, o.itens, "nada")}`, o.bilhete && bilheteEmTexto(o.bilhete, o.de)].filter(Boolean).join("\n\n");
+/**
+ * A IMAGEM do presente (src/ui/presente-imagem.ts) pronta para o container: o anexo e a galeria. `coisas` vem da
+ * mochila de quem dá (a arte e a raridade dos itens): no aceite, leia ANTES de os itens mudarem de mão.
+ */
+export async function imagemDoPresente(
+  o: Pick<Oferta, "de" | "para" | "itens" | "bilhete">, modo: Presente["modo"], cab: { titulo: string; sub: string; chips?: readonly Chip[] },
+  coisas = coisasNaImagem(o.de, o.itens),
+) {
+  const retrato = (u: string) => ({ nome: nomeDoPersonagem(u), foto: caminhoDaImagem(FICHAS.pegar(u)?.aparencia) });
+  const buf = await desenharPresente(COR.personagens, {
+    modo, titulo: cab.titulo, sub: cab.sub, chips: cab.chips ?? [], de: retrato(o.de), para: retrato(o.para),
+    itens: coisas.itens, dinheiro: coisas.dinheiro ? ienes(coisas.dinheiro) : null, bilhete: o.bilhete ?? null,
+    vazio: "O embrulho está vazio: ponha algo pelo menu abaixo",
+  });
+  const conteudo = [...coisas.itens.map((x) => `${x.nome} ×${x.qtd}`), ...(coisas.dinheiro ? [ienes(coisas.dinheiro)] : [])].join(", ") || "vazio";
+  const alt = `Presente de ${nomeDoPersonagem(o.de)} para ${nomeDoPersonagem(o.para)}: ${conteudo}${o.bilhete ? `. Bilhete: ${o.bilhete}` : ""}`;
+  return { arquivo: new AttachmentBuilder(buf, { name: ARQUIVO_PRESENTE }), filho: imagem(`attachment://${ARQUIVO_PRESENTE}`, alt.slice(0, 1000)) };
+}
 
 /** Abre o presente (já confirmado por quem dá) e devolve a mensagem para postar no canal. */
 export async function abrirOferta(o: Omit<Oferta, "estado" | "criada">): Promise<{ ok: true; id: string; mensagem: Payload } | { ok: false; erro: string }> {
@@ -81,21 +97,22 @@ export async function abrirOferta(o: Omit<Oferta, "estado" | "criada">): Promise
 
 // ---------------- Botões ----------------
 
-/** O presente no canal (momento: banner "dar"): retrato de quem dá, o embrulho, o bilhete, Aceitar/Recusar. */
+/** O presente no canal: a marcação de quem recebe, a imagem (tampa com laço, "De / Para", o que tem dentro), Aceitar/Recusar. */
 async function presenteNoCanal(id: string, o: Oferta): Promise<Payload> {
-  const a = anexos();
+  const img = await imagemDoPresente(o, "fechado", {
+    titulo: "Um presente para você!", sub: `${nomeDoPersonagem(o.de)} → ${nomeDoPersonagem(o.para)}`,
+    chips: [{ emoji: "⏳", texto: `vale ${VALIDADE_MS / 60000} min` }],
+  });
   const p = cartao("personagens", [
-    tituloComIcone(await retratoDe(a, o.de, "🎁"), "🎁", "Um presente para você!", `${nomeDoPersonagem(o.de)} → ${nomeDoPersonagem(o.para)}`, "coracao",
-      `<@${o.para}>, <@${o.de}> quer te dar um presente ${kaomoji("amor", id)}`),
-    divisoria(),
-    texto(blocoDoPresente(o)),
-    rodape(`Só ${nomeDoPersonagem(o.para)} aceita ・ vale por ${VALIDADE_MS / 60000} minutos`, "fofo", id),
+    texto(`<@${o.para}>, <@${o.de}> quer te dar um presente ${kaomoji("amor", id)}`),
+    img.filho,
+    rodape(`Só ${nomeDoPersonagem(o.para)} aceita ・ quem deu pode desistir em Recusar`, "fofo", id),
     divisoria(),
     linha(
       botao({ id: `oferta:aceitar:${id}`, rotulo: "Aceitar", emoji: "✅", estilo: ButtonStyle.Success }),
       botao({ id: `oferta:recusar:${id}`, rotulo: "Recusar", emoji: "✖️", estilo: ButtonStyle.Danger }),
     ),
-  ], { banner: "dar", anexos: a.lista });
+  ], { anexos: [img.arquivo], modulo: "social" });
   return { ...p, allowedMentions: { users: [o.para] } };
 }
 
@@ -137,9 +154,9 @@ class Desfeita extends Error {}
  * Conclui a proposta aberta `id` (o aceite): numa transação, apaga a proposta e grava as duas
  * mochilas. Relê tudo lá dentro: um segundo clique não acha mais a proposta e não faz nada.
  */
-export function concluirOferta(id: string): { ok: true; oferta: Oferta } | { ok: false; erro: string } {
+export function concluirOferta(id: string): { ok: true; oferta: Oferta; ganho: Ganho } | { ok: false; erro: string } {
   try {
-    const oferta = transacao(() => {
+    const { oferta, ganho } = transacao(() => {
       const o = OFERTAS.pegar(id);
       if (!o || o.estado !== "aberta" || !Array.isArray(o.itens)) throw new Desfeita("Essa proposta já foi resolvida.");
       OFERTAS.apagar(id);
@@ -152,13 +169,13 @@ export function concluirOferta(id: string): { ok: true; oferta: Oferta } | { ok:
       if (cheia) throw new Desfeita(cheia);
       MOCHILAS.gravar(o.de, r.de);
       MOCHILAS.gravar(o.para, r.para);
-      registrarPresente(o.de, o.para, ids);
+      const ganho = registrarPresente(o.de, o.para, ids);
       for (const c of o.itens) {
         if (c.tipo === "dinheiro") lancar({ de: `carteira:${o.de}`, para: `carteira:${o.para}`, valor: c.valor, tipo: "presente", descricao: "Presente (/dar)" });
       }
-      return o;
+      return { oferta: o, ganho };
     });
-    return { ok: true, oferta };
+    return { ok: true, oferta, ganho };
   } catch (e) {
     if (!(e instanceof Desfeita)) throw e;
     OFERTAS.apagar(id); // a transação desfez a remoção: a proposta que falhou não fica pendurada
@@ -170,19 +187,21 @@ async function aceitar(i: ButtonInteraction, id: string, o: Oferta) {
   if (i.user.id !== o.para) {
     return void (await i.reply(efemera("bloqueio", i.user.id === o.de ? "Quem aceita é a outra pessoa. Você pode desistir com **Recusar**." : "Esse presente não é para você.")));
   }
-  const bloco = blocoDoPresente(o); // antes de mexer nas mochilas (os emojis vêm delas)
+  const coisas = coisasNaImagem(o.de, o.itens); // antes de mexer nas mochilas (a arte vem da mochila de quem deu)
   const r = concluirOferta(id);
   if (!r.ok) return void (await i.update(edicao(fim("erro", `Não deu para entregar: ${r.erro}\nNada mudou nas mochilas.`))));
   console.log(`[presentes] de ${o.de} para ${o.para}: ${JSON.stringify(o.itens)}`);
-  const a = anexos();
+  const g = r.ganho;
+  // A afinidade que o presente rendeu (teto de 2 por semana; no aniversário, o dobro).
+  const chips: Chip[] = g.pontos > 0 ? [{ emoji: "💗", texto: `+${g.pontos} de afinidade${g.aniversario ? " (em dobro)" : ""}` }]
+    : g.foraDoTeto > 0 ? [{ emoji: "💗", texto: "afinidade: teto da semana" }] : [];
+  const img = await imagemDoPresente(o, "entregue", { titulo: "Presente entregue!", sub: `${nomeDoPersonagem(o.de)} → ${nomeDoPersonagem(o.para)}`, chips }, coisas);
   await i.update(edicao({
     ...cartao("sucesso", [
-      tituloComIcone(await retratoDe(a, o.para, "🎁"), "🎁", "Presente entregue!", `${nomeDoPersonagem(o.de)} → ${nomeDoPersonagem(o.para)}`, "coracao",
-        `<@${o.de}> e <@${o.para}> ${kaomoji("animado", id)}`),
-      divisoria(),
-      texto(bloco),
+      texto(`<@${o.de}> e <@${o.para}> ${kaomoji("animado", id)}`),
+      img.filho,
       rodape("Confira com /perfil → 🎒 Mochila", "amor", id),
-    ], { banner: "dar", anexos: a.lista }),
+    ], { anexos: [img.arquivo], modulo: "social" }),
     allowedMentions: { parse: [] },
   }));
 }

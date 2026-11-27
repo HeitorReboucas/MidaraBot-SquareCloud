@@ -11,16 +11,16 @@
 //
 // IDs: prem:abrir | prem:r:<raca|potencial|atributo> | prem:attr (menu do atributo) | prem:d:<novo|atual>
 
-import { ButtonStyle, type Interaction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import {
   ATRIBUTOS, RACAS, faixaDoPotencial, racaPorChave, rolar, rolarPotencial, sortearRaca,
   type Atributos, type ChaveAtributo, type ChaveRaca, type Raca, type Sorte,
 } from "../data/racas.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
-import { anexos } from "../ui/icone.ts";
+import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, menu, rodape, type Payload, type TipoAviso } from "../ui/container.ts";
+import { desenharLojaPremium, desenharResultadoPremium, type Raridade } from "../ui/premium-imagem.ts";
 import { aplicarPotencial } from "./ficha/analise.ts";
-import { FICHAS, ROLAGENS } from "./ficha/dados.ts";
+import { FICHAS, ROLAGENS, caminhoDaImagem } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
 import { PROGRESSO, desfazerPontos, nivelDe, progressoDe } from "./progresso.ts";
 
@@ -150,60 +150,113 @@ export function decidir(u: string, ficarComNovo: boolean): Resultado<{ ficha?: F
 }
 
 // ---------------- Telas ----------------
+// As duas telas são IMAGENS (src/ui/premium-imagem.ts, pedido do dono 27/11/2026): a vitrine dos rolls com as chances e o
+// resultado como carta de gacha com o ATUAL × NOVO. No container ficam só o recado, os botões e o menu.
 
-const linhaDoPotencial = (pot: Atributos, outro?: Atributos) =>
-  ATRIBUTOS.map((a) => `${a.emoji} ${a.nome} **${pot[a.chave]}**${outro && outro[a.chave] !== pot[a.chave] ? (pot[a.chave] > outro[a.chave] ? " ▲" : " ▼") : ""}`).join(" ・ ");
+/** Raridade pela chance: a mais comum, as do meio e as mais raras (híbrido, que não sai no sorteio, conta como rara). */
+export function raridadeDaRaca(r: Raca): Raridade {
+  const chances = RACAS.map((x) => x.chance);
+  if (!r.chance) return "rara";
+  return r.chance >= Math.max(...chances) ? "comum" : r.chance <= Math.min(...chances) ? "rarissima" : "rara";
+}
+const NOME_DA_RARIDADE: Record<Raridade, string> = { comum: "COMUM", rara: "RARA", rarissima: "RARÍSSIMA" };
+const racaNaTela = (r: Raca) => ({ emoji: r.emoji, nome: r.nome, raridade: raridadeDaRaca(r) });
+const ladoDoRoll = (r: Raca, atual: Atributos, potencial: Atributos) => ({
+  raca: racaNaTela(r),
+  atributos: ATRIBUTOS.map((a) => ({ emoji: a.emoji, nome: a.nome, atual: atual[a.chave], potencial: potencial[a.chave] })),
+});
+/** A sorte do roll de potencial: onde caiu na faixa de cada atributo sorteado (0 = o inicial, 1 = o teto), em média. */
+export function sorteDoPotencial(raca: Raca, pot: Atributos, so?: ChaveAtributo): Raridade {
+  const chaves = so ? [so] : ATRIBUTOS.map((a) => a.chave);
+  const media = chaves.reduce((s, k) => {
+    const [min, max] = faixaDoPotencial(raca.inicial[k]);
+    return s + (max > min ? (pot[k] - min) / (max - min) : 1);
+  }, 0) / chaves.length;
+  return media >= 0.75 ? "rarissima" : media >= 0.4 ? "rara" : "comum";
+}
+const SELO_DA_SORTE: Record<Raridade, string> = { comum: "SORTE COMUM", rara: "SORTE BOA", rarissima: "SORTE GRANDE" };
+const RODAPE_DA_LOJA = "Ganhe Onyra nas conquistas (/perfil → Hoje) ou com a equipe (ticket no suporte). Ela não vira Mi-Yens e só serve aqui.";
+const somaDe = (a: Atributos) => ATRIBUTOS.reduce((s, x) => s + a[x.chave], 0);
+const webp = (b: Buffer, nome: string) => new AttachmentBuilder(b, { name: nome });
 
 export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: string }): Promise<Payload> {
-  const a = anexos();
   const f = FICHAS.pegar(u);
   const p = PREMIUM.pegar(u) ?? { gemas: 0 };
   const raca = racaPorChave(f?.raca);
   const nivel = nivelDe(progressoDe(u).xp).nivel;
-  const cab = tituloComIcone(await a.icone("💎"), "💎", "Premium", `Você tem 💎 **${p.gemas}** Onyra`, "brilho",
-    "-# Ganhe Onyra nas 🏅 conquistas (/perfil → Hoje) ou compre com a equipe (ticket no 🎫 suporte). Ela não vira Mi-Yens e só serve aqui.");
 
-  // Roll esperando escolha: mostra lado a lado.
+  // Roll esperando escolha: a carta e o ATUAL × NOVO.
   if (p.pendente && f && raca) {
     const pe = p.pendente;
-    const nova = racaPorChave(pe.raca);
-    const blocos = ehRaca(pe.tipo)
-      ? [
-        `**Atual:** ${raca.emoji} ${raca.nome}\n-# ${linhaDoPotencial(f.potencial)}`,
-        `**Novo:** ${nova!.emoji} **${nova!.nome}**\n-# ${linhaDoPotencial(pe.potencial)}`,
-        "-# Ficar com a raça nova devolve todos os seus pontos de atributo (os iniciais mudam) e ajusta a idade à faixa dela.",
-      ]
-      : [
-        `**Potencial atual:**\n-# ${linhaDoPotencial(f.potencial)}`,
-        `**Potencial novo:**\n-# ${linhaDoPotencial(pe.potencial, f.potencial)}`,
-        "-# Se um atributo estiver acima do potencial novo, ele desce até lá e os pontos que sobrarem voltam livres.",
-      ];
+    let img: Buffer;
+    let alt: string;
+    if (ehRaca(pe.tipo)) {
+      const nova = racaPorChave(pe.raca) ?? raca;
+      const rar = raridadeDaRaca(nova);
+      img = await desenharResultadoPremium(COR.personagens, {
+        produto: PRODUTOS[pe.tipo], gemas: p.gemas, ehRaca: true,
+        carta: { emoji: nova.emoji, titulo: nova.nome, sub: `${pct(nova.chance)} no roll comum ・ ${pct(chancesDoPremium()[nova.chave] ?? 0)} no Roll premium`, selo: NOME_DA_RARIDADE[rar], raridade: rar },
+        atual: ladoDoRoll(raca, f.atributos, f.potencial),
+        // Raça nova: os atributos voltam ao inicial dela.
+        novo: ladoDoRoll(nova, nova.inicial, pe.potencial),
+        nota: "Ficar com a raça nova devolve todos os seus pontos de atributo (os iniciais mudam) e ajusta a idade à faixa dela.",
+      });
+      alt = `Resultado: ${nova.nome} (antes ${raca.nome}). Potencial novo: ${ATRIBUTOS.map((a) => `${a.nome} ${pe.potencial[a.chave]}`).join(", ")}`;
+    } else {
+      const so = pe.tipo === "atributo" ? pe.atributo : undefined;
+      const pot = so ? { ...f.potencial, [so]: pe.potencial[so] } : pe.potencial;
+      // Atributo acima do potencial novo desce até ele (como em decidir).
+      const atual = Object.fromEntries(ATRIBUTOS.map((a) => [a.chave, Math.min(f.atributos[a.chave], pot[a.chave])])) as Atributos;
+      const rar = sorteDoPotencial(raca, pot, so);
+      const at = so ? ATRIBUTOS.find((a) => a.chave === so)! : null;
+      img = await desenharResultadoPremium(COR.personagens, {
+        produto: PRODUTOS[pe.tipo], gemas: p.gemas, ehRaca: false,
+        carta: at
+          ? { emoji: at.emoji, titulo: `${at.nome} ${pot[at.chave]}`, sub: `antes ${f.potencial[at.chave]} ・ faixa de ${faixaDoPotencial(raca.inicial[at.chave]).join(" a ")}`, selo: SELO_DA_SORTE[rar], raridade: rar }
+          : { emoji: PRODUTOS.potencial.emoji, titulo: "Potencial novo", sub: `soma ${somaDe(pot)} ・ antes ${somaDe(f.potencial)}`, selo: SELO_DA_SORTE[rar], raridade: rar },
+        atual: ladoDoRoll(raca, f.atributos, f.potencial),
+        novo: ladoDoRoll(raca, atual, pot),
+        ...(at ? { destaque: at.nome } : {}),
+        nota: "Se um atributo estiver acima do potencial novo, ele desce até lá e os pontos que sobrarem voltam livres.",
+      });
+      alt = `Resultado: potencial ${ATRIBUTOS.map((a) => `${a.nome} ${f.potencial[a.chave]} → ${pot[a.chave]}`).join(", ")}`;
+    }
     return cartao("personagens", [
-      cab,
+      imagem("attachment://premium.webp", alt.slice(0, 1000)),
       recado ? aviso(recado.tipo, recado.frase) : null,
-      divisoria(),
-      texto(`## ${PRODUTOS[pe.tipo].emoji} Resultado: ${PRODUTOS[pe.tipo].nome}\n${blocos.join("\n\n")}`),
       aviso("aviso", "Escolha com calma: a opção que você deixar não volta."),
       linha(
         botao({ id: "prem:d:novo", rotulo: "Ficar com o novo", emoji: "✨", estilo: ButtonStyle.Success }),
         botao({ id: "prem:d:atual", rotulo: "Manter o atual", emoji: "↩️" }),
       ),
-    ], { anexos: a.lista, efemera: true, modulo: "premium" });
+    ], { anexos: [webp(img, "premium.webp")], efemera: true, modulo: "premium" });
   }
 
   const podeRaca = nivel <= NIVEL_MAX_DA_RACA;
+  const trava = (k: Produto) => !f ? "precisa de ficha aprovada"
+    : ehRaca(k) && !podeRaca ? `só até o nível ${NIVEL_MAX_DA_RACA}`
+      : p.gemas < PRODUTOS[k].preco ? `faltam ${(PRODUTOS[k].preco - p.gemas).toLocaleString("pt-BR")} Onyra` : null;
+  const ch = chancesDoPremium();
+  const img = await desenharLojaPremium(COR.personagens, {
+    gemas: p.gemas,
+    produtos: (Object.keys(PRODUTOS) as Produto[]).map((k) => ({
+      ...PRODUTOS[k], trava: trava(k),
+    })),
+    chances: RACAS.filter((r) => r.chave in ch).map((r) => ({ ...racaNaTela(r), comum: r.chance, premium: ch[r.chave]! })),
+    personagem: f && raca ? {
+      nome: f.nome, foto: caminhoDaImagem(f.aparencia), raca: racaNaTela(raca), nivel,
+      potencial: ATRIBUTOS.map((a) => ({ emoji: a.emoji, nome: a.nome, valor: f.potencial[a.chave] })),
+    } : null,
+    rodape: RODAPE_DA_LOJA,
+    subDasChances: `roll comum → Roll premium ・ raça só até o nível ${NIVEL_MAX_DA_RACA}`,
+  });
   const botoes = (Object.keys(PRODUTOS) as Produto[]).filter((k) => k !== "atributo").map((k) => botao({
     id: `prem:r:${k}`, emoji: PRODUTOS[k].emoji, rotulo: `${PRODUTOS[k].nome} ・ 💎 ${PRODUTOS[k].preco}`,
     estilo: ButtonStyle.Primary, desativado: !f || p.gemas < PRODUTOS[k].preco || (ehRaca(k) && !podeRaca),
   }));
   return cartao("personagens", [
-    cab,
+    imagem("attachment://premium.webp", `Premium: você tem ${p.gemas} Onyra. Chances do Roll premium (comum → premium): ${textoDasChances().replace(/\*\*/g, "")}`.slice(0, 1000)),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto((Object.keys(PRODUTOS) as Produto[]).map((k) => `${PRODUTOS[k].emoji} **${PRODUTOS[k].nome}** ・ 💎 ${PRODUTOS[k].preco}\n-# ${PRODUTOS[k].texto}${ehRaca(k) ? ` (só até o nível ${NIVEL_MAX_DA_RACA}${f ? `; você está no ${nivel}` : ""})` : ""}.`).join("\n")),
-    texto(`-# 🌟 Chances do Roll premium (comum → premium): ${textoDasChances()}`),
-    f && raca ? texto(`-# Hoje: ${raca.emoji} ${raca.nome} ・ potencial ${linhaDoPotencial(f.potencial)}`) : aviso("info", "Os rolls são do personagem: primeiro tenha uma ficha aprovada."),
-    texto("-# Depois de rolar, você vê o resultado ao lado do atual e escolhe qual fica."),
     rodape("Obrigado por apoiar o servidor!", "fofo", u),
     divisoria(),
     linha(...botoes),
@@ -213,7 +266,7 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
         descricao: `Sorteia de ${faixaDoPotencial(raca!.inicial[at.chave]).join(" a ")}`,
       })))
       : null,
-  ], { anexos: a.lista, efemera: true, modulo: "premium" });
+  ], { anexos: [webp(img, "premium.webp")], efemera: true, modulo: "premium" });
 }
 
 /** Trata `prem:*`, sempre para quem clicou. */
@@ -222,7 +275,11 @@ export async function tratarPremium(i: Interaction): Promise<boolean> {
   if (!id.startsWith("prem:") || !(i.isButton() || i.isStringSelectMenu())) return false;
   const u = i.user.id;
   const [, acao, arg] = id.split(":");
-  const mostrar = async (recado?: { tipo: TipoAviso; frase: string }) => i.update(edicao(await telaPremium(u, recado)));
+  // A tela é imagem: responde ao clique antes de desenhar (3 s do Discord).
+  const mostrar = async (recado?: { tipo: TipoAviso; frase: string }) => {
+    if (!i.deferred && !i.replied) await i.deferUpdate();
+    await i.editReply(edicao(await telaPremium(u, recado)));
+  };
   if (acao === "r" || acao === "attr") {
     const tipo = acao === "attr" ? "atributo" : arg ?? "";
     const atributo = acao === "attr" && i.isStringSelectMenu() ? i.values[0] ?? "" : "";
@@ -243,6 +300,9 @@ export async function tratarPremium(i: Interaction): Promise<boolean> {
     await mostrar(r.ok ? { tipo: "info", frase: arg === "novo" ? "Pronto!" : "Você manteve o que tinha." } : { tipo: "erro", frase: r.erro });
     return true;
   }
-  if (acao === "abrir") await i.reply(await telaPremium(u));
+  if (acao === "abrir") {
+    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    await i.editReply(edicao(await telaPremium(u)));
+  }
   return true;
 }

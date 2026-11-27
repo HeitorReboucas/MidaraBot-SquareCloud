@@ -9,7 +9,7 @@ import { lerEstado } from "../../data/estado.ts";
 import { aviso, cartao as cartaoBase, edicao, type Payload } from "../../ui/container.ts";
 import { cargosDaFichaNova } from "../progresso.ts";
 import { creditarPersonagem } from "../economia.ts";
-import { VAGAS, trocarDePersonagem } from "../familia.ts";
+import { VAGAS, nomeNaArvore, paisDe, trocarDePersonagem } from "../familia.ts";
 import { LOCAIS, cargosDeLocal, definirCidade } from "../viagem.ts";
 import type { ChaveCidade } from "../../data/cidades.ts";
 import { atualizarListaDeAparencias } from "./aparencias.ts";
@@ -62,12 +62,24 @@ export async function novaTela(guild: Guild, r: Rascunho): Promise<Rascunho> {
   return RASCUNHOS.gravar(r.usuario, { ...r, tela: nova.id });
 }
 
-async function cartao(r: Rascunho, decisao?: DecisaoDaStaff): Promise<Payload> {
+/** `antes`: a ficha de antes da edição (na aprovação, FICHAS já tem a nova; sem isso o cartão diria "Nada mudou"). */
+async function cartao(r: Rascunho, decisao?: DecisaoDaStaff, antes?: Ficha | null): Promise<Payload> {
   return cartaoDaAnalise(r, {
-    antes: r.tipo === "edicao" ? FICHAS.pegar(r.usuario) : null,
+    antes: r.tipo === "edicao" ? (antes !== undefined ? antes : FICHAS.pegar(r.usuario)) : null,
     parecidos: r.origem === "obra" && r.chavePersonagem ? parecidosCom(r.chavePersonagem, r.usuario) : [],
     decisao,
+    pais: paisDoFilho(r, decisao),
   });
+}
+
+/**
+ * Ficha de filho: os nomes dos pais (a imagem mostra "Filho(a) de X & Y"). Na aprovação a vaga já foi
+ * consumida (trocarDePersonagem), então os pais vêm da árvore; em outro caso, sem vaga, não mostra.
+ */
+function paisDoFilho(r: Rascunho, decisao?: DecisaoDaStaff): readonly [string, string] | null {
+  if (!r.filho) return null;
+  const pais = VAGAS.pegar(r.filho)?.pais ?? (decisao?.tipo === "aprovada" ? paisDe(r.usuario) : []);
+  return pais.length >= 2 ? [nomeNaArvore(pais[0]!), nomeNaArvore(pais[1]!)] : null;
 }
 
 /** O jogador enviou: cartão novo para a staff (com aviso ao Moderator). */
@@ -86,11 +98,11 @@ export async function enviarParaStaff(guild: Guild, r: Rascunho): Promise<Rascun
 const avisoParaEquipe = (cargo: string): Payload => cartaoBase("staff", [aviso("info", `<@&${cargo}>, ficha nova para analisar.`)]);
 
 /** Atualiza o cartão da staff com a decisão (some com os botões). */
-async function marcarCartao(guild: Guild, r: Rascunho, decisao: DecisaoDaStaff) {
+async function marcarCartao(guild: Guild, r: Rascunho, decisao: DecisaoDaStaff, antes?: Ficha | null) {
   if (!r.analise) return;
   const canal = await canalDe(guild, "staff_fichas");
   if (!canal) return;
-  await canal.messages.edit(r.analise, edicao(await cartao(r, decisao))).catch((e) => console.error("Cartão da staff:", e));
+  await canal.messages.edit(r.analise, edicao(await cartao(r, decisao, antes))).catch((e) => console.error("Cartão da staff:", e));
 }
 
 /** Cargo de localização da cidade da ficha (tira os outros de cidade). */
@@ -253,7 +265,7 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
     // Economia: o personagem novo recebe o inicial (o filho não: ele herda).
     if (!r.filho) creditarPersonagem(usuario);
   }
-  await marcarCartao(guild, r, decisao);
+  await marcarCartao(guild, r, decisao, antes ?? null);
   await fecharTopico(guild, r, await avisoDeDecisao(r, decisao));
   await atualizarListaDeAparencias(guild).catch((e) => console.error("Lista de aparências:", e));
   return { ok: true };

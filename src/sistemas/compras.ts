@@ -3,6 +3,8 @@
 //     O bot refaz o cartão ao ligar (garantirPaineisDasLojas) e quando a equipe muda um preço.
 //   - App MIDARAMARKET (/celular → 🛒): escolhe a loja e compra de longe (tier III+, conta, +10%; tier IV +5%).
 //   - Telas efêmeras: a loja → o item (quantidade, de onde paga) → confirmar (valor por extenso).
+//     No BALCÃO as três são imagens (pedido do dono, 27/11/2026; src/ui/loja-imagem.ts): a vitrine com as prateleiras, e o
+//     item ao lado do cupom (orçamento e confirmação). As do app continuam como estão.
 //
 // IDs: loja:abrir (tela nova) | loja:app | loja:menu (menu de lojas do app) | loja:v:<empresa>:<b|a> (a loja)
 //      loja:s:<empresa>:<via> (menu do item) | loja:i:<empresa>:<via>:<item>:<qtd> (o item)
@@ -13,11 +15,12 @@ import { AttachmentBuilder, ButtonStyle, MessageFlags, type Guild, type Interact
 import { colecao } from "../data/banco.ts";
 import { empresaPorId, type Empresa } from "../data/empresas.ts";
 import { lerEstado } from "../data/estado.ts";
-import { itemPorId } from "../data/itens.ts";
+import { RARIDADES, itemPorId } from "../data/itens.ts";
 import { LOJAS, lojaDa } from "../data/lojas.ts";
 import { TERMINAIS } from "./viagem.ts";
 import { cartaoDoLugar, lugarDoCanal } from "../mensagens/lugares.ts";
-import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, texto, tituloComIcone, type Cor, type Payload, type TipoAviso } from "../ui/container.ts";
+import { COR, aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, texto, tituloComIcone, type Cor, type Payload, type TipoAviso } from "../ui/container.ts";
+import { desenharNota, desenharVitrine, type FormaDePagar, type LinhaDoCupom } from "../ui/loja-imagem.ts";
 import { desenharLista, linhasDaLista } from "../ui/apps-imagem.ts";
 import { anexos } from "../ui/icone.ts";
 import { CIDADES, ESCOLAS } from "../data/cidades.ts";
@@ -26,8 +29,8 @@ import { corDoUsuario } from "./cor-pessoal.ts";
 import { saldoDe } from "./economia.ts";
 import { sincronizarCelulares } from "./celular/cargo.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { IDADE_PARA_ALCOOL, TIER_DO_APP, taxaDaEntrega, comprar, conta, prateleira, tierDoCelular, type Pagamento, type Via } from "./lojas.ts";
-import { MAX_QTD, formularioDeQuantidade, ienes, ienesPorExtenso, quantidadeDoFormulario } from "./mochila.ts";
+import { IDADE_PARA_ALCOOL, TIER_DO_APP, taxaDaEntrega, comprar, conta, prateleira, tierDoCelular, type NaPrateleira, type Pagamento, type Via } from "./lojas.ts";
+import { MAX_QTD, formularioDeQuantidade, ienes, ienesPorExtenso, porExtenso, quantidadeDoFormulario } from "./mochila.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 const VIA: Record<string, Via> = { b: "balcao", a: "app" };
@@ -161,28 +164,86 @@ async function telaLojaNoApp(u: string, e: Empresa, cor: number, inicio = 0, rec
   ], { anexos: png(img), efemera: true, modulo: "celular" });
 }
 
+// ---------------- O balcão em imagem (src/ui/loja-imagem.ts) ----------------
+
+/** A cor da cidade da loja em número (a imagem não conhece os nomes de cor). */
+const corDaLojaEmNumero = (e: Empresa) => { const c = corDa(e); return typeof c === "number" ? c : COR[c] ?? COR.personagens; };
+const webp = (b: Buffer, nome: string) => new AttachmentBuilder(b, { name: nome });
+const menorDeIdade = (u: string, p: NaPrateleira) => !!p.item.alcool && (FICHAS.pegar(u)?.idade ?? 0) < IDADE_PARA_ALCOOL;
+const saldosDaImagem = (u: string) => [
+  { emoji: "💴", texto: ienes(saldoDe(`carteira:${u}`)) }, { emoji: "🏦", texto: ienes(saldoDe(`banco:${u}`)) },
+];
+const balcao = (e: Empresa) => `No balcão ・ ${nomeDaCidade(e)}`;
+
+/** O cupom: quantidade, preço de cada e, se o traço da raça mudou o preço, a diferença (o total sai de `conta`). */
+function linhasDoCupom(u: string, e: Empresa, p: NaPrateleira, q: number, como: "orcamento" | "confirmar"): LinhaDoCupom[] {
+  const { total } = conta(e.id, p.id, q, "balcao", tierDoCelular(u), u);
+  const cheio = p.preco * q;
+  const traco = total - cheio;
+  return [
+    ...(como === "orcamento"
+      ? [{ rotulo: "Quantidade", valor: q.toLocaleString("pt-BR") }, { rotulo: "Preço de cada", valor: ienes(p.preco) }]
+      : [{ rotulo: p.item.nome, valor: `${q.toLocaleString("pt-BR")} × ${ienes(p.preco)}` }]),
+    ...(traco ? [{ rotulo: "Traço da raça", valor: `${traco > 0 ? "+" : "−"}${ienes(Math.abs(traco))}` }] : []),
+  ];
+}
+
+/** Carteira ou conta: o saldo, o que sobra (ou o que falta) e se dá para pagar. */
+function formaDePagar(u: string, pg: Pagamento, pagar: number, escolhida = false): FormaDePagar {
+  const saldo = saldoDe(`${pg}:${u}`);
+  const da = saldo >= pagar;
+  return {
+    emoji: pg === "banco" ? "🏦" : "💴", rotulo: pg === "banco" ? "Conta do MiBank" : "Carteira", saldo: ienes(saldo),
+    depois: da ? ienes(saldo - pagar) : `faltam ${ienes(pagar - saldo)}`, da, escolhida,
+  };
+}
+
+/** O item ao lado do cupom (no balcão). */
+async function imagemDaNota(u: string, e: Empresa, p: NaPrateleira, q: number, como: "orcamento" | "confirmar", pg?: Pagamento): Promise<Buffer> {
+  const { pagar } = conta(e.id, p.id, q, "balcao", tierDoCelular(u), u);
+  const bloqueado = menorDeIdade(u, p);
+  return desenharNota(corDaLojaEmNumero(e), {
+    modo: como,
+    loja: { emoji: e.emoji, nome: e.nome, sub: como === "confirmar" ? `Retirada no balcão ・ ${nomeDaCidade(e)}` : balcao(e) },
+    item: {
+      emoji: p.item.emoji, nome: p.item.nome, efeito: p.item.efeito, raridade: p.item.raridade, raridadeNome: RARIDADES[p.item.raridade].nome,
+      estoque: p.estoque, adulto: !!p.item.alcool,
+    },
+    linhas: linhasDoCupom(u, e, p, q, como),
+    total: ienes(pagar),
+    ...(como === "confirmar" ? { extenso: `${porExtenso(pagar)} Mi-Yens`, rodape: "O item vai direto para a sua mochila." } : {}),
+    pagamentos: pg ? [formaDePagar(u, pg, pagar, true)] : (["carteira", "banco"] as const).map((x) => formaDePagar(u, x, pagar)),
+    ...(bloqueado ? { bloqueio: `Bebida alcoólica: só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.` } : {}),
+  });
+}
+
 // ---------------- A loja, o item e a confirmação ----------------
 
-async function telaLoja(u: string, e: Empresa, via: Via, recado?: Recado, cor = 0xd9659f): Promise<Payload> {
+export async function telaLoja(u: string, e: Empresa, via: Via, recado?: Recado, cor = 0xd9659f): Promise<Payload> {
   if (via === "app") return telaLojaNoApp(u, e, cor, 0, recado);
-  const a = anexos();
   const itens = prateleira(e.id);
   const v = LETRA[via];
+  // A vitrine (fachada, prateleiras, preço, estoque, saldos) é a imagem: o texto não repete.
+  const vitrine = await desenharVitrine(corDaLojaEmNumero(e), {
+    emoji: e.emoji, nome: e.nome, sub: balcao(e), saldos: saldosDaImagem(u),
+    produtos: itens.map((p) => ({
+      emoji: p.item.emoji, nome: p.item.nome, preco: ienes(p.preco), estoque: p.estoque, raridade: p.item.raridade,
+      adulto: !!p.item.alcool, bloqueado: menorDeIdade(u, p),
+    })),
+  });
+  const descricao = `${e.nome}: ${itens.map((p) => `${p.item.nome} ${ienes(p.preco)}${p.estoque ? "" : " (esgotado)"}`).join(", ")}`.slice(0, 1000);
   return cartao(corDa(e), [
-    tituloComIcone(await a.icone(e.emoji), e.emoji, e.nome, "No balcão", "brilho", saldos(u)),
+    imagem("attachment://vitrine.webp", descricao),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto(itens.map((p) => `${p.item.emoji} **${p.item.nome}** ・ ${ienes(p.preco)} ・ ${p.estoque ? `📦 ${p.estoque}` : "❌ esgotado"}`).join("\n")),
-    divisoria(),
     menu(`loja:s:${e.id}:${v}`, "🛒 O que vai levar?", itens.map((p) => ({
       valor: p.id, rotulo: `${p.item.nome} ・ ${ienes(p.preco)}`.slice(0, 100), emoji: p.item.emoji,
       descricao: (p.estoque ? `${p.estoque} em estoque ・ ${p.item.efeito}` : "Esgotado").slice(0, 100),
     }))),
     botaoDeRepetir(u, e, via),
-  ], { anexos: a.lista, efemera: true, modulo: "colecao", banner: BANNER_DA_LOJA[e.id] ?? null });
+  ], { anexos: [webp(vitrine, "vitrine.webp")], efemera: true, modulo: "colecao", banner: BANNER_DA_LOJA[e.id] ?? null });
 }
 
-async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number, recado?: Recado): Promise<Payload> {
+export async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number, recado?: Recado): Promise<Payload> {
   const p = prateleira(e.id).find((x) => x.id === id);
   if (!p) return telaLoja(u, e, via, { tipo: "erro", frase: "Essa loja não vende esse item." });
   const a = anexos();
@@ -193,13 +254,29 @@ async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number
     id: `loja:p:${e.id}:${LETRA[via]}:${id}:${q}:${LETRA_PAGA[pg]}`, rotulo, emoji, estilo: ButtonStyle.Success,
     desativado: !p.estoque || saldoDe(`${pg}:${u}`) < pagar,
   });
-  const menorDeIdade = p.item.alcool && (FICHAS.pegar(u)?.idade ?? 0) < IDADE_PARA_ALCOOL;
+  const bloqueado = menorDeIdade(u, p);
   const app = via === "app";
+  const botoesDaQuantidade = linha(
+    botao({ id: `${base}:${q - 1}`, rotulo: "Menos", emoji: "➖", desativado: q <= 1 }),
+    botao({ id: `${base}:${q + 1}`, rotulo: "Mais", emoji: "➕", desativado: q >= p.estoque }),
+    botao({ id: `loja:q:${e.id}:${LETRA[via]}:${id}`, rotulo: "Digitar", emoji: "✏️", desativado: !p.estoque }),
+  );
+  if (!app) {
+    // No balcão: o item e o cupom (quantidade, total, carteira e conta com o que sobra) em imagem.
+    const nota = await imagemDaNota(u, e, p, q, "orcamento");
+    return cartao(corDa(e), [
+      imagem("attachment://nota.webp", `${q}× ${p.item.nome}: ${ienes(pagar)}`),
+      recado ? aviso(recado.tipo, recado.frase) : null,
+      botoesDaQuantidade,
+      bloqueado ? null : linha(pagar_("carteira", "Pagar com a carteira", "💴"), pagar_("banco", "Pagar com a conta", "🏦")),
+      linha(botao({ id: `loja:v:${e.id}:b`, rotulo: "Voltar", emoji: "↩️" })),
+    ], { anexos: [webp(nota, "nota.webp")], efemera: true, modulo: "colecao", banner: BANNER_DA_LOJA[e.id] ?? null });
+  }
   return cartao(corDa(e), [
     app ? barraDoApp("MiMarket", e.nome) : null,
     tituloComIcone(await a.icone(p.item.emoji), p.item.emoji, p.item.nome, `${e.nome} ・ ${ienes(p.preco)} cada`, "brilho", `-# ${p.item.efeito}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    menorDeIdade ? aviso("bloqueio", `Bebida alcoólica: só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.`) : null,
+    bloqueado ? aviso("bloqueio", `Bebida alcoólica: só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.`) : null,
     divisoria(),
     texto([
       `🔢 Quantidade: **${q}** ・ 📦 ${p.estoque ? `${p.estoque} em estoque` : "esgotado"}`,
@@ -207,24 +284,32 @@ async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number
       saldos(u),
     ].join("\n")),
     divisoria(),
-    linha(
-      botao({ id: `${base}:${q - 1}`, rotulo: "Menos", emoji: "➖", desativado: q <= 1 }),
-      botao({ id: `${base}:${q + 1}`, rotulo: "Mais", emoji: "➕", desativado: q >= p.estoque }),
-      botao({ id: `loja:q:${e.id}:${LETRA[via]}:${id}`, rotulo: "Digitar", emoji: "✏️", desativado: !p.estoque }),
-    ),
-    menorDeIdade ? null : via === "app"
+    botoesDaQuantidade,
+    bloqueado ? null : via === "app"
       ? linha(pagar_("banco", "Pagar com a conta", "🏦"))
       : linha(pagar_("carteira", "Pagar com a carteira", "💴"), pagar_("banco", "Pagar com a conta", "🏦")),
     app ? navegacao({ id: `loja:v:${e.id}:a`, rotulo: "Voltar" }) : linha(botao({ id: `loja:v:${e.id}:b`, rotulo: "Voltar", emoji: "↩️" })),
   ], { anexos: a.lista, efemera: true, modulo: "colecao", banner: app ? null : BANNER_DA_LOJA[e.id] ?? null });
 }
 
-async function telaConfirmar(u: string, e: Empresa, via: Via, id: string, qtd: number, pg: Pagamento): Promise<Payload> {
+export async function telaConfirmar(u: string, e: Empresa, via: Via, id: string, qtd: number, pg: Pagamento): Promise<Payload> {
   const item = itemPorId(id)!;
   const a = anexos();
   const { pagar, entrega } = conta(e.id, id, qtd, via, tierDoCelular(u), u);
   const sufixo = `${e.id}:${LETRA[via]}:${id}:${qtd}:${LETRA_PAGA[pg]}`;
   const app = via === "app";
+  const p = prateleira(e.id).find((x) => x.id === id);
+  if (!app && p) {
+    // No balcão: o cupom com o total por extenso e de onde sai (com o que sobra) em imagem.
+    const nota = await imagemDaNota(u, e, p, qtd, "confirmar", pg);
+    return cartao(corDa(e), [
+      imagem("attachment://nota.webp", `Comprar ${qtd}× ${item.nome} por ${ienesPorExtenso(pagar)}`),
+      linha(
+        botao({ id: `loja:c:${sufixo}`, rotulo: "Confirmar compra", emoji: "✅", estilo: ButtonStyle.Success }),
+        botao({ id: `loja:i:${e.id}:${LETRA[via]}:${id}:${qtd}`, rotulo: "Voltar", emoji: "↩️" }),
+      ),
+    ], { anexos: [webp(nota, "nota.webp")], efemera: true, modulo: "colecao" });
+  }
   return cartao(corDa(e), [
     app ? barraDoApp("MiMarket", e.nome) : null,
     tituloComIcone(await a.icone(item.emoji), item.emoji, `Comprar ${qtd}× ${item.nome}?`, e.nome, "brilho"),

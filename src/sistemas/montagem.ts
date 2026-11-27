@@ -3,6 +3,8 @@
 //   ➕ pôr no presente (itens e Mi-Yens da mochila; com mais de um, um formulário pergunta quantos),
 //   ➖ tirar do presente, ✍️ bilhete (opcional), ✅ Confirmar → o presente vai para o canal (trocas.ts).
 // O rascunho fica no banco (coleção "montagens", id = quem monta): sobrevive a reinício do bot.
+// A tela é IMAGEM (pedido do dono, 27/11/2026): a caixa aberta vista de cima com os itens, o envelope dos Mi-Yens e o
+// bilhete (imagemDoPresente em trocas.ts, desenho em src/ui/presente-imagem.ts); abaixo, só os menus e os botões.
 //
 // IDs: mont:por / mont:tirar (menus) | mont:bilhete | mont:confirmar | mont:cancelar
 //      formulários montform:por:<item ou VALOR_DINHEIRO> e montform:bilhete
@@ -12,11 +14,10 @@ import {
   type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction, type User,
 } from "discord.js";
 import { colecao } from "../data/banco.ts";
-import { aviso, botao, cabecalho, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Payload } from "../ui/container.ts";
-import { anexos } from "../ui/icone.ts";
-import { MOEDA, formularioDeQuantidade, ienes, mochilaDe, quantidadeDoFormulario, retratoDe, type Coisa, type Recado } from "./mochila.ts";
-import { MAX_NA_LISTA, VALOR_DINHEIRO, disponivel, listaEmTexto, opcoesParaPor, opcoesParaTirar, porNaLista, tirarDaLista } from "./oferecer.ts";
-import { BILHETE_MAX, VALIDADE_MS, abrirOferta, bilheteEmTexto, conferirJogadores, efemera, nomeDoPersonagem } from "./trocas.ts";
+import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, type Payload } from "../ui/container.ts";
+import { MOEDA, formularioDeQuantidade, ienes, mochilaDe, quantidadeDoFormulario, type Coisa, type Recado } from "./mochila.ts";
+import { MAX_NA_LISTA, VALOR_DINHEIRO, disponivel, opcoesParaPor, opcoesParaTirar, porNaLista, tirarDaLista } from "./oferecer.ts";
+import { BILHETE_MAX, VALIDADE_MS, abrirOferta, conferirJogadores, efemera, imagemDoPresente, nomeDoPersonagem } from "./trocas.ts";
 
 export interface Montagem {
   para: string;
@@ -27,18 +28,19 @@ export interface Montagem {
 /** Coleção "montagens", id = quem está montando (uma por pessoa: abrir de novo recomeça). */
 export const MONTAGENS = colecao<Montagem>("montagens");
 
-/** Tela de montar (efêmera): retrato do outro personagem à direita, pergunta no título. */
+/** Tela de montar (efêmera): a imagem do presente aberto (os dois retratos, a caixa, o envelope e o bilhete), os menus e os botões. */
 export async function telaMontagem(de: string, m: Montagem, recado?: Recado): Promise<Payload> {
-  const a = anexos();
   const outro = nomeDoPersonagem(m.para);
   const itens = Array.isArray(m.itens) ? m.itens : [];
   const paraPor = opcoesParaPor(mochilaDe(de), itens);
+  const img = await imagemDoPresente({ de, para: m.para, itens, ...(m.bilhete ? { bilhete: m.bilhete } : {}) }, "montando", {
+    titulo: `O que você vai dar para ${outro}?`,
+    sub: itens.length ? `${itens.length} ${itens.length === 1 ? "coisa" : "coisas"} no embrulho` : "O embrulho está vazio",
+    chips: m.bilhete ? [{ emoji: "💌", texto: "com bilhete" }] : [],
+  });
   return cartao("personagens", [
-    tituloComIcone(await retratoDe(a, m.para, "🎁"), "🎁", `O que você vai dar para ${outro}?`, `Presente para <@${m.para}>`, "coracao",
-      `-# ${itens.length ? `${itens.length} coisa(s) no embrulho` : "O embrulho está vazio"}${m.bilhete ? " ・ com bilhete 💌" : ""}`),
+    img.filho,
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto([`${cabecalho("🎁", "No embrulho")}\n${listaEmTexto(de, itens, "escolha no menu ➕ abaixo")}`, m.bilhete && bilheteEmTexto(m.bilhete, de)].filter(Boolean).join("\n\n")),
     rodape(`Nada sai da sua mochila até ${outro} aceitar`, "fofo", de),
     divisoria(),
     paraPor.length && itens.length < MAX_NA_LISTA
@@ -51,7 +53,7 @@ export async function telaMontagem(de: string, m: Montagem, recado?: Recado): Pr
       botao({ id: "mont:bilhete", rotulo: m.bilhete ? "Mudar bilhete" : "Bilhete", emoji: "✍️" }),
       botao({ id: "mont:cancelar", rotulo: "Cancelar", emoji: "↩️" }),
     ),
-  ], { banner: "dar", anexos: a.lista, efemera: true, modulo: "social" });
+  ], { anexos: [img.arquivo], efemera: true, modulo: "social" });
 }
 
 /** O comando: confere a pessoa, começa uma montagem do zero e mostra a tela. */

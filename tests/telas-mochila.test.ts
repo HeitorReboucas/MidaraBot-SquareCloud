@@ -52,6 +52,9 @@ const achar = (p: Payload, id: string): No | undefined => {
   return busca(filhos(p));
 };
 
+/** Galeria com o anexo `nome` (as telas do /dar e do /trocar são imagem). */
+const temImagem = (p: Payload, nome: string) => JSON.stringify(filhos(p)).includes(`attachment://${nome}`) && (p.files ?? []).some((a) => a.name === nome);
+
 /** O banner (galeria no topo, anexo capa-mochila.webp). */
 const temBanner = (p: Payload) => filhos(p)[0]?.type === 12 && (p.files ?? []).some((a) => a.name === "capa-mochila.webp");
 
@@ -118,10 +121,9 @@ test("cor do banner: neutra vira rosa, clara demais escurece, as outras ficam", 
   assert.notEqual(corDeDestaque(0xfdf1a1), 0xfdf1a1, "Butter Yellow escurece");
 });
 
-test("/dar: banner, imagem à direita, menus e Confirmar só com algo no embrulho", async () => {
+test("/dar: a imagem do presente, menus e Confirmar só com algo no embrulho", async () => {
   const vazia = conferir("presente vazio", await telaMontagem("1", { para: "2", itens: [] }));
-  assert.equal(comImagemADireita(vazia), 1);
-  assert.ok(vazia.files?.some((a) => a.name === "banner-dar.webp"), "banner do dar");
+  assert.ok(temImagem(vazia, "presente.webp"), "a imagem do presente");
   assert.ok(achar(vazia, "mont:por") && !achar(vazia, "mont:tirar"));
   assert.equal(achar(vazia, "mont:confirmar")!.disabled, true);
   // Embrulho no máximo: 10 coisas de nome comprido e bilhete do tamanho máximo.
@@ -140,7 +142,7 @@ test("/dar: não abre para si mesmo, bot ou quem não tem ficha", async () => {
   assert.equal(MONTAGENS.pegar("1"), null, "recusado não deixa montagem salva");
 });
 
-test("presente no canal: banner, imagem à direita, bilhete, Aceitar/Recusar e só marca quem recebe", async () => {
+test("presente no canal: a imagem (com o bilhete), Aceitar/Recusar e só marca quem recebe", async () => {
   FICHAS.gravar("5", ficha("5", "Mio"));
   FICHAS.gravar("6", ficha("6", "Ren"));
   MOCHILAS.gravar("5", { itens: [{ nome: "Bolinho", emoji: "🍡", qtd: 2 }], dinheiro: 100 });
@@ -148,21 +150,22 @@ test("presente no canal: banner, imagem à direita, bilhete, Aceitar/Recusar e s
   const r = await abrirOferta({ de: "5", para: "6", itens: [{ tipo: "dinheiro", valor: 10 }, { tipo: "item", nome: "Bolinho", qtd: 1 }], bilhete: "Bom apetite" });
   assert.ok(r.ok);
   const p = conferir("presente", r.mensagem);
-  assert.equal(comImagemADireita(p), 1);
-  assert.ok(p.files?.some((a) => a.name === "banner-dar.webp"));
+  assert.ok(temImagem(p, "presente.webp"), "a imagem do presente");
+  const json = JSON.stringify(p.components[0]!.toJSON());
+  assert.match(json, /<@6>/, "marca quem recebe no texto");
+  assert.match(json, /Bom apetite/, "o bilhete vai na descrição da imagem");
   assert.ok(achar(p, `oferta:aceitar:${r.id}`) && achar(p, `oferta:recusar:${r.id}`));
   assert.deepEqual(p.allowedMentions, { users: ["6"] });
 });
 
-test("mesa de troca: banner, botões de cada fase e dentro dos limites com as duas ofertas no máximo", async () => {
+test("mesa de troca: a imagem da mesa, botões de cada fase e dentro dos limites com as duas ofertas no máximo", async () => {
   const oferta = cheia.itens.slice(0, 9).map((x) => ({ tipo: "item" as const, nome: x.nome, qtd: MAX_QTD }));
   const base = {
     a: "1", b: "2", ofertas: { 1: [...oferta, { tipo: "dinheiro" as const, valor: 9_999_999_999 }], 2: [...oferta] },
     prontos: [], confirmados: [], canal: "c", atualizada: Date.now(), aviso: "Hana Sato mudou a oferta: os ✅ foram desmarcados. Confiram de novo.",
   };
   const montando = conferir("mesa montando", await telaMesa("m1", { ...base, fase: "montando" }));
-  assert.ok(montando.files?.some((a) => a.name === "banner-trocar.webp"), "banner do trocar");
-  assert.equal(comImagemADireita(montando), 1);
+  assert.ok(temImagem(montando, "mesa.webp"), "a imagem da mesa");
   assert.ok(achar(montando, "mesa:editar:m1") && achar(montando, "mesa:pronto:m1") && achar(montando, "mesa:cancelar:m1"));
   const revisao = conferir("mesa revisão", await telaMesa("m1", { ...base, fase: "revisao", prontos: ["1", "2"] }));
   assert.ok(achar(revisao, "mesa:confirmar:m1") && achar(revisao, "mesa:voltar:m1") && !achar(revisao, "mesa:pronto:m1"));
@@ -170,6 +173,6 @@ test("mesa de troca: banner, botões de cada fase e dentro dos limites com as du
   const desigual = await telaMesa("m1", { ...base, ofertas: { 1: [{ tipo: "dinheiro", valor: 10 }] }, fase: "revisao" });
   assert.match(JSON.stringify(desigual.components[0]!.toJSON()), /não recebe nada/);
   const minha = conferir("minha oferta", await telaMinhaOferta("m1", { ...base, fase: "montando" }, "1"));
-  assert.equal(comImagemADireita(minha), 1);
+  assert.ok(temImagem(minha, "mesa.webp"), "a mesa na Minha oferta");
   assert.ok(achar(minha, "mesaed:tirar:m1") && achar(minha, "mesaed:fechar:m1"));
 });

@@ -4,6 +4,7 @@
 // Abre pelo /perfil e pela tela inicial do /celular.
 //
 // A tela é uma IMAGEM (src/ui/hoje-imagem.ts, pedido do dono 27/11/2026): agenda, corpo, missões e conquistas; botões embaixo.
+// O 🎁 Resgatar põe em cima dela o BAÚ abrindo com o XP, os Mi-Yens e a Onyra do resgate (src/ui/recompensa-imagem.ts).
 // IDs (o último pedaço é a ORIGEM: p = /perfil, c = celular; sem ele, perfil): hoje:ver:<o> | hoje:comer:<o> |
 //      hoje:resgatar:<d|s>:<missão>:<o> | hoje:conquistas:<o> | hoje:grupo:<o> (menu: um grupo de conquistas, valor = n)
 //      hoje:aviso:<o> (liga/desliga o resumo)
@@ -14,6 +15,7 @@ import { colecao, transacao } from "../data/banco.ts";
 import { itemPorId } from "../data/itens.ts";
 import { aviso, botao, cartao, edicao, imagem, linha, menu, texto, type Payload, type TipoAviso } from "../ui/container.ts";
 import { desenharConquistas, desenharGrupoDeConquistas, desenharHoje, type MissaoNoPainel } from "../ui/hoje-imagem.ts";
+import { desenharRecompensa, type Recompensa } from "../ui/recompensa-imagem.ts";
 import { botaoDoPerfil } from "./perfil.ts";
 import { navegacao } from "./celular/nav.ts";
 import { lista } from "../ui/enfeites.ts";
@@ -35,7 +37,8 @@ import { PROGRESSO, nivelDe, progressoDe, sincronizarCargosDoNivel } from "./pro
 import { tierDe } from "./celular/dados.ts";
 import { conferirMarcos } from "./marcos.ts";
 
-type Recado = { tipo: TipoAviso; frase: string };
+/** `premio`: o resgate de uma missão (vira a imagem do 🎁 baú abrindo em cima do Hoje, src/ui/recompensa-imagem.ts). */
+type Recado = { tipo: TipoAviso; frase: string; premio?: Recompensa };
 const data = (ms: number) => new Date(ms).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /** O que a pessoa consegue fazer (as missões saem só entre essas). */
@@ -104,9 +107,13 @@ export async function telaHoje(u: string, cor: number, recado?: Recado, agora = 
     conquistas: { tem: minhas.length, de: CONQUISTAS_LISTA.length },
   });
   const resumo = [...p.urgentes, ...p.linhas, ...missoes.map((m) => `${m.texto} ${m.feito}/${m.meta}`)].join("; ");
+  // Resgatou uma missão: o 🎁 baú abrindo em cima (no lugar do aviso; se o desenho falhar, o aviso volta).
+  const bau = recado?.premio ? await desenharRecompensa(cor, recado.premio).catch((e) => (console.error("Recompensa:", e), null)) : null;
+  const anexos = [new AttachmentBuilder(png, { name: "hoje.webp" }), ...(bau ? [new AttachmentBuilder(bau, { name: "recompensa.webp" })] : [])];
   return cartao(cor, [
+    bau ? imagem("attachment://recompensa.webp", recado!.frase.replace(/\*\*/g, "")) : null,
     imagem("attachment://hoje.webp", `Hoje: ${resumo}`.slice(0, 1000)),
-    recado ? aviso(recado.tipo, recado.frase) : null,
+    recado && !bau ? aviso(recado.tipo, recado.frase) : null,
     novas.length ? aviso("sucesso", `Conquista nova: ${novas.map((c) => `${c.emoji} **${c.nome}**`).join(", ")}!`) : null,
     prontas.length ? linha(...prontas.slice(0, 5).map((m) => botao({ id: `hoje:resgatar:${m.periodo}:${m.id}:${o}`, rotulo: `Resgatar: ${m.texto.slice(0, 40)}`, emoji: "🎁", estilo: ButtonStyle.Success }))) : null,
     linha(
@@ -115,7 +122,7 @@ export async function telaHoje(u: string, cor: number, recado?: Recado, agora = 
       botao({ id: `hoje:aviso:${o}`, rotulo: ligado ? "Resumo por DM: ligado" : "Resumo por DM: desligado", emoji: ligado ? "🔔" : "🔕" }),
     ),
     voltar(o, botao({ id: `hoje:ver:${o}`, rotulo: "Atualizar", emoji: "🔄" })),
-  ], { anexos: [new AttachmentBuilder(png, { name: "hoje.webp" })], efemera: true, modulo: "perfil" });
+  ], { anexos, efemera: true, modulo: "perfil" });
 }
 
 /** O menu dos grupos de conquistas (na visão geral e em cada grupo). */
@@ -192,7 +199,17 @@ export function resgatar(u: string, periodo: string, id: string, pode: Pode = po
     if (din) mover("mibank", `banco:${u}`, din, "missao", `Missão: ${m.texto}`);
     const onyra = ONYRA_DA_MISSAO[m.periodo];
     somarOnyra(u, onyra);
-    return { tipo: "sucesso" as const, frase: `Missão cumprida! +${m.xp} XP${din ? `, ${ienes(din)} na conta` : ""} e 💎 ${onyra} Onyra.` };
+    const premio: Recompensa = {
+      titulo: `Missão ${m.periodo === "s" ? "da semana" : "do dia"} cumprida!`,
+      missao: { emoji: m.emoji, texto: m.texto },
+      premios: [
+        { emoji: "🌟", valor: `+${m.xp}`, rotulo: "XP" },
+        ...(din ? [{ emoji: "💴", valor: ienes(din), rotulo: "na conta" }] : []),
+        { emoji: "💎", valor: `+${onyra}`, rotulo: "Onyra" },
+      ],
+      ...(m.ienes && !din ? { nota: "A reserva do MiBank estava vazia: sem Mi-Yens desta vez." } : {}),
+    };
+    return { tipo: "sucesso" as const, frase: `Missão cumprida! +${m.xp} XP${din ? `, ${ienes(din)} na conta` : ""} e 💎 ${onyra} Onyra.`, premio };
   });
 }
 
@@ -247,6 +264,7 @@ export async function tratarHoje(i: Interaction): Promise<boolean> {
     const antes = nivelDe(progressoDe(u).xp).nivel;
     recado = resgatar(u, a1, a2);
     const depois = nivelDe(progressoDe(u).xp).nivel;
+    if (depois > antes && recado.premio) recado.premio.nivel = depois; // o baú avisa "Subiu para o nível N!"
     // O XP da missão pode subir de nível: o cargo do nível vem junto (no RP isso é feito pelo registrarRP).
     if (depois !== antes && i.inCachedGuild()) await sincronizarCargosDoNivel(i.member, depois).catch(() => {});
   }

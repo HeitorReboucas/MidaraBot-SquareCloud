@@ -5,17 +5,20 @@
 //   - 🌙 NOITE (bar, clube, cinema): +% de XP de RP por algumas horas (vale o efeito mais forte, como a comida).
 // EM DUPLA (com alguém que está na mesma cidade): paga as duas entradas, o efeito DOBRA para os dois e conta como encontro
 // (afinidade da fonte "encontro", com o teto do dia). Uma entrada por pessoa por lugar por dia (Brasília). Bar e clube: 20+.
+// Comprou: a resposta é um 🎟️ INGRESSO em imagem (src/ui/lazer-imagem.ts); na diversão o jogo abre numa efêmera logo abaixo.
 
-import { ActionRowBuilder, ButtonStyle, MessageFlags, UserSelectMenuBuilder, type Interaction } from "discord.js";
+import { ActionRowBuilder, AttachmentBuilder, ButtonStyle, MessageFlags, UserSelectMenuBuilder, type Interaction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
-import { aviso, botao, cartao, edicao, linha, texto, type Payload, type TipoAviso } from "../ui/container.ts";
+import { CIDADES } from "../data/cidades.ts";
+import { aviso, botao, cartao, edicao, imagem, linha, texto, type Payload, type TipoAviso } from "../ui/container.ts";
+import { desenharIngresso, type EfeitoNoIngresso, type Ingresso } from "../ui/lazer-imagem.ts";
 import { somarAfinidade } from "./afinidade.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
-import { FICHAS } from "./ficha/dados.ts";
+import { FICHAS, caminhoDaImagem } from "./ficha/dados.ts";
 import "./minigames/jogos-lazer.ts";
-import { iniciarPartida, type Nivel } from "./minigames/motor.ts";
+import { RODADAS, iniciarPartida, type Nivel } from "./minigames/motor.ts";
 import { telaDoMinigame } from "./minigames/tela.ts";
 import { registrarAcao } from "./missoes.ts";
 import { ienes } from "./mochila.ts";
@@ -59,7 +62,8 @@ export const textoDoEfeito = (l: Lazer) =>
     : l.tipo === "noite" ? `+${l.xp}% de XP de RP por ${l.horas} h`
       : `um minigame que dá até ${XP_DA_DIVERSAO.excelente} XP`;
 
-export type Entrada = { ok: true; frase: string; jogo?: boolean } | { ok: false; erro: string };
+/** `pago`: de onde saiu (o ingresso mostra); `afinidade`: o que o encontro deu de verdade (o teto do dia pode cortar). */
+export type Entrada = { ok: true; frase: string; jogo?: boolean; pago?: "carteira" | "conta"; afinidade?: number } | { ok: false; erro: string };
 const erro = (e: string) => ({ ok: false as const, erro: e });
 
 /** Pode entrar hoje? (ficha, na cidade, sem viajar, 20+ na noite, uma vez por dia por lugar) */
@@ -73,10 +77,12 @@ function podeEntrar(u: string, chave: string, l: Lazer, agora: number): string |
   return null;
 }
 
-/** Paga da carteira; sem dinheiro nela, da conta. */
-function pagar(u: string, valor: number, chave: string) {
-  const de = saldoDe(`carteira:${u}`) >= valor ? `carteira:${u}` : `banco:${u}`;
+/** Paga da carteira; sem dinheiro nela, da conta. Devolve de onde saiu. */
+function pagar(u: string, valor: number, chave: string): "carteira" | "conta" {
+  const naCarteira = saldoDe(`carteira:${u}`) >= valor;
+  const de = naCarteira ? `carteira:${u}` : `banco:${u}`;
   mover(de as `carteira:${string}`, "mibank", valor, "compra", `Lazer: ${chave}`);
+  return naCarteira ? "carteira" : "conta";
 }
 
 function aplicar(u: string, l: Lazer, vezes: number, agora: number) {
@@ -100,15 +106,17 @@ export function entrar(u: string, chave: string, par?: string, agora = Date.now(
     if (e) return erro(e);
   }
   const vezes = par ? 2 : 1;
+  let pago: "carteira" | "conta" = "carteira";
+  let afinidade = 0;
   try {
     transacao(() => {
-      pagar(u, l.preco * vezes, chave);
+      pago = pagar(u, l.preco * vezes, chave);
       for (const x of par ? [u, par] : [u]) {
         USOS.gravar(`${x}:${chave}`, { dia: dia(agora) });
         registrarAcao(x, "lazer", 1, agora);
         if (l.tipo !== "diversao") aplicar(x, l, vezes, agora);
       }
-      if (par) somarAfinidade(u, par, AFINIDADE_DO_ENCONTRO, "encontro", agora);
+      if (par) afinidade = somarAfinidade(u, par, AFINIDADE_DO_ENCONTRO, "encontro", agora);
       if (l.tipo === "diversao") DIVERSOES.gravar(u, { chave, ...(par ? { dupla: par } : {}) });
     });
   } catch (e) {
@@ -116,8 +124,8 @@ export function entrar(u: string, chave: string, par?: string, agora = Date.now(
     throw e;
   }
   const comQuem = par ? ` com **${nomeDe(par)}** (efeito em dobro e conta como encontro)` : "";
-  if (l.tipo === "diversao") return { ok: true, frase: `Entrada paga${comQuem}. Boa sorte no jogo!`, jogo: true };
-  return { ok: true, frase: `Entrada paga${comQuem}: ${textoDoEfeito(l)}${par ? " em dobro" : ""}.` };
+  if (l.tipo === "diversao") return { ok: true, frase: `Entrada paga${comQuem}. Boa sorte no jogo!`, jogo: true, pago, afinidade };
+  return { ok: true, frase: `Entrada paga${comQuem}: ${textoDoEfeito(l)}${par ? " em dobro" : ""}.`, pago, afinidade };
 }
 
 /** Fim do minigame de diversão: XP pelo placar (em dupla, o dobro para os dois). Devolve a frase. */
@@ -139,6 +147,53 @@ async function abrirJogo(u: string, chave: string, cor: number, recado: Recado):
   const p = iniciarPartida(u, chave, "lazer");
   if (!p) return cartao(cor, [aviso("erro", "O jogo deste lugar não abriu.")], { efemera: true });
   return telaDoMinigame(p, cor, recado);
+}
+
+/** Os dados do 🎟️ ingresso (src/ui/lazer-imagem.ts): o lugar, o que a entrada deu (os números das tabelas) e quem entrou. */
+export function dadosDoIngresso(u: string, chave: string, r: Extract<Entrada, { ok: true }>, par?: string, agora = Date.now()): Ingresso {
+  const l = LAZERES[chave]!;
+  const [c, slug] = chave.split("_") as [string, string];
+  const cidade = CIDADES.find((x) => x.chave === c);
+  const lugar = cidade?.lugares.find((x) => x.slug === slug);
+  const vezes = par ? 2 : 1;
+  const hora = (ms: number) => new Date(ms).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  const efeitos: EfeitoNoIngresso[] = [];
+  if (l.tipo === "relaxar") {
+    efeitos.push({ emoji: "⚡", valor: `+${(l.energia ?? 0) * vezes}`, rotulo: "de energia" });
+    if (l.higiene) efeitos.push({ emoji: "🧼", valor: `+${l.higiene * vezes}`, rotulo: "de higiene" });
+  } else if (l.tipo === "noite") {
+    efeitos.push({ emoji: "🌟", valor: `+${(l.xp ?? 0) * vezes}%`, rotulo: "de XP de RP" });
+    efeitos.push({ emoji: "⏱️", valor: `${l.horas} h`, rotulo: `até as ${hora(agora + (l.horas ?? 0) * 60 * 60 * 1000)}` });
+  } else {
+    efeitos.push({ emoji: "🎮", valor: `${RODADAS} rodadas`, rotulo: "o jogo abre agora" });
+    efeitos.push({ emoji: "🌟", valor: `até ${XP_DA_DIVERSAO.excelente * vezes} XP`, rotulo: `Bom ${XP_DA_DIVERSAO.bom * vezes} ・ Raspando ${XP_DA_DIVERSAO.raspando * vezes}` });
+  }
+  if (par && r.afinidade) efeitos.push({ emoji: "💞", valor: `+${r.afinidade}`, rotulo: "de afinidade" });
+  const dia = hojeEmBrasilia(new Date(agora));
+  // Número do ingresso: fixo por pessoa, lugar e dia (só enfeite; o controle é a coleção de usos).
+  let h = 7;
+  for (const ch of `${u}:${chave}:${dia.chave}`) h = (h * 31 + ch.codePointAt(0)!) % 1_000_000;
+  const pessoa = (x: string) => ({ nome: nomeDe(x), foto: caminhoDaImagem(FICHAS.pegar(x)?.aparencia) });
+  return {
+    lugar: lugar?.titulo ?? chave, jp: lugar?.jp ?? "", emoji: lugar?.emoji ?? TIPOS_DE_LAZER[l.tipo].emoji, cidade: cidade?.nome ?? c,
+    tipo: TIPOS_DE_LAZER[l.tipo], efeitos, pessoas: par ? [pessoa(u), pessoa(par)] : [pessoa(u)],
+    data: `${String(dia.dia).padStart(2, "0")}/${String(dia.mes).padStart(2, "0")}/${dia.ano}`, preco: ienes(l.preco * vezes),
+    pago: r.pago === "conta" ? "da conta" : "da carteira", numero: String(h).padStart(6, "0"),
+    ...(par ? { nota: "em dobro para os dois ・ conta como encontro" } : {}),
+  };
+}
+
+/** O 🎟️ ingresso (imagem) num container; null se o desenho falhar (aí sai o aviso de texto, como antes). */
+async function telaDoIngresso(u: string, chave: string, r: Extract<Entrada, { ok: true }>, cor: number, par?: string): Promise<Payload | null> {
+  try {
+    const d = dadosDoIngresso(u, chave, r, par);
+    const png = await desenharIngresso(cor, d);
+    const alt = `Ingresso: ${d.lugar} (${d.cidade}), ${d.tipo.nome}. ${d.efeitos.map((e) => `${e.valor} ${e.rotulo}`).join(", ")}. ${d.pessoas.map((p) => p.nome).join(" e ")}, ${d.data}, ${d.preco}.`;
+    return cartao(cor, [imagem("attachment://ingresso.webp", alt.slice(0, 1000))], { anexos: [new AttachmentBuilder(png, { name: "ingresso.webp" })], efemera: true });
+  } catch (e) {
+    console.error("Ingresso do lazer:", e);
+    return null;
+  }
 }
 
 /** Trata `lazer:*`. Devolve true se era nosso. */
@@ -163,7 +218,14 @@ export async function tratarLazer(i: Interaction): Promise<boolean> {
   const cor = await corDoUsuario(i.guild, u);
   const par = acao === "com" && i.isUserSelectMenu() ? i.values[0] : undefined;
   const r = entrar(u, chave, par);
-  const tela = r.ok && r.jogo ? await abrirJogo(u, chave, cor, res(r)) : cartao(cor, [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true });
+  // Entrou: o 🎟️ ingresso em imagem. Na diversão ele fica nesta mensagem e o jogo abre logo abaixo (outra efêmera).
+  const ingresso = r.ok ? await telaDoIngresso(u, chave, r, cor, par) : null;
+  if (r.ok && r.jogo && ingresso) {
+    await i.editReply(edicao(ingresso));
+    await i.followUp(await abrirJogo(u, chave, cor, res(r)));
+    return true;
+  }
+  const tela = r.ok && r.jogo ? await abrirJogo(u, chave, cor, res(r)) : ingresso ?? cartao(cor, [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true });
   await i.editReply(edicao(tela));
   return true;
 }

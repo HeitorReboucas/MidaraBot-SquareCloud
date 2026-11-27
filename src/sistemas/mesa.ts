@@ -13,20 +13,25 @@
 // IDs: mesa:<editar|pronto|confirmar|voltar|cancelar>:<mesa>   (botões da mensagem no canal)
 //      mesaed:<por|tirar>:<mesa> (menus) e mesaed:fechar:<mesa>  (tela "Minha oferta", efêmera)
 //      formulário mesaform:<mesa>:<item ou VALOR_DINHEIRO>
+//
+// As telas são IMAGEM (pedido do dono, 27/11/2026; src/ui/mesa-imagem.ts): a mesa de madeira vista de cima, um lado para
+// cada um (retrato, estado, os itens em quadradinhos, os Mi-Yens; na revisão, também por extenso), o carimbo PRONTO e as
+// setas no meio. A mensagem no canal é redesenhada a cada mudança (o anexo vai junto na edição).
 
 import { randomUUID } from "node:crypto";
 import {
-  ButtonStyle, type ButtonInteraction, type Client, type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction, type User,
+  AttachmentBuilder, ButtonStyle, type ButtonInteraction, type Client, type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction, type User,
 } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
-import { aviso, botao, cabecalho, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Payload } from "../ui/container.ts";
-import { kaomoji, lista } from "../ui/enfeites.ts";
-import { anexos } from "../ui/icone.ts";
+import { COR, aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, rodape, texto, type Payload } from "../ui/container.ts";
+import { kaomoji } from "../ui/enfeites.ts";
+import { desenharMesa, type EstadoDoLado, type LadoDaMesa, type MesaNaImagem } from "../ui/mesa-imagem.ts";
+import { FICHAS, caminhoDaImagem } from "./ficha/dados.ts";
 import {
-  EMOJI_DINHEIRO, MOCHILAS, MOEDA, acharItem, coisaEmTexto, formularioDeQuantidade, ienes, ienesPorExtenso, mochilaDe,
-  quantidadeDoFormulario, retratoDe, semEspaco, trocarVarias, type Coisa, type Recado,
+  MOCHILAS, MOEDA, formularioDeQuantidade, ienes, mochilaDe, porExtenso,
+  quantidadeDoFormulario, semEspaco, trocarVarias, type Coisa, type Recado,
 } from "./mochila.ts";
-import { MAX_NA_LISTA, VALOR_DINHEIRO, disponivel, listaEmTexto, opcoesParaPor, opcoesParaTirar, porNaLista, tirarDaLista } from "./oferecer.ts";
+import { MAX_NA_LISTA, VALOR_DINHEIRO, coisasNaImagem, disponivel, opcoesParaPor, opcoesParaTirar, porNaLista, tirarDaLista } from "./oferecer.ts";
 import { conferirJogadores, efemera, nomeDoPersonagem } from "./trocas.ts";
 import { lancar } from "./economia.ts";
 
@@ -69,7 +74,7 @@ export function mesaDe(usuario: string): [string, Mesa] | null {
 export function mudarOferta(m: Mesa, quem: string, novaLista: Coisa[], agora = Date.now()): Mesa {
   return {
     ...m, ofertas: { ...m.ofertas, [quem]: novaLista }, prontos: [], confirmados: [], fase: "montando", atualizada: agora,
-    aviso: `${nomeDoPersonagem(quem)} mudou a oferta: os ✅ foram desmarcados. Confiram de novo.`,
+    aviso: `${nomeDoPersonagem(quem)} mudou a oferta: os prontos foram desmarcados. Confiram de novo.`,
   };
 }
 
@@ -147,45 +152,59 @@ export function executarTroca(id: string): { ok: true; mesa: Mesa } | { ok: fals
     if (!(e instanceof Desfeita)) throw e;
     const m = MESAS.pegar(id);
     if (!m) return { ok: false, erro: e.message };
-    const volta = MESAS.gravar(id, { ...voltarAMontar(m), aviso: `A troca não saiu: ${e.message} Ajustem e marquem ✅ de novo.` });
+    const volta = MESAS.gravar(id, { ...voltarAMontar(m), aviso: `A troca não saiu: ${e.message} Ajustem e marquem Pronto de novo.` });
     return { ok: false, erro: e.message, mesa: volta };
   }
 }
 
 // ---------------- Telas ----------------
 
-/** Lista para a revisão: Mi-Yens em número e por extenso. */
-function listaDaRevisao(dono: string, l: readonly Coisa[]): string {
-  if (!l.length) return "-# nada";
-  const m = mochilaDe(dono);
-  return lista(l.map((c) => c.tipo === "dinheiro"
-    ? `${EMOJI_DINHEIRO} **${ienesPorExtenso(c.valor)}**`
-    : coisaEmTexto(c, acharItem(m, c.nome)?.emoji)), "flor");
+type Coisas = ReturnType<typeof coisasNaImagem>;
+const ARQUIVO_MESA = "mesa.webp";
+
+/** Um lado da mesa para a imagem: retrato, estado, itens (arte da mochila de quem oferece) e Mi-Yens. */
+function ladoNaImagem(m: Mesa, u: string, estado: EstadoDoLado, coisas: Coisas = coisasNaImagem(u, ofertaDe(m, u))): LadoDaMesa {
+  return {
+    pessoa: { nome: nomeDoPersonagem(u), foto: caminhoDaImagem(FICHAS.pegar(u)?.aparencia) },
+    // Sem o 💗 da afinidade: ela só sobe com presente (/dar), troca não conta.
+    itens: coisas.itens.map(({ afinidade: _af, ...x }) => x),
+    dinheiro: coisas.dinheiro ? ienes(coisas.dinheiro) : null,
+    // Na revisão final, o valor também por extenso: um zero perdido salta aos olhos (golpe clássico do RuneScape).
+    extenso: coisas.dinheiro && m.fase === "revisao" ? porExtenso(coisas.dinheiro) : null,
+    estado,
+  };
 }
 
-/** A mesa no canal (banner "trocar"): os dois lados, quem está pronto e os botões da fase. */
+/** A IMAGEM da mesa (src/ui/mesa-imagem.ts) pronta para o container: o anexo e a galeria. */
+async function imagemDaMesa(m: Mesa, o: { titulo: string; sub: string; voce?: string; feita?: { a: Coisas; b: Coisas } }) {
+  const revisao = m.fase === "revisao";
+  const estado = (u: string): EstadoDoLado => o.feita ? "trocou" : revisao ? (m.confirmados.includes(u) ? "confirmou" : "conferindo") : m.prontos.includes(u) ? "pronto" : "montando";
+  const semNada = revisao && !o.feita ? [m.a, m.b].filter((u) => !ofertaDe(m, outroDe(m, u)).length) : [];
+  const dados: MesaNaImagem = {
+    fase: o.feita ? "feita" : m.fase, titulo: o.titulo, sub: o.sub,
+    aviso: semNada.length ? semNada.map((u) => `${nomeDoPersonagem(u)} não recebe nada nesta troca.`).join(" ") : o.feita ? null : m.aviso ?? null,
+    alerta: semNada.length > 0,
+    ...(o.voce === m.a ? { voce: "a" as const } : o.voce === m.b ? { voce: "b" as const } : {}),
+    a: ladoNaImagem(m, m.a, estado(m.a), o.feita?.a), b: ladoNaImagem(m, m.b, estado(m.b), o.feita?.b),
+  };
+  const buf = await desenharMesa(COR.personagens, dados);
+  const lado = (l: LadoDaMesa) => `${l.pessoa.nome} (${l.estado}) oferece ${[...l.itens.map((x) => `${x.nome} ×${x.qtd}`), ...(l.dinheiro ? [l.extenso ? `${l.dinheiro} (${l.extenso})` : l.dinheiro] : [])].join(", ") || "nada"}`;
+  const alt = `${o.titulo}: ${lado(dados.a)}; ${lado(dados.b)}.${dados.aviso ? ` ${dados.aviso}` : ""}`;
+  return { arquivo: new AttachmentBuilder(buf, { name: ARQUIVO_MESA }), filho: imagem(`attachment://${ARQUIVO_MESA}`, alt.slice(0, 1000)) };
+}
+
+/** A mesa no canal: a imagem (os dois lados, quem está pronto, o aviso) e os botões da fase. */
 export async function telaMesa(id: string, m: Mesa): Promise<Payload> {
-  const a = anexos();
   const [na, nb] = [nomeDoPersonagem(m.a), nomeDoPersonagem(m.b)];
   const revisao = m.fase === "revisao";
-  const marca = (u: string) => (revisao ? (m.confirmados.includes(u) ? "✅" : "🔍") : m.prontos.includes(u) ? "✅" : "⏳");
-  const lado = (u: string) => `${cabecalho(marca(u), `${nomeDoPersonagem(u)} oferece`)}\n${listaEmTexto(u, ofertaDe(m, u), "nada ainda")}`;
-  const semNada = [m.a, m.b].filter((u) => !ofertaDe(m, outroDe(m, u)).length);
+  const img = await imagemDaMesa(m, {
+    titulo: "Mesa de troca",
+    sub: revisao ? `${na} ⇄ ${nb} ・ confiram tudo e confirmem` : `${na} ⇄ ${nb} ・ cada um põe o que oferece em Minha oferta`,
+  });
   return {
     ...cartao("personagens", [
-      tituloComIcone(await a.icone("🤝"), "🤝", "Mesa de troca", `${na} ⇄ ${nb}`, "brilho",
-        revisao ? "-# 🔍 **Revisão final:** confiram tudo e confirmem" : "-# ✏️ **Montando:** cada um põe o que oferece em **Minha oferta**"),
-      m.aviso ? aviso("aviso", m.aviso) : null,
-      divisoria(),
-      texto(`${lado(m.a)}\n\n${lado(m.b)}`),
-      ...(revisao ? [
-        divisoria(),
-        texto([
-          `**📥 ${na} recebe:**\n${listaDaRevisao(m.b, ofertaDe(m, m.b))}`,
-          `**📥 ${nb} recebe:**\n${listaDaRevisao(m.a, ofertaDe(m, m.a))}`,
-        ].join("\n\n")),
-        ...semNada.map((u) => aviso("aviso", `${nomeDoPersonagem(u)} não recebe nada nesta troca.`)),
-      ] : []),
+      texto(`-# 🤝 <@${m.a}> ⇄ <@${m.b}>`),
+      img.filho,
       rodape(`Só ${na} e ${nb} mexem ・ fecha sozinha depois de ${INATIVA_MS / 60000} min parada`, "fofo", id),
       divisoria(),
       revisao
@@ -200,45 +219,41 @@ export async function telaMesa(id: string, m: Mesa): Promise<Payload> {
           botao({ id: `mesa:cancelar:${id}`, rotulo: "Cancelar", emoji: "✖️", estilo: ButtonStyle.Danger }),
         ),
       revisao ? null : texto("-# **Pronto** marca ou desmarca o seu ✅. Qualquer mudança desmarca os dois."),
-    ], { banner: "trocar", anexos: a.lista }),
+    ], { anexos: [img.arquivo], modulo: "social" }),
     allowedMentions: { users: [m.b] },
   };
 }
 
-/** "Minha oferta" (efêmera): o seu lado da mesa, com os menus de pôr e tirar. */
+/** "Minha oferta" (efêmera): a mesa com o seu lado em destaque, e os menus de pôr e tirar. */
 export async function telaMinhaOferta(id: string, m: Mesa, quem: string, recado?: Recado): Promise<Payload> {
-  const a = anexos();
   const outro = nomeDoPersonagem(outroDe(m, quem));
   const minha = ofertaDe(m, quem);
   const paraPor = opcoesParaPor(mochilaDe(quem), minha);
+  const img = await imagemDaMesa(m, { titulo: "O que você põe na mesa?", sub: `Troca com ${outro} ・ cada mudança desmarca os prontos`, voce: quem });
   return cartao("personagens", [
-    tituloComIcone(await retratoDe(a, quem, "✏️"), "✏️", "O que você põe na mesa?", `Troca com ${outro}`, "brilho",
-      "-# Cada mudança desmarca os ✅ dos dois na mesa."),
+    img.filho,
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
-    texto(`${cabecalho("📤", "Sua oferta")}\n${listaEmTexto(quem, minha, "nada ainda: escolha no menu ➕ abaixo")}`),
     divisoria(),
     paraPor.length && minha.length < MAX_NA_LISTA
       ? menu(`mesaed:por:${id}`, "➕ Pôr na mesa", paraPor)
       : aviso("info", paraPor.length ? `Sua oferta já tem ${MAX_NA_LISTA} coisas diferentes.` : "Não sobrou nada na mochila para pôr."),
     minha.length ? menu(`mesaed:tirar:${id}`, "➖ Tirar da mesa", opcoesParaTirar(quem, minha)) : null,
     linha(botao({ id: `mesaed:fechar:${id}`, rotulo: "Fechar", emoji: "↩️" })),
-  ], { anexos: a.lista, efemera: true, modulo: "social" });
+  ], { anexos: [img.arquivo], efemera: true, modulo: "social" });
 }
 
 /** No lugar da mesa quando ela fecha sem troca (cancelada ou vencida). */
 const mesaFechada = (frase: string): Payload => ({ ...cartao("aviso", [aviso("info", frase)]), allowedMentions: { parse: [] } });
 
-async function trocaFeita(id: string, m: Mesa, recebeA: string, recebeB: string): Promise<Payload> {
-  const a = anexos();
+/** A troca feita: a mesa com o carimbo TROCADO nos dois lados. `antes`: as ofertas lidas antes de passarem de mão (a arte vem de quem deu). */
+async function trocaFeita(id: string, m: Mesa, antes: { a: Coisas; b: Coisas }): Promise<Payload> {
+  const img = await imagemDaMesa(m, { titulo: "Troca feita!", sub: `${nomeDoPersonagem(m.a)} ⇄ ${nomeDoPersonagem(m.b)} ・ cada lado mostra o que entregou`, feita: antes });
   return {
     ...cartao("sucesso", [
-      tituloComIcone(await a.icone("🤝"), "🤝", "Troca feita!", `${nomeDoPersonagem(m.a)} ⇄ ${nomeDoPersonagem(m.b)}`, "coracao",
-        `<@${m.a}> e <@${m.b}> ${kaomoji("animado", id)}`),
-      divisoria(),
-      texto(`**📥 ${nomeDoPersonagem(m.a)} recebeu:**\n${recebeA}\n\n**📥 ${nomeDoPersonagem(m.b)} recebeu:**\n${recebeB}`),
+      texto(`<@${m.a}> e <@${m.b}> ${kaomoji("animado", id)}`),
+      img.filho,
       rodape("Confira com /perfil → 🎒 Mochila", "amor", id),
-    ], { banner: "trocar", anexos: a.lista }),
+    ], { anexos: [img.arquivo], modulo: "social" }),
     allowedMentions: { parse: [] },
   };
 }
@@ -313,13 +328,12 @@ async function botaoDaMesa(i: ButtonInteraction, acao: string, id: string, m: Me
   if (acao === "confirmar") {
     const r = mexerNaMesa(id, quem, (x) => confirmarNaRevisao(x, quem));
     if (!r.ok || !osDoisConfirmaram(r.mesa)) return naTela(r);
-    // As listas antes de passar de mão (os emojis vêm das mochilas de quem dá).
-    const recebeA = listaDaRevisao(r.mesa.b, ofertaDe(r.mesa, r.mesa.b));
-    const recebeB = listaDaRevisao(r.mesa.a, ofertaDe(r.mesa, r.mesa.a));
+    // As ofertas antes de passar de mão (a arte e a raridade vêm das mochilas de quem dá).
+    const antes = { a: coisasNaImagem(r.mesa.a, ofertaDe(r.mesa, r.mesa.a)), b: coisasNaImagem(r.mesa.b, ofertaDe(r.mesa, r.mesa.b)) };
     const t = executarTroca(id);
     if (!t.ok) return void (await (t.mesa ? i.update(edicao(await telaMesa(id, t.mesa))) : i.update(edicao(mesaFechada(t.erro)))));
     console.log(`[mesa] troca ${id}: ${t.mesa.a} deu ${JSON.stringify(ofertaDe(t.mesa, t.mesa.a))}; ${t.mesa.b} deu ${JSON.stringify(ofertaDe(t.mesa, t.mesa.b))}`);
-    await i.update(edicao(await trocaFeita(id, t.mesa, recebeA, recebeB)));
+    await i.update(edicao(await trocaFeita(id, t.mesa, antes)));
   }
 }
 
