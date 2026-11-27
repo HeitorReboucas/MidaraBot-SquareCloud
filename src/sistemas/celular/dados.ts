@@ -92,7 +92,11 @@ export function notificacoes(u: string): Partial<Record<IdDoApp, number>> {
 
 /** "jornal": matéria de quem tem o cargo 📰 Jornalista. `mensagem`: o post no canal 📰・minews (vazio = falta postar). */
 /** `foto`: arquivo em dados/news/ (matéria com imagem, pelo formulário). */
-export interface Noticia { titulo: string; texto: string; tipo: "equipe" | "auto" | "jornal"; autor?: string; em: number; canal?: string; mensagem?: string; foto?: string; /** Já está em imagem no canal. */ img?: boolean }
+export interface Noticia {
+  titulo: string; texto: string; tipo: "equipe" | "auto" | "jornal"; autor?: string; em: number; canal?: string; mensagem?: string; foto?: string; /** Já está em imagem no canal. */ img?: boolean;
+  /** Casamento e nascimento automáticos: a foto é o cartão do momento, desenhado antes de postar (src/sistemas/momentos.ts). */
+  momento?: { tipo: "casamento" | "nascimento"; a: string; b: string; raca?: string; sobrenome?: string };
+}
 export const NOTICIAS = colecao<Noticia>("noticias");
 
 export function publicarNoticia(n: Omit<Noticia, "em">, agora = Date.now()): string {

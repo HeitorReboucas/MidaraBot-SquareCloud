@@ -141,8 +141,12 @@ export function nascimentos(agora = Date.now()): number {
     if (!fa || !fb) continue;
     const sobrenome = sobrenomeDoCasal(g.de, g.para) ?? undefined;
     const mae = g.mae ?? maeDoCasal(g.de, g.para) ?? undefined;
-    VAGAS.gravar(randomUUID().slice(0, 8), { pais: [g.de, g.para], raca: racaDoFilho(fa.raca, fb.raca), ...(sobrenome ? { sobrenome } : {}), ...(mae ? { mae } : {}), criada: agora });
-    publicarNoticia({ titulo: "👶 Nasceu!", texto: `**${fa.nome}** e **${fb.nome}** tiveram um bebê${sobrenome ? ` na família ${sobrenome}` : ""}. Quem vai assumir o novo personagem?`, tipo: "auto" }, agora);
+    const raca = racaDoFilho(fa.raca, fb.raca);
+    VAGAS.gravar(randomUUID().slice(0, 8), { pais: [g.de, g.para], raca, ...(sobrenome ? { sobrenome } : {}), ...(mae ? { mae } : {}), criada: agora });
+    publicarNoticia({
+      titulo: "👶 Nasceu!", texto: `**${fa.nome}** e **${fb.nome}** tiveram um bebê${sobrenome ? ` na família ${sobrenome}` : ""}. Quem vai assumir o novo personagem?`, tipo: "auto",
+      momento: { tipo: "nascimento", a: mae === g.para ? g.para : g.de, b: mae === g.para ? g.de : g.para, raca, ...(sobrenome ? { sobrenome } : {}) },
+    }, agora);
     avisoNaConversa(g.de, g.para, "👶 O filho de vocês nasceu! Ele aparece em 💞 Relações → 👶 Filhos esperando: alguém de nível 10+ pode assumir.", agora);
     n++;
   }

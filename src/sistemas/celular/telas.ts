@@ -70,6 +70,7 @@ import { escolherPapel, opcoesDePapel, papelDaTela, papelEscolhido } from "./pap
 import { regiaoPorChave, telaGuia, telaLugar, telaSecao } from "./guia.ts";
 import { SECOES, type SecaoDoGuia } from "../../data/guia.ts";
 import { registrarAcao } from "../missoes.ts";
+import { fotoDoMomento } from "../momentos.ts";
 
 export { cartaoDoAnuncio, encerrarAnuncio } from "./market.ts";
 
@@ -302,7 +303,9 @@ export async function postarNoticiasPendentes(guild: Guild): Promise<number> {
   const canal = canalId ? await guild.channels.fetch(canalId).catch(() => null) : null;
   if (!canal?.isTextBased()) return 0;
   let n = 0;
-  for (const [id, noticia] of noticiasSemPost()) {
+  for (const [id, sem] of noticiasSemPost()) {
+    // Casamento e nascimento: a foto é o cartão do momento (momentos.ts), desenhada agora.
+    const noticia = await fotoDoMomento(id, sem);
     const msg = await canal.send(await cartaoDaNoticia(noticia, guild));
     NOTICIAS.gravar(id, { ...noticia, canal: canal.id, mensagem: msg.id });
     n++;

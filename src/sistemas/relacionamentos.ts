@@ -123,7 +123,7 @@ export function responder(u: string, id: string, aceita: boolean, agora = Date.n
     const antes = relacaoEntre(p.de, p.para);
     RELACOES.gravar(par(p.de, p.para), { ...antes, status: p.tipo, desde: agora, ...(s.romance && !antes?.ship ? { ship: nomeDoShip(p.de, p.para) } : {}) });
     avisoNaConversa(u, p.de, `${s.emoji} Agora vocês estão em **${s.nome}**!`, agora);
-    if (p.tipo === "casamento") publicarNoticia({ titulo: "💒 Casamento na cidade", texto: `**${nomeDe(p.de)}** e **${nomeDe(p.para)}** se casaram. Felicidades ao casal!`, tipo: "auto" }, agora);
+    if (p.tipo === "casamento") publicarNoticia({ titulo: "💒 Casamento na cidade", texto: `**${nomeDe(p.de)}** e **${nomeDe(p.para)}** se casaram. Felicidades ao casal!`, tipo: "auto", momento: { tipo: "casamento", a: p.de, b: p.para } }, agora);
     return { ok: true as const, frase: `${s.emoji} ${nomeDe(p.de)} e ${nomeDe(p.para)}: ${s.nome}!` };
   });
 }

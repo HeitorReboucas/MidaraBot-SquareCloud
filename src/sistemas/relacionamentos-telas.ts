@@ -42,6 +42,8 @@ import { patrimonioDe } from "./patrimonio.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
 import { moradiasDe } from "./moradia.ts";
 import { veiculosDe } from "./viagem.ts";
+import { imagemDoMomento, momentoDoEncontro, momentoDoPedido, momentoDoStatus } from "./momentos.ts";
+import type { Momento } from "../ui/momento-imagem.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 const nomeDe = (u: string) => FICHAS.pegar(u)?.nome ?? "alguém";
@@ -171,6 +173,22 @@ function familiaDoPar(u: string, alvo: string) {
     ...(r.status === "casamento" ? [botao({ id: `rel:sobrenome:${alvo}`, rotulo: sobrenomeDoCasal(u, alvo) ? "Mudar o sobrenome" : "Escolher o sobrenome", emoji: "🏷️" })] : []),
   ];
   return botoes.length ? linha(...botoes) : null;
+}
+
+/**
+ * Um MOMENTO em imagem (momentos.ts): pedido enviado, status novo, encontro. `alvo`: a outra pessoa (o botão da relação).
+ * A frase do resultado vai embaixo, pequena (a imagem já conta o que aconteceu).
+ */
+async function telaMomento(m: Momento, cor: number, alvo: string, frase?: string): Promise<Payload> {
+  const png = await imagemDoMomento(cor, m);
+  return cartao(cor, [
+    imagem("attachment://momento.webp", `${m.titulo}: ${m.esquerda.nome} e ${m.direita.nome}`),
+    frase ? texto(`-# ${frase}`) : null,
+    linha(
+      botao({ id: `rel:par:${alvo}`, rotulo: `Relação com ${nomeDe(alvo)}`.slice(0, 80), emoji: "💞", estilo: ButtonStyle.Primary }),
+      botao({ id: "rel:ver", rotulo: "Minhas relações", emoji: "💗" }),
+    ),
+  ], { anexos: [webp(png, "momento.webp")], efemera: true, modulo: "perfil" });
 }
 
 const torcida = (n: number) => `${n} ${n === 1 ? "pessoa shippa" : "pessoas shippam"} vocês`;
@@ -407,12 +425,26 @@ export async function tratarRelacoes(i: Interaction): Promise<boolean> {
   if (acao === "par") return mostrar(telaPar(u, alvo, cor)), true;
   if (acao === "resp" && i.isStringSelectMenu()) {
     const [o = "", pedido = ""] = (i.values[0] ?? "").split(/:(.*)/s);
-    return mostrar(telaRelacoes(u, cor, res(responder(u, pedido, o === "a")))), true;
+    const p = PEDIDOS.pegar(pedido);
+    const r = responder(u, pedido, o === "a");
+    // Aceitou e o status chegou (o último sim): o momento em imagem para quem recebeu o pedido.
+    if (r.ok && o === "a" && p && p.para === u && relacaoEntre(p.de, p.para)?.status === p.tipo) return mostrar(telaMomento(momentoDoStatus(p.de, p.para, p.tipo), cor, p.de)), true;
+    return mostrar(telaRelacoes(u, cor, res(r))), true;
   }
-  if (acao === "enc" && i.isStringSelectMenu()) return mostrar(telaRelacoes(u, cor, res(aceitarEncontro(u, i.values[0] ?? "")))), true;
+  if (acao === "enc" && i.isStringSelectMenu()) {
+    const outro = i.values[0] ?? "";
+    const r = aceitarEncontro(u, outro);
+    const e = ENCONTROS.pegar([u, outro].sort().join(":"));
+    if (r.ok && e) return mostrar(telaMomento(momentoDoEncontro(e.de, e.para, e.lugar, true, e.trocas ?? 0, e.ate), cor, outro)), true;
+    return mostrar(telaRelacoes(u, cor, res(r))), true;
+  }
   if (acao === "pedir") {
     const prox = proximoPasso(u, alvo);
-    return mostrar(telaPar(u, alvo, cor, prox ? res(pedir(u, alvo, prox)) : { tipo: "info", frase: "Vocês já chegaram ao último passo." })), true;
+    if (!prox) return mostrar(telaPar(u, alvo, cor, { tipo: "info", frase: "Vocês já chegaram ao último passo." })), true;
+    const r = pedir(u, alvo, prox);
+    const p = PEDIDOS.pegar([u, alvo].sort().join(":"));
+    if (r.ok && p) return mostrar(telaMomento(momentoDoPedido(u, alvo, prox, p.precisa.filter((x) => !p.aceitaram.includes(x))), cor, alvo, r.frase)), true;
+    return mostrar(telaPar(u, alvo, cor, res(r))), true;
   }
   if (acao === "fim") return mostrar(telaConfirmarFim(u, alvo, cor)), true;
   if (acao === "familia") return mostrar(telaFamilia(u, cor)), true;
@@ -425,7 +457,11 @@ export async function tratarRelacoes(i: Interaction): Promise<boolean> {
     const cidade = CIDADES.find((c) => c.chave === localDe(u).cidade);
     const l = cidade?.lugares.find((x) => x.slug === i.values[0]);
     const canal = l && lerEstado().canais[`${cidade!.chave}_${l.slug}`];
-    return mostrar(telaPar(u, alvo, cor, l && canal ? res(convidarEncontro(u, alvo, canal, l.titulo, cidade!.chave)) : { tipo: "erro", frase: "Esse lugar não existe mais." })), true;
+    if (!l || !canal) return mostrar(telaPar(u, alvo, cor, { tipo: "erro", frase: "Esse lugar não existe mais." })), true;
+    const r = convidarEncontro(u, alvo, canal, l.titulo, cidade!.chave);
+    const e = ENCONTROS.pegar([u, alvo].sort().join(":"));
+    if (r.ok && e) return mostrar(telaMomento(momentoDoEncontro(u, alvo, l.titulo, false, 0, e.ate), cor, alvo, r.frase)), true;
+    return mostrar(telaPar(u, alvo, cor, res(r))), true;
   }
   if (acao === "shipcom" && i.isUserSelectMenu()) {
     const outro = i.values[0] ?? "";
