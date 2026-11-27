@@ -189,7 +189,7 @@ test("menus de empresas cabem no Discord: até 25 opções por menu (públicas e
 test("CEO: promove (não a CEO), rebaixa e demite só na própria empresa; o cargo com faculdade pede o diploma", async () => {
   const C = await import("../src/sistemas/ceo.ts");
   const ceo = indiceDoCeo(prefeitura);
-  for (const u of ["chefe", "func", "outro"]) { ficha(u, 9); nivel(u, 50); }
+  for (const u of ["chefe", "func", "outro"]) { ficha(u, 12); nivel(u, 50); }
   J.EMPREGOS.gravar("chefe", { empresa: "prefeitura", cargo: ceo, desde: 0, turnos: 500 });
   J.EMPREGOS.gravar("func", { empresa: "prefeitura", cargo: 0, desde: 0, turnos: 500 });
   J.EMPREGOS.gravar("outro", { empresa: "konbini", cargo: 0, desde: 0, turnos: 0 });

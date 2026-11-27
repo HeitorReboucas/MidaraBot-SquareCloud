@@ -61,12 +61,12 @@ export interface Nivel { salario: Record<TipoDeEmpresa, Faixa>; vagas: Faixa; at
  * e o sorteio por empresa. Um bem grande (apartamento, carro) ainda pede semanas de turno do primeiro cargo.
  */
 export const NIVEIS_DE_CARGO: [Nivel, Nivel, Nivel] = [
-  { salario: { publica: [1_120, 1_760], comercio: [960, 1_600] }, vagas: [10, 20], atributo: [4, 6], nivel: [8, 15], turnos: [0, 0] },
-  { salario: { publica: [1_840, 2_640], comercio: [1_600, 2_400] }, vagas: [5, 15], atributo: [5, 8], nivel: [16, 26], turnos: [20, 45] },
-  { salario: { publica: [2_720, 3_840], comercio: [2_400, 3_520] }, vagas: [1, 5], atributo: [6, 9], nivel: [28, 40], turnos: [60, 100] },
+  { salario: { publica: [1_120, 1_760], comercio: [960, 1_600] }, vagas: [10, 20], atributo: [5, 7], nivel: [8, 15], turnos: [0, 0] },
+  { salario: { publica: [1_840, 2_640], comercio: [1_600, 2_400] }, vagas: [5, 15], atributo: [6, 10], nivel: [16, 26], turnos: [20, 45] },
+  { salario: { publica: [2_720, 3_840], comercio: [2_400, 3_520] }, vagas: [1, 5], atributo: [7, 11], nivel: [28, 40], turnos: [60, 100] },
 ];
-/** O CEO: uma vaga, o maior salário e os maiores requisitos. */
-export const NIVEL_CEO: Nivel = { salario: { publica: [4_160, 5_600], comercio: [3_840, 5_200] }, vagas: [1, 1], atributo: [7, 10], nivel: [40, 50], turnos: [120, 180] };
+/** O CEO: uma vaga, o maior salário e os maiores requisitos. Os atributos subiram ×1,2 em 26/11/2026 (o potencial foi a 3×). */
+export const NIVEL_CEO: Nivel = { salario: { publica: [4_160, 5_600], comercio: [3_840, 5_200] }, vagas: [1, 1], atributo: [8, 12], nivel: [40, 50], turnos: [120, 180] };
 
 const mistura = (a: Faixa, b: Faixa, t: number): Faixa => [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t)];
 /** O nível do cargo `n` numa empresa de `total` cargos. */

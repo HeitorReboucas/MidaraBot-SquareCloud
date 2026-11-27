@@ -100,7 +100,7 @@ function empregoEmTexto(u: string, vaga: Vaga): { emoji: string; texto: string }
   const e = emp && empresaPorId(emp.empresa);
   if (!emp || !e) return null;
   const cargo = cargosDe(e)[emp.cargo]?.nome ?? "?";
-  return { emoji: e.emoji, texto: `${cargo} em ${e.nome}${vaga === "meio" ? " ・ meio período" : ""} ・ ${num(emp.turnos)} turno(s)` };
+  return { emoji: e.emoji, texto: `${cargo} em ${e.nome}${vaga === "meio" ? " ・ meio período" : ""} ・ experiência: ${num(emp.turnos)} turno(s)` };
 }
 
 function experienciaDe(u: string): Vitrine["experiencia"] {

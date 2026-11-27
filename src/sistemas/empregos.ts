@@ -167,7 +167,7 @@ export function requisitos(u: string, e: Empresa, cargo: number, turnosNaEmpresa
     { texto: `${at.emoji} ${at.nome} ${c.reqAtributo}`, ok: !!f && atributoDe(u, e.atributo) >= c.reqAtributo },
     { texto: `🌟 Nível ${c.reqNivel}`, ok: nivel >= c.reqNivel },
   ];
-  if (c.reqTurnos) lista.push({ texto: `🕐 ${c.reqTurnos} turnos na empresa`, ok: turnosNaEmpresa >= c.reqTurnos });
+  if (c.reqTurnos) lista.push({ texto: `⏳ Tempo de experiência: ${c.reqTurnos} turnos`, ok: turnosNaEmpresa >= c.reqTurnos });
   // Estudo (src/data/estudos.ts): o degrau do técnico ou a faculdade da área, com diploma.
   if (c.estudo) lista.push({ texto: textoDaExigencia(c.estudo), ok: cumpreExigencia(u, c.estudo) });
   return lista;

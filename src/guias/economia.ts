@@ -119,7 +119,7 @@ function seusEmpregos(u: string, nome: string): Secao[] {
     const cargos = cargosDe(e);
     const teto = vaga === "meio" ? Math.min(CARGO_MAXIMO_MEIO, cargos.length - 1) : cargos.length - 1;
     const proximo = emp.cargo < teto ? cargos[emp.cargo + 1] : null;
-    linhas.push(`${e.emoji} **${e.nome}** · ${cargos[emp.cargo]?.nome ?? "?"}${vaga === "meio" ? " (meio período)" : ""} · ${num(emp.turnos)} turnos`);
+    linhas.push(`${e.emoji} **${e.nome}** · ${cargos[emp.cargo]?.nome ?? "?"}${vaga === "meio" ? " (meio período)" : ""} · tempo de experiência: ${num(emp.turnos)} turnos`);
     linhas.push(nota(proximo ? `Próximo: ${proximo.nome} · ${marcaDosRequisitos(requisitos(u, e, emp.cargo + 1, emp.turnos)).replace("você já pode", "falta só a vaga")}` : "No cargo mais alto que esta vaga permite."));
   }
   return [{ emoji: "📌", titulo: `O trabalho de ${nome}`, texto: linhas.join("\n") || "Sem emprego ainda. Veja abaixo as empresas da cidade e o que cada uma pede." }];
@@ -172,8 +172,8 @@ export const EMPREGOS: Guia = {
         emoji: "🪜",
         titulo: "Degraus de carreira",
         texto: degraus.map(({ nome, n }) =>
-          `**${nome}** · ${salarios(n)} por turno\n${nota(`pede atributo ${faixa(n.atributo)}, nível ${faixa(n.nivel)}${n.turnos[1] ? `, ${faixa(n.turnos)} turnos na empresa` : ""} · ${faixa(n.vagas)} ${n.vagas[1] === 1 ? "vaga" : "vagas"}`)}`).join("\n") + "\n" +
-          nota(`Cada empresa tem de ${faixa(qtdCargos)} cargos com números próprios dentro dessas faixas (veja a lista de empresas). Promoção é automática: turnos, requisitos e vaga.`),
+          `**${nome}** · ${salarios(n)} por turno\n${nota(`pede atributo ${faixa(n.atributo)}, nível ${faixa(n.nivel)}${n.turnos[1] ? `, tempo de experiência de ${faixa(n.turnos)} turnos na empresa` : ""} · ${faixa(n.vagas)} ${n.vagas[1] === 1 ? "vaga" : "vagas"}`)}`).join("\n") + "\n" +
+          nota(`Cada empresa tem de ${faixa(qtdCargos)} cargos com números próprios dentro dessas faixas (veja a lista de empresas). Promoção é automática: tempo de experiência, requisitos e vaga.`),
       },
       {
         emoji: "⏱️",

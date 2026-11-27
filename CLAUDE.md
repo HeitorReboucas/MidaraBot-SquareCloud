@@ -254,7 +254,8 @@ Já funcionam (24/11/2026):
   id, pedido do dono): salário numa faixa por cargo (público paga mais), vagas 10-20 / 5-15 / 1-5, e **requisitos derivados do
   salário** (paga mais, pede mais; o atributo do chefe vai até 9, acima do teto de algumas raças, de propósito). Faixas em
   `NIVEIS_DE_CARGO`. Contratar: **requisitos obrigatórios** (atributo-chave e nível), vaga, orçamento e
-  **celular** na mochila (MiJobs é um app). **Turno** = bater ponto + RP no canal da empresa (300 caracteres úteis,
+  **celular** na mochila (MiJobs é um app). **Turno** = bater ponto + RP no canal da empresa (a contagem de turnos aparece para o jogador como **"Tempo de experiência"**, pedido do dono
+  26/11/2026; só o nome) (300 caracteres úteis,
   regras do XP), fecha sozinho em 3 h, 1 por dia; paga na conta; caixa vazio deixa **pendente**. Promoção automática
   (turnos + requisitos + vaga); XP profissional (10/turno). 14 dias sem turno: desligado (DM no 12º). Dia 1: repasse
   do MiBank = o que cada empresa pagou no mês anterior. Telas pelo **/celular → 💼 MiJobs** (saiu do /perfil), com **imagens** (crachá e
@@ -277,7 +278,7 @@ Já funcionam (24/11/2026):
   vários menus, contagem `<t:R>`). 3 rodadas com tempo; o **atributo-chave ajuda**: 15 s + 2 s por ponto e margem de erro
   (6+ perdoa 1, 9+ perdoa 2). Placar: 3 acertos Excelente (+30%), 2 Bom (+10%), 1 Raspando (0%), 0 Mal (−20%).
   **Bater ponto** abre o turno como Mal e o minigame define o bônus do salário (o bônus sai do caixa); largar o jogo = Mal.
-  **Entrar é DIFÍCIL** (pedido do dono): inicial pede atributo 4-6 e nível 8-15, efetivo 5-8/16-26/20-45 turnos, chefe 6-9/28-40/60-100, e
+  **Entrar é DIFÍCIL** (pedido do dono): inicial pede atributo 5-7 e nível 8-15, efetivo 6-10/16-26/tempo de experiência de 20-45 turnos, chefe 7-11/28-40/60-100 (CEO 8-12), e
   ainda a **entrevista** = o minigame da empresa, precisa de Bom+, 1 tentativa por empresa por dia. Quem já trabalhava
   continua. `/admin empresas liberar` (entrevistas; cancela o jogo) e `/admin empresas ponto` (o ponto do turno).
 - **Economia, etapa 3: lojas** (`src/data/lojas.ts`, `src/sistemas/lojas.ts` regras, `compras.ts` telas, 25/11/2026, proposta

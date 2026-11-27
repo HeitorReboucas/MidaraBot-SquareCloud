@@ -40,7 +40,7 @@ async function telaDaEmpresa(e: Empresa): Promise<Payload> {
   const a = anexos();
   const cargos = cargosDe(e);
   const pendentes = PENDENTES.todos().filter(([, p]) => p.empresa === e.id);
-  const gente = empregados(e.id).map(([u, emp]) => `${cargos[emp.cargo]!.nome}: **${nome(u)}** ・ ${emp.turnos} turno(s)${emp.turno ? " ・ 🕐 em turno" : ""}`);
+  const gente = empregados(e.id).map(([u, emp]) => `${cargos[emp.cargo]!.nome}: **${nome(u)}** ・ experiência: ${emp.turnos} turno(s)${emp.turno ? " ・ 🕐 em turno" : ""}`);
   return cartao("staff", [
     tituloComIcone(await a.icone(e.emoji), e.emoji, e.nome, `${e.tipo === "publica" ? "Pública" : "Comércio"} ・ vista da equipe`, "brilho"),
     divisoria(),
@@ -49,7 +49,7 @@ async function telaDaEmpresa(e: Empresa): Promise<Payload> {
       `**Salários pendentes:** ${pendentes.length} (${ienes(pendentes.reduce((s, [, p]) => s + p.valor, 0))})`,
     ].join("\n")),
     divisoria(),
-    texto(cargos.map((c, n) => `**${n + 1}. ${c.nome}** ・ ${ienes(c.salario)}/turno ・ ${empregados(e.id, n).length}/${c.vagas} vaga(s)\n-# requisitos: atributo ${c.reqAtributo}, nível ${c.reqNivel}, ${c.reqTurnos} turno(s)`).join("\n")),
+    texto(cargos.map((c, n) => `**${n + 1}. ${c.nome}** ・ ${ienes(c.salario)}/turno ・ ${empregados(e.id, n).length}/${c.vagas} vaga(s)\n-# requisitos: atributo ${c.reqAtributo}, nível ${c.reqNivel}, tempo de experiência de ${c.reqTurnos} turno(s)`).join("\n")),
     divisoria(),
     texto(gente.length ? `**Funcionários**\n${gente.join("\n")}` : "-# Ninguém trabalha aqui ainda."),
     texto("-# Mudar: /admin-economia empresas editar-cargo ou caixa."),
@@ -70,9 +70,9 @@ async function telaDaPessoa(u: string): Promise<Payload> {
     tituloComIcone(await retratoDe(a, u, "💼"), "💼", `Trabalho de ${nome(u)}`, `Vista da equipe ・ <@${u}>`, "brilho"),
     divisoria(),
     texto(emp && e
-      ? `**${e.emoji} ${e.nome}** ・ ${cargosDe(e)[emp.cargo]!.nome}\n-# ${emp.turnos} turno(s) ・ desde <t:${Math.floor(emp.desde / 1000)}:d>${emp.turno ? ` ・ 🕐 em turno (${emp.turno.caracteres} car.)` : ""}`
+      ? `**${e.emoji} ${e.nome}** ・ ${cargosDe(e)[emp.cargo]!.nome}\n-# Tempo de experiência: ${emp.turnos} turno(s) ・ desde <t:${Math.floor(emp.desde / 1000)}:d>${emp.turno ? ` ・ 🕐 em turno (${emp.turno.caracteres} car.)` : ""}`
       : "Sem emprego."),
-    meio && em ? texto(`⏱️ Meio período: **${em.emoji} ${em.nome}** ・ ${cargosDe(em)[meio.cargo]!.nome} ・ ${meio.turnos} turno(s)`) : null,
+    meio && em ? texto(`⏱️ Meio período: **${em.emoji} ${em.nome}** ・ ${cargosDe(em)[meio.cargo]!.nome} ・ experiência: ${meio.turnos} turno(s)`) : null,
     pendentes.length ? texto(`-# Salários pendentes: ${pendentes.length} (${ienes(pendentes.reduce((s, [, p]) => s + p.valor, 0))})`) : null,
     texto([
       `🎮 **Minigame:** ${partida ? `${partida.modo === "entrevista" ? "entrevista" : "ponto"} na ${empresaPorId(partida.empresa)?.nome}, rodada ${partida.rodada + 1}` : "nenhum agora"}`,
@@ -280,7 +280,7 @@ export const GRUPO_EMPRESAS: Grupo = {
         .addIntegerOption((o) => o.setName("salario").setDescription("Salário por turno (M¥)").setMinValue(1))
         .addIntegerOption((o) => o.setName("atributo").setDescription("Atributo-chave pedido").setMinValue(1))
         .addIntegerOption((o) => o.setName("nivel").setDescription("Nível pedido").setMinValue(1))
-        .addIntegerOption((o) => o.setName("turnos").setDescription("Turnos pedidos").setMinValue(0)),
+        .addIntegerOption((o) => o.setName("turnos").setDescription("Tempo de experiência pedido (em turnos)").setMinValue(0)),
       autocompletar: sugerirEmpresaOuCargo,
       async executar(i) {
         const e = await empresaEscolhida(i);
@@ -298,7 +298,7 @@ export const GRUPO_EMPRESAS: Grupo = {
         const cfg = CONFIG.pegar(e.id)?.cargos ?? [];
         cfg[n] = novo;
         CONFIG.gravar(e.id, { cargos: cfg });
-        const txt = (x: typeof novo) => `${x.vagas} vagas, ${ienes(x.salario)}, req ${x.reqAtributo}/${x.reqNivel}/${x.reqTurnos}`;
+        const txt = (x: typeof novo) => `${x.vagas} vagas, ${ienes(x.salario)}, req atributo ${x.reqAtributo}, nível ${x.reqNivel}, experiência ${x.reqTurnos} turnos`;
         await log(i, `Editar cargo (${e.nome}: ${c.nome})`, "-", txt(c), txt(novo));
         await feito(i, `${e.nome}, **${c.nome}**: atualizado.`, txt(c), txt(novo));
       },

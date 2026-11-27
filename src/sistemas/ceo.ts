@@ -120,7 +120,7 @@ async function telaPainel(u: string, cor: number, recado?: Recado): Promise<Payl
       ...gente.slice(0, 20).map(([x, emp, v]) => ({
         foto: caminhoDaImagem(FICHAS.pegar(x)?.aparencia), emoji: "👤", titulo: nome(x), destaque: !!emp.turno,
         sub: `${cargos[emp.cargo]!.nome}${v === "meio" ? " (meio período)" : ""} ・ ${emp.ultimoTurno ? `último turno ${quando(emp.ultimoTurno)}` : "sem turno ainda"}${emp.turno ? " ・ trabalhando" : ""}`,
-        direita: `${emp.turnos} turno(s)`,
+        direita: `${emp.turnos} turno(s) de experiência`,
       })),
       ...itens.map((p) => ({ emoji: p.item.emoji, titulo: p.item.nome, sub: `Estoque ${p.estoque}/${p.maximo}`, direita: ienes(p.preco), apagada: !p.estoque })),
     ],
@@ -145,7 +145,7 @@ async function telaFuncionario(ceo: string, alvo: string, cor: number): Promise<
   return cartao(cor, [
     barraDoApp("MiJobs", "👑 painel do CEO"),
     tituloComIcone(await a.icone("👤"), "👤", nome(alvo), `${cargos[f.emp.cargo]!.nome} ・ ${f.e.nome}`, "brilho",
-      `-# ${f.emp.turnos} turno(s) ・ desde <t:${Math.floor(f.emp.desde / 1000)}:d>`),
+      `-# Tempo de experiência: ${f.emp.turnos} turno(s) ・ desde <t:${Math.floor(f.emp.desde / 1000)}:d>`),
     divisoria(),
     texto(prox ? `**Para ${prox.nome}:** ${req.map((r) => `${r.ok ? "✅" : "❌"} ${r.texto}`).join(" ・ ")} ・ vagas ${vagasLivres(f.e, f.emp.cargo + 1)}` : "-# Já está no cargo mais alto antes do CEO."),
     texto("-# Toda ação pede motivo, vai para o registro da equipe e avisa a pessoa no MiChat."),

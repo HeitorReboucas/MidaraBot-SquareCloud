@@ -123,9 +123,9 @@ export async function desenharCracha(d: DadosDoCracha): Promise<Buffer> {
   ]);
   const linhas = await Promise.all([
     texto(`Desde ${d.desde}${d.degrau ? ` ・ cargo ${d.degrau.n} de ${d.degrau.total}` : ""}`, 26, suave),
-    texto(`${d.turnos} turno(s) ・ M¥ ${d.salario.toLocaleString("pt-BR")} por turno`, 26, suave),
+    texto(`Experiência: ${d.turnos} turno(s) ・ M¥ ${d.salario.toLocaleString("pt-BR")} por turno`, 26, suave),
     texto(d.hoje, 26, escuro),
-    texto(d.proximo ? `Próximo: ${d.proximo.nome} (${d.turnos}/${d.proximo.turnos} turnos)` : "Topo da carreira: CEO da empresa!", 22, suave),
+    texto(d.proximo ? `Próximo: ${d.proximo.nome} (experiência ${d.turnos}/${d.proximo.turnos})` : "Topo da carreira: CEO da empresa!", 22, suave),
     texto(`XP profissional ${d.xpProfissional.toLocaleString("pt-BR")}`, 22, suave),
   ]);
   const icone = await pngDoEmoji(d.emojiDaEmpresa, 64).catch(() => null);
