@@ -41,7 +41,8 @@ import { fimDoEstudo, linhaDosEstudos } from "./estudos-telas.ts";
 import { servirPrato } from "./casa.ts";
 import { telaDoPratoPronto } from "./casa-telas.ts";
 import { atributoDe } from "./acessorios-dados.ts";
-import { premioDaDiversao } from "./lazer.ts";
+import { LAZERES, XP_DA_DIVERSAO, premioDaDiversao } from "./lazer.ts";
+import { JOGOS_DE_ESTUDO } from "./minigames/jogos-estudo.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 
@@ -324,14 +325,22 @@ async function clique(i: ButtonInteraction, acao: string, arg: string, cor: numb
   }
 }
 
-/** Fim do teste da equipe (`/admin-economia empresas testar`): só o placar, nada muda. */
+/** Fim do teste da equipe (`/admin-economia empresas testar`): só o placar, nada muda. A frase diz o que o placar
+ *  valeria DAQUELE jogo (lazer, estudo, cozinha ou emprego): o salário não tem nada a ver com o karaokê. */
 function fimDoTeste(a: Extract<Andamento, { estado: "fim" }>): Payload {
   const res = RESULTADOS[a.nivel];
   const dono = donoDoJogo(a.empresa);
+  const placar = `${res.emoji} **${res.nome}** (${a.acertos}/3).`;
+  const valeria = LAZERES[a.empresa]
+    ? `No lazer, daria **+${XP_DA_DIVERSAO[a.nivel]} XP** (em dupla, o dobro para os dois).`
+    : JOGOS_DE_ESTUDO[a.empresa]
+      ? "No vestibular e na prova, Bom ou mais passa (Excelente no vestibular ganha bolsa de 50%)."
+      : empresaPorId(a.empresa)
+        ? `Na entrevista, Bom ou mais passa; no ponto, o salário do turno ficaria com ${bonusEmTexto(res.bonus)}.`
+        : "Na cozinha de casa, o placar decide as porções: Excelente faz uma a mais, Mal queima uma.";
   return cartao("staff", [
     texto(`## 🧪 Teste: ${dono?.emoji ?? "🎮"} ${jogoDa(a.empresa)?.nome ?? a.empresa}`),
-    aviso("info", `${res.emoji} **${res.nome}** (${a.acertos}/3). Na entrevista, no vestibular e na prova, Bom ou mais passa; no ponto, o salário do turno ficaria com ${bonusEmTexto(res.bonus)}.
--# Era só um teste: nada mudou no seu personagem.`),
+    aviso("info", `${placar} ${valeria}\n-# Era só um teste: nada mudou no seu personagem.`),
   ], { efemera: true, modulo: "sistema" });
 }
 

@@ -6,7 +6,9 @@
 // sendo que ali você é o visitante). Todos usam só botões e menus (nada de formulário), porque EM DUPLA o jogo é uma
 // mensagem pública no canal e os dois jogam nela, revezando (lazer.ts, ids lazj:mg:...).
 //   🎤 Karaokê: a letra passa na tela; cante os trechos na ordem (um trecho é de outra música).
-//   🎳 Boliche: sobraram pinos; mire onde a bola derruba MAIS (a bola leva a coluna dela e as vizinhas).
+//   🎳 Boliche: sobraram pinos; mire onde a bola derruba MAIS. Regra do DOMINÓ (escolhida pelo dono no mesmo dia: a regra
+//      antiga, "a coluna e as vizinhas", não aparecia no desenho): a bola segue a linha reta e derruba os pinos EM CIMA dela;
+//      cada pino que cai derruba os dois logo atrás dele, na diagonal (como no boliche de verdade).
 //   🕹️ Fliperama: decore o combo do chefão e repita; o combo cresce a cada rodada (4, 5, 6 golpes).
 //   ⛸️ Patinação: monte o programa que a técnica pediu (pontos e uma pista).
 //   🎡 Yumeland: barraca de tiro ao alvo; acerte só os 3 alvos da rodada no meio dos parecidos.
@@ -75,10 +77,22 @@ const karaoke: Jogo<Karaoke> = {
 /** Coluna de cada pino (1 na frente, 7-10 no fundo), de −3 (esquerda) a +3 (direita). */
 export const COLUNA_DO_PINO: Record<number, number> = { 1: 0, 2: -1, 3: 1, 4: -2, 5: 0, 6: 2, 7: -3, 8: -1, 9: 1, 10: 3 };
 const FILEIRAS = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]];
-/** As miras: a bola derruba os pinos da coluna dela e das vizinhas. */
-export const MIRAS = [-2, -1, 0, 1, 2] as const;
-const LETRA_DA_MIRA = ["A", "B", "C", "D", "E"];
-export const derrubados = (mira: number, emPe: readonly number[]) => emPe.filter((p) => Math.abs(COLUNA_DO_PINO[p]! - mira) <= 1).length;
+/** As miras: uma por coluna (A na esquerda, G na direita). */
+export const MIRAS = [-3, -2, -1, 0, 1, 2, 3] as const;
+const LETRA_DA_MIRA = ["A", "B", "C", "D", "E", "F", "G"];
+/** Os dois pinos logo atrás de cada um, na diagonal (o de trás de fileira não derruba ninguém). */
+export const PINOS_ATRAS: Readonly<Record<number, readonly number[]>> = { 1: [2, 3], 2: [4, 5], 3: [5, 6], 4: [7, 8], 5: [8, 9], 6: [9, 10] };
+/** Quais caem: os em pé em cima da linha e, em cadeia, os em pé logo atrás de cada um que caiu. */
+export function quedas(mira: number, emPe: readonly number[]): number[] {
+  const caem = new Set(emPe.filter((p) => COLUNA_DO_PINO[p] === mira));
+  // Da frente para o fundo: o pino só derruba quem está atrás dele, então uma passada em ordem crescente basta.
+  for (const p of [...emPe].sort((a, b) => a - b)) {
+    if (!caem.has(p)) continue;
+    for (const q of PINOS_ATRAS[p] ?? []) if (emPe.includes(q)) caem.add(q);
+  }
+  return [...caem].sort((a, b) => a - b);
+}
+export const derrubados = (mira: number, emPe: readonly number[]) => quedas(mira, emPe).length;
 /** A mira que derruba mais (null se houver empate no topo). */
 export function melhorMira(emPe: readonly number[]): number | null {
   const contas = MIRAS.map((m) => derrubados(m, emPe));
@@ -88,7 +102,7 @@ export function melhorMira(emPe: readonly number[]): number | null {
 interface Spare { emPe: number[] }
 const boliche: Jogo<Spare> = {
   nome: "O spare",
-  instrucao: "Sobraram pinos em pé: jogue a bola na mira que derruba **mais pinos**. A bola leva a coluna dela e as **vizinhas**.",
+  instrucao: "Sobraram pinos em pé: jogue a bola na seta que derruba **mais pinos**. Ela derruba os que estão **na linha**, e cada pino que cai derruba os **dois logo atrás** dele.",
   sortear(sorte) {
     // Sorteia sobras até ter uma mira melhor que todas (sem empate) que derrube 2 ou mais.
     for (let i = 0; i < 500; i++) {
@@ -99,7 +113,7 @@ const boliche: Jogo<Spare> = {
     return { emPe: [4, 7, 8, 10] };
   },
   corpo(d) {
-    // A pista vista de cima, num bloco de largura fixa: ● em pé, · caído; embaixo, as miras A-E nas colunas delas.
+    // A pista vista de cima, num bloco de largura fixa: ● em pé, · caído; embaixo, as setas A-G nas colunas delas.
     const pos = (col: number) => (col + 3) * 3 + 1;
     const fileira = (pinos: number[]) => {
       const l = Array(22).fill(" ");
@@ -111,9 +125,9 @@ const boliche: Jogo<Spare> = {
     const pista = [...FILEIRAS.map(fileira), "─".repeat(21), miras.join("").trimEnd()].join("\n");
     return comCena(
       () => desenharPista({ emPe: d.emPe, colunaDoPino: COLUNA_DO_PINO, miras: MIRAS, letras: LETRA_DA_MIRA }),
-      `Pista do boliche: ${d.emPe.length} pinos em pé (${d.emPe.join(", ")}). Setas de mira A a E.`,
+      `Pista do boliche: ${d.emPe.length} pinos em pé (${d.emPe.join(", ")}). Setas A a G, uma por coluna.`,
       [texto(`🎳 **Pinos em pé: ${d.emPe.length}**\n\`\`\`ansi\n${pista}\n\`\`\``)],
-      [linha(...MIRAS.map((_, n) => botao({ id: `mg:b:${n}`, rotulo: `Mira ${LETRA_DA_MIRA[n]}`, emoji: "🎳", estilo: ButtonStyle.Primary })))],
+      grade(MIRAS.map((_, n) => botao({ id: `mg:b:${n}`, rotulo: `Seta ${LETRA_DA_MIRA[n]}`, emoji: "🎳", estilo: ButtonStyle.Primary }))),
     );
   },
   julgar(d, r) {

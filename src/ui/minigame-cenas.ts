@@ -1,7 +1,8 @@
 // CENAS dos minigames em imagem (pedido do dono, 27/11/2026: os jogos refeitos "sem imagem ou painel não combinam"). Cada
 // jogo desenha o lugar onde a coisa acontece, DEITADO (1200 de largura, como as outras telas), e os botões e menus ficam
 // embaixo, no container. O arquivo recebe os dados prontos e não lê sistema (regra de src/ui/).
-//   🎳 a pista do boliche (pinos de cima, setas de mira A–E no chão, como nas pistas de verdade)
+//   🎳 a pista do boliche (pinos de cima, setas A–G no chão como nas pistas de verdade, a linha reta de cada uma atravessando a
+//      pista inteira, e o quadro com o desenho da regra do dominó)
 //   ☕ o BALCÃO: a pessoa, o balão da fala e o quadro (cardápio, tabela da casa). Serve ao pedido do jeito do cliente (6
 //      jogos), ao chá, à lavanderia e à patinação (com o chão de gelo)
 //   🛫 a prancheta da inspeção antes do voo
@@ -64,17 +65,17 @@ export async function desenharPista(d: PistaDoBoliche): Promise<Buffer> {
     }),
     `<polygon points="${cx - l0 / 2},${y0} ${cx + l0 / 2},${y0} ${cx + largura(250) / 2},250 ${cx - largura(250) / 2},250" fill="#FFF4E2" opacity="0.35"/>`,
   );
-  // As miras: setas no chão e a linha pontilhada até os pinos (por onde a bola passa).
+  // As setas no chão e a LINHA RETA de cada uma até o fundo da pista (por onde a bola passa, por baixo dos pinos).
   const ySeta = 450;
   for (const [n, m] of d.miras.entries()) {
     const x = xDa(m, ySeta);
     t.svg.push(
-      `<line x1="${x}" y1="${ySeta - 10}" x2="${xDa(m, 255)}" y2="255" stroke="#FF5FA2" stroke-width="3" stroke-dasharray="4 10" opacity="0.55"/>`,
-      `<polygon points="${x},${ySeta - 26} ${x - 17},${ySeta + 8} ${x + 17},${ySeta + 8}" fill="#FF5FA2" stroke="#FFFFFF" stroke-width="3"/>`,
-      `<circle cx="${x}" cy="${ySeta + 48}" r="24" fill="#FFFFFF" stroke="#FF5FA2" stroke-width="4"/>`,
+      `<line x1="${x}" y1="${ySeta - 10}" x2="${xDa(m, y0 + 6)}" y2="${y0 + 6}" stroke="#FF5FA2" stroke-width="3" stroke-dasharray="4 9" opacity="0.6"/>`,
+      `<polygon points="${x},${ySeta - 22} ${x - 14},${ySeta + 6} ${x + 14},${ySeta + 6}" fill="#FF5FA2" stroke="#FFFFFF" stroke-width="3"/>`,
+      `<circle cx="${x}" cy="${ySeta + 44}" r="21" fill="#FFFFFF" stroke="#FF5FA2" stroke-width="4"/>`,
     );
-    const r = await centrado(t, d.letras[n]!, 30, "#C2336F", x, 0);
-    t.pecas.at(-1)!.top = Math.round(ySeta + 48 - r.h / 2);
+    const r = await centrado(t, d.letras[n]!, 26, "#C2336F", x, 0);
+    t.pecas.at(-1)!.top = Math.round(ySeta + 44 - r.h / 2);
   }
   // Os pinos, do fundo para a frente. Em pé = branco com listras; caído = só a marca no chão.
   const FILEIRAS = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]];
@@ -106,15 +107,28 @@ export async function desenharPista(d: PistaDoBoliche): Promise<Buffer> {
   await porIcone(t, "🎳", 64, qx + 24, qy + 22);
   await escrever(t, "O spare", 36, "#5B2A86", qx + 100, qy + 26, ql - 120);
   await escrever(t, "sobraram pinos", 20, "#9A6BC0", qx + 102, qy + 70, ql - 120);
-  await centrado(t, String(d.emPe.length), 96, "#C2336F", qx + ql / 2, qy + 120);
-  await centrado(t, d.emPe.length === 1 ? "pino em pé" : "pinos em pé", 24, "#5B2A86", qx + ql / 2, qy + 248);
-  const regra = await paragrafoMarcado(
-    `<span foreground="${TINTA}">A bola derruba a </span><span foreground="#C2336F">coluna da seta</span><span foreground="${TINTA}"> e as </span><span foreground="#C2336F">duas vizinhas</span><span foreground="${TINTA}">. Escolha a seta que derruba mais.</span>`,
-    22, ql - 56,
+  await centrado(t, String(d.emPe.length), 80, "#C2336F", qx + ql / 2, qy + 120);
+  await centrado(t, d.emPe.length === 1 ? "pino em pé" : "pinos em pé", 24, "#5B2A86", qx + ql / 2, qy + 236);
+  // A regra do dominó em desenho: a linha passa no pino da frente, ele cai e derruba os dois de trás (setas).
+  const mx = qx + 66, my = qy + 380;
+  const pino = (x: number, y: number, caiu: boolean) =>
+    `<circle cx="${x}" cy="${y}" r="13" fill="${caiu ? "#FFD3E4" : "#FFFFFF"}" stroke="${caiu ? "#C2336F" : "#8A7F96"}" stroke-width="3"/>`;
+  const seta = (x1: number, y1: number, x2: number, y2: number) =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#C2336F" stroke-width="3" marker-end="url(#ponta)"/>`;
+  t.svg.push(
+    `<line x1="${mx}" y1="${my + 62}" x2="${mx}" y2="${my - 70}" stroke="#FF5FA2" stroke-width="3" stroke-dasharray="4 7"/>`,
+    `<circle cx="${mx}" cy="${my + 54}" r="11" fill="#FF5FA2"/>`,
+    seta(mx - 8, my - 12, mx - 30, my - 38), seta(mx + 8, my - 12, mx + 30, my - 38),
+    pino(mx, my, true), pino(mx - 38, my - 50, true), pino(mx + 38, my - 50, true),
   );
-  t.pecas.push({ input: regra.input, left: qx + 28, top: qy + 306 });
+  const regra = await paragrafoMarcado(
+    `<span foreground="${TINTA}">A bola derruba os pinos </span><span foreground="#C2336F">na linha</span><span foreground="${TINTA}">. Cada pino que cai derruba os </span><span foreground="#C2336F">dois logo atrás</span><span foreground="${TINTA}">.</span>`,
+    20, ql - 150,
+  );
+  t.pecas.push({ input: regra.input, left: qx + 120, top: qy + 300 });
   t.svg.push(sakura(qx + ql - 30, qy + qa - 30, 16, 20, "#F7B6D8", "#FFFFFF", 0.9), brilho(qx + ql - 64, qy + qa - 52, 7, "#E7C8FF"));
-  const defs = `<linearGradient id="noite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1745"/><stop offset="1" stop-color="#4A2A6E"/></linearGradient>` +
+  const defs = `<marker id="ponta" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#C2336F"/></marker>` +
+    `<linearGradient id="noite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1745"/><stop offset="1" stop-color="#4A2A6E"/></linearGradient>` +
     `<linearGradient id="madeira" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4D3A1"/><stop offset="1" stop-color="#E2AF72"/></linearGradient>`;
   const fundo = `<rect width="${L}" height="${A}" rx="36" fill="url(#noite)"/>` +
     Array.from({ length: 14 }, (_, n) => brilho(40 + ((n * 97) % 760), 20 + ((n * 53) % 60), 2 + (n % 3), "#FFD6F0", 0.7)).join("") +

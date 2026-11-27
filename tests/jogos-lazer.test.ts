@@ -64,7 +64,7 @@ test("🎤 karaokê: trechos na ordem; o trecho de outra música e a ordem errad
   }
 });
 
-test("🎳 boliche: sempre há UMA mira melhor, e só ela acerta", () => {
+test("🎳 boliche (dominó): sempre há UMA seta melhor, e só ela acerta", () => {
   const k = "osaka_boliche-strike";
   for (let n = 1; n <= 200; n++) {
     const d = jogo(k).sortear(semente(n)) as { emPe: number[] };
@@ -75,9 +75,13 @@ test("🎳 boliche: sempre há UMA mira melhor, e só ela acerta", () => {
       assert.equal(v.fim && v.certo, x === m);
     }
   }
-  // A bola derruba a coluna dela e as vizinhas: mira no centro com 1, 2, 3, 5 em pé derruba os 4 (colunas −1, 0, +1).
-  assert.equal(JL.derrubados(0, [1, 2, 3, 5]), 4);
-  assert.equal(JL.derrubados(-2, [1, 2, 3, 5]), 1);
+  // A linha derruba os pinos em cima dela; cada um que cai derruba os dois de trás, em cadeia.
+  assert.equal(JL.MIRAS.length, 7, "uma seta por coluna");
+  assert.deepEqual(JL.quedas(0, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "no 1 com tudo em pé: strike");
+  assert.deepEqual(JL.quedas(-1, [2, 4, 7, 8]), [2, 4, 7, 8], "linha no 2 e no 8; o 2 leva o 4, o 4 leva o 7");
+  assert.deepEqual(JL.quedas(-2, [2, 4, 7, 8]), [4, 7, 8], "linha no 4; ele leva o 7 e o 8 (o 2 está na frente, não cai)");
+  assert.deepEqual(JL.quedas(3, [6, 10]), [10], "o 10 sozinho não derruba ninguém (é do fundo)");
+  assert.deepEqual(JL.quedas(1, [3, 5, 9]), [3, 5, 9], "o 3 leva o 5, que leva o 9 (que também está na linha)");
 });
 
 test("🕹️ fliperama: decora, repete; o combo cresce a cada rodada (4, 5, 6)", () => {
