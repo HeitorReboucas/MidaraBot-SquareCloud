@@ -86,7 +86,7 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     lazer ? divisoria() : null,
     lazer ? secao(TIPOS_DE_LAZER[lazer.tipo].emoji, `Lazer: ${TIPOS_DE_LAZER[lazer.tipo].nome.toLowerCase()}`, [
       `🎟️ Entrada **${ienes(lazer.preco)}**: ${textoDoEfeito(lazer)}`,
-      "💞 Em dupla (com alguém nesta cidade): o efeito dobra para os dois e conta como encontro",
+      "💞 Em dupla: convide alguém desta cidade; quando a pessoa aceitar, o efeito dobra para os dois, e trocando RP aqui vira encontro",
     ], `Uma entrada por dia${lazer.vinte ? ` ・ só ${IDADE_DA_NOITE}+` : ""}`) : null,
     lavanderia ? divisoria() : null,
     lavanderia ? secao("🧺", "Lavar acessórios", `Os acessórios equipados sujos saem limpos: ${ienes(PRECO_DA_LIMPEZA)} por peça, da carteira ou da conta.`) : null,

@@ -8,8 +8,11 @@
 //   - TERMINAR: romance volta para Amizade e a afinidade cai 200; Amizade termina de vez.
 //   - SHIP: o casal (Interesse+) tem um nome de ship (gerado dos nomes, os dois mudam) e qualquer um pode SHIPPAR qualquer
 //     par (torcida); há um ranking dos mais shippados.
-//   - ENCONTRO: convite para um lugar de RP; aceito, vale 2 h; quando os dois escrevem RP lá, sobe a afinidade e os dois
-//     ganham +10% de XP por 3 h. Um por par por dia (o teto do dia da fonte "encontro").
+//   - ENCONTRO: precisa da CONFIRMAÇÃO dos dois (um convida, o outro aceita) e da INTERAÇÃO dos dois (pedido do dono,
+//     27/11/2026): no lugar, os dois trocam RP de verdade, um respondendo ao outro em até 10 min, TROCAS_DO_ENCONTRO vezes
+//     (A, B, A, B = 3 respostas). Feito isso, sobe a afinidade e os dois ganham +10% de XP por 3 h. Vale 2 h depois de
+//     aceito. Um por par por dia (o teto do dia da fonte "encontro"). A entrada de lazer em dupla também vira encontro só
+//     assim (lazer.ts: a outra pessoa aceita o convite e depois os dois escrevem).
 //   - RP JUNTOS: escrever RP no mesmo canal em até 10 min de outra pessoa sobe a afinidade dos dois (teto por dia).
 
 import { colecao, transacao } from "../data/banco.ts";
@@ -188,7 +191,16 @@ export function rankingDeShips(n = 10): { a: string; b: string; torcida: number;
 export const ENCONTRO_VALE_MS = 2 * 60 * 60 * 1000;
 export const AFINIDADE_DO_ENCONTRO = 60;
 export const BUFF_DO_ENCONTRO = { valor: 10, horas: 3 };
-export interface Encontro { de: string; para: string; canal: string; lugar: string; ate: number; aceito: boolean; escreveram: string[] }
+/** Quantas vezes um responde ao outro (em até JANELA_DO_RP_JUNTOS) para o encontro valer: A, B, A, B = 3. */
+export const TROCAS_DO_ENCONTRO = 3;
+export interface Encontro {
+  de: string; para: string; canal: string; lugar: string; ate: number; aceito: boolean;
+  /** Quem já escreveu lá (aparece na tela). */
+  escreveram: string[];
+  /** A última mensagem de RP no encontro: de quem e quando (para contar as respostas). */
+  ultimo?: { u: string; em: number };
+  trocas?: number;
+}
 export const ENCONTROS = colecao<Encontro>("encontros");
 
 export function convidarEncontro(de: string, para: string, canal: string, lugar: string, cidade: string, agora = Date.now()): Resultado {
@@ -208,8 +220,13 @@ export function aceitarEncontro(u: string, outro: string, agora = Date.now()): R
   const e = ENCONTROS.pegar(par(u, outro));
   if (!e || e.para !== u || e.ate <= agora) return erro("Esse convite não existe mais.");
   ENCONTROS.gravar(par(u, outro), { ...e, aceito: true, ate: agora + ENCONTRO_VALE_MS });
-  avisoNaConversa(u, e.de, `🌸 ${nomeDe(u)} aceitou o encontro em **${e.lugar}**. Escrevam o RP lá nas próximas 2 h!`, agora);
-  return { ok: true, frase: `Encontro aceito: escrevam o RP em **${e.lugar}** nas próximas 2 h.` };
+  avisoNaConversa(u, e.de, `🌸 ${nomeDe(u)} aceitou o encontro em **${e.lugar}**. Troquem RP lá (um respondendo ao outro) nas próximas 2 h!`, agora);
+  return { ok: true, frase: `Encontro aceito: troquem RP em **${e.lugar}** (um respondendo ao outro, ${TROCAS_DO_ENCONTRO} vezes) nas próximas 2 h.` };
+}
+/** Encontro já confirmado pelos dois (o convite de lazer em dupla, aceito): só falta a interação. */
+export function marcarEncontro(de: string, para: string, canal: string, lugar: string, agora = Date.now()): void {
+  ENCONTROS.gravar(par(de, para), { de, para, canal, lugar, ate: agora + ENCONTRO_VALE_MS, aceito: true, escreveram: [] });
+  avisoNaConversa(de, para, `🌸 Encontro em **${lugar}** confirmado pelos dois. Troquem RP lá (um respondendo ao outro) nas próximas 2 h!`, agora);
 }
 /** Convites de encontro esperando `u` responder. */
 export const encontrosPara = (u: string, agora = Date.now()) => ENCONTROS.todos().filter(([, e]) => e.para === u && !e.aceito && e.ate > agora);
@@ -235,10 +252,13 @@ export function rpNoCanal(u: string, canal: string, agora = Date.now()): string[
   RECENTES.set(canal, canalRecente);
   const concluidos: string[] = [];
   for (const [id, e] of ENCONTROS.todos()) {
-    if (!e.aceito || e.canal !== canal || e.ate <= agora || (e.de !== u && e.para !== u) || e.escreveram.includes(u)) continue;
-    const escreveram = [...e.escreveram, u];
-    if (escreveram.length < 2) {
-      ENCONTROS.gravar(id, { ...e, escreveram });
+    if (!e.aceito || e.canal !== canal || e.ate <= agora || (e.de !== u && e.para !== u)) continue;
+    // Interação dos dois: só conta a mensagem que RESPONDE à do outro (a última foi dele, há até 10 min).
+    const respondeu = !!e.ultimo && e.ultimo.u !== u && agora - e.ultimo.em <= JANELA_DO_RP_JUNTOS;
+    const trocas = (e.trocas ?? 0) + (respondeu ? 1 : 0);
+    const escreveram = e.escreveram.includes(u) ? e.escreveram : [...e.escreveram, u];
+    if (trocas < TROCAS_DO_ENCONTRO) {
+      ENCONTROS.gravar(id, { ...e, escreveram, trocas, ultimo: { u, em: agora } });
       continue;
     }
     ENCONTROS.apagar(id);
