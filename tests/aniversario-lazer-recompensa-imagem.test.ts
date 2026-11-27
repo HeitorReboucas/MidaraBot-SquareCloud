@@ -83,7 +83,7 @@ test("ingresso: solo e em dupla, com os números das tabelas", async () => {
   const l = L.LAZERES["tokyo_cinema-starlight"]!;
   assert.equal(d.efeitos[0]!.valor, `+${l.xp! * 2}%`, "em dupla, o efeito dobrado");
   assert.equal(d.pessoas.length, 2);
-  assert.ok(d.efeitos.some((e) => e.emoji === "💞"), "o encontro deu afinidade");
+  assert.ok(d.efeitos.some((e) => e.emoji === "💞"), "em dupla o ingresso marca o encontro");
   await deitada("ingresso dupla", LI.desenharIngresso(0xd9659f, d));
   LOCAIS.gravar("a", { cidade: "sapporo" });
   const s = L.entrar("a", "sapporo_onsen-jōzankei", undefined, t0);
