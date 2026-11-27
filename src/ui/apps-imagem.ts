@@ -26,6 +26,44 @@ export interface TelaDeLista extends OpcoesDaLista {
   rotulo?: string;
   /** Uma frase curta antes da lista. */
   frase?: string;
+  /** Gráfico de linha depois do resumo (pedido do dono, 27/11/2026: as cotações da bolsa e do MiCoin). */
+  grafico?: GraficoDeLinha;
+}
+
+/** Os fechamentos em ordem (o último é o de agora) e os rótulos das pontas ("30 dias", "hoje"). */
+export interface GraficoDeLinha { valores: readonly number[]; inicio: string; fim: string }
+export const ALTURA_DO_GRAFICO = 214;
+
+/** O gráfico de linha (área preenchida, verde se subiu no período e vermelha se caiu), num cartão branco. Devolve a altura. */
+async function grafico(t: Awaited<ReturnType<typeof telaDeApp>>, g: GraficoDeLinha, y: number): Promise<number> {
+  const { x, l } = AREA;
+  const a = ALTURA_DO_GRAFICO - 14;
+  t.svg.push(cartaoBranco(x, y, l, a, 22));
+  const v = g.valores.length > 1 ? g.valores : [g.valores[0] ?? 0, g.valores[0] ?? 0];
+  const min = Math.min(...v);
+  const max = Math.max(...v);
+  const folga = (max - min) * 0.12 || Math.max(1, max * 0.05);
+  const [lo, hi] = [min - folga, max + folga];
+  const gx = x + 16;
+  const gl = l - 32;
+  const gy = y + 40;
+  const ga = a - 78;
+  const px = (k: number) => gx + (k / (v.length - 1)) * gl;
+  const py = (n: number) => gy + ga - ((n - lo) / (hi - lo)) * ga;
+  const subiu = v[v.length - 1]! >= v[0]!;
+  const cor = subiu ? VERDE : VERMELHO;
+  const linha = v.map((n, k) => `${k ? "L" : "M"}${px(k).toFixed(1)} ${py(n).toFixed(1)}`).join(" ");
+  for (const f of [0, 0.5, 1]) t.svg.push(`<path d="M${gx} ${(gy + ga * f).toFixed(1)} H${gx + gl}" stroke="${tom(t.cor, 0.7)}" stroke-width="1.5" stroke-dasharray="5 6"/>`);
+  t.svg.push(`<defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cor}" stop-opacity="0.32"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></linearGradient></defs>`,
+    `<path d="${linha} L${px(v.length - 1).toFixed(1)} ${gy + ga} L${gx} ${gy + ga} Z" fill="url(#area)"/>`,
+    `<path d="${linha}" fill="none" stroke="${cor}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`,
+    `<circle cx="${px(v.length - 1).toFixed(1)}" cy="${py(v[v.length - 1]!).toFixed(1)}" r="7" fill="#FFFFFF" stroke="${cor}" stroke-width="4"/>`);
+  const fmt = (n: number) => `M¥ ${Math.round(n).toLocaleString("pt-BR")}`;
+  await escrever(t, "Fechamentos", 17, t.escuro, x + 16, y + 10);
+  await escreverDireita(t, `${fmt(min)} – ${fmt(max)}`, 15, t.suave, x + l - 16, y + 12);
+  await escrever(t, g.inicio, 14, t.suave, gx, y + a - 30);
+  await escreverDireita(t, g.fim, 14, t.suave, gx + gl, y + a - 30);
+  return ALTURA_DO_GRAFICO;
 }
 
 /** Uma tela de app com resumo (opcional), rótulo e a lista padrão. */
@@ -33,6 +71,7 @@ export async function desenharLista(cor: number, hora: string, app: { nome: stri
   const t = await telaDeApp(cor, hora, app, sub);
   let y = AREA.y;
   if (o.resumo?.length) y = (await resumo(t, y, o.resumo)) + 16;
+  if (o.grafico) y += await grafico(t, o.grafico, y);
   if (o.frase) {
     const h = await escreverParagrafo(t, o.frase, 19, t.suave, AREA.x + 4, y, AREA.l - 8, 80);
     y += h + 12;

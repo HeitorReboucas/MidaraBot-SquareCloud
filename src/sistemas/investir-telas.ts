@@ -172,6 +172,8 @@ async function telaAtivo(u: string, cor: number, ativo: string, recado?: Recado)
   const qtd = pos.qtd.toLocaleString("pt-BR", { maximumFractionDigits: 4 });
   return tela(cor, `${emojiDoAtivo(ativo)} ${nomeDoAtivo(ativo)}`, {
     resumo: [{ rotulo: "Preço", valor: ienes(Math.round(ct.preco)) }, { rotulo: "Hoje", valor: sinal(variacao(ct)), cor: corDe(variacao(ct)) }],
+    // O gráfico dos fechamentos guardados (até 30) e o preço de agora.
+    grafico: { valores: h.at(-1) === ct.preco ? h : [...h, ct.preco], inicio: `${h.length} fechamento${h.length === 1 ? "" : "s"} atrás`, fim: "agora" },
     rotulo: "Mercado e sua posição",
     linhas: [
       { emoji: "📅", titulo: "Na semana", sub: "Desde 7 fechamentos atrás", direita: sinal(desde(7)), corDireita: corDe(desde(7)) },
