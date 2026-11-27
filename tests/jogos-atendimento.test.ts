@@ -213,3 +213,17 @@ test("falas: nunca 'um(a)'/'no(a)' (cada opção tem o artigo) e o pet shop não
   const pet = fonte.slice(fonte.indexOf("const petShop"), fonte.indexOf("const brinquedos"));
   assert.ok(!/cachorro|gat[ao]\b/i.test(pet.replace(/nota: "[^"]*"/g, "")), "frase do pet shop citando a espécie");
 });
+
+test("retratos do salão (3 rostos × 6 cortes) e da delegacia (5 acessórios × 5 roupas) existem, e a repintura do cabelo troca o magenta", async () => {
+  const { existsSync } = await import("node:fs");
+  const { repintarCabelo } = await import("../src/ui/minigame-cenas.ts");
+  const sharp = (await import("sharp")).default;
+  for (const r of ["a", "b", "c"]) for (const c of ["pixie", "chanel", "longo", "franja", "rabo", "coque"]) assert.ok(existsSync(new URL(`../assets/minigames/salao/rosto_${r}_${c}.png`, import.meta.url)), `${r} ${c}`);
+  for (let a = 0; a < 5; a++) for (let o = 0; o < 5; o++) assert.ok(existsSync(new URL(`../assets/minigames/suspeitos/suspeito_${a}_${o}.png`, import.meta.url)), `${a} ${o}`);
+  // Depois de repintar de azul, não sobra magenta.
+  const png = await repintarCabelo(new URL("../assets/minigames/salao/rosto_a_longo.png", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"), "#4A7BD0", 128);
+  const { data } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
+  let magenta = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i + 3]! > 200 && data[i]! > 200 && data[i + 2]! > 200 && data[i + 1]! < 80) magenta++;
+  assert.equal(magenta, 0);
+});

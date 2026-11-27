@@ -29,6 +29,8 @@ export const SO_TWEMOJI = new Set(["🌫️", "🛞", "🔋", "🫧", "📏", "�
 export const ARTE_DA_CENA: Readonly<Record<string, string>> = {
   "🛞": "pneu", "🔋": "bateria", "🌫️": "nevoa", "🫧": "lavagem", "♨️": "ferro_de_passar", "🌡️": "termometro",
   "🥛": "leite", "🍯": "calda", "🥤": "copo_tamanho", "📏": "tamanho_do_bolo", "🌀": "giro",
+  // 🍓 e 🍑 são emojis de cargo de cor (ficam Unicode no servidor): a arte deles entra só aqui, na cena (lote 50).
+  "🍓": "morango", "🍑": "pessego", "🏛️": "coluna_romana",
 };
 async function porIcone(t: Tela, emoji: string, lado: number, x: number, y: number): Promise<void> {
   const nome = emoji.startsWith("rp:") ? emoji.slice(3) : ARTE_DA_CENA[emoji];
@@ -683,4 +685,72 @@ export async function desenharNoCenario(d: { cenario: string; cor: string; image
   t.pecas.unshift({ input: doc, left: x, top: y });
   const fundo = `<rect width="${L}" height="${A}" rx="36" fill="${tom(d.cor, 0.8)}"/>` + moldura(A, tom(d.cor, 0.2));
   return fecharNoCenario(t, A, d.cenario, fundo);
+}
+
+// ---------------- 💇🚓 Retratos com o cabelo na cor-chave (o "picrew" do salão e da delegacia) ----------------
+// O Codex desenha o cabelo em MAGENTA (#FF00FF, sombra #B000B0, brilho #FF80FF) e nada mais na imagem é magenta (lotes 51 e
+// 52): aqui o magenta vira a cor pedida, mantendo a sombra e o brilho. Um retrato serve para todas as cores de cabelo.
+
+const PASTA_RETRATOS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "minigames");
+/** O retrato (salao/rosto_a_pixie, suspeitos/suspeito_0_1...) ou null se não existe. */
+export const retratoDoJogo = (pasta: "salao" | "suspeitos", nome: string) => {
+  const f = path.join(PASTA_RETRATOS, pasta, `${nome}.png`);
+  return existsSync(f) ? f : null;
+};
+
+/** Troca o magenta (o cabelo) pela cor `hex`, guardando a luz de cada pixel (sombra mais escura, brilho puxando ao branco). */
+export async function repintarCabelo(arquivo: string, hex: string, lado: number): Promise<Buffer> {
+  const { data, info } = await sharp(readFileSync(arquivo)).resize(lado, lado).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const alvo = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+  const base = 0.299 * 255 + 0.114 * 255; // a luz do magenta puro
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3]! < 10) continue;
+    const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    // Magenta: vermelho e azul altos e parecidos, verde bem abaixo (o contorno escuro e a pele não entram).
+    if (mx < 60 || (mx - mn) / mx < 0.35 || Math.abs(r - b) > 70 || g > Math.min(r, b) * 0.75) continue;
+    const luz = (0.299 * r + 0.587 * g + 0.114 * b) / base;
+    for (let k = 0; k < 3; k++) {
+      const c = alvo[k]!;
+      data[i + k] = Math.round(luz <= 1 ? c * luz : c + (255 - c) * Math.min(1, (luz - 1) / 1.3));
+    }
+  }
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer();
+}
+
+/** A foto de referência do salão: o retrato num porta-retrato (polaroide). */
+export async function fotoDeReferencia(arquivo: string, cabelo: string): Promise<Buffer> {
+  const lado = 420;
+  const rosto = await repintarCabelo(arquivo, cabelo, lado);
+  const l = lado + 48, a = lado + 110;
+  const moldura = Buffer.from(`<svg width="${l}" height="${a}" xmlns="http://www.w3.org/2000/svg">
+    <rect width="${l}" height="${a}" rx="18" fill="#FFFDF8"/>
+    <rect x="24" y="24" width="${lado}" height="${lado}" rx="10" fill="#EAF2F6"/></svg>`);
+  return sharp(moldura).composite([{ input: rosto, left: 24, top: 24 }]).png().toBuffer();
+}
+
+export interface FilaDeSuspeitos { suspeitos: readonly { arquivo: string | null; cabelo: string }[]; letras: readonly string[] }
+
+/** A fila da delegacia: cada suspeito num cartão com a letra e a régua de altura atrás, no cenário da delegacia. */
+export async function desenharFila(d: FilaDeSuspeitos): Promise<Buffer> {
+  const t = nova("#6F8FC2");
+  const n = d.suspeitos.length, gap = 14;
+  const cl = Math.min(200, Math.floor((L - 80 - (n - 1) * gap) / n)), ca = cl + 64;
+  const A = ca + 150;
+  const x0 = Math.round((L - (n * cl + (n - 1) * gap)) / 2), y0 = 70;
+  const extras: sharp.OverlayOptions[] = [];
+  // A régua de altura atrás da fila (faixas claras).
+  t.svg.push(`<rect x="${x0 - 20}" y="${y0 - 20}" width="${n * cl + (n - 1) * gap + 40}" height="${ca + 40}" rx="24" fill="#F4F7FC" opacity="0.9"/>`);
+  for (let k = 0; k < 6; k++) t.svg.push(`<rect x="${x0 - 20}" y="${y0 + k * (ca / 6)}" width="${n * cl + (n - 1) * gap + 40}" height="2" fill="#B9C7DD" opacity="0.8"/>`);
+  for (const [i, s] of d.suspeitos.entries()) {
+    const x = x0 + i * (cl + gap);
+    t.svg.push(`<rect x="${x}" y="${y0}" width="${cl}" height="${ca}" rx="18" fill="#FFFFFF" stroke="#C9D5EA" stroke-width="3"/>`);
+    if (s.arquivo) extras.push({ input: await repintarCabelo(s.arquivo, s.cabelo, cl - 12), left: x + 6, top: y0 + 6 });
+    t.svg.push(`<circle cx="${x + cl / 2}" cy="${y0 + ca - 30}" r="22" fill="#5F7FB8" stroke="#FFFFFF" stroke-width="3"/>`);
+    const r = await centrado(t, d.letras[i]!, 26, "#FFFFFF", x + cl / 2, 0);
+    t.pecas.at(-1)!.top = Math.round(y0 + ca - 30 - r.h / 2);
+  }
+  await escrever(t, "Fila de suspeitos ・ leia o depoimento e aponte quem é", 22, "#2F4A73", x0, y0 + ca + 36, n * cl + (n - 1) * gap);
+  const fundo = `<rect width="${L}" height="${A}" rx="36" fill="#DDE7F4"/>` + moldura(A, "#8FA9D2");
+  return fecharNoCenario(t, A, "delegacia", fundo, "", extras);
 }

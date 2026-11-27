@@ -9,7 +9,8 @@ import {
 } from "discord.js";
 import { botao, imagem, linha, menu, opcoesDeMenu, texto, type Filho } from "../../ui/container.ts";
 import { desenharReferencia, desenharRequerimento, type Corte } from "../../ui/minigame-imagem.ts";
-import { desenharBalcao, desenharCartaz, desenharNoCenario } from "../../ui/minigame-cenas.ts";
+import { emojiPeloNome } from "../../data/emojis.ts";
+import { desenharBalcao, desenharCartaz, desenharFila, desenharNoCenario, fotoDeReferencia, retratoDoJogo } from "../../ui/minigame-cenas.ts";
 import { embaralhar, escolher, registrarJogos, type Jogo, type Resposta, type Sorte, type Veredito } from "./motor.ts";
 
 // ---------------- Ajudas ----------------
@@ -203,6 +204,8 @@ const TRACOS = {
   roupa: ["jaqueta de couro", "terno cinza", "moletom amarelo", "quimono", "macacão jeans"],
 } as const;
 type Suspeito = [number, number, number];
+/** A cor de cada cabelo do depoimento (o retrato tem o cabelo em magenta, repintado nesta cor). */
+const COR_DO_CABELO = ["#C8552E", "#2E2A2E", "#E8C25A", "#B4B4BC", "#4A7BD0"] as const;
 const delegacia: Jogo<{ suspeitos: Suspeito[]; culpado: number }> = {
   nome: "Retrato falado",
   instrucao: "Abra o depoimento da testemunha (clique no spoiler) e aponte o suspeito.",
@@ -224,9 +227,13 @@ const delegacia: Jogo<{ suspeitos: Suspeito[]; culpado: number }> = {
     const letras = ["A", "B", "C", "D", "E", "F"].slice(0, d.suspeitos.length);
     const depoimento = texto(`🗣️ **Depoimento** (clique para ler)\n||"Era alguém de cabelo **${TRACOS.cabelo[cab]}**, com **${TRACOS.acessorio[ace]}** e **${TRACOS.roupa[rou]}**. Saiu correndo!"||`);
     const ficha = d.suspeitos.map(([a, b, c], n) => `${letras[n]} ・ cabelo ${TRACOS.cabelo[a]} ・ ${TRACOS.acessorio[b]} ・ ${TRACOS.roupa[c]}`);
-    // Os suspeitos no cartão (a delegacia ilustrada); o depoimento fica no spoiler, embaixo, para abrir.
+    // A FILA de retratos (cabelo, acessório e roupa à vista; lote 52 do Codex); sem os retratos, o cartão com a lista.
+    // O depoimento fica no spoiler, embaixo, para abrir.
+    const comRetratos = d.suspeitos.every(([, a, r]) => retratoDoJogo("suspeitos", `suspeito_${a}_${r}`));
     return comCena(
-      () => desenharCartaz({ cenario: "delegacia", cor: "#6F8FC2", emoji: "🕵️", titulo: "Os suspeitos", sub: `${d.suspeitos.length} na sala`, linhas: ficha }),
+      () => comRetratos
+        ? desenharFila({ letras, suspeitos: d.suspeitos.map(([c, a, r]) => ({ arquivo: retratoDoJogo("suspeitos", `suspeito_${a}_${r}`), cabelo: COR_DO_CABELO[c]! })) })
+        : desenharCartaz({ cenario: "delegacia", cor: "#6F8FC2", emoji: "🕵️", titulo: "Os suspeitos", sub: `${d.suspeitos.length} na sala`, linhas: ficha }),
       `Suspeitos: ${ficha.join("; ")}`,
       [texto(ficha.map((l) => `**${l.slice(0, 1)}**${l.slice(1)}`).join("\n"))],
       [depoimento, ...grade(letras.map((l, n) => botao({ id: `mg:b:${n}`, rotulo: `Suspeito ${l}`, emoji: "🕵️" })))],
@@ -387,11 +394,15 @@ const salao: Jogo<{ corte: Corte; cabelo: string; pele: string; roupa: string }>
     roupa: escolher(["#F7B6C8", "#9ED9C3", "#A9C3F0", "#F5D68A", "#C9B2E8"], sorte),
   }),
   async corpo(d) {
-    const ref = await desenharReferencia(d.corte, d.cabelo, d.pele, d.roupa);
+    // O rosto pela pele sorteada (3 rostos do lote 51) e o corte; o cabelo magenta é repintado na cor sorteada.
+    const PELES = ["#FCE3D2", "#F1C7A5", "#D9A27C", "#A86F4C", "#7A4E33"];
+    const rosto = ["a", "a", "b", "c", "c"][Math.max(0, PELES.indexOf(d.pele))]!;
+    const retrato = retratoDoJogo("salao", `rosto_${rosto}_${d.corte}`);
+    const ref = retrato ? await fotoDeReferencia(retrato, d.cabelo) : await desenharReferencia(d.corte, d.cabelo, d.pele, d.roupa);
     const escolha = menu("mg:s", "✂️ Qual corte?", CORTES.map(([v, r, desc]) => ({ valor: v, rotulo: r, descricao: desc })));
     // A foto de referência em cima do salão (cenário do Codex).
     return comCena(
-      () => desenharNoCenario({ cenario: "salao", cor: "#9C8BD0", imagem: ref, largura: 520, placa: "A foto que o cliente trouxe" }),
+      () => desenharNoCenario({ cenario: "salao", cor: "#9C8BD0", imagem: ref, largura: retrato ? 400 : 520, placa: "A foto que o cliente trouxe" }),
       "Foto de referência do cliente",
       [imagem("attachment://referencia.png", "Referência do cliente")],
       [escolha],
@@ -449,7 +460,7 @@ const livraria: Jogo<{ livros: number[]; feitos: number }> = {
   corpo: (d) => comCena(
     () => desenharCartaz({
       cenario: "livraria", cor: "#6FA88F", emoji: "📚", titulo: "Pilha de livros", sub: `livro ${d.feitos + 1} de ${d.livros.length}`,
-      grande: `"**${LIVROS[d.livros[d.feitos]!]![0]}**"`, icones: d.livros.map((_, n) => (n < d.feitos ? "✅" : n === d.feitos ? "📕" : "📚")),
+      grande: `"**${LIVROS[d.livros[d.feitos]!]![0]}**"`, icones: d.livros.map((_, n) => (n < d.feitos ? "✅" : n === d.feitos ? "📖" : "rp:livro_fechado")),
     }),
     `Livro ${d.feitos + 1} de ${d.livros.length}: ${LIVROS[d.livros[d.feitos]!]![0]}`,
     [texto(`📕 **${LIVROS[d.livros[d.feitos]!]![0]}**\n-# Livro ${d.feitos + 1} de ${d.livros.length} ・ ${"📗".repeat(d.feitos)}${"▫️".repeat(d.livros.length - d.feitos)}`)],
@@ -512,16 +523,17 @@ const padaria = noPonto({
 
 // ---------------- 🍣 Sushi: Corte preciso (sequência de setas) ----------------
 
-const SETAS: [string, string][] = [["⬅️", "Esquerda"], ["⬆️", "Cima"], ["⬇️", "Baixo"], ["➡️", "Direita"]];
+/** [emoji, nome, arte]: a faca do sushi em cada direção (lote 50), pelo NOME (o ⬅️ continua seta nas outras telas). */
+const SETAS: [string, string, string][] = [["⬅️", "Esquerda", "faca_esquerda"], ["⬆️", "Cima", "faca_cima"], ["⬇️", "Baixo", "faca_baixo"], ["➡️", "Direita", "faca_direita"]];
 const sushi: Jogo<{ seq: number[]; feitos: number }> = {
   nome: "Corte preciso",
   instrucao: "Repita os movimentos da faca, na ordem, sem errar.",
   sortear: (sorte, _antes, dificuldade = 0) => ({ seq: Array.from({ length: 6 + dificuldade }, () => entre(0, 3, sorte)), feitos: 0 }),
   corpo: (d) => comCena(
-    () => desenharCartaz({ cenario: "sushi", cor: "#5FA3A8", emoji: "🍣", titulo: "Os movimentos da faca", sub: `${d.feitos} de ${d.seq.length}`, icones: d.seq.map((s, n) => (n < d.feitos ? "✅" : SETAS[s]![0])) }),
+    () => desenharCartaz({ cenario: "sushi", cor: "#5FA3A8", emoji: "🍣", titulo: "Os movimentos da faca", sub: `${d.feitos} de ${d.seq.length}`, icones: d.seq.map((s, n) => (n < d.feitos ? "✅" : `rp:${SETAS[s]![2]}`)) }),
     `Corte: ${d.seq.map((s, n) => (n < d.feitos ? "feito" : SETAS[s]![1])).join(", ")}`,
     [texto(`🔪 **Corte:** ${d.seq.map((s, n) => (n < d.feitos ? "✅" : SETAS[s]![0])).join(" ")}`)],
-    [linha(...SETAS.map(([e, nome], n) => botao({ id: `mg:b:${n}`, rotulo: nome, emoji: e })))],
+    [linha(...SETAS.map(([e, nome, arte], n) => botao({ id: `mg:b:${n}`, rotulo: nome, emoji: emojiPeloNome(arte, e) })))],
   ),
   julgar(d, r) {
     if (Number(umaDe(r, "b")) !== d.seq[d.feitos]) return fim(false);

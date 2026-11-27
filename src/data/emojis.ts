@@ -481,6 +481,32 @@ export const EMOJIS: Record<string, readonly string[]> = {
   // Lote 45: táxi e ônibus (usavam a arte do trem, rp_transporte).
   taxi: ["🚕"],
   onibus: ["🚌"],
+  // Lote 50 (27/11/2026): genéricos dos minigames sem arte nenhuma antes. As facas do sushi, o livro fechado, o morango
+  // (🍓 e 🍑 são cargos de cor: ficam Unicode) e a coluna romana (🏛️ já é "estudo") entram só pelo NOME.
+  chave_inglesa: ["🔧"],
+  chave_de_fenda: ["🪛"],
+  serrote: ["🪚"],
+  extintor: ["🧯"],
+  ima: ["🧲"],
+  tesoura: ["✂️"],
+  caixa_de_ferramentas: ["🧰"],
+  parafuso: ["🔩"],
+  caneta_vermelha: ["🖍️"],
+  caixa_registradora: ["🏧"],
+  imprensa: ["🖨️"],
+  caravela: ["⛵"],
+  bandeiras_meiji: ["🎌"],
+  corrente_partida: ["⛓️"],
+  capacete_antigo: ["🪖"],
+  lua_cheia: ["🌕"],
+  baguete: ["🥖"],
+  batata_frita: ["🍟"],
+  bolinha: ["🎾"],
+  ovo_marinado: ["🥚"],
+  combustivel: ["⛽"],
+  oleo: ["🛢️"],
+  vento: ["🌬️"],
+  salto_patinacao: ["⤴️"],
 };
 
 const semVariacao = (e: string) => e.replace(/️/g, "");

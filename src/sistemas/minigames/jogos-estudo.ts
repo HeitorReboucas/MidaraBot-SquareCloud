@@ -52,7 +52,7 @@ const tecnico: Jogo<{ tarefa: number; opcoes: number[] }> = {
     return { tarefa, opcoes: embaralhar([certa, ...outras], sorte) };
   },
   corpo: (d) => comCena(
-    () => desenharCartaz({ cenario: "escola", cor: "#7FA878", emoji: "🧰", titulo: "Tarefa da aula prática", grande: `**${TAREFAS[d.tarefa]![0]}**` }),
+    () => desenharCartaz({ cenario: "escola", cor: "#7FA878", emoji: "🧰", titulo: "Tarefa da aula prática", grande: `**${TAREFAS[d.tarefa]![0]}**`, icones: d.opcoes.map((n) => FERRAMENTAS[n]![0]) }),
     `Tarefa: ${TAREFAS[d.tarefa]![0]}`,
     [texto(`🧰 **Tarefa da aula prática:**\n> ${TAREFAS[d.tarefa]![0]}`)],
     grade(d.opcoes.map((n) => botao({ id: `mg:b:${n}`, rotulo: FERRAMENTAS[n]![1], emoji: FERRAMENTAS[n]![0] }))),
