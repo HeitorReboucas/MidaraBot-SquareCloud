@@ -263,3 +263,37 @@ test("cozinha de casa: um jogo por receita, as 6 etapas julgadas (com o motivo) 
     assert.equal(tela.files?.[0]?.name, ["fogo", "frigideira"].includes(e) ? "mesa.gif" : "mesa.png", e);
   }
 });
+
+test("dificuldade em todos os jogos: as 3 telas cabem no Discord e o que cresce cresce", async () => {
+  for (const e of EMPRESAS) {
+    ficha(`dif-${e.id}`, 5);
+    for (const dificuldade of [0, 1, 2]) {
+      const p = M.iniciarPartida(`dif-${e.id}`, e.id, "turno", Date.now(), Math.random, 0, dificuldade)!;
+      const tela = await telaDoMinigame(p, 0xd9659f);
+      assert.deepEqual(foraDosLimitesV2(medirV2(tela.components)), [], `${e.id} (dificuldade ${dificuldade})`);
+    }
+  }
+  const tam = (id: string, campo: string, dificuldade: number) => ((JOGOS[id]!.sortear(Math.random, undefined, dificuldade) as Record<string, unknown[]>)[campo]!).length;
+  assert.deepEqual([0, 1, 2].map((d) => tam("delegacia", "suspeitos", d)), [4, 5, 6]);
+  assert.deepEqual([0, 1, 2].map((d) => tam("banco", "itens", d)), [2, 3, 4]);
+  assert.deepEqual([0, 1, 2].map((d) => tam("sushi", "seq", d)), [6, 7, 8]);
+  assert.deepEqual([0, 1, 2].map((d) => tam("livraria", "livros", d)), [3, 4, 5]);
+  assert.deepEqual([0, 1, 2].map((d) => tam("hotel", "reservas", d)), [4, 5, 6]);
+  assert.deepEqual([0, 1, 2].map((d) => tam("jornal", "linhas", d)), [5, 6, 7]);
+  // Delegacia: só um suspeito bate com o depoimento, mesmo com 6.
+  for (let n = 0; n < 30; n++) {
+    const d = JOGOS.delegacia!.sortear(Math.random, undefined, 2) as { suspeitos: number[][]; culpado: number };
+    assert.equal(new Set(d.suspeitos.map(String)).size, d.suspeitos.length, "nenhum suspeito repetido");
+  }
+  // Hospital: o caso difícil é julgado pela lista dele.
+  for (let n = 0; n < 40; n++) {
+    const d = JOGOS.hospital!.sortear(Math.random, undefined, 2) as { caso: number; dificil?: boolean };
+    const certas = ["vermelha", "amarela", "verde"].filter((cor) => (JOGOS.hospital!.julgar(d, { tipo: "menu", valores: { s: [cor] } }, 0, ctx()) as { certo: boolean }).certo);
+    assert.equal(certas.length, 1);
+  }
+  // No ponto: a folga encolhe (1,5 s vale no nível 0 e não no 2).
+  const pao = JOGOS.padaria!.sortear(Math.random) as { espera: number };
+  const naHora = pao.espera * 1000 + 1500;
+  assert.ok((JOGOS.padaria!.julgar(pao, botao("tirar"), naHora, { ...ctx(), dificuldade: 0 }) as { certo: boolean }).certo);
+  assert.ok(!(JOGOS.padaria!.julgar(pao, botao("tirar"), naHora, { ...ctx(), dificuldade: 2 }) as { certo: boolean }).certo);
+});

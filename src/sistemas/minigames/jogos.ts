@@ -93,10 +93,12 @@ interface Requerimento { numero: number; nome: string; pedido: string; validade:
 const prefeitura: Jogo<Requerimento> = {
   nome: "Carimbo certo",
   instrucao: "Aprove só o requerimento com **assinatura**, **carimbo do setor** e dentro da **validade**.",
-  sortear(sorte) {
+  sortear(sorte, _antes, dificuldade = 0) {
     const defeito = sorte() < 0.45 ? null : escolher(["assinatura", "carimbo", "validade"] as const, sorte);
     const agora = Date.now();
-    const dias = defeito === "validade" ? -entre(1, 30, sorte) : entre(1, 90, sorte);
+    // Dificuldade: a validade chega perto de hoje (venceu ontem / vale até amanhã), o olho tem que conferir a data.
+    const perto = dificuldade >= 1;
+    const dias = defeito === "validade" ? -entre(1, perto ? 3 : 30, sorte) : entre(perto ? 0 : 1, perto ? 4 : 90, sorte);
     return {
       numero: entre(1, 9999, sorte), nome: escolher(NOMES, sorte),
       pedido: escolher(["Alvará de funcionamento", "Licença de festival", "Mudança de endereço", "Reforma de fachada", "Food truck na praça", "Poda de árvore"], sorte),
@@ -140,13 +142,26 @@ const CASOS: [string, Pulseira][] = [
   ["Dor de garganta leve, sem febre", "verde"],
   ["Unha encravada incomodando ao andar", "verde"],
 ];
-const hospital: Jogo<{ caso: number; nome: string; idade: number }> = {
+/** Casos traiçoeiros (parecem leves e não são, ou o contrário): entram do cargo do meio em diante. */
+const CASOS_DIFICEIS: [string, Pulseira][] = [
+  ["Dor de cabeça súbita, \"a pior da vida\", começou há uma hora", "vermelha"],
+  ["Desde a manhã está confuso(a), com a fala enrolada e um lado do rosto caído", "vermelha"],
+  ["Febre alta com manchinhas roxas que não somem ao apertar", "vermelha"],
+  ["Dor no peito que piora ao respirar fundo, depois de uma gripe", "amarela"],
+  ["Torceu o joelho no futebol, mas consegue andar mancando", "verde"],
+  ["Queimadura pequena no dedo, com uma bolhinha", "verde"],
+  ["Desmaiou de manhã, acordou logo e agora está bem, mas está grávida", "amarela"],
+];
+const hospital: Jogo<{ caso: number; dificil?: boolean; nome: string; idade: number }> = {
   nome: "Triagem",
   instrucao: "Dê a pulseira certa: 🔴 emergência, 🟡 urgente, 🟢 pode esperar.",
-  sortear: (sorte) => ({ caso: Math.floor(sorte() * CASOS.length), nome: escolher(NOMES, sorte), idade: entre(18, 80, sorte) }),
+  sortear: (sorte, _antes, dificuldade = 0) => {
+    const dificil = dificuldade >= 1 && sorte() < 0.35 + 0.25 * dificuldade;
+    return { caso: Math.floor(sorte() * (dificil ? CASOS_DIFICEIS : CASOS).length), dificil, nome: escolher(NOMES, sorte), idade: entre(18, 80, sorte) };
+  },
   corpo: (d) => ({
     filhos: [
-      texto(`🩺 **${d.nome}**, ${d.idade} anos\n> ${CASOS[d.caso]![0]}`),
+      texto(`🩺 **${d.nome}**, ${d.idade} anos\n> ${(d.dificil ? CASOS_DIFICEIS : CASOS)[d.caso]![0]}`),
       menu("mg:s", "🏷️ Qual pulseira?", [
         { valor: "vermelha", rotulo: "Vermelha: emergência", emoji: "🔴", descricao: "Atender agora: risco de vida" },
         { valor: "amarela", rotulo: "Amarela: urgente", emoji: "🟡", descricao: "Atender logo, mas sem risco imediato" },
@@ -154,7 +169,7 @@ const hospital: Jogo<{ caso: number; nome: string; idade: number }> = {
       ]),
     ],
   }),
-  julgar: (d, r) => fim(umaDe(r, "s") === CASOS[d.caso]![1]),
+  julgar: (d, r) => fim(umaDe(r, "s") === (d.dificil ? CASOS_DIFICEIS : CASOS)[d.caso]![1]),
 };
 
 // ---------------- 🚓 Delegacia: Retrato falado (depoimento em spoiler + 4 suspeitos) ----------------
@@ -168,21 +183,27 @@ type Suspeito = [number, number, number];
 const delegacia: Jogo<{ suspeitos: Suspeito[]; culpado: number }> = {
   nome: "Retrato falado",
   instrucao: "Abra o depoimento da testemunha (clique no spoiler) e aponte o suspeito.",
-  sortear(sorte) {
+  sortear(sorte, _antes, dificuldade = 0) {
     const c: Suspeito = [entre(0, 4, sorte), entre(0, 4, sorte), entre(0, 4, sorte)];
     const outro = (n: number) => (n + entre(1, 4, sorte)) % 5;
-    const iscas: Suspeito[] = [[outro(c[0]), c[1], c[2]], [c[0], outro(c[1]), c[2]], [c[0], c[1], outro(c[2])]];
+    // Cada isca difere em UM traço; a dificuldade põe mais iscas (4, 5, 6 suspeitos), sem repetir nenhuma.
+    const iscas: Suspeito[] = [];
+    for (let i = 0; iscas.length < 3 + dificuldade && i < 60; i++) {
+      const t = i % 3;
+      const isca = c.map((v, k) => (k === t ? outro(v) : v)) as Suspeito;
+      if (!iscas.some((x) => String(x) === String(isca))) iscas.push(isca);
+    }
     const suspeitos = embaralhar([c, ...iscas], sorte);
     return { suspeitos, culpado: suspeitos.indexOf(c) };
   },
   corpo(d) {
     const [cab, ace, rou] = d.suspeitos[d.culpado]!;
-    const letras = ["A", "B", "C", "D"];
+    const letras = ["A", "B", "C", "D", "E", "F"].slice(0, d.suspeitos.length);
     return {
       filhos: [
         texto(`🗣️ **Depoimento**\n||"Era alguém de cabelo **${TRACOS.cabelo[cab]}**, com **${TRACOS.acessorio[ace]}** e **${TRACOS.roupa[rou]}**. Saiu correndo!"||`),
         texto(d.suspeitos.map(([a, b, c], n) => `**${letras[n]}** ・ cabelo ${TRACOS.cabelo[a]} ・ ${TRACOS.acessorio[b]} ・ ${TRACOS.roupa[c]}`).join("\n")),
-        linha(...letras.map((l, n) => botao({ id: `mg:b:${n}`, rotulo: `Suspeito ${l}`, emoji: "🕵️" }))),
+        ...grade(letras.map((l, n) => botao({ id: `mg:b:${n}`, rotulo: `Suspeito ${l}`, emoji: "🕵️" }))),
       ],
     };
   },
@@ -195,11 +216,11 @@ const PRODUTOS_DO_BANCO = ["Boleto da luz", "Taxa do cartório", "Parcela da mot
 const banco: Jogo<{ itens: [string, number][]; pago: number }> = {
   nome: "Troco exato",
   instrucao: "Some as contas do cliente e devolva o **troco exato** (abra o caixa).",
-  sortear(sorte) {
-    const nomes = embaralhar(PRODUTOS_DO_BANCO, sorte).slice(0, 2);
+  sortear(sorte, _antes, dificuldade = 0) {
+    const nomes = embaralhar(PRODUTOS_DO_BANCO, sorte).slice(0, 2 + dificuldade);
     const itens = nomes.map((n) => [n, entre(5, 480, sorte) * 10] as [string, number]);
     const total = itens.reduce((s, [, v]) => s + v, 0);
-    const pago = [1000, 2000, 5000, 10000, 20000].find((n) => n > total)!;
+    const pago = [1000, 2000, 5000, 10000, 20000, 50000].find((n) => n > total)!;
     return { itens, pago };
   },
   corpo: (d) => ({
@@ -221,14 +242,14 @@ const banco: Jogo<{ itens: [string, number][]; pago: number }> = {
 const escola: Jogo<{ contas: { texto: string; certa: boolean }[] }> = {
   nome: "Corrigir prova",
   instrucao: "Marque **só** as contas que o aluno acertou.",
-  sortear(sorte) {
-    const contas = Array.from({ length: 5 }, (_, n) => {
+  sortear(sorte, _antes, dificuldade = 0) {
+    const contas = Array.from({ length: 5 + dificuldade }, (_, n) => {
       const vezes = sorte() < 0.4;
       const a = vezes ? entre(3, 12, sorte) : entre(12, 89, sorte);
       const b = vezes ? entre(3, 12, sorte) : entre(12, 89, sorte);
       const real = vezes ? a * b : a + b;
       const certa = n === 0 ? true : n === 1 ? false : sorte() < 0.5;
-      const dado = certa ? real : real + (sorte() < 0.5 ? -1 : 1) * entre(1, 10, sorte);
+      const dado = certa ? real : real + (sorte() < 0.5 ? -1 : 1) * (dificuldade >= 2 ? 1 : entre(1, 10, sorte));
       return { texto: `${a} ${vezes ? "×" : "+"} ${b} = ${dado}`, certa };
     });
     return { contas: embaralhar(contas, sorte) };
@@ -292,7 +313,8 @@ export function noPonto(o: { nome: string; instrucao: string; itens: string[]; o
       texto(`🔥 **${d.pao}** ${o.onde}!\n## Fica no ponto <t:${Math.round((ctx.inicio + d.espera * 1000) / 1000)}:R>`),
       linha(botao({ id: "mg:b:tirar", rotulo: o.botao[0], emoji: o.botao[1], estilo: ButtonStyle.Danger })),
     ] }),
-    julgar: (d, _r, agora, ctx) => fim(Math.abs(agora - (ctx.inicio + d.espera * 1000)) <= FOLGA_DO_FORNO_MS),
+    // A folga encolhe com a dificuldade: 2 s, 1,5 s, 1 s.
+    julgar: (d, _r, agora, ctx) => fim(Math.abs(agora - (ctx.inicio + d.espera * 1000)) <= FOLGA_DO_FORNO_MS - 500 * (ctx.dificuldade ?? 0)),
   };
 }
 
@@ -367,8 +389,8 @@ const LIVROS: [string, string][] = [
 ];
 const livraria: Jogo<{ livros: number[]; feitos: number }> = {
   nome: "Estante certa",
-  instrucao: "Chegou uma pilha de livros: guarde **3 seguidos** na estante certa.",
-  sortear: (sorte) => ({ livros: embaralhar(LIVROS.map((_, n) => n), sorte).slice(0, 3), feitos: 0 }),
+  instrucao: "Chegou uma pilha de livros: guarde **todos, seguidos,** na estante certa.",
+  sortear: (sorte, _antes, dificuldade = 0) => ({ livros: embaralhar(LIVROS.map((_, n) => n), sorte).slice(0, 3 + dificuldade), feitos: 0 }),
   corpo: (d) => ({ filhos: [
     texto(`📕 **${LIVROS[d.livros[d.feitos]!]![0]}**\n-# Livro ${d.feitos + 1} de ${d.livros.length} ・ ${"📗".repeat(d.feitos)}${"▫️".repeat(d.livros.length - d.feitos)}`),
     linha(...ESTANTES.map((e) => botao({ id: `mg:b:${e.id}`, rotulo: e.nome, emoji: e.emoji, estilo: e.estilo }))),
@@ -384,10 +406,11 @@ const livraria: Jogo<{ livros: number[]; feitos: number }> = {
 const hotel: Jogo<{ reservas: [string, string][]; hospede: number; extras: string[] }> = {
   nome: "Check-in",
   instrucao: "Ache a reserva do hóspede: digite o nome **como está no livro** e dê o quarto dele.",
-  sortear(sorte) {
-    const nomes = embaralhar(NOMES, sorte).slice(0, 4);
-    const quartos = embaralhar(Array.from({ length: 12 }, (_, n) => String(100 * (1 + Math.floor(n / 4)) + (n % 4) + 1)), sorte);
-    return { reservas: nomes.map((n, i) => [n, quartos[i]!]), hospede: entre(0, 3, sorte), extras: quartos.slice(4, 6) };
+  sortear(sorte, _antes, dificuldade = 0) {
+    const n = 4 + dificuldade;
+    const nomes = embaralhar(NOMES, sorte).slice(0, n);
+    const quartos = embaralhar(Array.from({ length: 12 }, (_, i) => String(100 * (1 + Math.floor(i / 4)) + (i % 4) + 1)), sorte);
+    return { reservas: nomes.map((nome, i) => [nome, quartos[i]!]), hospede: entre(0, n - 1, sorte), extras: quartos.slice(n, n + 2) };
   },
   corpo(d) {
     const [sobrenome, nome] = d.reservas[d.hospede]![0].split(" ");
@@ -422,7 +445,7 @@ const SETAS: [string, string][] = [["⬅️", "Esquerda"], ["⬆️", "Cima"], [
 const sushi: Jogo<{ seq: number[]; feitos: number }> = {
   nome: "Corte preciso",
   instrucao: "Repita os movimentos da faca, na ordem, sem errar.",
-  sortear: (sorte) => ({ seq: Array.from({ length: 6 }, () => entre(0, 3, sorte)), feitos: 0 }),
+  sortear: (sorte, _antes, dificuldade = 0) => ({ seq: Array.from({ length: 6 + dificuldade }, () => entre(0, 3, sorte)), feitos: 0 }),
   corpo: (d) => ({ filhos: [
     texto(`🔪 **Corte:** ${d.seq.map((s, n) => (n < d.feitos ? "✅" : SETAS[s]![0])).join(" ")}`),
     linha(...SETAS.map(([e, nome], n) => botao({ id: `mg:b:${n}`, rotulo: nome, emoji: e }))),
@@ -444,10 +467,11 @@ const TREINOS: [string, string[]][] = [
 const academia: Jogo<{ objetivo: number; certos: string[]; opcoes: string[]; aluno: string }> = {
   nome: "Ficha de treino",
   instrucao: "Monte a ficha: escolha **todos** os exercícios do foco do aluno, e só eles.",
-  sortear(sorte) {
+  sortear(sorte, _antes, dificuldade = 0) {
     const objetivo = entre(0, 3, sorte);
     const certos = embaralhar(TREINOS[objetivo]![1], sorte).slice(0, 3);
-    const outros = TREINOS.filter((_, n) => n !== objetivo).map(([, l]) => escolher(l, sorte));
+    // Iscas: um exercício de cada outro foco, e mais um ou dois na dificuldade.
+    const outros = embaralhar(TREINOS.filter((_, n) => n !== objetivo).flatMap(([, l]) => l), sorte).slice(0, 3 + dificuldade);
     return { objetivo, certos, opcoes: embaralhar([...certos, ...outros], sorte), aluno: escolher(NOMES, sorte) };
   },
   corpo: (d) => ({ filhos: [
@@ -467,9 +491,10 @@ export const comprimidosDa = (r: Pick<Receita, "dose" | "intervalo" | "dias">) =
 const farmacia: Jogo<Receita> = {
   nome: "Receita certa",
   instrucao: "Separe o **remédio da receita** e **quantos comprimidos** dão o tratamento inteiro.",
-  sortear(sorte) {
-    const opcoes = embaralhar(REMEDIOS, sorte).slice(0, 5);
-    return { remedio: escolher(opcoes, sorte), dose: entre(1, 2, sorte), intervalo: escolher([6, 8, 12, 24], sorte), dias: escolher([3, 5, 7, 10], sorte), paciente: escolher(NOMES, sorte), opcoes };
+  sortear(sorte, _antes, dificuldade = 0) {
+    const opcoes = embaralhar(REMEDIOS, sorte).slice(0, 4 + Math.min(2, dificuldade + 1));
+    const dias = escolher(dificuldade >= 2 ? [7, 10, 14, 21] : [3, 5, 7, 10], sorte);
+    return { remedio: escolher(opcoes, sorte), dose: entre(1, dificuldade >= 1 ? 3 : 2, sorte), intervalo: escolher([6, 8, 12, 24], sorte), dias, paciente: escolher(NOMES, sorte), opcoes };
   },
   corpo: (d) => ({ filhos: [
     texto(["```", "℞  RECEITA MÉDICA", `Paciente: ${d.paciente}`, "", d.remedio, `Tomar ${d.dose} comprimido(s) de ${d.intervalo} em ${d.intervalo} horas`, `por ${d.dias} dias.`, "", "        Dr(a). Sato ・ Hospital Minato", "```"].join("\n")),
@@ -492,23 +517,24 @@ const NECESSIDADES: Record<Necessidade, string> = { camera: "a **melhor câmera*
 const shopping: Jogo<{ aparelhos: Aparelho[]; orcamento: number; precisa: Necessidade; certo: number }> = {
   nome: "Vitrine",
   instrucao: "Indique o celular que **cabe no orçamento** e é o melhor **no que o cliente precisa**.",
-  sortear(sorte) {
+  sortear(sorte, _antes, dificuldade = 0) {
+    const n = dificuldade >= 1 ? 4 : 3;
     for (;;) {
       const nomes = embaralhar(["Kumo X", "Hoshi Lite", "Sakura Pro", "Neko Mini", "Tsuki Max", "Ame S", "Kaze 5"], sorte);
-      const aparelhos = nomes.slice(0, 3).map((nome) => ({
+      const aparelhos = nomes.slice(0, n).map((nome) => ({
         nome, camera: escolher([12, 24, 48, 64, 108], sorte), bateria: entre(12, 40, sorte), memoria: escolher([64, 128, 256, 512], sorte), preco: entre(20, 90, sorte) * 100,
       }));
       const precos = aparelhos.map((a) => a.preco).sort((a, b) => a - b);
-      const orcamento = precos[1]! + entre(0, Math.max(0, (precos[2]! - precos[1]!) / 100 - 1), sorte) * 100;
+      const orcamento = precos[n - 2]! + entre(0, Math.max(0, (precos[n - 1]! - precos[n - 2]!) / 100 - 1), sorte) * 100;
       const precisa = escolher(["camera", "bateria", "memoria"] as const, sorte);
       const cabem = aparelhos.map((a, n) => [a, n] as const).filter(([a]) => a.preco <= orcamento);
       const melhor = Math.max(...cabem.map(([a]) => a[precisa]));
       const empatados = cabem.filter(([a]) => a[precisa] === melhor);
-      if (cabem.length >= 2 && cabem.length < 3 && empatados.length === 1) return { aparelhos, orcamento, precisa, certo: empatados[0]![1] };
+      if (cabem.length >= 2 && cabem.length < n && empatados.length === 1) return { aparelhos, orcamento, precisa, certo: empatados[0]![1] };
     }
   },
   corpo(d) {
-    const letras = ["A", "B", "C"];
+    const letras = ["A", "B", "C", "D"].slice(0, d.aparelhos.length);
     return { filhos: [
       texto(`🛍️ **Cliente:** "Tenho até **${m(d.orcamento)}** e quero ${NECESSIDADES[d.precisa]}."`),
       texto(d.aparelhos.map((a, n) => `**${letras[n]} ・ ${a.nome}** ・ ${m(a.preco)}\n-# 📷 ${a.camera} MP ・ 🔋 ${a.bateria} h ・ 💾 ${a.memoria} GB`).join("\n")),
@@ -525,7 +551,7 @@ const pesoEmTexto = (g: number) => (g >= 1000 ? `${(g / 1000).toLocaleString("pt
 const mercado: Jogo<{ produto: string; alvo: number; peso: number }> = {
   nome: "Balança",
   instrucao: "Ponha na balança o **peso exato** do pedido e feche o pacote.",
-  sortear: (sorte) => ({ produto: escolher(GRAOS, sorte), alvo: 50 * entre(6, 39, sorte), peso: 0 }),
+  sortear: (sorte, _antes, dificuldade = 0) => ({ produto: escolher(GRAOS, sorte), alvo: dificuldade >= 2 ? 10 * entre(30, 195, sorte) : 50 * entre(6, 39, sorte), peso: 0 }),
   corpo: (d) => ({ filhos: [
     texto(`🧺 **Cliente:** "Me vê **${pesoEmTexto(d.alvo)}** de **${d.produto}**, por favor."`),
     texto(`## ⚖️ ${pesoEmTexto(d.peso)}`),
@@ -534,6 +560,7 @@ const mercado: Jogo<{ produto: string; alvo: number; peso: number }> = {
       botao({ id: "mg:b:100", rotulo: "+100 g", emoji: "🔼" }),
       botao({ id: "mg:b:50", rotulo: "+50 g", emoji: "➕" }),
       botao({ id: "mg:b:-50", rotulo: "−50 g", emoji: "➖", desativado: d.peso <= 0 }),
+      ...(d.alvo % 50 ? [botao({ id: "mg:b:10", rotulo: "+10 g", emoji: "🔹" })] : []),
     ),
     linha(botao({ id: "mg:b:fechar", rotulo: "Fechar o pacote", emoji: "✅", estilo: ButtonStyle.Success })),
   ] }),
@@ -559,9 +586,11 @@ interface Mapa { trilhos: string[][][]; destino: string; linha: number; platafor
 const estacao: Jogo<Mapa> = {
   nome: "Bilheteria",
   instrucao: "Ache o destino no mapa e venda o bilhete da **linha** e da **plataforma** certas.",
-  sortear(sorte) {
+  sortear(sorte, _antes, dificuldade = 0) {
     const nomes = embaralhar(ESTACOES, sorte);
-    const trilhos = LINHAS_DE_TREM.map((_, l) => [0, 1].map((p) => nomes.slice(l * 4 + p * 2, l * 4 + p * 2 + 2)));
+    // Estações por plataforma: 2, 3 (24 nomes dão para 4 linhas × 2 plataformas × 3).
+    const k = dificuldade >= 1 ? 3 : 2;
+    const trilhos = LINHAS_DE_TREM.map((_, l) => [0, 1].map((p) => nomes.slice(l * 2 * k + p * k, l * 2 * k + p * k + k)));
     const linha_ = entre(0, 3, sorte);
     const plataforma = entre(0, 1, sorte);
     return { trilhos, destino: escolher(trilhos[linha_]![plataforma]!, sorte), linha: linha_, plataforma };
@@ -613,8 +642,8 @@ export function comErro(frase: string, sorte: Sorte): string {
 const jornal: Jogo<{ linhas: { texto: string; erro: boolean }[] }> = {
   nome: "Revisão",
   instrucao: "Antes de imprimir: marque as manchetes com **erro de digitação**.",
-  sortear(sorte) {
-    const frases = embaralhar(MANCHETES, sorte).slice(0, 5);
+  sortear(sorte, _antes, dificuldade = 0) {
+    const frases = embaralhar(MANCHETES, sorte).slice(0, 5 + dificuldade);
     const erros = entre(1, 3, sorte);
     return { linhas: frases.map((f, n) => (n < erros ? { texto: comErro(f, sorte), erro: true } : { texto: f, erro: false })).sort(() => sorte() - 0.5) };
   },
@@ -631,9 +660,9 @@ function diagnostico(defeitos: [string, string][], veiculo: string): Jogo<{ defe
   return {
     nome: "Diagnóstico",
     instrucao: `Ouça a reclamação do cliente e diga **qual peça** ${veiculo} está com problema.`,
-    sortear(sorte) {
+    sortear(sorte, _antes, dificuldade = 0) {
       const defeito = Math.floor(sorte() * defeitos.length);
-      const outras = embaralhar(defeitos.map(([, p]) => p).filter((p) => p !== defeitos[defeito]![1]), sorte).slice(0, 4);
+      const outras = embaralhar(defeitos.map(([, p]) => p).filter((p) => p !== defeitos[defeito]![1]), sorte).slice(0, 4 + dificuldade);
       return { defeito, cliente: escolher(NOMES, sorte), opcoes: embaralhar([defeitos[defeito]![1], ...outras], sorte) };
     },
     corpo: (d) => ({ filhos: [
