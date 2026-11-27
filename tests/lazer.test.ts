@@ -73,3 +73,16 @@ test("diversão: o placar dá XP (o dobro em dupla, para os dois)", () => {
   assert.equal(progressoDe("b").xp, xb + 2 * L.XP_DA_DIVERSAO.excelente);
   bate();
 });
+
+test("dupla com encontro já marcado em outro lugar: não troca e diz onde a troca de RP conta", async () => {
+  const R = await import("../src/sistemas/relacionamentos.ts");
+  const t = t0 + 3 * 24 * 60 * 60 * 1000;
+  for (const u of ["a", "b"]) LOCAIS.gravar(u, { cidade: "tokyo" });
+  R.marcarEncontro("a", "b", "canal-aquario", "Aquário", t);
+  assert.ok(L.convidarDupla("a", "b", "tokyo_karaokê-utahime", t).ok);
+  const r = L.responderDupla("a", "b", "tokyo_karaokê-utahime", true, "canal-karaoke", t + 100);
+  assert.ok(r.ok);
+  assert.match(r.ok ? r.frase : "", /Aquário/);
+  assert.equal(R.ENCONTROS.pegar(["a", "b"].sort().join(":"))!.canal, "canal-aquario");
+  assert.equal(L.responderDupla("a", "b", "tokyo_karaokê-utahime", true, "canal-karaoke", t + 200).ok, false, "convite usado não vale de novo");
+});

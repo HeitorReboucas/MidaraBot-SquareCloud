@@ -65,7 +65,7 @@ export const textoDoEfeito = (l: Lazer) =>
       : `um minigame que dá até ${XP_DA_DIVERSAO.excelente} XP`;
 
 /** `pago`: de onde saiu (o ingresso mostra). */
-export type Entrada = { ok: true; frase: string; jogo?: boolean; pago?: "carteira" | "conta" } | { ok: false; erro: string };
+export type Entrada = { ok: true; frase: string; jogo?: boolean; pago?: "carteira" | "conta"; encontro?: string } | { ok: false; erro: string };
 const erro = (e: string) => ({ ok: false as const, erro: e });
 
 /** Pode entrar hoje? (ficha, na cidade, sem viajar, 20+ na noite, uma vez por dia por lugar) */
@@ -123,11 +123,12 @@ export function entrar(u: string, chave: string, par?: string, agora = Date.now(
     if (e instanceof SemSaldo) return erro(`Sem dinheiro: a entrada custa ${ienes(l.preco * vezes)}${par ? " (as duas)" : ""}.`);
     throw e;
   }
-  const comQuem = par ? ` com **${nomeDe(par)}** (efeito em dobro; troquem RP aqui para contar como encontro)` : "";
+  const comQuem = par ? ` com **${nomeDe(par)}** (efeito em dobro)` : "";
   if (l.tipo === "diversao") return { ok: true, frase: `Entrada paga${comQuem}. Boa sorte no jogo!`, jogo: true, pago };
   return { ok: true, frase: `Entrada paga${comQuem}: ${textoDoEfeito(l)}${par ? " em dobro" : ""}.`, pago };
 }
 
+export const CONVITE_ACABOU = "Esse convite não vale mais.";
 /** Convite de entrada em dupla (vale 10 min): id = `${quem convidou}:${chave}`. */
 const CONVITES = colecao<{ para: string; ate: number }>("lazer-convites");
 export const CONVITE_VALE_MS = 10 * 60 * 1000;
@@ -147,12 +148,15 @@ export function convidarDupla(de: string, para: string, chave: string, agora = D
 /** A outra pessoa responde. Aceito: entra (quem convidou paga) e marca o encontro no canal. */
 export function responderDupla(de: string, para: string, chave: string, aceitou: boolean, canal: string, agora = Date.now()): Entrada {
   const c = CONVITES.pegar(`${de}:${chave}`);
-  if (!c || c.para !== para || c.ate <= agora) return erro("Esse convite não vale mais.");
+  if (!c || c.para !== para || c.ate <= agora) return erro(CONVITE_ACABOU);
   CONVITES.apagar(`${de}:${chave}`);
   if (!aceitou) return { ok: true, frase: `${nomeDe(para)} recusou o convite.` };
   const r = entrar(de, chave, para, agora, para);
-  if (r.ok) marcarEncontro(de, para, canal, lugarDoCanal(chave)?.lugar.titulo ?? "um lugar de lazer", agora);
-  return r;
+  if (!r.ok) return r;
+  // O encontro: aqui, ou o que o par já tinha aceito em outro lugar (ele não é trocado; dizer onde vale).
+  const e = marcarEncontro(de, para, canal, lugarDoCanal(chave)?.lugar.titulo ?? "um lugar de lazer", agora);
+  const encontro = e.canal === canal ? "💞 Troquem RP aqui, um respondendo ao outro, para contar como encontro." : `💞 Vocês já têm um encontro marcado em **${e.lugar}**: é lá que a troca de RP conta.`;
+  return { ...r, frase: `${r.frase} ${encontro}`, encontro };
 }
 
 /** Fim do minigame de diversão: XP pelo placar (em dupla, o dobro para os dois). Devolve a frase. */
@@ -217,7 +221,7 @@ async function telaDoIngresso(u: string, chave: string, r: Extract<Entrada, { ok
     const d = dadosDoIngresso(u, chave, r, par);
     const png = await desenharIngresso(cor, d);
     const alt = `Ingresso: ${d.lugar} (${d.cidade}), ${d.tipo.nome}. ${d.efeitos.map((e) => `${e.valor} ${e.rotulo}`).join(", ")}. ${d.pessoas.map((p) => p.nome).join(" e ")}, ${d.data}, ${d.preco}.`;
-    return cartao(cor, [imagem("attachment://ingresso.webp", alt.slice(0, 1000))], { anexos: [new AttachmentBuilder(png, { name: "ingresso.webp" })], efemera: true });
+    return cartao(cor, [imagem("attachment://ingresso.webp", alt.slice(0, 1000)), r.encontro ? texto(`-# ${r.encontro}`) : null], { anexos: [new AttachmentBuilder(png, { name: "ingresso.webp" })], efemera: true });
   } catch (e) {
     console.error("Ingresso do lazer:", e);
     return null;
@@ -262,11 +266,16 @@ export async function tratarLazer(i: Interaction): Promise<boolean> {
     const de = id.split(":")[3] ?? "";
     const c = CONVITES.pegar(`${de}:${chave}`);
     if (!c || c.para !== u) return void (await i.reply(cartao("aviso", [aviso("erro", "Esse convite não é para você (ou já acabou).")], { efemera: true }))), true;
+    const venceu = c.ate <= Date.now();
     await i.deferReply({ flags: MessageFlags.Ephemeral });
     const r = responderDupla(de, u, chave, acao === "sim", i.channelId);
-    // O convite público fica sem botões, com o resultado.
-    // Só quem resolveu o convite muda a mensagem (um 2º clique rápido em Aceitar daria erro e escreveria "encerrado" por cima).
-    if (r.ok) await i.message.edit(cartao("aviso", [texto(acao === "sim" ? `💞 **${nomeDe(u)}** aceitou entrar em dupla com **${nomeDe(de)}**.` : `${nomeDe(u)} recusou o convite.`)])).catch(() => {});
+    if (venceu) CONVITES.apagar(`${de}:${chave}`);
+    // O convite público fica sem botões, com o resultado. Um 2º clique rápido em Aceitar cai em CONVITE_ACABOU (o 1º já
+    // apagou o convite) e NÃO mexe: senão escreveria "encerrado" por cima do "aceitou". Vencido ou falhou: encerra.
+    const fim = r.ok
+      ? (acao === "sim" ? `💞 **${nomeDe(u)}** aceitou entrar em dupla com **${nomeDe(de)}**.` : `${nomeDe(u)} recusou o convite.`)
+      : venceu ? "⌛ Convite expirado." : r.erro !== CONVITE_ACABOU ? `Convite encerrado: ${r.erro}` : null;
+    if (fim) await i.message.edit(cartao("aviso", [texto(fim)])).catch(() => {});
     const cor = await corDoUsuario(i.guild, u);
     // Aceito: o 🎟️ ingresso dos dois (pago por quem convidou); na diversão o jogo de quem aceitou abre logo abaixo.
     const ingresso = r.ok && acao === "sim" ? await telaDoIngresso(de, chave, r, cor, u) : null;

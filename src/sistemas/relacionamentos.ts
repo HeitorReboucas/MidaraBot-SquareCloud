@@ -222,12 +222,13 @@ export function aceitarEncontro(u: string, outro: string, agora = Date.now()): R
   return { ok: true, frase: `Encontro aceito: troquem RP em **${e.lugar}** (um respondendo ao outro, ${TROCAS_DO_ENCONTRO} vezes) nas próximas 2 h.` };
 }
 /** Encontro já confirmado pelos dois (o convite de lazer em dupla, aceito): só falta a interação. */
-export function marcarEncontro(de: string, para: string, canal: string, lugar: string, agora = Date.now()): void {
+/** Devolve o encontro que VALE para o par: o novo ou, se já havia um aceito valendo, aquele (com o lugar dele). */
+export function marcarEncontro(de: string, para: string, canal: string, lugar: string, agora = Date.now()): Encontro {
   // Um encontro aceito ainda valendo não é trocado: o par perderia as respostas que já trocou.
   const atual = ENCONTROS.pegar(par(de, para));
-  if (atual?.aceito && atual.ate > agora) return;
-  ENCONTROS.gravar(par(de, para), { de, para, canal, lugar, ate: agora + ENCONTRO_VALE_MS, aceito: true });
+  if (atual?.aceito && atual.ate > agora) return atual;
   avisoNaConversa(de, para, `🌸 Encontro em **${lugar}** confirmado pelos dois. Troquem RP lá (um respondendo ao outro) nas próximas 2 h!`, agora);
+  return ENCONTROS.gravar(par(de, para), { de, para, canal, lugar, ate: agora + ENCONTRO_VALE_MS, aceito: true });
 }
 /** Convites de encontro esperando `u` responder. */
 export const encontrosPara = (u: string, agora = Date.now()) => ENCONTROS.todos().filter(([, e]) => e.para === u && !e.aceito && e.ate > agora);
