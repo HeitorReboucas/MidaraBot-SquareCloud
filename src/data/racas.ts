@@ -90,7 +90,7 @@ export const STATUS_DE_COMBATE: readonly { chave: StatusDeCombate; nome: string;
   { chave: "defesa", nome: "Defesa", emoji: "🛡️", de: ["corpo", "destreza"], texto: "quanto aguenta" },
   { chave: "precisao", nome: "Precisão", emoji: "🎯", de: ["destreza", "destreza"], texto: "acertar o alvo" },
   { chave: "esquiva", nome: "Esquiva", emoji: "💨", de: ["destreza", "mental"], texto: "sair do caminho" },
-  { chave: "foco", nome: "Foco", emoji: "🔮", de: ["mental", "mental"], texto: "a base dos poderes" },
+  { chave: "foco", nome: "Foco", emoji: "🕯️", de: ["mental", "mental"], texto: "a base dos poderes" },
   { chave: "iniciativa", nome: "Iniciativa", emoji: "👟", de: ["destreza", "social"], texto: "quem age primeiro" },
 ];
 export interface Traco { nome: string; emoji: string; texto: string; efeito: Efeito }
