@@ -504,7 +504,7 @@ Já funcionam (24/11/2026):
   **Conquistas dão Onyra** (pedido do dono, 27/11/2026; `ONYRA_DAS_CONQUISTAS` em missoes.ts, carteira em `src/sistemas/onyra.ts`): pela
   dificuldade (dias até ela; topo de escada 200, nível 50 = 250) e pelos gastos (CEO, mansão, milhão 300); tudo ≈ 7.840. Paga **uma vez
   por pessoa, para sempre** (`pagas`, na coleção protegida: reset e troca não pagam de novo); as já ganhas foram pagas ao ligar
-  (`pagarConquistasAntigas`). Conquista nova precisa de valor na tabela (o teste confere). **Missões** também dão Onyra, valor BAIXO (pedido do dono): 2 na do dia e 10 na da semana (`ONYRA_DA_MISSAO`), no 🎁 Resgatar.
+  (`pagarConquistasAntigas`). Conquista nova precisa de valor na tabela (o teste confere). **Missões** também dão Onyra, valor BAIXO (pedido do dono): 10 na do dia e 50 na da semana (`ONYRA_DA_MISSAO`; era 2/10), no 🎁 Resgatar.
 
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
 

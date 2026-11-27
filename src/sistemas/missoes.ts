@@ -77,10 +77,10 @@ const sortear = <T>(lista: readonly T[], n: number, semente: string) => {
 const possiveis = (lista: readonly (Missao & { pede?: keyof Pode })[], pode: Pode) => lista.filter((m) => !m.pede || pode[m.pede]);
 
 /**
- * 💎 Onyra por missão resgatada (pedido do dono, 27/11/2026: "um valor BAIXO"). Fazendo TODAS todo dia e toda semana:
- * 3 × 2 por dia + 2 × 10 por semana ≈ 3.200 por ano (~6 Rolls premium); as conquistas continuam sendo a fonte grande.
+ * 💎 Onyra por missão resgatada (pedido do dono, 27/11/2026; era 2/10, subiu para 10/50). Fazendo TODAS todo dia e toda semana:
+ * 3 × 10 por dia + 2 × 50 por semana ≈ 16.150 por ano (~32 Rolls premium), mais que as conquistas (~7.840).
  */
-export const ONYRA_DA_MISSAO = { d: 2, s: 10 } as const;
+export const ONYRA_DA_MISSAO = { d: 10, s: 50 } as const;
 export interface MissaoAgora extends Missao { feito: number; pronta: boolean; resgatada: boolean; periodo: "d" | "s" }
 export function missoesDe(u: string, pode: Pode, agora = Date.now()): MissaoAgora[] {
   const dia = diaDe(agora);
