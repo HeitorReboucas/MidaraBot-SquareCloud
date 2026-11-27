@@ -9,7 +9,7 @@
 //     rápido que isso (texto colado), vale só a parte que daria tempo. Sem teto diário (pedido do dono).
 //   - Nível n → n+1 pede 100 × n XP, até o 50. A cada 3 níveis, 1 ponto de atributo que o jogador
 //     põe onde quiser pelo /perfil, nunca acima do potencial.
-//   - Títulos do canal 🌟 Níveis; o cargo Novato fica até o nível 4 e o Veterano entra no 20.
+//   - Títulos (no guia Níveis e XP); o cargo Novato fica até o nível 4 e o Veterano entra no 20.
 //   - Sem aviso no canal: o nível aparece só no /perfil (pedido do dono).
 
 import type { Guild, GuildMember, Message } from "discord.js";
@@ -116,7 +116,7 @@ export function comXp(atributos: Atributos, p: Progresso, xp: number): { atribut
 }
 export const pontosLivres = (p: Progresso) => Math.max(0, pontosDoNivel(nivelDe(p.xp).nivel) - p.pontosGastos);
 
-/** Títulos prometidos no canal 🌟 Níveis. */
+/** Títulos por nível (mostrados no guia Níveis e XP). */
 export const TITULOS = [
   { nivel: 1, emoji: "🌱", nome: "Recém-chegado(a)" },
   { nivel: 5, emoji: "🌷", nome: "Morador(a)" },

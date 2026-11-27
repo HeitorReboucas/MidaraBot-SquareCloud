@@ -8,7 +8,7 @@
 // Precisa ficar LIGADO para os botões responderem.
 
 import { existsSync } from "node:fs";
-import { Client, Events, GatewayIntentBits } from "discord.js";
+import { Client, Events, GatewayIntentBits, Partials } from "discord.js";
 import { comandosEmJson, tratarComando } from "./comandos/index.ts";
 import { lembrarComandos } from "./comandos/mencoes.ts";
 import { tratarGuia } from "./guias/telas.ts";
@@ -63,6 +63,7 @@ import { ARQUIVO_BANCO } from "./data/banco.ts";
 import { pegarTrava } from "./sistemas/instancia.ts";
 import { ligarAtividade } from "./atividade/servidor.ts";
 import { tratarLazer } from "./sistemas/lazer.ts";
+import { aoEntrar, aoSair } from "./sistemas/entradas.ts";
 
 // UMA cópia só: duas ligadas respondem o mesmo clique e brigam pelo banco. A trava é uma batida de ponto no banco
 // que vence sozinha (src/sistemas/instancia.ts): sem arquivo bot.pid para apagar à mão.
@@ -80,7 +81,12 @@ process.on("uncaughtException", (e) => {
 
 // GuildMessages: QUANDO alguém falou (inatividade da aparência) e o XP do RP.
 // MessageContent: o XP do RP mede o texto da mensagem (src/sistemas/progresso.ts). Ligado no Developer Portal.
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });
+// GuildMembers: o cartão de quem entra e de quem sai (src/sistemas/entradas.ts). Ligado no Developer Portal; o partial
+// GuildMember faz a saída chegar mesmo de quem não estava no cache.
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers],
+  partials: [Partials.GuildMember],
+});
 
 const UMA_HORA = 60 * 60 * 1000;
 const DEZ_MINUTOS = 10 * 60 * 1000;
@@ -209,6 +215,9 @@ client.on(Events.MessageCreate, (m) => {
     })
     .catch((e) => console.error("XP:", e));
 });
+
+client.on(Events.GuildMemberAdd, (m) => { aoEntrar(m).catch((e) => console.error("Entrada:", e)); });
+client.on(Events.GuildMemberRemove, (m) => { aoSair(m).catch((e) => console.error("Saída:", e)); });
 
 client.on(Events.InteractionCreate, async (interaction) => {
   try {

@@ -70,36 +70,6 @@ export const CENTRAL: Record<string, Fixa> = {
     ], { banner: "cores", anexos: paleta ? [paleta.arquivo] : [] });
   },
 
-  niveis: (ctx) =>
-    cartao("central", [
-      texto(`✅ **Já funciona!** Cada cena de RP faz a sua história crescer ${kaomoji("animado", "niveis")}`),
-      divisoria(),
-      secao("🌟", "Como ganhar XP", galhos([
-        "Escreva **roleplay** nos canais das **cidades** e das **escolas** (só RP dá XP)",
-        "Texto maior rende mais XP, até **60** por mensagem; mínimo de **50** caracteres",
-        "OFF não conta: o que estiver entre **(( ))**, **[[ ]]** ou depois de **//**",
-        "Texto colado de uma vez rende só o que daria tempo de escrever",
-        "Veja o nível e a barra de XP no **/perfil**",
-      ])),
-      texto(`-# Exemplo: **Nível 7** ・ ${progresso(420, 700)} XP`),
-      divisoria(),
-      secao("✨", "Pontos de atributo", lista([
-        `A cada **${NIVEIS_POR_PONTO} níveis**, 1 ponto para pôr no atributo que quiser`,
-        "Nunca passa do **potencial** sorteado na ficha",
-        "Distribua pelo botão **Distribuir pontos** do /perfil",
-      ], "fita")),
-      divisoria(),
-      secao("🏅", "Títulos", lista([
-        `**Nv. 1** 🌱 Recém-chegado(a) ・ ganha ${ctx.r("novato")}`,
-        `**Nv. 5** 🌷 Morador(a) ・ ${ctx.r("novato")} sai`,
-        "**Nv. 10** 🌸 Rosto Conhecido",
-        `**Nv. 20** 🦋 Veterano(a) ・ ganha ${ctx.r("veterano")}`,
-        "**Nv. 35** 💎 Lenda da Cidade",
-        `**Nv. 50** 👑 Patrimônio de ${MARCA.nome}`,
-      ], "estrela")),
-      rodape("Cada cena vivida conta", "animado", "niveis"),
-    ], { banner: "niveis" }),
-
   // Fórum: esta mensagem vira o POST-TUTORIAL (fixado e trancado para membros).
   sugestoes: () => ({
     ...cartao("central", [

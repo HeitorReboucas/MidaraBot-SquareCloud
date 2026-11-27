@@ -184,7 +184,8 @@ function regiao(chave: Regiao["chave"]): Regiao {
 export const CATEGORIAS: Categoria[] = [
   categoria("info", "🌸", "INFORMAÇÕES", "案内", "leitura", [
     div("info", "Primeiros passos"),
-    canal("boas_vindas", "🌸", "boas-vindas", "Bem-vindo(a) à cidade! Comece por aqui ♡"),
+    // Cartão de quem entra e de quem sai (src/sistemas/entradas.ts): a mensagem de boas-vindas fica fixada.
+    canal("boas_vindas", "🌸", "boas-vindas", "Bem-vindo(a) à cidade! Comece por aqui ♡ 📌 Primeiros passos nos fixados.", { fixar: true }),
     canal("regras", "📜", "regras", "Os combinados da cidade. Leia antes de tudo. Servidor +18."),
     canal("guia", "🗺️", "guia-do-servidor", "Mapa das cidades, primeiros passos e como tudo funciona."),
     div("info", "Novidades"),
@@ -210,7 +211,7 @@ export const CATEGORIAS: Categoria[] = [
     div("central", "Seu perfil"),
     canal("cargos", "🎀", "cargos", "Pronomes, gostos, vida no RP, notificações e DM: escolha em Canais e Cargos (menu do servidor)."),
     canal("cores", "🎨", "cores", `${CORES.length} cores para o seu nome: escolha em Canais e Cargos (uma por vez).`),
-    canal("niveis", "🌟", "níveis", "Como funciona o XP da comunidade (em breve)."),
+    // 🌟・níveis foi apagado a pedido do dono (27/11/2026): como ganhar XP está no /guia. Não recriar.
     // Só botões (pedido do dono, 25/11/2026): marca o dia pelo painel; o bot comemora aqui.
     canal("aniversarios", "🎂", "aniversários", "Marque seu aniversário pelos botões. No dia, a cidade comemora com você ♡", { perfil: "leitura" }),
     div("central", "Ideias"),

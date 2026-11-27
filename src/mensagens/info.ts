@@ -95,7 +95,7 @@ export const INFO: Record<string, Fixa> = {
         lista([
           `${ctx.c("suporte")} tickets com a equipe`,
           `${ctx.c("cargos")} e ${ctx.c("cores")} para se personalizar`,
-          `${ctx.c("niveis")}, ${ctx.c("sugestoes")} e ${ctx.c("aniversarios")}`,
+          `${ctx.c("sugestoes")} e ${ctx.c("aniversarios")}`,
           `${ctx.c("midaranews")} com as notícias e os eventos da cidade (pelo /celular)`,
         ], "fita"),
         "Como cada sistema funciona, com os números de verdade: o botão aqui embaixo (ou /guia)."),
