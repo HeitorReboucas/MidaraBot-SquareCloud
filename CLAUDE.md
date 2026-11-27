@@ -381,7 +381,7 @@ Já funcionam (24/11/2026):
 - **💋 MiFans** (`src/sistemas/celular/fans.ts`, pedido do dono, 26/11/2026: um "OnlyFans" dos personagens; app do tier II). O
   conteúdo **nunca** aparece no app (as telas do celular são efêmeras e aparecem em qualquer canal, inclusive para menores): fica no
   canal **🔞・mifans** (MIHUB, criado restrito por idade), num **tópico privado por criador**; só o criador escreve (o bot dá
-  SendMessagesInThreads só a ele no canal), quem assina lê e reage. Perfil: preço M¥ 100-20.000/mês e bio. Assinatura de **30 dias**
+  SendMessagesInThreads só a ele no canal), quem assina lê e reage. Perfil: preço M¥ 100-20.000/semana e bio. Assinatura de **7 dias** (era 30; pedido do dono, 27/11/2026)
   pela CONTA: **80% para o criador, 20% para a reserva** (taxa da plataforma, um sumidouro); renova sozinha; sem saldo, acaba e a
   pessoa sai do tópico (rotina de 10 min); cancelar só desliga a renovação; encerrar o perfil tranca o tópico, sem reembolso.
   `/admin-mundo celular encerrar-fans`. **MiGram sem sensualidade**: regra no fixado e no guia, e **🚩 Denunciar** no post (canal e

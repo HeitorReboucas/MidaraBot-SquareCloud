@@ -5,7 +5,7 @@ import { ienes } from "../sistemas/mochila.ts";
 import { MAX_AFINIDADE, POR_CORACAO, TETO_POR_DIA } from "../sistemas/afinidade.ts";
 import { GESTACAO_MS, IMPOSTO_DA_HERANCA, NIVEL_PARA_TROCAR } from "../sistemas/familia.ts";
 import { AFINIDADE_DO_ENCONTRO, BUFF_DO_ENCONTRO, ENCONTRO_VALE_MS, JANELA_DO_RP_JUNTOS, MELHORES_AMIGOS, NOIVADO_MINIMO_MS, ORDEM, QUEDA_AO_TERMINAR, STATUS } from "../sistemas/relacionamentos.ts";
-import { PRECO_MAX, PRECO_MIN, TAXA_DA_PLATAFORMA } from "../sistemas/celular/fans.ts";
+import { DIAS_DA_ASSINATURA, PRECO_MAX, PRECO_MIN, TAXA_DA_PLATAFORMA } from "../sistemas/celular/fans.ts";
 import { COMODOS, HORTA, ID_DOS_INGREDIENTES, PLANTAS, PORCAO_EXTRA_NO_NIVEL, RECEITAS } from "../data/comodos.ts";
 import { empresaPorId } from "../data/empresas.ts";
 import { itemPorId } from "../data/itens.ts";
@@ -163,9 +163,9 @@ export const REDES: Guia = {
         emoji: "💋",
         titulo: "MiFans (🔞 +18)",
         texto: lista([
-          `Crie um perfil com preço (${ienes(PRECO_MIN)} a ${ienes(PRECO_MAX)} por mês) e bio, ou assine o de alguém${fans ? ` (pede ${tier(fans.tier)})` : ""}.`,
+          `Crie um perfil com preço (${ienes(PRECO_MIN)} a ${ienes(PRECO_MAX)} por semana) e bio, ou assine o de alguém${fans ? ` (pede ${tier(fans.tier)})` : ""}.`,
           `O conteúdo fica só no ${canal("mifans", "canal 🔞 mifans")} (restrito por idade), num tópico privado de cada criador: só ele posta.`,
-          `A assinatura dura 30 dias e renova pela conta; ${Math.round((1 - TAXA_DA_PLATAFORMA) * 100)}% vai para o criador e ${Math.round(TAXA_DA_PLATAFORMA * 100)}% é a taxa. Cancelar só desliga a renovação.`,
+          `A assinatura dura ${DIAS_DA_ASSINATURA} dias e renova pela conta; ${Math.round((1 - TAXA_DA_PLATAFORMA) * 100)}% vai para o criador e ${Math.round(TAXA_DA_PLATAFORMA * 100)}% é a taxa. Cancelar só desliga a renovação.`,
         ]),
       },
       {

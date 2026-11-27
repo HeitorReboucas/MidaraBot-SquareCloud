@@ -39,29 +39,29 @@ test("assinar: 80% para o criador, 20% para a reserva; não assina a si mesmo ne
 });
 
 test("renovação: cobra de novo no vencimento; cancelada, acaba; sem saldo, acaba", () => {
-  F.renovarAssinaturas(t0 + F.MES);
+  F.renovarAssinaturas(t0 + F.PERIODO);
   assert.equal(E.saldoDaConta("fa"), 3_000, "renovou");
-  assert.ok(F.assinaturaDe("fa", "cria", t0 + F.MES + 1));
-  assert.ok(F.cancelar("fa", "cria", t0 + F.MES + 1).ok);
-  const fim = F.renovarAssinaturas(t0 + 2 * F.MES);
+  assert.ok(F.assinaturaDe("fa", "cria", t0 + F.PERIODO + 1));
+  assert.ok(F.cancelar("fa", "cria", t0 + F.PERIODO + 1).ok);
+  const fim = F.renovarAssinaturas(t0 + 2 * F.PERIODO);
   assert.ok(fim.has("cria"), "o tópico precisa tirar o fã");
-  assert.equal(F.assinaturaDe("fa", "cria", t0 + 2 * F.MES), null);
+  assert.equal(F.assinaturaDe("fa", "cria", t0 + 2 * F.PERIODO), null);
   assert.equal(E.saldoDaConta("fa"), 3_000, "cancelada não cobra");
   // Sem saldo na renovação.
-  assert.ok(F.assinar("fa", "cria", t0 + 2 * F.MES).ok);
+  assert.ok(F.assinar("fa", "cria", t0 + 2 * F.PERIODO).ok);
   E.mover("banco:fa", "mibank", E.saldoDaConta("fa"), "admin", "teste: zera");
-  assert.ok(F.renovarAssinaturas(t0 + 3 * F.MES + 1).has("cria"));
-  assert.equal(F.assinantesDe("cria", t0 + 3 * F.MES + 1).length, 0);
+  assert.ok(F.renovarAssinaturas(t0 + 3 * F.PERIODO + 1).has("cria"));
+  assert.equal(F.assinantesDe("cria", t0 + 3 * F.PERIODO + 1).length, 0);
   bate();
 });
 
 test("encerrar o perfil corta as renovações e some da lista", () => {
   E.mover("mibank", "banco:fa", 5_000, "admin", "teste");
-  assert.ok(F.assinar("fa", "cria", t0 + 4 * F.MES).ok);
+  assert.ok(F.assinar("fa", "cria", t0 + 4 * F.PERIODO).ok);
   assert.ok(F.encerrarCriador("cria"));
-  assert.equal(F.assinaturaDe("fa", "cria", t0 + 4 * F.MES + 1)?.renovar, false);
+  assert.equal(F.assinaturaDe("fa", "cria", t0 + 4 * F.PERIODO + 1)?.renovar, false);
   assert.equal(F.criadoresAtivos().length, 0);
-  assert.equal(F.assinar("fa", "cria", t0 + 6 * F.MES).ok, false);
+  assert.equal(F.assinar("fa", "cria", t0 + 6 * F.PERIODO).ok, false);
   bate();
 });
 

@@ -5,6 +5,7 @@ import { tela } from "./tela.ts";
 import { DIVISORIAS, galhos, kaomoji, lista } from "../ui/enfeites.ts";
 import { painelDaFicha } from "../sistemas/ficha/telas.ts";
 import { DIAS_LIBERA } from "../sistemas/ficha/aparencias.ts";
+import { DIAS_DA_ASSINATURA } from "../sistemas/celular/fans.ts";
 
 const modelo = (linhas: string[]) => ["```", ...linhas, "```"].join("\n");
 
@@ -55,7 +56,7 @@ export const PERSONAGENS: Record<string, Fixa> = {
       secao("💋", "Como funciona", galhos([
         "Pelo **/celular → 💋 MiFans**: crie o seu perfil (preço e bio) ou assine o de alguém",
         "Cada criador tem um **tópico privado** aqui: só ele posta; quem assina lê e reage",
-        "A assinatura dura 30 dias e renova pela conta; cancelar só desliga a renovação",
+        `A assinatura dura ${DIAS_DA_ASSINATURA} dias e renova pela conta; cancelar só desliga a renovação`,
         "80% do valor vai para o criador; 20% é a taxa da plataforma",
       ], "coracao")),
       secao("📏", "Regras", lista([
