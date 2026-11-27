@@ -42,15 +42,16 @@ test("toda loja é uma empresa, vende só item do catálogo com preço, e o pre�
 test("balcão: carteira paga, 70% no caixa da loja e 30% na reserva, item na mochila, estoque baixa", () => {
   ficha("a");
   E.creditarPersonagem("a"); // o dinheiro inicial na carteira
-  const preco = L.precoDe("konbini", "onigiri");
+  // O preço que a pessoa paga já tem o traço da raça (humano: −5%), src/sistemas/tracos.ts.
+  const total = L.conta("konbini", "onigiri", 2, "balcao", undefined, "a").total;
   const caixa = E.saldoDe("empresa:konbini");
   const reserva = E.saldoDe("mibank");
   const estoque = L.estoqueDe(lojaDa("konbini")!, "onigiri");
   const r = L.comprar("a", "konbini", "onigiri", 2, "balcao", "carteira");
-  assert.ok(r.ok && r.pago === preco * 2 && r.entrega === 0);
-  assert.equal(E.saldoDe("carteira:a"), E.POR_PERSONAGEM.carteira - preco * 2);
-  assert.equal(E.saldoDe("empresa:konbini"), caixa + Math.round(preco * 2 * 0.7));
-  assert.equal(E.saldoDe("mibank"), reserva + (preco * 2 - Math.round(preco * 2 * 0.7)));
+  assert.ok(r.ok && r.pago === total && r.entrega === 0);
+  assert.equal(E.saldoDe("carteira:a"), E.POR_PERSONAGEM.carteira - total);
+  assert.equal(E.saldoDe("empresa:konbini"), caixa + Math.round(total * 0.7));
+  assert.equal(E.saldoDe("mibank"), reserva + (total - Math.round(total * 0.7)));
   assert.equal(qtdNaMochila("a", "onigiri"), 2);
   assert.equal(L.estoqueDe(lojaDa("konbini")!, "onigiri"), estoque - 2);
   assert.equal(L.vendasDoMes("konbini").unidades, 2);
@@ -73,7 +74,7 @@ test("app: pede celular tier II, só conta, +10% de entrega para a reserva", () 
   assert.match((L.comprar("b", "konbini", "agua", 1, "app", "banco") as { erro: string }).erro, /tier II/);
   MOCHILAS.gravar("b", { ...MOCHILAS.pegar("b")!, itens: [{ id: "celular_intermediario", nome: "Celular Taiyo", emoji: "📲", qtd: 1 }] });
   assert.match((L.comprar("b", "konbini", "agua", 1, "app", "carteira") as { erro: string }).erro, /só pela conta/);
-  const { total, entrega } = L.conta("konbini", "agua", 3, "app");
+  const { total, entrega } = L.conta("konbini", "agua", 3, "app", undefined, "b");
   assert.equal(entrega, Math.ceil(total * 0.1));
   const naConta = E.saldoDaConta("b");
   const r = L.comprar("b", "konbini", "agua", 3, "app", "banco");

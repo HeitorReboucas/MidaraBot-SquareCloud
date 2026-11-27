@@ -24,6 +24,7 @@ import { MOCHILAS, darDoCatalogo, mochilaDe, remover, semEspaco } from "./mochil
 import { impedimento } from "./necessidades.ts";
 import { reajustado, reajustarTabela } from "../data/reajuste.ts";
 import { registrarAcao } from "./missoes.ts";
+import { efeitoDe } from "./tracos.ts";
 
 export type Distancia = "perto" | "longe" | "muito";
 /** Transporte público ("trem", "onibus", "taxi") ou o MODELO de um veículo próprio (o ID do item). */
@@ -162,7 +163,10 @@ export function cotar(origem: ChaveCidade, destino: ChaveCidade, meio: Meio): Co
  * desconto no combustível (cômodos, src/data/comodos.ts).
  */
 export function cotarPara(u: string, origem: ChaveCidade, destino: ChaveCidade, meio: Meio): Cotacao {
-  const c = cotar(origem, destino, meio);
+  const bruta = cotar(origem, destino, meio);
+  // Traço da raça (feérico: asas, 20% mais rápido) encurta qualquer viagem que demora.
+  const rapido = efeitoDe(u).viagem ?? 0;
+  const c: Cotacao = bruta.ok && bruta.minutos > 0 && rapido ? { ...bruta, minutos: Math.max(1, Math.round(bruta.minutos * (1 - rapido / 100))) } : bruta;
   if (!c.ok || !c.custo || MEIOS[meio]?.publico) return c;
   const desconto = descontoDaGaragem(u, origem);
   return desconto ? { ...c, custo: Math.round(c.custo * (1 - desconto)), garagem: desconto } : c;

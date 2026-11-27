@@ -3,7 +3,7 @@
 import { COMANDOS } from "../comandos/index.ts";
 import { CIDADES } from "../data/cidades.ts";
 import { empresaPorId } from "../data/empresas.ts";
-import { ATRIBUTOS, IDADE_MINIMA, POTENCIAL_X, RACAS, chanceEmTexto, faixaDeIdade, faixaDoPotencial } from "../data/racas.ts";
+import { ATRIBUTOS, IDADE_MINIMA, POTENCIAL_X, RACAS, chanceEmTexto, faixaDeIdade, faixaDoPotencial, racaPorChave } from "../data/racas.ts";
 import { POR_PERSONAGEM } from "../sistemas/economia.ts";
 import { CIDADE_NATAL, nomeDaCidade } from "../sistemas/viagem.ts";
 import { MINIMO_DE_CARACTERES } from "../sistemas/progresso.ts";
@@ -115,6 +115,7 @@ export const FICHA_E_RACAS: Guia = {
         texto: RACAS.map((r) => [
           `${r.emoji} **${r.nome}** · ${chanceEmTexto(r)} de chance`,
           `${r.destaque}.`,
+          `✅ ${r.vantagens.map((t) => `${t.nome} (${t.texto})`).join(" · ")} · ⚠️ ${r.desvantagem.nome} (${r.desvantagem.texto})`,
           nota(`Início: ${nomes(r.inicial)} · potencial até ${ATRIBUTOS.map((x) => faixaDoPotencial(r.inicial[x.chave])[1]).join("/")} · idade ${faixaDeIdade(r)}${r.nota ? ` · ${r.nota}` : ""}`),
         ].join("\n")).join("\n"),
       },
@@ -151,6 +152,47 @@ export const COMANDOS_DE_MEMBRO: Guia = {
         texto: lista([
           "Ficha, tickets, aniversários, lojas, bilheterias e hotel: pelos botões fixados em cada canal.",
           "Banco, emprego, estudos, casa e redes sociais: pelos apps do `/celular` (veja o guia 📱 Celular).",
+        ]),
+      },
+    ];
+  },
+};
+
+
+// 🧬 Raças em detalhe (pedido do dono, 26/11/2026): lore, traços e os híbridos.
+export const RACAS_GUIA: Guia = {
+  id: "racas",
+  titulo: "Raças: história e traços",
+  emoji: "🧬",
+  resumo: "De onde cada raça vem, como vive no Japão de hoje, os traços com efeito e os híbridos.",
+  grupo: "comeco",
+  secoes(ctx) {
+    const f = fichaDoLeitor(ctx);
+    const minha = f ? racaPorChave(f.raca) : null;
+    return [
+      ...(f && minha ? [{
+        emoji: "📌",
+        titulo: `A raça de ${f.nome}: ${minha.emoji} ${minha.nome}`,
+        texto: lista([...minha.vantagens.map((t) => `✅ ${t.emoji} **${t.nome}**: ${t.texto}`), `⚠️ ${minha.desvantagem.emoji} **${minha.desvantagem.nome}**: ${minha.desvantagem.texto}`]),
+      }] : []),
+      ...RACAS.map((r) => ({
+        emoji: r.emoji,
+        titulo: `${r.nome} · ${chanceEmTexto(r)}`,
+        texto: [
+          r.lore.origem,
+          `🏙️ ${r.lore.noJapao}`,
+          `👀 ${r.lore.aparencia}`,
+          lista([...r.vantagens.map((t) => `✅ ${t.emoji} **${t.nome}**: ${t.texto}`), `⚠️ ${r.desvantagem.emoji} **${r.desvantagem.nome}**: ${r.desvantagem.texto}`]),
+          nota(`Ideias de RP: ${r.lore.ganchos.join(" · ")}`),
+        ].join("\n"),
+      })),
+      {
+        emoji: "🌗",
+        titulo: "Híbridos",
+        texto: lista([
+          "Só nascem por linhagem (filho de pais de raças diferentes): Meio-X com humano, Nefilim de anjo com demônio, \"X-y\" nos outros pares.",
+          "Atributos iniciais na média dos pais (para cima).",
+          "Herdam a primeira vantagem de cada lado e uma das duas desvantagens.",
         ]),
       },
     ];

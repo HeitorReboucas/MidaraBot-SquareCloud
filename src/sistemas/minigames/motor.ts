@@ -22,6 +22,7 @@ import { segundosDoEscritorio } from "../casa-efeitos.ts";
 import { segundosDoBuff } from "../necessidades.ts";
 import { atributoDe } from "../acessorios-dados.ts";
 import { FICHAS } from "../ficha/dados.ts";
+import { efeitoDe } from "../tracos.ts";
 
 export type Sorte = () => number;
 export const escolher = <T>(lista: readonly T[], sorte: Sorte): T => lista[Math.floor(sorte() * lista.length)]!;
@@ -126,7 +127,7 @@ export function iniciarPartida(usuario: string, empresa: string, modo: Modo, ago
   // Os acessórios limpos somam no atributo (até +3, podendo passar do potencial; acessorios-dados.ts).
   const atributo = atributoDe(usuario, dono.atributo);
   // O 💻 Escritório de casa dá segundos a mais por rodada (cômodos, casa-efeitos.ts).
-  const segundos = segundosPorRodada(atributo) + segundosDoEscritorio(usuario) + segundosDoBuff(usuario) + segundosExtra;
+  const segundos = segundosPorRodada(atributo) + segundosDoEscritorio(usuario) + segundosDoBuff(usuario) + (efeitoDe(usuario).minigame?.[dono.atributo] ?? 0) + segundosExtra;
   return PARTIDAS.gravar(usuario, {
     empresa, modo, rodada: 0, acertos: 0, perdoes: margemDeErro(atributo), segundos,
     inicio: agora, prazo: agora + segundos * 1000, dados: jogo.sortear(sorte), escolhas: {}, resultados: [],

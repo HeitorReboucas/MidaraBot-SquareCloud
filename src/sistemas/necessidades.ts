@@ -32,6 +32,7 @@ import type { ChaveAtributo } from "../data/racas.ts";
 import { barra } from "../ui/container.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
+import { efeitoDe } from "./tracos.ts";
 
 export interface Necessidades {
   fome: number;
@@ -109,7 +110,7 @@ export const vidaMaxima = (corpo: number, nivel: number) => VIDA_BASE + VIDA_POR
 /** Vida máxima do personagem de alguém (sem ficha: a base). */
 export function vidaMaximaDe(usuario: string): number {
   const corpo = FICHAS.pegar(usuario) ? atributoDe(usuario, "corpo") : 0;
-  return vidaMaxima(corpo, nivelDe(progressoDe(usuario).xp).nivel);
+  return vidaMaxima(corpo, nivelDe(progressoDe(usuario).xp).nivel) + (efeitoDe(usuario).vida ?? 0); // traço da raça
 }
 /** A vida agora (máximo − dano, nunca abaixo de 0). */
 export const vidaDe = (n: Necessidades, max: number) => Math.max(0, Math.round((max - danoDe(n)) * 10) / 10);
@@ -157,10 +158,11 @@ export const segundosDoBuff = (usuario: string, agora = Date.now()) => ativo(NEC
  * Uma ATIVIDADE (RP, turno, estudo) gasta as barras (pura). Com a fome ou a sede em 0, o que faltava sai da
  * vida; doente, a vida perde mais um pouco. `vidaMax` limita o dano (a vida não fica "abaixo de 0").
  */
-export function gastar(n: Necessidades, esforco: number, agora: number, vidaMax = Infinity): Necessidades {
+/** `fator`: o traço da raça multiplica cada queda (ex.: demi-humano tem fome 1,3×). */
+export function gastar(n: Necessidades, esforco: number, agora: number, vidaMax = Infinity, fator: Partial<Record<"fome" | "sede" | "energia" | "higiene", number>> = {}): Necessidades {
   const antes = atualizar(n, agora);
   if (!(esforco > 0)) return antes;
-  const g = GASTO_POR_ESFORCO;
+  const g = { fome: GASTO_POR_ESFORCO.fome * (fator.fome ?? 1), sede: GASTO_POR_ESFORCO.sede * (fator.sede ?? 1), energia: GASTO_POR_ESFORCO.energia * (fator.energia ?? 1), higiene: GASTO_POR_ESFORCO.higiene * (fator.higiene ?? 1) };
   const cair = (v: number, taxa: number) => ({ fica: limitar(v - taxa * esforco), falta: Math.max(0, taxa * esforco - v) });
   const fome = cair(antes.fome, g.fome);
   const sede = cair(antes.sede, g.sede);
@@ -178,7 +180,7 @@ export function gastar(n: Necessidades, esforco: number, agora: number, vidaMax 
 /** Grava o gasto de uma atividade de alguém. */
 export function gastarAgora(usuario: string, esforco: number, agora = Date.now()): Necessidades {
   sujarAcessorios(usuario, esforco); // a mesma atividade suja os acessórios equipados
-  return NECESSIDADES.gravar(usuario, gastar(necessidadesDe(usuario, agora), esforco, agora, vidaMaximaDe(usuario)));
+  return NECESSIDADES.gravar(usuario, gastar(necessidadesDe(usuario, agora), esforco, agora, vidaMaximaDe(usuario), efeitoDe(usuario).gasto));
 }
 
 export type Consumo = { ok: true; antes: Necessidades; depois: Necessidades } | { ok: false; erro: string };

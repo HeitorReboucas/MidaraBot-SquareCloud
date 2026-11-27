@@ -74,6 +74,14 @@ Já funcionam (24/11/2026):
   aprovada: ela nunca é apagada por sair). Raças, chances e faixas em
   `src/data/racas.ts` (decididas com o dono; não mexer sem pedir). Dom/poderes ficam para o sistema
   de poderes.
+  **Traços e lore das raças** (pedido do dono, 26/11/2026): cada raça tem **2 vantagens e 1 desvantagem** com efeito (`vantagens`,
+  `desvantagem`, `Efeito` em racas.ts; `efeitoDe(u)` em `src/sistemas/tracos.ts`), lidas por XP de RP (progresso), preço nas lojas
+  (`conta(..., u)`), vida máxima, afinidade ganha (dos dois do par), tempo de viagem (`cotarPara`), segundos de minigame (motor) e
+  o gasto do corpo (`gastar(..., fator)`). Humano +10% XP, −5% nas lojas / −5 vida ・ Elfo +3 s Mental, +2 s Destreza / −10 vida ・
+  Feérico +20% afinidade, viagem 20% mais rápida / energia 1,25× ・ Demi-humano +3 s Corpo, +10 vida / fome 1,3× ・ Anjo +3 s Social,
+  higiene 0,5× / +10% nas lojas ・ Demônio +15 vida, energia 0,8× / −20% afinidade. **Lore** (`lore`: origem, no Japão de hoje,
+  aparência, 3 ganchos de RP) no guia 🧬 Raças (grupo Começo). **Híbridos** herdam a 1ª vantagem de cada pai e uma das duas
+  desvantagens (fixa por par). Linhagens (sub-raças): o dono não quis.
 
 - **Aniversários** (`src/sistemas/aniversarios.ts`, 25/11/2026): canal só de botões (marcar dia e mês,
   próximos, tirar), parabéns à meia-noite de Brasília com o cargo 🎂 Aniversariante por 24 h, lista do

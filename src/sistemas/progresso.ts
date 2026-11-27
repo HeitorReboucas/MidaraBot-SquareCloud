@@ -22,6 +22,7 @@ import { FICHAS } from "./ficha/dados.ts";
 import { gastarAgora, bonusDeXp } from "./necessidades.ts";
 import { registrarAcao } from "./missoes.ts";
 import { rpNoCanal } from "./relacionamentos.ts";
+import { efeitoDe } from "./tracos.ts";
 
 export interface Progresso {
   /** XP total acumulado. */
@@ -175,7 +176,8 @@ export async function registrarRP(m: Message): Promise<{ canal: string; contados
   const ganho = ganhoDaMensagem(textoUtil(m.content).length, m.createdTimestamp, antes.ultima);
   const { contados } = ganho;
   // Comida e bebida com efeito (+% de XP por algumas horas, src/data/itens.ts `buff`).
-  const xp = Math.round(ganho.xp * fator * (1 + bonusDeXp(m.author.id, m.createdTimestamp) / 100));
+  // + o traço da raça (humano: +10%), src/sistemas/tracos.ts.
+  const xp = Math.round(ganho.xp * fator * (1 + (bonusDeXp(m.author.id, m.createdTimestamp) + (efeitoDe(m.author.id).xp ?? 0)) / 100));
   if (!xp) return null;
   const depois = PROGRESSO.gravar(m.author.id, { ...antes, xp: antes.xp + xp, ultima: m.createdTimestamp });
   // Fazer RP cansa (pedido do dono, 26/11/2026): o XP ganho é o esforço (fome, sede, energia e higiene).

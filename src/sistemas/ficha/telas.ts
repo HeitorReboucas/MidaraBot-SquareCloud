@@ -81,13 +81,15 @@ export async function telaDasRacas(): Promise<Payload> {
   const filhos: Filho[] = [
     tituloComIcone(await a.icone("🧬"), "🧬", "Raças e atributos", "A raça é sorteada uma vez só", "fita"),
     texto(lista(ATRIBUTOS.map((at) => `${at.emoji} **${at.nome}** — ${at.resumo}`), "coracao") +
-      `\n-# Cada atributo **começa** no valor da raça. O sorteio do **potencial** decide até onde ele chega evoluindo: do inicial até **${POTENCIAL_X.toLocaleString("pt-BR")}×**. Combate: d20 + atributo.`),
+      `\n-# Cada atributo **começa** no valor da raça. O sorteio do **potencial** decide até onde ele chega evoluindo: do inicial até **${POTENCIAL_X.toLocaleString("pt-BR")}×**. Combate: d20 + atributo.\n-# ✅ Vantagens e ⚠️ desvantagem de cada raça têm efeito de verdade: os números no /guia → 🧬 Raças.`),
   ];
   for (const r of RACAS) {
     const url = await a.icone(r.emoji);
     const corpo = [
       ATRIBUTOS.map((at) => `${at.emoji} **${r.inicial[at.chave]}** ・ máx. até ${faixaDoPotencial(r.inicial[at.chave])[1]}`).join("\n"),
       `🎂 ${faixaDeIdade(r)}${r.nota ? ` ・ ${r.nota}` : ""}`,
+      // Traços (pedido do dono, 26/11/2026): 2 vantagens e 1 desvantagem, com efeito de verdade.
+      `✅ ${r.vantagens.map((t) => `${t.emoji} ${t.nome}`).join(" ・ ")} ・ ⚠️ ${r.desvantagem.emoji} ${r.desvantagem.nome}`,
     ];
     filhos.push(divisoria(), url
       ? secaoComIcone(url, `${r.nome} ・ ${chanceEmTexto(r)}`, corpo, r.destaque)

@@ -41,7 +41,7 @@ function botaoDeRepetir(u: string, e: Empresa, via: Via) {
   const x = ULTIMAS.pegar(`${u}:${e.id}`);
   const p = x && prateleira(e.id).find((y) => y.id === x.item);
   if (!x || !p || (via === "app" && x.pg !== "banco")) return null;
-  const pagar = conta(e.id, x.item, x.qtd, via, tierDoCelular(u)).pagar;
+  const pagar = conta(e.id, x.item, x.qtd, via, tierDoCelular(u), u).pagar;
   return linha(botao({
     id: `loja:c:${e.id}:${LETRA[via]}:${x.item}:${x.qtd}:${LETRA_PAGA[x.pg]}`, rotulo: `Comprar de novo: ${x.qtd}× ${p.item.nome} (${ienes(pagar)})`.slice(0, 80),
     emoji: "🔁", estilo: ButtonStyle.Primary, desativado: p.estoque < x.qtd || saldoDe(`${x.pg}:${u}`) < pagar,
@@ -187,7 +187,7 @@ async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number
   if (!p) return telaLoja(u, e, via, { tipo: "erro", frase: "Essa loja não vende esse item." });
   const a = anexos();
   const q = Math.max(1, Math.min(qtd, Math.max(1, p.estoque)));
-  const { total, entrega, pagar } = conta(e.id, id, q, via, tierDoCelular(u));
+  const { total, entrega, pagar } = conta(e.id, id, q, via, tierDoCelular(u), u);
   const base = `loja:i:${e.id}:${LETRA[via]}:${id}`;
   const pagar_ = (pg: Pagamento, rotulo: string, emoji: string) => botao({
     id: `loja:p:${e.id}:${LETRA[via]}:${id}:${q}:${LETRA_PAGA[pg]}`, rotulo, emoji, estilo: ButtonStyle.Success,
@@ -222,7 +222,7 @@ async function telaItem(u: string, e: Empresa, via: Via, id: string, qtd: number
 async function telaConfirmar(u: string, e: Empresa, via: Via, id: string, qtd: number, pg: Pagamento): Promise<Payload> {
   const item = itemPorId(id)!;
   const a = anexos();
-  const { pagar, entrega } = conta(e.id, id, qtd, via, tierDoCelular(u));
+  const { pagar, entrega } = conta(e.id, id, qtd, via, tierDoCelular(u), u);
   const sufixo = `${e.id}:${LETRA[via]}:${id}:${qtd}:${LETRA_PAGA[pg]}`;
   const app = via === "app";
   return cartao(corDa(e), [

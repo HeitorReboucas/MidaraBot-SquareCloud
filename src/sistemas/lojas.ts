@@ -19,6 +19,7 @@ import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
 import { reajustado } from "../data/reajuste.ts";
 import { registrarAcao } from "./missoes.ts";
+import { efeitoDe } from "./tracos.ts";
 
 export const PARTE_DA_LOJA = 0.7;
 export const TAXA_DO_APP = 0.1;
@@ -84,8 +85,9 @@ export function prateleira(empresa: string): NaPrateleira[] {
 export const tierDoCelular = (u: string) => Math.max(0, ...mochilaDe(u).itens.map((x) => itemPorId(x.id)?.tier ?? 0));
 
 /** Quanto sai do bolso: preço × quantidade (+10% de entrega no app, arredondado para cima). */
-export function conta(empresa: string, id: string, qtd: number, via: Via, tier = TIER_DO_APP) {
-  const total = precoDe(empresa, id) * qtd;
+export function conta(empresa: string, id: string, qtd: number, via: Via, tier = TIER_DO_APP, u?: string) {
+  // O traço da raça muda o preço (humano −5%, anjo +10%), src/sistemas/tracos.ts.
+  const total = Math.round(precoDe(empresa, id) * qtd * (1 + (u ? efeitoDe(u).preco ?? 0 : 0) / 100));
   const entrega = via === "app" ? Math.ceil(total * taxaDaEntrega(tier)) : 0;
   return { total, entrega, pagar: total + entrega };
 }
@@ -109,7 +111,7 @@ export function comprar(u: string, empresa: string, id: string, qtd: number, via
     return transacao(() => {
       const tem = estoqueDe(loja, id);
       if (tem < qtd) throw new Recusa(tem ? `Só tem **${tem}** em estoque.` : "Esgotado. Volta quando a loja repuser.");
-      const { total, entrega, pagar } = conta(empresa, id, qtd, via, tierDoCelular(u));
+      const { total, entrega, pagar } = conta(empresa, id, qtd, via, tierDoCelular(u), u);
       const de = `${pagamento}:${u}` as const;
       if (saldoDe(de) < pagar) throw new Recusa(`Saldo insuficiente na ${pagamento === "banco" ? "conta" : "carteira"}.`);
       const parteDaLoja = Math.round(total * PARTE_DA_LOJA);

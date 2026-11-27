@@ -11,8 +11,11 @@ import { colecao } from "../data/banco.ts";
 import { itemPorId } from "../data/itens.ts";
 import { aniversarioDe, fazAniversario, hojeEmBrasilia } from "./aniversarios.ts";
 import { registrarAcao } from "./missoes.ts";
+import { efeitoDe } from "./tracos.ts";
 
 export const MAX_AFINIDADE = 1_000;
+/** Traço da raça dos dois (feérico +20%, demônio −20%), somado: src/sistemas/tracos.ts. */
+const fatorDoPar = (a: string, b: string) => Math.max(0, 1 + ((efeitoDe(a).afinidade ?? 0) + (efeitoDe(b).afinidade ?? 0)) / 100);
 export const POR_CORACAO = 100;
 export const PRESENTES_POR_SEMANA = 2;
 
@@ -48,7 +51,7 @@ export function registrarPresente(de: string, para: string, ids: (string | undef
   const ja = DA_SEMANA.pegar(chave)?.qtd ?? 0;
   const cabem = aniversario ? valores.length : Math.max(0, PRESENTES_POR_SEMANA - ja);
   const contam = valores.sort((x, y) => y - x).slice(0, cabem); // os mais valiosos primeiro
-  const pontos = contam.reduce((s, v) => s + v * (aniversario ? 2 : 1), 0);
+  const pontos = Math.round(contam.reduce((s, v) => s + v * (aniversario ? 2 : 1), 0) * fatorDoPar(de, para));
   if (!aniversario && contam.length) DA_SEMANA.gravar(chave, { qtd: ja + contam.length });
   if (pontos) AFINIDADES.gravar(par(de, para), { pontos: Math.min(MAX_AFINIDADE, afinidadeEntre(de, para) + pontos) });
   return { pontos, contados: contam.length, foraDoTeto: valores.length - contam.length, aniversario };
@@ -66,7 +69,7 @@ export function somarAfinidade(a: string, b: string, pontos: number, fonte: Font
   if (a === b || pontos <= 0) return 0;
   const chave = `${par(a, b)}:${fonte}:${hojeEmBrasilia(new Date(agora)).chave}`;
   const ja = DO_DIA.pegar(chave)?.pontos ?? 0;
-  const soma = Math.min(pontos, TETO_POR_DIA[fonte] - ja, MAX_AFINIDADE - afinidadeEntre(a, b));
+  const soma = Math.min(Math.round(pontos * fatorDoPar(a, b)), TETO_POR_DIA[fonte] - ja, MAX_AFINIDADE - afinidadeEntre(a, b));
   if (soma <= 0) return 0;
   DO_DIA.gravar(chave, { pontos: ja + soma });
   AFINIDADES.gravar(par(a, b), { pontos: afinidadeEntre(a, b) + soma });
