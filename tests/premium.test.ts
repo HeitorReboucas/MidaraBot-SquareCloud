@@ -15,15 +15,15 @@ const ficha = (u: string) => FICHAS.gravar(u, { usuario: u, nome: "A", origem: "
 test("sem Gemas não rola; a equipe dá e tira, nunca negativo", () => {
   ficha("a");
   assert.equal(P.rolarPremium("a", "potencial").ok, false);
-  assert.ok(P.mudarGemas("a", 10).ok);
-  assert.equal(P.mudarGemas("a", -11).ok, false);
-  assert.equal(P.gemasDe("a"), 10);
+  assert.ok(P.mudarGemas("a", 1000).ok);
+  assert.equal(P.mudarGemas("a", -1001).ok, false);
+  assert.equal(P.gemasDe("a"), 1000);
 });
 
 test("roll de atributo: paga, fica pendente, só um por vez; manter não muda a ficha", () => {
   const r = P.rolarPremium("a", "atributo", "mental", () => 0.99);
   assert.ok(r.ok);
-  assert.equal(P.gemasDe("a"), 10 - P.PRODUTOS.atributo.preco);
+  assert.equal(P.gemasDe("a"), 1000 - P.PRODUTOS.atributo.preco);
   assert.equal(P.rolarPremium("a", "potencial").ok, false, "decida antes");
   const antes = FICHAS.pegar("a")!.potencial;
   assert.ok(P.decidir("a", false).ok);
@@ -41,7 +41,7 @@ test("potencial novo menor que o atributo: desce e o ponto volta livre", () => {
 
 test("raça: só até o nível 10; ficar com a nova devolve os pontos e põe a idade na faixa", () => {
   ficha("b");
-  P.mudarGemas("b", 20);
+  P.mudarGemas("b", 2000);
   PROGRESSO.gravar("b", { ...progressoDe("b"), xp: xpNoComecoDo(11) });
   assert.equal(P.rolarPremium("b", "raca").ok, false);
   PROGRESSO.gravar("b", { ...progressoDe("b"), xp: xpNoComecoDo(5), pontosGastos: 1, distribuidos: { corpo: 1 } });

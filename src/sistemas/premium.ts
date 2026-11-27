@@ -25,9 +25,9 @@ import type { Ficha } from "./ficha/regras.ts";
 import { PROGRESSO, desfazerPontos, nivelDe, progressoDe } from "./progresso.ts";
 
 export const PRODUTOS = {
-  raca: { nome: "Roll de raça", emoji: "🧬", preco: 5, texto: "Raça nova pelas chances de sempre, com potencial novo para ela" },
-  potencial: { nome: "Roll de potencial", emoji: "🎲", preco: 3, texto: "Sorteia de novo o potencial dos 4 atributos" },
-  atributo: { nome: "Roll de um atributo", emoji: "🎯", preco: 1, texto: "Sorteia de novo o potencial de um atributo à sua escolha" },
+  raca: { nome: "Roll de raça", emoji: "🧬", preco: 500, texto: "Raça nova pelas chances de sempre, com potencial novo para ela" },
+  potencial: { nome: "Roll de potencial", emoji: "🎲", preco: 300, texto: "Sorteia de novo o potencial dos 4 atributos" },
+  atributo: { nome: "Roll de um atributo", emoji: "🎯", preco: 100, texto: "Sorteia de novo o potencial de um atributo à sua escolha" },
 } as const;
 export type Produto = keyof typeof PRODUTOS;
 export const NIVEL_MAX_DA_RACA = 10;
