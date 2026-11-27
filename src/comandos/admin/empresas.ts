@@ -127,7 +127,8 @@ function jogosParaTestar(): { name: string; value: string }[] {
   });
   const empresas = EMPRESAS.filter((e) => jogoDa(e.id)).map((e) => ({ name: `${e.emoji} ${jogoDa(e.id)!.nome}: entrevista/ponto (${e.nome})`, value: e.id }));
   const cozinha = Object.keys(JOGOS_DA_COZINHA).map((id) => ({ name: `🍳 ${jogoDa(id)!.nome}: cozinhar com capricho (Cozinha de casa)`, value: id }));
-  return [...cursos, ...empresas, ...cozinha];
+  // A cozinha primeiro: o menu do Discord só mostra 25 e as receitas ficavam de fora.
+  return [...cozinha, ...cursos, ...empresas];
 }
 
 export const GRUPO_EMPRESAS: Grupo = {
@@ -137,9 +138,10 @@ export const GRUPO_EMPRESAS: Grupo = {
     {
       nome: "testar",
       descricao: "Joga um minigame (entrevista, ponto, vestibular, prova) para ver como é: nada muda",
-      opcoes: (s) => s.addStringOption((o) => o.setName("jogo").setDescription("Empresa ou curso").setRequired(true).setAutocomplete(true))
+      opcoes: (s) => s.addStringOption((o) => o.setName("jogo").setDescription("Empresa, curso ou receita (🍳)").setRequired(true).setAutocomplete(true))
         .addBooleanOption((o) => o.setName("atividade").setDescription("Abrir na Activity do Discord (por enquanto, só as receitas da cozinha)")),
-      autocompletar: (i) => sugerir(i, jogosParaTestar()),
+      // Com atividade:true, só o que abre na Activity (as receitas).
+      autocompletar: (i) => sugerir(i, jogosParaTestar().filter((j) => !i.options.getBoolean("atividade") || abreNaAtividade(j.value))),
       async executar(i) {
         const id = i.options.getString("jogo", true);
         if (!jogoDa(id) || !donoDoJogo(id)) return responder(i, "erro", "Esse minigame não existe: escolha um da lista.");
@@ -147,7 +149,7 @@ export const GRUPO_EMPRESAS: Grupo = {
         if (atual && atual.modo !== "teste") return responder(i, "aviso", "Você está no meio de um minigame de verdade (ponto, entrevista, vestibular ou prova): termine antes de testar.");
         // Na Activity (src/atividade/): a resposta do comando É abrir a Activity (sem adiar: o Discord só aceita na 1ª resposta).
         if (i.options.getBoolean("atividade")) {
-          if (!abreNaAtividade(id)) return responder(i, "aviso", "Por enquanto só as receitas da 🍳 cozinha abrem na Activity.");
+          if (!abreNaAtividade(id)) return responder(i, "aviso", "Por enquanto só as receitas da 🍳 cozinha abrem na Activity: no `jogo`, escolha uma das 🍳 (digite \"cozinhar\" para filtrar).");
           comecarTesteNaAtividade(i.user.id, id);
           const abriu = await i.launchActivity().then(() => true, (e: { code?: unknown; message?: string }) => {
             console.error("Abrir a Activity:", e);
