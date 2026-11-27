@@ -93,7 +93,7 @@ export const STAFF: Record<string, Fixa> = {
     ]),
 
   voz_criar: () =>
-    tela("voz", ["➕", "Criar Sala", "Canais de voz temporários (em breve)", "nuvem"], [
+    tela("voz", ["🎙️", "Criar Sala", "Canais de voz temporários (em breve)", "nuvem"], [
       secao("✨", "Como vai funcionar", galhos([
         "Entre neste canal de voz",
         "O bot cria uma sala só sua e te move para ela",

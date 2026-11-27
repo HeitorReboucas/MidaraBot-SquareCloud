@@ -277,7 +277,7 @@ async function telaCarona(id: string, c: Carona, cor: number, recado?: Recado): 
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     linha(...botoesDePagar(c.motorista, c.meio, q.ok ? q.custo : 0, (p) => `via:go:${id}:${p}`)),
-    linha(botao({ id: `via:x:${id}`, rotulo: "Cancelar a carona", emoji: "✖️", estilo: ButtonStyle.Danger })),
+    linha(botao({ id: `via:x:${id}`, rotulo: "Cancelar a carona", emoji: "❌", estilo: ButtonStyle.Danger })),
   ], { anexos: a.lista, efemera: true, modulo: "viagem" });
 }
 

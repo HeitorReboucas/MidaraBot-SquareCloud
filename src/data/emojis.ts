@@ -92,7 +92,8 @@ export const EMOJIS: Record<string, readonly string[]> = {
   camera: ["📸"],
 
   // Lotes 5 e 6 (25/11/2026): genéricos do texto que emprestavam uma arte que não combinava.
-  criar_sala: ["➕"],
+  // Era o ➕, que todas as telas usam como "mais" (Comprar, Guardar, Seguir...): o fone com + aparecia nelas (27/11/2026).
+  criar_sala: ["🎙️"],
   maioridade: ["🔞"],
   relatorio: ["📊"],
   etiqueta: ["🏷️"],
