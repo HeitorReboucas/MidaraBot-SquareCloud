@@ -3,10 +3,10 @@
 //   - O conteúdo NUNCA aparece no app (as telas do celular são efêmeras e aparecem em qualquer canal, inclusive para
 //     menores): ele fica no canal 🔞・mifans, criado já "restrito por idade", num TÓPICO PRIVADO por criador. Só o
 //     criador posta no tópico dele (o bot dá a permissão só para ele); quem assina lê e reage.
-//   - Assinatura de 30 dias pelo preço do criador (M¥ 100 a 20.000), paga pela CONTA: 80% para a conta do criador,
+//   - Assinatura de 7 dias (era 30; pedido do dono, 27/11/2026) pelo preço do criador (M¥ 100 a 20.000), paga pela CONTA: 80% para a conta do criador,
 //     20% para a reserva do MiBank (a taxa da plataforma). Renova sozinha; sem saldo, acaba e a pessoa sai do tópico.
-//     Cancelar só desliga a renovação: o acesso vai até o fim do mês pago. O preço novo vale na próxima renovação.
-//   - Encerrar o perfil de criador tranca o tópico e corta as renovações (sem reembolso do mês em curso).
+//     Cancelar só desliga a renovação: o acesso vai até o fim da semana paga. O preço novo vale na próxima renovação.
+//   - Encerrar o perfil de criador tranca o tópico e corta as renovações (sem reembolso da semana em curso).
 //
 // IDs: fans:app | fans:l:<início> (rolagem) | fans:ver (menu) | fans:c:<criador> | fans:assinar:<criador> | fans:cancelar:<criador>
 //      fans:perfil (formulário: virar criador / editar) | fans:encerrar | fans:encerrarok | formulário fansform:perfil
@@ -29,7 +29,9 @@ import { horaDeBrasilia, inicioValido, navegacao, rolagem } from "./nav.ts";
 export const PRECO_MIN = 100;
 export const PRECO_MAX = 20_000;
 export const TAXA_DA_PLATAFORMA = 0.2;
-export const MES = 30 * 24 * 60 * 60 * 1000;
+/** Duração de uma assinatura (pedido do dono, 27/11/2026: era 30 dias). */
+export const DIAS_DA_ASSINATURA = 7;
+export const PERIODO = DIAS_DA_ASSINATURA * 24 * 60 * 60 * 1000;
 export const MAX_BIO_FANS = 300;
 
 export interface Criador { preco: number; bio: string; topico: string | null; desde: number; ativo: boolean }
@@ -53,7 +55,7 @@ export const criadoresAtivos = () => CRIADORES.todos().filter(([, c]) => c.ativo
 /** Cria ou edita o perfil de criador (preço e bio). */
 export function salvarCriador(u: string, preco: number, bio: string, agora = Date.now()): Resultado {
   if (!FICHAS.pegar(u)) return erro("Você ainda não tem ficha aprovada.");
-  if (!Number.isInteger(preco) || preco < PRECO_MIN || preco > PRECO_MAX) return erro(`O preço vai de ${ienes(PRECO_MIN)} a ${ienes(PRECO_MAX)} por mês.`);
+  if (!Number.isInteger(preco) || preco < PRECO_MIN || preco > PRECO_MAX) return erro(`O preço vai de ${ienes(PRECO_MIN)} a ${ienes(PRECO_MAX)} por semana.`);
   const limpo = bio.trim().slice(0, MAX_BIO_FANS);
   if (limpo.length < 10) return erro("Escreva uma bio de pelo menos 10 caracteres.");
   const c = CRIADORES.pegar(u);
@@ -61,7 +63,7 @@ export function salvarCriador(u: string, preco: number, bio: string, agora = Dat
   return { ok: true, frase: c?.ativo ? "Perfil atualizado. O preço novo vale nas próximas renovações." : "Você agora é criador(a) no MiFans!" };
 }
 
-/** Paga um mês (da conta): 80% para o criador, 20% para a reserva. */
+/** Paga uma semana (da conta): 80% para o criador, 20% para a reserva. */
 function cobrar(fa: string, criador: string, preco: number): void {
   const taxa = Math.ceil(preco * TAXA_DA_PLATAFORMA);
   mover(`banco:${fa}`, `banco:${criador}`, preco - taxa, "assinatura", `MiFans: assinatura de ${nomeDe(criador)}`);
@@ -81,13 +83,13 @@ export function assinar(fa: string, criador: string, agora = Date.now()): Result
   try {
     transacao(() => {
       cobrar(fa, criador, c.preco);
-      ASSINATURAS.gravar(idDa(fa, criador), { ate: agora + MES, renovar: true });
+      ASSINATURAS.gravar(idDa(fa, criador), { ate: agora + PERIODO, renovar: true });
     });
   } catch (e) {
     if (e instanceof SemSaldo) return erro(`${e.message} A assinatura custa ${ienes(c.preco)} (na conta: ${ienes(saldoDaConta(fa))}).`);
     throw e;
   }
-  return { ok: true, frase: `Assinado: ${ienes(c.preco)} por 30 dias. O tópico de ${nomeDe(criador)} já aparece no 🔞・mifans.` };
+  return { ok: true, frase: `Assinado: ${ienes(c.preco)} por ${DIAS_DA_ASSINATURA} dias. O tópico de ${nomeDe(criador)} já aparece no 🔞・mifans.` };
 }
 
 export function cancelar(fa: string, criador: string, agora = Date.now()): Resultado {
@@ -118,7 +120,7 @@ export function renovarAssinaturas(agora = Date.now()): Set<string> {
       try {
         transacao(() => {
           cobrar(fa, criador, c.preco);
-          ASSINATURAS.gravar(k, { ate: a.ate + MES, renovar: true });
+          ASSINATURAS.gravar(k, { ate: a.ate + PERIODO, renovar: true });
         });
         renovou = true;
       } catch (e) {
@@ -189,7 +191,7 @@ export async function telaFans(u: string, cor: number, inicio = 0, recado?: Reca
     rotulo: todos.length ? `Criadores ・ ${i + 1}-${i + visiveis.length} de ${todos.length}` : "Criadores",
     linhas: visiveis.map(([id, c]) => ({
       emoji: "💋", titulo: nomeDe(id), sub: `${assinantesDe(id).length} fã(s) ・ ${c.bio.slice(0, 40)}`,
-      direita: `${ienes(c.preco)}/mês`, destaque: !!assinaturaDe(u, id) || id === u,
+      direita: `${ienes(c.preco)}/semana`, destaque: !!assinaturaDe(u, id) || id === u,
     })),
     posicao: { inicio: i, total: todos.length },
     vazio: { emoji: "💋", frase: "Ninguém criou um perfil ainda." },
@@ -198,7 +200,7 @@ export async function telaFans(u: string, cor: number, inicio = 0, recado?: Reca
     imagem("attachment://app.png", "MiFans"),
     recado ? aviso(recado.tipo, recado.frase) : null,
     visiveis.length ? menu("fans:ver", "💋 Abrir um perfil", visiveis.map(([id, c]) => ({
-      valor: id, rotulo: nomeDe(id).slice(0, 100), emoji: assinaturaDe(u, id) ? "✅" : "💋", descricao: `${ienes(c.preco)} por mês ・ ${assinantesDe(id).length} fã(s)`,
+      valor: id, rotulo: nomeDe(id).slice(0, 100), emoji: assinaturaDe(u, id) ? "✅" : "💋", descricao: `${ienes(c.preco)} por semana ・ ${assinantesDe(id).length} fã(s)`,
     }))) : null,
     rolagem("fans:l", i, todos.length, janela),
     navegacao(null,
@@ -214,7 +216,7 @@ async function telaCriador(u: string, cor: number, criador: string, guild: Guild
   const a = assinaturaDe(u, criador);
   const topico = a || criador === u ? link(guild, c.topico) : null;
   const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiFans", emoji: "💋" }, nomeDe(criador), {
-    resumo: [{ rotulo: "Por mês", valor: ienes(c.preco) }, { rotulo: "Fãs", valor: String(assinantesDe(criador).length) }],
+    resumo: [{ rotulo: "Por semana", valor: ienes(c.preco) }, { rotulo: "Fãs", valor: String(assinantesDe(criador).length) }],
     frase: c.bio,
     rotulo: a ? (a.renovar ? `Assinando ・ renova em ${new Date(a.ate).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : "Assinando ・ renovação cancelada") : "Não assinado",
     linhas: [],
@@ -236,7 +238,7 @@ async function telaCriador(u: string, cor: number, criador: string, guild: Guild
 function formularioDoPerfil(u: string): ModalBuilder {
   const c = CRIADORES.pegar(u);
   return new ModalBuilder().setCustomId("fansform:perfil").setTitle("Perfil no MiFans").addLabelComponents(
-    new LabelBuilder().setLabel(`Preço por mês (M¥ ${PRECO_MIN} a ${PRECO_MAX})`).setTextInputComponent(
+    new LabelBuilder().setLabel(`Preço por semana (M¥ ${PRECO_MIN} a ${PRECO_MAX})`).setTextInputComponent(
       new TextInputBuilder().setCustomId("preco").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(6).setValue(String(c?.preco ?? 500))),
     new LabelBuilder().setLabel("Bio").setDescription("Como o seu personagem se apresenta (sem dados reais)").setTextInputComponent(
       comValorInicial(new TextInputBuilder().setCustomId("bio").setStyle(TextInputStyle.Paragraph).setRequired(true).setMinLength(10).setMaxLength(MAX_BIO_FANS), c?.bio)),
@@ -277,7 +279,7 @@ export async function tratarFans(i: Interaction): Promise<boolean> {
   if (acao === "encerrar") {
     return void (await mostrar(cartao(cor, [
       texto("## 🚪 Encerrar o seu perfil no MiFans?"),
-      aviso("aviso", "O tópico é trancado e ninguém renova mais. Quem já pagou o mês não é reembolsado."),
+      aviso("aviso", "O tópico é trancado e ninguém renova mais. Quem já pagou a semana não é reembolsado."),
       navegacao({ id: "fans:app", rotulo: "Cancelar" }, botao({ id: "fans:encerrarok", rotulo: "Encerrar", emoji: "🚪", estilo: ButtonStyle.Danger })),
     ], { efemera: true, modulo: "celular" }))), true;
   }

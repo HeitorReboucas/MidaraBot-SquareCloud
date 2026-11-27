@@ -9,8 +9,8 @@
 //     1,5×, o luxo 0,4×). Sujo (70+): o bônus some até limpar.
 
 import { colecao } from "../data/banco.ts";
-import { TIERS_DE_ACESSORIO, itemPorId, type EstiloDeAcessorio } from "../data/itens.ts";
-import type { ChaveAtributo } from "../data/racas.ts";
+import { EFEITO_DO_ACESSORIO, TIERS_DE_ACESSORIO, itemPorId, type EstiloDeAcessorio } from "../data/itens.ts";
+import { somarEfeitos, type ChaveAtributo, type Efeito } from "../data/racas.ts";
 import { FICHAS } from "./ficha/dados.ts";
 
 export type Estilo = EstiloDeAcessorio;
@@ -47,6 +47,15 @@ export function bonusDeAcessorios(u: string, atributo: ChaveAtributo): number {
     return x && ESTILOS[x.estilo].atributo === atributo && !estaSujo(a, id) ? s + TIERS_DE_ACESSORIO[x.tier].bonus : s;
   }, 0);
   return Math.min(soma, BONUS_MAXIMO);
+}
+
+/** Os bônus pequenos dos acessórios LIMPOS (combate, afinidade, XP, gasto, minigame), somados. */
+export function efeitoDosAcessorios(u: string): Efeito {
+  const a = acessoriosDe(u);
+  return somarEfeitos(...equipados(u).flatMap((id) => {
+    const x = itemPorId(id)?.acessorio;
+    return x && !estaSujo(a, id) ? [EFEITO_DO_ACESSORIO[x.estilo](x.tier)] : [];
+  }));
 }
 
 /** O atributo que VALE agora: o da ficha + os acessórios limpos. Use em tudo que lê atributo (menos subir ponto). */

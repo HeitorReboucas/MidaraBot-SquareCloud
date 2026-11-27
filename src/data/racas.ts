@@ -57,6 +57,8 @@ export interface Raca {
   destaque: string;
   /** Detalhe de ambientação mostrado na ficha. */
   nota?: string;
+  /** Pontos nos status de combate (pedido do dono, 27/11/2026): +2 num, +1 noutro, −1 num terceiro (o Humano, versátil, +1 +1). */
+  combate: Partial<Record<StatusDeCombate, number>>;
   /** Traços com mecânica (pedido do dono, 26/11/2026): 2 vantagens e 1 desvantagem. */
   vantagens: readonly Traco[];
   desvantagem: Traco;
@@ -73,13 +75,30 @@ export interface Efeito {
   xp?: number; preco?: number; vida?: number; afinidade?: number; viagem?: number;
   minigame?: Partial<Record<ChaveAtributo, number>>;
   gasto?: Partial<Record<"fome" | "sede" | "energia" | "higiene", number>>;
+  /** Pontos nos status de combate (src/sistemas/combate.ts). */
+  combate?: Partial<Record<StatusDeCombate, number>>;
 }
+
+/**
+ * STATUS DE COMBATE (pedido do dono, 27/11/2026: a base do combate antes dele existir). Cada um sai dos atributos que VALEM
+ * (ficha + acessórios); raças e acessórios somam pontos; os debuffs do corpo tiram (`penalidade`). O combate e os poderes
+ * vão ler daqui quando chegarem.
+ */
+export type StatusDeCombate = "ataque" | "defesa" | "precisao" | "esquiva" | "foco" | "iniciativa";
+export const STATUS_DE_COMBATE: readonly { chave: StatusDeCombate; nome: string; emoji: string; de: readonly ChaveAtributo[]; texto: string }[] = [
+  { chave: "ataque", nome: "Ataque", emoji: "⚔️", de: ["corpo", "corpo"], texto: "força dos golpes" },
+  { chave: "defesa", nome: "Defesa", emoji: "🛡️", de: ["corpo", "destreza"], texto: "quanto aguenta" },
+  { chave: "precisao", nome: "Precisão", emoji: "🎯", de: ["destreza", "destreza"], texto: "acertar o alvo" },
+  { chave: "esquiva", nome: "Esquiva", emoji: "💨", de: ["destreza", "mental"], texto: "sair do caminho" },
+  { chave: "foco", nome: "Foco", emoji: "🔮", de: ["mental", "mental"], texto: "a base dos poderes" },
+  { chave: "iniciativa", nome: "Iniciativa", emoji: "⚡", de: ["destreza", "social"], texto: "quem age primeiro" },
+];
 export interface Traco { nome: string; emoji: string; texto: string; efeito: Efeito }
 export interface Lore { origem: string; noJapao: string; aparencia: string; ganchos: readonly string[] }
 
 export const RACAS: readonly Raca[] = [
   {
-    chave: "humano", nome: "Humano", emoji: "🧑", chance: 80,
+    chave: "humano", nome: "Humano", emoji: "🧑", chance: 80, combate: { iniciativa: 1, foco: 1 },
     inicial: { corpo: 3, destreza: 3, mental: 3, social: 3 },
     idade: [18, 60], viveAte: 80,
     destaque: "Equilibrado em tudo e ganha +10% de XP",
@@ -96,7 +115,7 @@ export const RACAS: readonly Raca[] = [
     },
   },
   {
-    chave: "elfo", nome: "Elfo", emoji: "🧝", chance: 5,
+    chave: "elfo", nome: "Elfo", emoji: "🧝", chance: 5, combate: { precisao: 2, esquiva: 1, defesa: -1 },
     inicial: { corpo: 2, destreza: 4, mental: 4, social: 3 },
     idade: [18, 500], viveAte: 750,
     destaque: "Ágil e inteligente, mas frágil",
@@ -114,7 +133,7 @@ export const RACAS: readonly Raca[] = [
     },
   },
   {
-    chave: "feerico", nome: "Feérico", emoji: "🧚", chance: 5,
+    chave: "feerico", nome: "Feérico", emoji: "🧚", chance: 5, combate: { esquiva: 2, foco: 1, ataque: -1 },
     inicial: { corpo: 1, destreza: 4, mental: 3, social: 4 },
     idade: [18, 200], viveAte: 300,
     destaque: "Carismático e veloz, muito frágil",
@@ -132,7 +151,7 @@ export const RACAS: readonly Raca[] = [
   },
   {
     // Demi-humano (pedido do dono, 25/11/2026): humano com traços de animal (orelhas, cauda).
-    chave: "demi_humano", nome: "Demi-humano", emoji: "🐾", chance: 5,
+    chave: "demi_humano", nome: "Demi-humano", emoji: "🐾", chance: 5, combate: { ataque: 2, iniciativa: 1, foco: -1 },
     inicial: { corpo: 4, destreza: 4, mental: 2, social: 3 },
     idade: [18, 80], viveAte: 120,
     destaque: "Sentidos aguçados e corpo ágil, mente impulsiva",
@@ -150,7 +169,7 @@ export const RACAS: readonly Raca[] = [
     },
   },
   {
-    chave: "anjo", nome: "Anjo", emoji: "😇", chance: 2.5,
+    chave: "anjo", nome: "Anjo", emoji: "😇", chance: 2.5, combate: { defesa: 2, foco: 1, iniciativa: -1 },
     inicial: { corpo: 3, destreza: 3, mental: 5, social: 5 },
     idade: [18, 1000], viveAte: null,
     destaque: "Mente e presença acima de todos",
@@ -168,7 +187,7 @@ export const RACAS: readonly Raca[] = [
     },
   },
   {
-    chave: "demonio", nome: "Demônio", emoji: "😈", chance: 2.5,
+    chave: "demonio", nome: "Demônio", emoji: "😈", chance: 2.5, combate: { foco: 2, ataque: 1, defesa: -1 },
     inicial: { corpo: 5, destreza: 4, mental: 3, social: 4 },
     idade: [18, 1000], viveAte: null,
     destaque: "Força bruta, mente mais fraca",
@@ -220,6 +239,8 @@ function hibridoDe(a: Raca, b: Raca): Raca {
     nome,
     emoji: humano?.emoji ?? (nome === "Nefilim" ? "🌗" : a.emoji),
     chance: 0,
+    // Combate: a média dos dois lados, arredondada (os pontos fortes dos pais aparecem pela metade).
+    combate: Object.fromEntries(STATUS_DE_COMBATE.map((s) => [s.chave, Math.round(((a.combate[s.chave] ?? 0) + (b.combate[s.chave] ?? 0)) / 2)]).filter(([, v]) => v)),
     inicial: { corpo: media("corpo"), destreza: media("destreza"), mental: media("mental"), social: media("social") },
     idade: [IDADE_MINIMA, Math.min(a.idade[1], b.idade[1])],
     viveAte: a.viveAte === null && b.viveAte === null ? null : Math.min(a.viveAte ?? Infinity, b.viveAte ?? Infinity),
@@ -282,15 +303,21 @@ export function reescalarPotencial(raca: Raca, pot: Atributos): Atributos {
   return { corpo: um("corpo"), destreza: um("destreza"), mental: um("mental"), social: um("social") };
 }
 
-/** Soma os traços de uma raça num efeito só (os % e os pontos somam; o gasto multiplica). */
-export function efeitoDaRaca(r: Raca | null | undefined): Efeito {
-  const e: Efeito = { minigame: {}, gasto: {} };
-  for (const t of r ? [...r.vantagens, r.desvantagem] : []) {
-    for (const k of ["xp", "preco", "vida", "afinidade", "viagem"] as const) if (t.efeito[k]) e[k] = (e[k] ?? 0) + t.efeito[k]!;
-    for (const [k, v] of Object.entries(t.efeito.minigame ?? {}) as [ChaveAtributo, number][]) e.minigame![k] = (e.minigame![k] ?? 0) + v;
-    for (const [k, v] of Object.entries(t.efeito.gasto ?? {}) as [keyof NonNullable<Efeito["gasto"]>, number][]) e.gasto![k] = (e.gasto![k] ?? 1) * v;
+/** Junta efeitos num só (os % e os pontos somam; o gasto multiplica). */
+export function somarEfeitos(...lista: readonly Efeito[]): Efeito {
+  const e: Efeito = { minigame: {}, gasto: {}, combate: {} };
+  for (const x of lista) {
+    for (const k of ["xp", "preco", "vida", "afinidade", "viagem"] as const) if (x[k]) e[k] = (e[k] ?? 0) + x[k]!;
+    for (const [k, v] of Object.entries(x.minigame ?? {}) as [ChaveAtributo, number][]) e.minigame![k] = (e.minigame![k] ?? 0) + v;
+    for (const [k, v] of Object.entries(x.gasto ?? {}) as [keyof NonNullable<Efeito["gasto"]>, number][]) e.gasto![k] = (e.gasto![k] ?? 1) * v;
+    for (const [k, v] of Object.entries(x.combate ?? {}) as [StatusDeCombate, number][]) e.combate![k] = (e.combate![k] ?? 0) + v;
   }
   return e;
+}
+
+/** Soma os traços de uma raça num efeito só, com os pontos de combate dela. */
+export function efeitoDaRaca(r: Raca | null | undefined): Efeito {
+  return r ? somarEfeitos(...[...r.vantagens, r.desvantagem].map((t) => t.efeito), { combate: r.combate }) : somarEfeitos();
 }
 
 /** Texto curto da chance: "80%", "7,5%". */

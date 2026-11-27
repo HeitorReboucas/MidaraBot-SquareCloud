@@ -2,7 +2,7 @@
 
 import { MAX_AFINIDADE, POR_CORACAO, PRESENTES_POR_SEMANA } from "../sistemas/afinidade.ts";
 import { SALA } from "../data/comodos.ts";
-import { CATEGORIAS_DE_ITEM, ITENS, MARCAS, RARIDADES, TIERS_DE_ACESSORIO, consumivel, type EstiloDeAcessorio, type ItemDoCatalogo, type TierDeAcessorio } from "../data/itens.ts";
+import { CATEGORIAS_DE_ITEM, ITENS, MARCAS, RARIDADES, TIERS_DE_ACESSORIO, consumivel, textoDoEfeitoDoAcessorio, type EstiloDeAcessorio, type ItemDoCatalogo, type TierDeAcessorio } from "../data/itens.ts";
 import { BONUS_MAXIMO, ESPACOS, ESTILOS, SUJO, textoDosAcessorios } from "../sistemas/acessorios-dados.ts";
 import { BANHEIRO_QUE_LIMPA, PRECO_DA_LIMPEZA } from "../sistemas/acessorios.ts";
 import { HORA_DO_RESUMO } from "../sistemas/hoje.ts";
@@ -17,6 +17,8 @@ import {
   nivelDe, pontosDoNivel, pontosLivres, progressoDe, tituloDe, xpNoComecoDo, xpParaSubir, xpPorCaracteres,
 } from "../sistemas/progresso.ts";
 import { fichaDoLeitor, menorPreco, ondeVende } from "./dados.ts";
+import { RACAS, STATUS_DE_COMBATE } from "../data/racas.ts";
+import { statusDeCombate } from "../sistemas/combate.ts";
 import { NIVEL_MAX_DA_RACA, PRODUTOS, gemasDe, textoDasChances, type Produto } from "../sistemas/premium.ts";
 import { progresso } from "../ui/container.ts";
 import { lista, my, nota, num, pct, type Guia, type Secao } from "./guia.ts";
@@ -336,6 +338,28 @@ export const PREMIUM_GUIA: Guia = {
       { emoji: "🌟", titulo: "Chances do Roll premium", texto: `${textoDasChances()}\n-# Comum → premium. No premium o Humano cai para metade das chances; as outras raças dividem a outra metade na mesma proporção do comum.` },
       { emoji: "⚖️", titulo: "Você escolhe", texto: "Depois de rolar, o resultado aparece ao lado do atual e você escolhe qual fica (a Onyra já foi gasta). Raça nova devolve todos os pontos de atributo e ajusta a idade à faixa dela; potencial menor que o atributo faz ele descer e os pontos que sobram voltam livres." },
       { emoji: "🕹️", titulo: "Onde", texto: "No comando `/premium`." },
+    ];
+  },
+};
+
+// Combate (pedido do dono, 27/11/2026): por enquanto só os status; tudo lido dos dados (racas.ts, itens.ts, combate.ts).
+const NOME_DO_ATRIBUTO_GUIA: Record<string, string> = { corpo: "Corpo", destreza: "Destreza", mental: "Mental", social: "Social" };
+const pontos = (c: Partial<Record<string, number>>) =>
+  STATUS_DE_COMBATE.filter((s) => c[s.chave]).map((s) => `${c[s.chave]! > 0 ? "+" : ""}${c[s.chave]} ${s.nome}`).join(", ") || "nada";
+export const COMBATE_GUIA: Guia = {
+  id: "combate",
+  titulo: "Combate",
+  emoji: "⚔️",
+  resumo: "Os status de combate: de onde vêm e o que raças e acessórios somam.",
+  grupo: "personagem",
+  secoes(ctx) {
+    const f = fichaDoLeitor(ctx);
+    return [
+      ...(f ? [{ emoji: "📌", titulo: f.nome, texto: lista(statusDeCombate(f.usuario).map((v) => `${v.emoji} **${v.nome} ${num(v.total)}** · base ${num(v.base)}${v.bonus ? ` ${v.bonus > 0 ? "+" : ""}${num(v.bonus)} (raça e acessórios)` : ""}${v.corpo ? ` −${num(v.corpo)} (corpo)` : ""}`)) }] : []),
+      { emoji: "🧭", titulo: "Ainda sem lutas", texto: "O combate e os poderes vêm depois. Os status já existem e já somam: quando chegarem, é deles que as rolagens vão partir." },
+      { emoji: "📐", titulo: "De onde vêm", texto: lista(STATUS_DE_COMBATE.map((s) => `${s.emoji} **${s.nome}** (${s.texto}) = ${s.de.map((a) => NOME_DO_ATRIBUTO_GUIA[a]).join(" + ")}`)) + "\n" + nota("Os atributos que valem: ficha + acessórios limpos. Fome, sede, cansaço e ferimentos tiram pontos.") },
+      { emoji: "🧬", titulo: "Raças", texto: lista(RACAS.map((r) => `${r.emoji} **${r.nome}**: ${pontos(r.combate)}`)) + "\n" + nota("Híbridos ficam com a média dos dois lados.") },
+      { emoji: "🎀", titulo: "Acessórios (limpos)", texto: lista((Object.keys(ESTILOS) as EstiloDeAcessorio[]).map((e) => `${ESTILOS[e].emoji} **${ESTILOS[e].nome}**: ${([1, 2, 3, 4] as TierDeAcessorio[]).map((t) => `${TIERS_DE_ACESSORIO[t].marca} ${textoDoEfeitoDoAcessorio(e, t)}`).join(" · ")}`)) + "\n" + nota("Os 3 espaços somam. Sujo (70+) não dá nada até limpar.") },
     ];
   },
 };

@@ -14,6 +14,7 @@ import { cidadePorChave } from "../data/cidades.ts";
 import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
 import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
 import { textoDosAcessorios } from "./acessorios-dados.ts";
+import { linhaDeCombate } from "./combate.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { desenharFicha, type DadosDaImagem } from "../ui/ficha-imagem.ts";
 import { semEmoji } from "../ui/banner.ts";
@@ -108,6 +109,9 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     ...(avisos ? [divisoria(), texto(avisos)] : []),
     // Acessórios limpos somam no atributo (a imagem mostra só a ficha): src/sistemas/acessorios-dados.ts.
     ...(textoDosAcessorios(f.usuario) ? [texto(textoDosAcessorios(f.usuario)!)] : []),
+    // Status de combate (src/sistemas/combate.ts): prontos para quando o combate e os poderes chegarem.
+    texto(`⚔️ **Combate** ${linhaDeCombate(f.usuario)}
+-# Ataque, Defesa, Precisão, Esquiva, Foco e Iniciativa ・ veja o guia ⚔️ Combate`),
     // Conquistas: só no 📅 Hoje → 🏅 Conquistas (pedido do dono, 27/11/2026: o perfil não pode ficar lotado).
     // Afinidade com quem está olhando (presentes pelo /dar, src/sistemas/afinidade.ts).
     ...(!dono && quemVe && FICHAS.pegar(quemVe) ? [texto(`💞 **Afinidade com você** ${textoDeCoracoes(afinidadeEntre(quemVe, f.usuario))}
