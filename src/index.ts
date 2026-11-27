@@ -65,6 +65,7 @@ import { pegarTrava } from "./sistemas/instancia.ts";
 import { ligarAtividade } from "./atividade/servidor.ts";
 import { tratarDiversaoEmDupla, tratarLazer } from "./sistemas/lazer.ts";
 import { tratarBandejao } from "./sistemas/bandejao.ts";
+import { tratarPagamento } from "./sistemas/pagamentos.ts";
 import { aoEntrar, aoSair } from "./sistemas/entradas.ts";
 import { avisarSubidaDeNivel } from "./sistemas/aviso-de-nivel.ts";
 
@@ -244,6 +245,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarMontagem(interaction)) return;
     if (await tratarMesa(interaction)) return;
     if (await tratarPontos(interaction)) return;
+    if (await tratarPagamento(interaction)) return;
     if (await tratarPremium(interaction)) return;
     if (await tratarBanco(interaction)) return;
     if (await tratarInvestir(interaction)) return;

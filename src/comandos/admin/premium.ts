@@ -3,6 +3,7 @@
 
 import { gemasDe, mudarGemas, PREMIUM, PRODUTOS } from "../../sistemas/premium.ts";
 import { registrar } from "../../sistemas/registro.ts";
+import { guardarPix } from "../../sistemas/pagamentos.ts";
 import type { Grupo } from "../tipos.ts";
 import { comMotivo, comUsuario, feito, motivoDoComando, responder } from "./comum.ts";
 
@@ -21,6 +22,19 @@ export const GRUPO_PREMIUM: Grupo = {
         const u = i.options.getUser("usuario", true).id;
         const p = PREMIUM.pegar(u);
         await responder(i, "info", `<@${u}>: 💎 **${gemasDe(u)}** Onyra ・ já gastou ${p?.gastas ?? 0}${p?.pendente ? ` ・ esperando escolha: ${PRODUTOS[p.pendente.tipo].nome}` : ""}.`);
+      },
+    },
+    {
+      nome: "pix",
+      descricao: "Troca o QR do Pix que aparece no ticket de pagamento",
+      opcoes: (s) => comMotivo(s.addAttachmentOption((o) => o.setName("imagem").setDescription("O QR do Pix (imagem)").setRequired(true)))
+        .addStringOption((o) => o.setName("copia_e_cola").setDescription("O Pix copia e cola (opcional)").setMaxLength(500)),
+      async executar(i) {
+        const img = i.options.getAttachment("imagem", true);
+        if (!img.contentType?.startsWith("image/")) return responder(i, "erro", "Mande uma imagem (o QR do Pix).");
+        await guardarPix(img.url, i.options.getString("copia_e_cola"));
+        await registrar(i.guild, { quem: i.user.id, alvo: i.user.id, sistema: "Premium", acao: "Trocar o Pix", antes: "-", depois: "QR novo", motivo: motivoDoComando(i) });
+        await responder(i, "sucesso", "Pix guardado: os próximos tickets de pagamento já mostram o QR novo.");
       },
     },
     ...(["dar", "tirar"] as const).map((acao) => ({

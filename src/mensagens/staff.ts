@@ -82,6 +82,16 @@ export const STAFF: Record<string, Fixa> = {
       ], "fita"), "Os de moderação vão sair separados dos do jogo."),
     ]),
 
+  staff_pagamentos: () =>
+    tela("staff", ["💳", "Pagamentos", "Os pedidos de Onyra", "fita"], [
+      secao("📲", "Como funciona", lista([
+        "A pessoa escolhe o pacote no **/premium → 💳 Comprar Onyra** e o bot abre um tópico privado no 🎫 suporte com o Pix",
+        "Cada pedido aparece aqui (aberto, pago ou recusado) e se atualiza sozinho",
+        "Confira o comprovante no tópico e aperte **✅ Confirmar pagamento** (credita a Onyra, a 1ª compra vem em dobro) ou **✖️ Recusar** (com motivo)",
+        "O QR do Pix: **/admin premium pix** (fica só no servidor, fora do Git)",
+      ], "coracao"), "Tudo também vai para o 📋 logs."),
+    ]),
+
   staff_planejamento: () =>
     tela("staff", ["🗓️", "Planejamento", "Ideias de eventos e mudanças", "fita"], [
       texto(modelo(["🗓️ Evento:", "Data e horário:", "Cidade/canais:", "Responsáveis:", "O que precisa: (cargos, canais, prêmios)", "Anúncio pronto? sim / não"])),
