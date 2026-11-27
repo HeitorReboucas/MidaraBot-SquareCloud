@@ -15,7 +15,7 @@
 // empresa e cargo vêm pelo autocompletar. Toda ação pede MOTIVO e vai para o 📋・logs. Dinheiro só muda de
 // lugar (nada nasce).
 
-import { MessageFlags, type AutocompleteInteraction, type ChatInputCommandInteraction, type SlashCommandSubcommandBuilder } from "discord.js";
+import { ApplicationFlags, MessageFlags, type AutocompleteInteraction, type ChatInputCommandInteraction, type SlashCommandSubcommandBuilder } from "discord.js";
 import { EMPRESAS, empresaPorId, type Empresa } from "../../data/empresas.ts";
 import { SemSaldo, mover, saldoDe } from "../../sistemas/economia.ts";
 import { CONFIG, EMPREGOS, ENTREVISTAS, PENDENTES, cargosDe, contratar, desligar, empregados, empregoDe, pagoNoMes, resultadoDoPonto } from "../../sistemas/empregos.ts";
@@ -131,6 +131,16 @@ function jogosParaTestar(): { name: string; value: string }[] {
   return [...cozinha, ...cursos, ...empresas];
 }
 
+/** O app tem as Activities ligadas (a flag Embedded)? Guardado por 1 min, para o portal valer logo depois de ligar. */
+let embutido: { sim: boolean; ate: number } | null = null;
+async function atividadesLigadas(i: ChatInputCommandInteraction): Promise<boolean> {
+  if (embutido && embutido.ate > Date.now()) return embutido.sim;
+  const app = await i.client.application.fetch().catch(() => null);
+  if (!app) return true; // na dúvida, tenta abrir
+  embutido = { sim: app.flags.has(ApplicationFlags.Embedded), ate: Date.now() + 60_000 };
+  return embutido.sim;
+}
+
 export const GRUPO_EMPRESAS: Grupo = {
   nome: "empresas",
   descricao: "Empresas e empregos: caixas, cargos e quem trabalha onde",
@@ -150,6 +160,10 @@ export const GRUPO_EMPRESAS: Grupo = {
         // Na Activity (src/atividade/): a resposta do comando É abrir a Activity (sem adiar: o Discord só aceita na 1ª resposta).
         if (i.options.getBoolean("atividade")) {
           if (!abreNaAtividade(id)) return responder(i, "aviso", "Por enquanto só as receitas da 🍳 cozinha abrem na Activity: no `jogo`, escolha uma das 🍳 (digite \"cozinhar\" para filtrar).");
+          // Sem as Activities ligadas no app, o Discord aceita a resposta e só mostra "Esta interação falhou".
+          if (!(await atividadesLigadas(i))) {
+            return responder(i, "erro", "As Activities estão desligadas neste app. No Developer Portal: Activities → Settings → ligar \"Enable Activities\", e em URL Mappings apontar \"/\" para o site do bot.");
+          }
           comecarTesteNaAtividade(i.user.id, id);
           const abriu = await i.launchActivity().then(() => true, (e: { code?: unknown; message?: string }) => {
             console.error("Abrir a Activity:", e);
