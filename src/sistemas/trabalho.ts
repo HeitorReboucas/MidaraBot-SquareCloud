@@ -383,7 +383,11 @@ async function seguir(i: MessageComponentInteraction | ModalSubmitInteraction, a
   const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));
   const v: Vaga = turnoAberto(u) ?? "principal";
   const inicio = async (recado: Recado, vv: Vaga = v) => mostrar(await telaDoTrabalho(u, cor, recado, vv));
-  if (a.estado === "sem-partida") return inicio({ tipo: "info", frase: "Esse minigame já acabou." });
+  // Clique depois do fim (clique duplo no último botão, ou o tempo já tinha acabado): um aviso À PARTE, só para quem
+  // clicou. Antes a mensagem virava a tela do 💼 emprego, por cima do resultado, até num jogo de lazer.
+  if (a.estado === "sem-partida") {
+    return void (await i.followUp(cartao(cor, [aviso("info", "Esse minigame já acabou (o tempo passou ou ele já tinha terminado).")], { efemera: true })));
+  }
   if (a.estado === "continua") {
     const tipo = a.acertou ? "sucesso" : a.recado?.includes("outra chance") ? "aviso" : "erro";
     return mostrar(await telaDoMinigame(a.partida, cor, a.recado ? { tipo, frase: a.recado } : undefined));
