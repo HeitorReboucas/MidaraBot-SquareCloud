@@ -8,7 +8,7 @@
 
 import { PRESENTES_POR_SEMANA, afinidadeEntre, textoDeCoracoes } from "./afinidade.ts";
 import { localDe, MEIOS, nomeDaCidade, ondeEsta, veiculosDe } from "./viagem.ts";
-import { botaoDoVeiculo } from "./viagem-telas.ts";
+import { botaoDaJanela, botaoDoVeiculo } from "./viagem-telas.ts";
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
 import { cidadePorChave } from "../data/cidades.ts";
 import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
@@ -121,7 +121,8 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
       botao({ id: `perfil:patrimonio:${f.usuario}`, rotulo: "Patrimônio", emoji: EMOJI_PATRIMONIO, estilo: ButtonStyle.Primary }),
       // Banco, trabalho e lojas ficam só no /celular (MiBank, MiJobs, MiMarket): pedido do dono, 25/11/2026.
-      ...(dono && veiculosDe(f.usuario).length ? [botaoDoVeiculo()] : []),
+      // Em viagem, o 🪟 mostra a janela (viagem-telas.ts); parado, quem tem veículo viaja daqui.
+      ...(dono && localDe(f.usuario).viagem ? [botaoDaJanela()] : dono && veiculosDe(f.usuario).length ? [botaoDoVeiculo()] : []),
       // Relação com quem está olhando (relacionamentos-telas.ts).
       ...(!dono && quemVe && FICHAS.pegar(quemVe) ? [botao({ id: `rel:par:${f.usuario}`, rotulo: "Relação", emoji: "💞", estilo: ButtonStyle.Success })] : []),
     ),
