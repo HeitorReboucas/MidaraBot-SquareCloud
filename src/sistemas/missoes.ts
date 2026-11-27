@@ -112,63 +112,67 @@ const cq = (prefixo: string, acao: Acao, meta: number, nome: string, emoji: stri
   ({ id: `${prefixo}${meta}`, nome, emoji, texto: `${meta.toLocaleString("pt-BR")} ${texto}`, acao, meta });
 const nv = (meta: number, nome: string, emoji: string): Conquista => ({ id: `nivel${meta}`, nome, emoji, texto: `Nível ${meta}`, nivel: meta, meta });
 
-/** 55 conquistas em escada por ação (pedido do dono, 26/11/2026: "no mínimo 50, nem que seja só mudança numérica"). */
+/**
+ * 55 conquistas em escada por ação (pedido do dono, 26/11/2026: "no mínimo 50, nem que seja só mudança numérica"). O TOPO de cada
+ * escada leva ~1 ano de jogo ativo (pedido do dono): RP ~20/dia, turnos ~6/semana, compras ~2/dia, cozinha ~1/dia, viagens,
+ * presentes e capricho ~3/semana, posts ~2/semana. Os degraus do começo continuam rápidos.
+ */
 export const CONQUISTAS_LISTA: readonly Conquista[] = [
   // ✍️ RP
   cq("rp", "rp", 10, "Primeiras linhas", "✏️", "mensagens de RP"),
-  cq("rp", "rp", 50, "Pegando o ritmo", "📝", "mensagens de RP"),
-  cq("rp", "rp", 100, "Contador(a) de histórias", "📖", "mensagens de RP"),
-  cq("rp", "rp", 250, "Roteirista", "🎬", "mensagens de RP"),
-  cq("rp", "rp", 500, "Romancista", "🖋️", "mensagens de RP"),
-  cq("rp", "rp", 1_000, "Lenda do RP", "📚", "mensagens de RP"),
-  cq("rp", "rp", 2_500, "Autor(a) consagrado(a)", "🏛️", "mensagens de RP"),
-  cq("rp", "rp", 5_000, "Voz de Midara", "🌌", "mensagens de RP"),
+  cq("rp", "rp", 100, "Pegando o ritmo", "📝", "mensagens de RP"),
+  cq("rp", "rp", 500, "Contador(a) de histórias", "📖", "mensagens de RP"),
+  cq("rp", "rp", 1_000, "Roteirista", "🎬", "mensagens de RP"),
+  cq("rp", "rp", 2_000, "Romancista", "🖋️", "mensagens de RP"),
+  cq("rp", "rp", 3_500, "Lenda do RP", "📚", "mensagens de RP"),
+  cq("rp", "rp", 5_000, "Autor(a) consagrado(a)", "🏛️", "mensagens de RP"),
+  cq("rp", "rp", 7_000, "Voz de Midara", "🌌", "mensagens de RP"),
   // 💼 Trabalho
   cq("turno", "turno", 1, "Primeiro expediente", "🪪", "turno"),
   cq("turno", "turno", 10, "Trabalhador(a)", "💼", "turnos"),
-  cq("turno", "turno", 25, "Batendo ponto", "⏰", "turnos"),
-  cq("turno", "turno", 50, "Veterano(a) da firma", "🗂️", "turnos"),
-  cq("turno", "turno", 100, "Funcionário(a) do mês", "🏆", "turnos"),
-  cq("turno", "turno", 250, "Pilar da empresa", "🏢", "turnos"),
-  cq("bom", "turno_bom", 5, "Bom de serviço", "👍", "turnos Bom ou Excelente"),
+  cq("turno", "turno", 50, "Batendo ponto", "⏰", "turnos"),
+  cq("turno", "turno", 100, "Veterano(a) da firma", "🗂️", "turnos"),
+  cq("turno", "turno", 200, "Funcionário(a) do mês", "🏆", "turnos"),
+  cq("turno", "turno", 300, "Pilar da empresa", "🏢", "turnos"),
+  cq("bom", "turno_bom", 10, "Bom de serviço", "👍", "turnos Bom ou Excelente"),
   cq("bom", "turno_bom", 25, "Caprichoso(a)", "⭐", "turnos Bom ou Excelente"),
-  cq("bom", "turno_bom", 50, "Exemplo da equipe", "🌟", "turnos Bom ou Excelente"),
-  cq("bom", "turno_bom", 100, "Perfeccionista", "💫", "turnos Bom ou Excelente"),
+  cq("bom", "turno_bom", 100, "Exemplo da equipe", "🌟", "turnos Bom ou Excelente"),
+  cq("bom", "turno_bom", 200, "Perfeccionista", "💫", "turnos Bom ou Excelente"),
   // 🎓 Estudos
   cq("aula", "aula", 1, "Primeiro dia de aula", "🎒", "aula"),
   cq("aula", "aula", 20, "Estudioso(a)", "🎓", "aulas"),
-  cq("aula", "aula", 50, "Rato de biblioteca", "📚", "aulas"),
-  cq("aula", "aula", 100, "Mestre dos cadernos", "🧠", "aulas"),
+  cq("aula", "aula", 100, "Rato de biblioteca", "📚", "aulas"),
+  cq("aula", "aula", 200, "Mestre dos cadernos", "🧠", "aulas"),
   // 💝 Presentes
   cq("presente", "presente", 1, "Primeiro mimo", "🎀", "presente dado"),
   cq("presente", "presente", 10, "Coração generoso", "💝", "presentes dados"),
-  cq("presente", "presente", 25, "Papai Noel de Midara", "🎁", "presentes dados"),
-  cq("presente", "presente", 50, "Pura generosidade", "💖", "presentes dados"),
+  cq("presente", "presente", 50, "Papai Noel de Midara", "🎁", "presentes dados"),
+  cq("presente", "presente", 150, "Pura generosidade", "💖", "presentes dados"),
   // 🍳 Cozinha
   cq("cozinha", "cozinhar", 1, "Primeira panela", "🥄", "prato cozinhado"),
   cq("cozinha", "cozinhar", 20, "Mão na massa", "🍳", "pratos cozinhados"),
-  cq("cozinha", "cozinhar", 50, "Cozinheiro(a) de mão cheia", "🍲", "pratos cozinhados"),
-  cq("cozinha", "cozinhar", 100, "Banquete em casa", "🍱", "pratos cozinhados"),
+  cq("cozinha", "cozinhar", 100, "Cozinheiro(a) de mão cheia", "🍲", "pratos cozinhados"),
+  cq("cozinha", "cozinhar", 300, "Banquete em casa", "🍱", "pratos cozinhados"),
   cq("capricho", "capricho", 1, "Com carinho", "🧁", "prato com capricho"),
   cq("capricho", "capricho", 10, "Chef de verdade", "👩‍🍳", "pratos com capricho"),
-  cq("capricho", "capricho", 25, "Estrela da cozinha", "🌟", "pratos com capricho"),
-  cq("capricho", "capricho", 50, "Mestre-cuca", "🍣", "pratos com capricho"),
+  cq("capricho", "capricho", 50, "Estrela da cozinha", "🌟", "pratos com capricho"),
+  cq("capricho", "capricho", 150, "Mestre-cuca", "🍣", "pratos com capricho"),
   // 🛍️ Compras
   cq("compra", "compra", 1, "Primeira compra", "🛒", "compra"),
-  cq("compra", "compra", 10, "Cliente da casa", "🧾", "compras"),
-  cq("compra", "compra", 50, "Freguês(a) fiel", "🛍️", "compras"),
-  cq("compra", "compra", 100, "Rei/rainha do shopping", "💳", "compras"),
-  cq("compra", "compra", 250, "Consumista assumido(a)", "💸", "compras"),
+  cq("compra", "compra", 50, "Cliente da casa", "🧾", "compras"),
+  cq("compra", "compra", 150, "Freguês(a) fiel", "🛍️", "compras"),
+  cq("compra", "compra", 350, "Rei/rainha do shopping", "💳", "compras"),
+  cq("compra", "compra", 700, "Consumista assumido(a)", "💸", "compras"),
   // 🚆 Viagem
   cq("viagem", "viagem", 1, "Pé na estrada", "🎫", "viagem"),
   cq("viagem", "viagem", 10, "Cidadão(ã) do mundo", "🗾", "viagens"),
-  cq("viagem", "viagem", 25, "Mochileiro(a)", "🧭", "viagens"),
-  cq("viagem", "viagem", 50, "Passaporte carimbado", "✈️", "viagens"),
+  cq("viagem", "viagem", 50, "Mochileiro(a)", "🧭", "viagens"),
+  cq("viagem", "viagem", 150, "Passaporte carimbado", "✈️", "viagens"),
   // 📸 MiGram
   cq("post", "post", 1, "Primeiro clique", "📷", "post no MiGram"),
   cq("post", "post", 10, "Influencer", "📸", "posts no MiGram"),
-  cq("post", "post", 25, "Feed impecável", "🖼️", "posts no MiGram"),
-  cq("post", "post", 50, "Celebridade do MiGram", "🤳", "posts no MiGram"),
+  cq("post", "post", 40, "Feed impecável", "🖼️", "posts no MiGram"),
+  cq("post", "post", 100, "Celebridade do MiGram", "🤳", "posts no MiGram"),
   // 🌱 Nível
   nv(5, "Chegando na cidade", "🌿"),
   nv(10, "Veterano(a) em formação", "🌱"),

@@ -166,7 +166,8 @@ Já funcionam (24/11/2026):
   com o que está vencido em destaque), **missões** (3 do dia e 2 da semana, sorteadas por pessoa só entre as possíveis; cada sistema
   chama `registrarAcao` quando a coisa acontece: rp, turno, turno_bom, aula, presente, cozinhar, capricho, compra, viagem, post;
   🎁 Resgatar dá XP e Mi-Yens da reserva, numa transação), **55 conquistas** (pedido do dono: 50+; escada por ação e por nível,
-  `cq`/`nv` em missoes.ts; os 15 ids antigos não mudam; a tela agrupa por `GRUPOS_DE_CONQUISTA` com os selos e a próxima, porque a
+  `cq`/`nv` em missoes.ts; o TOPO de cada escada leva ~1 ano de jogo ativo, pedido do dono: RP 7.000, turnos 300, compras 700,
+  cozinha 300, viagens/presentes/capricho 150, posts 100; os 15 ids antigos não mudam; a tela agrupa por `GRUPOS_DE_CONQUISTA` com os selos e a próxima, porque a
   lista inteira passa dos 4000 caracteres; o `/perfil` mostra os 8 selos mais recentes e o total),
   🍙 **Consumo rápido** e o **resumo do dia por DM** (DESLIGADO por padrão; quem liga recebe uma DM por dia a partir das 10h, só com
   pendência: a regra "notificação só no celular" continua para quem não ligou). **Conforto** (mesma revisão): 🧥 **conjuntos de
