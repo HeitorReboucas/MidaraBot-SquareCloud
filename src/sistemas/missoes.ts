@@ -43,7 +43,7 @@ export const contagemDaVida = (u: string) => CONTAGENS.pegar(`${u}:vida`) ?? {};
 
 // ---------------- Missões ----------------
 
-export interface Missao { id: string; acao: Acao; meta: number; texto: string; emoji: string; xp: number; ienes: number }
+export interface Missao { id: string; acao: Acao; meta: number; texto: string; emoji: string; xp: number; ienes: number; onyra?: number }
 /** O que a pessoa consegue fazer (as missões só saem entre as possíveis). */
 export interface Pode { emprego: boolean; estudo: boolean; cozinha: boolean; celular: boolean }
 
@@ -68,6 +68,17 @@ export const SEMANAIS: readonly (Missao & { pede?: keyof Pode })[] = [
   { id: "s_viagem", acao: "viagem", meta: 2, texto: "Viaje 2 vezes na semana", emoji: "🚆", xp: 250, ienes: 600 },
 ];
 export const POR_DIA = 3;
+
+/**
+ * TETO DE RP POR DIA (pedido do dono, 27/11/2026): só as primeiras TETO_DE_RP_POR_DIA mensagens de RP do dia (Brasília) dão XP.
+ * Depois o RP continua valendo para turno, aula, RP juntos e encontros, só sem XP. Chegar ao teto é uma MISSÃO DIÁRIA FIXA, para
+ * todos e todo dia (fora das 3 sorteadas), que paga só Onyra no resgate.
+ */
+export const TETO_DE_RP_POR_DIA = 25;
+export const MISSAO_DO_TETO: Missao = {
+  id: "teto_rp", acao: "rp", meta: TETO_DE_RP_POR_DIA, texto: `Chegue ao limite do dia: ${TETO_DE_RP_POR_DIA} mensagens de RP que valem XP`,
+  emoji: "🌟", xp: 0, ienes: 0, onyra: 30,
+};
 export const POR_SEMANA = 2;
 
 const sortear = <T>(lista: readonly T[], n: number, semente: string) => {
@@ -94,6 +105,7 @@ export function missoesDe(u: string, pode: Pode, agora = Date.now()): MissaoAgor
     return { ...m, feito, pronta: feito >= m.meta, resgatada: r.includes(m.id), periodo };
   };
   return [
+    montar(MISSAO_DO_TETO, cd, rd, "d"),
     ...sortear(possiveis(DIARIAS, pode), POR_DIA, `missao:${u}:${dia}`).map((m) => montar(m, cd, rd, "d")),
     ...sortear(possiveis(SEMANAIS, pode), POR_SEMANA, `missao:${u}:${semana}s`).map((m) => montar(m, cs, rs, "s")),
   ];

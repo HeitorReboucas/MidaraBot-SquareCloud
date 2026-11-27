@@ -6,7 +6,7 @@ import { CATEGORIAS_DE_ITEM, ITENS, MARCAS, RARIDADES, TIERS_DE_ACESSORIO, consu
 import { BONUS_MAXIMO, ESPACOS, ESTILOS, SUJO, textoDosAcessorios } from "../sistemas/acessorios-dados.ts";
 import { BANHEIRO_QUE_LIMPA, PRECO_DA_LIMPEZA } from "../sistemas/acessorios.ts";
 import { HORA_DO_RESUMO } from "../sistemas/hoje.ts";
-import { CONQUISTAS_LISTA, DIARIAS, ONYRA_DA_MISSAO, POR_DIA, POR_SEMANA } from "../sistemas/missoes.ts";
+import { CONQUISTAS_LISTA, DIARIAS, MISSAO_DO_TETO, ONYRA_DA_MISSAO, POR_DIA, POR_SEMANA, TETO_DE_RP_POR_DIA } from "../sistemas/missoes.ts";
 import { ESPACO_BASE, ESPACO_POR_CORPO, capacidade, extraDaBolsa, mochilaDe, ocupado } from "../sistemas/mochila.ts";
 import {
   CURA_DO_DESCANSO, DEBUFFS, ESFORCO, GASTO_POR_ESFORCO, HORAS_ATE_DOENCA, HORAS_ENTRE_CURAS, LIMITE_DEBUFF, LIMITE_FERIDO,
@@ -63,7 +63,7 @@ export const NIVEIS: Guia = {
           "Fala OFF entre `(( ))`, `[[ ]]` ou depois de `//` não conta, nem link, menção ou emoji.",
           `${exemplos.map((c) => `${num(c)} caracteres → **${num(xpPorCaracteres(c))} XP**`).join(" · ")} · ${num(teto)}+ → **${num(XP_MAX_POR_MENSAGEM)} XP** (o teto).`,
           `Tempo de escrita: conta no máximo ${num(CARACTERES_POR_MINUTO)} caracteres por minuto desde a sua mensagem anterior (texto colado vale só a parte que daria para escrever).`,
-          "Sem limite por dia.",
+          `**Limite por dia:** só as primeiras ${num(TETO_DE_RP_POR_DIA)} mensagens de RP dão XP (o dia vira à meia-noite de Brasília). Depois o RP continua valendo para turno, aula e encontros, só sem XP. Chegar ao limite é uma missão fixa que dá 💎 ${num(MISSAO_DO_TETO.onyra ?? 0)} Onyra.`,
         ]) + "\n" + nota(`RP dentro da sua moradia dá de ${pct(SALA[0])} a ${pct(SALA[SALA.length - 1]!)} do XP, pelo nível da 🛋️ Sala.`),
       },
       {
@@ -310,6 +310,7 @@ export const HOJE: Guia = {
         texto: lista([
           `**${num(POR_DIA)} do dia e ${num(POR_SEMANA)} da semana**, sorteadas entre as que você consegue fazer (turno pede emprego, aula pede matrícula...).`,
           `Cumpriu: 🎁 **Resgatar** na tela Hoje dá XP, Mi-Yens (da reserva do MiBank) e 💎 Onyra (${num(ONYRA_DA_MISSAO.d)} na do dia, ${num(ONYRA_DA_MISSAO.s)} na da semana).`,
+          `${MISSAO_DO_TETO.emoji} **Fixa, todo dia, para todos:** chegar ao limite de ${num(TETO_DE_RP_POR_DIA)} mensagens de RP que valem XP dá 💎 ${num(MISSAO_DO_TETO.onyra ?? 0)} Onyra.`,
           `Do dia: ${DIARIAS.map((m) => `${m.emoji} ${m.texto.toLowerCase()} (+${num(m.xp)} XP, ${my(m.ienes)})`).join(" · ")}.`,
         ]),
       },

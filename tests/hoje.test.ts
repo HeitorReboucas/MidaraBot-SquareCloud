@@ -28,10 +28,11 @@ const sem: import("../src/sistemas/missoes.ts").Pode = { emprego: false, estudo:
 
 test("missões: só as possíveis, contam e o resgate paga uma vez (XP, reserva e Onyra)", async () => {
   const ms = M.missoesDe("h", sem);
-  assert.equal(ms.filter((m) => m.periodo === "d").length, M.POR_DIA);
+  assert.equal(ms.filter((m) => m.periodo === "d").length, M.POR_DIA + 1, "as sorteadas + a fixa do limite de RP");
+  assert.ok(ms.some((m) => m.id === M.MISSAO_DO_TETO.id), "a missão do limite de RP é de todos, todo dia");
   assert.equal(ms.filter((m) => m.periodo === "s").length, M.POR_SEMANA);
   assert.ok(ms.every((m) => !["turno", "aula", "cozinhar", "post", "s_turnos", "s_aulas", "s_capricho"].includes(m.id)), "sem emprego/estudo/casa/celular");
-  const alvo = ms.find((m) => m.periodo === "d")!;
+  const alvo = ms.find((m) => m.periodo === "d" && m.id !== M.MISSAO_DO_TETO.id)!;
   M.registrarAcao("h", alvo.acao, alvo.meta);
   const pronta = M.missoesDe("h", sem).find((m) => m.id === alvo.id)!;
   assert.ok(pronta.pronta && !pronta.resgatada);
@@ -111,4 +112,16 @@ test("marcos: 25+, todo marco tem regra (menos os de momento) e ligam pelo estad
   for (const id of ["m_amizade", "m_namoro", "m_noivado", "m_casamento", "m_emprego"]) assert.ok(novos.includes(id), id);
   assert.ok(!novos.includes("m_ceo"), "não é CEO");
   assert.equal(MC.conferirMarcos("h").length, 0, "não liga duas vezes");
+});
+
+test("missão fixa do limite de RP: conta as mensagens do dia e paga só Onyra", async () => {
+  const { gemasDe } = await import("../src/sistemas/onyra.ts");
+  const fixa = () => M.missoesDe("t", sem).find((m) => m.id === M.MISSAO_DO_TETO.id)!;
+  assert.ok(!fixa().pronta);
+  M.registrarAcao("t", "rp", M.TETO_DE_RP_POR_DIA);
+  assert.ok(fixa().pronta);
+  const [xp, onyra] = [progressoDe("t").xp, gemasDe("t")];
+  assert.equal(H.resgatar("t", "d", M.MISSAO_DO_TETO.id, sem).tipo, "sucesso");
+  assert.equal(progressoDe("t").xp, xp, "sem XP");
+  assert.equal(gemasDe("t"), onyra + M.MISSAO_DO_TETO.onyra!);
 });

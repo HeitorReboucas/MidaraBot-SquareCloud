@@ -109,7 +109,7 @@ test("resgatar devolve o prêmio e a tela Hoje leva o baú em cima, dentro dos l
   ficha("h");
   E.creditarPersonagem("h");
   const sem: import("../src/sistemas/missoes.ts").Pode = { emprego: false, estudo: false, cozinha: false, celular: false };
-  const alvo = M.missoesDe("h", sem).find((m) => m.periodo === "d")!;
+  const alvo = M.missoesDe("h", sem).find((m) => m.periodo === "d" && m.id !== M.MISSAO_DO_TETO.id)!;
   M.registrarAcao("h", alvo.acao, alvo.meta);
   const r = H.resgatar("h", "d", alvo.id, sem);
   assert.equal(r.tipo, "sucesso");

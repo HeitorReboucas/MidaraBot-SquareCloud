@@ -6,7 +6,8 @@
 //   - XP pelo tamanho, com retorno decrescente: 1,4 × √caracteres, até 60 por mensagem.
 //   - TEMPO DE ESCRITA: a mensagem só vale inteira se, desde a última que valeu, deu tempo de
 //     escrevê-la a 250 caracteres por minuto (alguém rápido; composição média é ~95/min). Mais
-//     rápido que isso (texto colado), vale só a parte que daria tempo. Sem teto diário (pedido do dono).
+//     rápido que isso (texto colado), vale só a parte que daria tempo. TETO: só as primeiras 25 mensagens
+//     do dia dão XP (TETO_DE_RP_POR_DIA em missoes.ts, pedido do dono 27/11/2026; antes não tinha).
 //   - Nível n → n+1 pede 100 × n XP, até o 50. A cada 3 níveis, 1 ponto de atributo que o jogador
 //     põe onde quiser pelo /perfil, nunca acima do potencial.
 //   - Títulos (no guia Níveis e XP); o cargo Novato fica até o nível 4 e o Veterano entra no 20.
@@ -20,7 +21,7 @@ import type { Atributos, ChaveAtributo } from "../data/racas.ts";
 import { fatorDeXpNoCanal } from "./casa-efeitos.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { gastarAgora, bonusDeXp } from "./necessidades.ts";
-import { registrarAcao } from "./missoes.ts";
+import { TETO_DE_RP_POR_DIA, contagemDoDia, registrarAcao } from "./missoes.ts";
 import { rpNoCanal } from "./relacionamentos.ts";
 import { efeitoDe } from "./tracos.ts";
 
@@ -181,6 +182,12 @@ export async function registrarRP(m: Message): Promise<{ canal: string; contados
   // + o traço da raça (humano: +10%), src/sistemas/tracos.ts.
   const xp = Math.round(ganho.xp * fator * (1 + (bonusDeXp(m.author.id, m.createdTimestamp) + (efeitoDe(m.author.id).xp ?? 0)) / 100));
   if (!xp) return null;
+  // Teto do dia: passou, o RP segue valendo para turno, aula, RP juntos e encontros, só não dá XP (nem cansa).
+  if ((contagemDoDia(m.author.id, m.createdTimestamp).rp ?? 0) >= TETO_DE_RP_POR_DIA) {
+    PROGRESSO.gravar(m.author.id, { ...antes, ultima: m.createdTimestamp });
+    rpNoCanal(m.author.id, m.channelId, m.createdTimestamp);
+    return { canal, contados };
+  }
   const depois = PROGRESSO.gravar(m.author.id, { ...antes, xp: antes.xp + xp, ultima: m.createdTimestamp });
   // Fazer RP cansa (pedido do dono, 26/11/2026): o XP ganho é o esforço (fome, sede, energia e higiene).
   gastarAgora(m.author.id, xp, m.createdTimestamp);

@@ -252,8 +252,7 @@ Já funcionam (24/11/2026):
 
 - **Níveis e XP** (`src/sistemas/progresso.ts`, `pontos.ts`, 25/11/2026): só **RP** dá XP (canais de RP das cidades
   e escolas); OFF entre `(( ))`, `[[ ]]` ou depois de `//` não conta, nem link/menção/emoji; mínimo 50 caracteres;
-  XP = 1,4 × √caracteres (teto 60); **tempo de escrita** a 250 car/min (texto colado vale só a parte); sem teto
-  diário. Nível n pede 100 × n XP, até o 50; **1 ponto de atributo a cada 3 níveis** (16 até o 50; era a cada 5, subiu a pedido do
+  XP = 1,4 × √caracteres (teto 60); **tempo de escrita** a 250 car/min (texto colado vale só a parte); **teto de 25 mensagens de RP com XP por dia** (pedido do dono, 27/11/2026: `TETO_DE_RP_POR_DIA` em missoes.ts; depois o RP vale para turno, aula, RP juntos e encontros, sem XP; chegar ao teto é a **missão diária FIXA** para todos, `MISSAO_DO_TETO`, que paga 💎 30 Onyra). Nível n pede 100 × n XP, até o 50; **1 ponto de atributo a cada 3 níveis** (16 até o 50; era a cada 5, subiu a pedido do
   dono em 26/11/2026; quem já tinha nível ganhou os pontos na hora), distribuído pelo `/perfil` (nunca acima do potencial; os
   acessórios passam dele). Títulos no guia Níveis e XP (o canal 🌟・níveis foi APAGADO a pedido do dono, 27/11/2026: não
   recriar); Novato até o 4, Veterano do 20. **Aviso de "subiu de nível"

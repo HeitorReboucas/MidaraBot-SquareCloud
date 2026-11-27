@@ -84,7 +84,7 @@ const origemDe = (x: string | undefined): OrigemDoHoje => (x === "c" ? "c" : "p"
 const voltar = (o: OrigemDoHoje, ...extras: ReturnType<typeof botao>[]) => (o === "c" ? navegacao(null, ...extras) : linha(...extras, botaoDoPerfil()));
 
 const naImagem = (m: MissaoAgora): MissaoNoPainel => ({
-  emoji: m.emoji, texto: m.texto, feito: m.feito, meta: m.meta, premio: `+${m.xp} XP ・ ${ienes(m.ienes)} ・ ${ONYRA_DA_MISSAO[m.periodo]} Onyra`,
+  emoji: m.emoji, texto: m.texto, feito: m.feito, meta: m.meta, premio: [m.xp ? `+${m.xp} XP` : null, m.ienes ? ienes(m.ienes) : null, `${m.onyra ?? ONYRA_DA_MISSAO[m.periodo]} Onyra`].filter(Boolean).join(" ・ "),
   estado: m.resgatada ? "resgatada" : m.pronta ? "pronta" : "andando",
 });
 
@@ -197,19 +197,19 @@ export function resgatar(u: string, periodo: string, id: string, pode: Pode = po
     PROGRESSO.gravar(u, { ...p, xp: p.xp + m.xp });
     const din = saldoDe("mibank") >= m.ienes ? m.ienes : 0;
     if (din) mover("mibank", `banco:${u}`, din, "missao", `Missão: ${m.texto}`);
-    const onyra = ONYRA_DA_MISSAO[m.periodo];
+    const onyra = m.onyra ?? ONYRA_DA_MISSAO[m.periodo];
     somarOnyra(u, onyra);
     const premio: Recompensa = {
       titulo: `Missão ${m.periodo === "s" ? "da semana" : "do dia"} cumprida!`,
       missao: { emoji: m.emoji, texto: m.texto },
       premios: [
-        { emoji: "🌟", valor: `+${m.xp}`, rotulo: "XP" },
+        ...(m.xp ? [{ emoji: "🌟", valor: `+${m.xp}`, rotulo: "XP" }] : []),
         ...(din ? [{ emoji: "💴", valor: ienes(din), rotulo: "na conta" }] : []),
         { emoji: "💎", valor: `+${onyra}`, rotulo: "Onyra" },
       ],
       ...(m.ienes && !din ? { nota: "A reserva do MiBank estava vazia: sem Mi-Yens desta vez." } : {}),
     };
-    return { tipo: "sucesso" as const, frase: `Missão cumprida! +${m.xp} XP${din ? `, ${ienes(din)} na conta` : ""} e 💎 ${onyra} Onyra.`, premio };
+    return { tipo: "sucesso" as const, frase: `Missão cumprida! ${[m.xp ? `+${m.xp} XP` : null, din ? `${ienes(din)} na conta` : null, `💎 ${onyra} Onyra`].filter(Boolean).join(", ")}.`, premio };
   });
 }
 
