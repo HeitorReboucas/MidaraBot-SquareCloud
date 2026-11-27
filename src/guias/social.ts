@@ -4,7 +4,7 @@
 import { ienes } from "../sistemas/mochila.ts";
 import { MAX_AFINIDADE, POR_CORACAO, TETO_POR_DIA } from "../sistemas/afinidade.ts";
 import { GESTACAO_MS, IMPOSTO_DA_HERANCA, NIVEL_PARA_TROCAR } from "../sistemas/familia.ts";
-import { AFINIDADE_DO_ENCONTRO, BUFF_DO_ENCONTRO, ENCONTRO_VALE_MS, JANELA_DO_RP_JUNTOS, MELHORES_AMIGOS, NOIVADO_MINIMO_MS, ORDEM, QUEDA_AO_TERMINAR, STATUS } from "../sistemas/relacionamentos.ts";
+import { AFINIDADE_DO_ENCONTRO, BUFF_DO_ENCONTRO, ENCONTRO_VALE_MS, JANELA_DO_RP_JUNTOS, MELHORES_AMIGOS, NOIVADO_MINIMO_MS, ORDEM, QUEDA_AO_TERMINAR, STATUS, TROCAS_DO_ENCONTRO } from "../sistemas/relacionamentos.ts";
 import { DIAS_DA_ASSINATURA, PRECO_MAX, PRECO_MIN, TAXA_DA_PLATAFORMA } from "../sistemas/celular/fans.ts";
 import { COMODOS, HORTA, ID_DOS_INGREDIENTES, PLANTAS, PORCAO_EXTRA_NO_NIVEL, RECEITAS } from "../data/comodos.ts";
 import { empresaPorId } from "../data/empresas.ts";
@@ -229,7 +229,7 @@ export const RELACOES: Guia = {
         titulo: "Encontros",
         texto: lista([
           "No `/perfil` da pessoa → 💞 Relação, escolha um lugar da sua cidade. Ela aceita em 💞 Relações.",
-          `Valem ${num(ENCONTRO_VALE_MS / 3_600_000)} h: quando os dois escrevem RP lá, a afinidade sobe ${num(AFINIDADE_DO_ENCONTRO)} e os dois ganham +${num(BUFF_DO_ENCONTRO.valor)}% de XP por ${num(BUFF_DO_ENCONTRO.horas)} h.`,
+          `Valem ${num(ENCONTRO_VALE_MS / 3_600_000)} h: os dois precisam ter confirmado (um convida, o outro aceita) e trocar RP lá, um respondendo ao outro em até ${num(JANELA_DO_RP_JUNTOS / 60_000)} min, ${num(TROCAS_DO_ENCONTRO)} vezes; aí a afinidade sobe ${num(AFINIDADE_DO_ENCONTRO)} e os dois ganham +${num(BUFF_DO_ENCONTRO.valor)}% de XP por ${num(BUFF_DO_ENCONTRO.horas)} h.`,
         ]),
       },
       {

@@ -46,23 +46,29 @@ test("relaxar: paga para a reserva, recupera energia e higiene, uma vez por dia,
   bate();
 });
 
-test("noite: só 20+, dá XP por horas; em dupla dobra e conta como encontro", () => {
+test("noite: só 20+, dá XP por horas; em dupla é convite que o outro aceita, dobra, e só vira encontro com a troca de RP", async () => {
   for (const u of ["a", "b", "jovem"]) LOCAIS.gravar(u, { cidade: "tokyo" });
   assert.match((L.entrar("jovem", "tokyo_bar-midnight-rose", undefined, t0) as { erro: string }).erro, /20/);
+  const R = await import("../src/sistemas/relacionamentos.ts");
   const antes = afinidadeEntre("a", "b");
-  assert.ok(L.entrar("a", "tokyo_cinema-starlight", "b", t0).ok);
+  assert.ok(L.convidarDupla("a", "b", "tokyo_cinema-starlight", t0).ok);
+  assert.equal(L.responderDupla("a", "a", "tokyo_cinema-starlight", true, "canal-cine", t0).ok, false, "só quem foi convidado aceita");
+  assert.ok(L.responderDupla("a", "b", "tokyo_cinema-starlight", true, "canal-cine", t0 + 500).ok);
   assert.equal(bonusDeXp("a", t0 + 1000), 20, "10% em dobro");
   assert.equal(bonusDeXp("b", t0 + 1000), 20);
-  assert.ok(afinidadeEntre("a", "b") > antes, "conta como encontro");
+  assert.equal(afinidadeEntre("a", "b"), antes, "aceitar ainda não é encontro");
+  for (const [k, u] of ["a", "b", "a", "b"].entries()) R.rpNoCanal(u, "canal-cine", t0 + 2000 + k * 1000);
+  assert.ok(afinidadeEntre("a", "b") > antes, "trocaram RP no lugar: conta como encontro");
   bate();
 });
 
 test("diversão: o placar dá XP (o dobro em dupla, para os dois)", () => {
   for (const u of ["a", "b"]) LOCAIS.gravar(u, { cidade: "osaka" });
-  const r = L.entrar("a", "osaka_boliche-strike", "b", t0);
-  assert.ok(r.ok && r.jogo);
+  assert.ok(L.convidarDupla("a", "b", "osaka_boliche-strike", t0).ok);
+  const r = L.responderDupla("a", "b", "osaka_boliche-strike", true, "canal-bol", t0);
+  assert.ok(r.ok && r.jogo, "quem aceitou joga");
   const [xa, xb] = [progressoDe("a").xp, progressoDe("b").xp];
-  L.premioDaDiversao("a", "excelente");
+  L.premioDaDiversao("b", "excelente");
   assert.equal(progressoDe("a").xp, xa + 2 * L.XP_DA_DIVERSAO.excelente);
   assert.equal(progressoDe("b").xp, xb + 2 * L.XP_DA_DIVERSAO.excelente);
   bate();
