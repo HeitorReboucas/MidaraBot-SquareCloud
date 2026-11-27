@@ -42,7 +42,6 @@ import { atualizarCartoesDasMoradias, rotinaDasMoradias, tratarMoradia } from ".
 import { migrarParaComodos } from "./sistemas/casa.ts";
 import { migrarPotencial3x, migrarRacasPorRaridade } from "./sistemas/pontos.ts";
 import { tratarComodo } from "./sistemas/casa-telas.ts";
-import { tratarCozinhaJunto } from "./sistemas/cozinha-junto.ts";
 import { tratarConvivencia } from "./sistemas/convivencia-telas.ts";
 import { sincronizarMatricula, sincronizarMoradiasDe } from "./sistemas/moradia-canais.ts";
 import { ehEstudante } from "./sistemas/moradia.ts";
@@ -246,7 +245,6 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarFans(interaction)) return;
     if (await tratarMoradia(interaction)) return;
     if (await tratarComodo(interaction)) return;
-    if (await tratarCozinhaJunto(interaction)) return;
     if (await tratarConvivencia(interaction)) return;
     if (await tratarLoja(interaction)) return;
     if (await tratarViagem(interaction)) return;

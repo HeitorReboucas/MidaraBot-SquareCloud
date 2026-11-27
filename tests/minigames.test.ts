@@ -270,18 +270,3 @@ test("cozinha de casa: um jogo por receita, as 6 etapas julgadas (com o motivo) 
     assert.equal(tela.files?.[0]?.name, ["fogo", "frigideira"].includes(e) ? "mesa.gif" : "mesa.png", e);
   }
 });
-
-test("cozinhar junto: os botões do jogo viram cozj:mg:<quem chamou>, a vez se alterna e as telas cabem", async () => {
-  const J = await import("../src/sistemas/cozinha-junto.ts");
-  const K = await import("../src/sistemas/minigames/jogos-cozinha.ts");
-  assert.deepEqual([0, 1, 2].map((r) => J.vezDe(r, "a", "b")), ["a", "b", "a"]);
-  ficha("chef", 5);
-  const p = M.iniciarPartida("chef", K.idDoJogo("gyoza"), "cozinha")!;
-  for (const rodada of [0, 1, 2]) {
-    const tela = await J.telaDaMesaJunta({ ...p, rodada }, "chef", "ajudante", 0xd9659f);
-    const json = JSON.stringify(tela.components.map((c) => c.toJSON()));
-    assert.ok(!json.includes('"custom_id":"mg:'), "nada de mg: solto");
-    assert.ok(json.includes('"custom_id":"cozj:mg:chef:b:'), "botões com o dono da mesa");
-    assert.deepEqual(foraDosLimitesV2(medirV2(tela.components)), [], `etapa ${rodada + 1}`);
-  }
-});

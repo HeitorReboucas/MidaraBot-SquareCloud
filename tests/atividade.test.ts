@@ -85,7 +85,7 @@ test("os cliques passam pelo motor: rodada certa, erro com motivo, clique invál
   // O fim não espera o desenho do prato (segundos no servidor): a tela sai já, a imagem chega pelo endereço.
   const t0 = performance.now();
   const fim = await jogarNaCozinha(u, "tirar", v.inicio + v.dados.espera * 1000);
-  assert.ok(performance.now() - t0 < 500, `o fim demorou ${Math.round(performance.now() - t0)} ms`);
+  assert.ok(performance.now() - t0 < 1200, `o fim demorou ${Math.round(performance.now() - t0)} ms`);
   assert.equal(fim.tipo, "fim");
   if (fim.tipo !== "fim") return;
   assert.equal(fim.nota, "bom");

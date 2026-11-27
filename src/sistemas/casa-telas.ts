@@ -16,7 +16,7 @@ import { desenharLista } from "../ui/apps-imagem.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, rodape, texto, type Payload, type TipoAviso } from "../ui/container.ts";
 import { desenharPlanta } from "../ui/planta-imagem.ts";
 import {
-  cancelarObra, comecarComCapricho, comodoDe, cozinheiroDe, concluirObras, construiveis, construir, cozinhar, evoluir, podeCancelarObra, porcoesDa, porcoesPeloPlacar,
+  cancelarObra, comecarNaAtividade, comodoDe, cozinheiroDe, concluirObras, construiveis, construir, cozinhar, evoluir, podeCancelarObra, porcoesDa, porcoesPeloPlacar,
   proximoNivel, receitasDa, reembolsoDaObra, usar, type PratoServido,
 } from "./casa.ts";
 import { comodosDe, espacoDaAdega, espacoDoBau, espacosLivres, maxMoradores, nivelDo, nomeDoComodo, ocupadoNoBau, segundosDoEscritorio, semLuz } from "./casa-efeitos.ts";
@@ -24,7 +24,8 @@ import { RECEITAS, ID_DOS_INGREDIENTES } from "../data/comodos.ts";
 import { desenharPrato, desenharReceita } from "../ui/cozinha-imagem.ts";
 import { EMOJI_DA_ETAPA, INGREDIENTES_DA_MESA, NA_RECEITA, idDoJogo } from "./minigames/jogos-cozinha.ts";
 import { RESULTADOS, type Nivel } from "./minigames/motor.ts";
-import { telaDoMinigame, vantagemDoAtributo } from "./minigames/tela.ts";
+import { vantagemDoAtributo } from "./minigames/tela.ts";
+import { abrirAtividade, atividadesLigadas } from "../atividade/abrir.ts";
 import { mochilaDe } from "./mochila.ts";
 import { horaDeBrasilia, navegacao } from "./celular/nav.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
@@ -144,7 +145,7 @@ export async function telaComodo(u: string, cor: number, dono: string, tipo: Tip
       const prato = itemPorId(r.item)!;
       return { valor: r.item, rotulo: `${prato.nome} ・ ${porcoesDa(r, c.nivel)} porção(ões)`, emoji: prato.emoji, descricao: `${r.ingredientes} Ingredientes ・ ${prato.efeito}`.slice(0, 100) };
     })) : null,
-    receitas.length && usa ? texto("-# Escolha a receita: ⚡ rápido ou 👩‍🍳 com capricho (um minigame que pode dar uma porção a mais). Os Ingredientes saem da sua mochila e as porções entram nela. Tem Ingredientes no Mercado.") : null,
+    receitas.length && usa ? texto("-# Escolha a receita: ⚡ rápido ou 👩‍🍳 com capricho (a cozinha abre numa Activity, com gestos, e pode dar uma porção a mais; lá dá para chamar alguém para cozinhar junto). Os Ingredientes saem da sua mochila e as porções entram nela. Tem Ingredientes no Mercado.") : null,
     botoes.length ? linha(...botoes) : null,
     rodapeNav(noCelular, { id: `comodo:planta:${id}`, rotulo: "Planta" }),
   ], { anexos: [new AttachmentBuilder(img, { name: "app.png" })], efemera: true, modulo: "celular" });
@@ -180,10 +181,11 @@ export async function telaReceita(u: string, cor: number, dono: string, tipo: Ti
     recado ? aviso(recado.tipo, recado.frase) : null,
     imagem("attachment://receita.png", `Receita: ${prato.nome}`),
     texto(`-# ${vantagemDoAtributo(idDoJogo(item), destreza, segundosDoEscritorio(u) + ck.indice)}. Os Ingredientes vão para a panela quando você começa: largar no meio conta como Mal.`),
+    // Só dois jeitos (pedido do dono, 27/11/2026): rápido aqui, ou com capricho na Activity (onde também se chama alguém
+    // para cozinhar junto, na tela inicial).
     linha(
       botao({ id: `comodo:rap:${id}:${item}`, rotulo: "Rápido", emoji: "⚡", estilo: ButtonStyle.Primary, desativado: falta }),
       botao({ id: `comodo:cap:${id}:${item}`, rotulo: "Com capricho", emoji: "👩‍🍳", estilo: ButtonStyle.Success, desativado: falta }),
-      botao({ id: `cozj:convidar:${id}:${item}`, rotulo: "Cozinhar junto", emoji: "👫", estilo: ButtonStyle.Success, desativado: falta }),
     ),
     rodapeNav(noCelular, voltar),
   ], { anexos: [new AttachmentBuilder(png, { name: "receita.png" })], efemera: true, modulo: "celular" });
@@ -284,6 +286,18 @@ let avisarDono: (dono: string, frase: string) => void = () => {};
 /** moradia-telas.ts passa o aviso do MiHome (sem import circular). */
 export const usarAvisos = (f: (dono: string, frase: string) => void) => void (avisarDono = f);
 
+/** 👩‍🍳 Com capricho: separa os Ingredientes, deixa a panela na tela inicial e abre a Activity da cozinha. Se o Discord
+ *  não abrir, devolve tudo. */
+async function caprichoNaAtividade(i: MessageComponentInteraction, u: string, dono: string, tipo: TipoDeMoradia, item: string): Promise<void> {
+  const avisar = (tipo: "erro" | "aviso", frase: string) => i.reply(cartao("aviso", [aviso(tipo, frase)], { efemera: true }));
+  if (!(await atividadesLigadas(i))) return void (await avisar("aviso", "A cozinha com capricho abre numa Activity do Discord, que está desligada no app agora. Use o ⚡ Rápido por enquanto."));
+  const r = comecarNaAtividade(u, dono, tipo, item);
+  if (!r.ok) return void (await avisar("erro", r.erro));
+  if (await abrirAtividade(i)) return;
+  r.desfazer();
+  await avisar("erro", "O Discord não abriu a cozinha. Os Ingredientes voltaram para a sua mochila: tente de novo.");
+}
+
 /** Trata comodo:*. Devolve true se era nosso. */
 export async function tratarComodo(i: Interaction): Promise<boolean> {
   const cid = "customId" in i ? i.customId : "";
@@ -293,6 +307,8 @@ export async function tratarComodo(i: Interaction): Promise<boolean> {
   const u = i.user.id;
   if (!FICHAS.pegar(u)) return void (await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true }))), true;
   if (!ehTipo(tipo)) return true;
+  // Com capricho = abrir a Activity, que tem de ser a PRIMEIRA resposta (antes de qualquer adiar).
+  if (acao === "cap") return void (await caprichoNaAtividade(i, u, dono, tipo, extra)), true;
   const publico = !efemera(i);
   if (publico) await i.deferReply({ flags: MessageFlags.Ephemeral });
   else await i.deferUpdate();
@@ -327,11 +343,6 @@ export async function tratarComodo(i: Interaction): Promise<boolean> {
     case "rap": {
       const r = cozinhar(u, dono, tipo, extra);
       return void (await mostrar(await telaComodo(u, cor, dono, tipo, "cozinha", res(r), noCelular))), true;
-    }
-    case "cap": {
-      const r = comecarComCapricho(u, dono, tipo, extra);
-      if (!r.ok) return void (await mostrar(await telaReceita(u, cor, dono, tipo, extra, { tipo: "erro", frase: r.erro }, noCelular))), true;
-      return void (await mostrar(await telaDoMinigame(r.partida, cor))), true;
     }
     case "ev": {
       const c = m ? comodoDe(m, extra) : null;

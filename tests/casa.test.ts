@@ -217,6 +217,32 @@ test("cozinhar junto: quem pode, divisão das porções (+1), prática para os d
   assert.ok(!C.cozinhandoAgora("b"));
 });
 
+test("capricho na Activity: a panela espera a tela inicial, desfazer devolve os Ingredientes, e a ajuda é chamada lá", async () => {
+  const MO = await import("../src/sistemas/minigames/motor.ts");
+  const qtd = (u: string, id: string) => mochilaDe(u).itens.find((x) => x.id === id)?.qtd ?? 0;
+  MOCHILAS.gravar("a", { itens: [{ id: "ingredientes", nome: "Ingredientes", emoji: "🥕", qtd: 20 }] });
+  MOCHILAS.gravar("b", { itens: [] });
+  // O Discord não abriu a Activity: tudo volta como estava.
+  const r = C.comecarNaAtividade("a", "a", "casa", "curry_caseiro", t0);
+  assert.ok(r.ok, r.ok ? "" : r.erro);
+  assert.equal(MO.PARTIDAS.pegar("a")?.esperando, true, "a panela espera a tela inicial");
+  assert.equal(qtd("a", "ingredientes"), 16);
+  if (r.ok) r.desfazer();
+  assert.equal(qtd("a", "ingredientes"), 20, "os Ingredientes voltam");
+  assert.ok(!MO.PARTIDAS.pegar("a") && !C.COZINHANDO.pegar("a"));
+  // Abriu: na tela inicial, chama alguém da sala.
+  assert.ok(C.comecarNaAtividade("a", "a", "casa", "curry_caseiro", t0).ok);
+  const antes = MO.PARTIDAS.pegar("a")!;
+  assert.equal(C.chamarAjuda("a", "c", t0).ok, false, "quem não mora não ajuda");
+  const ok = C.chamarAjuda("a", "b", t0);
+  assert.ok(ok.ok, ok.ok ? "" : ok.erro);
+  assert.equal(C.COZINHANDO.pegar("a")!.junto, "b");
+  assert.ok(MO.PARTIDAS.pegar("a")!.segundos >= antes.segundos, "vale o melhor tempo dos dois");
+  assert.equal(C.chamarAjuda("a", "b", t0).ok, false, "uma ajuda só");
+  MO.PARTIDAS.apagar("a");
+  C.servirPrato("a", "bom");
+});
+
 test("receitas novas: cada uma no nível certo, com cena na mesa e jogo", async () => {
   const K = await import("../src/sistemas/minigames/jogos-cozinha.ts");
   for (const id of ["tamagoyaki", "missoshiro", "gyudon", "legumes_salteados", "gyoza", "tempura"]) {

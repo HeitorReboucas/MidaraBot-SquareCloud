@@ -454,7 +454,8 @@ Já funcionam (24/11/2026):
   nível máximo 3 / 4 / 5. Cada nível tem função: 🛏️ Quarto (dormir: energia, vida 30-50%, 2-8 h sem Cansaço, moradores), 🚿 Banheiro
   (banho: higiene; ofurô dá energia 1×/8 h; **em casa o descanso não dá banho**, no hotel e no dormitório continua dando), 🍳 Cozinha
   (Ingredientes viram refeição caseira, 4 receitas por nível, itens `refeicao_caseira`... sem preço; cada receita sai ⚡ **rápido** ou
-  👩‍🍳 **com capricho**: minigame da **mesa de preparo em imagem** (GIF onde há movimento: mexer, fogo, frigideira e o prato) redesenhada
+  👩‍🍳 **com capricho** (desde 27/11/2026, pedido do dono "só o normal e o capricho com atividade": o capricho abre **só na Activity**,
+  com gestos, ver "Activity do Discord" abaixo; o que segue é o motor e a mesa em imagem, que o motor ainda usa): minigame da **mesa de preparo em imagem** (GIF onde há movimento: mexer, fogo, frigideira e o prato) redesenhada
   a cada clique, 26/11/2026, `minigames/jogos-cozinha.ts` + `ui/cozinha-imagem.ts`: 3 etapas sorteadas entre as da receita (🧺 cesta,
   🔪 cortar, 🥄 panela e mexer, 🧂 temperar, 🔥 fogo, 🍳 frigideira); os GIFs do relógio seguem o tempo (brilham no ponto); no fim a
   **mascote** prova e reage pela nota; panelas de **inox** (o dono não quer rosa nelas); Destreza; Excelente +1 porção, Mal queima uma;
@@ -466,11 +467,10 @@ Já funcionam (24/11/2026):
   tampo da mesa** em `assets/cozinha/<nome>.png` (31c: tábua, faca, colher, cesta, pratinho, panela de cima/de lado, tampa, fogão,
   boca, frigideira, tigela, prato); sem a arte, o desenho de código entra. GIF pede sharp 0.34+. As animações (vapor, chamas, bolhas, brilhos, colher, prato) são contínuas no tempo: o padrão é o GIF leve do Discord, e `desenharMesa`/`desenharPrato` aceitam `{ fps, soltos }` (o trailer pede 30 quadros por segundo, soltos). O 👩‍🍳/🧑‍🍳 (Com capricho e nível de cozinheiro) é o `rp_cozinheiro`, chapéu de chef (lote 33). **10 receitas** (lote 32, pedido do
   dono): nível 1 Refeição, 🥞 Tamagoyaki, 🥣 Missoshiro (a sopa mata a sede) ・ 2 Marmita, 🍖 Gyudon, 🥗 Legumes salteados ・ 3 Curry,
-  🥟 Gyoza ・ 4 Nabe, 🍤 Tempurá; as fritas dão um pouco de vida. **👫 Cozinhar junto** (`cozinha-junto.ts`, pedido do dono): da página
-  da receita, chama alguém que usa a cozinha daqui e está na cidade; o convite sai no canal da casa (o post da Cozinha na mansão),
-  vale 10 min; a mesa vira essa mensagem PÚBLICA e os dois jogam nela (quem chamou faz as etapas 1 e 3, quem ajuda a 2; os botões
-  são `cozj:mg:<quem chamou>:…`); vale o melhor tempo e margem dos dois, sai +1 porção dividida (`divisaoJunto`), os dois praticam;
-  quem chamou paga os Ingredientes), 🛋️ Sala (**RP dentro da moradia dá
+  🥟 Gyoza ・ 4 Nabe, 🍤 Tempurá; as fritas dão um pouco de vida. **👫 Cozinhar junto** (pedido do dono; desde 27/11/2026 só dentro
+  do capricho na Activity: o botão da receita e o convite pelo Discord, `cozinha-junto.ts`, saíram): na tela inicial, quem cozinha chama
+  alguém da sala que usa a cozinha daqui e está na cidade (`chamarAjuda` em casa.ts); quem chamou faz as etapas 1 e 3, quem ajuda a 2;
+  vale o melhor tempo e margem dos dois, sai +1 porção dividida (`divisaoJunto`), os dois praticam; quem chamou paga os Ingredientes), 🛋️ Sala (**RP dentro da moradia dá
   20-100% do XP**, `progresso.ts`), 📦 Armazém (o baú), 💻 Escritório (+1-5 s nos minigames), 🅿️ Garagem (combustível −10-50% saindo da
   cidade da casa, `cotarPara`), 🌱 Horta (regar 1×/dia: Ingredientes e rosas), e só na mansão 🧖 Spa (convidados usam), 🏋️ Academia
   (treino 1×/dia: XP, gasta o corpo), 🍷 Adega (baú só de bebidas), 🛬 Heliponto (manutenção das aeronaves −25-75%). **Obra**: só o
@@ -551,16 +551,15 @@ Já funcionam (24/11/2026):
   `ESPERA_DA_TELA_INICIAL_MS`). **👫 Em dupla** (mesmo pedido): a "sala" é a instância da Activity (`sdk.instanceId`; a página pergunta
   o estado a cada segundo e isso marca quem está nela); quem cozinha chama alguém da sala na tela inicial, e vale a regra do cozinhar
   junto (`vezDe`: quem chamou faz as etapas 1 e 3, quem ajuda a 2; o bot recusa o clique de quem não é da vez; os dois veem o fim).
-  No teste a dupla fica em "atividade-duplas"; o cozinhar junto de casa (convite do Discord, `COZINHANDO.junto`) também abre aqui,
-  mas só começa pelo convite. **🎵 Música** de fundo (Apple Cider, CC0, `assets/atividade/musica.mp3`) com botão próprio, separado
-  dos efeitos 🔊. **Gestos estilo Cooking Mama** (pedido do dono, 27/11/2026; padrão, "Usar botões" embaixo volta aos botões,
-  escolha guardada no navegador): arrastar à cesta, riscar a faca nas linhas pontilhadas (risco deitado empurra os pedaços =
+  No teste a dupla fica em "atividade-duplas"; na cozinha de casa, `chamarAjuda` (casa.ts) grava o `COZINHANDO.junto`. **🎵 Música** de fundo (Apple Cider, CC0, `assets/atividade/musica.mp3`) com botão próprio, separado
+  dos efeitos 🔊. **Gestos estilo Cooking Mama** (pedido do dono, 27/11/2026: SÓ gestos; o modo de botões e os atalhos de
+  teclado saíram a pedido dele): arrastar à cesta, riscar a faca nas linhas pontilhadas (risco deitado empurra os pedaços =
   "pronto"), arrastar à panela na ordem, girar para mexer, levar a tampa, sacudir o pote sobre a tigela (só conta a sacudida que
   começa em cima dela), levar a colher para provar, puxar a panela do fogo, puxão para virar e levar ao prato. Cada gesto vira o
   MESMO valor do botão (`apertar`/`arrastar`/`largar` em `cena.ts`), então o bot julga igual. Todo emoji da página sai pela figurinha do bot (`pintar`; os utensílios da cozinha no lugar de 🧺🔪🥄🫕; ícones
-  sem arte no lote 38). Hoje abre pela equipe: `/admin-economia empresas testar jogo:<receita> atividade:true` (a resposta do comando
-  É abrir a Activity; quem entra pelo Entrar do canal é a dupla). Jogador: ainda não (Activity não distribuída só abre para o time
-  do app no Developer Portal). **Mudou web/cozinha/: `npm run atividade`** (esbuild monta `web/publico/cozinha.js`, que VAI para o
+  sem arte no lote 38). Abre pelo 👩‍🍳 **Com capricho** da receita (`comecarNaAtividade` em casa.ts; `abrirAtividade`/`atividadesLigadas` em
+  `src/atividade/abrir.ts`: a 1ª resposta do botão É abrir a Activity, e se o Discord recusar `desfazer` devolve os Ingredientes) e
+  pelo `/admin-economia empresas testar jogo:<receita>` (receita sempre na Activity). Quem entra pelo Entrar do canal é a dupla. **Mudou web/cozinha/: `npm run atividade`** (esbuild monta `web/publico/cozinha.js`, que VAI para o
   Git; o teste confere que está em dia). `npm run atividade:demo` abre a cozinha num navegador comum (banco em memória,
   `?etapa=fogo` começa numa etapa, outra aba com `?quem=ana` é a dupla). Hospedagem: o app-site da Square Cloud
   (`midara-atividades.squareweb.app`). Portal: Activities ligadas, URL Mapping "/" → o site, OAuth2 redirect `https://127.0.0.1`.

@@ -14,30 +14,17 @@ import * as cena from "./cena.ts";
 import { alternarMusica, musicaLigada, tocarSePuder } from "./musica.ts";
 import { alternarSom, pararChiado, som } from "./som.ts";
 
-/** Cada etapa, e como se faz com GESTOS (o padrão, estilo Cooking Mama) e com BOTÕES (a reserva). */
-const ETAPAS: Record<EtapaDaCozinha, { emoji: string; nome: string; gesto: string; botao: string }> = {
-  cesta: { emoji: "🧺", nome: "Cesta", gesto: "Arraste até a cesta os ingredientes que a ficha pede.", botao: "Toque nos pratinhos com o que a ficha pede." },
-  cortar: { emoji: "🔪", nome: "Cortar", gesto: "Risque a faca de cima a baixo em cada linha; no fim, arraste os pedaços para o lado.", botao: "Corte cada um no número de pedaços da ficha e passe ao próximo." },
-  panela: { emoji: "🥄", nome: "Panela", gesto: "Arraste para a panela na ordem, gire o dedo para mexer e leve a tampa até ela.", botao: "Ponha na ordem, gire a colher até encher a barra e tampe." },
-  temperar: { emoji: "🧂", nome: "Temperar", gesto: "Pegue o pote e sacuda sobre a tigela; depois leve a colher até ela para provar.", botao: "As pitadas certas de cada pote, depois Provar." },
-  fogo: { emoji: "🔥", nome: "Fogo", gesto: "No verde, segure a panela e puxe para cima, para fora do fogo.", botao: "Tire do fogo quando o relógio chegar no verde." },
-  frigideira: { emoji: "🍳", nome: "Frigideira", gesto: "No verde, dê um puxão para cima para virar; no verde de novo, leve ao prato.", botao: "Vire no verde e tire no verde de novo." },
+/** Cada etapa e o GESTO dela. Só gestos, estilo Cooking Mama (pedido do dono, 27/11/2026: "deixe só o modo com gestos";
+ *  os botões e os atalhos de teclado saíram): o dedo leva, risca, sacode e puxa as coisas na cena, e cada gesto vira o
+ *  mesmo valor que o bot julga. */
+const ETAPAS: Record<EtapaDaCozinha, { emoji: string; nome: string; gesto: string }> = {
+  cesta: { emoji: "🧺", nome: "Cesta", gesto: "Arraste até a cesta os ingredientes que a ficha pede." },
+  cortar: { emoji: "🔪", nome: "Cortar", gesto: "Risque a faca de cima a baixo em cada linha; no fim, arraste os pedaços para o lado." },
+  panela: { emoji: "🥄", nome: "Panela", gesto: "Arraste para a panela na ordem, gire o dedo para mexer e leve a tampa até ela." },
+  temperar: { emoji: "🧂", nome: "Temperar", gesto: "Pegue o pote e sacuda sobre a tigela; depois leve a colher até ela para provar." },
+  fogo: { emoji: "🔥", nome: "Fogo", gesto: "No verde, segure a panela e puxe para cima, para fora do fogo." },
+  frigideira: { emoji: "🍳", nome: "Frigideira", gesto: "No verde, dê um puxão para cima para virar; no verde de novo, leve ao prato." },
 };
-
-// ---------------- Gestos ou botões (pedido do dono, 27/11/2026: "algo tipo Cooking Mama") ----------------
-// Com gestos, o dedo leva, risca, sacode e puxa as coisas na cena; cada gesto vira o mesmo valor do botão e quem julga
-// é o bot. Os botões continuam como reserva ("Usar botões" embaixo). A escolha fica guardada neste navegador.
-const CHAVE_DO_MODO = "midara-cozinha-modo";
-function lerModo(): boolean {
-  try {
-    return localStorage.getItem(CHAVE_DO_MODO) !== "botoes";
-  } catch {
-    return true;
-  }
-}
-let comGestos = lerModo();
-cena.usarGestos(comGestos);
-const comoFazer = (e: EtapaDaCozinha) => (comGestos ? ETAPAS[e].gesto : ETAPAS[e].botao);
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 /** Um emoji inteiro (com o seletor de variação e as junções ‍, como 👩‍🍳). */
@@ -154,14 +141,12 @@ let fila: Promise<void> = Promise.resolve();
 let ocupada = 0;
 let tempoMandado = "";
 
-/** Um clique: a animação começa na hora e o bot julga (um de cada vez, na ordem). */
-function enviar(valor: string, animar = true): void {
+/** Um gesto completo (a cena já animou): o som sai na hora e o bot julga (um de cada vez, na ordem). */
+function enviar(valor: string): void {
   const v = emJogo();
   if (!v) return;
   if (valor !== "tempo" && !minhaVez(v)) return void avisar("info", `É a vez de ${primeiro(daVez(v)!)}. Torça daí! ♡`);
   const chave = chaveDa(v);
-  // Os gestos já animaram na cena (animar = false); o som sai sempre.
-  if (animar) cena.animarValor(valor, v, tempo());
   somDoValor(valor);
   ocupada++;
   fila = fila.then(async () => {
@@ -263,32 +248,20 @@ function instrucao(v: VistaDoJogo): string {
   const d = v.dados;
   const vez = daVez(v);
   if (vez && !minhaVez(v)) return `👀 ${primeiro(vez)} está fazendo esta etapa. Acompanhe a ficha e torça! A sua vem já.`;
-  if (comGestos) {
-    const corte = d.cortes[d.atual];
-    switch (cena.etapaDe(v)) {
-      case "cesta": return "Arraste até a cesta os ingredientes que a ficha pede. Um que a receita não leva estraga a etapa.";
-      case "cortar": return corte && d.feitos >= corte.pedacos - 1
-        ? "Cortou tudo! Agora arraste os pedaços para o lado (um risco deitado na tábua)."
-        : "Risque a faca de cima a baixo, uma linha pontilhada por vez. Um corte a mais estraga.";
-      case "panela": return d.naPanela < d.ordem.length
-        ? "Arraste os ingredientes do balcão para a panela, na ordem da ficha."
-        : d.mexidas < d.precisa ? "Gire o dedo dentro da panela até a barra encher, nem uma volta a mais." : "Agora arraste a tampa até a panela.";
-      case "temperar": return "Pegue um pote e sacuda sobre a tigela: cada chacoalhada é uma pitada, nem uma a mais. Depois leve a colher até a tigela para provar.";
-      case "fogo": return "Quando o relógio chegar no verde, segure a panela e puxe para cima, para fora do fogo.";
-      case "frigideira": return d.virouEm === null
-        ? "Quando chegar no verde, dê um puxão para cima na frigideira para virar."
-        : `No verde de novo, arraste ${(v.ingredientes[v.frigideira]?.nome ?? "o que frita").toLowerCase()} até o prato.`;
-    }
-  }
+  const corte = d.cortes[d.atual];
   switch (cena.etapaDe(v)) {
-    case "cesta": return "Toque nos pratinhos com o que a ficha pede. Um que a receita não leva estraga a etapa.";
-    case "cortar": return "Toque na tábua para cortar. Cada um no número de pedaços da ficha, depois ✅ Pronto. Um corte a mais estraga.";
-    case "panela": return d.naPanela >= d.ordem.length
-      ? "Gire o dedo dentro da panela (ou 🥄 Mexer) até a barra encher, nem uma volta a mais, e tampe."
-      : "Ponha na panela na ordem da ficha.";
-    case "temperar": return "Toque nos potes: as pitadas que a ficha pede, nem uma a mais. Depois 😋 Provar.";
-    case "fogo": return "Tire do fogo quando o relógio chegar no verde (a panela brilha).";
-    case "frigideira": return d.virouEm === null ? "Vire quando o relógio chegar no verde." : "Agora tire quando chegar no verde de novo.";
+    case "cesta": return "Arraste até a cesta os ingredientes que a ficha pede. Um que a receita não leva estraga a etapa.";
+    case "cortar": return corte && d.feitos >= corte.pedacos - 1
+      ? "Cortou tudo! Agora arraste os pedaços para o lado (um risco deitado na tábua)."
+      : "Risque a faca de cima a baixo, uma linha pontilhada por vez. Um corte a mais estraga.";
+    case "panela": return d.naPanela < d.ordem.length
+      ? "Arraste os ingredientes do balcão para a panela, na ordem da ficha."
+      : d.mexidas < d.precisa ? "Gire o dedo dentro da panela até a barra encher, nem uma volta a mais." : "Agora arraste a tampa até a panela.";
+    case "temperar": return "Pegue um pote e sacuda sobre a tigela: cada chacoalhada é uma pitada, nem uma a mais. Depois leve a colher até a tigela para provar.";
+    case "fogo": return "Quando o relógio chegar no verde, segure a panela e puxe para cima, para fora do fogo.";
+    case "frigideira": return d.virouEm === null
+      ? "Quando chegar no verde, dê um puxão para cima na frigideira para virar."
+      : `No verde de novo, arraste ${(v.ingredientes[v.frigideira]?.nome ?? "o que frita").toLowerCase()} até o prato.`;
   }
 }
 
@@ -347,77 +320,22 @@ function montarFicha(v: VistaDoJogo): void {
   lista.replaceChildren(...itens);
 }
 
-function botao(rotulo: string, valor: string, classe = "", desativado = false, imagem?: HTMLImageElement): HTMLButtonElement {
-  const b = el("button", `bt ${classe}`);
-  if (imagem) b.append(imagem);
-  b.append(el("span", "", rotulo));
-  b.disabled = desativado;
-  b.onclick = () => enviar(valor);
-  return b;
-}
-
+/** A dica embaixo: o gesto de agora (ou de quem é a vez, na dupla). */
 function montarBotoes(v: VistaDoJogo): void {
   const d = v.dados;
-  const ing = (id: string) => v.ingredientes[id] ?? { id, nome: id, emoji: "❓" };
-  const bts: HTMLElement[] = [];
   const vez = daVez(v);
   if (v.esperando) return void $("botoes").replaceChildren();
   if (vez && !minhaVez(v)) return void $("botoes").replaceChildren(el("span", "dica", `👀 Vez de ${primeiro(vez)} ・ torça daí! ♡`));
-  const trocar = el("button", "bt troca", comGestos ? "Usar botões" : "Usar gestos");
-  trocar.onclick = () => trocarModo();
-  if (comGestos) {
-    const corte = d.cortes[d.atual];
-    const dica: Record<EtapaDaCozinha, string> = {
-      cesta: "🧺 Arraste até a cesta",
-      cortar: corte && d.feitos >= corte.pedacos - 1 ? "🔪 Arraste os pedaços para o lado ➜" : "🔪 Risque de cima a baixo",
-      panela: d.naPanela < d.ordem.length ? "🥄 Arraste para a panela, na ordem" : d.mexidas < d.precisa ? "🥄 Gire o dedo na panela" : "🫕 Leve a tampa até a panela",
-      temperar: "🧂 Pegue um pote e sacuda sobre a tigela",
-      fogo: "🔥 No verde, puxe a panela para cima",
-      frigideira: d.virouEm === null ? "🍳 No verde, puxe a frigideira para cima" : "🍽️ No verde, leve até o prato",
-    };
-    return void $("botoes").replaceChildren(el("span", "dica", dica[cena.etapaDe(v)]), trocar);
-  }
-  switch (cena.etapaDe(v)) {
-    case "cesta": bts.push(el("span", "dica", "Toque no pratinho (ou aperte 1 a 8)")); break;
-    // "Pronto" sozinho parecia "o prato está pronto" (o dono, 27/11/2026): o botão diz o que acontece agora.
-    case "cortar": {
-      const ultimo = d.atual >= d.cortes.length - 1;
-      const proximo = d.cortes[d.atual + 1];
-      bts.push(botao("🔪 Cortar", "cortar", "azul"),
-        botao(ultimo ? "✅ Terminei de cortar" : `▶️ Próximo: ${ing(proximo?.id ?? "").nome}`, "pronto", "verde"));
-      break;
-    }
-    case "panela": {
-      // Uma parte por vez: primeiro pôr na ordem; só com tudo dentro aparecem o Mexer e o Tampar (o Tampar desde o
-      // começo também parecia "terminar o prato").
-      if (d.naPanela < d.ordem.length) {
-        for (const k of d.botoes) bts.push(botao(ing(d.ordem[k]!).nome, `o${k}`, "", k < d.naPanela, figurinha(ing(d.ordem[k]!).emoji, d.ordem[k])));
-      } else {
-        bts.push(botao(`🥄 Mexer (${d.mexidas}/${d.precisa})`, "mexer", "azul"), botao("🫕 Tampar a panela", "tampar", "verde"));
-      }
-      break;
-    }
-    case "temperar": bts.push(botao("😋 Provar", "provar", "verde")); break;
-    case "fogo": bts.push(botao("🧤 Tirar do fogo", "tirar", "vermelho")); break;
-    case "frigideira": bts.push(d.virouEm === null ? botao("🔄 Virar", "virar", "azul") : botao("🍽️ Tirar da frigideira", "sair", "vermelho")); break;
-  }
-  $("botoes").replaceChildren(...bts, trocar);
-}
-
-/** Gestos ↔ botões (o botão embaixo e o da tela inicial). */
-function trocarModo(): void {
-  comGestos = !comGestos;
-  try {
-    localStorage.setItem(CHAVE_DO_MODO, comGestos ? "gestos" : "botoes");
-  } catch {
-    /* sem armazenamento: vale só nesta abertura */
-  }
-  cena.usarGestos(comGestos);
-  assinatura = "";
-  const v = jogo();
-  if (!v) return;
-  if (v.esperando) telaInicial(v);
-  montarHud(v);
+  const corte = d.cortes[d.atual];
+  const dica: Record<EtapaDaCozinha, string> = {
+    cesta: "🧺 Arraste até a cesta",
+    cortar: corte && d.feitos >= corte.pedacos - 1 ? "🔪 Arraste os pedaços para o lado ➜" : "🔪 Risque de cima a baixo",
+    panela: d.naPanela < d.ordem.length ? "🥄 Arraste para a panela, na ordem" : d.mexidas < d.precisa ? "🥄 Gire o dedo na panela" : "🫕 Leve a tampa até a panela",
+    temperar: "🧂 Pegue um pote e sacuda sobre a tigela",
+    fogo: "🔥 No verde, puxe a panela para cima",
+    frigideira: d.virouEm === null ? "🍳 No verde, puxe a frigideira para cima" : "🍽️ No verde, leve até o prato",
+  };
+  $("botoes").replaceChildren(el("span", "dica", dica[cena.etapaDe(v)]));
 }
 
 function montarHud(v: VistaDoJogo): void {
@@ -457,7 +375,7 @@ function atualizarTempo(v: VistaDoJogo): void {
   // O tempo acabou: avisa o bot (ele confere o relógio dele e passa a rodada). Na dupla, qualquer um dos dois avisa.
   if (!v.esperando && falta <= 0 && agoraBot() > v.prazo + 300 && tempoMandado !== chaveDa(v)) {
     tempoMandado = chaveDa(v);
-    enviar("tempo", false);
+    enviar("tempo");
   }
 }
 
@@ -524,12 +442,12 @@ function listaDeEtapas(etapas: readonly EtapaDaCozinha[], segundos: number, deQu
     const li = el("li");
     const quem = deQuem?.(k);
     const texto = el("div");
-    texto.append(el("b", "", `${k + 1}. ${ETAPAS[e].nome}`), el("span", "", comoFazer(e)));
+    texto.append(el("b", "", `${k + 1}. ${ETAPAS[e].nome}`), el("span", "", ETAPAS[e].gesto));
     li.append(el("span", "icone", ETAPAS[e].emoji), texto);
     if (quem) li.append(el("span", "tag", quem));
     ol.append(li);
   });
-  const rodape = el("p", "suave", `⏱️ ${segundos} s por etapa ・ 📋 a ficha à esquerda mostra o que falta ・ ⌨️ 1 a 8 na cesta, Espaço na ação principal`);
+  const rodape = el("p", "suave", `⏱️ ${segundos} s por etapa ・ 📋 a ficha à esquerda mostra o que falta ・ tudo com o dedo (ou o mouse)`);
   const caixa = el("div");
   caixa.append(ol, rodape);
   return caixa;
@@ -539,7 +457,7 @@ function listaDeEtapas(etapas: readonly EtapaDaCozinha[], segundos: number, deQu
 function telaInicial(v: VistaDoJogo): void {
   const souEu = !v.dupla || v.dupla.eu === v.dupla.quemChamou.id;
   const gente = v.sala ?? [];
-  const chave = `inicio:${v.inicio}:${musicaLigada()}:${comGestos}:${gente.map((x) => `${x.id}${x.pode}`).join(",")}`;
+  const chave = `inicio:${v.inicio}:${musicaLigada()}:${gente.map((x) => `${x.id}${x.pode}`).join(",")}`;
   const cabeca = el("div", "cabeca");
   cabeca.append(figurinha(v.prato.emoji), el("h2", "", v.prato.nome));
   const sub = el("p", "suave", `${v.modo === "teste" ? "🧪 Teste da equipe: nada muda no personagem" : "👩‍🍳 Cozinhando com capricho"}${v.perdoes ? ` ・ 🛡️ ${v.perdoes} chance${v.perdoes > 1 ? "s" : ""} extra` : ""}`);
@@ -547,9 +465,7 @@ function telaInicial(v: VistaDoJogo): void {
   if (souEu) {
     const junto = el("div", "junto");
     junto.append(el("h3", "", "👫 Cozinhar junto"));
-    if (!v.podeChamar && v.modo === "cozinha") {
-      junto.append(el("p", "suave", "Em casa, cozinhar junto começa pelo 👫 da receita, no Discord."));
-    } else if (!gente.length) {
+    if (!gente.length) {
       junto.append(el("p", "suave", "Ninguém mais entrou. Para cozinhar a quatro mãos, chame alguém para entrar nesta Activity (no canal, o botão Entrar). Quem chamou faz as etapas 1 e 3; quem ajuda, a 2."));
     } else {
       const lista = el("div", "gente");
@@ -562,11 +478,7 @@ function telaInicial(v: VistaDoJogo): void {
   } else {
     filhos.push(el("p", "", `Esperando ${primeiro(v.dupla!.quemChamou)} começar...`));
   }
-  const modo = el("button", "bt pequeno", comGestos ? "Jogando com gestos ・ usar botões" : "Jogando com botões ・ usar gestos");
-  modo.onclick = () => trocarModo();
-  const rodape = el("div", "rodape-inicial");
-  rodape.append(botaoDeMusica(), modo);
-  filhos.push(rodape, el("div", "moldura", "╰─────── ♡ ───────╯"));
+  filhos.push(botaoDeMusica(), el("div", "moldura", "╰─────── ♡ ───────╯"));
   telaPorCima(chave, "largo", ...filhos);
 }
 
@@ -657,49 +569,24 @@ tela.addEventListener("pointerdown", (e) => {
   if (!v) return;
   if (!minhaVez(v)) return void avisar("info", `É a vez de ${primeiro(daVez(v)!)}. Torça daí! ♡`);
   const p = noPalco(e);
-  // Gestos: pega o que estiver sob o dedo (o gesto se completa ao arrastar ou ao soltar).
-  if (comGestos) {
-    if (cena.apertar(p.x, p.y, v, tempo())) tela.setPointerCapture(e.pointerId);
-    return;
-  }
-  if (cena.pressionar(p.x, p.y, v)) return void tela.setPointerCapture(e.pointerId);
-  const valor = cena.tocar(p.x, p.y, v);
-  if (valor) enviar(valor);
+  // Pega o que estiver sob o dedo (o gesto se completa ao arrastar ou ao soltar).
+  if (cena.apertar(p.x, p.y, v, tempo())) tela.setPointerCapture(e.pointerId);
 });
 tela.addEventListener("pointermove", (e) => {
   const p = noPalco(e);
-  if (comGestos) {
-    const v = emJogo();
-    const valor = v && minhaVez(v) ? cena.arrastar(p.x, p.y, v, tempo()) : null;
-    if (valor) enviar(valor, false);
-    return;
-  }
-  if (cena.mover(p.x, p.y) === "mexer") enviar("mexer");
-});
-tela.addEventListener("pointerup", () => {
-  if (!comGestos) return cena.soltarDedo();
   const v = emJogo();
-  const valor = v ? cena.largar(v, tempo()) : null;
-  if (valor && v && minhaVez(v)) enviar(valor, false);
-});
-// Toque cancelado (o sistema tomou o dedo): só solta, sem completar nada.
-tela.addEventListener("pointercancel", () => (comGestos ? cena.largarSemFazer() : cena.soltarDedo()));
-// O navegador só toca som depois do primeiro toque: a música começa nele.
-window.addEventListener("pointerdown", () => tocarSePuder(), { capture: true });
-
-window.addEventListener("keydown", (e) => {
-  tocarSePuder();
-  const v = emJogo();
-  if (!v || e.repeat || !minhaVez(v)) return;
-  const etapa = cena.etapaDe(v);
-  const n = Number(e.key);
-  if (etapa === "cesta" && n >= 1 && n <= v.dados.mesa.length && !v.dados.pegos.includes(n - 1)) return enviar(`p${n - 1}`);
-  if (e.key !== " ") return;
-  e.preventDefault();
-  const principal: Partial<Record<EtapaDaCozinha, string>> = { cortar: "cortar", fogo: "tirar", frigideira: v.dados.virouEm === null ? "virar" : "sair" };
-  const valor = principal[etapa] ?? (etapa === "panela" && v.dados.naPanela >= v.dados.ordem.length ? "mexer" : null);
+  const valor = v && minhaVez(v) ? cena.arrastar(p.x, p.y, v, tempo()) : null;
   if (valor) enviar(valor);
 });
+tela.addEventListener("pointerup", () => {
+  const v = emJogo();
+  const valor = v ? cena.largar(v, tempo()) : null;
+  if (valor && v && minhaVez(v)) enviar(valor);
+});
+// Toque cancelado (o sistema tomou o dedo): só solta, sem completar nada.
+tela.addEventListener("pointercancel", () => cena.largarSemFazer());
+// O navegador só toca som depois do primeiro toque: a música começa nele.
+window.addEventListener("pointerdown", () => tocarSePuder(), { capture: true });
 
 $("som").onclick = () => {
   pintar($("som"), alternarSom() ? "🔊" : "🔇");

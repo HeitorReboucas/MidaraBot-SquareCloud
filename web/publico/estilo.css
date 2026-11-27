@@ -281,6 +281,3 @@ html, body {
 .prato-caixa.carregando .prato-pronto { position: absolute; opacity: 0; }
 .prato-caixa .empratando { display: none; font-weight: 800; color: var(--destaque); animation: pulsar 1.2s ease-in-out infinite; }
 .prato-caixa.carregando .empratando { display: block; }
-.rodape-inicial { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.rodape-inicial .bt.pequeno { margin: 10px 0 0; }
-.bt.troca { font-size: 14px; padding: 8px 14px; background: #fff; border-color: var(--borda); color: var(--suave); }

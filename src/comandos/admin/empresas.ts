@@ -9,13 +9,13 @@
 //   ponto usuario resultado motivo                    — define o ponto do turno aberto
 //   editar-cargo empresa cargo motivo [vagas] [salario] [atributo] [nivel] [turnos]
 //   caixa empresa valor motivo                        — positivo: sai da reserva para o caixa; negativo: volta à reserva
-//   testar jogo [atividade]                           — a equipe joga qualquer minigame (entrevista/ponto de uma empresa,
+//   testar jogo                                       — a equipe joga qualquer minigame (entrevista/ponto de uma empresa,
 //                                                       vestibular/prova de um curso) para ver como é; nada muda.
-//                                                       atividade: abre na Activity do Discord (só a cozinha, por enquanto)
+//                                                       As receitas da 🍳 cozinha abrem sempre na Activity do Discord.
 // empresa e cargo vêm pelo autocompletar. Toda ação pede MOTIVO e vai para o 📋・logs. Dinheiro só muda de
 // lugar (nada nasce).
 
-import { ApplicationFlags, MessageFlags, type AutocompleteInteraction, type ChatInputCommandInteraction, type SlashCommandSubcommandBuilder } from "discord.js";
+import { MessageFlags, type AutocompleteInteraction, type ChatInputCommandInteraction, type SlashCommandSubcommandBuilder } from "discord.js";
 import { EMPRESAS, empresaPorId, type Empresa } from "../../data/empresas.ts";
 import { SemSaldo, mover, saldoDe } from "../../sistemas/economia.ts";
 import { CONFIG, EMPREGOS, ENTREVISTAS, PENDENTES, cargosDe, contratar, desligar, empregados, empregoDe, pagoNoMes, resultadoDoPonto } from "../../sistemas/empregos.ts";
@@ -33,6 +33,7 @@ import { cartao, divisoria, edicao, texto, tituloComIcone, type Payload } from "
 import { anexos } from "../../ui/icone.ts";
 import type { Grupo } from "../tipos.ts";
 import { abreNaAtividade, comecarTesteNaAtividade } from "../../atividade/cozinha.ts";
+import { abrirAtividade, atividadesLigadas } from "../../atividade/abrir.ts";
 import { comMotivo, comUsuario, feito, motivoDoComando, responder, sugerir, usuarioDigitado } from "./comum.ts";
 
 const nome = (u: string) => FICHAS.pegar(u)?.nome ?? `<@${u}>`;
@@ -133,16 +134,6 @@ function jogosParaTestar(): { name: string; value: string }[] {
   return [...cozinha, ...cursos, ...lazer, ...empresas];
 }
 
-/** O app tem as Activities ligadas (a flag Embedded)? Guardado por 1 min, para o portal valer logo depois de ligar. */
-let embutido: { sim: boolean; ate: number } | null = null;
-async function atividadesLigadas(i: ChatInputCommandInteraction): Promise<boolean> {
-  if (embutido && embutido.ate > Date.now()) return embutido.sim;
-  const app = await i.client.application.fetch().catch(() => null);
-  if (!app) return true; // na dúvida, tenta abrir
-  embutido = { sim: app.flags.has(ApplicationFlags.Embedded), ate: Date.now() + 60_000 };
-  return embutido.sim;
-}
-
 export const GRUPO_EMPRESAS: Grupo = {
   nome: "empresas",
   descricao: "Empresas e empregos: caixas, cargos e quem trabalha onde",
@@ -151,33 +142,25 @@ export const GRUPO_EMPRESAS: Grupo = {
       nome: "testar",
       descricao: "Joga um minigame (entrevista, ponto, vestibular, prova, lazer) para ver como é: nada muda",
       opcoes: (s) => s.addStringOption((o) => o.setName("jogo").setDescription("Empresa, curso ou receita (🍳)").setRequired(true).setAutocomplete(true))
-        .addBooleanOption((o) => o.setName("atividade").setDescription("Abrir na Activity do Discord (por enquanto, só as receitas da cozinha)"))
         .addIntegerOption((o) => o.setName("dificuldade").setDescription("Como no cargo: 0 primeiro, 1 do meio, 2 do topo (padrão 0)")
           .addChoices({ name: "0: primeiro cargo", value: 0 }, { name: "1: cargos do meio", value: 1 }, { name: "2: topo (e CEO)", value: 2 })),
-      // Com atividade:true, só o que abre na Activity (as receitas).
-      autocompletar: (i) => sugerir(i, jogosParaTestar().filter((j) => !i.options.getBoolean("atividade") || abreNaAtividade(j.value))),
+      autocompletar: (i) => sugerir(i, jogosParaTestar()),
       async executar(i) {
         const id = i.options.getString("jogo", true);
         if (!jogoDa(id) || !donoDoJogo(id)) return responder(i, "erro", "Esse minigame não existe: escolha um da lista.");
         const atual = PARTIDAS.pegar(i.user.id);
         if (atual && atual.modo !== "teste") return responder(i, "aviso", "Você está no meio de um minigame de verdade (ponto, entrevista, vestibular ou prova): termine antes de testar.");
-        // Na Activity (src/atividade/): a resposta do comando É abrir a Activity (sem adiar: o Discord só aceita na 1ª resposta).
-        if (i.options.getBoolean("atividade")) {
-          if (!abreNaAtividade(id)) return responder(i, "aviso", "Por enquanto só as receitas da 🍳 cozinha abrem na Activity: no `jogo`, escolha uma das 🍳 (digite \"cozinhar\" para filtrar).");
+        // As receitas abrem SEMPRE na Activity (a cozinha só existe lá, pedido do dono, 27/11/2026). A resposta do comando
+        // É abrir a Activity (sem adiar: o Discord só aceita na 1ª resposta).
+        if (abreNaAtividade(id)) {
           // Sem as Activities ligadas no app, o Discord aceita a resposta e só mostra "Esta interação falhou".
           if (!(await atividadesLigadas(i))) {
             return responder(i, "erro", "As Activities estão desligadas neste app. No Developer Portal: Activities → Settings → ligar \"Enable Activities\", e em URL Mappings apontar \"/\" para o site do bot.");
           }
           comecarTesteNaAtividade(i.user.id, id);
-          const abriu = await i.launchActivity().then(() => true, (e: { code?: unknown; message?: string }) => {
-            console.error("Abrir a Activity:", e);
-            return false;
-          });
-          if (!abriu) {
-            PARTIDAS.apagar(i.user.id);
-            return responder(i, "erro", "O Discord não abriu a Activity. Confira no Developer Portal se as Activities estão ligadas no app (Activities → Settings) e o URL Mapping \"/\" aponta para o site do bot.");
-          }
-          return;
+          if (await abrirAtividade(i)) return;
+          PARTIDAS.apagar(i.user.id);
+          return responder(i, "erro", "O Discord não abriu a Activity. Confira no Developer Portal se as Activities estão ligadas no app (Activities → Settings) e o URL Mapping \"/\" aponta para o site do bot.");
         }
         await i.deferReply({ flags: MessageFlags.Ephemeral });
         // Usa os atributos da sua ficha (sem ficha, 1): o tempo e as chances extra saem como para qualquer jogador.

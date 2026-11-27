@@ -400,6 +400,46 @@ export function comecarComCapricho(u: string, dono: string, tipo: TipoDeMoradia,
   return { ok: true, partida };
 }
 
+/** O capricho abre na ACTIVITY (pedido do dono, 27/11/2026: cozinhar é só "rápido" ou "com capricho, na Activity"). A
+ *  partida fica na tela inicial (`esperando`) até a pessoa começar lá. Se o Discord não abrir a Activity, `desfazer`
+ *  devolve os Ingredientes e apaga a panela. */
+export function comecarNaAtividade(u: string, dono: string, tipo: TipoDeMoradia, item: string, agora = Date.now()): { ok: true; desfazer: () => void } | { ok: false; erro: string } {
+  if (COZINHANDO.pegar(u) && !PARTIDAS.pegar(u)) servirPrato(u, "mal"); // panela esquecida de antes
+  const antes = mochilaDe(u);
+  const r = comecarComCapricho(u, dono, tipo, item, agora);
+  if (!r.ok) return r;
+  PARTIDAS.gravar(u, { ...r.partida, esperando: true });
+  return {
+    ok: true,
+    desfazer: () => {
+      PARTIDAS.apagar(u);
+      COZINHANDO.apagar(u);
+      MOCHILAS.gravar(u, antes);
+    },
+  };
+}
+
+/** Na tela inicial da Activity, quem vai cozinhar chama alguém da sala para ajudar: a mesma regra do cozinhar junto
+ *  (quem pode, espaço na mochila de quem ajuda, vale o melhor tempo e as chances dos dois; a porção extra é dividida). */
+export function chamarAjuda(u: string, junto: string, agora = Date.now()): { ok: true } | { ok: false; erro: string } {
+  const c = COZINHANDO.pegar(u);
+  const p = PARTIDAS.pegar(u);
+  if (!c || !p || p.modo !== "cozinha") return erro("Não tem panela no fogo.");
+  if (c.junto) return erro("Já tem alguém ajudando.");
+  if (!parceirosPossiveis(u, c.dono, c.tipo, agora).includes(junto)) return erro("Essa pessoa não pode cozinhar aqui agora: precisa poder usar esta cozinha, estar na cidade e não estar em outro jogo.");
+  const parte = divisaoJunto(porcoesPeloPlacar(c.porcoes, "excelente")).quemAjudou;
+  const dele = mochilaDe(junto);
+  const pos = darDoCatalogo(dele, c.item, parte);
+  const cheio = pos.ok ? semEspaco(junto, dele, pos.mochila) : pos.erro;
+  if (cheio) return erro(`Falta espaço na mochila de quem vai ajudar: ${cheio}`);
+  COZINHANDO.gravar(u, { ...c, junto });
+  const du = atributoDe(u, "destreza");
+  const dj = atributoDe(junto, "destreza");
+  const segundos = p.segundos + Math.max(0, segundosPorRodada(dj) - segundosPorRodada(du)) + Math.max(0, segundosDoCozinheiro(junto) - segundosDoCozinheiro(u));
+  PARTIDAS.gravar(u, { ...p, segundos, perdoes: Math.max(p.perdoes, margemDeErro(dj)) });
+  return { ok: true };
+}
+
 export interface PratoServido {
   dono: string; tipo: TipoDeMoradia; item: string; porcoes: number; queimou: boolean; frase: string;
   /** A prática: pontos ganhos e, se subiu, o nível novo. */

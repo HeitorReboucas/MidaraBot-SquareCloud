@@ -47,7 +47,8 @@ export const COZINHA: Guia = {
         titulo: "Rápido ou com capricho",
         texto: lista([
           "⚡ **Rápido**: o prato sai na hora, com as porções da receita.",
-          "👩‍🍳 **Com capricho**: o minigame da mesa de preparo (cortar, mexer, temperar, o fogo...), com Destreza ajudando no tempo. Excelente rende mais; Mal queima.",
+          "👩‍🍳 **Com capricho**: a cozinha abre numa Activity do Discord, a mesa de preparo com gestos (arrastar à cesta, cortar, mexer, sacudir o tempero, tirar do fogo), com Destreza ajudando no tempo. Excelente rende mais; Mal queima.",
+          "👫 **Junto**: na tela inicial da Activity, chame alguém que entrou nela (e usa esta cozinha): quem chamou faz as etapas 1 e 3, quem ajuda faz a 2, e sai uma porção a mais, dividida.",
           "Os Ingredientes saem ao começar: largar a panela no meio conta como Mal.",
         ]),
       },
@@ -219,9 +220,9 @@ export const RELACOES: Guia = {
         ]),
       },
       {
-        emoji: "💍",
+        emoji: "💟",
         titulo: "Os passos (cada um é um pedido que o outro aceita)",
-        texto: lista(ORDEM.map((s) => `${STATUS[s].emoji} **${STATUS[s].nome}** · afinidade ${num(STATUS[s].afinidade)}${s === "noivado" ? " e uma 💍 Aliança" : s === "casamento" ? ` e ${num(NOIVADO_MINIMO_MS / 86_400_000)} dias de noivado` : ""}`)) + "\n" +
+        texto: lista(ORDEM.map((s) => `${STATUS[s].emoji} **${STATUS[s].nome}** · afinidade ${num(STATUS[s].afinidade)}${s === "noivado" ? " e uma 💒 Aliança" : s === "casamento" ? ` e ${num(NOIVADO_MINIMO_MS / 86_400_000)} dias de noivado` : ""}`)) + "\n" +
           nota(`Poliamor é permitido: Namoro ou mais com outra pessoa precisa do sim de quem já namora/é casado(a) com vocês. Terminar volta para Amizade e a afinidade cai ${num(QUEDA_AO_TERMINAR)}. Amizade com afinidade ${num(MELHORES_AMIGOS)}+ vira 🫶 Melhores amigos.`),
       },
       {

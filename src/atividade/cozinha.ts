@@ -6,10 +6,11 @@
 // TELA INICIAL (pedido do dono, 27/11/2026): a partida aberta pela Activity fica `esperando` e a página mostra a receita,
 // as 3 etapas e como jogar; o relógio só corre quando quem cozinha aperta Começar (comecarNaCozinha).
 // 👫 EM DUPLA (mesmo pedido): a "sala" é a instância da Activity no Discord (todo mundo que entrou nela). Quem cozinha vê
-// na tela inicial quem está na sala e chama alguém; aí vale a regra do cozinhar junto do Discord (cozinha-junto.ts):
-// quem chamou faz as etapas 1 e 3, quem ajuda faz a 2, e o bot recusa o clique de quem não é da vez. A partida continua
-// no nome de quem chamou (o motor é por pessoa). No teste da equipe a dupla fica em "atividade-duplas"; na cozinha de
-// casa, no `junto` do COZINHANDO (o convite do Discord), que também abre aqui.
+// na tela inicial quem está na sala e chama alguém (é o ÚNICO jeito de cozinhar junto: o 👫 da receita no Discord saiu,
+// pedido do dono, 27/11/2026): quem chamou faz as etapas 1 e 3, quem ajuda faz a 2, e o bot recusa o clique de quem não
+// é da vez. A partida continua no nome de quem chamou (o motor é por pessoa). No teste da equipe a dupla fica em
+// "atividade-duplas"; na cozinha de casa, no `junto` do COZINHANDO (`chamarAjuda` em casa.ts: quem pode usar a cozinha,
+// está na cidade e tem espaço na mochila; vale o melhor tempo e as chances dos dois).
 //
 // O fim repete o que trabalho.ts faz no Discord: no teste da equipe só o placar; na cozinha de casa, servirPrato
 // põe as porções na mochila (em dupla, divididas). O prato pronto é o mesmo desenho do Discord (desenharPrato).
@@ -19,8 +20,8 @@ import { colecao } from "../data/banco.ts";
 import { RECEITAS } from "../data/comodos.ts";
 import { itemPorId } from "../data/itens.ts";
 import { FICHAS } from "../sistemas/ficha/dados.ts";
-import { COZINHANDO, cozinhandoAgora, cozinheiroDe, divisaoJunto, porcoesDa, porcoesPeloPlacar, servirPrato } from "../sistemas/casa.ts";
-import { vezDe } from "../sistemas/cozinha-junto.ts";
+import { COZINHANDO, chamarAjuda, cozinhandoAgora, cozinheiroDe, divisaoJunto, parceirosPossiveis, porcoesDa, porcoesPeloPlacar, servirPrato } from "../sistemas/casa.ts";
+import { vezDe } from "../sistemas/minigames/tela.ts";
 import { FOLGA_DO_FORNO_MS } from "../sistemas/minigames/jogos.ts";
 import { INGREDIENTES_DA_MESA, NA_RECEITA, TEMPEROS, pratoDoJogo, type DadosDaCozinha } from "../sistemas/minigames/jogos-cozinha.ts";
 import { PARTIDAS, RESULTADOS, RODADAS, TOLERANCIA_MS, armarRelogio, iniciarPartida, jogoDa, responder, type Nivel, type Partida } from "../sistemas/minigames/motor.ts";
@@ -167,7 +168,7 @@ function vistaDoJogo(u: string, a: Achou, agora: number, recado?: Recado, acerto
     inicio: p.inicio, prazo: p.prazo, agora, folgaMs: FOLGA_DO_FORNO_MS,
     receita: [...r.ingredientes], temperos: TEMPEROS.map((t) => t.id), frigideira: r.frigideira ?? r.ingredientes[0]!,
     ingredientes: TODOS, dados, segundos: p.segundos, esperando,
-    ...(daSala ? { sala: daSala, podeChamar: p.modo === "teste" && !a.parceiro } : {}),
+    ...(daSala ? { sala: daSala, podeChamar: !a.parceiro } : {}),
     ...(a.parceiro ? { dupla: { quemChamou: pessoa(a.chamou), parceiro: pessoa(a.parceiro), vez: vezDe(p.rodada, a.chamou, a.parceiro), eu: u } } : {}),
     ...(recado ? { recado } : {}), ...(acertou ? { acertou } : {}),
   };
@@ -176,8 +177,11 @@ function vistaDoJogo(u: string, a: Achou, agora: number, recado?: Recado, acerto
 /** Quem mais está na sala e se pode ajudar agora (só no teste: cozinhar junto de verdade começa pelo convite no Discord). */
 function salaDe(u: string, a: Achou, agora: number): NaSala[] {
   return naSalaDe(u, agora).map((x): NaSala => {
-    if (a.p.modo !== "teste") return { ...pessoa(x), pode: false, porque: "Para cozinhar junto em casa, chame pelo 👫 Cozinhar junto da receita, no Discord." };
     if (ocupado(x)) return { ...pessoa(x), pode: false, porque: "Está em outro jogo agora." };
+    if (a.p.modo === "teste") return { ...pessoa(x), pode: true };
+    // Na cozinha de casa: quem pode usar esta cozinha e está na cidade dela.
+    const c = COZINHANDO.pegar(a.chamou);
+    if (!c || !parceirosPossiveis(a.chamou, c.dono, c.tipo, agora).includes(x)) return { ...pessoa(x), pode: false, porque: "Precisa poder usar esta cozinha e estar na cidade." };
     return { ...pessoa(x), pode: true };
   });
 }
@@ -228,7 +232,11 @@ export function comecarNaCozinha(u: string, com?: string, agora = Date.now()): V
     const daSala = salaDe(u, achou, agora).find((x) => x.id === com);
     if (!daSala) return recado("Essa pessoa não está mais nesta Activity.");
     if (!daSala.pode) return recado(daSala.porque ?? "Essa pessoa não pode ajudar agora.");
-    DUPLAS_DE_TESTE.gravar(u, { parceiro: com });
+    if (achou.p.modo === "teste") DUPLAS_DE_TESTE.gravar(u, { parceiro: com });
+    else {
+      const r = chamarAjuda(u, com, agora);
+      if (!r.ok) return recado(r.erro);
+    }
   }
   armarRelogio(u, agora);
   return estadoDaCozinha(u, agora);
@@ -302,7 +310,7 @@ async function fimDaCozinha(a: Achou, modo: "teste" | "cozinha", nivel: Nivel, a
   });
 }
 
-/** O teste da equipe NA ACTIVITY (`/admin-economia empresas testar ... atividade:true`): abre na tela inicial. */
+/** O teste da equipe NA ACTIVITY (`/admin-economia empresas testar jogo:<receita>`): abre na tela inicial. */
 export function comecarTesteNaAtividade(u: string, jogo: string, agora = Date.now()): Partida | null {
   if (!pratoDoJogo(jogo) || !jogoDa(jogo)) return null;
   DUPLAS_DE_TESTE.apagar(u);
