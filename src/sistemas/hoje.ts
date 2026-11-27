@@ -25,6 +25,7 @@ import { MORADIAS_, moraEm } from "./moradia.ts";
 import { necessidadesDe, textoDoCorpo } from "./necessidades.ts";
 import { PROGRESSO, nivelDe, progressoDe, sincronizarCargosDoNivel } from "./progresso.ts";
 import { tierDe } from "./celular/dados.ts";
+import { conferirMarcos } from "./marcos.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 const data = (ms: number) => new Date(ms).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -71,7 +72,7 @@ const textoDaMissao = (m: MissaoAgora) =>
 export async function telaHoje(u: string, cor: number, recado?: Recado, agora = Date.now()): Promise<Payload> {
   const f = FICHAS.pegar(u);
   if (!f) return cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true });
-  const novas = conferirConquistas(u, nivelDe(progressoDe(u).xp).nivel, agora);
+  const novas = [...conferirConquistas(u, nivelDe(progressoDe(u).xp).nivel, agora), ...conferirMarcos(u, agora)];
   const p = pendencias(u, agora);
   const missoes = missoesDe(u, podeDe(u), agora);
   const prontas = missoes.filter((m) => m.pronta && !m.resgatada);

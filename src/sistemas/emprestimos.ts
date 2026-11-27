@@ -15,6 +15,7 @@ import { hojeEmBrasilia } from "./aniversarios.ts";
 import { SemSaldo, mover, saldoDaConta, saldoDe } from "./economia.ts";
 import { FATOR_MEIO_PERIODO, cargosDe, empregoDe } from "./empregos.ts";
 import { FICHAS } from "./ficha/dados.ts";
+import { ganharConquistas } from "./missoes.ts";
 
 export const SEMANA = 7 * 24 * 60 * 60 * 1000;
 export const SALARIOS_DE_LIMITE = 10;
@@ -124,7 +125,10 @@ export function cobrar(u: string, agora = Date.now()): number {
       delete x.atrasoDesde;
       delete x.ultimoJuro;
     }
-    if (x.restante <= 0) EMPRESTIMOS.apagar(u);
+    if (x.restante <= 0) {
+      EMPRESTIMOS.apagar(u);
+      ganharConquistas(u, ["m_quitou"], agora); // marco: quitou um empréstimo
+    }
     else EMPRESTIMOS.gravar(u, x);
     return pago;
   });
@@ -139,6 +143,7 @@ export function quitar(u: string, agora = Date.now()): Resultado {
     transacao(() => {
       mover(`banco:${u}`, "mibank", e.restante, "emprestimo", "Empréstimo quitado");
       EMPRESTIMOS.apagar(u);
+      ganharConquistas(u, ["m_quitou"], agora);
     });
   } catch (x) {
     if (x instanceof SemSaldo) return erro(`Para quitar, precisa de ${m(e.restante)} na conta.`);

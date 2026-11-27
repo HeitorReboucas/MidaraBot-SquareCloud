@@ -106,10 +106,13 @@ export function marcarResgate(u: string, m: MissaoAgora, agora = Date.now()): bo
 
 // ---------------- Conquistas ----------------
 
-export interface Conquista { id: string; nome: string; emoji: string; texto: string; acao?: Acao; nivel?: number; meta: number }
+/** `marco`: conquista de MOMENTO (casar, virar CEO...), conferida pelo estado do jogo em marcos.ts, não por contagem. */
+export type GrupoDeMarco = "familia" | "carreira" | "patrimonio" | "vida";
+export interface Conquista { id: string; nome: string; emoji: string; texto: string; acao?: Acao; nivel?: number; meta: number; marco?: GrupoDeMarco }
 /** Conquista de contagem: o id fica "<prefixo><meta>" (os 15 primeiros ids não mudam: quem já ganhou continua com eles). */
 const cq = (prefixo: string, acao: Acao, meta: number, nome: string, emoji: string, texto: string): Conquista =>
   ({ id: `${prefixo}${meta}`, nome, emoji, texto: `${meta.toLocaleString("pt-BR")} ${texto}`, acao, meta });
+const mc = (marco: GrupoDeMarco, id: string, nome: string, emoji: string, texto: string): Conquista => ({ id, nome, emoji, texto, meta: 1, marco });
 const nv = (meta: number, nome: string, emoji: string): Conquista => ({ id: `nivel${meta}`, nome, emoji, texto: `Nível ${meta}`, nivel: meta, meta });
 
 /**
@@ -182,13 +185,47 @@ export const CONQUISTAS_LISTA: readonly Conquista[] = [
   nv(30, "Referência da cidade", "🏮"),
   nv(40, "Lenda viva", "🔥"),
   nv(50, "Lenda de Midara", "👑"),
+  // ⭐ Marcos da vida (pedido do dono, 26/11/2026: "tenha um filho", "se case", "se torne CEO"...): conferidos em marcos.ts.
+  mc("familia", "m_amizade", "Primeira amizade", "🤝", "Faça uma amizade"),
+  mc("familia", "m_melhores", "Melhores amigos", "🫶", "Chegue a 600 de afinidade numa amizade"),
+  mc("familia", "m_namoro", "Primeiro namoro", "💑", "Comece um namoro"),
+  mc("familia", "m_noivado", "Noivado", "💍", "Fique noivo(a)"),
+  mc("familia", "m_casamento", "Se case", "💒", "Case-se"),
+  mc("familia", "m_coracoes", "Coração cheio", "💗", "Chegue aos 10 corações com alguém"),
+  mc("familia", "m_ship", "Ship famoso", "💘", "Seja shippado(a) por 5 pessoas"),
+  mc("familia", "m_filho", "Tenha um filho", "👶", "Tenha um filho"),
+  mc("familia", "m_troca", "Nova geração", "🔄", "Troque de personagem (assuma um filho)"),
+  mc("carreira", "m_emprego", "Primeiro emprego", "🪪", "Seja contratado(a)"),
+  mc("carreira", "m_promocao", "Promovido(a)", "📈", "Seja promovido(a)"),
+  mc("carreira", "m_ceo", "Se torne CEO", "👑", "Vire o(a) CEO de uma empresa"),
+  mc("carreira", "m_dois", "Jornada dupla", "🔁", "Tenha dois empregos"),
+  mc("carreira", "m_tecnico", "Técnico(a) formado(a)", "🛠️", "Conclua um curso técnico"),
+  mc("carreira", "m_faculdade", "Diploma na mão", "🎓", "Forme-se na faculdade"),
+  mc("patrimonio", "m_apartamento", "Casa própria", "🏢", "Compre um apartamento"),
+  mc("patrimonio", "m_casa", "Lar doce lar", "🏡", "Compre uma casa"),
+  mc("patrimonio", "m_mansao", "Vida de mansão", "🏰", "Compre uma mansão"),
+  mc("patrimonio", "m_veiculo", "Primeiro veículo", "🚗", "Tenha um veículo"),
+  mc("patrimonio", "m_aeronave", "Dono(a) dos céus", "🛩️", "Tenha um helicóptero ou um jato"),
+  mc("patrimonio", "m_milhao", "Primeiro milhão", "💰", "Junte M¥ 1.000.000 (carteira, conta e investido)"),
+  mc("vida", "m_ginga", "Celular de ponta", "📳", "Tenha o Celular Ginga"),
+  mc("vida", "m_investidor", "Investidor(a)", "📊", "Tenha dinheiro investido"),
+  mc("vida", "m_quitou", "Nome limpo", "✅", "Quite um empréstimo"),
+  mc("vida", "m_luxo", "Toque de luxo", "♛", "Equipe um acessório de luxo"),
+  mc("vida", "m_visual", "Visual completo", "🎀", "Equipe 3 acessórios"),
 ];
 
 /** Liga as conquistas que chegaram (com o nível atual). Devolve as NOVAS. */
 export function conferirConquistas(u: string, nivel: number, agora = Date.now()): Conquista[] {
   const vida = contagemDaVida(u);
   const tem = CONQUISTAS.pegar(u) ?? {};
-  const novas = CONQUISTAS_LISTA.filter((c) => !tem[c.id] && (c.nivel ? nivel >= c.nivel : (vida[c.acao!] ?? 0) >= c.meta));
+  const novas = CONQUISTAS_LISTA.filter((c) => !c.marco && !tem[c.id] && (c.nivel ? nivel >= c.nivel : (vida[c.acao!] ?? 0) >= c.meta));
+  if (novas.length) CONQUISTAS.gravar(u, { ...tem, ...Object.fromEntries(novas.map((c) => [c.id, agora])) });
+  return novas;
+}
+/** Dá conquistas pelo id (marcos), uma vez. Devolve as que eram novas. */
+export function ganharConquistas(u: string, ids: string[], agora = Date.now()): Conquista[] {
+  const tem = CONQUISTAS.pegar(u) ?? {};
+  const novas = CONQUISTAS_LISTA.filter((c) => ids.includes(c.id) && !tem[c.id]);
   if (novas.length) CONQUISTAS.gravar(u, { ...tem, ...Object.fromEntries(novas.map((c) => [c.id, agora])) });
   return novas;
 }
@@ -211,4 +248,8 @@ export const GRUPOS_DE_CONQUISTA: readonly { nome: string; emoji: string; de: (c
   { nome: "Viagens", emoji: "🗾", de: (c) => c.acao === "viagem" },
   { nome: "MiGram", emoji: "📸", de: (c) => c.acao === "post" },
   { nome: "Nível", emoji: "🌱", de: (c) => !!c.nivel },
+  { nome: "Família e amor", emoji: "💞", de: (c) => c.marco === "familia" },
+  { nome: "Carreira e estudo", emoji: "🏢", de: (c) => c.marco === "carreira" },
+  { nome: "Patrimônio", emoji: "🏠", de: (c) => c.marco === "patrimonio" },
+  { nome: "Vida", emoji: "🌟", de: (c) => c.marco === "vida" },
 ];

@@ -168,7 +168,11 @@ Já funcionam (24/11/2026):
   🎁 Resgatar dá XP e Mi-Yens da reserva, numa transação), **55 conquistas** (pedido do dono: 50+; escada por ação e por nível,
   `cq`/`nv` em missoes.ts; o TOPO de cada escada leva ~1 ano de jogo ativo, pedido do dono: RP 7.000, turnos 300, compras 700,
   cozinha 300, viagens/presentes/capricho 150, posts 100; os 15 ids antigos não mudam; a tela agrupa por `GRUPOS_DE_CONQUISTA` com os selos e a próxima, porque a
-  lista inteira passa dos 4000 caracteres; o `/perfil` mostra os 8 selos mais recentes e o total),
+  lista inteira passa dos 4000 caracteres; o `/perfil` mostra os 8 selos mais recentes e o total; mais **26 marcos** de momento,
+  pedido do dono: amizade, namoro, noivado, casar, ter filho, trocar de personagem, emprego, promoção, CEO, dois empregos, diplomas,
+  apartamento/casa/mansão, veículo, aeronave, primeiro milhão, Ginga, investir, quitar empréstimo, acessório de luxo, 3 acessórios:
+  lista em missoes.ts (`marco`), regras em `src/sistemas/marcos.ts` (`REGRAS_DOS_MARCOS`, ligam ao abrir a tela Hoje e ficam para
+  sempre); `m_troca` e `m_quitou` são dados na hora por familia.ts e emprestimos.ts),
   🍙 **Consumo rápido** e o **resumo do dia por DM** (DESLIGADO por padrão; quem liga recebe uma DM por dia a partir das 10h, só com
   pendência: a regra "notificação só no celular" continua para quem não ligou). **Conforto** (mesma revisão): 🧥 **conjuntos de
   acessórios** (3, salvar e trocar com um clique), 🔁 **Comprar de novo** no balcão e no MiMarket (a última compra de cada loja) e o

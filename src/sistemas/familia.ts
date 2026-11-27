@@ -26,6 +26,7 @@ import { RELACOES, relacaoEntre, relacoesDe } from "./relacionamentos.ts";
 import { resetarDados } from "./reset.ts";
 import { ATIVO_MICOIN, ativoDaAcao, carteiraDe, resgatarCdb, tirarDaPoupanca, vender } from "./investimentos.ts";
 import { EMPRESTIMOS, cobrar, emprestimoDe } from "./emprestimos.ts";
+import { ganharConquistas } from "./missoes.ts";
 
 const DIA = 24 * 60 * 60 * 1000;
 export const GESTACAO_MS = 7 * DIA;
@@ -223,6 +224,7 @@ export function trocarDePersonagem(u: string, vagaId: string, antigo: Ficha): { 
     // 5. O novo nó: filho dos pais da vaga, com o sobrenome da família.
     ARVORE.gravar(u, { pais, ...(vaga.sobrenome ? { sobrenome: vaga.sobrenome } : {}) });
     VAGAS.apagar(vagaId);
+    ganharConquistas(u, ["m_troca"]); // marco: nova geração (depois do reset, que apaga as conquistas do antigo)
     return { ok: true as const, imposto };
   });
 }

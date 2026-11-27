@@ -83,7 +83,24 @@ test("conquistas: 50+, ids únicos, cada uma num grupo, e a tela cabe com todas 
   assert.equal(new Set(M.CONQUISTAS_LISTA.map((c) => c.id)).size, M.CONQUISTAS_LISTA.length);
   for (const c of M.CONQUISTAS_LISTA) assert.equal(M.GRUPOS_DE_CONQUISTA.filter((g) => g.de(c)).length, 1, c.id);
   for (const a of ["rp", "turno", "turno_bom", "aula", "presente", "cozinhar", "capricho", "compra", "viagem", "post"] as const) M.registrarAcao("todas", a, 10_000);
-  assert.equal(M.conferirConquistas("todas", 50).length, M.CONQUISTAS_LISTA.length);
+  assert.equal(M.conferirConquistas("todas", 50).length, M.CONQUISTAS_LISTA.filter((c) => !c.marco).length);
+  M.ganharConquistas("todas", M.CONQUISTAS_LISTA.filter((c) => c.marco).map((c) => c.id));
+  assert.equal(M.conquistasDe("todas").length, M.CONQUISTAS_LISTA.length);
   const t = await H.telaConquistas("todas", 0xd9659f);
   assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);
+});
+
+test("marcos: 25+, todo marco tem regra (menos os de momento) e ligam pelo estado", async () => {
+  const MC = await import("../src/sistemas/marcos.ts");
+  const R = await import("../src/sistemas/relacionamentos.ts");
+  const J = await import("../src/sistemas/empregos.ts");
+  const marcos = M.CONQUISTAS_LISTA.filter((c) => c.marco);
+  assert.ok(marcos.length >= 25);
+  for (const c of marcos) if (!["m_troca", "m_quitou"].includes(c.id)) assert.ok(MC.REGRAS_DOS_MARCOS[c.id], `${c.id} sem regra`);
+  R.RELACOES.gravar(["h", "outro"].sort().join(":"), { status: "casamento", desde: 0 });
+  J.contratar("h", "konbini", { forcar: true });
+  const novos = MC.conferirMarcos("h").map((c) => c.id);
+  for (const id of ["m_amizade", "m_namoro", "m_noivado", "m_casamento", "m_emprego"]) assert.ok(novos.includes(id), id);
+  assert.ok(!novos.includes("m_ceo"), "não é CEO");
+  assert.equal(MC.conferirMarcos("h").length, 0, "não liga duas vezes");
 });
