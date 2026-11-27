@@ -4,7 +4,7 @@
 //     dos pais. A família é só a árvore e o sobrenome (o dono não quis canal nem cofre).
 //   - SOBRENOME: o casal casado escolhe (um dos dois ou um novo); o filho nasce com ele.
 //   - FILHO: casal noivo ou casado, com um de sexo masculino e um de sexo feminino, ou com alguém intersexo (decisão do dono);
-//     um pede, o outro aceita; 7 dias reais de gestação (sem nada explícito: é um evento do sistema, servidor 16+) e nasce uma
+//     um pede, o outro aceita; 7 dias reais de gestação (sem nada explícito: é um evento do sistema, servidor +18) e nasce uma
 //     VAGA DE FILHO, com a raça do filho (racaDoFilho: igual ou híbrida). Um por vez por casal.
 //   - A MÃE (quem gesta): quem tem sexo feminino; sem ninguém feminino, quem é intersexo; os dois intersexo, quem aceitou o pedido.
 //     Se o casal se separar (não for mais noivo nem casado), a gestação CONTINUA, mas só a mãe pode assumir o filho.

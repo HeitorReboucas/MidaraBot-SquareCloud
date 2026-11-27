@@ -12,7 +12,7 @@ import { ienes } from "../sistemas/mochila.ts";
 import { ButtonStyle } from "discord.js";
 import { botao, linha } from "../ui/container.ts";
 import { MEIOS, MEIOS_PUBLICOS, PRECO_DO_PASSE, TERMINAIS } from "../sistemas/viagem.ts";
-import { botaoDaBilheteria, botaoDoPasse } from "../sistemas/viagem-telas.ts";
+import { botaoDaBilheteria } from "../sistemas/viagem-telas.ts";
 import type { Payload } from "../ui/container.ts";
 import { CANAL_DO_DORMITORIO, CANAL_DOS_QUARTOS, MAX_NOITES, QUARTOS } from "../data/moradias.ts";
 import type { Ctx } from "./tipos.ts";
@@ -73,9 +73,11 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     loja ? secao("🛒", `Balcão: ${loja.nome}`, "Toque em **🛒 Abrir loja** para ver os produtos, os preços e o estoque e comprar (só você vê).") : null,
     loja ? texto(`-# 📱 De longe? Com celular tier III ou mais: /celular → 🛒 MiMarket (entrega +${TAXA_DO_APP * 100}%; no Ginga, +5%).`) : null,
     terminal ? divisoria() : null,
-    terminal ? secao("🎫", "Bilheteria", MEIOS_PUBLICOS.map((m) => `${MEIOS[m]!.emoji} **${MEIOS[m]!.nome}**: ${MEIOS[m]!.minutos.perto} a ${MEIOS[m]!.minutos.muito ?? MEIOS[m]!.minutos.longe} min`)
-      .concat(`🎟️ **Passe de trem** ・ ${ienes(PRECO_DO_PASSE)}: uma viagem de trem para qualquer cidade, guardada na mochila`),
-      "Viagem para outra cidade: a categoria de lá aparece quando você chegar") : null,
+    terminal ? secao("🎫", "Bilheteria", [
+      "Quer ir para outra cidade? Toque em **🎫 Abrir bilheteria**: você escolhe o destino, o transporte e paga (só você vê).",
+      ...MEIOS_PUBLICOS.map((m) => `${MEIOS[m]!.emoji} **${MEIOS[m]!.nome}**: de ${MEIOS[m]!.minutos.perto} a ${MEIOS[m]!.minutos.muito ?? MEIOS[m]!.minutos.longe} min`),
+      `🎟️ **Passe de trem** (${ienes(PRECO_DO_PASSE)}): vale uma viagem de trem para qualquer cidade; compre lá dentro`,
+    ], "Durante a viagem nenhuma cidade aparece; a de destino abre quando você chegar") : null,
     hotel ? divisoria() : null,
     hotel ? secao("🛎️", "Hospedagem", Object.values(QUARTOS).map((q) => `${q.emoji} **${q.nome}** ・ ${ienes(q.noite)} por noite`),
       `De 1 a ${MAX_NOITES} noites; o quarto é um tópico privado (acabou o prazo, ele tranca; pagou de novo, reabre)`) : null,
@@ -91,7 +93,7 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     // O rodapé fecha o cartão (depois do balcão e da bilheteria); os botões vêm por último.
     rodape(`📍 ${cidade.nome} ・ ${l.titulo}`, humor, l.slug),
     loja ? linha(botao({ id: `loja:v:${loja.id}:b`, rotulo: "Abrir loja", emoji: "🛒", estilo: ButtonStyle.Primary })) : null,
-    terminal ? linha(botaoDaBilheteria(terminal), botaoDoPasse(terminal)) : null,
+    terminal ? linha(botaoDaBilheteria(terminal)) : null,
     hotel ? linha(botao({ id: "hotel:menu", rotulo: "Alugar um quarto", emoji: "🛎️", estilo: ButtonStyle.Primary }), botao({ id: "hotel:desc", rotulo: "Descansar", emoji: "😴" })) : null,
     dormitorio ? linha(botao({ id: "dorm:desc", rotulo: "Descansar", emoji: "😴", estilo: ButtonStyle.Primary })) : null,
     lazer ? botoesDoLazer(chave) : null,

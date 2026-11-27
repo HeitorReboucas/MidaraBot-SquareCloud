@@ -43,12 +43,12 @@ export const DIVISORIAS_DO_MEMBRO = CARGOS.filter((c) => c.divisoria && c.chave 
 export const BASE_DO_PERSONAGEM = ["membro", "visitante", ...DIVISORIAS_DO_MEMBRO];
 
 export const DESCRICAO_DO_SERVIDOR =
-  "Roleplay slice of life no Japão moderno: escola, amizades, romance e vida na cidade. Servidor 16+, NSFW proibido para menores.";
+  "Roleplay slice of life no Japão moderno: escola, amizades, romance e vida na cidade. Servidor +18.";
 
 /**
  * Perguntas da Integração, na ordem. Não há pergunta de idade: a Triagem de
- * regras já exige aceitar "Tenho 16 anos ou mais" (o dono achou redundante, 24/11/2026;
- * servidor 16+ desde 25/11/2026, pedido do dono).
+ * regras já exige aceitar "Tenho 18 anos ou mais" (o dono achou redundante, 24/11/2026;
+ * servidor +18 de novo desde 27/11/2026, pedido do dono; foi 16+ de 25 a 27/11).
  */
 export const PERGUNTAS: Pergunta[] = [
   {
@@ -93,8 +93,8 @@ export const PERGUNTAS: Pergunta[] = [
 export const TRIAGEM = {
   descricao: `Bem-vindo(a) a ${MARCA.nome}! Leia e aceite os combinados para entrar ♡`,
   regras: [
-    "Tenho 16 anos ou mais.",
-    "Conteúdo NSFW é proibido para menores de 18: menor não envia, não recebe e não participa de nada NSFW.",
+    "Tenho 18 anos ou mais.",
+    "Conteúdo NSFW só nos canais restritos por idade feitos para isso.",
     "Respeito acima de tudo: sem ofensas, assédio, preconceito ou discurso de ódio.",
     "Sem spam, flood ou divulgação sem autorização da equipe.",
     "Nada de conteúdo ilegal, golpes ou links suspeitos, inclusive por DM.",
