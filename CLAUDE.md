@@ -372,6 +372,17 @@ Já funcionam (24/11/2026):
   "mais forte" +30 s); 🛫 Hangar = inspeção antes do voo (achar a leitura fora do limite ou liberar; 4/5/6 itens; no topo o peso
   a bordo, que é preciso somar); 🧺 Lavanderia = a etiqueta (tecido → lavagem, secagem, ferro; acima a etiqueta foi cortada e o
   cliente descreve o tecido). Os próximos lotes seguem a mesma ideia. **Cenas em imagem** (pedido do dono, mesmo dia: "sem imagem ou painel não combina"; `src/ui/minigame-cenas.ts`, deitadas, 1200 de largura): o BALCÃO (pessoa em silhueta lisa, balão da fala e o quadro com as notas/tabela; serve ao molde, ao chá, à lavanderia e à patinação com chão de gelo), a prancheta do hangar, a pista do boliche (setas A–E no chão), a TV do karaokê, a tela do fliperama e a barraca do tiro ao alvo; os menus e botões ficam embaixo. `comCena` em jogos.ts: se o desenho falhar, volta à tela de texto. Emoji com arte própria de outro sentido sai em Twemoji na cena (`SO_TWEMOJI`; lote 40 pede a arte) e não vai em botão/menu.
+  **Estado em 27/11/2026 (fim do dia): TODO minigame de emprego, estudo e lazer tem arte** do Codex em `assets/minigames/`
+  (`cenarios/<nome>.webp` 1600×900, `clientes/<retrato>.png`, `sprites/`; as artes brutas ficam em `_bruto/`, fora do Git).
+  Três cenas em `minigame-cenas.ts`, todas por `fecharNoCenario` (sem o arquivo, o fundo desenhado): o **balcão ilustrado**
+  (cliente CHIBI COM ROSTO, exceção pedida pelo dono à regra da silhueta; um rosto por nome, `RETRATO_DO_NOME`/`retratoDoNome`
+  em jogos.ts, 18 nomes; `outroNome` não repete o cliente na rodada seguinte; `idadeDoRosto`), o **cartão central** (`desenharCartaz`,
+  jogos sem cliente: prova, jornal, banca, livraria, sushi, forno, suspeitos e os 5 dos estudos) e `desenharNoCenario` (o
+  requerimento da prefeitura e a foto do salão). Os 7 de "decore e reponha"/"copie o ticket" viraram `pedidoDoJeitoDele` (pet
+  shop, brinquedos, games, ramen, lanchonete, izakaya, restaurante) e o konbini virou **a validade** (marcar os vencidos). A
+  dificuldade do cargo vale em todos (universidade e salão: só o tempo). Tempo extra por jogo (`segundosExtra`), placar do lazer
+  em imagem no cenário desfocado, karaokê de memória, barraca que gira, chá/lavanderia mais difíceis. Cenário ou cliente novo: o
+  teste de arte (`tests/jogos-atendimento.test.ts`) lista os arquivos. Previews vão ao canal de teste da staff.
 - **Economia, etapa 3: lojas** (`src/data/lojas.ts`, `src/sistemas/lojas.ts` regras, `compras.ts` telas, 25/11/2026, proposta
   aprovada pelo dono). 22 lojas (21 desde 26/11/2026: a da Estação saiu, o Passe de trem foi para a bilheteria): 8 empresas que já existiam passam a vender e 14 lugares de RP viraram empresas (Farmácia,
   Shopping, Mercado, Estação, Floricultura, Chocolateria, Doceria, Confeitaria, Bubble tea, Lanchonete, Izakaya, Restaurante,
