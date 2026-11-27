@@ -743,20 +743,27 @@ export async function desenharJanela(corNumero: number, v: VistaDaJanela, o: Ani
   const fixo = (v.janela === "jato" ? asa(cor) : "") + (v.janela === "moto_esportiva" ? `<rect width="${L}" height="${A}" fill="#14182E" opacity="0.3"/>` : "");
   const fixoPng = fixo ? await sharp(svgDe(fixo)).png().toBuffer() : null;
 
-  const quadros: Buffer[] = [];
-  for (let f = 0; f < N; f++) {
+  // Rápido: cada camada é decodificada UMA vez (raw); por quadro só se recorta e se junta (sem decodificar PNG 20 vezes).
+  const cru = async (png: Buffer) => sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const recortar = async (c: { data: Buffer; info: sharp.OutputInfo }, left: number, top: number): Promise<Peca> => ({
+    input: await sharp(c.data, { raw: { width: c.info.width, height: c.info.height, channels: 4 } }).extract({ left, top, width: L, height: A }).raw().toBuffer(),
+    raw: { width: L, height: A, channels: 4 }, left: 0, top: 0,
+  });
+  const inteira = (c: { data: Buffer }): Peca => ({ input: c.data, raw: { width: L, height: A, channels: 4 }, left: 0, top: 0 });
+  const [fundoCru, meioCru, pertoCru, neveCru, fixoCru, molduraCru] = await Promise.all([
+    cru(fundoPng), cru(meioPng), pertoPng ? cru(pertoPng) : null, nevePng ? cru(nevePng) : null, fixoPng ? cru(fixoPng) : null, cru(molduraPng),
+  ]);
+  const quadros: Buffer[] = await Promise.all(Array.from({ length: N }, async (_, f) => {
     const fase = f / N;
-    const camadas: Peca[] = [
-      { input: await sharp(meioPng).extract({ left: TM + Math.round(fase * TM), top: 0, width: L, height: A }).png().toBuffer(), left: 0, top: 0 },
-    ];
-    if (pertoPng) camadas.push({ input: await sharp(pertoPng).extract({ left: TP + (Math.round(fase * TP * 5) % TP), top: 0, width: L, height: A }).png().toBuffer(), left: 0, top: 0 });
-    if (nevePng) camadas.push({ input: await sharp(nevePng).extract({ left: 0, top: TN - Math.round(fase * TN), width: L, height: A }).png().toBuffer(), left: 0, top: 0 });
-    if (fixoPng) camadas.push({ input: fixoPng, left: 0, top: 0 });
-    camadas.push({ input: molduraPng, left: 0, top: 0 });
-    quadros.push(await sharp(fundoPng).composite(camadas).png().toBuffer());
-  }
+    const camadas: Peca[] = [await recortar(meioCru, TM + Math.round(fase * TM), 0)];
+    if (pertoCru) camadas.push(await recortar(pertoCru, TP + (Math.round(fase * TP * 5) % TP), 0));
+    if (neveCru) camadas.push(await recortar(neveCru, 0, TN - Math.round(fase * TN)));
+    if (fixoCru) camadas.push(inteira(fixoCru));
+    camadas.push(inteira(molduraCru));
+    return sharp(fundoCru.data, { raw: { width: L, height: A, channels: 4 } }).composite(camadas).png({ compressionLevel: 1 }).toBuffer();
+  }));
   const ms = DEMORA[v.janela];
   if (o.soltos) return { imagem: quadros[0]!, quadros: quadros.map((png) => ({ png, ms })) };
-  const imagem = await sharp(quadros, { join: { animated: true } }).gif({ delay: ms, loop: 0, effort: 7, dither: 0 }).toBuffer();
+  const imagem = await sharp(quadros, { join: { animated: true } }).gif({ delay: ms, loop: 0, effort: 1, dither: 0 }).toBuffer();
   return { imagem };
 }
