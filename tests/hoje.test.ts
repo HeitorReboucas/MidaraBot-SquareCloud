@@ -26,7 +26,7 @@ const dar = (id: string, qtd = 1) => {
 };
 const sem: import("../src/sistemas/missoes.ts").Pode = { emprego: false, estudo: false, cozinha: false, celular: false };
 
-test("missões: só as possíveis, contam e o resgate paga uma vez (XP e reserva)", () => {
+test("missões: só as possíveis, contam e o resgate paga uma vez (XP, reserva e Onyra)", async () => {
   const ms = M.missoesDe("h", sem);
   assert.equal(ms.filter((m) => m.periodo === "d").length, M.POR_DIA);
   assert.equal(ms.filter((m) => m.periodo === "s").length, M.POR_SEMANA);
@@ -37,8 +37,11 @@ test("missões: só as possíveis, contam e o resgate paga uma vez (XP e reserva
   assert.ok(pronta.pronta && !pronta.resgatada);
   const xp = progressoDe("h").xp;
   const conta = E.saldoDaConta("h");
+  const { gemasDe } = await import("../src/sistemas/onyra.ts");
+  const onyra = gemasDe("h");
   assert.equal(H.resgatar("h", "d", pronta.id, sem).tipo, "sucesso");
   assert.equal(H.resgatar("h", "d", pronta.id, sem).tipo, "erro", "uma vez");
+  assert.equal(gemasDe("h"), onyra + M.ONYRA_DA_MISSAO.d, "a missão do dia dá a Onyra dela, uma vez");
   assert.equal(progressoDe("h").xp, xp + pronta.xp);
   assert.equal(E.saldoDaConta("h"), conta + pronta.ienes, "da reserva");
   assert.equal(E.auditoria().diferenca, 0);

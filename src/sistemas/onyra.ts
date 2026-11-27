@@ -11,6 +11,13 @@ export interface Premium { gemas: number; gastas?: number; pendente?: Pendente; 
 export const PREMIUM = colecao<Premium>("premium");
 export const gemasDe = (u: string) => PREMIUM.pegar(u)?.gemas ?? 0;
 
+/** Soma Onyra ganha no jogo (missões). Quem chama já está numa transação. */
+export function somarOnyra(u: string, n: number): void {
+  if (!(n > 0)) return;
+  const p = PREMIUM.pegar(u) ?? { gemas: 0 };
+  PREMIUM.gravar(u, { ...p, gemas: p.gemas + n, ganhas: (p.ganhas ?? 0) + n });
+}
+
 /** Paga as conquistas que ainda não pagaram para essa pessoa. Devolve quanto pagou. */
 export function pagarConquistas(u: string, conquistas: readonly { id: string; onyra: number }[]): number {
   if (!conquistas.length) return 0;

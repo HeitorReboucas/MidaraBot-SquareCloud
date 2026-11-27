@@ -6,7 +6,7 @@ import { CATEGORIAS_DE_ITEM, ITENS, MARCAS, RARIDADES, TIERS_DE_ACESSORIO, consu
 import { BONUS_MAXIMO, ESPACOS, ESTILOS, SUJO, textoDosAcessorios } from "../sistemas/acessorios-dados.ts";
 import { BANHEIRO_QUE_LIMPA, PRECO_DA_LIMPEZA } from "../sistemas/acessorios.ts";
 import { HORA_DO_RESUMO } from "../sistemas/hoje.ts";
-import { CONQUISTAS_LISTA, DIARIAS, POR_DIA, POR_SEMANA } from "../sistemas/missoes.ts";
+import { CONQUISTAS_LISTA, DIARIAS, ONYRA_DA_MISSAO, POR_DIA, POR_SEMANA } from "../sistemas/missoes.ts";
 import { ESPACO_BASE, ESPACO_POR_CORPO, capacidade, extraDaBolsa, mochilaDe, ocupado } from "../sistemas/mochila.ts";
 import {
   CURA_DO_DESCANSO, DEBUFFS, ESFORCO, GASTO_POR_ESFORCO, HORAS_ATE_DOENCA, HORAS_ENTRE_CURAS, LIMITE_DEBUFF, LIMITE_FERIDO,
@@ -307,7 +307,7 @@ export const HOJE: Guia = {
         titulo: "Missões",
         texto: lista([
           `**${num(POR_DIA)} do dia e ${num(POR_SEMANA)} da semana**, sorteadas entre as que você consegue fazer (turno pede emprego, aula pede matrícula...).`,
-          "Cumpriu: 🎁 **Resgatar** na tela Hoje dá XP e Mi-Yens (da reserva do MiBank).",
+          `Cumpriu: 🎁 **Resgatar** na tela Hoje dá XP, Mi-Yens (da reserva do MiBank) e 💎 Onyra (${num(ONYRA_DA_MISSAO.d)} na do dia, ${num(ONYRA_DA_MISSAO.s)} na da semana).`,
           `Do dia: ${DIARIAS.map((m) => `${m.emoji} ${m.texto.toLowerCase()} (+${num(m.xp)} XP, ${my(m.ienes)})`).join(" · ")}.`,
         ]),
       },
