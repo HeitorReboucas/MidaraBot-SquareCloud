@@ -1,64 +1,45 @@
 // UMA cópia do bot no ar: duas ligadas respondem o mesmo clique e brigam pelo banco.
-// dados/bot.pid guarda o processo que está no ar; esta regra diz se o número salvo é MESMO outro bot.
 //
-// Na Square Cloud o container reinicia e o arquivo fica: o número salvo pode ter sido reaproveitado
-// por outro programa, inclusive pelos que iniciam o bot (shell, supervisor), cuja linha de comando
-// também tem "index.ts". Então só conta como "outro bot" se estiver vivo, não for este processo nem
-// NENHUM dos que estão acima dele, e (no Linux, que tem /proc) se a linha de comando for a do bot.
+// Antes era o arquivo dados/bot.pid, que sobrava quando o processo morria sem fechar (reinício forçado da Square Cloud)
+// e o número salvo podia ser de outro programa. Agora a cópia no ar BATE PONTO no próprio banco a cada 20 s; uma batida
+// com mais de 60 s é de um bot que já morreu e não segura ninguém. Ninguém precisa apagar nada à mão, nunca.
 
-import { readFileSync } from "node:fs";
+import { existsSync, unlinkSync } from "node:fs";
+import path from "node:path";
+import { ARQUIVO_BANCO, colecao } from "../data/banco.ts";
 
-export interface Ambiente {
-  eu: number;
-  /** Os processos acima deste (pai, avô...): nunca são "outro bot". */
-  acima: readonly number[];
-  vivo(pid: number): boolean;
-  /** Linha de comando do processo (Linux: /proc/<pid>/cmdline); null se não dá para saber. */
-  comando(pid: number): string | null;
+export interface Trava { pid: number; batida: number }
+export const TRAVA = colecao<Trava>("instancia");
+export const BATIDA_MS = 20_000;
+export const VENCE_MS = 60_000;
+
+/** Quem tem a trava agora, se ainda vale (bateu ponto há menos de VENCE_MS e não é este processo). */
+export function outraCopia(t: Trava | null | undefined, eu: number, agora: number): Trava | null {
+  return t && t.pid !== eu && agora - t.batida < VENCE_MS ? t : null;
 }
 
-export function ehOutroBot(pid: number, amb: Ambiente): boolean {
-  if (!Number.isInteger(pid) || pid <= 0 || pid === amb.eu || amb.acima.includes(pid)) return false;
-  if (!amb.vivo(pid)) return false;
-  const cmd = amb.comando(pid);
-  return cmd === null ? true : /index\.ts/.test(cmd); // sem /proc (Windows): confia que está vivo
-}
+/**
+ * Espera a outra cópia sair (ou a batida dela vencer) e pega a trava. Depois bate ponto sozinha e solta ao sair.
+ * Em reinício normal a cópia velha solta ao fechar e esta liga na hora; se ela morreu sem soltar, espera até 60 s.
+ */
+export async function pegarTrava(eu = process.pid): Promise<void> {
+  // O arquivo antigo não serve mais para nada: some sozinho.
+  const antigo = path.join(path.dirname(ARQUIVO_BANCO), "bot.pid");
+  if (ARQUIVO_BANCO !== ":memory:" && existsSync(antigo)) try { unlinkSync(antigo); } catch { /* sem permissão: ignorado, ninguém mais lê */ }
 
-/** Pai de um processo pelo /proc (Linux); null se não dá para saber. */
-function paiDe(pid: number): number | null {
-  try {
-    // /proc/<pid>/stat: "pid (nome) estado ppid ..."; o nome pode ter espaço, então corta no último ")".
-    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-    const ppid = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
-    return Number.isInteger(ppid) && ppid > 0 ? ppid : null;
-  } catch {
-    return null;
+  for (let avisou = false; ; ) {
+    const outra = outraCopia(TRAVA.pegar("bot"), eu, Date.now());
+    if (!outra) break;
+    if (!avisou) console.warn(`Outra cópia do bot (processo ${outra.pid}) bateu ponto há ${Math.round((Date.now() - outra.batida) / 1000)} s. Esperando ela sair...`);
+    avisou = true;
+    await new Promise((r) => setTimeout(r, 5_000));
   }
+  const bater = () => {
+    try { TRAVA.gravar("bot", { pid: eu, batida: Date.now() }); } catch (e) { console.error("Trava (bater ponto):", e); }
+  };
+  bater();
+  setInterval(bater, BATIDA_MS).unref();
+  process.on("exit", () => {
+    try { if (TRAVA.pegar("bot")?.pid === eu) TRAVA.apagar("bot"); } catch { /* banco já fechado */ }
+  });
 }
-
-/** Os processos acima deste: o pai do Node e, no Linux, a cadeia inteira até o topo. */
-function processosAcima(): number[] {
-  const lista = [process.ppid];
-  for (let p = paiDe(process.ppid); p && !lista.includes(p) && lista.length < 64; p = paiDe(p)) lista.push(p);
-  return lista;
-}
-
-export const AMBIENTE_REAL: Ambiente = {
-  eu: process.pid,
-  acima: processosAcima(),
-  vivo(pid) {
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch {
-      return false;
-    }
-  },
-  comando(pid) {
-    try {
-      return readFileSync(`/proc/${pid}/cmdline`, "utf8").replace(/\0/g, " ").trim();
-    } catch {
-      return null;
-    }
-  },
-};

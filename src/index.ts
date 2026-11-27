@@ -7,9 +7,7 @@
 //
 // Precisa ficar LIGADO para os botões responderem.
 
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync } from "node:fs";
 import { Client, Events, GatewayIntentBits } from "discord.js";
 import { comandosEmJson, tratarComando } from "./comandos/index.ts";
 import { lembrarComandos } from "./comandos/mencoes.ts";
@@ -60,33 +58,23 @@ import { aviso, cartao, texto } from "./ui/container.ts";
 import { lerEstado } from "./data/estado.ts";
 import { ARQUIVO_ESTADO } from "./data/estado.ts";
 import { ARQUIVO_BANCO } from "./data/banco.ts";
-import { AMBIENTE_REAL, ehOutroBot } from "./sistemas/instancia.ts";
+import { pegarTrava } from "./sistemas/instancia.ts";
 import { ligarAtividade } from "./atividade/servidor.ts";
 import { tratarLazer } from "./sistemas/lazer.ts";
 
-// UMA cópia só: duas ligadas respondem o mesmo clique (tela velha + "Unknown interaction")
-// e brigam pelo banco. dados/bot.pid guarda o processo que está no ar.
-const ARQUIVO_PID = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "dados", "bot.pid");
-// O número salvo pode ser de um programa qualquer depois de um reinício (Square Cloud): ver instancia.ts.
-if (existsSync(ARQUIVO_PID)) {
-  const outro = Number(readFileSync(ARQUIVO_PID, "utf8"));
-  if (ehOutroBot(outro, AMBIENTE_REAL)) {
-    console.error(`O bot já está ligado (processo ${outro}: ${AMBIENTE_REAL.comando(outro) ?? "comando desconhecido"}). Desligue aquele antes de ligar outro.`);
-    console.error(`-> Se não há outro bot no ar, apague dados/bot.pid. (Este: ${process.pid}; acima: ${AMBIENTE_REAL.acima.join(", ")}.)`);
-    process.exit(1);
-  }
-}
-mkdirSync(path.dirname(ARQUIVO_PID), { recursive: true });
-writeFileSync(ARQUIVO_PID, String(process.pid));
-const soltarPid = () => {
-  try {
-    if (readFileSync(ARQUIVO_PID, "utf8") === String(process.pid)) unlinkSync(ARQUIVO_PID);
-  } catch {
-    // já não existia
-  }
-};
-process.on("exit", soltarPid);
+// UMA cópia só: duas ligadas respondem o mesmo clique e brigam pelo banco. A trava é uma batida de ponto no banco
+// que vence sozinha (src/sistemas/instancia.ts): sem arquivo bot.pid para apagar à mão.
+await pegarTrava();
 for (const sinal of ["SIGINT", "SIGTERM"] as const) process.on(sinal, () => process.exit(0));
+
+// Erro solto em algum canto (promessa sem catch, evento do Discord) não derruba o bot: vai para o console e segue.
+// Só um erro do próprio banco (disco cheio, arquivo estragado) fecha, para a Square Cloud religar limpo.
+const fatal = (e: unknown) => /sqlite|database/i.test(String((e as Error)?.message ?? e)) && !/busy|locked/i.test(String((e as Error)?.message ?? e));
+process.on("unhandledRejection", (e) => console.error("Promessa sem tratamento:", e));
+process.on("uncaughtException", (e) => {
+  console.error("Erro sem tratamento:", e);
+  if (fatal(e)) process.exit(1);
+});
 
 // GuildMessages: QUANDO alguém falou (inatividade da aparência) e o XP do RP.
 // MessageContent: o XP do RP mede o texto da mensagem (src/sistemas/progresso.ts). Ligado no Developer Portal.
@@ -265,4 +253,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 // O site da Activity do Discord (a 🍳 cozinha; src/atividade/servidor.ts), no mesmo processo.
 ligarAtividade();
 
+// Queda da conexão com o Discord: o discord.js reconecta sozinho; aqui só registra.
+client.on(Events.Error, (e) => console.error("Discord (erro):", e));
+client.on(Events.ShardError, (e, id) => console.error(`Discord (conexão ${id}):`, e));
 await client.login(process.env.DISCORD_TOKEN);
