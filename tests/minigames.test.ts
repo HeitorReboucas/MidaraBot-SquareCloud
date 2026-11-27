@@ -7,6 +7,7 @@ process.env.MIDARA_BANCO = ":memory:";
 const M = await import("../src/sistemas/minigames/motor.ts");
 const JOGOS_MOD = await import("../src/sistemas/minigames/jogos.ts");
 const { JOGOS, respostaDe, mesmoConjunto, normalizar, FOLGA_DO_FORNO_MS } = JOGOS_MOD;
+const { JOGOS_DE_ATENDIMENTO } = await import("../src/sistemas/minigames/jogos-atendimento.ts");
 const { EMPRESAS } = await import("../src/data/empresas.ts");
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { telaDoMinigame } = await import("../src/sistemas/minigames/tela.ts");
@@ -20,12 +21,16 @@ const ctx = (inicio = 0) => ({ rodada: 0, inicio, prazo: inicio + 30_000, escolh
 const botao = (valor: string) => ({ tipo: "botao" as const, valor });
 
 test("toda empresa (as 16 e as lojas) tem jogo, e toda tela cabe nos limites do Discord", async () => {
-  assert.deepEqual(Object.keys(JOGOS).sort(), EMPRESAS.map((e) => e.id).sort());
+  assert.deepEqual(Object.keys({ ...JOGOS, ...JOGOS_DE_ATENDIMENTO }).sort(), EMPRESAS.map((e) => e.id).sort());
+  assert.equal(Object.keys(JOGOS).filter((k) => k in JOGOS_DE_ATENDIMENTO).length, 0, "nenhum jogo em dois lugares");
   for (const e of EMPRESAS) {
     ficha(`t-${e.id}`, 5);
+    for (const dificuldade of [0, 1, 2]) {
+      const p = M.iniciarPartida(`t-${e.id}`, e.id, "turno", Date.now(), Math.random, 0, dificuldade)!;
+      const tela = await telaDoMinigame(p, 0xd9659f);
+      assert.deepEqual(foraDosLimitesV2(medirV2(tela.components)), [], `${e.id} (dificuldade ${dificuldade})`);
+    }
     const p = M.iniciarPartida(`t-${e.id}`, e.id, "turno")!;
-    const tela = await telaDoMinigame(p, 0xd9659f);
-    assert.deepEqual(foraDosLimitesV2(medirV2(tela.components)), [], e.id);
     const f = M.jogoDa(e.id)!.formulario?.(p.dados);
     if (f) assert.equal(f.toJSON().custom_id, "mgform");
   }
@@ -84,7 +89,7 @@ test("ajudas: conjuntos, nomes e respostas", () => {
   assert.deepEqual(respostaDe({ tipo: "form", campos: { nome: "z" } }, "nome"), ["z"]);
 });
 
-test("jogos de sequência: konbini, chá, livraria e sushi", () => {
+test("jogos de sequência: konbini e sushi", () => {
   const k = JOGOS.konbini!.sortear(Math.random);
   let v = JOGOS.konbini!.julgar(k, botao("pronto"), 0, ctx());
   for (const n of k.ordem) {
@@ -94,12 +99,9 @@ test("jogos de sequência: konbini, chá, livraria e sushi", () => {
   assert.deepEqual(v, { fim: true, certo: true });
   const s = JOGOS.sushi!.sortear(Math.random);
   assert.deepEqual(JOGOS.sushi!.julgar(s, botao(String((s.seq[0] + 1) % 4)), 0, ctx()), { fim: true, certo: false });
-  const c = JOGOS.casa_de_cha!.sortear(Math.random);
-  assert.equal(c.passos.length, 4);
-  assert.ok(c.passos.every((x: number, n: number) => n === 0 || x > c.passos[n - 1]), "os passos ficam na ordem da cerimônia");
 });
 
-test("jogos de resposta: banco, escola, hotel, academia, cafeteria, delegacia, padaria", () => {
+test("jogos de resposta: banco, escola, hotel, academia, delegacia, padaria", () => {
   const b = JOGOS.banco!.sortear(Math.random);
   const troco = b.pago - b.itens.reduce((s: number, [, v]: [string, number]) => s + v, 0);
   assert.ok(troco > 0);
@@ -119,11 +121,6 @@ test("jogos de resposta: banco, escola, hotel, academia, cafeteria, delegacia, p
   const a = JOGOS.academia!.sortear(Math.random);
   assert.deepEqual(JOGOS.academia!.julgar(a, { tipo: "menu", valores: { s: a.certos } }, 0, ctx()), { fim: true, certo: true });
   assert.deepEqual(JOGOS.academia!.julgar(a, { tipo: "menu", valores: { s: a.opcoes } }, 0, ctx()), { fim: true, certo: false });
-
-  const c = JOGOS.cafeteria!.sortear(Math.random);
-  const pedido = Object.fromEntries(Object.entries(c.pedido as Record<string, string>).map(([k, v]) => [k, [v]]));
-  assert.deepEqual(JOGOS.cafeteria!.julgar(c, { tipo: "menu", valores: pedido }, 0, ctx()), { fim: true, certo: true });
-  assert.deepEqual(JOGOS.cafeteria!.julgar(c, { tipo: "menu", valores: { ...pedido, tamanho: ["Gigante"] } }, 0, ctx()), { fim: true, certo: false });
 
   const d = JOGOS.delegacia!.sortear(Math.random);
   assert.equal(new Set(d.suspeitos.map(String)).size, 4, "4 suspeitos diferentes");

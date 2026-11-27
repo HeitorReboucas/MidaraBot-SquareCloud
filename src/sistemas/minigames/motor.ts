@@ -9,6 +9,9 @@
 //     margem sobrando dá outra chance na mesma rodada, com outra situação sorteada.
 //   - Placar pelos acertos: 3 Excelente (+30%), 2 Bom (+10%), 1 Raspando (0%), 0 Mal (−20%).
 //   - Abandonar (sumir sem responder) conta como Mal (decisão do dono).
+//   - DIFICULDADE pelo cargo (pedido do dono, 27/11/2026: "o CEO não joga o mesmo que o estagiário"): 0 no primeiro cargo
+//     (e na entrevista), 1 nos do meio, 2 nos dois do topo (`dificuldadeDoCargo`). Cada nível tira 2 s da rodada e o jogo
+//     que sabe usar fica mais exigente (`sortear(sorte, antes, dificuldade)`, `ctx.dificuldade`).
 //
 // IDs que os jogos usam nas telas: mg:b:<valor> (botão), mg:s (menu que já responde), mg:m:<chave>
 // (menu de uma escolha entre várias, confirmada por mg:ok), mg:f (abre o formulário "mgform").
@@ -46,6 +49,8 @@ export interface Contexto {
   escolhas: Record<string, string>;
   /** Como foram as rodadas anteriores (true = acertou). */
   resultados?: readonly boolean[];
+  /** 0 (primeiro cargo), 1 (meio) ou 2 (topo): ver `dificuldadeDoCargo`. */
+  dificuldade?: number;
 }
 
 export interface Jogo<D = any> {
@@ -53,7 +58,8 @@ export interface Jogo<D = any> {
   /** O que fazer, numa linha (aparece em toda rodada). Pode mudar com a rodada (a cozinha: uma etapa por rodada). */
   instrucao: string | ((d: D, ctx: Contexto) => string);
   /** `antes`: os dados da rodada anterior (ou da tentativa perdoada), para o jogo manter o que vale a partida toda. */
-  sortear(sorte: Sorte, antes?: D): D;
+  /** `dificuldade`: 0, 1 ou 2 (pelo cargo); jogo que não usa ignora. */
+  sortear(sorte: Sorte, antes?: D, dificuldade?: number): D;
   corpo(d: D, ctx: Contexto): Promise<{ filhos: Filho[]; anexos?: AttachmentBuilder[] }> | { filhos: Filho[]; anexos?: AttachmentBuilder[] };
   formulario?(d: D): ModalBuilder;
   julgar(d: D, r: Resposta, agora: number, ctx: Contexto): Veredito;
@@ -81,6 +87,8 @@ export interface Partida {
   resultados?: boolean[];
   /** Aberta na Activity do Discord (src/atividade/): o relógio só começa quando a página carrega (`armarRelogio`). */
   esperando?: boolean;
+  /** 0, 1 ou 2 (pelo cargo; partidas antigas não têm = 0). */
+  dificuldade?: number;
 }
 
 /** Coleção "partidas": a partida em andamento de cada pessoa (uma por vez). */
@@ -105,6 +113,11 @@ export const passouNaEntrevista = (n: Nivel) => n === "excelente" || n === "bom"
 export const segundosPorRodada = (atributo: number) => 15 + 2 * atributo;
 export const margemDeErro = (atributo: number) => (atributo >= 9 ? 2 : atributo >= 6 ? 1 : 0);
 
+/** Dificuldade do minigame pelo cargo `cargo` (índice) numa empresa de `total` cargos: 0 no primeiro, 2 nos dois do topo. */
+export const dificuldadeDoCargo = (cargo: number, total: number) => (cargo <= 0 ? 0 : cargo >= total - 2 ? 2 : 1);
+/** Segundos a menos por rodada em cada nível de dificuldade. */
+export const SEGUNDOS_POR_DIFICULDADE = 2;
+
 let jogos: Record<string, Jogo> = {};
 /** Os jogos se registram aqui (jogos.ts, jogos-estudo.ts), para o motor não depender deles. */
 export function registrarJogos(lista: Record<string, Jogo>): void {
@@ -117,22 +130,24 @@ export function donoDoJogo(id: string): { nome: string; emoji: string; atributo:
   return e ? { nome: e.nome, emoji: e.emoji, atributo: e.atributo } : jogoDa(id)?.dono ?? null;
 }
 
-export const contexto = (p: Partida): Contexto => ({ rodada: p.rodada, inicio: p.inicio, prazo: p.prazo, escolhas: p.escolhas, resultados: p.resultados ?? [] });
+export const contexto = (p: Partida): Contexto => ({ rodada: p.rodada, inicio: p.inicio, prazo: p.prazo, escolhas: p.escolhas, resultados: p.resultados ?? [], dificuldade: p.dificuldade ?? 0 });
 /** A instrução da rodada (fixa ou pela rodada). */
 export const instrucaoDe = (jogo: Jogo, p: Partida) => (typeof jogo.instrucao === "function" ? jogo.instrucao(p.dados, contexto(p)) : jogo.instrucao);
 
 /** Começa a partida da pessoa naquela empresa (substitui uma antiga). */
-export function iniciarPartida(usuario: string, empresa: string, modo: Modo, agora = Date.now(), sorte: Sorte = Math.random, segundosExtra = 0): Partida | null {
+export function iniciarPartida(usuario: string, empresa: string, modo: Modo, agora = Date.now(), sorte: Sorte = Math.random, segundosExtra = 0, dificuldade = 0): Partida | null {
   const jogo = jogoDa(empresa);
   const dono = donoDoJogo(empresa);
   if (!jogo || !dono) return null;
   // Os acessórios limpos somam no atributo (até +3, podendo passar do potencial; acessorios-dados.ts).
   const atributo = atributoDe(usuario, dono.atributo);
   // O 💻 Escritório de casa dá segundos a mais por rodada (cômodos, casa-efeitos.ts).
-  const segundos = segundosPorRodada(atributo) + segundosDoEscritorio(usuario) + segundosDoBuff(usuario) + (efeitoDe(usuario).minigame?.[dono.atributo] ?? 0) + segundosExtra;
+  const segundos = segundosPorRodada(atributo) + segundosDoEscritorio(usuario) + segundosDoBuff(usuario) + (efeitoDe(usuario).minigame?.[dono.atributo] ?? 0) + segundosExtra
+    - SEGUNDOS_POR_DIFICULDADE * dificuldade;
   return PARTIDAS.gravar(usuario, {
     empresa, modo, rodada: 0, acertos: 0, perdoes: margemDeErro(atributo), segundos,
-    inicio: agora, prazo: agora + segundos * 1000, dados: jogo.sortear(sorte), escolhas: {}, resultados: [],
+    inicio: agora, prazo: agora + segundos * 1000, dados: jogo.sortear(sorte, undefined, dificuldade), escolhas: {}, resultados: [],
+    ...(dificuldade ? { dificuldade } : {}),
   });
 }
 
@@ -151,7 +166,7 @@ export function responder(usuario: string, r: Resposta, agora = Date.now(), sort
   if (!v.fim) return { estado: "continua", partida: PARTIDAS.gravar(usuario, { ...p, dados: v.dados }) };
   // Errou (ou o tempo acabou) com margem: outra chance na mesma rodada, com outra situação.
   if (!v.certo && p.perdoes > 0) {
-    const novo = { ...p, perdoes: p.perdoes - 1, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte, p.dados), escolhas: {} };
+    const novo = { ...p, perdoes: p.perdoes - 1, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte, p.dados, p.dificuldade ?? 0), escolhas: {} };
     const erro = atrasou ? "O tempo acabou" : v.motivo ?? "Não foi dessa vez";
     return { estado: "continua", partida: PARTIDAS.gravar(usuario, novo), recado: `${erro}, mas o seu atributo te deu outra chance!` };
   }
@@ -162,7 +177,7 @@ export function responder(usuario: string, r: Resposta, agora = Date.now(), sort
     PARTIDAS.apagar(usuario);
     return { estado: "fim", empresa: p.empresa, modo: p.modo, nivel: nivelPelosAcertos(acertos), acertos };
   }
-  const prox = { ...p, rodada, acertos, resultados, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte, p.dados), escolhas: {} };
+  const prox = { ...p, rodada, acertos, resultados, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte, p.dados, p.dificuldade ?? 0), escolhas: {} };
   const recado = v.certo ? "Certo!" : atrasou ? "O tempo acabou." : v.motivo ? `${v.motivo}.` : "Errou essa.";
   return { estado: "continua", partida: PARTIDAS.gravar(usuario, prox), recado, acertou: v.certo && !atrasou };
 }

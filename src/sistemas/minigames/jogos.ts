@@ -271,26 +271,6 @@ export function reporPrateleira(produtos: [string, string][], pedido = "Pedido d
   };
 }
 
-/** Três menus e um botão: montar o pedido do cliente (Cafeteria, Floricultura, Confeitaria, Bubble tea). */
-export interface Escolha { chave: string; espera: string; opcoes: string[] }
-interface Pedido { pedido: Record<string, string>; cliente: string }
-export function pedidoDoCliente(o: { instrucao: string; escolhas: Escolha[]; fala: (p: Record<string, string>) => string; servir: [string, string] }): Jogo<Pedido> {
-  return {
-    nome: "Pedido do cliente",
-    instrucao: o.instrucao,
-    sortear: (sorte) => ({ pedido: Object.fromEntries(o.escolhas.map((e) => [e.chave, escolher(e.opcoes, sorte)])), cliente: escolher(NOMES, sorte) }),
-    corpo(d, ctx) {
-      const pronto = o.escolhas.every((e) => ctx.escolhas[e.chave]);
-      return { filhos: [
-        texto(`💬 **${d.cliente.split(" ")[1]}:** "${o.fala(d.pedido)}"`),
-        ...o.escolhas.map((e) => menu(`mg:m:${e.chave}`, e.espera, e.opcoes.map((x) => ({ valor: x, rotulo: x, padrao: ctx.escolhas[e.chave] === x })))),
-        linha(botao({ id: "mg:ok", rotulo: o.servir[0], emoji: o.servir[1], estilo: ButtonStyle.Success, desativado: !pronto })),
-      ] };
-    },
-    julgar: (d, r) => fim(o.escolhas.every((e) => umaDe(r, e.chave) === d.pedido[e.chave])),
-  };
-}
-
 /** Contagem ao vivo e um botão na hora certa (Padaria, Chocolateria, Doceria). */
 /** Folga para mais ou para menos ao tirar do forno. */
 export const FOLGA_DO_FORNO_MS = 2000;
@@ -327,19 +307,6 @@ function ticketDoPedido(o: { nome: string; instrucao: string; bases: string[]; o
 // ---------------- 🏪 Konbini: Repor prateleira ----------------
 
 const konbini = reporPrateleira([["🍙", "Onigiri"], ["🥤", "Refri"], ["🍫", "Chocolate"], ["🍜", "Lámen"], ["🧃", "Suco"], ["🍞", "Pão"], ["🥛", "Leite"], ["🍬", "Bala"], ["🍪", "Biscoito"], ["🍱", "Bentô"]]);
-
-// ---------------- ☕ Cafeteria: Pedido do cliente ----------------
-
-const cafeteria = pedidoDoCliente({
-  instrucao: "Monte o café do jeito que o cliente pediu e sirva.",
-  escolhas: [
-    { chave: "base", espera: "☕ Bebida", opcoes: ["Latte", "Cappuccino", "Mocha", "Americano", "Matcha latte"] },
-    { chave: "calda", espera: "🍯 Calda", opcoes: ["Caramelo", "Chocolate", "Baunilha", "Avelã", "Sem calda"] },
-    { chave: "tamanho", espera: "🥤 Tamanho", opcoes: ["Pequeno", "Médio", "Grande"] },
-  ],
-  fala: (p) => `Oi! Me vê um **${p.base!.toLowerCase()}** **${p.tamanho!.toLowerCase()}**, ${p.calda === "Sem calda" ? "**sem calda** nenhuma" : `com calda de **${p.calda!.toLowerCase()}**`}, por favor!`,
-  servir: ["Servir", "☕"],
-});
 
 // ---------------- 💇 Salão: O corte pedido (imagem de referência + menu) ----------------
 
@@ -395,13 +362,6 @@ export function naOrdem(o: { nome: string; instrucao: string; titulo: string; pa
     },
   };
 }
-
-// ---------------- 🍵 Casa de chá: Cerimônia ----------------
-
-const casaDeCha = naOrdem({
-  nome: "Cerimônia", instrucao: "Faça os passos da cerimônia **na ordem certa**: do preparo até servir.", titulo: "🍃 **Cerimônia:**",
-  passos: [["🧺", "Purificar os utensílios"], ["♨️", "Aquecer a tigela"], ["🍵", "Pôr o matchá"], ["💧", "Despejar a água quente"], ["🌀", "Bater com o chasen"], ["🙇", "Girar a tigela e servir"]],
-});
 
 // ---------------- 📚 Livraria: Estante certa (3 livros, 4 estantes coloridas) ----------------
 
@@ -646,36 +606,6 @@ const estacao: Jogo<Mapa> = {
 
 // ---------------- Lojas pequenas: os moldes com o conteúdo de cada uma ----------------
 
-const floricultura = pedidoDoCliente({
-  instrucao: "Monte o buquê do jeito que o cliente pediu.",
-  escolhas: [
-    { chave: "flor", espera: "💐 Flor", opcoes: ["Rosas", "Lírios", "Girassóis", "Tulipas", "Margaridas"] },
-    { chave: "cor", espera: "🎨 Cor", opcoes: ["Vermelho", "Branco", "Rosa", "Amarelo", "Lilás"] },
-    { chave: "embrulho", espera: "🎀 Embrulho", opcoes: ["Papel kraft", "Celofane", "Caixa", "Laço de cetim"] },
-  ],
-  fala: (p) => `Quero um buquê de **${p.flor!.toLowerCase()}** na cor **${p.cor!.toLowerCase()}**, embrulhado em **${p.embrulho!.toLowerCase()}**. É para alguém especial!`,
-  servir: ["Entregar o buquê", "💐"],
-});
-const confeitaria = pedidoDoCliente({
-  instrucao: "Anote a encomenda do bolo direitinho.",
-  escolhas: [
-    { chave: "massa", espera: "🍰 Massa", opcoes: ["Pão de ló", "Chocolate", "Baunilha", "Red velvet", "Matchá"] },
-    { chave: "cobertura", espera: "🍓 Cobertura", opcoes: ["Chantilly", "Ganache", "Morango", "Glacê", "Frutas vermelhas"] },
-    { chave: "tamanho", espera: "📏 Tamanho", opcoes: ["Pequeno", "Médio", "Grande"] },
-  ],
-  fala: (p) => `Encomenda para sábado: bolo **${p.tamanho!.toLowerCase()}**, massa de **${p.massa!.toLowerCase()}** e cobertura de **${p.cobertura!.toLowerCase()}**.`,
-  servir: ["Anotar a encomenda", "📝"],
-});
-const bubbleTea = pedidoDoCliente({
-  instrucao: "Prepare o bubble tea do pedido.",
-  escolhas: [
-    { chave: "cha", espera: "🍵 Chá", opcoes: ["Preto", "Verde", "Oolong", "Jasmim", "Matchá"] },
-    { chave: "sabor", espera: "🍑 Sabor", opcoes: ["Taro", "Morango", "Manga", "Maracujá", "Caramelo"] },
-    { chave: "perolas", espera: "⚫ Pérolas", opcoes: ["Tapioca", "Popping de morango", "Gelatina de coco", "Sem pérolas"] },
-  ],
-  fala: (p) => `Um de chá **${p.cha!.toLowerCase()}** sabor **${p.sabor!.toLowerCase()}**, ${p.perolas === "Sem pérolas" ? "**sem pérolas**" : `com **${p.perolas!.toLowerCase()}**`}!`,
-  servir: ["Selar o copo", "🧋"],
-});
 const chocolateria = noPonto({
   nome: "Temperagem", instrucao: "Tire do mármore **quando o relógio chegar a zero**: nem antes, nem muito depois.",
   itens: ["🍫 Barra ao leite", "🍫 Trufa de avelã", "🍫 Bombom de licor", "🍫 Chocolate branco"], onde: "no mármore", botao: ["Tirar do mármore", "🥄"],
@@ -771,48 +701,19 @@ const motokaze = diagnostico([
   ["Cheiro de gasolina perto do tanque", "Mangueira de combustível"], ["A embreagem escorrega na subida", "Cabo da embreagem"],
 ], "da moto");
 
-// ---------------- 🛫 Hangar Haneda: Checklist de voo ----------------
+// ---------------- 🎮 Games de Akihabara (acessórios, 26/11/2026) ----------------
 
-const hangar = naOrdem({
-  nome: "Checklist de voo", instrucao: "Faça o checklist **na ordem certa**: do plano de voo até a decolagem.", titulo: "🛫 **Checklist:**",
-  passos: [["🧾", "Conferir o plano de voo"], ["🔍", "Inspeção externa"], ["⛽", "Conferir o combustível"], ["🧍", "Embarcar os passageiros"], ["📻", "Falar com a torre"], ["🛫", "Decolar"]],
-});
-
-// ---------------- Acessórios (26/11/2026): Boutique, Games, Galeria e Lavanderia ----------------
-
-const boutique = pedidoDoCliente({
-  instrucao: "Monte o visual do jeito que a cliente pediu.",
-  escolhas: [
-    { chave: "peca", espera: "👗 Peça", opcoes: ["Gravata", "Chapéu", "Lenço", "Broche", "Óculos"] },
-    { chave: "cor", espera: "🎨 Cor", opcoes: ["Preto", "Branco", "Rosa", "Bordô", "Azul-marinho"] },
-    { chave: "ocasiao", espera: "📅 Ocasião", opcoes: ["Entrevista", "Encontro", "Casamento", "Formatura"] },
-  ],
-  fala: (p) => `Preciso de um(a) **${p.peca!.toLowerCase()}** **${p.cor!.toLowerCase()}** para um(a) **${p.ocasiao!.toLowerCase()}**. Me ajuda?`,
-  servir: ["Embrulhar o visual", "🛍️"],
-});
 const games = reporPrateleira([["🎮", "Controle"], ["🕹️", "Fliperama"], ["🎧", "Fone"], ["⌨️", "Teclado"], ["🖱️", "Mouse"], ["💾", "Cartucho"], ["🔋", "Bateria"], ["🔌", "Cabo"], ["🧤", "Luvas"], ["🔧", "Chave"]], "Vitrine da semana");
-const galeria = pedidoDoCliente({
-  instrucao: "Atenda a cliente VIP: a peça, o metal e a embalagem exatos.",
-  escolhas: [
-    { chave: "joia", espera: "💎 Peça", opcoes: ["Colar", "Anel", "Pulseira", "Relógio", "Brinco"] },
-    { chave: "metal", espera: "✨ Metal", opcoes: ["Ouro", "Ouro rosé", "Prata", "Platina", "Titânio"] },
-    { chave: "caixa", espera: "🎁 Embalagem", opcoes: ["Estojo de veludo", "Caixa laqueada", "Sacola da grife", "Furoshiki de seda"] },
-  ],
-  fala: (p) => `Vou levar o(a) **${p.joia!.toLowerCase()}** em **${p.metal!.toLowerCase()}**, no(a) **${p.caixa!.toLowerCase()}**, por favor.`,
-  servir: ["Entregar a peça", "💎"],
-});
-const lavanderia = naOrdem({
-  nome: "Ciclo da lavanderia", instrucao: "Faça o ciclo **na ordem certa**: da triagem até a entrega.", titulo: "🧺 **Ciclo:**",
-  passos: [["🗂️", "Separar por cor"], ["🧴", "Pôr o sabão"], ["🫧", "Lavar"], ["💧", "Enxaguar"], ["🌀", "Centrifugar"], ["♨️", "Passar"], ["🎀", "Embalar"]],
-});
 
+// Cafeteria, Casa de chá, Floricultura, Confeitaria, Bubble tea, Hangar, Boutique, Galeria e Lavanderia foram refeitos em
+// 27/11/2026 e moram em jogos-atendimento.ts (registram-se lá).
 export const JOGOS: Record<string, Jogo> = {
-  prefeitura, hospital, delegacia, banco, escola, universidade, konbini, cafeteria,
-  salao, casa_de_cha: casaDeCha, livraria, ramen, hotel, padaria, sushi, academia,
+  prefeitura, hospital, delegacia, banco, escola, universidade, konbini,
+  salao, livraria, ramen, hotel, padaria, sushi, academia,
   // Lojas (etapa 3): as grandes com jogo próprio, as pequenas nos moldes.
-  farmacia, shopping, mercado, estacao, floricultura, chocolateria, doceria, confeitaria,
-  bubble_tea: bubbleTea, lanchonete, izakaya, restaurante, pet_shop: petShop, brinquedos,
-  jornal, concessionaria, motokaze, hangar,
-  boutique, games, galeria, lavanderia,
+  farmacia, shopping, mercado, estacao, chocolateria, doceria,
+  lanchonete, izakaya, restaurante, pet_shop: petShop, brinquedos,
+  jornal, concessionaria, motokaze,
+  games,
 };
 registrarJogos(JOGOS);

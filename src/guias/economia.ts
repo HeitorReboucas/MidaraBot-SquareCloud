@@ -20,7 +20,7 @@ import { dinheiroDe, mochilaDe } from "../sistemas/mochila.ts";
 import { JUROS_POR_DIA_DE_ATRASO, MINIMO, MULTA_DE_ATRASO, PRAZOS, SALARIOS_DE_LIMITE } from "../sistemas/emprestimos.ts";
 import { CDB_MINIMO, DIVIDENDO_SEMANAL, LIMITE_ACAO, LIMITE_MICOIN, MAX_CDBS, MULTA, POUPANCA_POR_DIA, PRAZOS_DO_CDB, TAXA_ACOES, TAXA_MICOIN, TETO_POR_TIER, TIER_DA_POUPANCA, TIER_DO_RESTO } from "../sistemas/investimentos.ts";
 import { IDADE_PARA_ALCOOL, REPOSICAO_DIARIA, REPOSICAO_POR_TURNO, TAXA_DO_APP, TIER_DO_APP, precoDe, taxaDaEntrega } from "../sistemas/lojas.ts";
-import { RESULTADOS, RODADAS, margemDeErro, segundosPorRodada, type Nivel as Placar } from "../sistemas/minigames/motor.ts";
+import { RESULTADOS, RODADAS, SEGUNDOS_POR_DIFICULDADE, margemDeErro, segundosPorRodada, type Nivel as Placar } from "../sistemas/minigames/motor.ts";
 import { cidadeDaChaveDoCanal, cidadeDoLeitor, fichaDoLeitor, filtrosDeCidade, ondeFica } from "./dados.ts";
 import { progresso } from "../ui/container.ts";
 import { dias, faixa, horas, lista, my, nota, num, ordinal, pct, type Contexto, type Guia, type Secao } from "./guia.ts";
@@ -192,6 +192,7 @@ export const EMPREGOS: Guia = {
         texto: lista([
           `${num(RODADAS)} rodadas com tempo: **${num(segundosPorRodada(0))} s + ${num(segundosPorRodada(1) - segundosPorRodada(0))} s por ponto** do atributo-chave.`,
           margem1 !== undefined && margem2 !== undefined ? `Atributo ${num(margem1)}+ perdoa 1 erro; ${num(margem2)}+ perdoa 2.` : null,
+          `Cargo mais alto, jogo mais difícil: 🔥 nos cargos do meio e 🔥🔥 nos dois do topo, cada um com **${num(SEGUNDOS_POR_DIFICULDADE)} s a menos** por rodada e situações mais exigentes (o cliente fala mais do jeito dele, mais itens para conferir). A entrevista é sempre no nível do primeiro cargo.`,
           `Placar: ${(Object.keys(RESULTADOS) as Placar[]).map((k) => `${RESULTADOS[k].emoji} ${RESULTADOS[k].nome} ${sinalPct(RESULTADOS[k].bonus)}`).join(" · ")} no salário.`,
           "Largar o jogo no meio conta como Mal.",
         ]),

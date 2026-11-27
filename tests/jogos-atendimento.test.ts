@@ -1,0 +1,114 @@
+// Minigames de atendimento, lote 1 (refeitos em 27/11/2026: "têm que fazer sentido") e a DIFICULDADE pelo cargo.
+// O cliente fala do jeito dele e o cardápio tem a nota que resolve; chá, inspeção do voo e lavanderia pela tabela da casa.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+process.env.MIDARA_BANCO = ":memory:";
+const M = await import("../src/sistemas/minigames/motor.ts");
+const A = await import("../src/sistemas/minigames/jogos-atendimento.ts");
+const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
+
+const ctx = (escolhas: Record<string, string> = {}) => ({ rodada: 0, inicio: 0, prazo: 30_000, escolhas });
+const semente = (n: number) => { let s = n; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
+const menu = (v: Record<string, string | number>) => ({ tipo: "menu" as const, valores: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, [String(x)]])) });
+const jogo = (id: string) => A.JOGOS_DE_ATENDIMENTO[id]!;
+const PEDIDOS = ["cafeteria", "bubble_tea", "confeitaria", "floricultura", "boutique", "galeria"];
+
+test("dificuldade pelo cargo: 0 no primeiro, 2 nos dois do topo; cada nível tira 2 s", () => {
+  assert.deepEqual([0, 1, 2, 3].map((c) => M.dificuldadeDoCargo(c, 4)), [0, 1, 2, 2]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((c) => M.dificuldadeDoCargo(c, 6)), [0, 1, 1, 1, 2, 2]);
+  FICHAS.gravar("dif", {
+    usuario: "dif", nome: "Dif", origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "tokyo", raca: "humano", idade: 20,
+    atributos: { corpo: 5, destreza: 5, mental: 5, social: 5 }, potencial: { corpo: 9, destreza: 9, mental: 9, social: 9 }, aprovadaEm: "x", aprovadaPor: "0",
+  });
+  const [p0, p2] = [0, 2].map((d) => M.iniciarPartida("dif", "cafeteria", "turno", 0, Math.random, 0, d)!);
+  assert.equal(p0!.segundos - p2!.segundos, 2 * M.SEGUNDOS_POR_DIFICULDADE);
+  assert.equal(p2!.dificuldade, 2);
+  assert.equal(p0!.dificuldade, undefined, "partida do primeiro cargo nem guarda o campo");
+});
+
+test("pedido do jeito do cliente: nunca é só copiar (1 + dificuldade partes indiretas), toda frase tem a nota que resolve, e só o pedido certo vale", () => {
+  for (const id of PEDIDOS) {
+    const j = jogo(id);
+    for (const dificuldade of [0, 1, 2]) {
+      for (let n = 1; n <= 40; n++) {
+        const d = j.sortear(semente(n * 7 + dificuldade), undefined, dificuldade) as { alvo: Record<string, string>; indiretas: Record<string, string> };
+        const indiretas = Object.keys(d.indiretas).length;
+        assert.ok(indiretas >= 1, `${id}: sempre pelo menos uma parte indireta`);
+        assert.ok(indiretas <= A.indiretasPara(dificuldade), `${id}: no máximo 1 + dificuldade`);
+        assert.deepEqual(j.julgar(d, menu(d.alvo), 0, ctx()), { fim: true, certo: true }, `${id}: o pedido certo vale`);
+        const [chave] = Object.keys(d.alvo);
+        const v = j.julgar(d, menu({ ...d.alvo, [chave!]: "outra coisa" }), 0, ctx());
+        assert.ok(v.fim && !v.certo && v.motivo, `${id}: errar diz o que foi`);
+      }
+    }
+  }
+  // A parte principal (a flor, a peça) é a primeira a ser indireta: no primeiro cargo, o significado das flores sempre entra.
+  for (let n = 1; n <= 30; n++) {
+    for (const id of ["floricultura", "boutique", "galeria"]) {
+      const d = jogo(id).sortear(semente(n), undefined, 0) as { indiretas: Record<string, string> };
+      assert.ok(["flor", "peca", "joia"].some((k) => k in d.indiretas), `${id}: a parte principal é indireta`);
+    }
+  }
+  // Mais dificuldade, mais partes indiretas (onde o pedido tem campos para isso).
+  const media = (dificuldade: number) => {
+    let t = 0;
+    for (let n = 1; n <= 30; n++) t += Object.keys((jogo("cafeteria").sortear(semente(n), undefined, dificuldade) as { indiretas: object }).indiretas).length;
+    return t / 30;
+  };
+  assert.ok(media(2) > media(1) && media(1) > media(0));
+});
+
+test("🍵 chá: temperatura e tempo da tabela; no topo, 'mais forte' é +30 s; no cargo acima o cliente descreve o chá", () => {
+  const j = jogo("casa_de_cha");
+  for (let n = 1; n <= 40; n++) {
+    for (const dificuldade of [0, 1, 2]) {
+      const d = j.sortear(semente(n + dificuldade * 100), undefined, dificuldade) as { cha: number; pedido: string | null; forte: boolean };
+      const c = A.CHAS[d.cha]!;
+      assert.equal(d.pedido === null, dificuldade === 0, "o primeiro cargo ouve o nome do chá");
+      if (dificuldade < 2) assert.equal(d.forte, false);
+      const tempo = A.tempoDoPedido(d as never);
+      assert.equal(tempo, c.tempo + (d.forte ? 1 : 0));
+      assert.ok(A.TEMPOS_DO_CHA[tempo], "o tempo existe no menu");
+      assert.deepEqual(j.julgar(d, menu({ temp: c.temp, tempo }), 0, ctx()), { fim: true, certo: true });
+      const errado = j.julgar(d, menu({ temp: c.temp === 60 ? 70 : 60, tempo }), 0, ctx());
+      assert.ok(errado.fim && !errado.certo && /°C/.test(errado.motivo ?? ""));
+    }
+  }
+  // Nada de dois chás iguais na tabela (senão a pergunta teria duas respostas).
+  assert.equal(new Set(A.CHAS.map((c) => `${c.temp}:${c.tempo}`)).size, A.CHAS.length);
+});
+
+test("🛫 inspeção: só um item fora do limite (ou nenhum), 4/5/6 itens pela dificuldade e o peso no topo bate com a conta", () => {
+  const j = jogo("hangar");
+  let semProblema = 0;
+  for (let n = 1; n <= 200; n++) {
+    const dificuldade = n % 3;
+    const d = j.sortear(semente(n), undefined, dificuldade) as { itens: { chave: string; texto: string }[]; problema: string | null };
+    assert.equal(d.itens.length, A.itensDaInspecao(dificuldade));
+    assert.equal(d.itens.some((i) => i.chave === "peso"), dificuldade === 2, "o peso (a conta) só no topo");
+    if (!d.problema) semProblema++;
+    assert.deepEqual(j.julgar(d, { tipo: "menu", valores: { s: [d.problema ?? "ok"] } }, 0, ctx()), { fim: true, certo: true, motivo: undefined });
+    const peso = d.itens.find((i) => i.chave === "peso");
+    if (peso) {
+      const [p, b] = [...peso.texto.matchAll(/\*\*(\d+)(?: kg)?\*\*/g)].map((m) => Number(m[1]));
+      assert.equal(p! * A.PESO_POR_PASSAGEIRO + b! > A.PESO_MAXIMO, d.problema === "peso", peso.texto);
+    }
+  }
+  assert.ok(semProblema > 20 && semProblema < 120, "às vezes está tudo certo");
+});
+
+test("🧺 lavanderia: a tabela do tecido; no cargo acima a etiqueta foi cortada e o cliente descreve o tecido", () => {
+  const j = jogo("lavanderia");
+  for (let n = 1; n <= 40; n++) {
+    const dificuldade = n % 3;
+    const d = j.sortear(semente(n), undefined, dificuldade) as { tecido: number; cortada: boolean };
+    const t = A.TECIDOS[d.tecido]!;
+    assert.equal(d.cortada, dificuldade >= 1);
+    assert.deepEqual(j.julgar(d, menu({ lavagem: t.lavagem, secagem: t.secagem, ferro: t.ferro }), 0, ctx()), { fim: true, certo: true });
+    const v = j.julgar(d, menu({ lavagem: t.lavagem, secagem: t.secagem, ferro: (t.ferro + 1) % 4 }), 0, ctx());
+    assert.ok(v.fim && !v.certo && /ferro/i.test(v.motivo ?? ""));
+  }
+  // Nenhuma pista entrega o nome do tecido.
+  for (const t of A.TECIDOS) assert.ok(!t.pista.toLowerCase().includes(t.nome.toLowerCase()), t.nome);
+});

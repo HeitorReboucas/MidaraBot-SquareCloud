@@ -63,7 +63,7 @@ Já funcionam (24/11/2026):
   mil. 🚗 **Minato Motors** (Yokohama): compacto 35 mil (3 lugares), sedã 61,5 mil (4), minivan 79 mil (6), esportivo de luxo
   220 mil (2, o mais rápido). 🛫 **Hangar Haneda** (Tokyo): helicóptero 700 mil (3) e jato 1,75 milhão (8), que **chegam na
   hora** e pagam **manutenção semanal** da conta (3.750 / 10 mil; sem saldo, ficam parados até pagar). As três são empresas
-  com minigame (Diagnóstico de carro e de moto; Checklist de voo). Banner por categoria: motos, carros, luxo. A bicicleta
+  com minigame (Diagnóstico de carro e de moto; Inspeção antes do voo). Banner por categoria: motos, carros, luxo. A bicicleta
   é no Shopping. Veículo não ocupa a mochila. Arte dos 9 modelos no ar (lote 16). `/admin viagem ver|levar|cancelar`.
   **Telas em imagem** (`src/ui/viagem-imagem.ts`, pedido do dono, 27/11/2026): o destino (bilheteria e veículo) é o mapa do MiMap
   com o pino "você" e linhas até as cidades, ao lado da tabela tempo/custo por transporte (até 3 colunas; veículos: os que chegam
@@ -179,7 +179,7 @@ Já funcionam (24/11/2026):
   81,5 mil. O bônus **conta em TUDO** e **passa do potencial** (pedido do dono): `atributoDe(u, atributo)` = ficha + acessórios limpos,
   até +3 por atributo; usado nos requisitos de vaga, minigames, entrevista/vestibular, cozinha, vida máxima e espaço da mochila (subir
   ponto continua pela ficha). **Sujeira** 0-100 sobe com o esforço do corpo × o tier (`sujarAcessorios` em `gastarAgora`); 70+ = sem
-  bônus. **Limpar**: 🧺 **Lavanderia Bolhas** (Hanazono, empresa nova com emprego e minigame "Ciclo da lavanderia"), M¥ 75 por peça,
+  bônus. **Limpar**: 🧺 **Lavanderia Bolhas** (Hanazono, empresa nova com emprego e minigame "A etiqueta"), M¥ 75 por peça,
   para o caixa dela, pelo botão do cartão fixado; ou grátis em casa (mora lá, na cidade, 🚿 Banheiro 2+, com luz). **Lojas**: comuns
   no Shopping, Boutique, Academia, Livraria e Games; de marca e grife na 👗 **Boutique Harajuku** (Tokyo, social), 🎮 **Games de
   Akihabara** (Tokyo, destreza), Academia Polaris e Livraria Kotonoha; o luxo só na 💎 **Galeria Midōsuji** (Osaka, na Avenida
@@ -337,6 +337,16 @@ Já funcionam (24/11/2026):
   **Entrar é DIFÍCIL** (pedido do dono): inicial pede atributo 5-7 e nível 8-15, efetivo 6-10/16-26/tempo de experiência de 20-45 turnos, chefe 7-11/28-40/60-100 (CEO 8-12), e
   ainda a **entrevista** = o minigame da empresa, precisa de Bom+, 1 tentativa por empresa por dia. Quem já trabalhava
   continua. `/admin empresas liberar` (entrevistas; cancela o jogo) e `/admin empresas ponto` (o ponto do turno).
+  **Dificuldade pelo cargo** (pedido do dono, 27/11/2026: "o CEO não joga o mesmo que o estagiário"): `dificuldadeDoCargo` em
+  motor.ts = 0 no primeiro cargo (e na entrevista), 1 nos do meio, 2 nos dois do topo; cada nível tira 2 s da rodada e o jogo
+  recebe `sortear(sorte, antes, dificuldade)` / `ctx.dificuldade` para ficar mais exigente; a tela mostra 🔥. `testar` tem a opção
+  `dificuldade`. **Lote 1 dos jogos que "fazem sentido"** (mesmo dia, `minigames/jogos-atendimento.ts`): Cafeteria, Bubble tea,
+  Confeitaria, Floricultura (linguagem das flores), Boutique e Galeria viram o molde `pedidoDoJeitoDele` (o cliente pede do jeito
+  dele, "sou intolerante a lactose", e a NOTA de cada opção no menu resolve; 1 + dificuldade partes indiretas, a `principal`
+  primeiro: nunca é só copiar); 🍵 Casa de chá = temperatura e tempo pela tabela da casa (acima o cliente descreve o chá, no topo
+  "mais forte" +30 s); 🛫 Hangar = inspeção antes do voo (achar a leitura fora do limite ou liberar; 4/5/6 itens; no topo o peso
+  a bordo, que é preciso somar); 🧺 Lavanderia = a etiqueta (tecido → lavagem, secagem, ferro; acima a etiqueta foi cortada e o
+  cliente descreve o tecido). Os próximos lotes seguem a mesma ideia.
 - **Economia, etapa 3: lojas** (`src/data/lojas.ts`, `src/sistemas/lojas.ts` regras, `compras.ts` telas, 25/11/2026, proposta
   aprovada pelo dono). 22 lojas (21 desde 26/11/2026: a da Estação saiu, o Passe de trem foi para a bilheteria): 8 empresas que já existiam passam a vender e 14 lugares de RP viraram empresas (Farmácia,
   Shopping, Mercado, Estação, Floricultura, Chocolateria, Doceria, Confeitaria, Bubble tea, Lanchonete, Izakaya, Restaurante,

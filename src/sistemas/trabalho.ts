@@ -28,7 +28,7 @@ import {
   marcarEntrevista, minimoDoTurno, podeContratar, requisitos, resultadoDoPonto, temCelular, turnoAberto, vagasLivres, type Vaga,
 } from "./empregos.ts";
 import {
-  PARTIDAS, RESULTADOS, donoDoJogo, guardarEscolha, iniciarPartida, jogoDa, passouNaEntrevista, responder, type Andamento, type Resposta,
+  PARTIDAS, RESULTADOS, dificuldadeDoCargo, donoDoJogo, guardarEscolha, iniciarPartida, jogoDa, passouNaEntrevista, responder, type Andamento, type Resposta,
 } from "./minigames/motor.ts";
 import { impedimento } from "./necessidades.ts";
 import { telaDoMinigame, vantagemDoAtributo } from "./minigames/tela.ts";
@@ -298,7 +298,10 @@ async function clique(i: ButtonInteraction, acao: string, arg: string, cor: numb
     case "ponto": {
       const r = baterPonto(u, Date.now(), vaga);
       if (!r.ok) return inicio({ tipo: "erro", frase: r.erro });
-      const p = iniciarPartida(u, empregoDe(u, vaga)!.empresa, "turno");
+      // Cargo mais alto, jogo mais difícil (motor.ts `dificuldadeDoCargo`).
+      const emp = empregoDe(u, vaga)!;
+      const e = empresaPorId(emp.empresa);
+      const p = iniciarPartida(u, emp.empresa, "turno", Date.now(), Math.random, 0, e ? dificuldadeDoCargo(emp.cargo, cargosDe(e).length) : 0);
       return p ? mostrar(await telaDoMinigame(p, cor)) : inicio({ tipo: "sucesso", frase: "Ponto batido! Faça RP no seu trabalho." });
     }
     case "encerrar": {

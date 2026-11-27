@@ -149,7 +149,9 @@ export const GRUPO_EMPRESAS: Grupo = {
       nome: "testar",
       descricao: "Joga um minigame (entrevista, ponto, vestibular, prova) para ver como é: nada muda",
       opcoes: (s) => s.addStringOption((o) => o.setName("jogo").setDescription("Empresa, curso ou receita (🍳)").setRequired(true).setAutocomplete(true))
-        .addBooleanOption((o) => o.setName("atividade").setDescription("Abrir na Activity do Discord (por enquanto, só as receitas da cozinha)")),
+        .addBooleanOption((o) => o.setName("atividade").setDescription("Abrir na Activity do Discord (por enquanto, só as receitas da cozinha)"))
+        .addIntegerOption((o) => o.setName("dificuldade").setDescription("Como no cargo: 0 primeiro, 1 do meio, 2 do topo (padrão 0)")
+          .addChoices({ name: "0: primeiro cargo", value: 0 }, { name: "1: cargos do meio", value: 1 }, { name: "2: topo (e CEO)", value: 2 })),
       // Com atividade:true, só o que abre na Activity (as receitas).
       autocompletar: (i) => sugerir(i, jogosParaTestar().filter((j) => !i.options.getBoolean("atividade") || abreNaAtividade(j.value))),
       async executar(i) {
@@ -177,7 +179,7 @@ export const GRUPO_EMPRESAS: Grupo = {
         }
         await i.deferReply({ flags: MessageFlags.Ephemeral });
         // Usa os atributos da sua ficha (sem ficha, 1): o tempo e as chances extra saem como para qualquer jogador.
-        const p = iniciarPartida(i.user.id, id, "teste")!;
+        const p = iniciarPartida(i.user.id, id, "teste", Date.now(), Math.random, 0, i.options.getInteger("dificuldade") ?? 0)!;
         await i.editReply(edicao(await telaDoMinigame(p, await corDoUsuario(i.guild, i.user.id))));
       },
     },

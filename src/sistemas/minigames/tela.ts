@@ -5,6 +5,7 @@ import { ContainerBuilder } from "discord.js";
 import { ATRIBUTOS } from "../../data/racas.ts";
 import { aviso, cartao, divisoria, texto, type Payload, type TipoAviso } from "../../ui/container.ts";
 import "./jogos.ts";
+import "./jogos-atendimento.ts";
 import "./jogos-estudo.ts";
 import "./jogos-cozinha.ts";
 import { RODADAS, contexto, donoDoJogo, instrucaoDe, jogoDa, margemDeErro, segundosPorRodada, type Modo, type Partida } from "./motor.ts";
@@ -27,7 +28,7 @@ export async function telaDoMinigame(p: Partida, cor: number, recado?: Recado, s
   const e = donoDoJogo(p.empresa)!;
   const { filhos, anexos } = await jogo.corpo(p.dados, contexto(p));
   const qual = subtitulo ?? QUAL[p.modo](e.nome);
-  const extras = p.perdoes ? ` ・ 🛡️ ${p.perdoes} chance(s) extra` : "";
+  const extras = (p.perdoes ? ` ・ 🛡️ ${p.perdoes} chance(s) extra` : "") + (p.dificuldade ? ` ・ ${"🔥".repeat(p.dificuldade)} cargo ${p.dificuldade === 2 ? "do topo" : "acima"}` : "");
   return cartao(cor, [
     texto(`## ${e.emoji} ${jogo.nome}\n-# ${qual} ・ rodada **${p.rodada + 1}/${RODADAS}** ・ ✅ ${p.acertos}${extras}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
