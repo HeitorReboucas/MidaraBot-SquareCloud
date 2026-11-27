@@ -601,7 +601,10 @@ Já funcionam (24/11/2026):
   - 🎁 **Resgatar missão** (`ui/recompensa-imagem.ts`): o BAÚ abrindo em cima do Hoje com XP, Mi-Yens e Onyra (e "Subiu para o nível N!").
   - 📥 **Análise de ficha** (`ui/analise-imagem.ts`): formulário com a aparência inteira (clipe), nome/"Filho(a) de", sexo, gênero
     (cis/trans), idade com a faixa da raça, raça, cidade, origem e atributos em bolinhas (atual → potencial → teto 3×); edição marca
-    "MUDOU"; decisão vira carimbo. Personalidade, história e a aparência grande continuam em texto/imagem embaixo.
+    "MUDOU"; decisão vira carimbo. Personalidade e história continuam em texto embaixo; a aparência só na imagem (a cópia "no
+    tamanho original" saiu, repetida, pedido do dono 27/11/2026). A **ficha aprovada** no ✅・aprovação-de-fichas usa a MESMA folha
+    (tipo "arquivo", carimbo APROVADA, atributos de agora) + personalidade e história em texto; os cartões antigos dos dois canais
+    foram refeitos uma vez ao ligar (`redesenharFichasNaImagem`, marca "fichas-img" em "migracoes").
   - 🎫 **Ticket** (`ui/ticket-imagem.ts`, 1200×290): tipo, nº do caso, quem abriu e quando, ABERTO/ENCERRADO, no topo do tópico e
     do alerta no 🚨; ao encerrar, as duas mensagens são editadas (`Caso.abertura`) e o botão fica desativado.
 

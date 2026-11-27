@@ -10,7 +10,7 @@ import sharp from "sharp";
 process.env.MIDARA_BANCO = ":memory:";
 const { desenharAnalise, descricaoDaAnalise } = await import("../src/ui/analise-imagem.ts");
 const { desenharTicket, ALTURA_DO_TICKET } = await import("../src/ui/ticket-imagem.ts");
-const { cartaoDaAnalise } = await import("../src/sistemas/ficha/telas.ts");
+const { cartaoDaAnalise, cartaoDaFichaAprovada } = await import("../src/sistemas/ficha/telas.ts");
 const { TIPOS_DE_TICKET, cartaoDeAbertura, cartaoDeAlerta, dataBR } = await import("../src/sistemas/tickets.ts");
 const { edicao, foraDosLimitesV2, medirV2 } = await import("../src/ui/container.ts");
 type Payload = Awaited<ReturnType<typeof cartaoDaAnalise>>;
@@ -98,6 +98,8 @@ test("cartão da análise: a ficha em imagem, os textos longos embaixo e os mesm
   assert.ok(j.includes("p".repeat(900)) && j.includes("h".repeat(1800)), "textos longos fora do container");
   // Os campos curtos ficam só na imagem (o texto não repete a linha "Sexo/Origem").
   assert.ok(!j.includes("**Origem:**"), "origem repetida em texto");
+  // A aparência aparece uma vez só (inteira na imagem): nada da cópia "no tamanho original" embaixo.
+  assert.ok(!j.includes("tamanho original"), "aparência repetida embaixo da imagem");
 
   // Filho: os pais vão para a imagem (o texto alternativo diz).
   const filho = conferir("filho", await cartaoDaAnalise(rascunho({ filho: "v1", raca: "hibrido:elfo+humano" }), { parecidos: [], pais: ["Akemi", "Haru"] }));
@@ -115,6 +117,20 @@ test("cartão da análise: a ficha em imagem, os textos longos embaixo e os mesm
     assert.deepEqual(e.attachments, [], "a edição não tira o anexo velho");
     assert.ok(e.files?.some((f) => f.name === "analise.webp"), "a edição não manda a imagem nova");
   }
+});
+
+test("ficha aprovada: a mesma folha em imagem da análise, só personalidade e história em texto", async () => {
+  const ficha = { ...rascunho(), aprovadaEm: "2026-11-25", aprovadaPor: "2" } as unknown as Parameters<typeof cartaoDaFichaAprovada>[0];
+  const p = conferir("aprovada", await cartaoDaFichaAprovada(ficha));
+  assert.ok(nomes(p).includes("ficha.webp"), "sem a imagem da ficha");
+  const j = json(p);
+  assert.ok(j.includes("p".repeat(900)) && j.includes("h".repeat(1800)), "personalidade e história inteiras");
+  assert.ok(!j.includes("**Origem:**") && !j.includes("Atributos"), "o modelo antigo em texto continua");
+  assert.ok(j.includes("<@1>"));
+  const filho = conferir("aprovada de filho", await cartaoDaFichaAprovada(ficha, ["Akemi", "Haru"]));
+  assert.match(json(filho), /filho\(a\) de Akemi & Haru/);
+  const e = edicao(p) as ReturnType<typeof edicao> & { attachments?: unknown[] };
+  assert.deepEqual(e.attachments, [], "a edição não tira o anexo velho");
 });
 
 test("cartões do ticket: faixa em imagem, a menção e o botão de encerrar", async () => {

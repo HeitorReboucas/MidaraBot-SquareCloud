@@ -17,7 +17,7 @@ import { atualizarListaDeAparencias, registrarMensagem, verificarInatividade } f
 import { registrarRP } from "./sistemas/progresso.ts";
 import { abrirEmpresas, migrarCargosAntigos, reajustarCaixas, contarNoTurno, rotinaDosEmpregos } from "./sistemas/empregos.ts";
 import { prepararEconomia } from "./sistemas/economia.ts";
-import { fecharTopicosParados, migrarFichasSemPotencial, migrarGenerosAntigos } from "./sistemas/ficha/analise.ts";
+import { fecharTopicosParados, migrarFichasSemPotencial, migrarGenerosAntigos, redesenharFichasNaImagem } from "./sistemas/ficha/analise.ts";
 import { consertarTelas, tratarFicha } from "./sistemas/ficha/fluxo.ts";
 import { tratarMochila } from "./sistemas/mochila.ts";
 import { tratarAcessorios } from "./sistemas/acessorios.ts";
@@ -117,6 +117,7 @@ client.once(Events.ClientReady, async (c) => {
     .catch((e) => console.error("Registrar comandos:", e));
   await migrarFichasSemPotencial(guild).catch((e) => console.error("Migrar fichas:", e));
   await migrarGenerosAntigos(guild).catch((e) => console.error("Migrar sexo e gênero:", e));
+  void redesenharFichasNaImagem(guild).catch((e) => console.error("Fichas na imagem:", e));
   try {
     const n = migrarPotencial3x();
     if (n) console.log(`Potencial 2,5× → 3×: ${n} ficha(s)/rolagem(ns) reescalada(s).`);

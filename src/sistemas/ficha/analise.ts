@@ -2,7 +2,8 @@
 // com Aprovar / Pedir ajustes / Recusar. A resposta chega no tópico do jogador; só a
 // aprovação aparece em público (✅・aprovação-de-fichas).
 
-import type { Guild, ThreadChannel } from "discord.js";
+import { MessageFlags, type Attachment, type Guild, type Message, type ThreadChannel } from "discord.js";
+import { colecao } from "../../data/banco.ts";
 import { REGIOES } from "../../data/estrutura.ts";
 import { BASE_DO_PERSONAGEM } from "../../data/comunidade.ts";
 import { lerEstado } from "../../data/estado.ts";
@@ -150,9 +151,102 @@ async function publicarFicha(guild: Guild, ficha: Ficha): Promise<void> {
   const resultado = await canalDe(guild, "aprovacao");
   if (!resultado) return;
   const velho = ficha.arquivoMsg ? await resultado.messages.fetch(ficha.arquivoMsg).catch(() => null) : null;
-  const p = await cartaoDaFichaAprovada(ficha);
+  const p = await cartaoDaFichaAprovada(ficha, paisDaFicha(ficha.usuario));
   const novo = velho ? await velho.edit(edicao(p)) : await resultado.send(p);
   ficha.arquivoMsg = novo.id;
+}
+
+/** Ficha de filho: os nomes dos pais pela árvore (o "Filho(a) de X & Y" da imagem). */
+function paisDaFicha(usuario: string): readonly [string, string] | null {
+  const pais = paisDe(usuario);
+  return pais.length >= 2 ? [nomeNaArvore(pais[0]!), nomeNaArvore(pais[1]!)] : null;
+}
+
+const MIGRACOES = colecao<{ em: number; feitas?: string[] }>("migracoes");
+
+/**
+ * Fichas na folha em imagem (pedido do dono, 27/11/2026), uma vez ao ligar:
+ *   - ✅・aprovação-de-fichas: cada cartão de ficha aprovada é redesenhado no modelo novo (só edita: mensagem
+ *     que sumiu não é postada de novo). Quem já foi fica em `feitas`, então cair no meio não repete.
+ *   - 📥・análise-de-fichas: os cartões antigos perdem a cópia da aparência "no tamanho original" (a imagem
+ *     já mostra a aparência inteira). Só tira esse bloco: a decisão, o motivo e o "Mudou" ficam como estavam.
+ */
+export async function redesenharFichasNaImagem(guild: Guild): Promise<void> {
+  const marca = MIGRACOES.pegar("fichas-img");
+  if (marca?.em) return;
+  const feitas = new Set(marca?.feitas ?? []);
+  const aprovacao = await canalDe(guild, "aprovacao");
+  if (aprovacao) {
+    for (const [usuario, f] of FICHAS.todos()) {
+      if (feitas.has(usuario) || !f.arquivoMsg) continue;
+      const msg = await aprovacao.messages.fetch(f.arquivoMsg).catch(() => null);
+      if (msg) {
+        const ok = await msg.edit(edicao(await cartaoDaFichaAprovada(f, paisDaFicha(usuario)))).then(() => true, (e) => (console.error(`Ficha de ${f.nome} (imagem):`, e), false));
+        if (!ok) continue;
+      }
+      feitas.add(usuario);
+      MIGRACOES.gravar("fichas-img", { em: 0, feitas: [...feitas] });
+    }
+  }
+  const staff = await canalDe(guild, "staff_fichas");
+  let limpos = 0;
+  if (staff) {
+    let antes: string | undefined;
+    for (;;) {
+      const lote = await staff.messages.fetch({ limit: 100, ...(antes ? { before: antes } : {}) }).catch(() => null);
+      if (!lote?.size) break;
+      for (const msg of lote.values()) {
+        if (msg.author.id !== guild.client.user.id) continue;
+        if (await tirarAparenciaRepetida(msg)) limpos++;
+      }
+      antes = lote.last()!.id;
+      if (lote.size < 100) break;
+    }
+  }
+  MIGRACOES.gravar("fichas-img", { em: Date.now(), feitas: [...feitas] });
+  console.log(`[ficha] folha em imagem: ${feitas.size} ficha(s) aprovada(s) redesenhada(s), ${limpos} cartão(ões) da análise sem a aparência repetida`);
+}
+
+type Bruto = { type: number; content?: string; components?: Bruto[]; items?: { media: { url: string } }[]; media?: { url: string }; file?: { url: string }; accessory?: Bruto; [k: string]: unknown };
+
+/** O id do anexo numa URL da CDN (…/attachments/<canal>/<id>/<nome>). */
+const idDoAnexo = (url: string) => /\/attachments\/\d+\/(\d+)\//.exec(url)?.[1] ?? null;
+
+/**
+ * Tira do cartão da análise o bloco "🖼️ Aparência enviada, no tamanho original" (o texto, a galeria
+ * embaixo e a divisória de antes) e o anexo dele; o resto da mensagem fica igual. Devolve se mudou.
+ */
+async function tirarAparenciaRepetida(msg: Message): Promise<boolean> {
+  const raiz = msg.components[0]?.toJSON() as Bruto | undefined;
+  const filhos = raiz?.components;
+  if (!raiz || raiz.type !== 17 || !filhos) return false;
+  const i = filhos.findIndex((c) => c.type === 10 && c.content?.includes("no tamanho original"));
+  if (i < 0) return false;
+  const galeria = filhos[i + 1]?.type === 12 ? filhos[i + 1]! : null;
+  const fora = new Set((galeria?.items ?? []).map((it) => idDoAnexo(it.media.url)).filter(Boolean));
+  const ini = filhos[i - 1]?.type === 14 ? i - 1 : i;
+  filhos.splice(ini, i - ini + 1 + (galeria ? 1 : 0));
+  const ficam = [...msg.attachments.values()].filter((a) => !fora.has(a.id));
+  // As outras imagens apontam para o anexo pelo nome (a URL da CDN expira).
+  const porId = new Map<string, Attachment>(ficam.map((a) => [a.id, a]));
+  const apontar = (m?: { url: string }) => {
+    if (!m) return;
+    const a = porId.get(idDoAnexo(m.url) ?? "");
+    const url = a ? `attachment://${a.name}` : m.url;
+    // Só a URL volta (largura, proxy_url etc. vêm da leitura e não fazem parte do envio).
+    for (const k of Object.keys(m)) delete (m as Record<string, unknown>)[k];
+    m.url = url;
+  };
+  const andar = (c: Bruto) => {
+    c.items?.forEach((it) => apontar(it.media));
+    apontar(c.media);
+    apontar(c.file);
+    if (c.accessory) andar(c.accessory);
+    c.components?.forEach(andar);
+  };
+  andar(raiz);
+  return msg.edit({ components: [raiz as never], attachments: ficam, flags: MessageFlags.IsComponentsV2 })
+    .then(() => true, (e) => (console.error("Cartão da análise (aparência repetida):", e), false));
 }
 
 /**

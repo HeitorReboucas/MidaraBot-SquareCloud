@@ -7,6 +7,8 @@
 //   - na edição, o campo que MUDOU ganha borda âmbar e a etiqueta "MUDOU";
 //   - a faixa dos 4 atributos: inicial/atual, potencial e o teto da raça (3×) em bolinhas.
 // Personalidade e história (textos longos) ficam em TEXTO no container, abaixo da imagem.
+// A ficha APROVADA no ✅・aprovação-de-fichas usa a mesma folha (tipo "arquivo", pedido do dono 27/11/2026),
+// com o carimbo APROVADA e os atributos de agora.
 // Recebe dados prontos; não lê nenhum sistema.
 
 import { readFileSync } from "node:fs";
@@ -33,7 +35,8 @@ export interface AtributoDaAnalise {
 export interface DadosDaAnalise {
   /** Cor do cartão (staff, sucesso, erro, aviso). */
   cor: number;
-  tipo: "nova" | "edicao";
+  /** "arquivo" = a ficha aprovada no canal público (✅・aprovação-de-fichas). */
+  tipo: "nova" | "edicao" | "arquivo";
   situacao: SituacaoDaAnalise;
   nome: string;
   /** Caminho da aparência; null usa o emoji da raça. */
@@ -134,14 +137,18 @@ export async function desenharAnalise(d: DadosDaAnalise): Promise<Buffer> {
   const t = novaTela(d.cor);
   const sit = SITUACAO[d.situacao];
   const nova = d.tipo === "nova";
-  const sub = nova
-    ? d.situacao === "pendente" ? "Ficha de personagem para a equipe conferir" : "Ficha de personagem ・ decidida pela equipe"
-    : d.mudouEmTexto.length ? `Mudou: ${d.mudouEmTexto.join(", ")}` : "Nada mudou";
+  const arquivo = d.tipo === "arquivo";
+  const sub = arquivo
+    ? "Aprovada pela equipe ・ arquivo do servidor"
+    : nova
+      ? d.situacao === "pendente" ? "Ficha de personagem para a equipe conferir" : "Ficha de personagem ・ decidida pela equipe"
+      : d.mudouEmTexto.length ? `Mudou: ${d.mudouEmTexto.join(", ")}` : "Nada mudou";
   const chips = [
     ...(d.filhoDe ? [{ emoji: "👶", texto: "Troca de personagem" }] : []),
     { emoji: sit.emoji, texto: sit.nome },
   ];
-  let y = (await cabecalho(t, nova ? "📥" : "✏️", nova ? "Ficha nova" : "Edição de ficha", sub, chips)) + 18;
+  const [emojiDoTopo, tituloDoTopo] = arquivo ? ["📜", "Ficha do personagem"] : nova ? ["📥", "Ficha nova"] : ["✏️", "Edição de ficha"];
+  let y = (await cabecalho(t, emojiDoTopo, tituloDoTopo, sub, chips)) + 18;
 
   // ---- Folha do formulário ----
   const FX = PAD, FL = UTIL;

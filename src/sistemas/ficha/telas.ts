@@ -159,11 +159,28 @@ export async function telaMinhaFicha(f: Ficha): Promise<Payload> {
 /**
  * Ficha APROVADA no ✅・aprovação-de-fichas: o resultado e a ficha completa num cartão só (o
  * aprovação e o arquivo viraram um canal, pedido do dono, 25/11/2026). Editado quando a ficha muda.
+ * A ficha vai na MESMA folha em imagem da análise (tipo "arquivo", carimbo APROVADA, atributos de agora;
+ * pedido do dono, 27/11/2026) e só personalidade e história ficam em texto. Imagem que falha volta ao texto.
+ * `pais`: ficha de filho (troca de personagem), para o "Filho(a) de X & Y".
  */
-export async function cartaoDaFichaAprovada(f: Ficha): Promise<Payload> {
+export async function cartaoDaFichaAprovada(f: Ficha, pais: readonly [string, string] | null = null): Promise<Payload> {
   const a = anexos();
-  const blocos = await blocosDaFicha(f, a, { curto: true });
   const cidade = cidadePorChave(f.cidade);
+  const dados = dadosDaAnalise(f, "arquivo", { decisao: { tipo: "aprovada", por: f.aprovadaPor }, pais }, COR.sucesso, []);
+  const doc = await desenharAnalise(dados).catch((e) => {
+    console.error("Imagem da ficha aprovada:", e);
+    return null;
+  });
+  const docUrl = doc ? a.incluir({ arquivo: new AttachmentBuilder(doc, { name: "ficha.webp" }), url: "attachment://ficha.webp" }) : null;
+  const blocos: Filho[] = docUrl
+    ? [
+        imagem(docUrl, descricaoDaAnalise(dados)),
+        divisoria(),
+        secao("💭", "Personalidade", f.personalidade ? cortar(f.personalidade, 1000) : "—"),
+        divisoria(),
+        secao("📜", "História", f.historia ? cortar(f.historia, 2000) : "—"),
+      ]
+    : await blocosDaFicha(f, a, { curto: true });
   return cartao("sucesso", [
     texto(`✅ **Ficha aprovada** ・ ${cidade.emoji} ${f.nome} agora mora em **${cidade.nome}**! Deem as boas-vindas a <@${f.usuario}> ${kaomoji("animado", f.usuario)}`),
     divisoria(),
@@ -478,8 +495,8 @@ function valorDaParte(d: Partial<DadosDoPersonagem>, p: Parte): unknown {
 
 const CAMPOS_DA_IMAGEM: readonly CampoDaAnalise[] = ["nome", "genero", "idade", "aparencia", "cidade"];
 
-/** Os dados do formulário em imagem da análise (ui/analise-imagem.ts). */
-function dadosDaAnalise(r: Rascunho, info: InfoDaAnalise, cor: number, mudou: readonly Parte[]): DadosDaAnalise {
+/** Os dados do formulário em imagem da análise (ui/analise-imagem.ts); `tipo` "arquivo" = a ficha aprovada no canal público. */
+function dadosDaAnalise(r: Partial<DadosDoPersonagem>, tipo: DadosDaAnalise["tipo"], info: Pick<InfoDaAnalise, "decisao" | "pais">, cor: number, mudou: readonly Parte[]): DadosDaAnalise {
   const raca = racaPorChave(r.raca);
   const sexo = sexoPorChave(r.sexo);
   const genero = generoPorChave(r.genero);
@@ -488,7 +505,7 @@ function dadosDaAnalise(r: Rascunho, info: InfoDaAnalise, cor: number, mudou: re
   const hibrida = !!raca?.chave.startsWith("hibrido:");
   return {
     cor,
-    tipo: r.tipo === "edicao" ? "edicao" : "nova",
+    tipo,
     situacao: decisao ? decisao.tipo : "pendente",
     nome: r.nome ?? "Sem nome",
     foto: caminhoDaImagem(r.aparencia),
@@ -518,8 +535,9 @@ function dadosDaAnalise(r: Rascunho, info: InfoDaAnalise, cor: number, mudou: re
 /**
  * Cartão no 📥・análise-de-fichas. A ficha vai num FORMULÁRIO EM IMAGEM (pedido do dono, 27/11/2026:
  * nome, sexo/gênero, idade, raça, cidade, origem, atributos e o carimbo da decisão); personalidade e
- * história, que podem ter milhares de caracteres, ficam em TEXTO embaixo, e a aparência original (para
- * conferir a arte) vem por último. Se a imagem falhar, volta a ficha toda em texto.
+ * história, que podem ter milhares de caracteres, ficam em TEXTO embaixo. A aparência aparece uma vez só,
+ * inteira na imagem (a cópia no tamanho original embaixo era repetida, pedido do dono 27/11/2026).
+ * Se a imagem falhar, volta a ficha toda em texto.
  */
 export async function cartaoDaAnalise(r: Rascunho, info: InfoDaAnalise): Promise<Payload> {
   const a = anexos();
@@ -536,13 +554,12 @@ export async function cartaoDaAnalise(r: Rascunho, info: InfoDaAnalise): Promise
   const cor = !decisao ? "staff" : decisao.tipo === "aprovada" ? "sucesso" : decisao.tipo === "recusada" ? "erro" : "aviso";
   // Decidido: a ficha encolhe para caber o motivo (teto de 4.000 caracteres).
   const curto = edicao || !!decisao;
-  const dados = dadosDaAnalise(r, info, COR[cor], mudou);
+  const dados = dadosDaAnalise(r, edicao ? "edicao" : "nova", info, COR[cor], mudou);
   const doc = await desenharAnalise(dados).catch((e) => {
     console.error("Imagem da análise de ficha:", e);
     return null;
   });
   const docUrl = doc ? a.incluir({ arquivo: new AttachmentBuilder(doc, { name: "analise.webp" }), url: "attachment://analise.webp" }) : null;
-  const original = docUrl ? a.incluir(anexoDaImagem(r.aparencia)) : null;
   const blocos: Filho[] = docUrl
     ? [
         imagem(docUrl, descricaoDaAnalise(dados)),
@@ -550,7 +567,6 @@ export async function cartaoDaAnalise(r: Rascunho, info: InfoDaAnalise): Promise
         secao("💭", "Personalidade", r.personalidade ? (curto ? cortar(r.personalidade, 400) : r.personalidade) : "—"),
         divisoria(),
         secao("📜", "História", r.historia ? (curto ? cortar(r.historia, 700) : r.historia) : "—"),
-        ...(original ? [divisoria(), texto("-# 🖼️ Aparência enviada, no tamanho original (para conferir a arte):"), imagem(original, r.nome ?? "aparência")] : []),
       ]
     : await blocosDaFicha(r, a, { curto });
   const antesImg = edicao && info.antes && info.antes.aparencia !== r.aparencia ? a.incluir(anexoDaImagem(info.antes.aparencia, "antes")) : null;
