@@ -3,11 +3,13 @@
 //     da afinidade e o ship), em três colunas (9 por tela), da maior afinidade para a menor; pedidos e convites como pílulas no topo.
 //   - desenharPar: "Você e fulano": os dois retratos, o coração com a afinidade no meio, a ESCADA do status
 //     (Amizade → Interesse → Namoro → Noivado → Casamento: o que já foi, o atual, o próximo e quanto pede) e as notas
-//     (ship, torcida, pedido aberto, encontro).
+//     (ship, torcida, pedido aberto, encontro); noivos e casados ganham o cartão "A família de vocês" (sobrenome, filhos e a
+//     gestação com a barra dos 7 dias).
+//   - Pedidos e convites para responder entram na caixa "Esperando a sua resposta", em cima dos cartões das relações.
 
 import { coracao, sakura, tom } from "./banner.ts";
 import { escrever, escreverDireita, linhaQueCabe, porIcone, recorte, type Tela } from "./celular-kit.ts";
-import { LARGURA, PAD, UTIL, cabecalho, cartao, coracoes, fechar, larguraDaPilula, novaTela, pilula, separarEmoji } from "./painel-kit.ts";
+import { LARGURA, PAD, UTIL, barraSvg, cabecalho, cartao, coracoes, fechar, larguraDaPilula, novaTela, pilula, separarEmoji } from "./painel-kit.ts";
 
 export interface Retrato { nome: string; foto: string | null }
 export interface RelacaoNoPainel extends Retrato {
@@ -16,12 +18,22 @@ export interface RelacaoNoPainel extends Retrato {
   afinidade: number;
   ship: string | null;
 }
+export interface ItemDaCaixa extends Retrato {
+  /** O emoji do pedido (💓 interesse, 💍 noivado...) ou 🌸 do encontro. */
+  emoji: string;
+  /** "quer namorar com você", "convidou para um encontro". */
+  texto: string;
+  /** Linha pequena: "precisa do seu sim", "em Café Hanami". */
+  sub: string;
+}
 export interface PainelDeRelacoes {
   titulo: string;
   sub: string;
   chips: readonly { emoji: string | null; texto: string }[];
   relacoes: readonly RelacaoNoPainel[];
-  /** Quantas ficaram de fora (só cabem 8). */
+  /** Pedidos e convites esperando a resposta da pessoa (a caixa de entrada, em cima dos cartões). */
+  caixa?: readonly ItemDaCaixa[];
+  /** Quantas ficaram de fora (só cabem 9). */
   mais: number;
   vazio: string;
   max: number;
@@ -43,6 +55,7 @@ async function retrato(t: Tela, r: Retrato, cx: number, cy: number, raio: number
 export async function desenharRelacoes(corNumero: number, p: PainelDeRelacoes): Promise<Buffer> {
   const t = novaTela(corNumero);
   let y = (await cabecalho(t, "💞", p.titulo, p.sub, p.chips)) + 22;
+  if (p.caixa?.length) y = await caixaDeEntrada(t, p.caixa, y);
   if (!p.relacoes.length) {
     t.svg.push(cartao(t, PAD, y, UTIL, 200, 28), sakura(LARGURA / 2 + 70, y + 46, 20, 15, tom(t.cor, 0.4), "#FFFFFF", 0.8));
     await porIcone(t, "🤍", 84, LARGURA / 2 - 42, y + 30);
@@ -82,6 +95,33 @@ export async function desenharRelacoes(corNumero: number, p: PainelDeRelacoes): 
   return fechar(t, y + 34);
 }
 
+const NA_CAIXA = 3;
+/** 📨 Esperando a sua resposta: até 3 pedidos/convites lado a lado (o resto vira "+N"; responde-se pelos menus). */
+async function caixaDeEntrada(t: Tela, caixa: readonly ItemDaCaixa[], y: number): Promise<number> {
+  const a = 138;
+  t.svg.push(`<rect x="${PAD}" y="${y}" width="${UTIL}" height="${a}" rx="26" fill="#FFF6E2" stroke="#E2A93B" stroke-width="3"/>`);
+  await porIcone(t, "📨", 28, PAD + 20, y + 12);
+  await escrever(t, "Esperando a sua resposta", 19, "#7A5A1E", PAD + 56, y + 15, 400);
+  if (caixa.length > NA_CAIXA) await escreverDireita(t, `+${caixa.length - NA_CAIXA} nos menus abaixo`, 16, "#9A7A3E", PAD + UTIL - 22, y + 18, 300);
+  const gap = 14;
+  const n = Math.min(NA_CAIXA, caixa.length);
+  const l = (UTIL - 36 - gap * (NA_CAIXA - 1)) / NA_CAIXA;
+  for (const [k, c] of caixa.slice(0, n).entries()) {
+    const x = PAD + 18 + k * (l + gap);
+    const yy = y + 52;
+    t.svg.push(cartao(t, x, yy, l, 72, 20));
+    await retrato(t, c, x + 38, yy + 36, 24, tom(t.cor, 0.5));
+    t.svg.push(`<circle cx="${x + 58}" cy="${yy + 56}" r="13" fill="#FFFFFF"/>`);
+    await porIcone(t, c.emoji, 20, x + 48, yy + 46);
+    const tx = x + 78;
+    const larg = l - 78 - 12;
+    await escrever(t, c.nome, 18, t.escuro, tx, yy + 8, larg);
+    await escrever(t, c.texto, 15, t.escuro, tx, yy + 30, larg);
+    await escrever(t, c.sub, 14, t.suave, tx, yy + 50, larg);
+  }
+  return y + a + 18;
+}
+
 export interface Degrau { emoji: string; nome: string; afinidade: number; estado: "feito" | "atual" | "proximo" | "depois" }
 export interface PainelDoPar {
   eu: Retrato;
@@ -94,6 +134,17 @@ export interface PainelDoPar {
   degraus: readonly Degrau[];
   /** Linhas curtas com emoji no começo (ship, torcida, pedido aberto, encontro, próximo passo). */
   notas: readonly string[];
+  /** A família do casal (noivos e casados, ou quem já tem filho junto): sobrenome, gestação e filhos. */
+  familia?: FamiliaDoPar | null;
+}
+export interface FamiliaDoPar {
+  /** O sobrenome escolhido; null = casados sem sobrenome ainda; undefined = não se aplica (noivos). */
+  sobrenome?: string | null;
+  /** A gestação: o texto, a linha de baixo e quanto já passou (0 a 1; null = pedido ainda sem resposta). */
+  gestacao: { texto: string; sub: string; fracao: number | null } | null;
+  /** Os filhos dos dois: na árvore (nome) e os que esperam alguém assumir. */
+  filhos: readonly string[];
+  esperando: number;
 }
 
 export async function desenharPar(corNumero: number, p: PainelDoPar): Promise<Buffer> {
@@ -151,8 +202,10 @@ export async function desenharPar(corNumero: number, p: PainelDoPar): Promise<Bu
     }
   }
 
-  // As notas.
+  // A família de vocês.
   let yn = ye + ae + 18;
+  if (p.familia) yn = await familiaDoPar(t, p.familia, yn);
+  // As notas.
   if (p.notas.length) {
     const an = 22 + p.notas.length * 38;
     t.svg.push(cartao(t, PAD, yn, UTIL, an, 24));
@@ -165,4 +218,38 @@ export async function desenharPar(corNumero: number, p: PainelDoPar): Promise<Bu
     yn += an + 18;
   }
   return fechar(t, yn + 16);
+}
+
+/** 👪 A família de vocês: o sobrenome e os filhos em pílulas; a gestação com a barra dos 7 dias. */
+async function familiaDoPar(t: Tela, f: FamiliaDoPar, y: number): Promise<number> {
+  const a = f.gestacao ? 150 : 104;
+  t.svg.push(cartao(t, PAD, y, UTIL, a, 24));
+  await porIcone(t, "👪", 30, PAD + 22, y + 16);
+  await escrever(t, "A família de vocês", 19, t.suave, PAD + 62, y + 20, 260);
+  const pilulas: { emoji: string; texto: string; fundo?: string; cor?: string }[] = [];
+  if (f.sobrenome !== undefined) pilulas.push(f.sobrenome ? { emoji: "🏷️", texto: `família ${f.sobrenome}` } : { emoji: "🏷️", texto: "sem sobrenome: escolham abaixo", fundo: "#F1ECEF", cor: "#8F8089" });
+  for (const nome of f.filhos.slice(0, 4)) pilulas.push({ emoji: "👶", texto: nome });
+  if (f.filhos.length > 4) pilulas.push({ emoji: "👪", texto: `+${f.filhos.length - 4}` });
+  if (f.esperando) pilulas.push({ emoji: "🍼", texto: `${f.esperando} esperando alguém assumir`, fundo: "#FFF6E2", cor: "#7A5A1E" });
+  if (!pilulas.length) pilulas.push({ emoji: "🌱", texto: "nenhum filho ainda", fundo: "#F1ECEF", cor: "#8F8089" });
+  let x = PAD + 22;
+  for (const pl of pilulas) {
+    const l = await larguraDaPilula(pl.emoji, pl.texto, 16, 32, 300);
+    if (x + l > PAD + UTIL - 20) break;
+    await pilula(t, pl.emoji, pl.texto, x, y + 58, { tam: 16, altura: 32, max: 300, ...(pl.fundo ? { fundo: pl.fundo } : {}), ...(pl.cor ? { cor: pl.cor } : {}) });
+    x += l + 8;
+  }
+  if (f.gestacao) {
+    const g = f.gestacao;
+    const yg = y + 102;
+    await porIcone(t, "🤰", 30, PAD + 22, yg + 2);
+    const tx = await escrever(t, g.texto, 18, t.escuro, PAD + 62, yg + 6, 520);
+    if (g.fracao !== null) {
+      const bx = PAD + 62 + tx.w + 20;
+      const bl = PAD + UTIL - 230 - bx;
+      t.svg.push(barraSvg(bx, yg + 12, bl, 14, g.fracao, t.cor, "#F1ECEF"));
+    }
+    await escreverDireita(t, g.sub, 17, t.suave, PAD + UTIL - 22, yg + 7, 200);
+  }
+  return y + a + 18;
 }

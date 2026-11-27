@@ -47,6 +47,24 @@ test("gestação: noivos ou casados, 7 dias, vira vaga com o sobrenome", () => {
   assert.equal(racaPorChave(vaga.raca)!.nome, "Meio-elfo");
 });
 
+test("a família do casal na tela do par: sobrenome, filho esperando e a barra da gestação", async () => {
+  const T = await import("../src/sistemas/relacionamentos-telas.ts");
+  const { medirV2, foraDosLimitesV2 } = await import("../src/ui/container.ts");
+  let f = T.familiaNaImagem(A, B, t0)!;
+  assert.equal(f.sobrenome, "Kurogane");
+  assert.equal(f.esperando, 1);
+  assert.equal(f.gestacao, null);
+  const chave = [A, B].sort().join(":");
+  F.GESTACOES.gravar(chave, { de: A, para: B, aceito: true, desde: t0, nasce: t0 + 4 * DIA, mae: A });
+  f = T.familiaNaImagem(A, B, t0)!;
+  assert.ok(Math.abs(f.gestacao!.fracao! - 3 / 7) < 1e-9, "3 dos 7 dias já passaram");
+  assert.match(f.gestacao!.sub, /4 dias/);
+  const p = await T.telaPar(A, B, 0xd9659f);
+  assert.deepEqual(foraDosLimitesV2(medirV2(p.components)), []);
+  F.GESTACOES.apagar(chave);
+  assert.equal(T.familiaNaImagem(A, C, t0), null, "sem relação nem filho: sem o cartão");
+});
+
 test("troca de personagem: NPC na árvore, herança com imposto, só veículos, nível e relações zeram", () => {
   ficha(C, "Mei", "humano");
   E.creditarPersonagem(C);
@@ -93,9 +111,10 @@ test("árvore, filhos esperando e ships saem em imagem deitada (vazias e cheias)
     assert.ok(m.height! <= 820, `alta demais: ${m.height}`);
   };
   const pessoa = (nome: string, papel: string, voce = false) => ({ nome, papel, emoji: "👤", raca: "Humano", foto: null, npc: false, voce });
-  await deitada(await I.desenharArvore(0xd9659f, { titulo: "Família", sub: "sub", chips: [], faixas: [[pessoa("Eu", "Você", true)]] }));
+  const ligacoes = [[["Avô/avó"], ["Pai/mãe"]], [["Pai/mãe"], ["Você"]], [["Você"], ["Filho(a)"]], [["Filho(a)"], ["Neto(a)"]]] as const;
+  await deitada(await I.desenharArvore(0xd9659f, { titulo: "Família", sub: "sub", chips: [], faixas: [[pessoa("Eu", "Você", true)]], ligacoes }));
   await deitada(await I.desenharArvore(0xd9659f, {
-    titulo: "Família", sub: "sub", chips: [],
+    titulo: "Família", sub: "sub", chips: [], ligacoes, uniao: ["Você", "Cônjuge"],
     faixas: [[pessoa("A", "Avô/avó")], Array.from({ length: 9 }, (_, n) => pessoa(`P${n}`, "Pai/mãe")), [pessoa("Eu", "Você", true)], [pessoa("F", "Filho(a)")], [pessoa("N", "Neto(a)")]],
   }));
   await deitada(await I.desenharVagas(0xd9659f, { titulo: "Filhos", sub: "sub", regra: "regra", vagas: [], mais: 0 }));
@@ -106,4 +125,14 @@ test("árvore, filhos esperando e ships saem em imagem deitada (vazias e cheias)
   await deitada(await I.desenharShips(0xd9659f, { titulo: "Ships", sub: "sub", ships: [] }));
   const ship = (n: number) => ({ nome: `Ship ${n}`, a: { nome: "A", foto: null }, b: { nome: "B", foto: null }, torcida: 10 - n });
   await deitada(await I.desenharShips(0xd9659f, { titulo: "Ships", sub: "sub", ships: Array.from({ length: 10 }, (_, n) => ship(n)) }));
+  // Assumir um filho: a herança mais comprida (com dívida) e o máximo de traços.
+  await deitada(await I.desenharAssumir(0xd9659f, {
+    titulo: "Filho(a) de A & B", sub: "sub", chips: [{ emoji: "🏷️", texto: "Kurogane" }],
+    raca: { emoji: "🧝", nome: "Meio-elfo", destaque: "um texto de destaque comprido para ver se quebra em duas linhas sem passar do cartão" },
+    atributos: [1, 2, 3, 4].map((n) => ({ emoji: "💪", nome: "Corpo", inicial: n, maximo: n * 3 })),
+    tracos: [{ emoji: "✨", nome: "Vantagem comprida um", bom: true }, { emoji: "✨", nome: "Vantagem comprida dois", bom: true }, { emoji: "💧", nome: "Desvantagem", bom: false }],
+    quem: "Akemi", passa: Array.from({ length: 6 }, () => ({ emoji: "💴", rotulo: "Dinheiro", valor: "M¥ 1.234.567" })),
+    ficam: Array.from({ length: 6 }, () => ({ emoji: "🎒", rotulo: "Itens da mochila" })),
+    situacao: { ok: false, emoji: "🔒", texto: "Trocar de personagem pede nível 10" },
+  }));
 });

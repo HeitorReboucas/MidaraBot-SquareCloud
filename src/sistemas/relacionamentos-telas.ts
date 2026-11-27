@@ -2,7 +2,9 @@
 // abrir uma relação) pelo /perfil, e 💞 Relação com uma pessoa (o /perfil dela): pedir o próximo passo, encontro, ship,
 // torcida e terminar. Tudo efêmero; os avisos para o outro vão pelo MiChat.
 //
-// A lista e a relação com uma pessoa são IMAGENS (src/ui/relacoes-imagem.ts); ↩️ Perfil volta ao /perfil (o seu, ou o da pessoa).
+// Todas as telas grandes são IMAGENS: a lista (com a caixa de pedidos e convites) e a relação com uma pessoa (com a família do
+// casal) em src/ui/relacoes-imagem.ts; árvore, filhos esperando, assumir um filho e ships em src/ui/familia-imagem.ts.
+// ↩️ Perfil volta ao /perfil (o seu, ou o da pessoa).
 // IDs: rel:ver | rel:par:<alvo> | rel:resp (menu a|r:<pedido>) | rel:enc (menu: aceitar encontro) | rel:abrir (menu)
 //      rel:pedir:<alvo> | rel:fim:<alvo> | rel:fimok:<alvo> | rel:ranking | rel:local:<alvo> (menu do lugar)
 //      rel:shipcom:<alvo> (menu de usuário) | rel:nome:<alvo> (formulário relform:nome:<alvo>)
@@ -13,8 +15,7 @@ import {
 } from "discord.js";
 import { CIDADES } from "../data/cidades.ts";
 import { lerEstado } from "../data/estado.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, secao, texto, type Payload, type TipoAviso } from "../ui/container.ts";
-import { lista } from "../ui/enfeites.ts";
+import { aviso, botao, cartao, edicao, linha, menu, texto, type Payload, type TipoAviso } from "../ui/container.ts";
 import { MAX_AFINIDADE, POR_CORACAO, afinidadeEntre } from "./afinidade.ts";
 import { NA_TELA, desenharPar, desenharRelacoes } from "../ui/relacoes-imagem.ts";
 import { botaoDoPerfil } from "./perfil.ts";
@@ -22,19 +23,25 @@ import { caminhoDaImagem } from "./ficha/dados.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import {
-  ENCONTROS, MELHORES_AMIGOS, ORDEM, PEDIDOS, STATUS, aceitarEncontro, convidarEncontro, encontrosPara, nomeDoShip, pedidosPara, pedir, proximoPasso,
+  ENCONTROS, MELHORES_AMIGOS, ORDEM, PEDIDOS, QUEDA_AO_TERMINAR, STATUS, aceitarEncontro, convidarEncontro, encontrosPara, nomeDoShip, pedidosPara, pedir, proximoPasso,
   rankingDeShips, relacaoEntre, relacoesDe, renomearShip, responder, shippa, shippar, terminar, torcidaDe, type Resultado,
 } from "./relacionamentos.ts";
 import { localDe } from "./viagem.ts";
 import { AttachmentBuilder } from "discord.js";
-import { desenharArvore, desenharShips, desenharVagas, type PessoaNaArvore } from "../ui/familia-imagem.ts";
+import { desenharArvore, desenharAssumir, desenharShips, desenharVagas, type PessoaNaArvore } from "../ui/familia-imagem.ts";
 import { imagem } from "../ui/container.ts";
 import { criarFichaDeFilho } from "./ficha/fluxo.ts";
 import {
-  GESTACOES, IMPOSTO_DA_HERANCA, NIVEL_PARA_TROCAR, VAGAS, avosDe, ehNpc, parentesDe, escolherSobrenome, filhosDe, irmaosDe, netosDe, nomeNaArvore, paisDe, pedirFilho,
+  GESTACAO_MS, GESTACOES, IMPOSTO_DA_HERANCA, NIVEL_PARA_TROCAR, VAGAS, ehNpc, parentesDe, escolherSobrenome, filhosDe, nomeNaArvore, paisDe, pedirFilho,
   racaNaArvore, responderFilho, soAMae, sobrenomeDoCasal, vagasAbertas,
 } from "./familia.ts";
-import { racaPorChave } from "../data/racas.ts";
+import { ATRIBUTOS, faixaDoPotencial, racaPorChave } from "../data/racas.ts";
+import { emprestimoDe } from "./emprestimos.ts";
+import { ienes } from "./mochila.ts";
+import { patrimonioDe } from "./patrimonio.ts";
+import { nivelDe, progressoDe } from "./progresso.ts";
+import { moradiasDe } from "./moradia.ts";
+import { veiculosDe } from "./viagem.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 const nomeDe = (u: string) => FICHAS.pegar(u)?.nome ?? "alguém";
@@ -54,7 +61,7 @@ export async function telaRelacoes(u: string, cor: number, recado?: Recado): Pro
   const minhas = relacoesDe(u).sort(([a], [b]) => afinidadeEntre(u, b) - afinidadeEntre(u, a));
   const pedidos = pedidosPara(u);
   const convites = encontrosPara(u);
-  // A imagem (src/ui/relacoes-imagem.ts) mostra as relações, os corações e os ships: o texto só traz pedidos e convites.
+  // A imagem (src/ui/relacoes-imagem.ts) mostra a caixa de pedidos e convites, as relações, os corações e os ships; abaixo, só os menus.
   const img = await desenharRelacoes(cor, {
     titulo: `Relações de ${nomeDe(u)}`,
     sub: "a afinidade sobe com presentes, RP juntos, encontros e MiChat",
@@ -70,6 +77,14 @@ export async function telaRelacoes(u: string, cor: number, recado?: Recado): Pro
         ship: STATUS[r.status].romance ? r.ship ?? nomeDoShip(u, o) : null,
       };
     }),
+    caixa: [
+      ...pedidos.map(([, p]) => ({
+        nome: nomeDe(p.de), foto: foto(p.de), emoji: STATUS[p.tipo].emoji,
+        texto: p.para === u ? `pediu: ${STATUS[p.tipo].nome}` : `com ${nomeDe(p.para)}: ${STATUS[p.tipo].nome}`,
+        sub: p.para === u ? "responda no menu abaixo" : "precisa do seu sim",
+      })),
+      ...convites.map(([, e]) => ({ nome: nomeDe(e.de), foto: foto(e.de), emoji: "🌸", texto: "convidou para um encontro", sub: `em ${e.lugar}` })),
+    ],
     mais: Math.max(0, minhas.length - NA_TELA),
     vazio: "Nenhuma relação ainda: abra o /perfil de alguém e toque em Relação",
     max: MAX_AFINIDADE, porCoracao: POR_CORACAO,
@@ -77,8 +92,6 @@ export async function telaRelacoes(u: string, cor: number, recado?: Recado): Pro
   return cartao(cor, [
     imagem("attachment://relacoes.webp", `Relações de ${nomeDe(u)}: ${minhas.map(([o]) => nomeDe(o)).join(", ") || "nenhuma"}`.slice(0, 1000)),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    pedidos.length ? secao("📨", "Pedidos para você", lista(pedidos.map(([, p]) => `${STATUS[p.tipo].emoji} **${nomeDe(p.de)}** → ${p.para === u ? "você" : nomeDe(p.para)}: ${STATUS[p.tipo].acao.toLowerCase()}${p.para === u ? "" : " (precisa do seu sim)"}`))) : null,
-    convites.length ? secao("🌸", "Convites de encontro", lista(convites.map(([, e]) => `**${nomeDe(e.de)}** em **${e.lugar}**`))) : null,
     pedidos.length ? menu("rel:resp", "📨 Responder um pedido", pedidos.slice(0, 12).flatMap(([id, p]) => [
       { valor: `a:${id}`, rotulo: `Aceitar: ${nomeDe(p.de)} (${STATUS[p.tipo].nome})`, emoji: "✅" },
       { valor: `r:${id}`, rotulo: `Recusar: ${nomeDe(p.de)} (${STATUS[p.tipo].nome})`, emoji: "❌" },
@@ -120,11 +133,12 @@ export async function telaPar(u: string, alvo: string, cor: number, recado?: Rec
       estado: STATUS[s].ordem < atual ? "feito" as const : STATUS[s].ordem === atual ? "atual" as const : s === prox ? "proximo" as const : "depois" as const,
     })),
     notas: [
-      romance ? `💘 Ship: ${r!.ship ?? nomeDoShip(u, alvo)} ・ ${fas} pessoa(s) shippam vocês` : fas ? `💘 ${fas} pessoa(s) shippam vocês` : null,
+      romance ? `💘 Ship: ${r!.ship ?? nomeDoShip(u, alvo)}${fas ? ` ・ ${torcida(fas)}` : ""}` : fas ? `💘 ${torcida(fas)}` : null,
       aberto ? `📨 Pedido aberto: ${STATUS[aberto.tipo].acao.toLowerCase()} (esperando ${aberto.precisa.filter((x) => !aberto.aceitaram.includes(x)).map(nomeDe).join(", ")})` : null,
       encontro && encontro.ate > Date.now() ? `🌸 Encontro em ${encontro.lugar}: ${encontro.aceito ? "aceito, escrevam o RP lá" : "esperando resposta"}` : null,
       prox ? `${STATUS[prox].emoji} Próximo passo: ${STATUS[prox].acao.toLowerCase()} (afinidade ${STATUS[prox].afinidade}${prox === "noivado" ? " e a Aliança" : prox === "casamento" ? " e 3 dias de noivado" : ""})` : null,
     ].filter((x): x is string => !!x),
+    familia: familiaNaImagem(u, alvo),
   });
   return cartao(cor, [
     imagem("attachment://relacao.webp", `Você e ${nomeDe(alvo)}: ${r ? STATUS[r.status].nome : "sem relação"}, afinidade ${af}`),
@@ -149,13 +163,46 @@ function familiaDoPar(u: string, alvo: string) {
   const r = relacaoEntre(u, alvo);
   if (r?.status !== "noivado" && r?.status !== "casamento") return null;
   const g = GESTACOES.pegar([u, alvo].sort().join(":"));
-  const nasce = g?.nasce ? new Date(g.nasce).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }) : "";
-  return linha(
-    ...(g?.aceito ? [botao({ id: "rel:nada", rotulo: `Nasce em ${nasce}`, emoji: "🤰", desativado: true })]
+  // A gestação aceita aparece na imagem (a barra dos 7 dias); aqui só os botões do que dá para fazer.
+  const botoes = [
+    ...(g?.aceito ? []
       : g && g.para === u ? [botao({ id: `rel:filhosim:${alvo}`, rotulo: "Aceitar ter um filho", emoji: "👶", estilo: ButtonStyle.Success }), botao({ id: `rel:filhonao:${alvo}`, rotulo: "Recusar", emoji: "❌" })]
         : [botao({ id: `rel:filho:${alvo}`, rotulo: g ? "Pedido de filho enviado" : "Ter um filho", emoji: "👶", estilo: ButtonStyle.Primary, desativado: !!g })]),
-    ...(r.status === "casamento" ? [botao({ id: `rel:sobrenome:${alvo}`, rotulo: `Sobrenome: ${sobrenomeDoCasal(u, alvo) ?? "escolher"}`.slice(0, 80), emoji: "🏷️" })] : []),
-  );
+    ...(r.status === "casamento" ? [botao({ id: `rel:sobrenome:${alvo}`, rotulo: sobrenomeDoCasal(u, alvo) ? "Mudar o sobrenome" : "Escolher o sobrenome", emoji: "🏷️" })] : []),
+  ];
+  return botoes.length ? linha(...botoes) : null;
+}
+
+const torcida = (n: number) => `${n} ${n === 1 ? "pessoa shippa" : "pessoas shippam"} vocês`;
+const diaMes = (ms: number) => new Date(ms).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+
+/** "A família de vocês" na imagem do par: noivos e casados, ou quem já tem filho (ou gestação) junto. */
+export function familiaNaImagem(u: string, alvo: string, agora = Date.now()) {
+  const r = relacaoEntre(u, alvo);
+  const chave = [u, alvo].sort().join(":");
+  const g = GESTACOES.pegar(chave);
+  const filhos = filhosDe(u).filter((f) => paisDe(f).includes(alvo)).map(nomeNaArvore);
+  const esperando = VAGAS.todos().filter(([, v]) => [...v.pais].sort().join(":") === chave).length;
+  const firme = r?.status === "noivado" || r?.status === "casamento";
+  if (!firme && !g && !filhos.length && !esperando) return null;
+  let gestacao: { texto: string; sub: string; fracao: number | null } | null = null;
+  if (g && !g.aceito) {
+    gestacao = g.para === u
+      ? { texto: `${nomeDe(g.de)} quer ter um filho com você`, sub: "responda nos botões", fracao: null }
+      : { texto: "Pedido de filho enviado", sub: `esperando ${nomeDe(g.para)}`, fracao: null };
+  } else if (g?.nasce) {
+    const falta = Math.max(0, g.nasce - agora);
+    const dias = Math.ceil(falta / (24 * 60 * 60 * 1000));
+    gestacao = {
+      texto: g.mae ? `${nomeDe(g.mae)} espera um bebê` : "Um bebê a caminho",
+      sub: dias > 0 ? `nasce em ${dias} ${dias === 1 ? "dia" : "dias"} (${diaMes(g.nasce)})` : "nasce a qualquer momento",
+      fracao: 1 - falta / GESTACAO_MS,
+    };
+  }
+  return {
+    ...(r?.status === "casamento" ? { sobrenome: sobrenomeDoCasal(u, alvo) } : {}),
+    gestacao, filhos, esperando,
+  };
 }
 
 /** 🌳 A árvore em imagem (src/ui/familia-imagem.ts): as gerações em faixas, você no meio. */
@@ -186,6 +233,16 @@ export async function telaFamilia(u: string, cor: number): Promise<Payload> {
       { emoji: "👪", texto: `${parentes} ${parentes === 1 ? "parente" : "parentes"}` },
     ],
     faixas,
+    // Quem desce de quem (os papéis de parentesDe): os pais ligam a você e aos irmãos; os sogros, ao cônjuge.
+    ligacoes: [
+      [["Avô/avó"], ["Pai/mãe"]],
+      [["Pai/mãe"], ["Você", "Irmão(ã)"]],
+      [["Sogro(a)"], ["Cônjuge", "Cunhado(a)"]],
+      [["Você", "Cônjuge"], ["Filho(a)"]],
+      [["Cônjuge"], ["Enteado(a)"]],
+      [["Filho(a)", "Enteado(a)"], ["Neto(a)"]],
+    ],
+    uniao: ["Você", "Cônjuge"],
   });
   return cartao(cor, [
     imagem("attachment://familia.webp", `Árvore de ${nomeNaArvore(u)}: ${faixas.flat().map((p) => `${p.nome} (${p.papel})`).join(", ")}`.slice(0, 1000)),
@@ -224,16 +281,64 @@ async function telaVagas(u: string, cor: number, recado?: Recado): Promise<Paylo
   ], { anexos: [webp(img, "vagas.webp")], efemera: true, modulo: "perfil" });
 }
 
+/**
+ * 👶 Assumir um filho: imagem com o filho (raça, atributos de começo → máximo, traços) e a HERANÇA do personagem de agora em
+ * números (dinheiro, dívida paga pelo espólio, imposto, o que o filho recebe, imóveis e veículos) e o que fica para trás.
+ * A conta é uma estimativa (investimento pelo custo); a de verdade é a de trocarDePersonagem, na aprovação.
+ */
 async function telaConfirmarVaga(u: string, id: string, cor: number): Promise<Payload> {
   const v = VAGAS.pegar(id);
   if (!v) return telaVagas(u, cor, { tipo: "erro", frase: "Esse filho já foi assumido." });
   const raca = racaPorChave(v.raca);
+  const eu = nomeDe(u);
+  const nivel = nivelDe(progressoDe(u).xp).nivel;
+  const pat = patrimonioDe(u);
+  const dinheiro = pat.carteira + pat.conta + pat.investido;
+  const divida = Math.min(dinheiro, emprestimoDe(u)?.restante ?? 0);
+  const imposto = Math.floor((dinheiro - divida) * IMPOSTO_DA_HERANCA);
+  const imoveis = moradiasDe(u).length;
+  const veiculos = veiculosDe(u).length;
+  const mae = soAMae(v);
+  const outro = !!v.reservada && v.reservada !== u;
+  const situacao = mae && mae !== u
+    ? { ok: false, emoji: "🔒", texto: `Os pais se separaram: só a mãe (${nomeNaArvore(mae)}) pode assumir este filho.` }
+    : nivel < NIVEL_PARA_TROCAR
+      ? { ok: false, emoji: "🔒", texto: `Trocar de personagem pede nível ${NIVEL_PARA_TROCAR}: ${eu} está no nível ${nivel}.` }
+      : outro
+        ? { ok: true, emoji: "✍️", texto: "Alguém começou a ficha deste filho: se a pessoa ainda estiver criando, o bot avisa ao abrir." }
+        : { ok: true, emoji: "✅", texto: `Pode assumir. Quando a ficha for aprovada, ${eu} vira NPC e você joga com o filho. Não tem volta.` };
+  const img = await desenharAssumir(cor, {
+    titulo: `Filho(a) de ${nomeNaArvore(v.pais[0])} & ${nomeNaArvore(v.pais[1])}`,
+    sub: "assumir é trocar de personagem",
+    chips: [
+      ...(v.sobrenome ? [{ emoji: "🏷️", texto: v.sobrenome }] : []),
+      { emoji: "🌟", texto: `nível ${NIVEL_PARA_TROCAR}+` },
+    ],
+    raca: raca ? { emoji: raca.emoji, nome: raca.nome, destaque: raca.destaque } : null,
+    atributos: raca ? ATRIBUTOS.map((a) => ({ emoji: a.emoji, nome: a.nome, inicial: raca.inicial[a.chave], maximo: faixaDoPotencial(raca.inicial[a.chave])[1] })) : [],
+    tracos: raca ? [...raca.vantagens.map((x) => ({ emoji: x.emoji, nome: x.nome, bom: true })), { emoji: raca.desvantagem.emoji, nome: raca.desvantagem.nome, bom: false }] : [],
+    quem: eu,
+    passa: [
+      { emoji: "💴", rotulo: "Dinheiro (carteira, conta e investido)", valor: ienes(dinheiro) },
+      ...(divida ? [{ emoji: "💸", rotulo: "Empréstimo pago pelo espólio", valor: `− ${ienes(divida)}`, cor: "#C2415B" }] : []),
+      { emoji: "🏛️", rotulo: `Imposto da herança (${Math.round(IMPOSTO_DA_HERANCA * 100)}%)`, valor: `− ${ienes(imposto)}`, cor: "#C2415B" },
+      { emoji: "👶", rotulo: "O filho recebe", valor: ienes(dinheiro - divida - imposto), cor: "#3F9A62" },
+      { emoji: "🏠", rotulo: "Imóveis e veículos", valor: `${imoveis} ${imoveis === 1 ? "imóvel" : "imóveis"} ・ ${veiculos} ${veiculos === 1 ? "veículo" : "veículos"}` },
+    ],
+    ficam: [
+      { emoji: "🎒", rotulo: "Itens da mochila" }, { emoji: "🌟", rotulo: `Nível ${nivel}` }, { emoji: "💼", rotulo: "Emprego" },
+      { emoji: "🎓", rotulo: "Estudos" }, { emoji: "💞", rotulo: `${relacoesDe(u).length} relações` }, { emoji: "🏅", rotulo: "Conquistas" },
+    ],
+    situacao,
+  });
   return cartao(cor, [
-    texto(`## 👶 Assumir o filho de ${nomeNaArvore(v.pais[0])} e ${nomeNaArvore(v.pais[1])}?\nRaça: **${raca?.emoji ?? ""} ${raca?.nome ?? v.raca}**${raca ? ` ・ começa com Corpo ${raca.inicial.corpo}, Destreza ${raca.inicial.destreza}, Mental ${raca.inicial.mental}, Social ${raca.inicial.social}` : ""}${v.sobrenome ? `\nFamília **${v.sobrenome}**` : ""}`),
-    soAMae(v) && soAMae(v) !== u ? aviso("bloqueio", `Os pais se separaram: só a mãe (**${nomeNaArvore(soAMae(v)!)}**) pode assumir este filho.`) : null,
-    aviso("aviso", `Quando a ficha for aprovada, **${nomeNaArvore(u)}** vira NPC e você passa a jogar com o filho. Não tem volta.`),
-    linha(botao({ id: `rel:assumir:${id}`, rotulo: "Criar a ficha do filho", emoji: "📝", estilo: ButtonStyle.Success }), botao({ id: "rel:vagas", rotulo: "Voltar", emoji: "↩️" })),
-  ], { efemera: true, modulo: "perfil" });
+    imagem("attachment://assumir.webp", `Assumir o filho de ${nomeNaArvore(v.pais[0])} e ${nomeNaArvore(v.pais[1])}: ${raca?.nome ?? v.raca}. ${situacao.texto}`.slice(0, 1000)),
+    texto("-# A herança é uma estimativa: os investimentos são vendidos na aprovação, pelo preço do dia."),
+    linha(
+      botao({ id: `rel:assumir:${id}`, rotulo: "Criar a ficha do filho", emoji: "📝", estilo: ButtonStyle.Success, desativado: !situacao.ok }),
+      botao({ id: "rel:vagas", rotulo: "Voltar", emoji: "↩️" }),
+    ),
+  ], { anexos: [webp(img, "assumir.webp")], efemera: true, modulo: "perfil" });
 }
 
 /** 🏆 Ships mais shippados: pódio e lista em imagem (src/ui/familia-imagem.ts). */
@@ -253,7 +358,9 @@ async function telaConfirmarFim(u: string, alvo: string, cor: number): Promise<P
   const r = relacaoEntre(u, alvo);
   const romance = !!r && STATUS[r.status].romance;
   return cartao(cor, [
-    aviso("aviso", romance ? `Terminar com **${nomeDe(alvo)}**? Vocês voltam a ser amigos e a afinidade cai 200.` : `Desfazer a amizade com **${nomeDe(alvo)}**?`),
+    aviso("aviso", romance
+      ? `Terminar com **${nomeDe(alvo)}**? Vocês voltam a ser amigos e a afinidade cai de **${afinidadeEntre(u, alvo)}** para **${Math.max(0, afinidadeEntre(u, alvo) - QUEDA_AO_TERMINAR)}**.`
+      : `Desfazer a amizade com **${nomeDe(alvo)}**?`),
     linha(botao({ id: `rel:fimok:${alvo}`, rotulo: "Sim, terminar", emoji: "💔", estilo: ButtonStyle.Danger }), botao({ id: `rel:par:${alvo}`, rotulo: "Voltar", emoji: "↩️" })),
   ], { efemera: true, modulo: "perfil" });
 }

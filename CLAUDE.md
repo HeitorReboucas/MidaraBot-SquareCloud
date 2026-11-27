@@ -150,7 +150,9 @@ Já funcionam (24/11/2026):
   (menu de usuário no 💞 Relação) e há ranking. Avisos pelo MiChat (mensagem do sistema). Telas: `/perfil` → 💞 Relações (as suas,
   pedidos, convites) e o `/perfil` de alguém → 💞 Relação. `/admin-mundo relacao ver|status|afinidade`. Guia 💞 no grupo Social.
   As duas telas são **imagens** (`src/ui/relacoes-imagem.ts`, 27/11/2026): 💞 Relações em cartões (retrato, status, 10 corações,
-  ship; 8 na tela, o resto no menu) e 💞 Relação = os dois retratos, o coração com a afinidade, a **escada** do status e as notas.
+  ship; 9 na tela em 3 colunas, o resto no menu; pedidos e convites na caixa "Esperando a sua resposta" em cima) e 💞 Relação = os dois
+  retratos, o coração com a afinidade, a **escada** do status, as notas e, para noivos/casados ou quem tem filho junto, **A família de
+  vocês** (sobrenome, filhos, filho esperando e a gestação com a barra dos 7 dias; `familiaNaImagem`).
   **Fase 2, família** (`src/sistemas/familia.ts`; decidido com o dono): a família é só a **árvore** (coleção "arvore": nó = usuário,
   ou "npc:<id>" para personagem antigo; guarda os pais; filhos, irmãos, avós, netos e o lado do cônjuge (sogros, cunhados, enteados: `parentesDe`) saem deles; tela 🌳 em imagem) e o **sobrenome**
   (o casal casado escolhe; o filho nasce com ele). 👶 **Filho**: noivos ou casados, **com alguém de sexo masculino e alguém de sexo
@@ -166,8 +168,10 @@ Já funcionam (24/11/2026):
   **investimentos viram dinheiro** e a **dívida do empréstimo é paga pelo espólio** (só o que sobrar passa); a cidade do antigo não passa
   (o filho começa na cidade da ficha).
   Itens, nível, emprego, estudos e relações não passam; o filho não recebe o inicial. Os posts do MiGram do antigo passam para o NPC com o nome dele (`nomeDoAutor`).
-  🌳 Árvore, 👶 Filhos esperando e 🏆 Ships são **imagens deitadas** (`src/ui/familia-imagem.ts`, 27/11/2026): gerações em faixas
-  ligadas, cartões das vagas (até 6) e o pódio dos ships com a lista até o 10º.
+  🌳 Árvore, 👶 Filhos esperando, 👶 **Assumir um filho** e 🏆 Ships são **imagens deitadas** (`src/ui/familia-imagem.ts`, 27/11/2026):
+  gerações em faixas ligadas POR PAPEL (`ligacoes`: os pais ligam a você e aos irmãos, os sogros ao cônjuge; 💞 entre o casal), cartões
+  das vagas (até 6), a confirmação com o filho (raça, atributos de começo → máximo, traços) e a **herança em números** (dinheiro,
+  empréstimo pago pelo espólio, imposto, o que o filho recebe, imóveis/veículos; botão travado se não pode) e o pódio dos ships.
 - **Acessórios** (`src/sistemas/acessorios-dados.ts` dados e contas, `acessorios.ts` equipar/tirar/limpar e a tela 🎀; pedido do
   dono, 26/11/2026: "só acessórios, 3 espaços", sem roupa). Cada um tem **estilo** (👔 Formal = Social, 🏃 Esportivo = Corpo, 👓
   Intelectual = Mental, 🛠️ Trabalho = Destreza) e **tier** (`TIERS_DE_ACESSORIO` em itens.ts: ☆ Comum +1, suja 1,5× ・ ✦ De marca +1, 1× ・
