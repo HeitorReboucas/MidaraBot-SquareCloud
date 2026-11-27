@@ -22,7 +22,7 @@ import { MOCHILAS, ienes } from "./mochila.ts";
 /** `investimento:<usuário>`: o dinheiro aplicado no MiBank (src/sistemas/investimentos.ts). */
 export type Conta = `carteira:${string}` | `banco:${string}` | `empresa:${string}` | `investimento:${string}` | "mibank";
 export type TipoDeLancamento = "emissao" | "deposito" | "saque" | "transferencia" | "presente" | "troca" | "admin" | "devolucao" | "salario" | "repasse" | "caixa" | "compra" | "fornecedor"
-  | "aplicacao" | "rendimento" | "resgate" | "multa" | "passagem" | "combustivel" | "manutencao" | "moradia" | "hotel" | "assinatura" | "mensalidade" | "emprestimo" | "missao";
+  | "aplicacao" | "rendimento" | "resgate" | "multa" | "passagem" | "combustivel" | "manutencao" | "moradia" | "hotel" | "assinatura" | "mensalidade" | "emprestimo" | "missao" | "heranca";
 
 export interface Lancamento {
   /** null: emissão (dinheiro novo, só nos dois momentos da regra). */

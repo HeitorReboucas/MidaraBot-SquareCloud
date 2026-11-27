@@ -124,6 +124,16 @@ Já funcionam (24/11/2026):
   para os dois. **Ships**: casal (Interesse+) tem nome de ship (gerado, os dois mudam); **torcida**: qualquer um shippa qualquer par
   (menu de usuário no 💞 Relação) e há ranking. Avisos pelo MiChat (mensagem do sistema). Telas: `/perfil` → 💞 Relações (as suas,
   pedidos, convites) e o `/perfil` de alguém → 💞 Relação. `/admin-mundo relacao ver|status|afinidade`. Guia 💞 no grupo Social.
+  **Fase 2, família** (`src/sistemas/familia.ts`; decidido com o dono): a família é só a **árvore** (coleção "arvore": nó = usuário,
+  ou "npc:<id>" para personagem antigo; guarda os pais; filhos, irmãos, avós e netos saem deles; tela 🌳 em imagem) e o **sobrenome**
+  (o casal casado escolhe; o filho nasce com ele). 👶 **Filho**: noivos ou casados, um pede e o outro aceita, 7 dias reais
+  (`nascimentos`, rotina de 10 min), nasce uma **vaga de filho** com a raça de `racaDoFilho` (mesma raça, ou **híbrido**: Meio-X,
+  anjo + demônio = Nefilim, outros "X-y"; atributos na média dos pais para cima; chave "hibrido:a+b", resolvida em `racaPorChave`).
+  🔄 **Troca de personagem** (o ÚNICO jeito de mudar de personagem/raça): nível 10+ assume a vaga (`criarFichaDeFilho` em
+  ficha/fluxo.ts, raça fixa, só o potencial é sorteado, `Rascunho.filho`); a ficha passa pela **análise normal** e, NA APROVAÇÃO,
+  `trocarDePersonagem` faz o antigo virar NPC na árvore, cobra 10% de imposto sobre carteira + conta (para a reserva) e limpa o
+  resto pelo reset (`resetarDados` com `manter`: dinheiro, dívida, investimentos, imóveis, cidade, árvore; da mochila só os veículos).
+  Itens, nível, emprego, estudos e relações não passam; o filho não recebe o inicial.
 - **Acessórios** (`src/sistemas/acessorios-dados.ts` dados e contas, `acessorios.ts` equipar/tirar/limpar e a tela 🎀; pedido do
   dono, 26/11/2026: "só acessórios, 3 espaços", sem roupa). Cada um tem **estilo** (👔 Formal = Social, 🏃 Esportivo = Corpo, 👓
   Intelectual = Mental, 🛠️ Trabalho = Destreza) e **tier** (`TIERS_DE_ACESSORIO` em itens.ts: ☆ Comum +1, suja 1,5× ・ ✦ De marca +1, 1× ・

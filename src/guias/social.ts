@@ -3,6 +3,7 @@
 
 import { ienes } from "../sistemas/mochila.ts";
 import { MAX_AFINIDADE, POR_CORACAO, TETO_POR_DIA } from "../sistemas/afinidade.ts";
+import { GESTACAO_MS, IMPOSTO_DA_HERANCA, NIVEL_PARA_TROCAR } from "../sistemas/familia.ts";
 import { AFINIDADE_DO_ENCONTRO, BUFF_DO_ENCONTRO, ENCONTRO_VALE_MS, JANELA_DO_RP_JUNTOS, MELHORES_AMIGOS, NOIVADO_MINIMO_MS, ORDEM, QUEDA_AO_TERMINAR, STATUS } from "../sistemas/relacionamentos.ts";
 import { PRECO_MAX, PRECO_MIN, TAXA_DA_PLATAFORMA } from "../sistemas/celular/fans.ts";
 import { COMODOS, HORTA, ID_DOS_INGREDIENTES, PLANTAS, PORCAO_EXTRA_NO_NIVEL, RECEITAS } from "../data/comodos.ts";
@@ -203,7 +204,7 @@ export const ANIVERSARIOS: Guia = {
 // 💞 Relacionamentos (pedido do dono, 26/11/2026).
 export const RELACOES: Guia = {
   id: "relacoes",
-  titulo: "Relacionamentos e ships",
+  titulo: "Relacionamentos, família e ships",
   emoji: "💞",
   resumo: "Amizade, interesse, namoro, noivado e casamento; a barra de afinidade, encontros e ships.",
   grupo: "social",
@@ -229,6 +230,15 @@ export const RELACOES: Guia = {
         texto: lista([
           "No `/perfil` da pessoa → 💞 Relação, escolha um lugar da sua cidade. Ela aceita em 💞 Relações.",
           `Valem ${num(ENCONTRO_VALE_MS / 3_600_000)} h: quando os dois escrevem RP lá, a afinidade sobe ${num(AFINIDADE_DO_ENCONTRO)} e os dois ganham +${num(BUFF_DO_ENCONTRO.valor)}% de XP por ${num(BUFF_DO_ENCONTRO.horas)} h.`,
+        ]),
+      },
+      {
+        emoji: "🌳",
+        titulo: "Família e filhos",
+        texto: lista([
+          "A família é a **árvore** (💞 Relações → 🌳 Minha família): pais, avós, irmãos, cônjuges, filhos e netos. Casados escolhem o **sobrenome**.",
+          `👶 **Ter um filho**: noivos ou casados, um pede e o outro aceita; nasce em ${num(GESTACAO_MS / 86_400_000)} dias. Pais da mesma raça têm filho da mesma raça; de raças diferentes, um **híbrido** (Meio-X, ou Nefilim de anjo com demônio), com os atributos na média dos pais.`,
+          `🔄 **Trocar de personagem** (o único jeito de mudar de personagem ou raça): com nível ${num(NIVEL_PARA_TROCAR)}+, assuma um filho em 💞 Relações → 👶 Filhos esperando. A ficha do filho passa pela análise; aprovada, o antigo vira NPC na árvore e o filho herda dinheiro, imóveis e veículos (${num(IMPOSTO_DA_HERANCA * 100)}% de imposto). Itens, nível, emprego, estudos e relações não passam.`,
         ]),
       },
       {

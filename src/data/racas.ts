@@ -12,7 +12,10 @@
 //   demônio são os verdadeiros (não envelhecem); meio-anjo/meio-demônio virão como híbridos.
 // - Raças extraordinárias e híbridos não saem na criação (evolução, linhagem, hospital).
 
-export type ChaveRaca = "humano" | "elfo" | "feerico" | "demi_humano" | "anjo" | "demonio";
+export type ChaveOrdinaria = "humano" | "elfo" | "feerico" | "demi_humano" | "anjo" | "demonio";
+/** Híbrido (só por linhagem, nunca no sorteio): "hibrido:<raça>+<raça>", as duas em ordem alfabética. */
+export type ChaveHibrida = `hibrido:${string}+${string}`;
+export type ChaveRaca = ChaveOrdinaria | ChaveHibrida;
 export type ChaveAtributo = "corpo" | "destreza" | "mental" | "social";
 
 export interface Atributo {
@@ -101,7 +104,40 @@ export const RACAS: readonly Raca[] = [
 ];
 
 export function racaPorChave(chave: string | null | undefined): Raca | null {
+  if (chave?.startsWith("hibrido:")) {
+    const [a, b] = chave.slice(8).split("+");
+    const [ra, rb] = [RACAS.find((r) => r.chave === a), RACAS.find((r) => r.chave === b)];
+    return ra && rb ? hibridoDe(ra, rb) : null;
+  }
   return RACAS.find((r) => r.chave === chave) ?? null;
+}
+
+/**
+ * RAÇA DO FILHO (linhagem, pedido do dono 26/11/2026): pais da mesma raça, a mesma; raças diferentes, o HÍBRIDO:
+ * humano + X = Meio-X, anjo + demônio = Nefilim, os outros pares "X-Y". Atributos iniciais = média dos pais (para cima),
+ * idade máxima = a menor das duas, não envelhece só se nenhum dos dois envelhece. Pais híbridos usam a raça de base
+ * do primeiro lado (o híbrido de híbrido fica para depois).
+ */
+export function racaDoFilho(a: ChaveRaca, b: ChaveRaca): ChaveRaca {
+  const base = (c: ChaveRaca) => (c.startsWith("hibrido:") ? (c.slice(8).split("+")[0] as ChaveOrdinaria) : (c as ChaveOrdinaria));
+  const [x, y] = [base(a), base(b)].sort();
+  return x === y ? x! : (`hibrido:${x}+${y}` as ChaveHibrida);
+}
+function hibridoDe(a: Raca, b: Raca): Raca {
+  const humano = a.chave === "humano" ? b : b.chave === "humano" ? a : null;
+  const nome = humano ? `Meio-${humano.nome.toLowerCase()}` : [a.chave, b.chave].sort().join("+") === "anjo+demonio" ? "Nefilim" : `${a.nome}-${b.nome.toLowerCase()}`;
+  const media = (k: ChaveAtributo) => Math.ceil((a.inicial[k] + b.inicial[k]) / 2);
+  return {
+    chave: `hibrido:${[a.chave, b.chave].sort().join("+")}` as ChaveHibrida,
+    nome,
+    emoji: humano?.emoji ?? (nome === "Nefilim" ? "🌗" : a.emoji),
+    chance: 0,
+    inicial: { corpo: media("corpo"), destreza: media("destreza"), mental: media("mental"), social: media("social") },
+    idade: [IDADE_MINIMA, Math.min(a.idade[1], b.idade[1])],
+    viveAte: a.viveAte === null && b.viveAte === null ? null : Math.min(a.viveAte ?? Infinity, b.viveAte ?? Infinity),
+    destaque: `Filho(a) de ${a.nome.toLowerCase()} e ${b.nome.toLowerCase()}: o melhor (e o pior) dos dois lados.`,
+    nota: "Raça híbrida: só nasce por linhagem.",
+  };
 }
 
 /** Número aleatório em [0, 1). Trocável nos testes. */

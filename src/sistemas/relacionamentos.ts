@@ -38,7 +38,8 @@ export const MELHORES_AMIGOS = 600;
 const par = (a: string, b: string) => [a, b].sort().join(":");
 const nomeDe = (u: string) => FICHAS.pegar(u)?.nome ?? "alguém";
 
-export interface Relacao { status: Status; desde: number; ship?: string }
+/** `sobrenome`: o da família, escolhido pelo casal casado (familia.ts). */
+export interface Relacao { status: Status; desde: number; ship?: string; sobrenome?: string }
 export const RELACOES = colecao<Relacao>("relacionamentos");
 export const relacaoEntre = (a: string, b: string) => RELACOES.pegar(par(a, b));
 /** Todas as relações de alguém: [o outro, a relação]. */

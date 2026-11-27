@@ -22,6 +22,16 @@ import {
   rankingDeShips, relacaoEntre, relacoesDe, renomearShip, responder, shippa, shippar, terminar, torcidaDe, type Resultado,
 } from "./relacionamentos.ts";
 import { localDe } from "./viagem.ts";
+import { AttachmentBuilder } from "discord.js";
+import { desenharLista } from "../ui/apps-imagem.ts";
+import { horaDeBrasilia } from "./celular/nav.ts";
+import { imagem } from "../ui/container.ts";
+import { criarFichaDeFilho } from "./ficha/fluxo.ts";
+import {
+  GESTACOES, NIVEL_PARA_TROCAR, VAGAS, avosDe, ehNpc, escolherSobrenome, filhosDe, irmaosDe, netosDe, nomeNaArvore, paisDe, pedirFilho,
+  racaNaArvore, responderFilho, sobrenomeDoCasal, vagasAbertas,
+} from "./familia.ts";
+import { racaPorChave } from "../data/racas.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 const nomeDe = (u: string) => FICHAS.pegar(u)?.nome ?? "alguém";
@@ -48,7 +58,12 @@ export async function telaRelacoes(u: string, cor: number, recado?: Recado): Pro
     ])) : null,
     convites.length ? menu("rel:enc", "🌸 Aceitar um encontro", convites.slice(0, 25).map(([, e]) => ({ valor: e.de, rotulo: `${nomeDe(e.de)} em ${e.lugar}`.slice(0, 100), emoji: "🌸" }))) : null,
     minhas.length ? menu("rel:abrir", "💞 Abrir uma relação", minhas.slice(0, 25).map(([o, r]) => ({ valor: o, rotulo: nomeDe(o).slice(0, 100), emoji: STATUS[r.status].emoji }))) : null,
-    linha(botao({ id: "rel:ranking", rotulo: "Ships mais shippados", emoji: "🏆" }), botao({ id: "rel:ver", rotulo: "Atualizar", emoji: "🔄" })),
+    linha(
+      botao({ id: "rel:familia", rotulo: "Minha família", emoji: "🌳", estilo: ButtonStyle.Primary }),
+      botao({ id: "rel:vagas", rotulo: `Filhos esperando (${vagasAbertas().length})`, emoji: "👶" }),
+      botao({ id: "rel:ranking", rotulo: "Ships mais shippados", emoji: "🏆" }),
+      botao({ id: "rel:ver", rotulo: "Atualizar", emoji: "🔄" }),
+    ),
   ], { efemera: true, modulo: "perfil" });
 }
 
@@ -77,10 +92,75 @@ export async function telaPar(u: string, alvo: string, cor: number, recado?: Rec
       ...(r ? [botao({ id: `rel:fim:${alvo}`, rotulo: romance ? "Terminar" : "Desfazer amizade", emoji: "💔", estilo: ButtonStyle.Danger })] : []),
       botao({ id: "rel:ver", rotulo: "Minhas relações", emoji: "💞" }),
     ),
+    familiaDoPar(u, alvo),
     lugares.length ? menu(`rel:local:${alvo}`, `🌸 Convidar para um encontro (${cidade!.nome})`, lugares.map((l) => ({ valor: l.slug, rotulo: l.titulo.slice(0, 100), emoji: l.emoji }))) : null,
     new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(
       new UserSelectMenuBuilder().setCustomId(`rel:shipcom:${alvo}`).setPlaceholder(`💘 Shippar ${nomeDe(alvo)} com… (escolha a pessoa)`.slice(0, 150)),
     ),
+  ], { efemera: true, modulo: "perfil" });
+}
+
+/** A linha da família no 💞 Relação: ter um filho (noivos e casados), responder o pedido e o sobrenome (casados). */
+function familiaDoPar(u: string, alvo: string) {
+  const r = relacaoEntre(u, alvo);
+  if (r?.status !== "noivado" && r?.status !== "casamento") return null;
+  const g = GESTACOES.pegar([u, alvo].sort().join(":"));
+  const nasce = g?.nasce ? new Date(g.nasce).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }) : "";
+  return linha(
+    ...(g?.aceito ? [botao({ id: "rel:nada", rotulo: `Nasce em ${nasce}`, emoji: "🤰", desativado: true })]
+      : g && g.para === u ? [botao({ id: `rel:filhosim:${alvo}`, rotulo: "Aceitar ter um filho", emoji: "👶", estilo: ButtonStyle.Success }), botao({ id: `rel:filhonao:${alvo}`, rotulo: "Recusar", emoji: "❌" })]
+        : [botao({ id: `rel:filho:${alvo}`, rotulo: g ? "Pedido de filho enviado" : "Ter um filho", emoji: "👶", estilo: ButtonStyle.Primary, desativado: !!g })]),
+    ...(r.status === "casamento" ? [botao({ id: `rel:sobrenome:${alvo}`, rotulo: `Sobrenome: ${sobrenomeDoCasal(u, alvo) ?? "escolher"}`.slice(0, 80), emoji: "🏷️" })] : []),
+  );
+}
+
+const png = (b: Buffer) => [new AttachmentBuilder(b, { name: "app.png" })];
+
+/** 🌳 A árvore (em imagem, no estilo das telas do celular): avós, pais, você, irmãos, cônjuges, filhos e netos. */
+export async function telaFamilia(u: string, cor: number): Promise<Payload> {
+  const linhaDe = (x: string, papel: string, emoji: string) => {
+    const raca = racaNaArvore(x);
+    return { emoji, titulo: nomeNaArvore(x), sub: `${papel}${raca ? ` ・ ${raca.nome}` : ""}${ehNpc(x) ? " ・ 🕊️ personagem antigo" : ""}`, destaque: x === u };
+  };
+  const conjuges = relacoesDe(u).filter(([, r]) => r.status === "casamento").map(([o]) => o);
+  const sobrenome = conjuges.map((c) => sobrenomeDoCasal(u, c)).find(Boolean);
+  const grupos: [string[], string, string][] = [
+    [avosDe(u), "Avô/avó", "👴"], [paisDe(u), "Pai/mãe", "👪"], [[u], "Você", "⭐"], [irmaosDe(u), "Irmão(ã)", "🧒"],
+    [conjuges, "Cônjuge", "💒"], [filhosDe(u), "Filho(a)", "👶"], [netosDe(u), "Neto(a)", "🍼"],
+  ];
+  const linhas = grupos.flatMap(([ids, papel, emoji]) => ids.map((x) => linhaDe(x, papel, emoji)));
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "Família", emoji: "🌳" }, `A árvore de ${nomeNaArvore(u)}`, {
+    resumo: [{ rotulo: "Sobrenome", valor: sobrenome ?? "—" }, { rotulo: "Parentes", valor: String(linhas.length - 1) }],
+    rotulo: "Árvore genealógica",
+    linhas: linhas.slice(0, 9),
+  });
+  return cartao(cor, [
+    imagem("attachment://app.png", "Árvore genealógica"),
+    linhas.length > 9 ? texto(`-# E mais: ${linhas.slice(9).map((l) => `${l.emoji} ${l.titulo}`).join(", ")}`) : null,
+    linha(botao({ id: "rel:ver", rotulo: "Voltar", emoji: "↩️" })),
+  ], { anexos: png(img), efemera: true, modulo: "perfil" });
+}
+
+/** 👶 Vagas de filho: quem tem nível 10+ assume (troca de personagem). */
+async function telaVagas(u: string, cor: number, recado?: Recado): Promise<Payload> {
+  const vagas = vagasAbertas();
+  return cartao(cor, [
+    texto(`## 👶 Filhos esperando\n-# Assumir um filho é TROCAR de personagem (nível ${NIVEL_PARA_TROCAR}+): o atual vira NPC na árvore e o filho herda dinheiro, imóveis e veículos (10% de imposto). Itens, nível, emprego, estudos e relações não passam. A ficha do filho passa pela análise da equipe; a troca só acontece quando ela for aprovada.`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    texto(vagas.length ? lista(vagas.slice(0, 15).map(([, v]) => `👶 Filho(a) de **${nomeNaArvore(v.pais[0])}** e **${nomeNaArvore(v.pais[1])}** ・ ${racaPorChave(v.raca)?.nome ?? v.raca}${v.sobrenome ? ` ・ família ${v.sobrenome}` : ""}${v.reservada ? " ・ ✍️ alguém está criando" : ""}`)) : "Nenhum filho esperando agora."),
+    vagas.length ? menu("rel:vaga", "👶 Ver um filho para assumir", vagas.slice(0, 25).map(([id, v]) => ({ valor: id, rotulo: `${nomeNaArvore(v.pais[0])} & ${nomeNaArvore(v.pais[1])}`.slice(0, 100), emoji: "👶", descricao: racaPorChave(v.raca)?.nome ?? "" }))) : null,
+    linha(botao({ id: "rel:ver", rotulo: "Voltar", emoji: "↩️" })),
+  ], { efemera: true, modulo: "perfil" });
+}
+
+async function telaConfirmarVaga(u: string, id: string, cor: number): Promise<Payload> {
+  const v = VAGAS.pegar(id);
+  if (!v) return telaVagas(u, cor, { tipo: "erro", frase: "Esse filho já foi assumido." });
+  const raca = racaPorChave(v.raca);
+  return cartao(cor, [
+    texto(`## 👶 Assumir o filho de ${nomeNaArvore(v.pais[0])} e ${nomeNaArvore(v.pais[1])}?\nRaça: **${raca?.emoji ?? ""} ${raca?.nome ?? v.raca}**${raca ? ` ・ começa com Corpo ${raca.inicial.corpo}, Destreza ${raca.inicial.destreza}, Mental ${raca.inicial.mental}, Social ${raca.inicial.social}` : ""}${v.sobrenome ? `\nFamília **${v.sobrenome}**` : ""}`),
+    aviso("aviso", `Quando a ficha for aprovada, **${nomeNaArvore(u)}** vira NPC e você passa a jogar com o filho. Não tem volta.`),
+    linha(botao({ id: `rel:assumir:${id}`, rotulo: "Criar a ficha do filho", emoji: "📝", estilo: ButtonStyle.Success }), botao({ id: "rel:vagas", rotulo: "Voltar", emoji: "↩️" })),
   ], { efemera: true, modulo: "perfil" });
 }
 
@@ -110,6 +190,15 @@ export async function tratarRelacoes(i: Interaction): Promise<boolean> {
   const u = i.user.id;
   if (!FICHAS.pegar(u)) return void (await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true }))), true;
   const [, acao = "", alvo = ""] = id.split(":");
+  // Abrir a ficha do filho abre um tópico (responde por conta própria): antes do deferUpdate.
+  if (acao === "assumir" && i.isButton() && i.inCachedGuild()) return void (await criarFichaDeFilho(i, alvo)), true;
+  if (acao === "sobrenome" && i.isButton()) {
+    return void (await i.showModal(new ModalBuilder().setCustomId(`relform:sobrenome:${alvo}`).setTitle("Sobrenome da família").addLabelComponents(
+      new LabelBuilder().setLabel("O sobrenome (o filho nasce com ele)").setTextInputComponent(
+        new TextInputBuilder().setCustomId("nome").setStyle(TextInputStyle.Short).setMinLength(2).setMaxLength(30),
+      ),
+    ))), true;
+  }
   if (acao === "nome" && i.isButton()) {
     const r = relacaoEntre(u, alvo);
     return void (await i.showModal(new ModalBuilder().setCustomId(`relform:nome:${alvo}`).setTitle("Nome do ship").addLabelComponents(
@@ -122,7 +211,9 @@ export async function tratarRelacoes(i: Interaction): Promise<boolean> {
     if (i.isFromMessage()) await i.deferUpdate();
     else await i.deferReply({ flags: 64 });
     const cor = await corDoUsuario(i.guild, u);
-    return void (await i.editReply(edicao(await telaPar(u, alvo, cor, res(renomearShip(u, alvo, i.fields.getTextInputValue("nome"))))))), true;
+    const valor = i.fields.getTextInputValue("nome");
+    const r = acao === "sobrenome" ? escolherSobrenome(u, alvo, valor) : renomearShip(u, alvo, valor);
+    return void (await i.editReply(edicao(await telaPar(u, alvo, cor, res(r))))), true;
   }
   await (i as MessageComponentInteraction).deferUpdate();
   const cor = await corDoUsuario(i.guild, u);
@@ -141,6 +232,11 @@ export async function tratarRelacoes(i: Interaction): Promise<boolean> {
     return mostrar(telaPar(u, alvo, cor, prox ? res(pedir(u, alvo, prox)) : { tipo: "info", frase: "Vocês já chegaram ao último passo." })), true;
   }
   if (acao === "fim") return mostrar(telaConfirmarFim(u, alvo, cor)), true;
+  if (acao === "familia") return mostrar(telaFamilia(u, cor)), true;
+  if (acao === "vagas") return mostrar(telaVagas(u, cor)), true;
+  if (acao === "vaga" && i.isStringSelectMenu()) return mostrar(telaConfirmarVaga(u, i.values[0] ?? "", cor)), true;
+  if (acao === "filho") return mostrar(telaPar(u, alvo, cor, res(pedirFilho(u, alvo)))), true;
+  if (acao === "filhosim" || acao === "filhonao") return mostrar(telaPar(u, alvo, cor, res(responderFilho(u, alvo, acao === "filhosim")))), true;
   if (acao === "fimok") return mostrar(telaPar(u, alvo, cor, res(terminar(u, alvo)))), true;
   if (acao === "local" && i.isStringSelectMenu()) {
     const cidade = CIDADES.find((c) => c.chave === localDe(u).cidade);

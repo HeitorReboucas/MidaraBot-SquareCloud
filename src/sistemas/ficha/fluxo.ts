@@ -27,6 +27,7 @@ import { lerEstado } from "../../data/estado.ts";
 import { racaPorChave, rolarPotencial, sortearRaca } from "../../data/racas.ts";
 import { aviso, cartao, edicao, opcoesDeMenu, type Payload, type TipoAviso } from "../../ui/container.ts";
 import { ehEquipe } from "../equipe.ts";
+import { VAGAS, podeAssumir } from "../familia.ts";
 import { aplicarPotencial, aprovar, devolverCargos, enviarParaStaff, novaTela, pedirAjustes, recusar, topicoDe } from "./analise.ts";
 import { FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, chaveFinal, donoDe, salvarImagem } from "./dados.ts";
 import {
@@ -170,6 +171,26 @@ async function botaoDoPainel(i: ButtonInteraction<"cached">, acao: string): Prom
     const base = aparenciaLiberada ? limparPartes(dados, ["aparencia"]) : dados;
     return abrirTopico(i, RASCUNHOS.gravar(i.user.id, { ...base, usuario: i.user.id, tipo: "edicao", status: "preenchendo", criadoEm: new Date().toISOString() }));
   }
+}
+
+/**
+ * Ficha de FILHO (troca de personagem, familia.ts): quem tem nível 10+ assume uma vaga. A raça já vem da vaga (só o potencial
+ * é sorteado) e a ficha passa pela análise normal; a troca só acontece na aprovação.
+ */
+export async function criarFichaDeFilho(i: ButtonInteraction<"cached">, vagaId: string): Promise<void> {
+  const u = i.user.id;
+  const pode = podeAssumir(u);
+  if (!pode.ok) return void (await responder(i, efemera("bloqueio", pode.erro)));
+  const r = RASCUNHOS.pegar(u);
+  if (r) return void (await responder(i, efemera("aviso", r.filho === vagaId ? `Continue em <#${r.topico}>.` : `Termine (ou deixe expirar) a sua ficha em andamento antes: <#${r.topico}>.`)));
+  const vaga = VAGAS.pegar(vagaId);
+  if (!vaga) return void (await responder(i, efemera("erro", "Esse filho já foi assumido.")));
+  const reservada = vaga.reservada && vaga.reservada !== u && RASCUNHOS.pegar(vaga.reservada)?.filho === vagaId;
+  if (reservada) return void (await responder(i, efemera("bloqueio", "Alguém já está criando a ficha desse filho.")));
+  VAGAS.gravar(vagaId, { ...vaga, reservada: u });
+  // A raça é a da vaga; a rolagem antiga (do personagem atual) não vale para o filho.
+  ROLAGENS.gravar(u, { raca: vaga.raca });
+  return abrirTopico(i, RASCUNHOS.gravar(u, { usuario: u, tipo: "criacao", status: "preenchendo", criadoEm: new Date().toISOString(), raca: vaga.raca, filho: vagaId }));
 }
 
 // ---------------- Tópico ----------------

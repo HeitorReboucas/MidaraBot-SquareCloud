@@ -75,9 +75,11 @@ function limpar(v: unknown, u: string): [unknown, boolean] {
 export interface ResultadoDoReset { devolvido: number; apagados: number; limpos: number; moradias: number; posts: number }
 
 /** A parte do BANCO (sem Discord): dinheiro, empregos e a varredura. Testável sozinha. */
-export function resetarDados(u: string): Omit<ResultadoDoReset, "moradias" | "posts"> {
+export function resetarDados(u: string, opcoes: { manter?: ReadonlySet<string>; dinheiro?: boolean } = {}): Omit<ResultadoDoReset, "moradias" | "posts"> {
+  // `manter`: coleções que ficam (a troca de personagem guarda dinheiro, imóveis e a árvore); `dinheiro: false` não devolve à reserva.
+  const manter = opcoes.manter ?? new Set<string>();
   return transacao(() => {
-    const devolvido = devolverAoMiBank(u);
+    const devolvido = opcoes.dinheiro === false ? 0 : devolverAoMiBank(u);
     desligar(u);
     desligar(u, "meio");
     encerrarCriador(u);
@@ -88,7 +90,7 @@ export function resetarDados(u: string): Omit<ResultadoDoReset, "moradias" | "po
     let apagados = 0;
     let limpos = 0;
     for (const l of linhas) {
-      if (PROTEGIDAS.has(l.colecao)) continue;
+      if (PROTEGIDAS.has(l.colecao) || manter.has(l.colecao)) continue;
       const doc = JSON.parse(l.dados) as unknown;
       const deCima = !!doc && typeof doc === "object" && !Array.isArray(doc) && Object.values(doc).some((x) => x === u);
       if (idsDe(l.id).includes(u) || (deCima && APAGA_SE_CITA.has(l.colecao))) {

@@ -9,6 +9,7 @@ import { lerEstado } from "../../data/estado.ts";
 import { aviso, cartao as cartaoBase, edicao, type Payload } from "../../ui/container.ts";
 import { cargosDaFichaNova } from "../progresso.ts";
 import { creditarPersonagem } from "../economia.ts";
+import { trocarDePersonagem } from "../familia.ts";
 import { LOCAIS, cargosDeLocal, definirCidade } from "../viagem.ts";
 import type { ChaveCidade } from "../../data/cidades.ts";
 import { atualizarListaDeAparencias } from "./aparencias.ts";
@@ -198,15 +199,17 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
     if (dono && !dono.pendente) return { ok: false, erro: `**${dono.personagem}** já é de <@${dono.usuario}>. Peça ajuste na Origem.` };
   }
   const antes = FICHAS.pegar(usuario);
-  if (r.tipo === "criacao" && antes) return { ok: false, erro: "Essa pessoa já tem ficha aprovada." };
+  if (r.tipo === "criacao" && antes && !r.filho) return { ok: false, erro: "Essa pessoa já tem ficha aprovada." };
 
   const decisao: DecisaoDaStaff = { tipo: "aprovada", por: staff };
+  // Ficha de FILHO (troca de personagem, familia.ts): nasce do zero, não do personagem antigo.
+  const base = r.filho ? undefined : antes;
   const ficha: Ficha = {
-    ...(antes ?? {}),
+    ...(base ?? {}),
     ...soDados(r),
     usuario,
-    aprovadaEm: antes?.aprovadaEm ?? new Date().toISOString(),
-    aprovadaPor: antes?.aprovadaPor ?? staff,
+    aprovadaEm: base?.aprovadaEm ?? new Date().toISOString(),
+    aprovadaPor: base?.aprovadaPor ?? staff,
   };
   // Atributos evoluem fora da edição (pontos de nível): a edição aprovada não volta o que já subiu.
   if (r.tipo === "edicao" && antes?.potencial) ficha.atributos = antes.atributos;
@@ -231,6 +234,11 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
     delete ficha.perdidaAvisada;
   }
 
+  // Troca de personagem: o antigo vira NPC na árvore e a herança passa (antes de gravar a ficha nova).
+  if (r.filho && antes) {
+    const t = trocarDePersonagem(usuario, r.filho, antes);
+    if (!t.ok) return t;
+  }
   await publicarFicha(guild, ficha);
   FICHAS.gravar(usuario, ficha);
   RASCUNHOS.apagar(usuario);
@@ -240,8 +248,8 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
   if (r.tipo === "criacao") {
     await devolverCargos(guild, usuario, ficha.cidade);
     await cargosDaFichaNova(guild, usuario);
-    // Economia: +2.000 M¥ por personagem novo, 500 para o jogador e 1.500 para a reserva do MiBank.
-    creditarPersonagem(usuario);
+    // Economia: o personagem novo recebe o inicial (o filho não: ele herda).
+    if (!r.filho) creditarPersonagem(usuario);
   }
   await marcarCartao(guild, r, decisao);
   await fecharTopico(guild, r, await avisoDeDecisao(r, decisao));

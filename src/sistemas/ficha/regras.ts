@@ -128,6 +128,8 @@ export interface Rascunho extends Partial<DadosDoPersonagem> {
   motivo?: string;
   /** Cartão no 📥・análise-de-fichas. */
   analise?: string;
+  /** Ficha de FILHO (troca de personagem, familia.ts): a vaga assumida. A raça já vem dela. */
+  filho?: string;
   criadoEm: string;
 }
 
