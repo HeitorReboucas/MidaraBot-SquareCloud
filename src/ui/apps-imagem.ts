@@ -285,9 +285,9 @@ export async function desenharMatch(cor: number, hora: string, p: PerfilNaTela |
 // ---------------- 🗺️ MiMap: o mapa ilustrado ----------------
 
 /** O mapa do Japão (arte do Codex, lote 22). */
-const ARTE_DO_MAPA = path.join(RAIZ, "assets", "celular", "mapa.webp");
+export const ARTE_DO_MAPA = path.join(RAIZ, "assets", "celular", "mapa.webp");
 /** Onde fica cada cidade NA ARTE (1024 × 1536), ao pé do marco desenhado, e de que lado vai o nome (Kanto é apertado). */
-const PINOS: Record<string, { x: number; y: number; lado: "esq" | "dir" | "baixo" | "cima" }> = {
+export const PINOS: Record<string, { x: number; y: number; lado: "esq" | "dir" | "baixo" | "cima" }> = {
   sapporo: { x: 722, y: 372, lado: "baixo" }, hanazono: { x: 640, y: 822, lado: "esq" }, tokyo: { x: 770, y: 868, lado: "dir" },
   yokohama: { x: 712, y: 952, lado: "baixo" }, kyoto: { x: 392, y: 968, lado: "cima" }, osaka: { x: 322, y: 1058, lado: "esq" },
 };

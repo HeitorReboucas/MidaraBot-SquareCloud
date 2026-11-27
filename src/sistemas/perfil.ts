@@ -4,6 +4,7 @@
 // da ficha (src/sistemas/cor-pessoal.ts): a barra do container e a imagem.
 //
 // IDs dos botões: perfil:mochila:<usuário dono da ficha> | perfil:patrimonio:<usuário dono da ficha>
+//                 perfil:voltar[:<dono da ficha>] (o "↩️ Perfil" das telas que abrem do perfil: Acessórios, Relações, Hoje)
 
 import { PRESENTES_POR_SEMANA, afinidadeEntre, textoDeCoracoes } from "./afinidade.ts";
 import { localDe, MEIOS, nomeDaCidade, ondeEsta, veiculosDe } from "./viagem.ts";
@@ -40,7 +41,7 @@ function nivelDaImagem(u: string): DadosDaImagem["nivel"] {
 }
 
 /** Vida, fome, sede, energia, higiene e os debuffs (src/sistemas/necessidades.ts). */
-function corpoDaImagem(u: string): Pick<DadosDaImagem, "corpo" | "efeitos"> {
+export function corpoDaImagem(u: string): Pick<DadosDaImagem, "corpo" | "efeitos"> {
   const n = necessidadesDe(u);
   const vidaMax = vidaMaximaDe(u);
   return {
@@ -132,6 +133,9 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
   ], { anexos: [arquivo], efemera: true, modulo: "perfil" });
 }
 
+/** O "↩️ Perfil" das telas que abrem do perfil (Acessórios, Relações, Hoje): volta ao perfil de `dono` (padrão: quem clicou). */
+export const botaoDoPerfil = (dono?: string, rotulo = "Perfil") => botao({ id: dono ? `perfil:voltar:${dono}` : "perfil:voltar", rotulo, emoji: "↩️" });
+
 export const semFicha = (usuario: string, proprio: boolean): Payload =>
   cartao("aviso", [aviso("info", proprio
     ? `Você ainda não tem ficha aprovada ${kaomoji("timido", usuario)} Crie a sua no painel de fichas.`
@@ -147,6 +151,13 @@ export async function perfilDe(usuario: string, quemVe: string, cor: number = CO
 export async function tratarPerfil(i: Interaction): Promise<boolean> {
   if (!i.isButton() || !i.customId.startsWith("perfil:")) return false;
   const [, acao, dono] = i.customId.split(":");
+  // ↩️ Perfil: as telas que abrem do perfil (efêmeras) voltam a ser ele, no lugar.
+  if (acao === "voltar") {
+    await i.deferUpdate();
+    const de = dono || i.user.id;
+    await i.editReply(edicao(await perfilDe(de, i.user.id, await corDoUsuario(i.guild, de))));
+    return true;
+  }
   if ((acao !== "mochila" && acao !== "patrimonio") || !dono) return true;
   const f = FICHAS.pegar(dono);
   if (!f) {

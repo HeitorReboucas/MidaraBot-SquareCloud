@@ -59,7 +59,7 @@ const PASSO = ALTURA_CAIXA + ALTURA_NOME + 12;
 const ALTURA_PAINEL = PAD_PAINEL + LINHAS * PASSO + 54;
 const A = TOPO_PAINEL + ALTURA_PAINEL + PAD;
 
-const RARIDADE: Record<RaridadeNaGrade, { borda: string; fundo: string; nome: string }> = {
+export const RARIDADE: Record<RaridadeNaGrade, { borda: string; fundo: string; nome: string }> = {
   antigo: { borda: "#B7A9B3", fundo: "#F4EFF3", nome: "antigo" },
   comum: { borda: "#C9B7C3", fundo: "#FBF6F9", nome: "comum" },
   incomum: { borda: "#5DB97C", fundo: "#EEF9F1", nome: "incomum" },

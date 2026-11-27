@@ -5,13 +5,16 @@
 //   - LIMPAR: na 🧺 Lavanderia Bolhas (Hanazono), M¥ 60 por peça suja, para o caixa dela (botão no cartão fixado); ou
 //     DE GRAÇA em casa, numa moradia onde você mora, na cidade dela, com 🚿 Banheiro nível 2 ou mais e com luz.
 //
+// Tela: IMAGEM (src/ui/acessorios-imagem.ts) com os 3 espaços, o bônus e a sujeira; menus e botões embaixo; ↩️ Perfil volta.
 // IDs: aces:ver | aces:equipar:<nome do item> | aces:tirar (menu) | aces:casa | aces:lav:<carteira|banco> | aces:lavanderia
 
-import { ButtonStyle, MessageFlags, type Interaction, type MessageComponentInteraction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction, type MessageComponentInteraction } from "discord.js";
 import { transacao } from "../data/banco.ts";
 import { MARCAS, TIERS_DE_ACESSORIO, itemPorId } from "../data/itens.ts";
-import { aviso, barra, botao, cartao, edicao, linha, menu, texto, type Payload, type TipoAviso } from "../ui/container.ts";
-import { ACESSORIOS, BONUS_MAXIMO, ESPACOS, ESTILOS, SUJO, acessoriosDe, bonusDeAcessorios, equipados, sujeiraDe } from "./acessorios-dados.ts";
+import { aviso, botao, cartao, edicao, imagem, linha, menu, texto, type Payload, type TipoAviso } from "../ui/container.ts";
+import { desenharAcessorios } from "../ui/acessorios-imagem.ts";
+import { botaoDoPerfil } from "./perfil.ts";
+import { ACESSORIOS, BONUS_MAXIMO, ESPACOS, ESTILOS, SUJO, acessoriosDe, bonusDeAcessorios, equipados, estaSujo, sujeiraDe } from "./acessorios-dados.ts";
 import { nivelDo, semLuz } from "./casa-efeitos.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { SemSaldo, mover } from "./economia.ts";
@@ -166,28 +169,39 @@ export function limparNaLavanderia(u: string, de: "carteira" | "banco"): Resulta
 
 export async function telaAcessorios(u: string, cor: number, recado?: Recado, naLavanderia = false): Promise<Payload> {
   const a = acessoriosDe(u);
-  const linhas = a.espacos.map((id, n) => {
-    const c = itemPorId(id);
-    if (!id || !c?.acessorio) return `**${n + 1}.** ・ -# vazio`;
-    const e = ESTILOS[c.acessorio.estilo];
-    const s = sujeiraDe(a, id);
-    const t = TIERS_DE_ACESSORIO[c.acessorio.tier];
-    return `**${n + 1}.** ${c.emoji} **${c.nome}** ・ ${t.marca} ${t.nome} ・ ${e.emoji} +${t.bonus} ${ATRIBUTO[e.atributo]}\n-# ${MARCAS[c.acessorio.estilo][c.acessorio.tier]} ・ suja ${t.suja}× o normal\n🧺 Sujeira ${barra(s / 100)} **${Math.floor(s)}**${s >= SUJO ? " ・ ⚠️ **suja: sem bônus**" : ""}`;
+  // A imagem (src/ui/acessorios-imagem.ts) mostra os 3 espaços, o bônus de agora e a sujeira: o texto não repete.
+  const png = await desenharAcessorios(cor, {
+    titulo: `Acessórios de ${FICHAS.pegar(u)?.nome ?? "você"}`,
+    sub: `o bônus soma no atributo em tudo ・ sujo (${SUJO}+), o bônus some até limpar`,
+    espacos: a.espacos.map((id) => {
+      const c = itemPorId(id);
+      if (!id || !c?.acessorio) return null;
+      const e = ESTILOS[c.acessorio.estilo];
+      const t = TIERS_DE_ACESSORIO[c.acessorio.tier];
+      return {
+        emoji: c.emoji, nome: c.nome, tier: t.nome, raridade: t.raridade, marca: MARCAS[c.acessorio.estilo][c.acessorio.tier],
+        estilo: { emoji: e.emoji, nome: e.nome }, bonus: `+${t.bonus} ${ATRIBUTO[e.atributo]}`, sujeira: sujeiraDe(a, id), sujo: estaSujo(a, id),
+      };
+    }),
+    atributos: (Object.keys(ESTILOS) as (keyof typeof ESTILOS)[]).map((k) => ({ emoji: ESTILOS[k].emoji, nome: ATRIBUTO[ESTILOS[k].atributo], bonus: bonusDeAcessorios(u, ESTILOS[k].atributo) })),
+    maximo: BONUS_MAXIMO, sujo: SUJO,
+    rodape: `Limpar: de graça em casa (🚿 Banheiro ${BANHEIRO_QUE_LIMPA}+, com luz) ou na Lavanderia Bolhas (Hanazono), ${ienes(PRECO_DA_LIMPEZA)} por peça`,
   });
-  const bonus = (Object.keys(ESTILOS) as (keyof typeof ESTILOS)[]).map((k) => [ESTILOS[k], bonusDeAcessorios(u, ESTILOS[k].atributo)] as const).filter(([, b]) => b);
   const mochila = mochilaDe(u).itens.filter((x) => itemPorId(x.id)?.acessorio);
   const casa = casaQueLimpa(u);
+  const nSujos = sujos(u).length;
   const ocupados = a.espacos.map((id, n) => [id, n] as const).filter(([id]) => id);
+  const cheio = a.espacos.every(Boolean);
+  const descricao = `Acessórios: ${a.espacos.map((id) => itemPorId(id)?.nome ?? "vazio").join(", ")}`;
   return cartao(cor, [
-    texto(`## 🎀 Acessórios\n-# ${ESPACOS} espaços ・ o bônus soma no atributo em tudo, até passando do potencial (até +${BONUS_MAXIMO} por atributo) ・ sujo (${SUJO}+), o bônus some`),
+    imagem("attachment://acessorios.webp", descricao),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    texto(linhas.join("\n")),
-    texto(bonus.length ? `-# Bônus agora: ${bonus.map(([e, b]) => `${e.emoji} +${b} ${ATRIBUTO[e.atributo]} (${e.onde})`).join(" ・ ")}` : "-# Nenhum bônus agora."),
-    mochila.length ? menu("aces:equipar", "🎀 Equipar da mochila", mochila.slice(0, 25).map((x) => {
+    mochila.length ? menu("aces:equipar", cheio ? "🎀 Equipar (tire um antes: os 3 estão ocupados)" : "🎀 Equipar da mochila", mochila.slice(0, 25).map((x) => {
       const c = itemPorId(x.id)!;
       const t = TIERS_DE_ACESSORIO[c.acessorio!.tier];
-      return { valor: x.nome, rotulo: x.nome, emoji: x.emoji ?? undefined, descricao: `${t.marca} ${t.nome} ・ +${t.bonus} ${ATRIBUTO[ESTILOS[c.acessorio!.estilo].atributo]} ・ tem ${x.qtd}` };
-    })) : null,
+      return { valor: x.nome, rotulo: x.nome, emoji: x.emoji ?? undefined, descricao: `${t.nome} ・ +${t.bonus} ${ATRIBUTO[ESTILOS[c.acessorio!.estilo].atributo]} ・ tem ${x.qtd}` };
+    })) : texto("-# Nenhum acessório na mochila: compre no Shopping, na Boutique Harajuku, na Galeria Midōsuji..."),
+    ocupados.length ? menu("aces:tirar", "↩️ Tirar um acessório (volta para a mochila)", ocupados.map(([id, n]) => ({ valor: String(n), rotulo: itemPorId(id)!.nome, emoji: itemPorId(id)!.emoji, descricao: `Espaço ${n + 1}` }))) : null,
     menu("aces:conj", "🧥 Conjuntos (trocar tudo com um clique)", Array.from({ length: CONJUNTOS }, (_, n) => {
       const c = a.conjuntos?.[n];
       const emojis = c?.filter(Boolean).map((id) => itemPorId(id)?.emoji ?? "🎀").join(" ");
@@ -196,15 +210,17 @@ export async function telaAcessorios(u: string, cor: number, recado?: Recado, na
         { valor: `salvar:${n}`, rotulo: `Salvar o atual como conjunto ${n + 1}`, emoji: "💾", descricao: c ? `Substitui: ${emojis || "vazio"}` : "Espaço livre" },
       ];
     }).flat()),
-    ocupados.length ? menu("aces:tirar", "↩️ Tirar um acessório", ocupados.map(([id, n]) => ({ valor: String(n), rotulo: itemPorId(id)!.nome, emoji: itemPorId(id)!.emoji }))) : null,
     naLavanderia
       ? linha(
-        botao({ id: "aces:lav:carteira", rotulo: `Limpar (${ienes(PRECO_DA_LIMPEZA)} cada) com a carteira`, emoji: "💴", estilo: ButtonStyle.Success, desativado: !sujos(u).length }),
-        botao({ id: "aces:lav:banco", rotulo: "Com a conta", emoji: "🏦", desativado: !sujos(u).length }),
+        botao({ id: "aces:lav:carteira", rotulo: nSujos ? `Limpar ${nSujos} (${ienes(PRECO_DA_LIMPEZA * nSujos)}) com a carteira` : "Nada para limpar", emoji: "💴", estilo: ButtonStyle.Success, desativado: !nSujos }),
+        botao({ id: "aces:lav:banco", rotulo: "Com a conta", emoji: "🏦", desativado: !nSujos }),
+        botaoDoPerfil(),
       )
-      : linha(botao({ id: "aces:casa", rotulo: casa ? "Limpar em casa (grátis)" : `Em casa: Banheiro ${BANHEIRO_QUE_LIMPA}+`, emoji: "🧼", estilo: ButtonStyle.Success, desativado: !casa || !sujos(u).length })),
-    texto(`-# Também dá para limpar na 🧺 Lavanderia Bolhas (Hanazono): ${ienes(PRECO_DA_LIMPEZA)} por peça.`),
-  ], { efemera: true, modulo: "mochila" });
+      : linha(
+        botao({ id: "aces:casa", rotulo: !nSujos ? "Tudo limpo" : casa ? "Limpar em casa (grátis)" : `Em casa: Banheiro ${BANHEIRO_QUE_LIMPA}+`, emoji: "🧼", estilo: ButtonStyle.Success, desativado: !casa || !nSujos }),
+        botaoDoPerfil(),
+      ),
+  ], { anexos: [new AttachmentBuilder(png, { name: "acessorios.webp" })], efemera: true, modulo: "mochila" });
 }
 
 /** Trata `aces:*`. Devolve true se era nosso. */

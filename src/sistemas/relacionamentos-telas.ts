@@ -2,6 +2,7 @@
 // abrir uma relação) pelo /perfil, e 💞 Relação com uma pessoa (o /perfil dela): pedir o próximo passo, encontro, ship,
 // torcida e terminar. Tudo efêmero; os avisos para o outro vão pelo MiChat.
 //
+// A lista e a relação com uma pessoa são IMAGENS (src/ui/relacoes-imagem.ts); ↩️ Perfil volta ao /perfil (o seu, ou o da pessoa).
 // IDs: rel:ver | rel:par:<alvo> | rel:resp (menu a|r:<pedido>) | rel:enc (menu: aceitar encontro) | rel:abrir (menu)
 //      rel:pedir:<alvo> | rel:fim:<alvo> | rel:fimok:<alvo> | rel:ranking | rel:local:<alvo> (menu do lugar)
 //      rel:shipcom:<alvo> (menu de usuário) | rel:nome:<alvo> (formulário relform:nome:<alvo>)
@@ -14,11 +15,14 @@ import { CIDADES } from "../data/cidades.ts";
 import { lerEstado } from "../data/estado.ts";
 import { aviso, botao, cartao, divisoria, edicao, linha, menu, secao, texto, type Payload, type TipoAviso } from "../ui/container.ts";
 import { lista } from "../ui/enfeites.ts";
-import { afinidadeEntre, textoDeCoracoes } from "./afinidade.ts";
+import { MAX_AFINIDADE, POR_CORACAO, afinidadeEntre } from "./afinidade.ts";
+import { NA_TELA, desenharPar, desenharRelacoes } from "../ui/relacoes-imagem.ts";
+import { botaoDoPerfil } from "./perfil.ts";
+import { caminhoDaImagem } from "./ficha/dados.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import {
-  ENCONTROS, MELHORES_AMIGOS, PEDIDOS, STATUS, aceitarEncontro, convidarEncontro, encontrosPara, nomeDoShip, pedidosPara, pedir, proximoPasso,
+  ENCONTROS, MELHORES_AMIGOS, ORDEM, PEDIDOS, STATUS, aceitarEncontro, convidarEncontro, encontrosPara, nomeDoShip, pedidosPara, pedir, proximoPasso,
   rankingDeShips, relacaoEntre, relacoesDe, renomearShip, responder, shippa, shippar, terminar, torcidaDe, type Resultado,
 } from "./relacionamentos.ts";
 import { localDe } from "./viagem.ts";
@@ -39,32 +43,60 @@ const res = (r: Resultado): Recado => (r.ok ? { tipo: "sucesso", frase: r.frase 
 const rotuloDo = (status: keyof typeof STATUS, af: number) =>
   status === "amizade" && af >= MELHORES_AMIGOS ? "🫶 Melhores amigos" : `${STATUS[status].emoji} ${STATUS[status].nome}`;
 
+const foto = (u: string) => caminhoDaImagem(FICHAS.pegar(u)?.aparencia);
+const webp = (b: Buffer, nome: string) => new AttachmentBuilder(b, { name: nome });
+/** "🫶 Melhores amigos" → emoji e nome separados (para a pílula da imagem). */
+const partesDo = (rotulo: string) => {
+  const [emoji = "🤝", ...nome] = rotulo.split(" ");
+  return { emoji, nome: nome.join(" ") };
+};
+
 export async function telaRelacoes(u: string, cor: number, recado?: Recado): Promise<Payload> {
   const minhas = relacoesDe(u).sort(([a], [b]) => afinidadeEntre(u, b) - afinidadeEntre(u, a));
   const pedidos = pedidosPara(u);
   const convites = encontrosPara(u);
+  // A imagem (src/ui/relacoes-imagem.ts) mostra as relações, os corações e os ships: o texto só traz pedidos e convites.
+  const img = await desenharRelacoes(cor, {
+    titulo: `Relações de ${nomeDe(u)}`,
+    sub: "a afinidade sobe com presentes, RP juntos, encontros e MiChat",
+    chips: [
+      ...(pedidos.length ? [{ emoji: "📨", texto: `${pedidos.length} pedido${pedidos.length > 1 ? "s" : ""}` }] : []),
+      ...(convites.length ? [{ emoji: "🌸", texto: `${convites.length} convite${convites.length > 1 ? "s" : ""}` }] : []),
+      { emoji: "💗", texto: String(minhas.length) },
+    ],
+    relacoes: minhas.slice(0, NA_TELA).map(([o, r]) => {
+      const af = afinidadeEntre(u, o);
+      return {
+        nome: nomeDe(o), foto: foto(o), status: partesDo(rotuloDo(r.status, af)), romance: STATUS[r.status].romance, afinidade: af,
+        ship: STATUS[r.status].romance ? r.ship ?? nomeDoShip(u, o) : null,
+      };
+    }),
+    mais: Math.max(0, minhas.length - NA_TELA),
+    vazio: "Nenhuma relação ainda: abra o /perfil de alguém e toque em Relação",
+    max: MAX_AFINIDADE, porCoracao: POR_CORACAO,
+  });
   return cartao(cor, [
-    texto(`## 💞 Relações de ${nomeDe(u)}\n-# A barra é a afinidade: presentes, RP juntos, encontros e MiChat sobem.`),
+    imagem("attachment://relacoes.webp", `Relações de ${nomeDe(u)}: ${minhas.map(([o]) => nomeDe(o)).join(", ") || "nenhuma"}`.slice(0, 1000)),
     recado ? aviso(recado.tipo, recado.frase) : null,
     pedidos.length ? secao("📨", "Pedidos para você", lista(pedidos.map(([, p]) => `${STATUS[p.tipo].emoji} **${nomeDe(p.de)}** → ${p.para === u ? "você" : nomeDe(p.para)}: ${STATUS[p.tipo].acao.toLowerCase()}${p.para === u ? "" : " (precisa do seu sim)"}`))) : null,
     convites.length ? secao("🌸", "Convites de encontro", lista(convites.map(([, e]) => `**${nomeDe(e.de)}** em **${e.lugar}**`))) : null,
-    secao("💗", "Suas relações", minhas.length
-      ? lista(minhas.slice(0, 15).map(([o, r]) => `${rotuloDo(r.status, afinidadeEntre(u, o))} ・ **${nomeDe(o)}**${r.ship ? ` ・ 💘 ${r.ship}` : ""}\n${textoDeCoracoes(afinidadeEntre(u, o))}`))
-      : "Nenhuma ainda. Abra o `/perfil` de alguém → 💞 Relação."),
-    divisoria(),
     pedidos.length ? menu("rel:resp", "📨 Responder um pedido", pedidos.slice(0, 12).flatMap(([id, p]) => [
       { valor: `a:${id}`, rotulo: `Aceitar: ${nomeDe(p.de)} (${STATUS[p.tipo].nome})`, emoji: "✅" },
       { valor: `r:${id}`, rotulo: `Recusar: ${nomeDe(p.de)} (${STATUS[p.tipo].nome})`, emoji: "❌" },
     ])) : null,
     convites.length ? menu("rel:enc", "🌸 Aceitar um encontro", convites.slice(0, 25).map(([, e]) => ({ valor: e.de, rotulo: `${nomeDe(e.de)} em ${e.lugar}`.slice(0, 100), emoji: "🌸" }))) : null,
-    minhas.length ? menu("rel:abrir", "💞 Abrir uma relação", minhas.slice(0, 25).map(([o, r]) => ({ valor: o, rotulo: nomeDe(o).slice(0, 100), emoji: STATUS[r.status].emoji }))) : null,
+    minhas.length ? menu("rel:abrir", "💞 Abrir uma relação", minhas.slice(0, 25).map(([o, r]) => ({
+      valor: o, rotulo: nomeDe(o).slice(0, 100), emoji: STATUS[r.status].emoji,
+      descricao: `${partesDo(rotuloDo(r.status, afinidadeEntre(u, o))).nome} ・ afinidade ${afinidadeEntre(u, o)}`,
+    }))) : null,
     linha(
       botao({ id: "rel:familia", rotulo: "Minha família", emoji: "🌳", estilo: ButtonStyle.Primary }),
       botao({ id: "rel:vagas", rotulo: `Filhos esperando (${vagasAbertas().length})`, emoji: "👶" }),
-      botao({ id: "rel:ranking", rotulo: "Ships mais shippados", emoji: "🏆" }),
+      botao({ id: "rel:ranking", rotulo: "Ships", emoji: "🏆" }),
       botao({ id: "rel:ver", rotulo: "Atualizar", emoji: "🔄" }),
+      botaoDoPerfil(),
     ),
-  ], { efemera: true, modulo: "perfil" });
+  ], { anexos: [webp(img, "relacoes.webp")], efemera: true, modulo: "perfil" });
 }
 
 export async function telaPar(u: string, alvo: string, cor: number, recado?: Recado): Promise<Payload> {
@@ -78,26 +110,39 @@ export async function telaPar(u: string, alvo: string, cor: number, recado?: Rec
   const canais = lerEstado().canais;
   const lugares = (cidade?.lugares ?? []).filter((l) => canais[`${cidade!.chave}_${l.slug}`]).slice(0, 25);
   const fas = torcidaDe(u, alvo);
+  const atual = r ? STATUS[r.status].ordem : 0;
+  // A imagem (src/ui/relacoes-imagem.ts): os dois, a afinidade, a escada do status e as notas.
+  const img = await desenharPar(cor, {
+    eu: { nome: nomeDe(u), foto: foto(u) }, outro: { nome: nomeDe(alvo), foto: foto(alvo) },
+    status: r ? partesDo(rotuloDo(r.status, af)) : null,
+    afinidade: af, max: MAX_AFINIDADE, porCoracao: POR_CORACAO,
+    degraus: ORDEM.map((s) => ({
+      emoji: STATUS[s].emoji, nome: STATUS[s].nome, afinidade: STATUS[s].afinidade,
+      estado: STATUS[s].ordem < atual ? "feito" as const : STATUS[s].ordem === atual ? "atual" as const : s === prox ? "proximo" as const : "depois" as const,
+    })),
+    notas: [
+      romance ? `💘 Ship: ${r!.ship ?? nomeDoShip(u, alvo)} ・ ${fas} pessoa(s) shippam vocês` : fas ? `💘 ${fas} pessoa(s) shippam vocês` : null,
+      aberto ? `📨 Pedido aberto: ${STATUS[aberto.tipo].acao.toLowerCase()} (esperando ${aberto.precisa.filter((x) => !aberto.aceitaram.includes(x)).map(nomeDe).join(", ")})` : null,
+      encontro && encontro.ate > Date.now() ? `🌸 Encontro em ${encontro.lugar}: ${encontro.aceito ? "aceito, escrevam o RP lá" : "esperando resposta"}` : null,
+      prox ? `${STATUS[prox].emoji} Próximo passo: ${STATUS[prox].acao.toLowerCase()} (afinidade ${STATUS[prox].afinidade}${prox === "noivado" ? " e a Aliança" : prox === "casamento" ? " e 3 dias de noivado" : ""})` : null,
+    ].filter((x): x is string => !!x),
+  });
   return cartao(cor, [
-    texto(`## 💞 Você e ${nomeDe(alvo)}\n${r ? rotuloDo(r.status, af) : "Ainda sem relação"} ・ afinidade **${af}**/1.000\n${textoDeCoracoes(af)}`),
+    imagem("attachment://relacao.webp", `Você e ${nomeDe(alvo)}: ${r ? STATUS[r.status].nome : "sem relação"}, afinidade ${af}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    romance ? texto(`💘 Ship: **${r!.ship ?? nomeDoShip(u, alvo)}** ・ ${fas} pessoa(s) shippam vocês`) : fas ? texto(`💘 ${fas} pessoa(s) shippam vocês`) : null,
-    aberto ? texto(`-# 📨 Pedido aberto: ${STATUS[aberto.tipo].acao.toLowerCase()} (esperando ${aberto.precisa.filter((x) => !aberto.aceitaram.includes(x)).map(nomeDe).join(", ")})`) : null,
-    encontro && encontro.ate > Date.now() ? texto(`-# 🌸 Encontro em **${encontro.lugar}**: ${encontro.aceito ? "aceito, escrevam o RP lá" : "esperando resposta"}`) : null,
-    prox ? texto(`-# Próximo passo: ${STATUS[prox].emoji} ${STATUS[prox].acao.toLowerCase()} (afinidade ${STATUS[prox].afinidade}${prox === "noivado" ? ", 💍 Aliança" : prox === "casamento" ? ", 3 dias de noivado" : ""})`) : null,
-    divisoria(),
     linha(
       ...(prox ? [botao({ id: `rel:pedir:${alvo}`, rotulo: STATUS[prox].acao, emoji: STATUS[prox].emoji, estilo: ButtonStyle.Success, desativado: !!aberto || af < STATUS[prox].afinidade })] : []),
       ...(romance ? [botao({ id: `rel:nome:${alvo}`, rotulo: "Nome do ship", emoji: "✏️" })] : []),
       ...(r ? [botao({ id: `rel:fim:${alvo}`, rotulo: romance ? "Terminar" : "Desfazer amizade", emoji: "💔", estilo: ButtonStyle.Danger })] : []),
       botao({ id: "rel:ver", rotulo: "Minhas relações", emoji: "💞" }),
+      botaoDoPerfil(alvo, `Perfil de ${nomeDe(alvo)}`.slice(0, 80)),
     ),
     familiaDoPar(u, alvo),
     lugares.length ? menu(`rel:local:${alvo}`, `🌸 Convidar para um encontro (${cidade!.nome})`, lugares.map((l) => ({ valor: l.slug, rotulo: l.titulo.slice(0, 100), emoji: l.emoji }))) : null,
     new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(
       new UserSelectMenuBuilder().setCustomId(`rel:shipcom:${alvo}`).setPlaceholder(`💘 Shippar ${nomeDe(alvo)} com… (escolha a pessoa)`.slice(0, 150)),
     ),
-  ], { efemera: true, modulo: "perfil" });
+  ], { anexos: [webp(img, "relacao.webp")], efemera: true, modulo: "perfil" });
 }
 
 /** A linha da família no 💞 Relação: ter um filho (noivos e casados), responder o pedido e o sobrenome (casados). */

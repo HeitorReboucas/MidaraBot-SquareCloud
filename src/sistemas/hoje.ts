@@ -3,12 +3,18 @@
 // opcional por DM (desligado por padrão: notificação continua no celular; quem liga recebe uma DM por dia com o que venceu).
 // Abre pelo /perfil e pela tela inicial do /celular.
 //
-// IDs: hoje:ver | hoje:comer | hoje:resgatar:<d|s>:<missão> | hoje:conquistas | hoje:aviso (liga/desliga o resumo)
+// A tela é uma IMAGEM (src/ui/hoje-imagem.ts, pedido do dono 27/11/2026): agenda, corpo, missões e conquistas; botões embaixo.
+// IDs (o último pedaço é a ORIGEM: p = /perfil, c = celular; sem ele, perfil): hoje:ver:<o> | hoje:comer:<o> |
+//      hoje:resgatar:<d|s>:<missão>:<o> | hoje:conquistas:<o> | hoje:aviso:<o> (liga/desliga o resumo)
+// Do perfil, a última linha tem "↩️ Perfil"; do celular, a navegação dele (🏠 Início).
 
-import { ButtonStyle, type Client, type Interaction, type MessageComponentInteraction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, type Client, type Interaction, type MessageComponentInteraction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import { itemPorId } from "../data/itens.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, secao, texto, type Payload, type TipoAviso } from "../ui/container.ts";
+import { aviso, botao, cartao, edicao, imagem, linha, texto, type Payload, type TipoAviso } from "../ui/container.ts";
+import { desenharConquistas, desenharHoje, type MissaoNoPainel } from "../ui/hoje-imagem.ts";
+import { botaoDoPerfil, corpoDaImagem } from "./perfil.ts";
+import { navegacao } from "./celular/nav.ts";
 import { lista } from "../ui/enfeites.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { semLuz } from "./casa-efeitos.ts";
@@ -19,10 +25,10 @@ import { empregoDe } from "./empregos.ts";
 import { aulasHoje, limiteDeAulas } from "./estudos.ts";
 import { matriculaAtiva } from "./estudos-dados.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { CONQUISTAS_LISTA, GRUPOS_DE_CONQUISTA, conferirConquistas, conquistasDe, marcarResgate, missoesDe, type MissaoAgora, type Pode } from "./missoes.ts";
+import { CONQUISTAS_LISTA, GRUPOS_DE_CONQUISTA, conferirConquistas, conquistasDe, conquistasRecentes, marcarResgate, missoesDe, type MissaoAgora, type Pode } from "./missoes.ts";
 import { consumiveisDe, consumirUm, ienes, mochilaDe } from "./mochila.ts";
 import { MORADIAS_, moraEm } from "./moradia.ts";
-import { necessidadesDe, textoDoCorpo } from "./necessidades.ts";
+import { necessidadesDe } from "./necessidades.ts";
 import { PROGRESSO, nivelDe, progressoDe, sincronizarCargosDoNivel } from "./progresso.ts";
 import { tierDe } from "./celular/dados.ts";
 import { conferirMarcos } from "./marcos.ts";
@@ -66,10 +72,18 @@ export function pendencias(u: string, agora = Date.now()): { linhas: string[]; u
   return { linhas, urgentes };
 }
 
-const textoDaMissao = (m: MissaoAgora) =>
-  `${m.resgatada ? "✅" : m.pronta ? "🎁" : m.emoji} ${m.texto} ・ **${m.feito}/${m.meta}**${m.resgatada ? "" : ` ・ +${m.xp} XP e ${ienes(m.ienes)}`}`;
+/** De onde a tela Hoje foi aberta: p = /perfil, c = celular (muda só a última linha: ↩️ Perfil ou 🏠 Início). */
+export type OrigemDoHoje = "p" | "c";
+const origemDe = (x: string | undefined): OrigemDoHoje => (x === "c" ? "c" : "p");
+/** A última linha: volta para o perfil ou a navegação do celular. */
+const voltar = (o: OrigemDoHoje, ...extras: ReturnType<typeof botao>[]) => (o === "c" ? navegacao(null, ...extras) : linha(...extras, botaoDoPerfil()));
 
-export async function telaHoje(u: string, cor: number, recado?: Recado, agora = Date.now()): Promise<Payload> {
+const naImagem = (m: MissaoAgora): MissaoNoPainel => ({
+  emoji: m.emoji, texto: m.texto, feito: m.feito, meta: m.meta, premio: `+${m.xp} XP ・ ${ienes(m.ienes)}`,
+  estado: m.resgatada ? "resgatada" : m.pronta ? "pronta" : "andando",
+});
+
+export async function telaHoje(u: string, cor: number, recado?: Recado, agora = Date.now(), o: OrigemDoHoje = "p"): Promise<Payload> {
   const f = FICHAS.pegar(u);
   if (!f) return cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true });
   const novas = [...conferirConquistas(u, nivelDe(progressoDe(u).xp).nivel, agora), ...conferirMarcos(u, agora)];
@@ -78,41 +92,47 @@ export async function telaHoje(u: string, cor: number, recado?: Recado, agora = 
   const prontas = missoes.filter((m) => m.pronta && !m.resgatada);
   const ligado = !!AVISOS.pegar(u)?.ligado;
   const comidas = consumiveisDe(mochilaDe(u)).length > 0;
+  const minhas = conquistasDe(u);
+  // A imagem (src/ui/hoje-imagem.ts) mostra agenda, corpo, missões e conquistas: o texto não repete.
+  const png = await desenharHoje(cor, {
+    titulo: `Hoje, ${f.nome}`, data: data(agora),
+    urgentes: p.urgentes, agenda: p.linhas, vazio: "🌸 Nada marcado. Que tal um RP na cidade?",
+    ...corpoDaImagem(u),
+    dia: missoes.filter((m) => m.periodo === "d").map(naImagem),
+    semana: missoes.filter((m) => m.periodo === "s").map(naImagem),
+    conquistas: { tem: minhas.length, de: CONQUISTAS_LISTA.length, selos: conquistasRecentes(u).slice(0, 12).map((c) => c.emoji) },
+  });
+  const resumo = [...p.urgentes, ...p.linhas, ...missoes.map((m) => `${m.texto} ${m.feito}/${m.meta}`)].join("; ");
   return cartao(cor, [
-    texto(`## 📅 Hoje, ${f.nome}\n-# ${data(agora)} ・ o que fazer, o que vence e as suas missões`),
+    imagem("attachment://hoje.webp", `Hoje: ${resumo}`.slice(0, 1000)),
     recado ? aviso(recado.tipo, recado.frase) : null,
     novas.length ? aviso("sucesso", `Conquista nova: ${novas.map((c) => `${c.emoji} **${c.nome}**`).join(", ")}!`) : null,
-    p.urgentes.length ? aviso("aviso", p.urgentes.join("\n")) : null,
-    secao("🗓️", "Agenda", p.linhas.length ? lista(p.linhas) : "Nada marcado. Que tal um RP na cidade?"),
-    texto(textoDoCorpo(u, agora)),
-    divisoria(),
-    secao("🎯", "Missões do dia", lista(missoes.filter((m) => m.periodo === "d").map(textoDaMissao))),
-    secao("🗓️", "Missões da semana", lista(missoes.filter((m) => m.periodo === "s").map(textoDaMissao))),
-    prontas.length ? linha(...prontas.slice(0, 5).map((m) => botao({ id: `hoje:resgatar:${m.periodo}:${m.id}`, rotulo: `Resgatar: ${m.texto.slice(0, 40)}`, emoji: "🎁", estilo: ButtonStyle.Success }))) : null,
-    divisoria(),
+    prontas.length ? linha(...prontas.slice(0, 5).map((m) => botao({ id: `hoje:resgatar:${m.periodo}:${m.id}:${o}`, rotulo: `Resgatar: ${m.texto.slice(0, 40)}`, emoji: "🎁", estilo: ButtonStyle.Success }))) : null,
     linha(
-      botao({ id: "hoje:comer", rotulo: "Consumo rápido", emoji: "🍙", estilo: ButtonStyle.Primary, desativado: !comidas }),
-      botao({ id: "hoje:conquistas", rotulo: `Conquistas (${conquistasDe(u).length}/${CONQUISTAS_LISTA.length})`, emoji: "🏅" }),
-      botao({ id: "hoje:aviso", rotulo: ligado ? "Resumo por DM: ligado" : "Resumo por DM: desligado", emoji: ligado ? "🔔" : "🔕" }),
-      botao({ id: "hoje:ver", rotulo: "Atualizar", emoji: "🔄" }),
+      botao({ id: `hoje:comer:${o}`, rotulo: "Consumo rápido", emoji: "🍙", estilo: ButtonStyle.Primary, desativado: !comidas }),
+      botao({ id: `hoje:conquistas:${o}`, rotulo: `Conquistas (${minhas.length}/${CONQUISTAS_LISTA.length})`, emoji: "🏅" }),
+      botao({ id: `hoje:aviso:${o}`, rotulo: ligado ? "Resumo por DM: ligado" : "Resumo por DM: desligado", emoji: ligado ? "🔔" : "🔕" }),
     ),
-  ], { efemera: true, modulo: "perfil" });
+    voltar(o, botao({ id: `hoje:ver:${o}`, rotulo: "Atualizar", emoji: "🔄" })),
+  ], { anexos: [new AttachmentBuilder(png, { name: "hoje.webp" })], efemera: true, modulo: "perfil" });
 }
 
-export async function telaConquistas(u: string, cor: number): Promise<Payload> {
+export async function telaConquistas(u: string, cor: number, o: OrigemDoHoje = "p"): Promise<Payload> {
   const tem = new Set(conquistasDe(u).map((c) => c.id));
-  // Uma linha por grupo (55 conquistas em lista passavam dos 4000 caracteres do Discord): os selos ganhos e a próxima.
-  const linhas = GRUPOS_DE_CONQUISTA.map((g) => {
-    const doGrupo = CONQUISTAS_LISTA.filter(g.de);
-    const ganhas = doGrupo.filter((c) => tem.has(c.id));
-    const proxima = doGrupo.find((c) => !tem.has(c.id));
-    return `${g.emoji} **${g.nome}** ${ganhas.length}/${doGrupo.length} ${ganhas.map((c) => c.emoji).join("")}\n-# ${proxima ? `Próxima: **${proxima.nome}** (${proxima.texto})` : "Completo! ✨"}`;
+  // Em imagem (src/ui/hoje-imagem.ts): um cartão por grupo, com os selos e a próxima. Em texto, a lista com os emojis
+  // próprios passava dos 4000 caracteres do Discord.
+  const png = await desenharConquistas(cor, {
+    titulo: "Conquistas", tem: tem.size, de: CONQUISTAS_LISTA.length,
+    grupos: GRUPOS_DE_CONQUISTA.map((g) => {
+      const doGrupo = CONQUISTAS_LISTA.filter(g.de);
+      const proxima = doGrupo.find((c) => !tem.has(c.id));
+      return { emoji: g.emoji, nome: g.nome, selos: doGrupo.map((c) => ({ emoji: c.emoji, tem: tem.has(c.id) })), proxima: proxima ? `Próxima: ${proxima.nome} (${proxima.texto})` : null };
+    }),
   });
   return cartao(cor, [
-    texto(`## 🏅 Conquistas\n-# ${tem.size} de ${CONQUISTAS_LISTA.length} ・ as mais recentes aparecem como selos no seu /perfil`),
-    texto(linhas.join("\n")),
-    linha(botao({ id: "hoje:ver", rotulo: "Voltar", emoji: "↩️" })),
-  ], { efemera: true, modulo: "perfil" });
+    imagem("attachment://conquistas.webp", `Conquistas: ${tem.size} de ${CONQUISTAS_LISTA.length}`),
+    o === "c" ? navegacao({ id: `hoje:ver:${o}`, rotulo: "Hoje" }) : linha(botao({ id: `hoje:ver:${o}`, rotulo: "Hoje", emoji: "↩️" }), botaoDoPerfil()),
+  ], { anexos: [new AttachmentBuilder(png, { name: "conquistas.webp" })], efemera: true, modulo: "perfil" });
 }
 
 /** 🍙 Consumo rápido: o item da mochila que mais repõe a necessidade mais baixa (fome ou sede). */
@@ -180,12 +200,15 @@ export async function tratarHoje(i: Interaction): Promise<boolean> {
   const id = "customId" in i ? i.customId : "";
   if (!id.startsWith("hoje:") || !i.isButton()) return id.startsWith("hoje:");
   const u = i.user.id;
-  const [, acao = "", a1 = "", a2 = ""] = id.split(":");
+  const partes = id.split(":");
+  const [, acao = "", a1 = "", a2 = ""] = partes;
+  // A origem é o último pedaço (hoje:ver:c, hoje:resgatar:d:rp5:p); ids antigos sem ela abrem como do perfil.
+  const o = origemDe(partes[acao === "resgatar" ? 4 : 2]);
   // Do /perfil ou do celular (efêmeras): edita a tela; o primeiro clique vem de outra tela, que vira esta.
   await (i as MessageComponentInteraction).deferUpdate();
   const cor = await corDoUsuario(i.guild, u);
   let recado: Recado | undefined;
-  if (acao === "conquistas") return void (await i.editReply(edicao(await telaConquistas(u, cor)))), true;
+  if (acao === "conquistas") return void (await i.editReply(edicao(await telaConquistas(u, cor, o)))), true;
   if (acao === "comer") recado = comerRapido(u);
   else if (acao === "resgatar") {
     const antes = nivelDe(progressoDe(u).xp).nivel;
@@ -199,6 +222,6 @@ export async function tratarHoje(i: Interaction): Promise<boolean> {
     AVISOS.gravar(u, { ...AVISOS.pegar(u), ligado });
     recado = { tipo: "sucesso", frase: ligado ? `Resumo ligado: uma DM por dia (a partir das ${HORA_DO_RESUMO}h), só quando houver algo.` : "Resumo desligado." };
   }
-  await i.editReply(edicao(await telaHoje(u, cor, recado)));
+  await i.editReply(edicao(await telaHoje(u, cor, recado, Date.now(), o)));
   return true;
 }

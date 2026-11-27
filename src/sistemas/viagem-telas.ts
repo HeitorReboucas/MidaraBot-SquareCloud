@@ -13,13 +13,14 @@
 import { sincronizarMoradiasDe } from "./moradia-canais.ts";
 import { randomUUID } from "node:crypto";
 import {
-  ButtonStyle, LabelBuilder, MessageFlags, ModalBuilder, UserSelectMenuBuilder,
+  AttachmentBuilder, ButtonStyle, LabelBuilder, MessageFlags, ModalBuilder, UserSelectMenuBuilder,
   type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
 } from "discord.js";
 import { colecao } from "../data/banco.ts";
 import { CIDADES, type ChaveCidade } from "../data/cidades.ts";
-import { aviso, botao, cartao, divisoria, edicao, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
+import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
+import { desenharBilhete, desenharRotas } from "../ui/viagem-imagem.ts";
 import { botaoDoGuia } from "../guias/atalho.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { FICHAS } from "./ficha/dados.ts";
@@ -48,6 +49,55 @@ const CARONA_VALE_MS = 10 * 60 * 1000;
 
 // ---------------- Telas efêmeras ----------------
 
+/** As colunas da tela de rotas: os 3 públicos, ou até 3 veículos (os que chegam a mais cidades, e os mais rápidos). */
+function colunasDa(u: string, o: Origem): Meio[] {
+  const meios = meiosDa(u, o);
+  if (o === "b") return meios.slice(0, 3);
+  const aqui = localDe(u).cidade;
+  const nota = (m: Meio) => {
+    const qs = CIDADES.filter((c) => c.chave !== aqui).map((c) => cotarPara(u, aqui, c.chave, m));
+    return { alcance: qs.filter((q) => q.ok).length, tempo: qs.reduce((s, q) => s + (q.ok ? q.minutos : 0), 0) };
+  };
+  return [...meios].sort((a, b) => nota(b).alcance - nota(a).alcance || nota(a).tempo - nota(b).tempo).slice(0, 3);
+}
+
+/** O custo de uma viagem em texto curto (para as imagens). */
+const custoEmTexto = (m: Meio, custo: number) => (custo ? ienes(custo) : MEIOS[m]?.manutencao ? "manutenção semanal" : "grátis");
+
+const ARQUIVO_ROTAS = "rotas.webp";
+/** A imagem das rotas: o mapa com você e as cidades, e a tabela de tempo e custo por transporte. */
+async function imagemDasRotas(u: string, o: Origem, cor: number) {
+  const aqui = localDe(u).cidade;
+  const colunas = colunasDa(u, o);
+  const veiculos = meiosDa(u, o);
+  const png = await desenharRotas(cor, {
+    titulo: o === "b" ? `Bilheteria de ${nomeDaCidade(aqui)}` : "Viajar com meu veículo",
+    emoji: o === "b" ? "🎫" : "🚗",
+    sub: o === "b" ? "Escolha o destino no menu e depois o transporte" : "O combustível volta para a reserva do MiBank",
+    aqui: { chave: aqui, nome: nomeDaCidade(aqui) },
+    colunas: colunas.map((m) => ({ emoji: MEIOS[m]!.emoji, nome: MEIOS[m]!.nome })),
+    destinos: CIDADES.filter((c) => c.chave !== aqui).map((c) => ({
+      chave: c.chave, nome: c.nome, distancia: distancia(aqui, c.chave)!,
+      opcoes: colunas.map((m) => {
+        const q = cotarPara(u, aqui, c.chave, m);
+        return q.ok ? { emoji: MEIOS[m]!.emoji, tempo: tempo(m, q.minutos), custo: custoEmTexto(m, q.custo), vai: true } : { emoji: MEIOS[m]!.emoji, tempo: "", custo: "", vai: false };
+      }),
+    })),
+    rodape: o === "b"
+      ? [
+        ...(temPasse(u) ? [{ emoji: "🎟️", texto: `${passesDe(u)} Passe${passesDe(u) > 1 ? "s" : ""} de trem` }] : []),
+        { emoji: "💴", texto: `Carteira ${ienes(saldoDe(`carteira:${u}`))}` },
+        { emoji: "🏦", texto: `Conta ${ienes(saldoDe(`banco:${u}`))}` },
+      ]
+      : [
+        ...(veiculos.length > colunas.length ? [{ emoji: "🔑", texto: `${veiculos.length} veículos (todos no menu)` }] : []),
+        { emoji: "💴", texto: `Carteira ${ienes(saldoDe(`carteira:${u}`))}` },
+        { emoji: "🏦", texto: `Conta ${ienes(saldoDe(`banco:${u}`))}` },
+      ],
+  });
+  return { url: `attachment://${ARQUIVO_ROTAS}`, arquivo: new AttachmentBuilder(png, { name: ARQUIVO_ROTAS }) };
+}
+
 async function telaDestino(u: string, o: Origem, cor: number, recado?: Recado): Promise<Payload> {
   const a = anexos();
   const aqui = localDe(u).cidade;
@@ -58,11 +108,11 @@ async function telaDestino(u: string, o: Origem, cor: number, recado?: Recado): 
       .map(([m, q]) => `${MEIOS[m].nome} ${(q as { minutos: number }).minutos} min`).join(" ・ ");
     return { valor: c.chave, rotulo: c.nome, descricao: `${DISTANCIA[d]} ・ ${mais || "nenhum transporte seu vai até lá"}`.slice(0, 100) };
   });
+  // A imagem mostra onde você está, os destinos, tempos, custos, passes e saldo: o texto não repete.
+  const rotas = a.incluir(await imagemDasRotas(u, o, cor));
   return cartao(cor, [
-    tituloComIcone(await a.icone(o === "b" ? "🎫" : "🚗"), o === "b" ? "🎫" : "🚗", o === "b" ? "Bilheteria" : "Viajar com meu veículo", ondeEsta(u).replace(/\*\*/g, ""), "brilho",
-      o === "b" ? `-# Escolha o destino no menu abaixo e depois o transporte.${temPasse(u) ? ` Você tem 🎟️ ${passesDe(u)} Passe(s) de trem.` : ""}` : `-# ${meios.map((m) => `${MEIOS[m].emoji} ${MEIOS[m].nome}`).join(" ・ ")} ・ o combustível volta para a reserva`),
+    rotas ? imagem(rotas, o === "b" ? `Bilheteria de ${nomeDaCidade(aqui)}` : "Viajar com meu veículo") : null,
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
     menu(`via:dest:${o}`, "🧭 Para onde?", opcoes),
     // O Voltar do guia reabre esta tela (via:b:<cidade> ou via:v).
     linha(
@@ -124,18 +174,29 @@ function botoesDePagar(u: string, meio: Meio, custo: number, id: (p: Pagamento) 
   ];
 }
 
+const ARQUIVO_BILHETE = "bilhete.webp";
+
 async function telaConfirmar(u: string, o: Origem, destino: ChaveCidade, meio: Meio, cor: number, recado?: Recado): Promise<Payload> {
   const a = anexos();
-  const q = cotarPara(u, localDe(u).cidade, destino, meio);
+  const aqui = localDe(u).cidade;
+  const q = cotarPara(u, aqui, destino, meio);
   if (!q.ok) return telaMeios(u, o, destino, cor, { tipo: "erro", frase: q.erro });
   const t = MEIOS[meio];
+  const nota = t.publico ? "A passagem vai para o caixa da Estação."
+    : t.manutencao ? `Sem combustível por viagem: a manutenção de ${ienes(manutencaoDe(u, MODELOS[meio]!))} sai da conta toda semana.`
+      : q.custo ? `O combustível volta para a reserva do MiBank.${q.garagem ? ` Saindo de casa: −${Math.round(q.garagem * 100)}% pela Garagem.` : ""}`
+        : "Pedalando: não custa nada.";
+  const png = await desenharBilhete(cor, {
+    tipo: t.publico ? `BILHETE DE ${t.nome.toUpperCase()}` : t.instantaneo ? "PLANO DE VOO" : "VEÍCULO PRÓPRIO",
+    emoji: t.emoji, meio: t.nome, origem: nomeDaCidade(aqui), destino: nomeDaCidade(destino), distancia: distancia(aqui, destino)!,
+    tempo: tempo(meio, q.minutos), custo: custoEmTexto(meio, q.custo), lugares: t.passageiros ? `Você + ${t.passageiros}` : "Só você", nota,
+  });
+  const bilhete = a.incluir({ url: `attachment://${ARQUIVO_BILHETE}`, arquivo: new AttachmentBuilder(png, { name: ARQUIVO_BILHETE }) });
   return cartao(cor, [
-    tituloComIcone(await a.icone(t.emoji), t.emoji, `${t.nome} para ${nomeDaCidade(destino)}`, `${t.instantaneo ? "Chega na hora" : `${q.minutos} minutos de viagem`} ・ ${q.custo ? ienes(q.custo) : "sem custo por viagem"}`, "brilho"),
+    bilhete ? imagem(bilhete, `${t.nome}: ${nomeDaCidade(aqui)} → ${nomeDaCidade(destino)}`) : null,
     recado ? aviso(recado.tipo, recado.frase) : null,
-    divisoria(),
     texto([
-      t.instantaneo ? "✈️ **Chega na hora**: a cidade de destino aparece assim que você decola." : `🕐 Você chega em **${q.minutos} min** (tempo real). Durante a viagem, **nenhuma cidade aparece**.`,
-      t.publico ? "-# A passagem vai para o caixa da Estação." : t.manutencao ? `-# Sem combustível por viagem: a manutenção de ${ienes(manutencaoDe(u, MODELOS[meio]!))} sai da conta toda semana.` : q.custo ? `-# O combustível volta para a reserva do MiBank.${q.garagem ? ` 🅿️ Saindo de casa: −${Math.round(q.garagem * 100)}% pela Garagem.` : ""}` : "-# Pedalando: não custa nada.",
+      t.instantaneo ? "✈️ **Chega na hora**: a cidade de destino aparece assim que você decola." : `🕐 Tempo real: durante os **${q.minutos} min** de viagem, **nenhuma cidade aparece**.`,
       t.passageiros ? `-# 👥 Quer levar alguém? Chame até ${t.passageiros} pessoa(s): o convite sai neste canal.` : null,
     ].filter(Boolean).join("\n")),
     linha(...botoesDePagar(u, meio, q.custo, (p) => `via:p:${o}:${destino}:${meio}:${p}`)),

@@ -65,6 +65,9 @@ Já funcionam (24/11/2026):
   hora** e pagam **manutenção semanal** da conta (3.750 / 10 mil; sem saldo, ficam parados até pagar). As três são empresas
   com minigame (Diagnóstico de carro e de moto; Checklist de voo). Banner por categoria: motos, carros, luxo. A bicicleta
   é no Shopping. Veículo não ocupa a mochila. Arte dos 9 modelos no ar (lote 16). `/admin viagem ver|levar|cancelar`.
+  **Telas em imagem** (`src/ui/viagem-imagem.ts`, pedido do dono, 27/11/2026): o destino (bilheteria e veículo) é o mapa do MiMap
+  com o pino "você" e linhas até as cidades, ao lado da tabela tempo/custo por transporte (até 3 colunas; veículos: os que chegam
+  a mais cidades), passes e saldo; confirmar a viagem mostra um **bilhete** (origem → destino, tempo, custo, lugares, distância).
 - **Ficha** (`src/sistemas/ficha/`, 25/11/2026, molde do Umamusume): painel só de botões no
   📝・criação-de-fichas → tópico privado por capítulos (identidade, **sexo** (Masculino/Feminino/Intersexo) e **gênero** (Homem/Mulher/Não binário/Gênero fluido/Agênero) num capítulo só, com cis/trans CALCULADO pelas duas respostas (pedido do dono, 26/11/2026; o "gênero" antigo migra ao ligar), origem OC/outra obra, aparência,
   personalidade e história, cidade, 🎲 raça, idade pela raça, 🎲 atributos), staff analisa no
@@ -87,7 +90,8 @@ Já funcionam (24/11/2026):
   próximos, tirar), parabéns à meia-noite de Brasília com o cargo 🎂 Aniversariante por 24 h, lista do
   mês no dia 1º, uma comemoração por pessoa por ano.
 
-- **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026): `/perfil`
+- **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026; tela que troca o perfil no lugar (Hoje,
+  Acessórios, Relações) termina com **↩️ Perfil**, `botaoDoPerfil()` = `perfil:voltar[:<dono>]`, pedido do dono 27/11/2026): `/perfil`
   mostra (só para quem usou) a ficha aprovada em **imagem**, estilo **diário scrapbook** (`src/ui/ficha-imagem.ts`, pedido do dono
   26/11/2026: caderno quadriculado na cor pessoal, aparência em polaroid com fita washi, adesivo do nível, título e a barra de XP,
   post-it dos atributos em bolinhas cheias = atual / vazadas = potencial, post-it "como estou" com o corpo e os efeitos, e
@@ -140,6 +144,8 @@ Já funcionam (24/11/2026):
   para os dois. **Ships**: casal (Interesse+) tem nome de ship (gerado, os dois mudam); **torcida**: qualquer um shippa qualquer par
   (menu de usuário no 💞 Relação) e há ranking. Avisos pelo MiChat (mensagem do sistema). Telas: `/perfil` → 💞 Relações (as suas,
   pedidos, convites) e o `/perfil` de alguém → 💞 Relação. `/admin-mundo relacao ver|status|afinidade`. Guia 💞 no grupo Social.
+  As duas telas são **imagens** (`src/ui/relacoes-imagem.ts`, 27/11/2026): 💞 Relações em cartões (retrato, status, 10 corações,
+  ship; 8 na tela, o resto no menu) e 💞 Relação = os dois retratos, o coração com a afinidade, a **escada** do status e as notas.
   **Fase 2, família** (`src/sistemas/familia.ts`; decidido com o dono): a família é só a **árvore** (coleção "arvore": nó = usuário,
   ou "npc:<id>" para personagem antigo; guarda os pais; filhos, irmãos, avós, netos e o lado do cônjuge (sogros, cunhados, enteados: `parentesDe`) saem deles; tela 🌳 em imagem) e o **sobrenome**
   (o casal casado escolhe; o filho nasce com ele). 👶 **Filho**: noivos ou casados, **com alguém de sexo masculino e alguém de sexo
@@ -169,6 +175,8 @@ Já funcionam (24/11/2026):
   Midōsuji). As 3 lojas novas são empresas com minigame. Equipar pelo botão 🎀 do item na mochila ou `/perfil` → 🎀 Acessórios; o
   perfil mostra o bônus. `/admin mochila limpar-acessorios`. Guia 🎀 Acessórios. Arte pedida no `docs/pedidos-emoji/lote-35-acessorios.md`.
   O menu de lojas do MiMarket segue a rolagem (passaram de 25).
+  A tela 🎀 é uma **imagem** (`src/ui/acessorios-imagem.ts`, pedido do dono 27/11/2026): os 3 espaços como vitrine (faixa do tier,
+  arte, marca, bônus do estilo, barra de sujeira; sujo = carimbo SUJO e bônus riscado) e o bônus de agora nos 4 atributos.
 - **📅 Hoje, missões e conquistas** (`src/sistemas/hoje.ts` tela, `missoes.ts` regras; pedido do dono, 26/11/2026, da revisão dos
   sistemas): a tela **Hoje** (`/perfil` e a tela inicial do `/celular`) junta agenda (turnos, aulas, parcela, contas, obras, fome/sede,
   com o que está vencido em destaque), **missões** (3 do dia e 2 da semana, sorteadas por pessoa só entre as possíveis; cada sistema
@@ -181,6 +189,8 @@ Já funcionam (24/11/2026):
   apartamento/casa/mansão, veículo, aeronave, primeiro milhão, Ginga, investir, quitar empréstimo, acessório de luxo, 3 acessórios:
   lista em missoes.ts (`marco`), regras em `src/sistemas/marcos.ts` (`REGRAS_DOS_MARCOS`, ligam ao abrir a tela Hoje e ficam para
   sempre); `m_troca` e `m_quitou` são dados na hora por familia.ts e emprestimos.ts),
+  a tela Hoje é uma **imagem** (`src/ui/hoje-imagem.ts`, 27/11/2026: agenda com o vencido em vermelho, corpo em barras, missões
+  com barra e recompensa, selos das conquistas; o id leva a origem, `hoje:ver:c` do celular, para o Voltar certo),
   🍙 **Consumo rápido** e o **resumo do dia por DM** (DESLIGADO por padrão; quem liga recebe uma DM por dia a partir das 10h, só com
   pendência: a regra "notificação só no celular" continua para quem não ligou). **Conforto** (mesma revisão): 🧥 **conjuntos de
   acessórios** (3, salvar e trocar com um clique), 🔁 **Comprar de novo** no balcão e no MiMarket (a última compra de cada loja) e o

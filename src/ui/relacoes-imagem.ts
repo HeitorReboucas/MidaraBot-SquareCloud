@@ -1,0 +1,164 @@
+// 💞 RELAÇÕES em imagem (pedido do dono, 27/11/2026). Duas telas, no kit de painel-kit.ts:
+//   - desenharRelacoes: as relações da pessoa em cartões (retrato redondo, nome, o status numa pílula, os 10 corações
+//     da afinidade e o ship), em duas colunas, da maior afinidade para a menor; pedidos e convites como pílulas no topo.
+//   - desenharPar: "Você e fulano": os dois retratos, o coração com a afinidade no meio, a ESCADA do status
+//     (Amizade → Interesse → Namoro → Noivado → Casamento: o que já foi, o atual, o próximo e quanto pede) e as notas
+//     (ship, torcida, pedido aberto, encontro).
+
+import { coracao, sakura, tom } from "./banner.ts";
+import { escrever, escreverDireita, linhaQueCabe, porIcone, recorte, type Tela } from "./celular-kit.ts";
+import { LARGURA, PAD, UTIL, cabecalho, cartao, coracoes, fechar, larguraDaPilula, novaTela, pilula, separarEmoji } from "./painel-kit.ts";
+
+export interface Retrato { nome: string; foto: string | null }
+export interface RelacaoNoPainel extends Retrato {
+  status: { emoji: string; nome: string };
+  romance: boolean;
+  afinidade: number;
+  ship: string | null;
+}
+export interface PainelDeRelacoes {
+  titulo: string;
+  sub: string;
+  chips: readonly { emoji: string | null; texto: string }[];
+  relacoes: readonly RelacaoNoPainel[];
+  /** Quantas ficaram de fora (só cabem 8). */
+  mais: number;
+  vazio: string;
+  max: number;
+  porCoracao: number;
+}
+
+export const NA_TELA = 8;
+const ALTURA_CARTAO = 142;
+const GAP = 16;
+
+/** Retrato redondo com aro na cor. */
+async function retrato(t: Tela, r: Retrato, cx: number, cy: number, raio: number, aro: string) {
+  t.svg.push(`<circle cx="${cx}" cy="${cy}" r="${raio + 6}" fill="${aro}"/>`);
+  const img = await recorte(r.foto, "👤", t.cor, raio * 2, raio * 2, raio);
+  t.pecas.push({ input: img, left: Math.round(cx - raio), top: Math.round(cy - raio) });
+}
+
+export async function desenharRelacoes(corNumero: number, p: PainelDeRelacoes): Promise<Buffer> {
+  const t = novaTela(corNumero);
+  let y = (await cabecalho(t, "💞", p.titulo, p.sub, p.chips)) + 22;
+  if (!p.relacoes.length) {
+    t.svg.push(cartao(t, PAD, y, UTIL, 200, 28), sakura(LARGURA / 2 + 70, y + 46, 20, 15, tom(t.cor, 0.4), "#FFFFFF", 0.8));
+    await porIcone(t, "🤍", 84, LARGURA / 2 - 42, y + 30);
+    const v = await linhaQueCabe(p.vazio, 21, UTIL - 60, t.escuro);
+    t.pecas.push({ input: v.input, left: Math.round(LARGURA / 2 - v.w / 2), top: y + 136 });
+    return fechar(t, y + 230);
+  }
+  const l = (UTIL - GAP) / 2;
+  for (const [n, r] of p.relacoes.slice(0, NA_TELA).entries()) {
+    const x = PAD + (n % 2) * (l + GAP);
+    const yy = y + Math.floor(n / 2) * (ALTURA_CARTAO + GAP);
+    t.svg.push(cartao(t, x, yy, l, ALTURA_CARTAO, 26, r.romance ? tom(t.cor, 0.35) : undefined));
+    await retrato(t, r, x + 66, yy + ALTURA_CARTAO / 2, 46, r.romance ? t.cor : tom(t.cor, 0.6));
+    const tx = x + 132;
+    const larg = l - 132 - 20;
+    await escrever(t, r.nome, 23, t.escuro, tx, yy + 16, larg);
+    await pilula(t, r.status.emoji, r.status.nome, tx, yy + 52, { tam: 16, altura: 32, fundo: r.romance ? tom(t.cor, 0.75) : "#F1ECEF" });
+    const cheios = Math.floor(r.afinidade / p.porCoracao);
+    coracoes(t, tx + 2, yy + 108, cheios, Math.round(p.max / p.porCoracao), 9, 22);
+    await escreverDireita(t, String(r.afinidade), 18, t.suave, x + l - 18, yy + 97);
+    if (r.ship) {
+      const s = await linhaQueCabe(`💘 ${r.ship}`, 15, 150, t.suave);
+      t.pecas.push({ input: s.input, left: Math.round(x + l - 18 - s.w), top: yy + 59 });
+      await porIcone(t, "💘", 20, x + l - 18 - s.w - 24, yy + 56);
+    }
+  }
+  const linhas = Math.ceil(Math.min(NA_TELA, p.relacoes.length) / 2);
+  y += linhas * (ALTURA_CARTAO + GAP) - GAP;
+  if (p.mais > 0) {
+    const m = await linhaQueCabe(`e mais ${p.mais}: abra pelo menu "Abrir uma relação"`, 17, UTIL, t.suave);
+    t.pecas.push({ input: m.input, left: Math.round(LARGURA / 2 - m.w / 2), top: y + 14 });
+    y += 40;
+  }
+  return fechar(t, y + 34);
+}
+
+export interface Degrau { emoji: string; nome: string; afinidade: number; estado: "feito" | "atual" | "proximo" | "depois" }
+export interface PainelDoPar {
+  eu: Retrato;
+  outro: Retrato;
+  /** "🤝 Amizade", "🫶 Melhores amigos" ou null (sem relação). */
+  status: { emoji: string; nome: string } | null;
+  afinidade: number;
+  max: number;
+  porCoracao: number;
+  degraus: readonly Degrau[];
+  /** Linhas curtas com emoji no começo (ship, torcida, pedido aberto, encontro, próximo passo). */
+  notas: readonly string[];
+}
+
+export async function desenharPar(corNumero: number, p: PainelDoPar): Promise<Buffer> {
+  const t = novaTela(corNumero);
+  // Os dois, frente a frente, e o coração com a afinidade no meio.
+  const y = 24;
+  const a = 300;
+  t.svg.push(cartao(t, PAD, y, UTIL, a, 34));
+  const raio = 92;
+  const cxA = PAD + 150;
+  const cxB = LARGURA - PAD - 150;
+  const cy = y + 128;
+  await retrato(t, p.eu, cxA, cy, raio, t.cor);
+  await retrato(t, p.outro, cxB, cy, raio, t.cor);
+  for (const [r, cx] of [[p.eu, cxA], [p.outro, cxB]] as const) {
+    const nome = await linhaQueCabe(r.nome, 22, 270, t.escuro);
+    t.pecas.push({ input: nome.input, left: Math.round(cx - nome.w / 2), top: cy + raio + 18 });
+  }
+  t.svg.push(`<path d="M${cxA + raio + 16} ${cy} H${cxB - raio - 16}" stroke="${tom(t.cor, 0.45)}" stroke-width="5" stroke-dasharray="3 12" stroke-linecap="round"/>`,
+    coracao(LARGURA / 2, cy - 4, 170, 0, t.cor), coracao(LARGURA / 2 - 22, cy - 30, 34, -20, "#FFFFFF", 0.45));
+  const num = await linhaQueCabe(String(p.afinidade), 36, 140, "#FFFFFF");
+  t.pecas.push({ input: num.input, left: Math.round(LARGURA / 2 - num.w / 2), top: Math.round(cy - 18 - num.h / 2) });
+  const de = await linhaQueCabe(`de ${p.max.toLocaleString("pt-BR")}`, 15, 140, "#FFFFFF");
+  t.pecas.push({ input: de.input, left: Math.round(LARGURA / 2 - de.w / 2), top: Math.round(cy + 8) });
+  const total = Math.round(p.max / p.porCoracao);
+  const largura = total * 26;
+  coracoes(t, LARGURA / 2 - largura / 2, cy + 98, Math.floor(p.afinidade / p.porCoracao), total, 10, 26);
+  const st = p.status ?? { emoji: "🤍", nome: "Ainda sem relação" };
+  const pl = await larguraDaPilula(st.emoji, st.nome, 19, 40);
+  await pilula(t, st.emoji, st.nome, LARGURA / 2 - pl / 2, cy + 120, { tam: 19, altura: 40 });
+
+  // A escada do status.
+  const ye = y + a + 22;
+  const ae = 168;
+  t.svg.push(cartao(t, PAD, ye, UTIL, ae, 28));
+  await escrever(t, "O caminho de vocês", 19, t.suave, PAD + 24, ye + 14);
+  const passo = (UTIL - 120) / (p.degraus.length - 1);
+  const yc = ye + 82;
+  const xs = p.degraus.map((_, n) => PAD + 60 + n * passo);
+  for (let n = 0; n < p.degraus.length - 1; n++) {
+    const feito = p.degraus[n + 1]!.estado === "feito" || p.degraus[n + 1]!.estado === "atual";
+    t.svg.push(`<path d="M${xs[n]! + 34} ${yc} H${xs[n + 1]! - 34}" stroke="${feito ? t.cor : tom(t.cor, 0.7)}" stroke-width="6" stroke-linecap="round"${feito ? "" : ' stroke-dasharray="2 12"'}/>`);
+  }
+  for (const [n, d] of p.degraus.entries()) {
+    const x = xs[n]!;
+    const cheio = d.estado === "feito" || d.estado === "atual";
+    if (d.estado === "atual") t.svg.push(`<circle cx="${x}" cy="${yc}" r="40" fill="none" stroke="${t.cor}" stroke-width="4" opacity="0.45"/>`);
+    t.svg.push(`<circle cx="${x}" cy="${yc}" r="32" fill="${cheio ? tom(t.cor, 0.55) : d.estado === "proximo" ? "#FFFFFF" : "#F1ECEF"}" stroke="${cheio ? t.cor : d.estado === "proximo" ? t.suave : "#D9CDD4"}" stroke-width="${d.estado === "proximo" ? 3.5 : 3}"${d.estado === "proximo" ? ' stroke-dasharray="6 5"' : ""}/>`);
+    await porIcone(t, d.emoji, 38, x - 19, yc - 19, d.estado === "depois");
+    const nome = await linhaQueCabe(d.nome, 17, passo - 8, cheio || d.estado === "proximo" ? t.escuro : "#A898A2");
+    t.pecas.push({ input: nome.input, left: Math.round(x - nome.w / 2), top: yc + 40 });
+    if (!cheio && d.afinidade > 0) {
+      const req = await linhaQueCabe(`💗 ${d.afinidade}`, 14, passo - 8, p.afinidade >= d.afinidade ? "#3F9A62" : "#A898A2");
+      t.pecas.push({ input: req.input, left: Math.round(x - req.w / 2), top: yc + 62 });
+    }
+  }
+
+  // As notas.
+  let yn = ye + ae + 18;
+  if (p.notas.length) {
+    const an = 22 + p.notas.length * 38;
+    t.svg.push(cartao(t, PAD, yn, UTIL, an, 24));
+    for (const [n, s] of p.notas.entries()) {
+      const { emoji, resto } = separarEmoji(s);
+      const yy = yn + 14 + n * 38;
+      if (emoji) await porIcone(t, emoji, 26, PAD + 22, yy + 2);
+      await escrever(t, resto, 18, t.escuro, PAD + 58, yy + 4, UTIL - 80);
+    }
+    yn += an + 18;
+  }
+  return fechar(t, yn + 16);
+}

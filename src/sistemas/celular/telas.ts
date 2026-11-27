@@ -185,7 +185,7 @@ export async function telaInicial(u: string, cor: number, recado?: Recado): Prom
       valor: a.id, rotulo: a.nome, emoji: a.emoji,
       descricao: (podeUsar(u, a) ? `${a.resumo}${notif[a.id] ? ` ・ ${notif[a.id]} nova(s)` : ""}` : `🔒 Precisa de ${TIERS[a.tier]} ou melhor`).slice(0, 100),
     }))),
-    linha(botao({ id: "hoje:ver", rotulo: "Hoje", emoji: "📅", estilo: ButtonStyle.Success }), botao({ id: "cel:papel", rotulo: "Papel de parede", emoji: "🖼️" })),
+    linha(botao({ id: "hoje:ver:c", rotulo: "Hoje", emoji: "📅", estilo: ButtonStyle.Success }), botao({ id: "cel:papel", rotulo: "Papel de parede", emoji: "🖼️" })),
   ], { anexos: [new AttachmentBuilder(png, { name: "celular.png" })], efemera: true });
 }
 
