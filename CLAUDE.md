@@ -124,7 +124,7 @@ Já funcionam (24/11/2026):
   **Buff** de comida/bebida: `xp` (+% de XP de RP) ou `minigame` (+segundos por rodada em todo minigame), com prazo em horas;
   um de cada tipo por vez, vale o mais forte (`buffXp`/`buffMinigame` nas necessidades). Leva de itens (26/11): 24 comidas, 22
   bebidas e 17 presentes novos, nas lojas que combinam; os buffs só nos caros (pêssego, melão premium, caranguejo, unajū, katsu
-  sando, matcha e sakura latte, café coado). Arte pedida no `docs/pedidos-emoji/lote-34-itens.md` (53 itens em `AGUARDANDO_ARTE`).
+  sando, matcha e sakura latte, café coado). Arte no ar (lote 34, 27/11/2026).
 - **🎟️ Lazer** (`src/sistemas/lazer.ts`, jogos em `minigames/jogos-lazer.ts`; pedido do dono, 27/11/2026: os lugares que eram só cenário
   ganham mecânica). O cartão fixado de 12 lugares vende a ENTRADA (carteira, senão a conta; vai para a reserva: sumidouro). Pelo tipo:
   🧖 **Relaxar** (onsen, mirante, aquário, zoológico) recupera energia e higiene; 🎮 **Diversão** (karaokê, boliche, fliperama,
@@ -173,7 +173,7 @@ Já funcionam (24/11/2026):
   no Shopping, Boutique, Academia, Livraria e Games; de marca e grife na 👗 **Boutique Harajuku** (Tokyo, social), 🎮 **Games de
   Akihabara** (Tokyo, destreza), Academia Polaris e Livraria Kotonoha; o luxo só na 💎 **Galeria Midōsuji** (Osaka, na Avenida
   Midōsuji). As 3 lojas novas são empresas com minigame. Equipar pelo botão 🎀 do item na mochila ou `/perfil` → 🎀 Acessórios; o
-  perfil mostra o bônus. `/admin mochila limpar-acessorios`. Guia 🎀 Acessórios. Arte pedida no `docs/pedidos-emoji/lote-35-acessorios.md`.
+  perfil mostra o bônus. `/admin mochila limpar-acessorios`. Guia 🎀 Acessórios. Arte no ar (lote 35, 27/11/2026).
   O menu de lojas do MiMarket segue a rolagem (passaram de 25).
   A tela 🎀 é uma **imagem** (`src/ui/acessorios-imagem.ts`, pedido do dono 27/11/2026): os 3 espaços como vitrine (faixa do tier,
   arte, marca, bônus do estilo, barra de sujeira; sujo = carimbo SUJO e bônus riscado) e o bônus de agora nos 4 atributos.

@@ -103,7 +103,7 @@ export const RACAS: readonly Raca[] = [
     nota: "Para os elfos, quem tem menos de 100 anos ainda é jovem.",
     vantagens: [
       { nome: "Mente antiga", emoji: "📜", texto: "+3 s por rodada nos minigames de Mental", efeito: { minigame: { mental: 3 } } },
-      { nome: "Passos leves", emoji: "🍃", texto: "+2 s por rodada nos minigames de Destreza", efeito: { minigame: { destreza: 2 } } },
+      { nome: "Passos leves", emoji: "🪶", texto: "+2 s por rodada nos minigames de Destreza", efeito: { minigame: { destreza: 2 } } },
     ],
     desvantagem: { nome: "Corpo frágil", emoji: "🥀", texto: "−10 de vida máxima", efeito: { vida: -10 } },
     lore: {
@@ -157,7 +157,7 @@ export const RACAS: readonly Raca[] = [
     nota: "Não envelhece depois de adulto.",
     vantagens: [
       { nome: "Aura serena", emoji: "🕊️", texto: "+3 s por rodada nos minigames de Social", efeito: { minigame: { social: 3 } } },
-      { nome: "Pureza", emoji: "🤍", texto: "A higiene cai pela metade", efeito: { gasto: { higiene: 0.5 } } },
+      { nome: "Pureza", emoji: "🦢", texto: "A higiene cai pela metade", efeito: { gasto: { higiene: 0.5 } } },
     ],
     desvantagem: { nome: "Ingênuo(a)", emoji: "🪙", texto: "Paga 10% mais nas lojas (não sabe barganhar)", efeito: { preco: 10 } },
     lore: {

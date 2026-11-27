@@ -1,4 +1,4 @@
-# Lote 34: comidas, bebidas e presentes novos (26/11/2026)
+# Lote 34: comidas, bebidas e presentes novos (26/11/2026; no ar em 27/11/2026)
 
 Pedido do dono (20+ comidas, 20+ bebidas, 15+ presentes; `src/data/itens.ts`, leva de 26/11/2026). 53 itens
 estão com emoji Unicode e na lista `AGUARDANDO_ARTE` de tests/mochila.test.ts até a arte chegar. Arte em
@@ -16,8 +16,8 @@ estão com emoji Unicode e na lista `AGUARDANDO_ARTE` de tests/mochila.test.ts a
 | rp_edamame | 🫛 |
 | rp_senbei | 🍘 |
 | rp_kare_pan | 🥯 |
-| rp_morangos | 🍓 |
-| rp_pessego_branco | 🍑 |
+| rp_morangos | 🍒 |
+| rp_pessego_branco | 🍐 |
 | rp_melao_premium | 🍈 |
 | rp_sorvete | 🍦 |
 | rp_kakigori | 🍧 |
@@ -31,9 +31,9 @@ estão com emoji Unicode e na lista `AGUARDANDO_ARTE` de tests/mochila.test.ts a
 | rp_caranguejo | 🦀 |
 | rp_ramune | 🫧 |
 | rp_calpis | 🥛 |
-| rp_matcha_latte | 🍃 |
+| rp_matcha_latte | 🌿 |
 | rp_leite_com_mel | 🍯 |
-| rp_suco_de_laranja | 🍊 |
+| rp_suco_de_laranja | 🫙 |
 | rp_suco_de_maca | 🍎 |
 | rp_agua_de_coco | 🥥 |
 | rp_limonada | 🍋 |
@@ -54,11 +54,14 @@ estão com emoji Unicode e na lista `AGUARDANDO_ARTE` de tests/mochila.test.ts a
 | rp_chaveiro | 🗝️ |
 | rp_leque | 🪭 |
 | rp_omamori | 🧿 |
-| rp_girassois | 🌻 |
+| rp_girassois | 🏵️ |
 | rp_ingressos_de_cinema | 🎞️ |
-| rp_perfume | 🪻 |
+| rp_perfume | 🪷 |
 | rp_pelucia_gigante | 🐻 |
-| rp_relogio | ⌚ |
+| rp_relogio_de_pulso | ⌚ |
+
+Emojis trocados em 26/11/2026 (os antigos eram dos cargos de cor): morangos 🍒, pêssego 🍐, matcha 🌿, suco de laranja 🫙,
+girassóis 🏵️, perfume 🪷. O relógio de pulso sai como `rp_relogio_de_pulso` (`rp_relogio` já é o despertador).
 
 Referências (-i): rp_onigiri, rp_bubble_tea, rp_chocolate, rp_pelucia, rp_tamagoyaki.
 
@@ -131,7 +134,7 @@ Your job: generate the 53 icons below, one image file each, with your image gene
 - rp_ingressos_de_cinema.png: two movie tickets crossed over a small film reel.
 - rp_perfume.png: an elegant glass perfume bottle with lavender liquid and a lavender sprig.
 - rp_pelucia_gigante.png: a giant fluffy teddy bear plush sitting, with a bow.
-- rp_relogio.png: a classy wristwatch with a leather strap and a round face.
+- rp_relogio_de_pulso.png: a classy wristwatch with a leather strap and a round face.
 
 ## Rules
 1. ONE image per icon, ONE icon in it. Never a sheet or several variations.
@@ -153,3 +156,5 @@ Do not stop after the first few icons. Keep going until every icon above exists 
 
 - Recortar, conferir, ligar a chave de cada `rp_<id>` em `EMOJIS`, tirar os ids da lista `AGUARDANDO_ARTE`,
   `npm run emojis -- executar`, `npm run montar -- --mensagens`, reiniciar o bot.
+
+**Refeitos no lote 37** (pedido do dono): `rp_pelucia_gigante` e `rp_chaveiro` com rostinho, como a 🧸 aprovada (`lote-37-relacoes.md`).
