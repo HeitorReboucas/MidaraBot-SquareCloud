@@ -275,3 +275,4 @@ html, body {
 .icone-topo .emo { height: 30px; width: 30px; vertical-align: middle; }
 .passo .emo { height: 30px; width: 30px; }
 .etapas li .icone .emo { height: 32px; width: 32px; }
+#aviso-fora { position: fixed; left: 50%; top: 16px; z-index: 20; max-width: calc(100vw - 32px); white-space: normal; text-align: center; }

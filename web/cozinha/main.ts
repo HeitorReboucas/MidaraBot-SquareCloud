@@ -98,7 +98,11 @@ const daVez = (v: VistaDoJogo): Pessoa | null => (!v.dupla ? null : v.dupla.vez 
 
 // ---------------- API ----------------
 
-async function api<T>(caminho: string, corpo?: unknown): Promise<T> {
+/** O login que deu certo (para refazer sozinho se a sessão sumir). */
+let configuracao: Configuracao | null = null;
+let relogando: Promise<void> | null = null;
+
+async function api<T>(caminho: string, corpo?: unknown, refeito = false): Promise<T> {
   const t0 = performance.now();
   const r = await fetch(caminho, {
     method: corpo === undefined ? "GET" : "POST",
@@ -107,6 +111,12 @@ async function api<T>(caminho: string, corpo?: unknown): Promise<T> {
   });
   const t1 = performance.now();
   const dados = (await r.json().catch(() => ({}))) as T & { erro?: string; agora?: number };
+  // A sessão sumiu (expirou, ou o bot reiniciou antes de guardar): faz o login de novo, sem a pessoa perceber, e repete.
+  if (r.status === 401 && sessao && configuracao && !refeito && caminho !== "api/token") {
+    relogando ??= entrar(configuracao).finally(() => (relogando = null));
+    await relogando;
+    return api<T>(caminho, corpo, true);
+  }
   if (!r.ok) throw new Error(dados.erro ?? `O bot respondeu ${r.status}.`);
   // Acerta o relógio pela resposta mais rápida (a que menos sofreu com a rede).
   if (typeof dados.agora === "number") {
@@ -208,11 +218,16 @@ function precisaPerguntar(): boolean {
   if (v.tipo === "sala") return true;
   return v.tipo === "nada" && Boolean(sala);
 }
-setInterval(() => {
+function perguntarJa(): void {
   if (!precisaPerguntar() || ocupada) return;
   ocupada++;
   perguntar().then((v) => receber(v, true)).catch(() => null).finally(() => void ocupada--);
-}, 1000);
+}
+setInterval(perguntarJa, 1000);
+// Voltou para a Activity (com o Discord sem foco o navegador segura os relógios): atualiza na hora.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") perguntarJa();
+});
 
 // ---------------- HUD (o que é HTML em volta da cena) ----------------
 
@@ -364,7 +379,8 @@ function atualizarTempo(v: VistaDoJogo): void {
 
 let avisoTimer = 0;
 function avisar(tipo: string, frase: string): void {
-  const a = $("aviso");
+  // Com uma tela por cima (a inicial, a sala), o aviso do palco ficaria escondido atrás dela: usa o de fora.
+  const a = $("por-cima").hidden ? $("aviso") : $("aviso-fora");
   a.className = `aviso t-${tipo} mostra`;
   pintar(a, frase);
   clearTimeout(avisoTimer);
@@ -611,9 +627,13 @@ async function entrar(cfg: Configuracao): Promise<void> {
     sessao = (await api<RespostaDoToken>("api/token", { code: quem ? `demo:${quem}` : "demo" })).sessao;
     return;
   }
-  sdk = new DiscordSDK(cfg.clientId);
-  await sdk.ready();
-  sala = sdk.instanceId;
+  if (!sdk) {
+    sdk = new DiscordSDK(cfg.clientId);
+    await sdk.ready();
+    sala = sdk.instanceId;
+    // Entrou ou saiu alguém da Activity: atualiza a tela inicial (quem está na sala) na hora.
+    void sdk.subscribe("ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE", () => perguntarJa()).catch(() => null);
+  }
   const { code } = await sdk.commands.authorize({ client_id: cfg.clientId, response_type: "code", state: "", prompt: "none", scope: ["identify"] });
   const r = await api<RespostaDoToken>("api/token", { code });
   sessao = r.sessao;
@@ -626,6 +646,7 @@ async function comecar(): Promise<void> {
   try {
     const cfg = await api<Configuracao>("api/config");
     await entrar(cfg);
+    configuracao = cfg;
     // Baixa a arte antes de mostrar (na tela inicial o relógio ainda não corre).
     const v = await perguntar();
     if (v.tipo === "jogo") await preCarregar(Object.values(v.ingredientes)).catch(() => null);

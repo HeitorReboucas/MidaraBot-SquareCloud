@@ -26,9 +26,10 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { colecao } from "../data/banco.ts";
 import { PASTA_EMOJIS } from "../data/emojis.ts";
 import { pngDoEmoji } from "../ui/icone.ts";
-import { avatarDe, comecarNaCozinha, estadoDaCozinha, imagemGuardada, jogarNaCozinha, lembrarPessoa } from "./cozinha.ts";
+import { atualizarInstancia, avatarDe, comecarNaCozinha, estadoDaCozinha, imagemGuardada, jogarNaCozinha, lembrarPessoa, salaDoUsuario } from "./cozinha.ts";
 import type { Configuracao, RespostaDoToken } from "./tipos.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -40,20 +41,22 @@ const demo = () => process.env.ATIVIDADE_DEMO === "1";
 export const USUARIO_DEMO = "demo";
 
 // ---------------- Sessões ----------------
-// A sessão é um texto aleatório que a página manda em cada pedido; fica só na memória (o bot reiniciou: a página
-// faz o login de novo, sem a pessoa perceber).
+// A sessão é um texto aleatório que a página manda em cada pedido. Fica no banco (coleção "atividade-sessoes"), para
+// sobreviver ao bot reiniciar (deploy): só na memória, quem estava na tela inicial apertava Começar e nada acontecia
+// (27/11/2026). Se mesmo assim ela sumir (expirou), a página faz o login de novo sozinha e repete o pedido.
 
-const SESSOES = new Map<string, { usuario: string; expira: number }>();
+const SESSOES = colecao<{ usuario: string; expira: number }>("atividade-sessoes");
 const SEIS_HORAS = 6 * 60 * 60_000;
 export function abrirSessao(usuario: string, agora = Date.now()): string {
-  for (const [s, x] of SESSOES) if (x.expira < agora) SESSOES.delete(s);
+  for (const [s, x] of SESSOES.todos()) if (x.expira < agora) SESSOES.apagar(s);
   const sessao = randomBytes(24).toString("base64url");
-  SESSOES.set(sessao, { usuario, expira: agora + SEIS_HORAS });
+  SESSOES.gravar(sessao, { usuario, expira: agora + SEIS_HORAS });
   return sessao;
 }
 export function usuarioDaSessao(cabecalho: string | undefined, agora = Date.now()): string | null {
   const s = cabecalho?.startsWith("Bearer ") ? cabecalho.slice(7) : null;
-  const x = s ? SESSOES.get(s) : null;
+  if (!s || !/^[\w-]{20,64}$/.test(s)) return null;
+  const x = SESSOES.pegar(s);
   return x && x.expira >= agora ? x.usuario : null;
 }
 
@@ -197,10 +200,16 @@ export async function atender(req: IncomingMessage, res: ServerResponse): Promis
   if (caminho === "/api/estado" || caminho === "/api/jogar" || caminho === "/api/comecar") {
     const u = usuarioDaSessao(req.headers.authorization);
     if (!u) return json(res, 401, { erro: "Sessão expirada: abra a Activity de novo." });
-    if (caminho === "/api/estado" && metodo === "GET") return json(res, 200, estadoDaCozinha(u, Date.now(), url.searchParams.get("sala") ?? undefined));
+    if (caminho === "/api/estado" && metodo === "GET") {
+      const sala = url.searchParams.get("sala") ?? undefined;
+      // Quem está na sala vem do Discord (a resposta espera a pergunta, no máximo uma a cada 2 s por sala).
+      await atualizarInstancia(sala ?? salaDoUsuario(u));
+      return json(res, 200, estadoDaCozinha(u, Date.now(), sala));
+    }
     if (caminho === "/api/comecar" && metodo === "POST") {
       const corpo = (await lerCorpo(req).catch(() => null)) as { com?: unknown } | null;
       const com = typeof corpo?.com === "string" && /^[\w-]{1,30}$/.test(corpo.com) ? corpo.com : undefined;
+      await atualizarInstancia(salaDoUsuario(u));
       return json(res, 200, comecarNaCozinha(u, com));
     }
     if (caminho === "/api/jogar" && metodo === "POST") {

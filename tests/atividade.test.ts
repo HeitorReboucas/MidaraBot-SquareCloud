@@ -9,7 +9,7 @@ import type { AddressInfo } from "node:net";
 
 process.env.MIDARA_BANCO = ":memory:";
 process.env.ATIVIDADE_DEMO = "1";
-const { comecarTesteNaAtividade, comecarNaCozinha, estadoDaCozinha, jogarNaCozinha, abreNaAtividade, lembrarPessoa } = await import("../src/atividade/cozinha.ts");
+const { comecarTesteNaAtividade, comecarNaCozinha, estadoDaCozinha, jogarNaCozinha, abreNaAtividade, lembrarPessoa, atualizarInstancia } = await import("../src/atividade/cozinha.ts");
 const { atender, abrirSessao, usuarioDaSessao, USUARIO_DEMO } = await import("../src/atividade/servidor.ts");
 const M = await import("../src/sistemas/minigames/motor.ts");
 const { RECEITAS } = await import("../src/data/comodos.ts");
@@ -154,6 +154,45 @@ test("em dupla: a sala mostra quem entrou, o chamado joga a etapa 2, o bot recus
   const fimDaBia = estadoDaCozinha(bia, b.inicio + b.dados.espera * 1000 + 500);
   assert.equal(fimDaBia.tipo, "fim");
   if (fimDaBia.tipo === "fim") assert.equal(fimDaBia.com, "Ana");
+});
+
+test("a sala vem do Discord: quem cozinha some da marcação da página (Discord sem foco) e quem entra ainda o acha", async () => {
+  const [anfitriao, convidado] = ["111111111111111111", "222222222222222222"];
+  const t = 9_000_000;
+  const antes = { fetch: globalThis.fetch, id: process.env.DISCORD_CLIENT_ID, token: process.env.DISCORD_TOKEN };
+  process.env.DISCORD_CLIENT_ID = "999";
+  process.env.DISCORD_TOKEN = "token-de-teste";
+  const pedidos: string[] = [];
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    const u = String(url);
+    pedidos.push(u);
+    if (u.includes("/activity-instances/")) return Response.json({ instance_id: "i-1", users: [anfitriao, convidado] });
+    if (u.endsWith(`/users/${convidado}`)) return Response.json({ username: "bia", global_name: "Bia", avatar: null });
+    return new Response("{}", { status: 404 });
+  }) as typeof fetch;
+  try {
+    lembrarPessoa(anfitriao, "Akemi", null);
+    comecarTesteNaAtividade(anfitriao, "cozinha_curry_caseiro", t);
+    estadoDaCozinha(anfitriao, t, "i-1");
+    // 5 min sem a página do anfitrião perguntar nada; o convidado entra agora.
+    const depois = t + 5 * 60_000;
+    estadoDaCozinha(convidado, depois, "i-1");
+    await atualizarInstancia("i-1", depois);
+    assert.ok(pedidos.some((x) => x.includes("/applications/999/activity-instances/i-1")));
+    const v = estadoDaCozinha(convidado, depois, "i-1");
+    assert.equal(v.tipo, "sala", JSON.stringify(v));
+    // E o anfitrião vê a Bia (o nome veio do /users do bot, antes dela fazer login).
+    const inicial = comoJogo(estadoDaCozinha(anfitriao, depois + 100));
+    assert.deepEqual(inicial.sala?.map((x) => x.nome), ["Bia"]);
+    // Perguntar de novo logo em seguida não chama o Discord outra vez.
+    const n = pedidos.length;
+    await atualizarInstancia("i-1", depois + 500);
+    assert.equal(pedidos.length, n);
+  } finally {
+    globalThis.fetch = antes.fetch;
+    if (antes.id === undefined) delete process.env.DISCORD_CLIENT_ID; else process.env.DISCORD_CLIENT_ID = antes.id;
+    if (antes.token === undefined) delete process.env.DISCORD_TOKEN; else process.env.DISCORD_TOKEN = antes.token;
+  }
 });
 
 test("sessões: abrem, valem só com Bearer e expiram", () => {

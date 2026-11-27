@@ -52,11 +52,18 @@ const primeiroNome = (u: string) => pessoa(u).nome.split(" ")[0]!;
 
 // ---------------- A sala (a instância da Activity) ----------------
 
-/** Quem abriu a página em cada sala e quando foi visto pela última vez (a página pergunta o estado a cada segundo). */
+// Quem está na sala vem do PRÓPRIO DISCORD (GET /applications/<app>/activity-instances/<instância>, com o token do bot:
+// os ids de quem está conectado). Não dá para confiar só na página "batendo ponto": com o Discord sem foco, o navegador
+// segura os relógios do iframe e a pessoa sumia da sala (aconteceu no 1º teste, 27/11/2026). A marcação da página fica
+// só como reserva (o modo demonstração, sem Discord, e se a API falhar).
 const SALAS = new Map<string, Map<string, number>>();
 const SALA_DE = new Map<string, string>();
-const VISTO_HA_MS = 8_000;
+const VISTO_HA_MS = 20_000;
 const SALA = /^[\w:.-]{1,100}$/;
+/** O que o Discord disse de cada instância (ids conectados) e quando. */
+const NA_INSTANCIA = new Map<string, { ids: string[]; em: number }>();
+const INSTANCIA_VALE_MS = 30_000;
+const PERGUNTA_DE_NOVO_MS = 2_000;
 
 export function marcarNaSala(u: string, sala: string, agora = Date.now()): void {
   if (!SALA.test(sala)) return;
@@ -67,10 +74,38 @@ export function marcarNaSala(u: string, sala: string, agora = Date.now()): void 
   s.set(u, agora);
   SALAS.set(sala, s);
 }
-/** Quem está na mesma sala que `u` agora (sem ele). */
+export const salaDoUsuario = (u: string) => SALA_DE.get(u);
+
+/** Pergunta ao Discord quem está na instância (no máximo a cada 2 s por sala). Quem ainda não fez login na página ganha
+ *  o nome e a foto pelo /users do bot. Sem token, fora do Discord ou com erro: fica a marcação da página. */
+export async function atualizarInstancia(sala: string | undefined, agora = Date.now()): Promise<void> {
+  const app = process.env.DISCORD_CLIENT_ID;
+  const token = process.env.DISCORD_TOKEN;
+  if (!sala || !SALA.test(sala) || !app || !token) return;
+  const antes = NA_INSTANCIA.get(sala);
+  if (antes && agora - antes.em < PERGUNTA_DE_NOVO_MS) return;
+  NA_INSTANCIA.set(sala, { ids: antes?.ids ?? [], em: agora }); // segura outras perguntas enquanto esta não volta
+  const bot = { Authorization: `Bot ${token}` };
+  const r = await fetch(`https://discord.com/api/v10/applications/${app}/activity-instances/${encodeURIComponent(sala)}`, { headers: bot })
+    .then((x) => (x.ok ? (x.json() as Promise<{ users?: unknown }>) : null)).catch(() => null);
+  const ids = Array.isArray(r?.users) ? r.users.filter((x): x is string => typeof x === "string" && /^\d{5,25}$/.test(x)) : null;
+  if (!ids) return void (antes ? NA_INSTANCIA.set(sala, antes) : NA_INSTANCIA.delete(sala));
+  NA_INSTANCIA.set(sala, { ids, em: agora });
+  for (const id of ids) {
+    if (DO_DISCORD.has(id)) continue;
+    const eu = await fetch(`https://discord.com/api/v10/users/${id}`, { headers: bot })
+      .then((x) => (x.ok ? (x.json() as Promise<{ username?: string; global_name?: string | null; avatar?: string | null }>) : null)).catch(() => null);
+    if (eu) lembrarPessoa(id, eu.global_name || eu.username || "Alguém", eu.avatar ?? null);
+  }
+}
+
+/** Quem está na mesma sala que `u` agora (sem ele): pelo Discord, se ele respondeu há pouco; senão, pela página. */
 function naSalaDe(u: string, agora: number): string[] {
   const sala = SALA_DE.get(u);
-  const s = sala ? SALAS.get(sala) : null;
+  if (!sala) return [];
+  const doDiscord = NA_INSTANCIA.get(sala);
+  if (doDiscord && agora - doDiscord.em < INSTANCIA_VALE_MS && doDiscord.ids.length) return doDiscord.ids.filter((x) => x !== u);
+  const s = SALAS.get(sala);
   if (!s) return [];
   for (const [x, visto] of s) if (agora - visto > VISTO_HA_MS) s.delete(x);
   return [...s.keys()].filter((x) => x !== u);
