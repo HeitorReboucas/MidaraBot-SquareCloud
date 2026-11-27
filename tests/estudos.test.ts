@@ -95,7 +95,7 @@ test("matrícula no técnico: paga ao caixa da escola, o emprego vira meio perí
   assert.equal(E.saldoDe("empresa:escola"), caixa + tecnico);
   assert.equal(J.empregoDe("ana"), null);
   assert.equal(J.empregoDe("ana", "meio")?.empresa, "konbini", "o emprego foi para o meio período, com os turnos");
-  assert.ok(ehEstudante("ana"), "matriculado(a) usa o dormitório");
+  assert.ok(!ehEstudante("ana"), "o técnico (Hanazono) não dá o dormitório da universidade");
   assert.match((J.podeContratar("ana", empresaPorId("cafeteria")!, "principal") as { erro: string }).erro, /estudante/);
   bate();
   // Um curso por vez; o técnico 2 pede o 1.
@@ -172,6 +172,7 @@ test("faculdade: vestibular (Excelente dá bolsa), 4 períodos pagos um a um, di
   const caixa = E.saldoDe("empresa:universidade");
   const r = S.matricular("eva", "saude", "carteira", { agora: T0 });
   assert.ok(r.ok && r.valor === saude.mensalidade / 2 && r.bolsa === 0.5);
+  assert.ok(ehEstudante("eva"), "matriculado(a) na faculdade usa o dormitório, sem a equipe");
   assert.equal(E.saldoDe("empresa:universidade"), caixa + saude.mensalidade / 2);
   for (let periodo = 0; periodo < 4; periodo++) {
     const base = T0 + periodo * 10 * DIA;

@@ -184,7 +184,7 @@ export async function fecharQuarto(guild: Guild, topicoId: string): Promise<void
 export async function sincronizarMatricula(guild: Guild, u: string, estudante: boolean): Promise<void> {
   const cargo = lerEstado().cargos.matriculado;
   const membro = cargo ? await guild.members.fetch(u).catch(() => null) : null;
-  if (!membro || !cargo) return;
+  if (!membro || !cargo || membro.roles.cache.has(cargo) === estudante) return;
   if (estudante) await membro.roles.add(cargo).catch(() => {});
   else await membro.roles.remove(cargo).catch(() => {});
 }

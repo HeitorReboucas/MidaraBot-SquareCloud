@@ -192,8 +192,8 @@ export const SECOES_DE_CARGOS: SecaoDeCargos[] = [
       // Em viagem (pedido do dono, 27/11/2026): o bot dá ao partir e tira ao chegar, junto com os cargos de localização.
       cargo("em_viagem", "🚆", "Em viagem", { descricao: "Está viajando: libera a categoria EM VIAGEM (o chat da viagem). O bot dá e tira sozinho.", autoatribuivel: false }),
       cargo("estudante", "🏫", "Estudante"),
-      // Dormitório (moradia, 25/11/2026): só quem a equipe marca como estudante escreve lá (até os estudos existirem).
-      cargo("matriculado", "🎓", "Matriculado(a)", { descricao: "Estudante de verdade no jogo: usa o dormitório. Dado pela equipe (/admin-mundo moradia).", autoatribuivel: false }),
+      // Dormitório: o bot dá a quem tem matrícula ativa numa faculdade (ehEstudante em moradia.ts) e tira quando acaba.
+      cargo("matriculado", "🎓", "Matriculado(a)", { descricao: "Matriculado(a) numa faculdade: usa o dormitório. O bot dá e tira sozinho.", autoatribuivel: false }),
       cargo("universitario", "🎓", "Universitário"),
       cargo("trabalhador", "💼", "Trabalhador"),
       cargo("morador", "🏠", "Morador"),

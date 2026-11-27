@@ -316,7 +316,7 @@ export const ESTUDOS: Guia = {
           `**${num(AULAS_POR_DIA.soEstuda)} aulas por dia**, ou ${num(AULAS_POR_DIA.comMeioPeriodo)} para quem também tem o meio período.`,
           `${num(DIAS_PARA_TRANCAR)} dias sem aula: a matrícula tranca (aviso por DM no ${ordinal(AVISO_DOS_ESTUDOS)} dia). O progresso fica.`,
           "Estudante é a profissão principal: só pode ter o emprego de meio período.",
-        ]) + "\n" + nota("Matrícula ativa dá o cargo 🎓 Matriculado(a), que libera o dormitório da universidade."),
+        ]) + "\n" + nota("Matrícula ativa numa faculdade dá o cargo 🎓 Matriculado(a) sozinho, que libera o dormitório da universidade (o técnico, em Hanazono, não)."),
       },
     ];
   },

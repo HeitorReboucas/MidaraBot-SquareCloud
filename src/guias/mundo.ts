@@ -208,7 +208,7 @@ export const MORADIA: Guia = {
         texto: lista([
           `${hotel ? ondeFica(hotel) : "Hotel"}: ${Object.values(QUARTOS).map((q) => `${q.emoji} ${q.nome} ${my(q.noite)}`).join(" · ")} por noite, de 1 a ${num(MAX_NOITES)} noites.`,
           "Quarto é um tópico privado: tranca ao vencer e reabre ao pagar de novo. Descansar no hotel também dá banho.",
-          "Dormitório da universidade: para quem tem 🎓 Matriculado(a).",
+          "Dormitório da universidade: para quem está matriculado(a) numa faculdade (o bot dá o 🎓 Matriculado(a) sozinho e tira quando a matrícula acaba ou tranca).",
         ]),
       },
     ];

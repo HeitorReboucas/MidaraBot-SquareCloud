@@ -26,7 +26,8 @@ import { SemSaldo, mover, saldoDaConta } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, mochilaDe, semEspaco, transferirVarias, type Item, type Mochila } from "./mochila.ts";
 import { localDe } from "./viagem.ts";
-import { estudando } from "./estudos-dados.ts";
+import { matriculaAtiva } from "./estudos-dados.ts";
+import { cursoPorId } from "../data/estudos.ts";
 
 export interface Moradia {
   dono: string;
@@ -352,5 +353,8 @@ export const hospedagensVencidas = (agora = Date.now()) => HOSPEDAGENS.todos().f
 
 // ---------------- Estudante ----------------
 
-/** Estudante: matriculado(a) num curso (src/sistemas/estudos.ts) ou marcado(a) pela equipe (`/admin-mundo moradia estudante`). */
-export const ehEstudante = (u: string) => !!ESTUDANTES.pegar(u) || estudando(u);
+/**
+ * Estudante (usa o dormitório da Universidade): matrícula ativa numa FACULDADE (pedido do dono, 27/11/2026: automático; o técnico
+ * é na escola de Hanazono e não dá dormitório) ou a marca da equipe (`/admin-mundo moradia estudante`, para casos especiais).
+ */
+export const ehEstudante = (u: string) => !!ESTUDANTES.pegar(u) || cursoPorId(matriculaAtiva(u)?.curso)?.tipo === "faculdade";
