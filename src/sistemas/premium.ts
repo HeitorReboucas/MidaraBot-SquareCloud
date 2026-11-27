@@ -26,7 +26,7 @@ import { PROGRESSO, desfazerPontos, nivelDe, progressoDe } from "./progresso.ts"
 
 export const PRODUTOS = {
   raca: { nome: "Roll de raça", emoji: "🧬", preco: 350, texto: "Raça nova pelas chances de sempre, com potencial novo para ela" },
-  raca_premium: { nome: "Roll premium", emoji: "🌟", preco: 500, texto: "Raça nova com MENOS chance de Humano (as outras sobem na mesma proporção), com potencial novo" },
+  raca_premium: { nome: "Roll premium", emoji: "🌟", preco: 500, texto: "Raça nova com Humano em só 50% (as outras raças sobem na mesma proporção), com potencial novo" },
   potencial: { nome: "Roll de potencial", emoji: "🎲", preco: 300, texto: "Sorteia de novo o potencial dos 4 atributos" },
   atributo: { nome: "Roll de potencial(Único Atributo)", emoji: "🎯", preco: 100, texto: "Sorteia de novo o potencial de um atributo à sua escolha" },
 } as const;
@@ -35,16 +35,14 @@ export const NIVEL_MAX_DA_RACA = 10;
 const ehRaca = (t: Produto) => t === "raca" || t === "raca_premium";
 
 /**
- * Chances do 🌟 Roll premium (pedido do dono, 27/11/2026: "regra de 3"). Paga-se 500/350 do roll comum, então a chance de NÃO
- * sair Humano sobe na mesma razão: 20% × 500/350 ≈ 28,6%. Cada raça não humana sobe pelo mesmo fator (a ordem de raridade fica:
- * Anjo e Demônio continuam as mais raras) e o Humano fica com o resto. Assim a Onyra por raça não humana é a mesma nos dois rolls
- * (nenhum é "pegadinha") e as chances saem dos preços: mudou um preço, as chances acompanham.
+ * Chances do 🌟 Roll premium (pedido do dono, 27/11/2026): o Humano cai para 50% (`HUMANO_NO_PREMIUM`) e as outras raças dividem a
+ * outra metade na MESMA proporção do roll comum (regra de 3: cada uma × 50/20), então Anjo e Demônio continuam as mais raras.
  */
+export const HUMANO_NO_PREMIUM = 50;
 export function chancesDoPremium(): Record<string, number> {
-  const fator = PRODUTOS.raca_premium.preco / PRODUTOS.raca.preco;
-  const outras = Object.fromEntries(RACAS.filter((r) => r.chave !== "humano").map((r) => [r.chave, r.chance * fator]));
-  const resto = 100 - Object.values(outras).reduce((a, b) => a + b, 0);
-  return { humano: resto, ...outras };
+  const humano = RACAS.find((r) => r.chave === "humano")!.chance;
+  const fator = (100 - HUMANO_NO_PREMIUM) / (100 - humano);
+  return { humano: HUMANO_NO_PREMIUM, ...Object.fromEntries(RACAS.filter((r) => r.chave !== "humano").map((r) => [r.chave, r.chance * fator])) };
 }
 function sortearRacaPremium(sorte: Sorte): Raca {
   const ch = chancesDoPremium();
@@ -55,7 +53,7 @@ function sortearRacaPremium(sorte: Sorte): Raca {
   }
   return RACAS[0]!;
 }
-const pct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+const pct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
 /** As chances, por extenso (transparência: quem paga vê as chances antes, como pedem as lojas de app). */
 export const textoDasChances = () => {
   const ch = chancesDoPremium();
