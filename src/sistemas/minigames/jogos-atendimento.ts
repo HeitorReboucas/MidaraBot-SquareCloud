@@ -24,10 +24,15 @@ const primeiroNome = (nome: string) => nome.split(" ")[1] ?? nome;
 
 // ---------------- Molde: o pedido do jeito do cliente ----------------
 
-/** Uma opção do cardápio: a `nota` aparece no menu; as `frases` são como o cliente pede SEM dizer o nome. */
-export interface OpcaoDoPedido { nome: string; nota?: string; frases?: readonly string[] }
+/** Uma opção do cardápio: a `nota` aparece no menu; as `frases` são como o cliente pede SEM dizer o nome; `art` é o artigo
+ *  ("uma" bolinha, "uns" óculos; sem ele, "um"), para a fala não sair com "um(a)". */
+export interface OpcaoDoPedido { nome: string; nota?: string; frases?: readonly string[]; art?: "um" | "uma" | "uns" }
 /** `principal`: a parte que é o coração do jogo (a flor na floricultura): é a primeira a ser pedida de jeito indireto. */
-export interface CampoDoPedido { chave: string; espera: string; opcoes: readonly OpcaoDoPedido[]; diz: (nome: string) => string; principal?: boolean }
+export interface CampoDoPedido { chave: string; espera: string; opcoes: readonly OpcaoDoPedido[]; diz: (nome: string, art: "um" | "uma" | "uns") => string; principal?: boolean }
+/** "um mordedor", "uma bolinha", "uns óculos". */
+const umDe = (n: string, art: "um" | "uma" | "uns") => `${art} **${n.toLowerCase()}**`;
+/** "no papel de presente", "na caixa com laço", "nos óculos". */
+const noDe = (n: string, art: "um" | "uma" | "uns") => `${art === "uma" ? "na" : art === "uns" ? "nos" : "no"} **${n.toLowerCase()}**`;
 export interface PedidoFalado { alvo: Record<string, string>; indiretas: Record<string, string>; cliente: string }
 
 /** Quantas partes o cliente pede de jeito indireto: 1 no primeiro cargo, +1 por nível de dificuldade. */
@@ -57,7 +62,7 @@ export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: st
       return { alvo, indiretas, cliente: outroNome(sorte, antes?.cliente) };
     },
     corpo(d, ctx) {
-      const diretos = o.campos.filter((c) => !d.indiretas[c.chave]).map((c) => c.diz(d.alvo[c.chave]!));
+      const diretos = o.campos.filter((c) => !d.indiretas[c.chave]).map((c) => c.diz(d.alvo[c.chave]!, c.opcoes.find((x) => x.nome === d.alvo[c.chave])?.art ?? "um"));
       const fala = [o.abre, diretos.length ? `Quero ${diretos.join(", ")}.` : "", ...o.campos.flatMap((c) => d.indiretas[c.chave] ?? [])].filter(Boolean).join(" ");
       const pronto = o.campos.every((c) => ctx.escolhas[c.chave]);
       const quem = primeiroNome(d.cliente);
@@ -197,12 +202,12 @@ const boutique = pedidoDoJeitoDele({
   nome: "O visual da ocasião", instrucao: "Ajude a cliente a escolher o acessório e a cor certos para a ocasião dela (veja as notas).",
   abre: "Oi! Preciso de ajuda com um acessório.", servir: ["Embrulhar o visual", "🛍️"], cena: { emoji: "👗", quadro: "Guia de estilo", cor: "#D97DB8", cenario: "boutique" },
   campos: [
-    { chave: "peca", espera: "👗 Peça", principal: true, diz: (n) => `um(a) **${n.toLowerCase()}**`, opcoes: [
-      { nome: "Gravata", nota: "Vai com terno", frases: ["Vou de terno e falta algo no colarinho."] },
+    { chave: "peca", espera: "👗 Peça", principal: true, diz: umDe, opcoes: [
+      { nome: "Gravata", art: "uma", nota: "Vai com terno", frases: ["Vou de terno e falta algo no colarinho."] },
       { nome: "Chapéu", nota: "Protege do sol", frases: ["Vai ser ao ar livre, com sol forte na cabeça."] },
       { nome: "Lenço", nota: "Leve, para o pescoço", frases: ["Vai ventar e quero algo leve no pescoço."] },
       { nome: "Broche", nota: "Prende na lapela", frases: ["Quero algo brilhante para prender no casaco."] },
-      { nome: "Óculos", nota: "Para o rosto: ar intelectual", frases: ["Quero algo para o rosto, com cara de intelectual."] },
+      { nome: "Óculos", art: "uns", nota: "Para o rosto: ar intelectual", frases: ["Quero algo para o rosto, com cara de intelectual."] },
     ] },
     { chave: "cor", espera: "🎨 Cor", diz: (n) => `na cor **${n.toLowerCase()}**`, opcoes: [
       { nome: "Preto", nota: "Black tie", frases: ["O convite diz \"black tie\"."] },
@@ -220,10 +225,10 @@ const galeria = pedidoDoJeitoDele({
   nome: "Cliente VIP", instrucao: "Atenda a cliente VIP: a peça, o metal e a embalagem certos para o que ela contou (veja as notas).",
   abre: "Boa noite. Vim buscar um presente especial.", servir: ["Entregar a peça", "💎"], cena: { emoji: "💎", quadro: "Coleção Midōsuji", cor: "#9F86D9", cenario: "joalheria" },
   campos: [
-    { chave: "joia", espera: "💎 Peça", principal: true, diz: (n) => `um(a) **${n.toLowerCase()}**`, opcoes: [
+    { chave: "joia", espera: "💎 Peça", principal: true, diz: umDe, opcoes: [
       { nome: "Colar", nota: "Para vestido decotado", frases: ["É para usar com um vestido decotado."] },
       { nome: "Anel", nota: "Pedido de casamento", frases: ["Vou pedir minha namorada em casamento!"] },
-      { nome: "Pulseira" },
+      { nome: "Pulseira", art: "uma" },
       { nome: "Relógio", nota: "Para quem vive atrasado", frases: ["Ele vive atrasado: quero que nunca mais perca a hora."] },
       { nome: "Brinco", nota: "Orelha furada", frases: ["Ela acabou de furar as orelhas!"] },
     ] },
@@ -234,10 +239,10 @@ const galeria = pedidoDoJeitoDele({
       { nome: "Platina", nota: "O mais raro e caro", frases: ["Dinheiro não é problema: o metal mais raro da loja."] },
       { nome: "Titânio", nota: "Hipoalergênico", frases: ["Ela tem alergia a bijuteria e a qualquer metal comum."] },
     ] },
-    { chave: "caixa", espera: "🎁 Embalagem", diz: (n) => `no(a) **${n.toLowerCase()}**`, opcoes: [
+    { chave: "caixa", espera: "🎁 Embalagem", diz: noDe, opcoes: [
       { nome: "Estojo de veludo" },
-      { nome: "Caixa laqueada", nota: "Artesanato japonês", frases: ["Ela coleciona artesanato japonês."] },
-      { nome: "Sacola da grife", nota: "A marca à vista", frases: ["Quero que todo mundo veja de que loja é."] },
+      { nome: "Caixa laqueada", art: "uma", nota: "Artesanato japonês", frases: ["Ela coleciona artesanato japonês."] },
+      { nome: "Sacola da grife", art: "uma", nota: "A marca à vista", frases: ["Quero que todo mundo veja de que loja é."] },
       { nome: "Furoshiki de seda", nota: "Pano amarrado, tradicional", frases: ["Embrulhe num pano, do jeito tradicional."] },
     ] },
   ],
@@ -438,22 +443,22 @@ const petShop = pedidoDoJeitoDele({
   abre: "Oi! Vim comprar umas coisas para o meu pet.", servir: ["Fechar a compra", "🛍️"], cena: { emoji: "🐾", quadro: "Guia do pet shop", cor: "#7FA878", cenario: "pet_shop" },
   campos: [
     { chave: "racao", espera: "🦴 Ração", principal: true, diz: (n) => `**${n.toLowerCase()}**`, opcoes: [
-      { nome: "Ração filhote", nota: "Até 1 ano de idade", frases: ["Peguei um filhotinho semana passada!", "Meu cachorro tem só 4 meses."] },
+      { nome: "Ração filhote", nota: "Até 1 ano de idade", frases: ["Peguei um filhotinho semana passada!", "Meu bichinho tem só 4 meses."] },
       { nome: "Ração adulto" },
-      { nome: "Ração sênior", nota: "Para pets idosos (7+ anos)", frases: ["Meu gato já tem 12 anos, coitadinho."] },
-      { nome: "Ração light", nota: "Para pets acima do peso", frases: ["O veterinário disse que ele está gordinho."] },
-      { nome: "Ração sem grãos", nota: "Para pets alérgicos", frases: ["Ela tem alergia: o veterinário mandou cortar os grãos."] },
+      { nome: "Ração sênior", nota: "Para pets idosos (7+ anos)", frases: ["Meu pet já está velhinho: tem 12 anos."] },
+      { nome: "Ração light", nota: "Para pets acima do peso", frases: ["O veterinário disse que meu pet está gordinho."] },
+      { nome: "Ração sem grãos", nota: "Para pets alérgicos", frases: ["Meu pet tem alergia: o veterinário mandou cortar os grãos."] },
     ] },
     { chave: "petisco", espera: "🍖 Petisco", diz: (n) => `**${n.toLowerCase()}** de petisco`, opcoes: [
       { nome: "Bifinho" }, { nome: "Ossinho" },
-      { nome: "Petisco dental", nota: "Limpa os dentes", frases: ["Ele está com um bafinho terrível."] },
-      { nome: "Sachê de atum", nota: "O preferido dos gatos", frases: ["É para a minha gata, que é bem enjoada para comer."] },
+      { nome: "Petisco dental", nota: "Limpa os dentes", frases: ["Meu pet está com um bafinho terrível."] },
+      { nome: "Sachê de atum", nota: "Para quem é enjoado para comer", frases: ["Meu pet é bem enjoado para comer."] },
     ] },
-    { chave: "brinquedo", espera: "🎾 Brinquedo", diz: (n) => `um(a) **${n.toLowerCase()}**`, opcoes: [
-      { nome: "Bolinha", nota: "Para buscar", frases: ["Ele adora correr atrás das coisas no parque."] },
-      { nome: "Arranhador", nota: "Para gatos afiarem as unhas", frases: ["Ela está destruindo o meu sofá com as unhas!"] },
-      { nome: "Mordedor", nota: "Para dentinhos nascendo", frases: ["Ele morde tudo: os dentinhos estão nascendo."] },
-      { nome: "Varinha de pena", nota: "Para gatos caçarem", frases: ["Quero algo para ela pular e caçar."] },
+    { chave: "brinquedo", espera: "🎾 Brinquedo", diz: umDe, opcoes: [
+      { nome: "Bolinha", art: "uma", nota: "Para buscar", frases: ["Meu pet adora correr atrás das coisas no parque."] },
+      { nome: "Arranhador", nota: "Para afiar as unhas", frases: ["Meu pet está destruindo o sofá com as unhas!"] },
+      { nome: "Mordedor", nota: "Para dentinhos nascendo", frases: ["Meu pet morde tudo: os dentinhos estão nascendo."] },
+      { nome: "Varinha de pena", art: "uma", nota: "Para pular e caçar", frases: ["Quero algo para o meu pet pular e caçar."] },
     ] },
   ],
 });
@@ -462,18 +467,18 @@ const brinquedos = pedidoDoJeitoDele({
   nome: "O presente certo", instrucao: "O cliente conta para quem é o presente: escolha o brinquedo e o embrulho (veja as notas).",
   abre: "Oi! Estou procurando um presente.", servir: ["Embrulhar", "🎁"], cena: { emoji: "🧸", quadro: "Achados da loja", cor: "#C9A548", cenario: "brinquedos" },
   campos: [
-    { chave: "brinquedo", espera: "🧸 Brinquedo", principal: true, diz: (n) => `um(a) **${n.toLowerCase()}**`, opcoes: [
+    { chave: "brinquedo", espera: "🧸 Brinquedo", principal: true, diz: umDe, opcoes: [
       { nome: "Quebra-cabeça de 1000 peças", nota: "Para quem tem paciência", frases: ["Meu pai ama passar horas montando coisas."] },
       { nome: "Kit de ciência", nota: "Experiências para curiosos", frases: ["Minha sobrinha vive perguntando como as coisas funcionam."] },
-      { nome: "Pelúcia gigante", nota: "Para abraçar", frases: ["Ela dorme abraçada em tudo que é fofo."] },
+      { nome: "Pelúcia gigante", art: "uma", nota: "Para abraçar", frases: ["Ela dorme abraçada em tudo que é fofo."] },
       { nome: "Carrinho de controle", nota: "Corrida no quintal", frases: ["Ele é doido por velocidade."] },
       { nome: "Jogo de tabuleiro", nota: "Para a família toda", frases: ["É para jogar todo mundo junto no Ano-Novo."] },
       { nome: "Kit de pintura", nota: "Para artistas", frases: ["Ela desenha em todo papel que vê."] },
     ] },
-    { chave: "embrulho", espera: "🎀 Embrulho", diz: (n) => `no(a) **${n.toLowerCase()}**`, opcoes: [
+    { chave: "embrulho", espera: "🎀 Embrulho", diz: noDe, opcoes: [
       { nome: "Papel de presente" },
-      { nome: "Caixa com laço", nota: "O mais caprichado", frases: ["É o presente mais importante do ano: capricha!"] },
-      { nome: "Sacola simples", nota: "Para entregar já", frases: ["Vou dar agora mesmo, não precisa embrulhar."] },
+      { nome: "Caixa com laço", art: "uma", nota: "O mais caprichado", frases: ["É o presente mais importante do ano: capricha!"] },
+      { nome: "Sacola simples", art: "uma", nota: "Para entregar já", frases: ["Vou dar agora mesmo, não precisa embrulhar."] },
     ] },
   ],
 });
@@ -489,11 +494,11 @@ const games = pedidoDoJeitoDele({
       { nome: "Jogo de ritmo", nota: "Para quem ama música", frases: ["Passo o dia ouvindo música: quero algo com isso."] },
       { nome: "Jogo de terror", nota: "Para levar sustos", frases: ["Quero um que me faça gritar de medo."] },
     ] },
-    { chave: "acessorio", espera: "🎧 Acessório", diz: (n) => `um(a) **${n.toLowerCase()}**`, opcoes: [
+    { chave: "acessorio", espera: "🎧 Acessório", diz: umDe, opcoes: [
       { nome: "Controle extra", nota: "Mais gente jogando junto", frases: ["Só tenho um controle e vou jogar com mais gente."] },
       { nome: "Fone com microfone", nota: "Para jogar online conversando", frases: ["Jogo online e preciso falar com o meu time."] },
       { nome: "Cartão de memória", nota: "Mais espaço", frases: ["Meu console está sem espaço nenhum."] },
-      { nome: "Capinha", nota: "Para levar o portátil", frases: ["Levo o portátil para todo lugar."] },
+      { nome: "Capinha", art: "uma", nota: "Para levar o portátil", frases: ["Levo o portátil para todo lugar."] },
     ] },
   ],
 });

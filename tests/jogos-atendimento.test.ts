@@ -198,3 +198,18 @@ test("clientes: um rosto por nome, e a rodada seguinte nunca repete o cliente", 
     }
   }
 });
+
+test("falas: nunca 'um(a)'/'no(a)' (cada opção tem o artigo) e o pet shop não mistura cachorro com gata", async () => {
+  for (const id of PEDIDOS) {
+    for (let n = 1; n <= 25; n++) {
+      const d = jogo(id).sortear(semente(n * 13), undefined, n % 3);
+      const c = await jogo(id).corpo(d, ctx());
+      const tudo = JSON.stringify(c.filhos.map((f) => (f as { toJSON?: () => unknown })?.toJSON?.() ?? null));
+      assert.ok(!/\bum\(a\)|\bno\(a\)/.test(tudo), `${id}: fala com um(a)/no(a)`);
+    }
+  }
+  const { readFileSync } = await import("node:fs");
+  const fonte = readFileSync(new URL("../src/sistemas/minigames/jogos-atendimento.ts", import.meta.url), "utf8");
+  const pet = fonte.slice(fonte.indexOf("const petShop"), fonte.indexOf("const brinquedos"));
+  assert.ok(!/cachorro|gat[ao]\b/i.test(pet.replace(/nota: "[^"]*"/g, "")), "frase do pet shop citando a espécie");
+});
