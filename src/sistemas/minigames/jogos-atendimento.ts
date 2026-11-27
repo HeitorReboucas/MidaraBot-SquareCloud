@@ -16,8 +16,8 @@
 import { ButtonStyle } from "discord.js";
 import { botao, linha, menu, texto } from "../../ui/container.ts";
 import { embaralhar, escolher, registrarJogos, type Jogo, type Sorte } from "./motor.ts";
-import { NOMES, comCena, entre, retratoDoNome, umaDe } from "./jogos.ts";
-import { desenharBalcao, desenharPrancheta } from "../../ui/minigame-cenas.ts";
+import { comCena, entre, mesmoConjunto, outroNome, respostaDe, retratoDoNome, umaDe } from "./jogos.ts";
+import { desenharBalcao, desenharPrancheta, desenharPrateleira } from "../../ui/minigame-cenas.ts";
 
 const rotulo = (espera: string) => espera.replace(/^\S+\s/, "");
 const primeiroNome = (nome: string) => nome.split(" ")[1] ?? nome;
@@ -42,7 +42,7 @@ export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: st
     instrucao: o.instrucao,
     // Ler a fala, achar a nota e escolher em cada menu: 10 s + 5 s por menu.
     segundosExtra: 10 + 5 * o.campos.length,
-    sortear(sorte, _antes, dificuldade = 0) {
+    sortear(sorte, antes, dificuldade = 0) {
       // Os campos que podem ser pedidos de jeito indireto (têm opção com frases); deles, sai o número da dificuldade.
       const podem = embaralhar(o.campos.filter((c) => c.opcoes.some((x) => x.frases?.length)), sorte).sort((a, b) => Number(!!b.principal) - Number(!!a.principal));
       const indiretos = new Set(podem.slice(0, indiretasPara(dificuldade)).map((c) => c.chave));
@@ -54,7 +54,7 @@ export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: st
         alvo[c.chave] = op.nome;
         if (indiretos.has(c.chave)) indiretas[c.chave] = escolher(op.frases!, sorte);
       }
-      return { alvo, indiretas, cliente: escolher(NOMES, sorte) };
+      return { alvo, indiretas, cliente: outroNome(sorte, antes?.cliente) };
     },
     corpo(d, ctx) {
       const diretos = o.campos.filter((c) => !d.indiretas[c.chave]).map((c) => c.diz(d.alvo[c.chave]!));
@@ -269,7 +269,7 @@ const casaDeCha: Jogo<Cha> = {
     // quer mais forte; no topo, é para 2 ou 3 pessoas (as colheres de folha, um menu a mais).
     return {
       cha, pedido: escolher(CHAS[cha]!.pedidos, sorte), forte: dificuldade >= 1 && sorte() < 0.5,
-      pessoas: dificuldade >= 2 ? entre(2, 3, sorte) : 1, cliente: escolher(NOMES, sorte),
+      pessoas: dificuldade >= 2 ? entre(2, 3, sorte) : 1, cliente: outroNome(sorte, antes?.cliente),
     };
   },
   corpo(d, ctx) {
@@ -394,7 +394,7 @@ const lavanderia: Jogo<Etiqueta> = {
     if (antes && tecido === antes.tecido) tecido = (tecido + 1) % TECIDOS.length;
     // Etiqueta cortada: a peça é das que podem ser de vários tecidos ("roupão" entregava o atoalhado).
     const cortada = dificuldade >= 1;
-    return { tecido, peca: escolher(cortada ? PECAS_AMBIGUAS : TECIDOS[tecido]!.pecas, sorte), cortada, cliente: escolher(NOMES, sorte) };
+    return { tecido, peca: escolher(cortada ? PECAS_AMBIGUAS : TECIDOS[tecido]!.pecas, sorte), cortada, cliente: outroNome(sorte, antes?.cliente) };
   },
   corpo(d, ctx) {
     const t = TECIDOS[d.tecido]!;
@@ -429,7 +429,221 @@ const lavanderia: Jogo<Etiqueta> = {
   },
 };
 
+// ---------------- Lotes 2 e 3 (27/11/2026): os que eram "decore e reponha" e "copie o ticket" ----------------
+// Pet shop, brinquedos, games, ramen, lanchonete, izakaya e restaurante viram o pedido do jeito do cliente (no balcão
+// ilustrado de cada um); o konbini vira a VALIDADE (marcar os vencidos da prateleira). Cores pastéis variadas (pedido do dono).
+
+const petShop = pedidoDoJeitoDele({
+  nome: "O pet do cliente", instrucao: "O cliente fala do pet dele: escolha a ração, o petisco e o brinquedo certos (veja as notas).",
+  abre: "Oi! Vim comprar umas coisas para o meu pet.", servir: ["Fechar a compra", "🛍️"], cena: { emoji: "🐾", quadro: "Guia do pet shop", cor: "#7FA878", cenario: "pet_shop" },
+  campos: [
+    { chave: "racao", espera: "🦴 Ração", principal: true, diz: (n) => `**${n.toLowerCase()}**`, opcoes: [
+      { nome: "Ração filhote", nota: "Até 1 ano de idade", frases: ["Peguei um filhotinho semana passada!", "Meu cachorro tem só 4 meses."] },
+      { nome: "Ração adulto" },
+      { nome: "Ração sênior", nota: "Para pets idosos (7+ anos)", frases: ["Meu gato já tem 12 anos, coitadinho."] },
+      { nome: "Ração light", nota: "Para pets acima do peso", frases: ["O veterinário disse que ele está gordinho."] },
+      { nome: "Ração sem grãos", nota: "Para pets alérgicos", frases: ["Ela tem alergia: o veterinário mandou cortar os grãos."] },
+    ] },
+    { chave: "petisco", espera: "🍖 Petisco", diz: (n) => `de petisco, **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Bifinho" }, { nome: "Ossinho" },
+      { nome: "Petisco dental", nota: "Limpa os dentes", frases: ["Ele está com um bafinho terrível."] },
+      { nome: "Sachê de atum", nota: "O preferido dos gatos", frases: ["É para a minha gata, que é bem enjoada para comer."] },
+    ] },
+    { chave: "brinquedo", espera: "🎾 Brinquedo", diz: (n) => `e um(a) **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Bolinha", nota: "Para buscar", frases: ["Ele adora correr atrás das coisas no parque."] },
+      { nome: "Arranhador", nota: "Para gatos afiarem as unhas", frases: ["Ela está destruindo o meu sofá com as unhas!"] },
+      { nome: "Mordedor", nota: "Para dentinhos nascendo", frases: ["Ele morde tudo: os dentinhos estão nascendo."] },
+      { nome: "Varinha de pena", nota: "Para gatos caçarem", frases: ["Quero algo para ela pular e caçar."] },
+    ] },
+  ],
+});
+
+const brinquedos = pedidoDoJeitoDele({
+  nome: "O presente certo", instrucao: "O cliente conta para quem é o presente: escolha o brinquedo e o embrulho (veja as notas).",
+  abre: "Oi! Estou procurando um presente.", servir: ["Embrulhar", "🎁"], cena: { emoji: "🧸", quadro: "Achados da loja", cor: "#C9A548", cenario: "brinquedos" },
+  campos: [
+    { chave: "brinquedo", espera: "🧸 Brinquedo", principal: true, diz: (n) => `um(a) **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Quebra-cabeça de 1000 peças", nota: "Para quem tem paciência", frases: ["Meu pai ama passar horas montando coisas."] },
+      { nome: "Kit de ciência", nota: "Experiências para curiosos", frases: ["Minha sobrinha vive perguntando como as coisas funcionam."] },
+      { nome: "Pelúcia gigante", nota: "Para abraçar", frases: ["Ela dorme abraçada em tudo que é fofo."] },
+      { nome: "Carrinho de controle", nota: "Corrida no quintal", frases: ["Ele é doido por velocidade."] },
+      { nome: "Jogo de tabuleiro", nota: "Para a família toda", frases: ["É para jogar todo mundo junto no Ano-Novo."] },
+      { nome: "Kit de pintura", nota: "Para artistas", frases: ["Ela desenha em todo papel que vê."] },
+    ] },
+    { chave: "embrulho", espera: "🎀 Embrulho", diz: (n) => `no(a) **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Papel de presente" },
+      { nome: "Caixa com laço", nota: "O mais caprichado", frases: ["É o presente mais importante do ano: capricha!"] },
+      { nome: "Sacola simples", nota: "Para entregar já", frases: ["Vou dar agora mesmo, não precisa embrulhar."] },
+    ] },
+  ],
+});
+
+const games = pedidoDoJeitoDele({
+  nome: "O jogo da vez", instrucao: "O cliente conta como quer jogar: indique o jogo e o acessório certos (veja as notas).",
+  abre: "E aí! Vim ver uns jogos.", servir: ["Passar no caixa", "🎮"], cena: { emoji: "🎮", quadro: "Vitrine da semana", cor: "#9A84CF", cenario: "games" },
+  campos: [
+    { chave: "jogo", espera: "🕹️ Jogo", principal: true, diz: (n) => `um **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Jogo de festa", nota: "Até 4 no mesmo sofá", frases: ["Vou receber três amigos em casa no sábado."] },
+      { nome: "RPG longo", nota: "Mais de 80 horas de história", frases: ["Quero algo para me perder nas férias inteiras."] },
+      { nome: "Jogo de luta", nota: "Um contra um", frases: ["Quero ganhar do meu irmão de uma vez por todas."] },
+      { nome: "Jogo de ritmo", nota: "Para quem ama música", frases: ["Passo o dia ouvindo música: quero algo com isso."] },
+      { nome: "Jogo de terror", nota: "Para levar sustos", frases: ["Quero um que me faça gritar de medo."] },
+    ] },
+    { chave: "acessorio", espera: "🎧 Acessório", diz: (n) => `e um(a) **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Controle extra", nota: "Mais gente jogando junto", frases: ["Só tenho um controle e vou jogar com mais gente."] },
+      { nome: "Fone com microfone", nota: "Para jogar online conversando", frases: ["Jogo online e preciso falar com o meu time."] },
+      { nome: "Cartão de memória", nota: "Mais espaço", frases: ["Meu console está sem espaço nenhum."] },
+      { nome: "Capinha", nota: "Para levar o portátil", frases: ["Levo o portátil para todo lugar."] },
+    ] },
+  ],
+});
+
+const ramen = pedidoDoJeitoDele({
+  nome: "A tigela do cliente", instrucao: "Monte o ramen do jeito que o cliente gosta: caldo, massa e cobertura (veja as notas).",
+  abre: "Boa noite! Um ramen, por favor.", servir: ["Servir a tigela", "🍜"], cena: { emoji: "🍜", quadro: "Do jeito da casa", cor: "#C98A62", cenario: "ramen" },
+  campos: [
+    { chave: "caldo", espera: "🍲 Caldo", principal: true, diz: (n) => `caldo **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Shoyu", nota: "Molho de soja, o clássico", frases: ["O clássico de Tóquio, por favor."] },
+      { nome: "Miso", nota: "Encorpado, bom no frio", frases: ["Está um frio danado lá fora: quero algo que esquente."] },
+      { nome: "Tonkotsu", nota: "Caldo de porco, cremoso", frases: ["Quero o caldo mais cremoso que tiver."] },
+      { nome: "Shio", nota: "Caldo de sal, o mais leve", frases: ["Quero o caldo mais leve, nada pesado."] },
+      { nome: "Vegetariano", nota: "Sem carne", frases: ["Eu não como carne."] },
+    ] },
+    { chave: "massa", espera: "🍜 Massa", diz: (n) => `massa **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Macia", nota: "Bem cozida", frases: ["Gosto do macarrão bem molinho."] },
+      { nome: "Normal" },
+      { nome: "Firme", nota: "Al dente", frases: ["Gosto da massa durinha, al dente."] },
+    ] },
+    { chave: "cobertura", espera: "🥚 Cobertura", diz: (n) => `com **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Ovo marinado", nota: "Gema mole", frases: ["Quero aquele ovo de gema molinha."] },
+      { nome: "Milho e manteiga", nota: "Docinho", frases: ["Quero algo docinho em cima."] },
+      { nome: "Nori", nota: "Alga crocante", frases: ["Quero as folhas de alga."] },
+      { nome: "Cebolinha extra" },
+    ] },
+  ],
+});
+
+const lanchonete = pedidoDoJeitoDele({
+  nome: "O combo do cliente", instrucao: "Monte o combo: lanche, acompanhamento e bebida, do jeito que o cliente pediu (veja as notas).",
+  abre: "Oi! Um combo, por favor.", servir: ["Montar o combo", "🍔"], cena: { emoji: "🍔", quadro: "Combos", cor: "#D9965F", cenario: "lanchonete" },
+  campos: [
+    { chave: "lanche", espera: "🍔 Lanche", principal: true, diz: (n) => `um **${n.toLowerCase()}**`, opcoes: [
+      { nome: "X-burger" },
+      { nome: "Burger vegano", nota: "Nada de origem animal", frases: ["Eu sou vegano."] },
+      { nome: "Frango crocante", nota: "Frango empanado", frases: ["Hoje eu quero frango empanado."] },
+      { nome: "Cheeseburger duplo", nota: "O maior da casa", frases: ["Estou morrendo de fome: quero o maior!"] },
+    ] },
+    { chave: "acompanhamento", espera: "🍟 Acompanhamento", diz: (n) => `com **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Batata frita" },
+      { nome: "Salada", nota: "A opção leve", frases: ["Estou tentando comer mais leve."] },
+      { nome: "Onion rings", nota: "Anéis de cebola", frases: ["Quero aqueles anéis de cebola empanados."] },
+    ] },
+    { chave: "bebida", espera: "🥤 Bebida", diz: (n) => `e **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Refrigerante" },
+      { nome: "Suco natural", nota: "Sem gás, da fruta", frases: ["Nada de gás pra mim."] },
+      { nome: "Chá gelado", nota: "Sem açúcar", frases: ["Algo gelado e sem açúcar."] },
+    ] },
+  ],
+});
+
+const izakaya = pedidoDoJeitoDele({
+  nome: "A rodada da mesa", instrucao: "Atenda a mesa: a bebida e o petisco certos para o que eles contaram (veja as notas).",
+  abre: "Boa noite! Mesa para dois.", servir: ["Levar à mesa", "🏮"], cena: { emoji: "🏮", quadro: "Hoje na casa", cor: "#B8894E", cenario: "izakaya" },
+  campos: [
+    { chave: "bebida", espera: "🍶 Bebida", principal: true, diz: (n) => `**${n.toLowerCase()}**`, opcoes: [
+      { nome: "Cerveja", nota: "Gelada, para brindar", frases: ["Vamos brindar a promoção do meu amigo!"] },
+      { nome: "Saquê quente", nota: "Para dias frios", frases: ["Está gelado lá fora: quero algo quente para beber."] },
+      { nome: "Highball", nota: "Uísque com soda, leve", frases: ["Quero um drink leve e com gás."] },
+      { nome: "Chá oolong", nota: "Sem álcool", frases: ["Eu vou dirigir hoje."] },
+    ] },
+    { chave: "petisco", espera: "🍢 Petisco", diz: (n) => `e **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Edamame", nota: "Leve, para beliscar", frases: ["Só algo leve para beliscar enquanto conversamos."] },
+      { nome: "Karaage", nota: "Frango frito", frases: ["Quero frango frito bem crocante."] },
+      { nome: "Yakitori", nota: "Espetinhos na brasa", frases: ["Quero uns espetinhos feitos na brasa."] },
+      { nome: "Agedashi tofu", nota: "Sem carne", frases: ["Hoje não quero carne."] },
+    ] },
+  ],
+});
+
+const restaurante = pedidoDoJeitoDele({
+  nome: "O teishoku", instrucao: "Monte a bandeja: o prato, o arroz e a sopa do jeito que o cliente pediu (veja as notas).",
+  abre: "Boa tarde! Um teishoku, por favor.", servir: ["Servir a bandeja", "🍱"], cena: { emoji: "🍱", quadro: "Pratos do dia", cor: "#B39470", cenario: "restaurante" },
+  campos: [
+    { chave: "prato", espera: "🍽️ Prato", principal: true, diz: (n) => `**${n.toLowerCase()}**`, opcoes: [
+      { nome: "Peixe grelhado", nota: "Salmão na brasa", frases: ["Quero algo do mar."] },
+      { nome: "Tonkatsu", nota: "Porco empanado", frases: ["Quero algo empanado e crocante."] },
+      { nome: "Frango teriyaki", nota: "Molho adocicado", frases: ["Quero algo com aquele molho adocicado."] },
+      { nome: "Tofu refogado", nota: "Sem carne nem peixe", frases: ["Eu sou vegetariano."] },
+    ] },
+    { chave: "arroz", espera: "🍚 Arroz", diz: (n) => `com **${n.toLowerCase()}**`, opcoes: [
+      { nome: "Arroz branco" },
+      { nome: "Arroz integral", nota: "Mais fibras", frases: ["Estou de dieta: quero o arroz mais saudável."] },
+      { nome: "Arroz extra", nota: "Porção dobrada", frases: ["Acabei de sair do treino: quero bastante arroz!"] },
+    ] },
+    { chave: "sopa", espera: "🥣 Sopa", diz: (n) => (n === "Sem sopa" ? "**sem sopa**" : `e **${n.toLowerCase()}**`), opcoes: [
+      { nome: "Missoshiru" },
+      { nome: "Sopa de legumes", nota: "Bem leve", frases: ["Quero uma sopa bem leve, só de legumes."] },
+      { nome: "Sem sopa", nota: "Só o prato", frases: ["Não precisa de sopa, estou com pressa."] },
+    ] },
+  ],
+});
+
+// ---------------- 🏪 Konbini: a validade ----------------
+
+/** Os produtos da prateleira (emoji com arte do mesmo sentido; o 🥛 sai como leite na cena). */
+export const PRODUTOS_DO_KONBINI: readonly [string, string][] = [
+  ["🍙", "Onigiri"], ["🥪", "Katsu sando"], ["🥛", "Leite"], ["🍮", "Pudim"], ["🧃", "Suco"], ["🍱", "Bentô"],
+  ["🍞", "Pão de melão"], ["🍡", "Dango"], ["🍦", "Sorvete"], ["🥟", "Gyoza"], ["🥐", "Croissant"], ["🍫", "Chocolate"],
+];
+const DIA_MS = 24 * 60 * 60 * 1000;
+const diaMes = (ms: number) => new Date(ms).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+/** Quantos produtos na prateleira, pela dificuldade: 6, 8, 10. */
+export const produtosNaPrateleira = (dificuldade = 0) => 6 + 2 * dificuldade;
+interface Validade { hoje: string; itens: { produto: number; data: string; vencido: boolean }[] }
+const konbini: Jogo<Validade> = {
+  nome: "A validade",
+  segundosExtra: 20,
+  instrucao: "Confira a prateleira e marque **todos** os produtos **vencidos** (a data já passou). Vence hoje ainda pode vender!",
+  sortear(sorte, _antes, dificuldade = 0) {
+    const agora = Date.now();
+    const n = produtosNaPrateleira(dificuldade);
+    const vencidos = sorte() < 0.15 ? 0 : entre(1, Math.min(4, 1 + dificuldade + 1), sorte);
+    // Datas mais perto de hoje quanto mais alto o cargo; no topo entra o "vence hoje" (não está vencido).
+    const longe = [10, 6, 3][dificuldade] ?? 3;
+    const produtos = embaralhar(PRODUTOS_DO_KONBINI.map((_, i) => i), sorte).slice(0, n);
+    const itens = produtos.map((produto, i) => {
+      const vencido = i < vencidos;
+      const dias = vencido ? -entre(1, longe, sorte) : (dificuldade >= 2 && i === vencidos ? 0 : entre(1, longe, sorte));
+      return { produto, data: diaMes(agora + dias * DIA_MS), vencido };
+    });
+    return { hoje: diaMes(agora), itens: embaralhar(itens, sorte) };
+  },
+  corpo(d) {
+    const linhas = d.itens.map((it, i) => `${PRODUTOS_DO_KONBINI[it.produto]![0]} **${PRODUTOS_DO_KONBINI[it.produto]![1]}** ・ val. ${it.data}${i % 2 ? "\n" : "  ・  "}`).join("");
+    return comCena(
+      () => desenharPrateleira({ hoje: d.hoje, cenario: "konbini", itens: d.itens.map((it) => ({ emoji: PRODUTOS_DO_KONBINI[it.produto]![0], nome: PRODUTOS_DO_KONBINI[it.produto]![1], data: it.data })) }),
+      `Prateleira do konbini, hoje ${d.hoje}: ${d.itens.map((it) => `${PRODUTOS_DO_KONBINI[it.produto]![1]} (val. ${it.data})`).join(", ")}.`,
+      [texto(`📅 **Hoje: ${d.hoje}**\n${linhas}`)],
+      [menu("mg:s", "🗑️ Quais estão vencidos?", [
+        ...d.itens.map((it, i) => ({ valor: String(i), rotulo: `${PRODUTOS_DO_KONBINI[it.produto]![1]} (val. ${it.data})`, emoji: PRODUTOS_DO_KONBINI[it.produto]![0] })),
+        { valor: "nenhum", rotulo: "Nenhum vencido", emoji: "✅" },
+      ], { min: 1, max: d.itens.length + 1 })],
+      `kon:${JSON.stringify(d)}`,
+    );
+  },
+  julgar(d, r) {
+    const marcados = respostaDe(r, "s");
+    const vencidos = d.itens.flatMap((it, i) => (it.vencido ? [String(i)] : []));
+    const certo = vencidos.length ? !marcados.includes("nenhum") && mesmoConjunto(marcados, vencidos) : mesmoConjunto(marcados, ["nenhum"]);
+    if (certo) return { fim: true, certo: true };
+    const faltou = vencidos.filter((v) => !marcados.includes(v)).length;
+    const sobrou = marcados.filter((m) => m !== "nenhum" && !vencidos.includes(m)).length;
+    return { fim: true, certo: false, motivo: !vencidos.length ? "Nenhum estava vencido" : faltou ? `Faltou tirar ${faltou} vencido(s)` : `${sobrou} ainda estava(m) na validade` };
+  },
+};
+
 export const JOGOS_DE_ATENDIMENTO: Record<string, Jogo> = {
   cafeteria, bubble_tea: bubbleTea, confeitaria, floricultura, boutique, galeria, casa_de_cha: casaDeCha, hangar, lavanderia,
+  pet_shop: petShop, brinquedos, games, ramen, lanchonete, izakaya, restaurante, konbini,
 };
 registrarJogos(JOGOS_DE_ATENDIMENTO);

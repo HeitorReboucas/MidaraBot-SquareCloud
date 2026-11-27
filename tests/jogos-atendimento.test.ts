@@ -12,7 +12,8 @@ const ctx = (escolhas: Record<string, string> = {}) => ({ rodada: 0, inicio: 0, 
 const semente = (n: number) => { let s = n; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
 const menu = (v: Record<string, string | number>) => ({ tipo: "menu" as const, valores: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, [String(x)]])) });
 const jogo = (id: string) => A.JOGOS_DE_ATENDIMENTO[id]!;
-const PEDIDOS = ["cafeteria", "bubble_tea", "confeitaria", "floricultura", "boutique", "galeria"];
+const PEDIDOS = ["cafeteria", "bubble_tea", "confeitaria", "floricultura", "boutique", "galeria",
+  "pet_shop", "brinquedos", "games", "ramen", "lanchonete", "izakaya", "restaurante"];
 
 test("dificuldade pelo cargo: 0 no primeiro, 2 nos dois do topo; cada nível tira 2 s", () => {
   assert.deepEqual([0, 1, 2, 3].map((c) => M.dificuldadeDoCargo(c, 4)), [0, 1, 2, 2]);
@@ -157,4 +158,40 @@ test("balcão ilustrado: todo cenário e todo retrato de cliente usado existe no
   for (const n of NOMES) assert.ok(existsSync(pasta(`clientes/${retratoDoNome(n)}.png`)), `retrato de ${n}`);
   for (const t of ["tecnica_patinacao", "tecnico_patinacao"]) assert.ok(existsSync(pasta(`clientes/${t}.png`)), t);
   assert.ok(existsSync(pasta("sprites/pino.png")), "o pino do boliche");
+});
+
+test("🏪 konbini (validade): marcar todos os vencidos e só eles; 'nenhum' quando não há; 6/8/10 produtos; no topo, o 'vence hoje' não está vencido", () => {
+  const j = jogo("konbini");
+  const marca = (v: string[]) => ({ tipo: "menu" as const, valores: { s: v } });
+  for (let n = 1; n <= 60; n++) {
+    const dificuldade = n % 3;
+    const d = j.sortear(semente(n), undefined, dificuldade) as { hoje: string; itens: { data: string; vencido: boolean }[] };
+    assert.equal(d.itens.length, A.produtosNaPrateleira(dificuldade));
+    const vencidos = d.itens.flatMap((it, i) => (it.vencido ? [String(i)] : []));
+    const certo = vencidos.length ? vencidos : ["nenhum"];
+    assert.deepEqual(j.julgar(d, marca(certo), 0, ctx()), { fim: true, certo: true });
+    for (const it of d.itens) if (it.data === d.hoje) assert.equal(it.vencido, false, "vence hoje ainda pode vender");
+    if (vencidos.length) {
+      const faltando = j.julgar(d, marca(vencidos.slice(1).length ? vencidos.slice(1) : ["nenhum"]), 0, ctx());
+      assert.ok(faltando.fim && !faltando.certo && faltando.motivo);
+    }
+    const bom = d.itens.findIndex((it) => !it.vencido);
+    if (bom >= 0) {
+      const demais = j.julgar(d, marca([...vencidos, String(bom)]), 0, ctx());
+      assert.ok(demais.fim && !demais.certo, "tirar um na validade erra");
+    }
+  }
+});
+
+test("clientes: um rosto por nome, e a rodada seguinte nunca repete o cliente", async () => {
+  const { NOMES, retratoDoNome } = await import("../src/sistemas/minigames/jogos.ts");
+  assert.equal(new Set(NOMES.map(retratoDoNome)).size, NOMES.length, "cada nome com o seu rosto");
+  for (const id of ["cafeteria", "casa_de_cha", "lavanderia", "ramen"]) {
+    let d = jogo(id).sortear(semente(1), undefined, 0) as { cliente: string };
+    for (let n = 2; n < 40; n++) {
+      const prox = jogo(id).sortear(semente(n), d as never, 0) as { cliente: string };
+      assert.notEqual(prox.cliente, d.cliente, `${id}: repetiu o cliente`);
+      d = prox;
+    }
+  }
 });

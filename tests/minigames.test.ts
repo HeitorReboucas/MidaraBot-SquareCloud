@@ -89,14 +89,7 @@ test("ajudas: conjuntos, nomes e respostas", () => {
   assert.deepEqual(respostaDe({ tipo: "form", campos: { nome: "z" } }, "nome"), ["z"]);
 });
 
-test("jogos de sequência: konbini e sushi", () => {
-  const k = JOGOS.konbini!.sortear(Math.random);
-  let v = JOGOS.konbini!.julgar(k, botao("pronto"), 0, ctx());
-  for (const n of k.ordem) {
-    assert.equal(v.fim, false);
-    v = JOGOS.konbini!.julgar((v as { dados: unknown }).dados, botao(String(n)), 0, ctx());
-  }
-  assert.deepEqual(v, { fim: true, certo: true });
+test("jogos de sequência: sushi", () => {
   const s = JOGOS.sushi!.sortear(Math.random);
   assert.deepEqual(JOGOS.sushi!.julgar(s, botao(String((s.seq[0] + 1) % 4)), 0, ctx()), { fim: true, certo: false });
 });

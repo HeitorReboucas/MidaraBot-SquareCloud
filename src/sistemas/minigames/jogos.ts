@@ -67,16 +67,25 @@ export async function comCena(desenho: () => Promise<Buffer>, alt: string, reser
   }
 }
 
-/** O retrato (chibi do lote 42, assets/minigames/clientes/) de cada nome de NOMES: combina com o nome. */
+/** O retrato (chibi dos lotes 42 e 45, assets/minigames/clientes/) de cada nome de NOMES: um rosto por nome (pedido do
+ *  dono, 27/11/2026: "ir alternando eles"; antes 12 nomes dividiam 7 rostos). O teste confere que todo nome tem o seu. */
 const RETRATO_DO_NOME: Record<string, string> = {
   "Tanaka Hiroshi": "cliente_executivo", "Suzuki Yuki": "cliente_universitaria", "Takahashi Haruka": "cliente_fashion",
   "Watanabe Kenji": "cliente_senhor", "Ito Aiko": "cliente_vovo", "Yamamoto Ren": "cliente_rapaz", "Nakamura Sakura": "cliente_esportiva",
-  "Kobayashi Daichi": "cliente_executivo", "Kato Mei": "cliente_universitaria", "Yoshida Sora": "cliente_esportiva",
-  "Yamada Takumi": "cliente_rapaz", "Sasaki Hana": "cliente_fashion",
+  "Kobayashi Daichi": "cliente_daichi", "Kato Mei": "cliente_mei", "Yoshida Sora": "cliente_sora",
+  "Yamada Takumi": "cliente_takumi", "Sasaki Hana": "cliente_hana",
+  "Matsumoto Goro": "cliente_goro", "Inoue Rin": "cliente_rin", "Silva Lucas": "cliente_lucas", "Hayashi Momo": "cliente_momo",
+  "Shimizu Kaito": "cliente_kaito", "Mori Ayaka": "cliente_ayaka",
 };
 export const retratoDoNome = (nome: string) => RETRATO_DO_NOME[nome] ?? "cliente_universitaria";
+/** Um nome sorteado, diferente do da rodada anterior (o mesmo cliente não volta na rodada seguinte). */
+export function outroNome(sorte: Sorte, antes?: string): string {
+  const lista = NOMES.filter((n) => n !== antes);
+  return lista[Math.floor(sorte() * lista.length)]!;
+}
 
-export const NOMES = ["Tanaka Hiroshi", "Suzuki Yuki", "Takahashi Haruka", "Watanabe Kenji", "Ito Aiko", "Yamamoto Ren", "Nakamura Sakura", "Kobayashi Daichi", "Kato Mei", "Yoshida Sora", "Yamada Takumi", "Sasaki Hana"];
+export const NOMES = ["Tanaka Hiroshi", "Suzuki Yuki", "Takahashi Haruka", "Watanabe Kenji", "Ito Aiko", "Yamamoto Ren", "Nakamura Sakura", "Kobayashi Daichi", "Kato Mei", "Yoshida Sora", "Yamada Takumi", "Sasaki Hana",
+  "Matsumoto Goro", "Inoue Rin", "Silva Lucas", "Hayashi Momo", "Shimizu Kaito", "Mori Ayaka"];
 
 // ---------------- 🏢 Prefeitura: Carimbo certo (imagem gerada + Aprovar/Recusar) ----------------
 
@@ -271,39 +280,6 @@ const universidade: Jogo<{ p: number; opcoes: string[] }> = {
 
 // ---------------- MOLDES reaproveitados (pedido do dono: lojas pequenas reusam a mecânica, com o conteúdo delas) ----------------
 
-/** Decorar a ordem do pedido, ela some, repor na mesma ordem (Konbini, Pet shop, Brinquedos). */
-interface Reposicao { ordem: number[]; botoes: number[]; vendo: boolean; feitos: number }
-export function reporPrateleira(produtos: [string, string][], pedido = "Pedido de reposição"): Jogo<Reposicao> {
-  return {
-    nome: "Repor prateleira",
-    instrucao: "Decore a ordem do pedido. Depois ela some: reponha na mesma ordem.",
-    sortear(sorte) {
-      const todos = embaralhar(produtos.map((_, n) => n), sorte);
-      const ordem = todos.slice(0, 4);
-      return { ordem, botoes: embaralhar([...ordem, ...todos.slice(4, 6)], sorte), vendo: true, feitos: 0 };
-    },
-    corpo(d) {
-      if (d.vendo) {
-        return { filhos: [
-          texto(`📦 **${pedido}**\n# ${d.ordem.map((n) => produtos[n]![0]).join(" → ")}`),
-          linha(botao({ id: "mg:b:pronto", rotulo: "Decorei! Repor", emoji: "🧠", estilo: ButtonStyle.Primary })),
-        ] };
-      }
-      const prateleira = d.ordem.map((_, n) => (n < d.feitos ? produtos[d.ordem[n]!]![0] : "▫️")).join(" ");
-      return { filhos: [
-        texto(`🗄️ **Prateleira:** ${prateleira}`),
-        ...grade(d.botoes.map((n) => botao({ id: `mg:b:${n}`, rotulo: produtos[n]![1], emoji: produtos[n]![0] }))),
-      ] };
-    },
-    julgar(d, r) {
-      const v = umaDe(r, "b");
-      if (d.vendo) return v === "pronto" ? passo({ ...d, vendo: false }) : passo(d);
-      if (Number(v) !== d.ordem[d.feitos]) return fim(false);
-      return d.feitos + 1 >= d.ordem.length ? fim(true) : passo({ ...d, feitos: d.feitos + 1 });
-    },
-  };
-}
-
 /** Contagem ao vivo e um botão na hora certa (Padaria, Chocolateria, Doceria). */
 /** Folga para mais ou para menos ao tirar do forno. */
 export const FOLGA_DO_FORNO_MS = 2000;
@@ -319,27 +295,6 @@ export function noPonto(o: { nome: string; instrucao: string; itens: string[]; o
     julgar: (d, _r, agora, ctx) => fim(Math.abs(agora - (ctx.inicio + d.espera * 1000)) <= FOLGA_DO_FORNO_MS),
   };
 }
-
-/** Ler o ticket e marcar exatamente o que vai (Ramen, Lanchonete, Izakaya, Restaurante). */
-function ticketDoPedido(o: { nome: string; instrucao: string; bases: string[]; opcoes: string[]; botao: [string, string]; formulario: string; rotulo: string }): Jogo<{ caldo: string; itens: string[]; numero: number }> {
-  return {
-    nome: o.nome,
-    instrucao: o.instrucao,
-    sortear: (sorte) => ({ caldo: escolher(o.bases, sorte), itens: embaralhar(o.opcoes, sorte).slice(0, entre(3, 4, sorte)), numero: entre(1, 199, sorte) }),
-    corpo: (d) => ({ filhos: [
-      texto(["```", `╔═ TICKET Nº ${String(d.numero).padStart(3, "0")} ═╗`, `  ${d.caldo}`, ...d.itens.map((x) => `  + ${x}`), "╚══════════════════╝", "```"].join("\n")),
-      abrir(o.botao[0], o.botao[1]),
-    ] }),
-    formulario: () => formulario(o.formulario, new LabelBuilder().setLabel(o.rotulo).setDescription("Marque o que o ticket pede")
-      .setCheckboxGroupComponent(new CheckboxGroupBuilder().setCustomId("itens").setMinValues(1).setMaxValues(o.opcoes.length)
-        .setOptions(o.opcoes.map((c) => ({ label: c, value: c }))))),
-    julgar: (d, r) => fim(mesmoConjunto(respostaDe(r, "itens"), d.itens)),
-  };
-}
-
-// ---------------- 🏪 Konbini: Repor prateleira ----------------
-
-const konbini = reporPrateleira([["🍙", "Onigiri"], ["🥤", "Refri"], ["🍫", "Chocolate"], ["🍜", "Lámen"], ["🧃", "Suco"], ["🍞", "Pão"], ["🥛", "Leite"], ["🍬", "Bala"], ["🍪", "Biscoito"], ["🍱", "Bentô"]]);
 
 // ---------------- 💇 Salão: O corte pedido (imagem de referência + menu) ----------------
 
@@ -423,15 +378,6 @@ const livraria: Jogo<{ livros: number[]; feitos: number }> = {
     return d.feitos + 1 >= d.livros.length ? fim(true) : passo({ ...d, feitos: d.feitos + 1 });
   },
 };
-
-// ---------------- 🍜 Ramen: Tigela do ticket ----------------
-
-const ramen = ticketDoPedido({
-  nome: "Tigela do ticket", instrucao: "Leia o ticket e monte a tigela com **exatamente** essas coberturas.",
-  bases: ["Shoyu", "Missô", "Tonkotsu", "Shio"],
-  opcoes: ["Chashu", "Ovo marinado", "Nori", "Cebolinha", "Menma", "Milho", "Manteiga", "Kamaboko", "Broto de feijão"],
-  botao: ["Montar a tigela", "🍜"], formulario: "Montar a tigela", rotulo: "Coberturas",
-});
 
 // ---------------- 🏨 Hotel: Check-in (formulário com texto exato + menu de quarto) ----------------
 
@@ -647,27 +593,6 @@ const doceria = noPonto({
   nome: "Vapor no ponto", instrucao: "Tire do vapor **quando o relógio chegar a zero**: nem antes, nem muito depois.",
   itens: ["🍡 Dango", "🥮 Mochi", "🍙 Daifuku", "🍥 Manju"], onde: "no vapor", botao: ["Tirar do vapor", "🧤"],
 });
-const lanchonete = ticketDoPedido({
-  nome: "Lanche do ticket", instrucao: "Leia o ticket e monte o lanche com **exatamente** esses ingredientes.",
-  bases: ["X-burger", "Cheeseburger duplo", "Frango crocante", "Burger vegano"],
-  opcoes: ["Alface", "Tomate", "Queijo", "Bacon", "Picles", "Cebola", "Ovo", "Molho especial", "Cogumelo"],
-  botao: ["Montar o lanche", "🍔"], formulario: "Montar o lanche", rotulo: "Ingredientes",
-});
-const izakaya = ticketDoPedido({
-  nome: "Pedido da mesa", instrucao: "Leia o pedido e leve à mesa **exatamente** esses pratos.",
-  bases: ["Mesa 1", "Mesa 3", "Mesa 5", "Balcão"],
-  opcoes: ["Karaage", "Edamame", "Yakitori", "Gyoza", "Takoyaki", "Sashimi", "Agedashi tofu", "Sake", "Cerveja"],
-  botao: ["Servir a mesa", "🏮"], formulario: "Servir a mesa", rotulo: "Pratos",
-});
-const restaurante = ticketDoPedido({
-  nome: "Bandeja completa", instrucao: "Leia o ticket e monte a bandeja com **exatamente** esses acompanhamentos.",
-  bases: ["Peixe grelhado", "Tonkatsu", "Frango teriyaki", "Porco ao gengibre"],
-  opcoes: ["Arroz", "Missoshiru", "Tsukemono", "Salada", "Ovo cozido", "Tofu", "Natto", "Chá"],
-  botao: ["Montar a bandeja", "🍱"], formulario: "Montar a bandeja", rotulo: "Acompanhamentos",
-});
-const petShop = reporPrateleira([["🦴", "Ração"], ["🐟", "Petisco"], ["🧶", "Novelo"], ["🎾", "Bolinha"], ["🪮", "Escova"], ["🛏️", "Caminha"], ["🦮", "Coleira"], ["🥫", "Patê"], ["🐹", "Feno"], ["🧴", "Xampu"]]);
-const brinquedos = reporPrateleira([["🧸", "Urso"], ["🪀", "Ioiô"], ["🧩", "Quebra-cabeça"], ["🪁", "Pipa"], ["🎲", "Dados"], ["🚂", "Trenzinho"], ["🪆", "Matrioska"], ["🤖", "Robô"], ["🎨", "Tintas"], ["🎈", "Balão"]]);
-
 // ---------------- 📰 Midara Shimbun: Revisão (formulário com caixas de marcar) ----------------
 
 const MANCHETES = [
@@ -734,19 +659,13 @@ const motokaze = diagnostico([
   ["Cheiro de gasolina perto do tanque", "Mangueira de combustível"], ["A embreagem escorrega na subida", "Cabo da embreagem"],
 ], "da moto");
 
-// ---------------- 🎮 Games de Akihabara (acessórios, 26/11/2026) ----------------
-
-const games = reporPrateleira([["🎮", "Controle"], ["🕹️", "Fliperama"], ["🎧", "Fone"], ["⌨️", "Teclado"], ["🖱️", "Mouse"], ["💾", "Cartucho"], ["🔋", "Bateria"], ["🔌", "Cabo"], ["🧤", "Luvas"], ["🔧", "Chave"]], "Vitrine da semana");
-
 // Cafeteria, Casa de chá, Floricultura, Confeitaria, Bubble tea, Hangar, Boutique, Galeria e Lavanderia foram refeitos em
 // 27/11/2026 e moram em jogos-atendimento.ts (registram-se lá).
+// Konbini, ramen, lanchonete, izakaya, restaurante, pet shop, brinquedos e games (lotes 2 e 3) também moram lá.
 export const JOGOS: Record<string, Jogo> = {
-  prefeitura, hospital, delegacia, banco, escola, universidade, konbini,
-  salao, livraria, ramen, hotel, padaria, sushi, academia,
-  // Lojas (etapa 3): as grandes com jogo próprio, as pequenas nos moldes.
+  prefeitura, hospital, delegacia, banco, escola, universidade,
+  salao, livraria, hotel, padaria, sushi, academia,
   farmacia, shopping, mercado, estacao, chocolateria, doceria,
-  lanchonete, izakaya, restaurante, pet_shop: petShop, brinquedos,
   jornal, concessionaria, motokaze,
-  games,
 };
 registrarJogos(JOGOS);

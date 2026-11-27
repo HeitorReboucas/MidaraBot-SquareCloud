@@ -557,3 +557,41 @@ export async function desenharPlacar(d: PlacarDoJogo): Promise<Buffer> {
   const fundo = `<rect width="${L}" height="${A}" rx="36" fill="#FFE3EE"/>` + moldura(A, "#FF9EC4");
   return d.cenario ? fecharNoCenario(t, A, d.cenario, fundo, "", [], "centre", 6) : fecharCena(t, A, fundo);
 }
+
+// ---------------- 🏪 Konbini: a prateleira da validade ----------------
+
+export interface PrateleiraDaValidade { hoje: string; cenario?: string; itens: readonly { emoji: string; nome: string; data: string }[] }
+
+/** A prateleira do konbini: cada produto num cartãozinho com a etiqueta da validade, e o "hoje" em destaque. */
+export async function desenharPrateleira(d: PrateleiraDaValidade): Promise<Buffer> {
+  const t = nova("#7FC4A8");
+  const porLinha = 5, cl = 176, ca = 196, gap = 16;
+  const linhas = Math.ceil(d.itens.length / porLinha);
+  const pl = porLinha * cl + (porLinha - 1) * gap + 48, pa = linhas * ca + (linhas - 1) * gap + 104;
+  const A = Math.max(560, pa + 80);
+  const px = L - 30 - pl, py = Math.round((A - pa) / 2);
+  t.svg.push(
+    `<rect x="${px}" y="${py + 8}" width="${pl}" height="${pa}" rx="26" fill="#000000" opacity="0.2"/>`,
+    `<rect x="${px}" y="${py}" width="${pl}" height="${pa}" rx="26" fill="#F7FFFB" opacity="0.96"/>`,
+    `<path d="M${px},${py + 66} V${py + 26} Q${px},${py} ${px + 26},${py} H${px + pl - 26} Q${px + pl},${py} ${px + pl},${py + 26} V${py + 66} Z" fill="#5FAF8E"/>`,
+  );
+  await porIcone(t, "🏪", 44, px + 20, py + 11);
+  await escrever(t, "Prateleira: confira a validade", 26, "#FFFFFF", px + 74, py + 18, pl - 330);
+  // O "hoje" numa pílula amarela no cabeçalho.
+  const hoje = await escrever(t, `Hoje: ${d.hoje}`, 24, "#5A4A12", 0, 0);
+  t.pecas.pop();
+  t.svg.push(`<rect x="${px + pl - hoje.w - 60}" y="${py + 13}" width="${hoje.w + 40}" height="40" rx="20" fill="#FFE9A6"/>`);
+  t.pecas.push({ input: hoje.input, left: px + pl - hoje.w - 40, top: Math.round(py + 33 - hoje.h / 2) });
+  for (const [i, it] of d.itens.entries()) {
+    const x = px + 24 + (i % porLinha) * (cl + gap), y = py + 84 + Math.floor(i / porLinha) * (ca + gap);
+    t.svg.push(
+      `<rect x="${x}" y="${y}" width="${cl}" height="${ca}" rx="18" fill="#FFFFFF" stroke="#CDE8DC" stroke-width="3"/>`,
+      `<rect x="${x + 18}" y="${y + ca - 46}" width="${cl - 36}" height="32" rx="10" fill="#EAF6FF" stroke="#A9CDE8" stroke-width="2"/>`,
+    );
+    await porIcone(t, it.emoji, 78, x + (cl - 78) / 2, y + 12);
+    await centrado(t, it.nome, 19, TINTA, x + cl / 2, y + 98, cl - 16);
+    await centrado(t, `val. ${it.data}`, 18, "#3E6E8E", x + cl / 2, y + ca - 42, cl - 40);
+  }
+  const fundo = `<rect width="${L}" height="${A}" rx="36" fill="#E8F6EF"/>` + moldura(A, "#7FC4A8");
+  return fecharNoCenario(t, A, d.cenario ?? "konbini", fundo);
+}
