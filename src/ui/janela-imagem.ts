@@ -590,6 +590,75 @@ async function taximetro(t: Tela, valor: string): Promise<void> {
 
 const svgDe = (corpo: string, l = L, a = A) => Buffer.from(`<svg width="${l}" height="${a}" xmlns="http://www.w3.org/2000/svg">${corpo}</svg>`);
 
+// ---------------- As paisagens do Codex (lote 44) ----------------
+
+/** As paisagens prontas: `assets/janela/paisagem/fundo_<cena>.png` (céu transparente, horizonte a 55%, 1000 × 560) e
+ *  `meio_<cena>.png` (a faixa já emendada nas pontas, fundo transparente). */
+export const PASTA_DAS_PAISAGENS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "janela", "paisagem");
+/** Onde fica o horizonte na arte do fundo (fração da altura). */
+const HORIZONTE_DA_ARTE = 0.55;
+/** Altura da faixa do meio na tela. */
+const ALTURA_DA_FAIXA = 170;
+
+/** A cena da paisagem: a cidade no começo e no fim; no caminho, pela distância (e a neve perto de Sapporo). */
+export function cenaDa(trecho: Trecho, v: Pick<VistaDaJanela, "distancia">, cidade: string, neve: boolean): string | null {
+  if (trecho === "tunel") return null;
+  if (trecho !== "caminho") return cidade;
+  if (v.distancia === "perto") return "bairro";
+  if (v.distancia === "longe") return "campo";
+  return neve ? "neve" : "mar";
+}
+
+/** O tom de cada hora por cima da arte de dia: pôr do sol quente, noite azul e escura. */
+const TINTA: Record<PeriodoDoDia, { brilho: number; cor: string } | null> = {
+  dia: null,
+  tarde: { brilho: 0.92, cor: "#F7C2B0" },
+  noite: { brilho: 0.5, cor: "#7C84D6" },
+};
+const PAISAGENS = new Map<string, { png: Buffer; w: number; h: number } | null>();
+async function paisagem(nome: string, periodo: PeriodoDoDia): Promise<{ png: Buffer; w: number; h: number } | null> {
+  const chave = `${nome}:${periodo}`;
+  if (PAISAGENS.has(chave)) return PAISAGENS.get(chave)!;
+  const arquivo = path.join(PASTA_DAS_PAISAGENS, `${nome}.png`);
+  let r: { png: Buffer; w: number; h: number } | null = null;
+  if (existsSync(arquivo)) {
+    const base = sharp(arquivo).ensureAlpha();
+    const meta = await base.metadata();
+    const tinta = TINTA[periodo];
+    let png = await base.png().toBuffer();
+    if (tinta) {
+      // Em raw: o sharp aplica as operações numa ordem fixa, e o removeAlpha de um passo só comeria o alfa devolvido.
+      const { width, height } = meta as { width: number; height: number };
+      const alfa = await sharp(png).extractChannel(3).raw().toBuffer();
+      const { data, info } = await sharp(png).removeAlpha().modulate({ brightness: tinta.brilho })
+        .composite([{ input: { create: { width, height, channels: 3, background: tinta.cor } }, blend: "multiply" }]).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      png = await sharp(data, { raw: info }).joinChannel(alfa, { raw: { width, height, channels: 1 } }).png().toBuffer();
+    }
+    r = { png, w: meta.width!, h: meta.height! };
+  }
+  PAISAGENS.set(chave, r);
+  return r;
+}
+
+/** Põe o fundo com o horizonte da arte na linha H da janela (recorta em cima ou embaixo, sem sair da tela). */
+async function noHorizonte(png: Buffer, H: number): Promise<Peca> {
+  const desloc = Math.round(H - A * HORIZONTE_DA_ARTE);
+  if (desloc >= 0) return { input: await sharp(png).extract({ left: 0, top: 0, width: L, height: A - desloc }).png().toBuffer(), left: 0, top: desloc };
+  return { input: await sharp(png).extract({ left: 0, top: -desloc, width: L, height: A + desloc }).png().toBuffer(), left: 0, top: 0 };
+}
+
+/** A largura de uma volta da faixa na tela (na altura da faixa). */
+const larguraDaFaixa = (arte: { w: number; h: number }) => Math.round((arte.w * ALTURA_DA_FAIXA) / arte.h);
+/** A faixa do meio repetida (pelo menos L + 2 voltas, um número inteiro delas), com o chão na linha `chao`. */
+async function faixaDaArte(arte: { png: Buffer; w: number; h: number }, chao: number): Promise<Buffer> {
+  const w = larguraDaFaixa(arte);
+  const tile = await sharp(arte.png).resize(w, ALTURA_DA_FAIXA).png().toBuffer();
+  const voltas = Math.ceil((L + w * 2) / w);
+  const largura = voltas * w;
+  const pecas: Peca[] = Array.from({ length: voltas }, (_, k) => ({ input: tile, left: k * w, top: chao - ALTURA_DA_FAIXA }));
+  return sharp({ create: { width: largura, height: A, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(pecas).png().toBuffer();
+}
+
 /** A arte do interior (lote 42, Codex): `assets/janela/<arquivo>.png`, já com o vidro transparente, em 1000 × 560. */
 export const PASTA_DAS_JANELAS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "janela");
 export const ARTE_DA_JANELA: Record<Janela, string> = {
@@ -641,17 +710,25 @@ export async function desenharJanela(corNumero: number, v: VistaDaJanela, o: Ani
   await cartaoDoTrajeto(tm, v, 470);
   const molduraPng = await sharp(svgDe(tm.svg.join(""))).composite([...(arte ? [{ input: arte.png, left: 0, top: 0 }] : []), ...tm.pecas]).png().toBuffer();
 
-  // A paisagem: o fundo parado e as faixas que passam.
-  const TM = 500;
+  // A paisagem: o fundo parado e as faixas que passam. Com a arte do lote 44 (paisagem do Codex), o fundo e a faixa do meio
+  // vêm dela (tingidos pela hora); sem a arte, o desenho de código.
+  const cena = v.janela === "jato" ? null : cenaDa(trecho, v, cidade, neve);
+  const fundoArte = cena ? await paisagem(`fundo_${cena}`, l.periodo) : null;
+  const meioArte = cena ? await paisagem(`meio_${cena}`, l.periodo) : null;
+  const TM = meioArte ? larguraDaFaixa(meioArte) : 500;
   const TP = 200;
   const TN = 280;
   const fundo = v.janela === "jato"
     ? ceu({ ...l, ceu: l.periodo === "dia" ? ["#3F8FDB", "#88C6F0", "#D3ECFA"] : l.ceu }, 300, semente)
-    : ceu(l, H, semente) + horizonte(trecho, cidade, v, l, H, neve);
-  const fundoPng = await sharp(svgDe(fundo)).png().toBuffer();
+    : ceu(l, H, semente) + (fundoArte ? "" : horizonte(trecho, cidade, v, l, H, neve));
+  const fundoPng = fundoArte
+    ? await sharp(svgDe(fundo)).composite([await noHorizonte(fundoArte.png, H)]).png().toBuffer()
+    : await sharp(svgDe(fundo)).png().toBuffer();
   const meioSvg = v.janela === "jato" ? nuvensDoJato(l, TM) : faixaDoMeio(trecho, cidade, v, l, H, TM, neve);
   const pertoSvg = faixaDePerto(trecho, v.janela, l, TP);
-  const meioPng = await sharp(svgDe(`<g transform="translate(${TM} 0)">${meioSvg}</g>`, L + TM * 2, A)).png().toBuffer();
+  const meioPng = meioArte
+    ? await faixaDaArte(meioArte, H + 78)
+    : await sharp(svgDe(`<g transform="translate(${TM} 0)">${meioSvg}</g>`, L + TM * 2, A)).png().toBuffer();
   const pertoPng = pertoSvg ? await sharp(svgDe(`<g transform="translate(${TP} 0)">${pertoSvg}</g>`, L + TP * 2, A)).png().toBuffer() : null;
   const nevePng = neve ? await sharp(svgDe(`<g transform="translate(0 ${TN})">${faixaDeNeve(TN, semente)}</g>`, L, A + TN * 2)).png().toBuffer() : null;
   // Parado por cima da paisagem: a asa do jato e a viseira escura da moto esportiva.

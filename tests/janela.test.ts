@@ -50,3 +50,12 @@ test("o GIF sai no tamanho da tela, animado e leve", async () => {
   assert.ok((m.pages ?? 1) > 1, "tem que ser animado");
   assert.ok(d.imagem.length < 3 * 1024 * 1024, `GIF de ${(d.imagem.length / 1048576).toFixed(1)} MB`);
 });
+
+test("a cena da paisagem (arte do lote 44): a cidade nas pontas, o caminho pela distância", () => {
+  assert.equal(J.cenaDa("origem", { distancia: "longe" }, "tokyo", false), "tokyo");
+  assert.equal(J.cenaDa("caminho", { distancia: "perto" }, "kyoto", false), "bairro");
+  assert.equal(J.cenaDa("caminho", { distancia: "longe" }, "kyoto", false), "campo");
+  assert.equal(J.cenaDa("caminho", { distancia: "muito" }, "sapporo", false), "mar");
+  assert.equal(J.cenaDa("caminho", { distancia: "muito" }, "sapporo", true), "neve");
+  assert.equal(J.cenaDa("tunel", { distancia: "muito" }, "sapporo", false), null);
+});
