@@ -257,7 +257,8 @@ export function botao({ id, rotulo, estilo = ButtonStyle.Secondary, emoji, desat
 
 export function botaoLink(rotulo: string, url: string, emoji?: ComponentEmojiResolvable): ButtonBuilder {
   const b = new ButtonBuilder().setLabel(rotulo).setStyle(ButtonStyle.Link).setURL(url);
-  if (emoji) b.setEmoji(emoji);
+  // Igual ao `botao`: o Unicode vira o emoji próprio do bot, se já foi enviado (antes o link saía com o genérico).
+  if (emoji) b.setEmoji(typeof emoji === "string" ? emojiDoBot(emoji) : emoji);
   return b;
 }
 
