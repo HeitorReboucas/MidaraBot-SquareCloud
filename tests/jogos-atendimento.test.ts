@@ -91,7 +91,7 @@ test("🛫 inspeção: só um item fora do limite (ou nenhum), 4/5/6 itens pela 
     assert.deepEqual(j.julgar(d, { tipo: "menu", valores: { s: [d.problema ?? "ok"] } }, 0, ctx()), { fim: true, certo: true, motivo: undefined });
     const peso = d.itens.find((i) => i.chave === "peso");
     if (peso) {
-      // "4 × 80 kg + 81 kg": passageiros × peso de cada + bagagem.
+      // "4 × 80 + 81 kg": passageiros × peso de cada + bagagem.
       const [p, , b] = [...peso.valor.matchAll(/\d+/g)].map((m) => Number(m[0]));
       assert.equal(p! * A.PESO_POR_PASSAGEIRO + b! > A.PESO_MAXIMO, d.problema === "peso", peso.valor);
     }

@@ -8,20 +8,27 @@
 //   🛫 a prancheta da inspeção antes do voo
 //   🎤 a TV do karaokê, 🕹️ a tela do fliperama, 🎡 a barraca de tiro ao alvo
 // Pessoa genérica (o cliente) é SILHUETA lisa, sem rosto (decisão do dono). Emoji cuja arte própria quer dizer outra coisa
-// (🛞 é a moto, 🔋 o energético...) sai em Twemoji aqui (`SO_TWEMOJI`) até ter arte (docs/pedidos-emoji).
+// (🛞 é a moto, 🔋 o energético...) usa aqui a arte própria pelo NOME (`ARTE_DA_CENA`, lote 40); "rp:<nome>" pede uma arte
+// direto pelo nome (os golpes e o chefão do fliperama, lote 41). Sem o arquivo, o Twemoji (`SO_TWEMOJI`).
 
 import sharp from "sharp";
 import { brilho, escapar, paragrafoMarcado, sakura, semEmoji, tom } from "./banner.ts";
 import { escrever, escreverDireita, type Tela } from "./celular-kit.ts";
-import { pngDoEmoji } from "./icone.ts";
+import { pngDoEmoji, pngPeloNome } from "./icone.ts";
 
 const L = 1200;
 const TINTA = "#4A3B47";
 
 /** Emojis com arte própria de OUTRO sentido: aqui saem no desenho comum (Twemoji). */
 export const SO_TWEMOJI = new Set(["🌫️", "🛞", "🔋", "🫧", "📏", "📺", "🥛", "🍯", "🥤", "🌡️", "🌀"]);
+/** Nas cenas, estes Unicode usam a arte própria feita para eles (lote 40), pelo nome. */
+export const ARTE_DA_CENA: Readonly<Record<string, string>> = {
+  "🛞": "pneu", "🔋": "bateria", "🌫️": "nevoa", "🫧": "lavagem", "♨️": "ferro_de_passar", "🌡️": "termometro",
+  "🥛": "leite", "🍯": "calda", "🥤": "copo_tamanho", "📏": "tamanho_do_bolo", "🌀": "giro",
+};
 async function porIcone(t: Tela, emoji: string, lado: number, x: number, y: number): Promise<void> {
-  const ic = await pngDoEmoji(emoji, Math.round(lado), SO_TWEMOJI.has(emoji)).catch(() => null);
+  const nome = emoji.startsWith("rp:") ? emoji.slice(3) : ARTE_DA_CENA[emoji];
+  const ic = (nome ? await pngPeloNome(nome, Math.round(lado)) : null) ?? await pngDoEmoji(emoji, Math.round(lado), SO_TWEMOJI.has(emoji)).catch(() => null);
   if (ic) t.pecas.push({ input: ic, left: Math.round(x), top: Math.round(y) });
 }
 /** Texto centrado em `cx`. */
@@ -253,8 +260,8 @@ export async function desenharPrancheta(d: PranchetaDeVoo): Promise<Buffer> {
     t.svg.push(`<line x1="${px + 46}" y1="${y + linhaA - 8}" x2="${px + pl - 46}" y2="${y + linhaA - 8}" stroke="#E4DCCF" stroke-width="2"/>`);
     await porIcone(t, it.emoji, 40, px + 48, y + 6);
     await escrever(t, it.nome, 24, TINTA, px + 104, y + 12, 250);
-    await escrever(t, it.valor, 30, "#1F3B5C", px + 370, y + 6, 230);
-    await escreverDireita(t, it.limite, 19, "#7A8AA0", px + pl - 50, y + 16, 260);
+    await escrever(t, it.valor, 30, "#1F3B5C", px + 370, y + 6, 220);
+    await escreverDireita(t, it.limite, 19, "#7A8AA0", px + pl - 50, y + 16, 170);
     y += linhaA;
   }
   const defs = `<linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE0FF"/><stop offset="1" stop-color="#EAF5FF"/></linearGradient>`;
@@ -308,7 +315,7 @@ export async function desenharFliperama(d: TelaDoFliperama): Promise<Buffer> {
     `<rect x="${tx}" y="${ty}" width="${tl}" height="${ta}" rx="16" fill="#0F1030"/>`,
     ...Array.from({ length: Math.floor(ta / 6) }, (_, n) => `<rect x="${tx}" y="${ty + n * 6}" width="${tl}" height="2" fill="#FFFFFF" opacity="0.035"/>`),
   );
-  await porIcone(t, "👾", 96, tx + tl / 2 - 48, ty + 22);
+  await porIcone(t, "rp:chefao", 96, tx + tl / 2 - 48, ty + 22);
   await centrado(t, d.vendo ? "O CHEFÃO FEZ O COMBO!" : "SUA VEZ: REPITA O COMBO", 30, d.vendo ? "#FF7AC0" : "#7CE0C3", tx + tl / 2, ty + 130, tl - 80);
   // As casas do combo: na hora de ver, os golpes; depois, o que já acertou e "?" no resto.
   const n = d.combo.length, lado = Math.min(110, Math.floor((tl - 80 - (n - 1) * 16) / n));

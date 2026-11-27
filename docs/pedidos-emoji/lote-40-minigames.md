@@ -1,4 +1,4 @@
-# Lote 40: ícones das cenas dos minigames (27/11/2026)
+# Lote 40: ícones das cenas dos minigames (27/11/2026; no ar em 27/11/2026)
 
 Pedido do dono ("vai anotando os ícones genéricos que teremos que ir fazendo"), nas CENAS em imagem dos minigames refeitos
 (`src/ui/minigame-cenas.ts`: o balcão do pedido, a tabela do chá e da lavanderia, a prancheta do hangar, a pista de gelo).

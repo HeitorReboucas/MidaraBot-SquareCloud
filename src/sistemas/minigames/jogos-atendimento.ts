@@ -275,7 +275,7 @@ const casaDeCha: Jogo<Cha> = {
     return comCena(
       () => desenharBalcao({
         lugar: { emoji: "🍵", quadro: "Tabela da casa", cor: "#A8C98A" }, cliente: quem, fala: pede, quadro: 640,
-        notas: [{ titulo: "Chás (mais forte: +30 s)", emoji: "🍵", itens: CHAS.map((x) => ({ nome: x.nome, nota: `${x.temp} °C · ${TEMPOS_DO_CHA[x.tempo]} · ${x.como}` })) }],
+        notas: [{ titulo: "Chás (mais forte: +30 s)", emoji: "🌡️", itens: CHAS.map((x) => ({ nome: x.nome, nota: `${x.temp} °C · ${TEMPOS_DO_CHA[x.tempo]} · ${x.como}` })) }],
       }),
       `${quem} pede: ${pede.replace(/\*\*/g, "")} ・ ${CHAS.map((x) => `${x.nome}: ${x.temp} °C, ${TEMPOS_DO_CHA[x.tempo]}, ${x.como}`).join("; ")}`,
       [texto(`💬 **${quem}:** "${pede}"`), texto(`📜 **Tabela da casa**\n${tabela}`)],
@@ -312,7 +312,8 @@ export const ITENS_DE_VOO: readonly ItemDeVoo[] = [
     leitura(s, ruim) {
       const p = entre(3, 6, s);
       const b = ruim ? PESO_MAXIMO - p * PESO_POR_PASSAGEIRO + entre(10, 60, s) : entre(20, PESO_MAXIMO - p * PESO_POR_PASSAGEIRO, s);
-      return { valor: `${p} × ${PESO_POR_PASSAGEIRO} kg + ${b} kg`, limite: `máximo ${PESO_MAXIMO} kg no total` };
+      // Curto, para caber na linha da prancheta: "3 × 80 + 100 kg" (passageiros × peso de cada + bagagem).
+      return { valor: `${p} × ${PESO_POR_PASSAGEIRO} + ${b} kg`, limite: `máximo ${PESO_MAXIMO} kg` };
     },
   },
 ];
@@ -395,7 +396,7 @@ const lavanderia: Jogo<Etiqueta> = {
     return comCena(
       () => desenharBalcao({
         lugar: { emoji: "🧺", quadro: "Cuidados da casa", cor: "#8CC7E8" }, cliente: quem, fala, quadro: 640,
-        notas: [{ titulo: "Tecido: lavagem · secagem · ferro", emoji: "🏷️", itens: TECIDOS.map((x) => ({ nome: x.nome, nota: cuidado(x) })) }],
+        notas: [{ titulo: "Tecido: lavagem · secagem · ferro", emoji: "🫧", itens: TECIDOS.map((x) => ({ nome: x.nome, nota: cuidado(x) })) }],
       }),
       `${quem}: ${fala.replace(/\*\*/g, "")} ・ ${TECIDOS.map((x) => `${x.nome}: ${cuidado(x)}`).join("; ")}`,
       [texto(`🧺 **${d.peca}** de ${quem}\n${etiqueta}`), texto(`📜 **Cuidados da casa**\n${tabela}`)],

@@ -494,6 +494,15 @@ export function arteDoEmoji(unicode: string): string | null {
   return existsSync(arquivo) ? arquivo : null;
 }
 
+/**
+ * Emoji enviado pelo NOME, para arte que não substitui nenhum Unicode (os golpes do fliperama em pixel art, lote 41: o ⬆️
+ * e o 💥 continuam com o sentido deles nas outras telas). Ainda não enviado: a `reserva`.
+ */
+export function emojiPeloNome(nome: string, reserva: string): string {
+  const id = carregarIds()[`rp_${nome}`]?.id;
+  return id ? `<:rp_${nome}:${id}>` : reserva;
+}
+
 /** emojis-ids.json: `rp_nome` -> dados do emoji enviado ao aplicativo. */
 export type IdsDeEmoji = Record<string, { id: string; [extra: string]: unknown }>;
 

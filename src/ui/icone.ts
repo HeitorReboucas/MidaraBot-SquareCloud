@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import sharp from "sharp";
 import { AttachmentBuilder } from "discord.js";
-import { arteDoEmoji } from "../data/emojis.ts";
+import { PASTA_EMOJIS, arteDoEmoji } from "../data/emojis.ts";
 
 const require = createRequire(import.meta.url);
 const PASTA_TWEMOJI = path.dirname(require.resolve("@twemoji/svg/package.json"));
@@ -52,6 +52,18 @@ export async function pngDoEmoji(emoji: string, tamanho = 160, soTwemoji = false
     .resize(tamanho, tamanho, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
     .toBuffer();
+  cache.set(chave, png);
+  return png;
+}
+
+/** PNG da arte própria pelo NOME (`assets/emojis/rp_<nome>.png`), para arte que não está ligada a um Unicode; null se não existe. */
+export async function pngPeloNome(nome: string, tamanho = 160): Promise<Buffer | null> {
+  const chave = `rp:${nome}@${tamanho}`;
+  const pronto = cache.get(chave);
+  if (pronto) return pronto;
+  const arquivo = path.join(PASTA_EMOJIS, `rp_${nome}.png`);
+  if (!existsSync(arquivo)) return null;
+  const png = await sharp(readFileSync(arquivo)).resize(tamanho, tamanho, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
   cache.set(chave, png);
   return png;
 }

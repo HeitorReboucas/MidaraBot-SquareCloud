@@ -156,3 +156,13 @@ test("dupla na diversão: a partida fica com quem convidou, a vez alterna (1 e 3
   assert.equal(progressoDe("bia").xp, xb + 2 * L.XP_DA_DIVERSAO.excelente);
   assert.equal(E.auditoria().diferenca, 0);
 });
+
+test("🕹️ fliperama: os botões dos golpes usam a arte em pixel art pelo nome (lote 41), sem mexer no ⬆️ das outras telas", async () => {
+  const { emojiDoBot } = await import("../src/data/emojis.ts");
+  const k = "osaka_fliperama-game-center";
+  const d = { ...(jogo(k).sortear(semente(5)) as object), vendo: false, feitos: 0 };
+  const c = await jogo(k).corpo(d, ctx(0));
+  const json = JSON.stringify(c.filhos.map((f) => (f as { toJSON?: () => unknown })?.toJSON?.() ?? null));
+  for (const [, , arte] of JL.GOLPES) assert.ok(json.includes(`rp_${arte}`), `${arte} no botão`);
+  assert.equal(emojiDoBot("⬆️"), "⬆️", "o ⬆️ continua o Unicode nas outras telas");
+});

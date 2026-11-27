@@ -1,4 +1,4 @@
-# Lote 41: golpes do fliperama em pixel art (27/11/2026)
+# Lote 41: golpes do fliperama em pixel art (27/11/2026; no ar em 27/11/2026)
 
 Pedido do dono: "faça emojis que faltam, tipo do fliperama, os ataques do chefão" e "seria legal se eles fossem tipo 8-16
 bits". São os golpes do minigame 🕹️ **Combo do chefão** (`src/sistemas/minigames/jogos-lazer.ts`, `GOLPES`): aparecem nos

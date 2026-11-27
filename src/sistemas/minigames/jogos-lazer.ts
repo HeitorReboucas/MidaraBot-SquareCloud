@@ -19,6 +19,7 @@ import { ButtonStyle } from "discord.js";
 import { botao, linha, menu, texto } from "../../ui/container.ts";
 import { embaralhar, escolher, registrarJogos, type Jogo, type Sorte } from "./motor.ts";
 import { comCena, entre, fim, grade, passo, umaDe } from "./jogos.ts";
+import { emojiPeloNome } from "../../data/emojis.ts";
 import { desenharBalcao, desenharBarraca, desenharFliperama, desenharKaraoke, desenharPista } from "../../ui/minigame-cenas.ts";
 
 const comDono = <D>(j: Jogo<D>, nome: string, emoji: string, atributo: "corpo" | "destreza" | "mental" | "social"): Jogo => ({ ...(j as Jogo), dono: { nome, emoji, atributo } });
@@ -141,8 +142,10 @@ const boliche: Jogo<Spare> = {
 
 // ---------------- 🕹️ Fliperama Game Center: Combo do chefão ----------------
 
-export const GOLPES: readonly [string, string][] = [
-  ["⬆️", "Cima"], ["⬇️", "Baixo"], ["⬅️", "Trás"], ["➡️", "Frente"], ["👊", "Soco"], ["🦵", "Chute"], ["🛡️", "Defesa"], ["💥", "Especial"],
+/** [emoji, nome, arte]: a arte em pixel art (lote 41, pedido do dono: "8-16 bits") vai no botão e na cena PELO NOME. */
+export const GOLPES: readonly [string, string, string][] = [
+  ["⬆️", "Cima", "golpe_cima"], ["⬇️", "Baixo", "golpe_baixo"], ["⬅️", "Trás", "golpe_tras"], ["➡️", "Frente", "golpe_frente"],
+  ["👊", "Soco", "golpe_soco"], ["🦵", "Chute", "golpe_chute"], ["🛡️", "Defesa", "golpe_defesa"], ["💥", "Especial", "golpe_especial"],
 ];
 /** Tamanho do combo por rodada: cresce (4, 5, 6). */
 export const tamanhoDoCombo = (rodada: number) => 4 + rodada;
@@ -162,7 +165,7 @@ const fliperama: Jogo<Combo> = {
   },
   corpo(d, ctx) {
     const combo = d.combo.slice(0, tamanhoDoCombo(ctx.rodada));
-    const cena = () => desenharFliperama({ combo: combo.map((g) => GOLPES[g]![0]), vendo: d.vendo, feitos: d.feitos, rodada: ctx.rodada });
+    const cena = () => desenharFliperama({ combo: combo.map((g) => `rp:${GOLPES[g]![2]}`), vendo: d.vendo, feitos: d.feitos, rodada: ctx.rodada });
     if (d.vendo) {
       return comCena(cena, `O chefão fez o combo: ${combo.map((g) => GOLPES[g]![1]).join(", ")}.`,
         [texto(`👾 **O chefão fez o combo (${combo.length} golpes):**\n# ${combo.map((g) => GOLPES[g]![0]).join(" ")}`)],
@@ -171,7 +174,7 @@ const fliperama: Jogo<Combo> = {
     const barra = combo.map((g, n) => (n < d.feitos ? GOLPES[g]![0] : "▫️")).join(" ");
     return comCena(cena, `Repita o combo: ${d.feitos} de ${combo.length} golpes.`,
       [texto(`🕹️ **Seu combo:** ${barra}`)],
-      grade(GOLPES.map(([e, nome], n) => botao({ id: `mg:b:${n}`, rotulo: nome, emoji: e }))));
+      grade(GOLPES.map(([e, nome, arte], n) => botao({ id: `mg:b:${n}`, rotulo: nome, emoji: emojiPeloNome(arte, e) }))));
   },
   julgar(d, r, _agora, ctx) {
     const v = umaDe(r, "b");
