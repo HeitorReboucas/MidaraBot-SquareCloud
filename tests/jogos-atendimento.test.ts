@@ -84,15 +84,16 @@ test("🛫 inspeção: só um item fora do limite (ou nenhum), 4/5/6 itens pela 
   let semProblema = 0;
   for (let n = 1; n <= 200; n++) {
     const dificuldade = n % 3;
-    const d = j.sortear(semente(n), undefined, dificuldade) as { itens: { chave: string; texto: string }[]; problema: string | null };
+    const d = j.sortear(semente(n), undefined, dificuldade) as { itens: { chave: string; valor: string; limite: string }[]; problema: string | null };
     assert.equal(d.itens.length, A.itensDaInspecao(dificuldade));
     assert.equal(d.itens.some((i) => i.chave === "peso"), dificuldade === 2, "o peso (a conta) só no topo");
     if (!d.problema) semProblema++;
     assert.deepEqual(j.julgar(d, { tipo: "menu", valores: { s: [d.problema ?? "ok"] } }, 0, ctx()), { fim: true, certo: true, motivo: undefined });
     const peso = d.itens.find((i) => i.chave === "peso");
     if (peso) {
-      const [p, b] = [...peso.texto.matchAll(/\*\*(\d+)(?: kg)?\*\*/g)].map((m) => Number(m[1]));
-      assert.equal(p! * A.PESO_POR_PASSAGEIRO + b! > A.PESO_MAXIMO, d.problema === "peso", peso.texto);
+      // "4 × 80 kg + 81 kg": passageiros × peso de cada + bagagem.
+      const [p, , b] = [...peso.valor.matchAll(/\d+/g)].map((m) => Number(m[0]));
+      assert.equal(p! * A.PESO_POR_PASSAGEIRO + b! > A.PESO_MAXIMO, d.problema === "peso", peso.valor);
     }
   }
   assert.ok(semProblema > 20 && semProblema < 120, "às vezes está tudo certo");
@@ -111,4 +112,19 @@ test("🧺 lavanderia: a tabela do tecido; no cargo acima a etiqueta foi cortada
   }
   // Nenhuma pista entrega o nome do tecido.
   for (const t of A.TECIDOS) assert.ok(!t.pista.toLowerCase().includes(t.nome.toLowerCase()), t.nome);
+});
+
+test("cenas: os 9 jogos de atendimento e os 5 de lazer saem com a imagem do lugar, nos 3 níveis", async () => {
+  await import("../src/sistemas/minigames/jogos-lazer.ts");
+  const ids = [...Object.keys(A.JOGOS_DE_ATENDIMENTO), "tokyo_karaokê-utahime", "osaka_boliche-strike", "osaka_fliperama-game-center", "sapporo_pista-de-patinação", "osaka_parque-yumeland"];
+  for (const id of ids) {
+    for (const dificuldade of [0, 2]) {
+      const j = M.jogoDa(id)!;
+      const d = j.sortear(semente(3), undefined, dificuldade);
+      const c = await j.corpo(d, { ...ctx(), dificuldade });
+      assert.equal(c.anexos?.length, 1, `${id}: com cena`);
+      const json = JSON.stringify(c.filhos.map((f) => (f as { toJSON?: () => unknown })?.toJSON?.() ?? null));
+      assert.ok(json.includes("attachment://cena.webp"), `${id}: a imagem aponta para o anexo`);
+    }
+  }
 });

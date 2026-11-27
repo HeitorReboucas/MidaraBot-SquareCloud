@@ -346,7 +346,7 @@ Já funcionam (24/11/2026):
   primeiro: nunca é só copiar); 🍵 Casa de chá = temperatura e tempo pela tabela da casa (acima o cliente descreve o chá, no topo
   "mais forte" +30 s); 🛫 Hangar = inspeção antes do voo (achar a leitura fora do limite ou liberar; 4/5/6 itens; no topo o peso
   a bordo, que é preciso somar); 🧺 Lavanderia = a etiqueta (tecido → lavagem, secagem, ferro; acima a etiqueta foi cortada e o
-  cliente descreve o tecido). Os próximos lotes seguem a mesma ideia.
+  cliente descreve o tecido). Os próximos lotes seguem a mesma ideia. **Cenas em imagem** (pedido do dono, mesmo dia: "sem imagem ou painel não combina"; `src/ui/minigame-cenas.ts`, deitadas, 1200 de largura): o BALCÃO (pessoa em silhueta lisa, balão da fala e o quadro com as notas/tabela; serve ao molde, ao chá, à lavanderia e à patinação com chão de gelo), a prancheta do hangar, a pista do boliche (setas A–E no chão), a TV do karaokê, a tela do fliperama e a barraca do tiro ao alvo; os menus e botões ficam embaixo. `comCena` em jogos.ts: se o desenho falhar, volta à tela de texto. Emoji com arte própria de outro sentido sai em Twemoji na cena (`SO_TWEMOJI`; lote 40 pede a arte) e não vai em botão/menu.
 - **Economia, etapa 3: lojas** (`src/data/lojas.ts`, `src/sistemas/lojas.ts` regras, `compras.ts` telas, 25/11/2026, proposta
   aprovada pelo dono). 22 lojas (21 desde 26/11/2026: a da Estação saiu, o Passe de trem foi para a bilheteria): 8 empresas que já existiam passam a vender e 14 lugares de RP viraram empresas (Farmácia,
   Shopping, Mercado, Estação, Floricultura, Chocolateria, Doceria, Confeitaria, Bubble tea, Lanchonete, Izakaya, Restaurante,

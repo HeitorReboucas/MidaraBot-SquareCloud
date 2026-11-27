@@ -9,12 +9,15 @@
 //     acima confere mais itens; no topo entra o peso a bordo, que é preciso somar.
 //   - 🧺 Lavanderia: a tabela de cuidados por tecido; a etiqueta diz o tecido, e no cargo acima ela foi cortada e o cliente
 //     descreve o tecido.
+// Cada um desenha a CENA em imagem (src/ui/minigame-cenas.ts, pedido do dono no mesmo dia): o balcão com a pessoa, o balão da
+// fala e o quadro (cardápio, tabela da casa), ou a prancheta do hangar; os menus e botões ficam embaixo.
 // Os jogos se registram no motor como os de jogos.ts (a chave é o id da empresa).
 
 import { ButtonStyle } from "discord.js";
 import { botao, linha, menu, texto } from "../../ui/container.ts";
 import { embaralhar, escolher, registrarJogos, type Jogo, type Sorte } from "./motor.ts";
-import { NOMES, entre, umaDe } from "./jogos.ts";
+import { NOMES, comCena, entre, umaDe } from "./jogos.ts";
+import { desenharBalcao, desenharPrancheta } from "../../ui/minigame-cenas.ts";
 
 const rotulo = (espera: string) => espera.replace(/^\S+\s/, "");
 const primeiroNome = (nome: string) => nome.split(" ")[1] ?? nome;
@@ -30,7 +33,10 @@ export interface PedidoFalado { alvo: Record<string, string>; indiretas: Record<
 /** Quantas partes o cliente pede de jeito indireto: 1 no primeiro cargo, +1 por nível de dificuldade. */
 export const indiretasPara = (dificuldade = 0) => 1 + dificuldade;
 
-export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: string; campos: readonly CampoDoPedido[]; servir: [string, string] }): Jogo<PedidoFalado> {
+/** O lugar na cena: o emoji e o título do quadro, e a cor. */
+export interface CenaDoPedido { emoji: string; quadro: string; cor: string }
+
+export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: string; campos: readonly CampoDoPedido[]; servir: [string, string]; cena: CenaDoPedido }): Jogo<PedidoFalado> {
   return {
     nome: o.nome,
     instrucao: o.instrucao,
@@ -52,13 +58,23 @@ export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: st
       const diretos = o.campos.filter((c) => !d.indiretas[c.chave]).map((c) => c.diz(d.alvo[c.chave]!));
       const fala = [o.abre, diretos.length ? `Quero ${diretos.join(", ")}.` : "", ...o.campos.flatMap((c) => d.indiretas[c.chave] ?? [])].filter(Boolean).join(" ");
       const pronto = o.campos.every((c) => ctx.escolhas[c.chave]);
-      return { filhos: [
-        texto(`💬 **${primeiroNome(d.cliente)}:** "${fala}"\n-# A nota de cada opção (no menu) diz para que ela serve.`),
-        ...o.campos.map((c) => menu(`mg:m:${c.chave}`, c.espera, c.opcoes.map((x) => ({
-          valor: x.nome, rotulo: x.nome, descricao: x.nota, padrao: ctx.escolhas[c.chave] === x.nome,
-        })))),
-        linha(botao({ id: "mg:ok", rotulo: o.servir[0], emoji: o.servir[1], estilo: ButtonStyle.Success, desativado: !pronto })),
-      ] };
+      const quem = primeiroNome(d.cliente);
+      // O quadro mostra o que tem nota (é ela que resolve o pedido indireto).
+      const notas = o.campos.flatMap((c) => {
+        const itens = c.opcoes.flatMap((x) => (x.nota ? [{ nome: x.nome, nota: x.nota }] : []));
+        return itens.length ? [{ titulo: rotulo(c.espera), emoji: c.espera.split(" ")[0]!, itens }] : [];
+      });
+      return comCena(
+        () => desenharBalcao({ lugar: o.cena, cliente: quem, fala, notas }),
+        `${quem} pede: ${fala.replace(/\*\*/g, "")} ・ ${notas.map((s) => `${s.titulo}: ${s.itens.map((i) => `${i.nome} (${i.nota})`).join(", ")}`).join(" ・ ")}`,
+        [texto(`💬 **${quem}:** "${fala}"\n-# A nota de cada opção (no menu) diz para que ela serve.`)],
+        [
+          ...o.campos.map((c) => menu(`mg:m:${c.chave}`, c.espera, c.opcoes.map((x) => ({
+            valor: x.nome, rotulo: x.nome, descricao: x.nota, padrao: ctx.escolhas[c.chave] === x.nome,
+          })))),
+          linha(botao({ id: "mg:ok", rotulo: o.servir[0], emoji: o.servir[1], estilo: ButtonStyle.Success, desativado: !pronto })),
+        ],
+      );
     },
     julgar(d, r) {
       const errado = o.campos.find((c) => umaDe(r, c.chave) !== d.alvo[c.chave]);
@@ -71,7 +87,7 @@ export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: st
 
 const cafeteria = pedidoDoJeitoDele({
   nome: "O café do cliente", instrucao: "Monte o café do jeito que o cliente pediu. Ele nem sempre diz o nome: leia as notas do cardápio.",
-  abre: "Oi, bom dia!", servir: ["Servir", "☕"],
+  abre: "Oi, bom dia!", servir: ["Servir", "☕"], cena: { emoji: "☕", quadro: "Cardápio da casa", cor: "#E8A87C" },
   campos: [
     { chave: "base", espera: "☕ Bebida", diz: (n) => `um **${n.toLowerCase()}**`, opcoes: [
       { nome: "Latte", nota: "Café e leite vaporizado: o mais suave", frases: ["Quero o mais suave, só café e leite vaporizado."] },
@@ -101,7 +117,7 @@ const cafeteria = pedidoDoJeitoDele({
 
 const bubbleTea = pedidoDoJeitoDele({
   nome: "O bubble tea do pedido", instrucao: "Prepare o bubble tea do jeito que a pessoa pediu. Leia as notas do cardápio.",
-  abre: "Oi! Um bubble tea, por favor.", servir: ["Selar o copo", "🧋"],
+  abre: "Oi! Um bubble tea, por favor.", servir: ["Selar o copo", "🧋"], cena: { emoji: "🧋", quadro: "Cardápio do bubble tea", cor: "#C9A0DC" },
   campos: [
     { chave: "cha", espera: "🍵 Chá", diz: (n) => (n === "Só leite" ? "**só leite, sem chá**" : `chá **${n.toLowerCase()}**`), opcoes: [
       { nome: "Preto", nota: "O mais encorpado", frases: ["Quero o chá mais encorpado."] },
@@ -129,7 +145,7 @@ const bubbleTea = pedidoDoJeitoDele({
 
 const confeitaria = pedidoDoJeitoDele({
   nome: "A encomenda", instrucao: "Anote a encomenda do bolo. O tamanho sai do número de pessoas: veja quantas cada um serve.",
-  abre: "Oi! Queria encomendar um bolo.", servir: ["Anotar a encomenda", "📝"],
+  abre: "Oi! Queria encomendar um bolo.", servir: ["Anotar a encomenda", "📝"], cena: { emoji: "🍰", quadro: "Encomendas", cor: "#F4A6B8" },
   campos: [
     { chave: "massa", espera: "🍰 Massa", diz: (n) => `massa de **${n.toLowerCase()}**`, opcoes: [
       { nome: "Pão de ló" }, { nome: "Chocolate" }, { nome: "Baunilha" },
@@ -154,7 +170,7 @@ const confeitaria = pedidoDoJeitoDele({
 
 const floricultura = pedidoDoJeitoDele({
   nome: "Linguagem das flores", instrucao: "Cada flor quer dizer uma coisa (veja a nota): monte o buquê certo para o momento do cliente.",
-  abre: "Boa tarde! Queria um buquê.", servir: ["Entregar o buquê", "💐"],
+  abre: "Boa tarde! Queria um buquê.", servir: ["Entregar o buquê", "💐"], cena: { emoji: "💐", quadro: "A linguagem das flores", cor: "#9ACD8A" },
   campos: [
     { chave: "flor", espera: "💐 Flor", principal: true, diz: (n) => `**${n.toLowerCase()}**`, opcoes: [
       { nome: "Rosas vermelhas", nota: "Amor", frases: ["Vou me declarar hoje à noite!", "É o nosso aniversário de namoro."] },
@@ -176,7 +192,7 @@ const floricultura = pedidoDoJeitoDele({
 
 const boutique = pedidoDoJeitoDele({
   nome: "O visual da ocasião", instrucao: "Ajude a cliente a escolher o acessório e a cor certos para a ocasião dela (veja as notas).",
-  abre: "Oi! Preciso de ajuda com um acessório.", servir: ["Embrulhar o visual", "🛍️"],
+  abre: "Oi! Preciso de ajuda com um acessório.", servir: ["Embrulhar o visual", "🛍️"], cena: { emoji: "👗", quadro: "Guia de estilo", cor: "#E79AC6" },
   campos: [
     { chave: "peca", espera: "👗 Peça", principal: true, diz: (n) => `um(a) **${n.toLowerCase()}**`, opcoes: [
       { nome: "Gravata", nota: "Vai com terno", frases: ["Vou de terno e falta algo no colarinho."] },
@@ -199,7 +215,7 @@ const boutique = pedidoDoJeitoDele({
 
 const galeria = pedidoDoJeitoDele({
   nome: "Cliente VIP", instrucao: "Atenda a cliente VIP: a peça, o metal e a embalagem certos para o que ela contou (veja as notas).",
-  abre: "Boa noite. Vim buscar um presente especial.", servir: ["Entregar a peça", "💎"],
+  abre: "Boa noite. Vim buscar um presente especial.", servir: ["Entregar a peça", "💎"], cena: { emoji: "💎", quadro: "Coleção Midōsuji", cor: "#B9A4E8" },
   campos: [
     { chave: "joia", espera: "💎 Peça", principal: true, diz: (n) => `um(a) **${n.toLowerCase()}**`, opcoes: [
       { nome: "Colar", nota: "Para vestido decotado", frases: ["É para usar com um vestido decotado."] },
@@ -229,12 +245,12 @@ const galeria = pedidoDoJeitoDele({
 export const TEMPOS_DO_CHA = ["30 s", "1 min", "1 min e meio", "2 min", "2 min e meio"] as const;
 export const TEMPERATURAS_DO_CHA = [60, 70, 80, 85, 90, 95] as const;
 export const CHAS: readonly { nome: string; como: string; temp: number; tempo: number; pedidos: readonly string[] }[] = [
-  { nome: "Gyokuro", como: "o mais doce, cultivado na sombra", temp: 60, tempo: 3, pedidos: ["Quero o chá mais adocicado da casa, o que cresce longe do sol."] },
-  { nome: "Kabusecha", como: "meia-sombra: entre o gyokuro e o sencha", temp: 70, tempo: 2, pedidos: ["Quero um no meio-termo entre o sencha e o gyokuro."] },
+  { nome: "Gyokuro", como: "o mais doce, da sombra", temp: 60, tempo: 3, pedidos: ["Quero o chá mais adocicado da casa, o que cresce longe do sol."] },
+  { nome: "Kabusecha", como: "meia-sombra", temp: 70, tempo: 2, pedidos: ["Quero um no meio-termo entre o sencha e o gyokuro."] },
   { nome: "Sencha", como: "o verde do dia a dia", temp: 80, tempo: 1, pedidos: ["O chá verde de todo dia, por favor.", "Quero o chá verde mais comum do Japão."] },
   { nome: "Genmaicha", como: "com arroz tostado", temp: 85, tempo: 1, pedidos: ["Aquele com arroz tostado, que tem cheiro de pipoca!"] },
-  { nome: "Bancha", como: "folha grande, da colheita tardia", temp: 90, tempo: 0, pedidos: ["Quero o de folha grande, colhida no fim da estação."] },
-  { nome: "Hojicha", como: "torrado, cor de caramelo, quase sem cafeína", temp: 95, tempo: 0, pedidos: ["Quero o marronzinho torrado, que quase não tem cafeína."] },
+  { nome: "Bancha", como: "folha grande, tardia", temp: 90, tempo: 0, pedidos: ["Quero o de folha grande, colhida no fim da estação."] },
+  { nome: "Hojicha", como: "torrado, sem cafeína", temp: 95, tempo: 0, pedidos: ["Quero o marronzinho torrado, que quase não tem cafeína."] },
 ];
 interface Cha { cha: number; pedido: string | null; forte: boolean; cliente: string }
 /** O tempo certo do pedido (índice em TEMPOS_DO_CHA): o do chá, +30 s se pediu mais forte. */
@@ -250,15 +266,22 @@ const casaDeCha: Jogo<Cha> = {
   },
   corpo(d, ctx) {
     const c = CHAS[d.cha]!;
-    const pede = d.pedido ?? `Um **${c.nome}**, por favor.`;
+    const pede = `${d.pedido ?? `Um **${c.nome}**, por favor.`}${d.forte ? " Ah, e eu gosto bem forte." : ""}`;
     const tabela = CHAS.map((x) => `🍵 **${x.nome}** ・ ${x.como} ・ **${x.temp} °C** ・ **${TEMPOS_DO_CHA[x.tempo]}**`).join("\n");
-    return { filhos: [
-      texto(`💬 **${primeiroNome(d.cliente)}:** "${pede}${d.forte ? " Ah, e eu gosto bem forte." : ""}"`),
-      texto(`📜 **Tabela da casa**\n${tabela}`),
+    const quem = primeiroNome(d.cliente);
+    return comCena(
+      () => desenharBalcao({
+        lugar: { emoji: "🍵", quadro: "Tabela da casa", cor: "#A8C98A" }, cliente: quem, fala: pede, quadro: 640,
+        notas: [{ titulo: "Chás (mais forte: +30 s)", emoji: "🍵", itens: CHAS.map((x) => ({ nome: x.nome, nota: `${x.temp} °C · ${TEMPOS_DO_CHA[x.tempo]} · ${x.como}` })) }],
+      }),
+      `${quem} pede: ${pede.replace(/\*\*/g, "")} ・ ${CHAS.map((x) => `${x.nome}: ${x.temp} °C, ${TEMPOS_DO_CHA[x.tempo]}, ${x.como}`).join("; ")}`,
+      [texto(`💬 **${quem}:** "${pede}"`), texto(`📜 **Tabela da casa**\n${tabela}`)],
+      [
       menu("mg:m:temp", "🌡️ Temperatura da água", TEMPERATURAS_DO_CHA.map((t) => ({ valor: String(t), rotulo: `${t} °C`, padrao: ctx.escolhas.temp === String(t) }))),
       menu("mg:m:tempo", "⏳ Tempo de infusão", TEMPOS_DO_CHA.map((t, n) => ({ valor: String(n), rotulo: t, padrao: ctx.escolhas.tempo === String(n) }))),
       linha(botao({ id: "mg:ok", rotulo: "Servir o chá", emoji: "🍵", estilo: ButtonStyle.Success, desativado: !(ctx.escolhas.temp && ctx.escolhas.tempo) })),
-    ] };
+      ],
+    );
   },
   julgar(d, r) {
     const c = CHAS[d.cha]!;
@@ -272,26 +295,28 @@ const casaDeCha: Jogo<Cha> = {
 
 export const PESO_MAXIMO = 520;
 export const PESO_POR_PASSAGEIRO = 80;
-interface ItemDeVoo { chave: string; emoji: string; nome: string; leitura: (sorte: Sorte, ruim: boolean) => string; soNoTopo?: boolean }
+interface Leitura { valor: string; limite: string }
+interface ItemDeVoo { chave: string; emoji: string; nome: string; leitura: (sorte: Sorte, ruim: boolean) => Leitura; soNoTopo?: boolean }
 export const ITENS_DE_VOO: readonly ItemDeVoo[] = [
-  { chave: "combustivel", emoji: "⛽", nome: "Combustível", leitura: (s, ruim) => `**${ruim ? entre(20, 38, s) : entre(45, 95, s)}%** (mínimo 40%)` },
-  { chave: "oleo", emoji: "🛢️", nome: "Óleo do motor", leitura: (s, ruim) => `**${ruim ? escolher([4, 5, 9], s) : entre(6, 8, s)} L** (entre 6 e 8 L)` },
-  { chave: "pneus", emoji: "🛞", nome: "Pressão dos pneus", leitura: (s, ruim) => `**${ruim ? escolher([24, 26, 28, 38, 40], s) : entre(30, 35, s)} psi** (entre 30 e 35)` },
-  { chave: "bateria", emoji: "🔋", nome: "Bateria", leitura: (s, ruim) => `**${ruim ? entre(21, 23, s) : entre(24, 28, s)} V** (mínimo 24 V)` },
-  { chave: "vento", emoji: "🌬️", nome: "Vento cruzado", leitura: (s, ruim) => `**${ruim ? entre(17, 25, s) : entre(3, 14, s)} nós** (máximo 15)` },
-  { chave: "visibilidade", emoji: "🌫️", nome: "Visibilidade", leitura: (s, ruim) => `**${ruim ? entre(2, 4, s) : entre(6, 10, s)} km** (mínimo 5 km)` },
+  { chave: "combustivel", emoji: "⛽", nome: "Combustível", leitura: (s, ruim) => ({ valor: `${ruim ? entre(20, 38, s) : entre(45, 95, s)}%`, limite: "mínimo 40%" }) },
+  { chave: "oleo", emoji: "🛢️", nome: "Óleo do motor", leitura: (s, ruim) => ({ valor: `${ruim ? escolher([4, 5, 9], s) : entre(6, 8, s)} L`, limite: "entre 6 e 8 L" }) },
+  { chave: "pneus", emoji: "🛞", nome: "Pressão dos pneus", leitura: (s, ruim) => ({ valor: `${ruim ? escolher([24, 26, 28, 38, 40], s) : entre(30, 35, s)} psi`, limite: "entre 30 e 35 psi" }) },
+  { chave: "bateria", emoji: "🔋", nome: "Bateria", leitura: (s, ruim) => ({ valor: `${ruim ? entre(21, 23, s) : entre(24, 28, s)} V`, limite: "mínimo 24 V" }) },
+  { chave: "vento", emoji: "🌬️", nome: "Vento cruzado", leitura: (s, ruim) => ({ valor: `${ruim ? entre(17, 25, s) : entre(3, 14, s)} nós`, limite: "máximo 15 nós" }) },
+  { chave: "visibilidade", emoji: "🌫️", nome: "Visibilidade", leitura: (s, ruim) => ({ valor: `${ruim ? entre(2, 4, s) : entre(6, 10, s)} km`, limite: "mínimo 5 km" }) },
   {
     chave: "peso", emoji: "🧳", nome: "Peso a bordo", soNoTopo: true,
     leitura(s, ruim) {
       const p = entre(3, 6, s);
       const b = ruim ? PESO_MAXIMO - p * PESO_POR_PASSAGEIRO + entre(10, 60, s) : entre(20, PESO_MAXIMO - p * PESO_POR_PASSAGEIRO, s);
-      return `**${p}** passageiros (${PESO_POR_PASSAGEIRO} kg cada) + **${b} kg** de bagagem (máximo ${PESO_MAXIMO} kg no total)`;
+      return { valor: `${p} × ${PESO_POR_PASSAGEIRO} kg + ${b} kg`, limite: `máximo ${PESO_MAXIMO} kg no total` };
     },
   },
 ];
 /** Itens conferidos por dificuldade: 4, 5, 6 (no topo, um deles é sempre o peso). */
 export const itensDaInspecao = (dificuldade = 0) => 4 + dificuldade;
-interface Inspecao { itens: { chave: string; texto: string }[]; problema: string | null; aeronave: string }
+interface Inspecao { itens: ({ chave: string } & Leitura)[]; problema: string | null; aeronave: string }
+const itemDeVoo = (chave: string) => ITENS_DE_VOO.find((x) => x.chave === chave)!;
 const hangar: Jogo<Inspecao> = {
   nome: "Inspeção antes do voo",
   instrucao: "Confira cada leitura com o limite ao lado. Achou uma fora do limite? Aponte. Tudo certo? Libere o voo.",
@@ -302,17 +327,26 @@ const hangar: Jogo<Inspecao> = {
     const escolhidos = dificuldade >= 2 ? embaralhar([peso, ...comuns.slice(0, n - 1)], sorte) : comuns.slice(0, n);
     const problema = sorte() < 0.3 ? null : escolher(escolhidos, sorte).chave;
     return {
-      itens: escolhidos.map((i) => ({ chave: i.chave, texto: `${i.emoji} **${i.nome}:** ${i.leitura(sorte, i.chave === problema)}` })),
+      itens: escolhidos.map((i) => ({ chave: i.chave, ...i.leitura(sorte, i.chave === problema) })),
       problema, aeronave: `${escolher(["Helicóptero", "Jato executivo"], sorte)} JA-${entre(100, 999, sorte)}H`,
     };
   },
-  corpo: (d) => ({ filhos: [
-    texto(`🛫 **${d.aeronave}** ・ inspeção antes de decolar\n${d.itens.map((i) => i.texto).join("\n")}`),
-    menu("mg:s", "🔍 O que você encontrou?", [
-      ...d.itens.map((i) => { const it = ITENS_DE_VOO.find((x) => x.chave === i.chave)!; return { valor: i.chave, rotulo: `Problema: ${it.nome}`, emoji: it.emoji }; }),
-      { valor: "ok", rotulo: "Tudo certo: liberar o voo", emoji: "✅" },
-    ]),
-  ] }),
+  corpo(d) {
+    const linhas = d.itens.map((i) => `${itemDeVoo(i.chave).emoji} **${itemDeVoo(i.chave).nome}:** **${i.valor}** (${i.limite})`);
+    return comCena(
+      () => desenharPrancheta({
+        aeronave: d.aeronave, emoji: d.aeronave.startsWith("Helicóptero") ? "🚁" : "🛩️",
+        itens: d.itens.map((i) => ({ emoji: itemDeVoo(i.chave).emoji, nome: itemDeVoo(i.chave).nome, valor: i.valor, limite: i.limite })),
+      }),
+      `Inspeção do ${d.aeronave}: ${d.itens.map((i) => `${itemDeVoo(i.chave).nome} ${i.valor} (${i.limite})`).join("; ")}`,
+      [texto(`🛫 **${d.aeronave}** ・ inspeção antes de decolar\n${linhas.join("\n")}`)],
+      // Sem emoji nas opções: a arte própria de alguns (🛞, 🔋) quer dizer outra coisa no Discord.
+      [menu("mg:s", "🔍 O que você encontrou?", [
+        ...d.itens.map((i) => ({ valor: i.chave, rotulo: `Problema: ${itemDeVoo(i.chave).nome}` })),
+        { valor: "ok", rotulo: "Tudo certo: liberar o voo", emoji: "✅" },
+      ])],
+    );
+  },
   julgar(d, r) {
     const certo = umaDe(r, "s") === (d.problema ?? "ok");
     const nome = ITENS_DE_VOO.find((x) => x.chave === d.problema)?.nome;
@@ -346,18 +380,27 @@ const lavanderia: Jogo<Etiqueta> = {
   },
   corpo(d, ctx) {
     const t = TECIDOS[d.tecido]!;
+    const quem = primeiroNome(d.cliente);
     const etiqueta = d.cortada
-      ? `🏷️ A etiqueta foi cortada. 💬 **${primeiroNome(d.cliente)}:** "${t.pista}"`
+      ? `🏷️ A etiqueta foi cortada. 💬 **${quem}:** "${t.pista}"`
       : `🏷️ **Etiqueta:** 100% ${t.nome.toLowerCase()}`;
-    const tabela = TECIDOS.map((x) => `${x.emoji} **${x.nome}** ・ ${LAVAGENS[x.lavagem]!.toLowerCase()} ・ ${SECAGENS[x.secagem]!.toLowerCase()} ・ ${FERROS[x.ferro]!.toLowerCase()}`).join("\n");
-    return { filhos: [
-      texto(`🧺 **${d.peca}** de ${primeiroNome(d.cliente)}\n${etiqueta}`),
-      texto(`📜 **Cuidados da casa**\n${tabela}`),
+    const cuidado = (x: (typeof TECIDOS)[number]) => `${LAVAGENS[x.lavagem]!.toLowerCase()} · ${SECAGENS[x.secagem]!.toLowerCase()} · ${FERROS[x.ferro]!.toLowerCase()}`;
+    const tabela = TECIDOS.map((x) => `${x.emoji} **${x.nome}** ・ ${cuidado(x)}`).join("\n");
+    const fala = `Pode lavar o(a) **${d.peca.toLowerCase()}**? ${d.cortada ? `A etiqueta foi cortada... ${t.pista}` : `A etiqueta diz: **100% ${t.nome.toLowerCase()}**.`}`;
+    return comCena(
+      () => desenharBalcao({
+        lugar: { emoji: "🧺", quadro: "Cuidados da casa", cor: "#8CC7E8" }, cliente: quem, fala, quadro: 640,
+        notas: [{ titulo: "Tecido: lavagem · secagem · ferro", emoji: "🏷️", itens: TECIDOS.map((x) => ({ nome: x.nome, nota: cuidado(x) })) }],
+      }),
+      `${quem}: ${fala.replace(/\*\*/g, "")} ・ ${TECIDOS.map((x) => `${x.nome}: ${cuidado(x)}`).join("; ")}`,
+      [texto(`🧺 **${d.peca}** de ${quem}\n${etiqueta}`), texto(`📜 **Cuidados da casa**\n${tabela}`)],
+      [
       menu("mg:m:lavagem", "🫧 Lavagem", LAVAGENS.map((x, n) => ({ valor: String(n), rotulo: x, padrao: ctx.escolhas.lavagem === String(n) }))),
       menu("mg:m:secagem", "🌬️ Secagem", SECAGENS.map((x, n) => ({ valor: String(n), rotulo: x, padrao: ctx.escolhas.secagem === String(n) }))),
       menu("mg:m:ferro", "♨️ Ferro", FERROS.map((x, n) => ({ valor: String(n), rotulo: x, padrao: ctx.escolhas.ferro === String(n) }))),
       linha(botao({ id: "mg:ok", rotulo: "Lavar e embalar", emoji: "🎀", estilo: ButtonStyle.Success, desativado: !(ctx.escolhas.lavagem && ctx.escolhas.secagem && ctx.escolhas.ferro) })),
-    ] };
+      ],
+    );
   },
   julgar(d, r) {
     const t = TECIDOS[d.tecido]!;

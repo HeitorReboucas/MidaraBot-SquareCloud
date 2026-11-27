@@ -10,11 +10,14 @@
 //   🕹️ Fliperama: decore o combo do chefão e repita; o combo cresce a cada rodada (4, 5, 6 golpes).
 //   ⛸️ Patinação: monte o programa que a técnica pediu (pontos e uma pista).
 //   🎡 Yumeland: barraca de tiro ao alvo; acerte só os 3 alvos da rodada no meio dos parecidos.
+// Cada um tem a sua CENA em imagem (src/ui/minigame-cenas.ts): a pista, a TV do karaokê, a tela do fliperama, a pista de gelo
+// com a técnica e o quadro dos elementos, a barraca do tiro ao alvo. Sem a imagem, volta à tela de texto (`comCena`).
 
 import { ButtonStyle } from "discord.js";
 import { botao, linha, menu, texto } from "../../ui/container.ts";
 import { embaralhar, escolher, registrarJogos, type Jogo, type Sorte } from "./motor.ts";
-import { entre, fim, grade, passo, umaDe } from "./jogos.ts";
+import { comCena, entre, fim, grade, passo, umaDe } from "./jogos.ts";
+import { desenharBalcao, desenharBarraca, desenharFliperama, desenharKaraoke, desenharPista } from "../../ui/minigame-cenas.ts";
 
 const comDono = <D>(j: Jogo<D>, nome: string, emoji: string, atributo: "corpo" | "destreza" | "mental" | "social"): Jogo => ({ ...(j as Jogo), dono: { nome, emoji, atributo } });
 /** Sorteia um índice diferente do da rodada anterior (para não repetir a mesma situação). */
@@ -52,10 +55,12 @@ const karaoke: Jogo<Karaoke> = {
     const v: readonly string[] = VERSOS[d.verso]!;
     // A tela do karaokê: o que já foi cantado fica rosa, o resto em branco.
     const tela = v.map((t, n) => `${n < d.feitos ? ANSI.rosa : ANSI.branco}${t}${ANSI.fim}`).join(" / ");
-    return { filhos: [
-      texto(`📺 **Na tela do karaokê:**\n\`\`\`ansi\n♪ ${tela} ♪\n\`\`\``),
-      ...grade(d.botoes.map((t, n) => botao({ id: `mg:b:${n}`, rotulo: t, emoji: "🎵", desativado: v.slice(0, d.feitos).includes(t) }))),
-    ] };
+    return comCena(
+      () => desenharKaraoke({ trechos: v, feitos: d.feitos }),
+      `Na tela do karaokê: ${v.join(" / ")}. Cantados: ${d.feitos} de ${v.length}.`,
+      [texto(`📺 **Na tela do karaokê:**\n\`\`\`ansi\n♪ ${tela} ♪\n\`\`\``)],
+      grade(d.botoes.map((t, n) => botao({ id: `mg:b:${n}`, rotulo: t, emoji: "🎵", desativado: v.slice(0, d.feitos).includes(t) }))),
+    );
   },
   julgar(d, r) {
     const t = d.botoes[Number(umaDe(r, "b"))] ?? "";
@@ -104,10 +109,12 @@ const boliche: Jogo<Spare> = {
     const miras = Array(22).fill(" ");
     MIRAS.forEach((m, n) => { miras[pos(m)] = `${ANSI.rosa}${LETRA_DA_MIRA[n]}${ANSI.fim}`; });
     const pista = [...FILEIRAS.map(fileira), "─".repeat(21), miras.join("").trimEnd()].join("\n");
-    return { filhos: [
-      texto(`🎳 **Pinos em pé: ${d.emPe.length}**\n\`\`\`ansi\n${pista}\n\`\`\``),
-      linha(...MIRAS.map((_, n) => botao({ id: `mg:b:${n}`, rotulo: `Mira ${LETRA_DA_MIRA[n]}`, emoji: "🎳", estilo: ButtonStyle.Primary }))),
-    ] };
+    return comCena(
+      () => desenharPista({ emPe: d.emPe, colunaDoPino: COLUNA_DO_PINO, miras: MIRAS, letras: LETRA_DA_MIRA }),
+      `Pista do boliche: ${d.emPe.length} pinos em pé (${d.emPe.join(", ")}). Setas de mira A a E.`,
+      [texto(`🎳 **Pinos em pé: ${d.emPe.length}**\n\`\`\`ansi\n${pista}\n\`\`\``)],
+      [linha(...MIRAS.map((_, n) => botao({ id: `mg:b:${n}`, rotulo: `Mira ${LETRA_DA_MIRA[n]}`, emoji: "🎳", estilo: ButtonStyle.Primary })))],
+    );
   },
   julgar(d, r) {
     const n = Number(umaDe(r, "b"));
@@ -138,17 +145,16 @@ const fliperama: Jogo<Combo> = {
   },
   corpo(d, ctx) {
     const combo = d.combo.slice(0, tamanhoDoCombo(ctx.rodada));
+    const cena = () => desenharFliperama({ combo: combo.map((g) => GOLPES[g]![0]), vendo: d.vendo, feitos: d.feitos, rodada: ctx.rodada });
     if (d.vendo) {
-      return { filhos: [
-        texto(`👾 **O chefão fez o combo (${combo.length} golpes):**\n# ${combo.map((g) => GOLPES[g]![0]).join(" ")}`),
-        linha(botao({ id: "mg:b:pronto", rotulo: "Decorei! Lutar", emoji: "🧠", estilo: ButtonStyle.Primary })),
-      ] };
+      return comCena(cena, `O chefão fez o combo: ${combo.map((g) => GOLPES[g]![1]).join(", ")}.`,
+        [texto(`👾 **O chefão fez o combo (${combo.length} golpes):**\n# ${combo.map((g) => GOLPES[g]![0]).join(" ")}`)],
+        [linha(botao({ id: "mg:b:pronto", rotulo: "Decorei! Lutar", emoji: "🧠", estilo: ButtonStyle.Primary }))]);
     }
     const barra = combo.map((g, n) => (n < d.feitos ? GOLPES[g]![0] : "▫️")).join(" ");
-    return { filhos: [
-      texto(`🕹️ **Seu combo:** ${barra}`),
-      ...grade(GOLPES.map(([e, nome], n) => botao({ id: `mg:b:${n}`, rotulo: nome, emoji: e }))),
-    ] };
+    return comCena(cena, `Repita o combo: ${d.feitos} de ${combo.length} golpes.`,
+      [texto(`🕹️ **Seu combo:** ${barra}`)],
+      grade(GOLPES.map(([e, nome], n) => botao({ id: `mg:b:${n}`, rotulo: nome, emoji: e }))));
   },
   julgar(d, r, _agora, ctx) {
     const v = umaDe(r, "b");
@@ -201,12 +207,21 @@ const patinacao: Jogo<Patinacao> = {
   corpo(d, ctx) {
     const pronto = PARTES.every((k) => ctx.escolhas[k]);
     const soma = PARTES.reduce((s, k) => s + Number(ctx.escolhas[k] ?? 0), 0);
-    return { filhos: [
-      texto(`💬 **${d.tecnica}:** "Quero um programa de **${pontos(d.alvo)} pontos**. ${PISTAS[d.pista]!.frase(d.alvo)}"\n-# Você montou: **${soma}** ponto(s)`),
+    const fala = `Quero um programa de **${pontos(d.alvo)} pontos**. ${PISTAS[d.pista]!.frase(d.alvo)}`;
+    return comCena(
+      () => desenharBalcao({
+        lugar: { emoji: "⛸️", quadro: "Elementos e pontos", cor: "#9FD3F0" }, cliente: d.tecnica, fala, chao: "gelo", quadro: 470,
+        rodape: `Você montou: ${soma} ponto${soma === 1 ? "" : "s"}`,
+        notas: PARTES.map((k) => ({ titulo: ELEMENTOS[k].nome, emoji: ELEMENTOS[k].emoji, itens: ELEMENTOS[k].lista.map(([nome, v]) => ({ nome, nota: `${v} pt${v === 1 ? "" : "s"}` })) })),
+      }),
+      `${d.tecnica}: ${fala.replace(/\*\*/g, "")} Você montou ${soma} pontos.`,
+      [texto(`💬 **${d.tecnica}:** "${fala}"\n-# Você montou: **${soma}** ponto(s)`)],
+      [
       ...PARTES.map((k) => menu(`mg:m:${k}`, `${ELEMENTOS[k].emoji} ${ELEMENTOS[k].nome}`,
         ELEMENTOS[k].lista.map(([nome, v]) => ({ valor: String(v), rotulo: `${nome} (${v} pt${v === 1 ? "" : "s"})`, padrao: ctx.escolhas[k] === String(v) })))),
       linha(botao({ id: "mg:ok", rotulo: "Patinar o programa", emoji: "⛸️", estilo: ButtonStyle.Success, desativado: !pronto })),
-    ] };
+      ],
+    );
   },
   julgar(d, r) {
     const p = Object.fromEntries(PARTES.map((k) => [k, Number(umaDe(r, k))])) as Programa;
@@ -217,11 +232,12 @@ const patinacao: Jogo<Patinacao> = {
 
 // ---------------- 🎡 Parque Yumeland: Tiro ao alvo ----------------
 
-/** Famílias de alvos parecidos: em cada rodada um é o alvo e os outros enganam. */
+/** Famílias de alvos parecidos: em cada rodada um é o alvo e os outros enganam. Só emoji SEM arte própria de outro sentido
+ *  (nos botões o Discord mostra a arte do bot: 🐟 é o unajū, 🐠 o aquário, 🏮 a rua, 🍎 o suco), para o alvo ser o que diz. */
 export const FAMILIAS_DE_ALVO: readonly (readonly [string, string][])[] = [
   [["🐥", "pintinho de frente"], ["🐤", "pintinho de lado"], ["🐣", "pintinho no ovo"], ["🐔", "galinha"]],
-  [["🐟", "peixe azul"], ["🐠", "peixe listrado"], ["🐡", "baiacu"], ["🦈", "tubarão"]],
-  [["🎈", "balão vermelho"], ["🏮", "lanterna"], ["🍎", "maçã"], ["🍓", "morango"]],
+  [["🐡", "baiacu"], ["🦈", "tubarão"], ["🐙", "polvo"], ["🦀", "caranguejo"]],
+  [["🎈", "balão"], ["🍓", "morango"], ["🍭", "pirulito"], ["🍪", "biscoito"]],
 ];
 export const ALVOS_POR_RODADA = 3;
 interface TiroAoAlvo { familia: number; alvo: number; grade: number[]; acertos: number[] }
@@ -238,13 +254,15 @@ const yumeland: Jogo<TiroAoAlvo> = {
   corpo(d) {
     const f = FAMILIAS_DE_ALVO[d.familia]!;
     const [emoji, nome] = f[d.alvo]!;
-    return { filhos: [
-      texto(`🎯 **Alvo da rodada: ${emoji} ${nome}** ・ acertou ${d.acertos.length}/${ALVOS_POR_RODADA}`),
-      // A barraca: 3 prateleiras de 4 alvos.
-      ...[0, 4, 8].map((i) => linha(...d.grade.slice(i, i + 4).map((g, k) => d.acertos.includes(i + k)
+    return comCena(
+      () => desenharBarraca({ alvo: emoji, nome, acertos: d.acertos.length, total: ALVOS_POR_RODADA }),
+      `Tiro ao alvo: acerte só ${nome}. Acertou ${d.acertos.length} de ${ALVOS_POR_RODADA}.`,
+      [texto(`🎯 **Alvo da rodada: ${emoji} ${nome}** ・ acertou ${d.acertos.length}/${ALVOS_POR_RODADA}`)],
+      // A barraca: 3 prateleiras de 4 alvos (os botões).
+      [0, 4, 8].map((i) => linha(...d.grade.slice(i, i + 4).map((g, k) => d.acertos.includes(i + k)
         ? botao({ id: `mg:b:${i + k}`, rotulo: "", emoji: "💥", estilo: ButtonStyle.Success, desativado: true })
         : botao({ id: `mg:b:${i + k}`, rotulo: "", emoji: f[g]![0] })))),
-    ] };
+    );
   },
   julgar(d, r) {
     const n = Number(umaDe(r, "b"));

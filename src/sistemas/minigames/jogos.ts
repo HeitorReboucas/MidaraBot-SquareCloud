@@ -43,6 +43,20 @@ export function grade(botoes: ReturnType<typeof botao>[]): Filho[] {
   return linhas;
 }
 
+/**
+ * O corpo do jogo com a CENA em imagem (src/ui/minigame-cenas.ts) em cima e os controles embaixo. Se o desenho falhar,
+ * volta à `reserva` (a tela de texto), para o jogo nunca travar por causa da imagem.
+ */
+export async function comCena(desenho: () => Promise<Buffer>, alt: string, reserva: Filho[], controles: Filho[]): Promise<{ filhos: Filho[]; anexos?: AttachmentBuilder[] }> {
+  try {
+    const img = await desenho();
+    return { filhos: [imagem("attachment://cena.webp", alt.slice(0, 1000)), ...controles], anexos: [new AttachmentBuilder(img, { name: "cena.webp" })] };
+  } catch (e) {
+    console.error("Cena do minigame:", e);
+    return { filhos: [...reserva, ...controles] };
+  }
+}
+
 export const NOMES = ["Tanaka Hiroshi", "Suzuki Yuki", "Takahashi Haruka", "Watanabe Kenji", "Ito Aiko", "Yamamoto Ren", "Nakamura Sakura", "Kobayashi Daichi", "Kato Mei", "Yoshida Sora", "Yamada Takumi", "Sasaki Hana"];
 
 // ---------------- 🏢 Prefeitura: Carimbo certo (imagem gerada + Aprovar/Recusar) ----------------

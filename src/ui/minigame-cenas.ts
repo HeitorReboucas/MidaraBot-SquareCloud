@@ -1,0 +1,345 @@
+// CENAS dos minigames em imagem (pedido do dono, 27/11/2026: os jogos refeitos "sem imagem ou painel não combinam"). Cada
+// jogo desenha o lugar onde a coisa acontece, DEITADO (1200 de largura, como as outras telas), e os botões e menus ficam
+// embaixo, no container. O arquivo recebe os dados prontos e não lê sistema (regra de src/ui/).
+//   🎳 a pista do boliche (pinos de cima, setas de mira A–E no chão, como nas pistas de verdade)
+//   ☕ o BALCÃO: a pessoa, o balão da fala e o quadro (cardápio, tabela da casa). Serve ao pedido do jeito do cliente (6
+//      jogos), ao chá, à lavanderia e à patinação (com o chão de gelo)
+//   🛫 a prancheta da inspeção antes do voo
+//   🎤 a TV do karaokê, 🕹️ a tela do fliperama, 🎡 a barraca de tiro ao alvo
+// Pessoa genérica (o cliente) é SILHUETA lisa, sem rosto (decisão do dono). Emoji cuja arte própria quer dizer outra coisa
+// (🛞 é a moto, 🔋 o energético...) sai em Twemoji aqui (`SO_TWEMOJI`) até ter arte (docs/pedidos-emoji).
+
+import sharp from "sharp";
+import { brilho, escapar, paragrafoMarcado, sakura, semEmoji, tom } from "./banner.ts";
+import { escrever, escreverDireita, type Tela } from "./celular-kit.ts";
+import { pngDoEmoji } from "./icone.ts";
+
+const L = 1200;
+const TINTA = "#4A3B47";
+
+/** Emojis com arte própria de OUTRO sentido: aqui saem no desenho comum (Twemoji). */
+export const SO_TWEMOJI = new Set(["🌫️", "🛞", "🔋", "🫧", "♨️", "📏", "📺", "🥛", "🍯", "🥤", "🌡️", "🌀"]);
+async function porIcone(t: Tela, emoji: string, lado: number, x: number, y: number): Promise<void> {
+  const ic = await pngDoEmoji(emoji, Math.round(lado), SO_TWEMOJI.has(emoji)).catch(() => null);
+  if (ic) t.pecas.push({ input: ic, left: Math.round(x), top: Math.round(y) });
+}
+/** Texto centrado em `cx`. */
+async function centrado(t: Tela, s: string, tam: number, cor: string, cx: number, y: number, max?: number) {
+  const r = await escrever(t, s, tam, cor, 0, 0, max);
+  t.pecas.pop();
+  t.pecas.push({ input: r.input, left: Math.round(cx - r.w / 2), top: Math.round(y) });
+  return r;
+}
+const nova = (cor: string): Tela => ({ cor, escuro: tom(cor, -0.62), suave: tom(cor, -0.38), pecas: [], svg: [] });
+async function fecharCena(t: Tela, A: number, fundo: string, defs = ""): Promise<Buffer> {
+  const svg = `<svg width="${L}" height="${A}" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs>${fundo}${t.svg.join("")}</svg>`;
+  return sharp(Buffer.from(svg)).composite(t.pecas).webp({ quality: 90 }).toBuffer();
+}
+/** Moldura tracejada de dentro (a mesma das outras telas). */
+const moldura = (A: number, cor: string, opac = 0.7) =>
+  `<rect x="8" y="8" width="${L - 16}" height="${A - 16}" rx="30" fill="none" stroke="${cor}" stroke-width="3" stroke-dasharray="10 7" opacity="${opac}"/>`;
+/** "**negrito**" vira o nome na cor de destaque (o resto na tinta), para o balão da fala. */
+const marcado = (s: string, destaque: string) =>
+  escapar(semEmoji(s)).split("**").map((p, n) => `<span foreground="${n % 2 ? destaque : TINTA}">${p}</span>`).join("");
+
+// ---------------- 🎳 Boliche: a pista ----------------
+
+export interface PistaDoBoliche { emPe: readonly number[]; colunaDoPino: Readonly<Record<number, number>>; miras: readonly number[]; letras: readonly string[] }
+
+export async function desenharPista(d: PistaDoBoliche): Promise<Buffer> {
+  const A = 600;
+  const t = nova("#B57BE0");
+  // A pista em perspectiva: estreita no fundo (y0), larga perto (y1).
+  const cx = 430, y0 = 70, y1 = A - 20, l0 = 300, l1 = 640;
+  const largura = (y: number) => l0 + ((l1 - l0) * (y - y0)) / (y1 - y0);
+  const xDa = (col: number, y: number) => cx + (col * largura(y)) / 7.4;
+  const canaleta = 34;
+  const borda = (lado: -1 | 1, extra: number) => `${cx + lado * (l0 / 2 + extra)},${y0} ${cx + lado * (l1 / 2 + extra * 1.6)},${y1}`;
+  t.svg.push(
+    `<polygon points="${borda(-1, canaleta)} ${borda(1, canaleta).split(" ").reverse().join(" ")}" fill="#6E6A7C"/>`,
+    `<polygon points="${borda(-1, 0)} ${borda(1, 0).split(" ").reverse().join(" ")}" fill="url(#madeira)"/>`,
+    ...Array.from({ length: 13 }, (_, n) => {
+      const f = (n + 1) / 14 - 0.5;
+      return `<line x1="${cx + f * l0}" y1="${y0}" x2="${cx + f * l1}" y2="${y1}" stroke="#C48E55" stroke-width="1.5" opacity="0.5"/>`;
+    }),
+    `<polygon points="${cx - l0 / 2},${y0} ${cx + l0 / 2},${y0} ${cx + largura(250) / 2},250 ${cx - largura(250) / 2},250" fill="#FFF4E2" opacity="0.35"/>`,
+  );
+  // As miras: setas no chão e a linha pontilhada até os pinos (por onde a bola passa).
+  const ySeta = 450;
+  for (const [n, m] of d.miras.entries()) {
+    const x = xDa(m, ySeta);
+    t.svg.push(
+      `<line x1="${x}" y1="${ySeta - 10}" x2="${xDa(m, 255)}" y2="255" stroke="#FF5FA2" stroke-width="3" stroke-dasharray="4 10" opacity="0.55"/>`,
+      `<polygon points="${x},${ySeta - 26} ${x - 17},${ySeta + 8} ${x + 17},${ySeta + 8}" fill="#FF5FA2" stroke="#FFFFFF" stroke-width="3"/>`,
+      `<circle cx="${x}" cy="${ySeta + 48}" r="24" fill="#FFFFFF" stroke="#FF5FA2" stroke-width="4"/>`,
+    );
+    const r = await centrado(t, d.letras[n]!, 30, "#C2336F", x, 0);
+    t.pecas.at(-1)!.top = Math.round(ySeta + 48 - r.h / 2);
+  }
+  // Os pinos, do fundo para a frente. Em pé = branco com listras; caído = só a marca no chão.
+  const FILEIRAS = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]];
+  const yDaFileira = [110, 150, 190, 230];
+  for (const [f, fileira] of FILEIRAS.entries()) {
+    const y = yDaFileira[f]!;
+    const e = largura(y) / 300;
+    for (const p of fileira) {
+      const x = xDa(d.colunaDoPino[p]!, y);
+      if (d.emPe.includes(p)) {
+        t.svg.push(
+          `<ellipse cx="${x}" cy="${y + 26 * e}" rx="${15 * e}" ry="${5 * e}" fill="#000000" opacity="0.18"/>`,
+          `<path d="M${x - 6 * e},${y - 30 * e} C${x - 9 * e},${y - 16 * e} ${x - 16 * e},${y} ${x - 13 * e},${y + 22 * e} L${x + 13 * e},${y + 22 * e} C${x + 16 * e},${y} ${x + 9 * e},${y - 16 * e} ${x + 6 * e},${y - 30 * e} Z" fill="#FFFFFF" stroke="#8A7F96" stroke-width="2"/>`,
+          `<circle cx="${x}" cy="${y - 36 * e}" r="${8 * e}" fill="#FFFFFF" stroke="#8A7F96" stroke-width="2"/>`,
+          `<rect x="${x - 7.5 * e}" y="${y - 24 * e}" width="${15 * e}" height="${3.5 * e}" fill="#E0475B"/>`,
+          `<rect x="${x - 8.5 * e}" y="${y - 18 * e}" width="${17 * e}" height="${3.5 * e}" fill="#E0475B"/>`,
+        );
+      } else {
+        t.svg.push(`<circle cx="${x}" cy="${y + 14 * e}" r="${11 * e}" fill="none" stroke="#B98A5A" stroke-width="2.5" stroke-dasharray="4 4" opacity="0.8"/>`);
+      }
+    }
+  }
+  // O quadro à direita: quantos em pé e a regra.
+  const qx = 830, qy = 70, ql = 340, qa = 460;
+  t.svg.push(
+    `<rect x="${qx}" y="${qy + 6}" width="${ql}" height="${qa}" rx="28" fill="#1B1030" opacity="0.35"/>`,
+    `<rect x="${qx}" y="${qy}" width="${ql}" height="${qa}" rx="28" fill="#FFFFFF" opacity="0.95"/>`,
+  );
+  await porIcone(t, "🎳", 64, qx + 24, qy + 22);
+  await escrever(t, "O spare", 36, "#5B2A86", qx + 100, qy + 26, ql - 120);
+  await escrever(t, "sobraram pinos", 20, "#9A6BC0", qx + 102, qy + 70, ql - 120);
+  await centrado(t, String(d.emPe.length), 96, "#C2336F", qx + ql / 2, qy + 120);
+  await centrado(t, d.emPe.length === 1 ? "pino em pé" : "pinos em pé", 24, "#5B2A86", qx + ql / 2, qy + 248);
+  const regra = await paragrafoMarcado(
+    `<span foreground="${TINTA}">A bola derruba a </span><span foreground="#C2336F">coluna da seta</span><span foreground="${TINTA}"> e as </span><span foreground="#C2336F">duas vizinhas</span><span foreground="${TINTA}">. Escolha a seta que derruba mais.</span>`,
+    22, ql - 56,
+  );
+  t.pecas.push({ input: regra.input, left: qx + 28, top: qy + 306 });
+  t.svg.push(sakura(qx + ql - 30, qy + qa - 30, 16, 20, "#F7B6D8", "#FFFFFF", 0.9), brilho(qx + ql - 64, qy + qa - 52, 7, "#E7C8FF"));
+  const defs = `<linearGradient id="noite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1745"/><stop offset="1" stop-color="#4A2A6E"/></linearGradient>` +
+    `<linearGradient id="madeira" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4D3A1"/><stop offset="1" stop-color="#E2AF72"/></linearGradient>`;
+  const fundo = `<rect width="${L}" height="${A}" rx="36" fill="url(#noite)"/>` +
+    Array.from({ length: 14 }, (_, n) => brilho(40 + ((n * 97) % 760), 20 + ((n * 53) % 60), 2 + (n % 3), "#FFD6F0", 0.7)).join("") +
+    moldura(A, "#FF8CC6", 0.6);
+  return fecharCena(t, A, fundo, defs);
+}
+
+// ---------------- ☕ O balcão: a pessoa, a fala e o quadro ----------------
+
+export interface BalcaoDoPedido {
+  /** O lugar: título do quadro, emoji e a cor da cena. */
+  lugar: { emoji: string; quadro: string; cor: string };
+  cliente: string;
+  fala: string;
+  /** O que o quadro mostra: por parte, as opções e a nota de cada uma. */
+  notas: readonly { titulo: string; emoji: string; itens: readonly { nome: string; nota: string }[] }[];
+  /** Largura do quadro (padrão 530; a tabela do chá e da lavanderia pede mais). */
+  quadro?: number;
+  /** O chão: o balcão de madeira (padrão) ou o gelo da pista. */
+  chao?: "balcao" | "gelo";
+  /** Linha pequena embaixo do balão (ex.: "Você montou: 7 pontos"). */
+  rodape?: string;
+}
+
+export async function desenharBalcao(d: BalcaoDoPedido): Promise<Buffer> {
+  const t = nova(d.lugar.cor);
+  const claro = tom(d.lugar.cor, 0.85);
+  // O quadro (direita): a altura sai das notas.
+  const ql = d.quadro ?? 530, qx = L - 30 - ql, linhaA = 34, tituloA = 46;
+  let qa = 96;
+  for (const s of d.notas) qa += tituloA + s.itens.length * linhaA + 10;
+  const A = Math.max(560, qa + 60);
+  const qy = Math.round((A - qa) / 2);
+  t.svg.push(
+    `<rect x="${qx}" y="${qy + 8}" width="${ql}" height="${qa}" rx="22" fill="#000000" opacity="0.18"/>`,
+    `<rect x="${qx}" y="${qy}" width="${ql}" height="${qa}" rx="22" fill="#6B4A33"/>`,
+    `<rect x="${qx + 14}" y="${qy + 14}" width="${ql - 28}" height="${qa - 28}" rx="14" fill="#2F4A3E"/>`,
+  );
+  await porIcone(t, d.lugar.emoji, 44, qx + 34, qy + 30);
+  await escrever(t, d.lugar.quadro, 30, "#FFF7E8", qx + 88, qy + 34, ql - 120);
+  let y = qy + 92;
+  for (const s of d.notas) {
+    await porIcone(t, s.emoji, 30, qx + 34, y + 4);
+    await escrever(t, s.titulo.toUpperCase(), 20, "#FFD9A8", qx + 74, y + 8, ql - 110, 1);
+    y += tituloA;
+    for (const it of s.itens) {
+      const nome = await escrever(t, it.nome, 22, "#FFFFFF", qx + 48, y, 200);
+      if (it.nota) await escrever(t, `· ${it.nota}`, 20, "#CFE8DA", qx + 56 + nome.w, y + 2, ql - 110 - nome.w);
+      y += linhaA;
+    }
+    y += 10;
+  }
+  // A pessoa (esquerda): silhueta lisa (pessoa genérica não tem rosto), o crachá com o nome e o balão da fala.
+  const px = 150, py = A - 70;
+  const sombra = tom(d.lugar.cor, -0.25);
+  t.svg.push(
+    `<ellipse cx="${px}" cy="${py}" rx="110" ry="80" fill="${sombra}"/>`,
+    `<circle cx="${px}" cy="${py - 124}" r="58" fill="${sombra}"/>`,
+  );
+  // O crachá cresce com o nome (até 260).
+  const nome = await centrado(t, d.cliente, 22, t.escuro, px, 0, 220);
+  const cracha = Math.max(140, nome.w + 40);
+  t.svg.push(`<rect x="${px - cracha / 2}" y="${py - 34}" width="${cracha}" height="40" rx="20" fill="#FFFFFF"/>`);
+  t.pecas.at(-1)!.top = Math.round(py - 14 - nome.h / 2);
+  // O balão: do lado do rosto, até o quadro.
+  const bx = 40, by = 40, bl = qx - 70;
+  const fala = await paragrafoMarcado(marcado(`"${d.fala}"`, tom(d.lugar.cor, -0.45)), 27, bl - 56);
+  const ba = Math.min(fala.h + 52, py - 236 - by - (d.rodape ? 52 : 0));
+  const contorno = tom(d.lugar.cor, -0.1);
+  t.svg.push(
+    `<rect x="${bx}" y="${by + 6}" width="${bl}" height="${ba}" rx="30" fill="#000000" opacity="0.10"/>`,
+    `<rect x="${bx}" y="${by}" width="${bl}" height="${ba}" rx="30" fill="#FFFFFF" stroke="${contorno}" stroke-width="4"/>`,
+    `<polygon points="${px + 20},${by + ba - 2} ${px + 70},${by + ba - 2} ${px + 30},${by + ba + 40}" fill="#FFFFFF" stroke="${contorno}" stroke-width="4" stroke-linejoin="round"/>`,
+    `<rect x="${px + 22}" y="${by + ba - 8}" width="46" height="10" fill="#FFFFFF"/>`,
+  );
+  const corte = fala.h > ba - 52 ? await sharp(fala.input).extract({ left: 0, top: 0, width: fala.w, height: ba - 52 }).png().toBuffer() : fala.input;
+  t.pecas.push({ input: corte, left: bx + 28, top: by + 26 });
+  if (d.rodape) {
+    const rx = px + 90, rl = bl - (rx - bx);
+    t.svg.push(`<rect x="${rx}" y="${by + ba + 10}" width="${rl}" height="40" rx="20" fill="#FFFFFF" opacity="0.92"/>`);
+    await escrever(t, d.rodape, 21, t.escuro, rx + 20, by + ba + 18, rl - 40);
+  }
+  // O chão: o balcão de madeira, ou o gelo da pista.
+  const chao = d.chao === "gelo"
+    ? `<rect x="0" y="${A - 60}" width="${L}" height="60" fill="#E4F4FF"/><path d="M0 ${A - 40} Q300 ${A - 55} 600 ${A - 38} T1200 ${A - 42}" stroke="#B5DDF5" stroke-width="3" fill="none"/>`
+    : `<rect x="0" y="${A - 60}" width="${L}" height="60" fill="#C89B72"/><rect x="0" y="${A - 60}" width="${L}" height="10" fill="#B3855C"/>`;
+  const fundo = `<rect width="${L}" height="${A}" rx="36" fill="${claro}"/><rect width="${L}" height="${A}" rx="36" fill="url(#po)"/>` + chao +
+    sakura(L - 40, 40, 18, 15, tom(d.lugar.cor, 0.3), "#FFFFFF", 0.8) + brilho(qx - 20, 36, 8, "#FFFFFF", 0.9) + moldura(A, tom(d.lugar.cor, 0.1));
+  const defs = `<pattern id="po" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3" fill="#FFFFFF" opacity="0.6"/><circle cx="24" cy="24" r="3" fill="#FFFFFF" opacity="0.6"/></pattern>`;
+  return fecharCena(t, A, fundo, defs);
+}
+
+// ---------------- 🛫 A prancheta da inspeção ----------------
+
+export interface PranchetaDeVoo { aeronave: string; emoji: string; itens: readonly { emoji: string; nome: string; valor: string; limite: string }[] }
+
+export async function desenharPrancheta(d: PranchetaDeVoo): Promise<Buffer> {
+  const t = nova("#7FB3E6");
+  const linhaA = 66;
+  const px = 360, pl = 800, pa = 130 + d.itens.length * linhaA + 30;
+  const A = pa + 80;
+  const py = 50;
+  // A aeronave na pista (esquerda).
+  t.svg.push(
+    `<rect x="0" y="${A - 150}" width="${px - 30}" height="150" fill="#8C94A6"/>`,
+    ...[0, 1, 2].map((n) => `<rect x="${40 + n * 100}" y="${A - 82}" width="60" height="10" rx="5" fill="#F4F1E8"/>`),
+  );
+  await porIcone(t, d.emoji, 220, 60, A - 330);
+  await escrever(t, d.aeronave, 26, "#1F3B5C", 40, A - 120, px - 80);
+  // A prancheta.
+  t.svg.push(
+    `<rect x="${px}" y="${py + 8}" width="${pl}" height="${pa}" rx="26" fill="#0E2238" opacity="0.25"/>`,
+    `<rect x="${px}" y="${py}" width="${pl}" height="${pa}" rx="26" fill="#A87A4E"/>`,
+    `<rect x="${px + 22}" y="${py + 40}" width="${pl - 44}" height="${pa - 62}" rx="10" fill="#FFFDF8"/>`,
+    `<rect x="${px + pl / 2 - 90}" y="${py - 14}" width="180" height="58" rx="16" fill="#B9C2CF" stroke="#7E8796" stroke-width="4"/>`,
+    `<rect x="${px + pl / 2 - 50}" y="${py + 6}" width="100" height="14" rx="7" fill="#7E8796"/>`,
+  );
+  await escrever(t, "INSPEÇÃO ANTES DO VOO", 30, "#1F3B5C", px + 50, py + 64, 520, 1);
+  await escreverDireita(t, "confira com o limite", 19, "#6C88A8", px + pl - 50, py + 74, 260);
+  let y = py + 120;
+  for (const it of d.itens) {
+    t.svg.push(`<line x1="${px + 46}" y1="${y + linhaA - 8}" x2="${px + pl - 46}" y2="${y + linhaA - 8}" stroke="#E4DCCF" stroke-width="2"/>`);
+    await porIcone(t, it.emoji, 40, px + 48, y + 6);
+    await escrever(t, it.nome, 24, TINTA, px + 104, y + 12, 250);
+    await escrever(t, it.valor, 30, "#1F3B5C", px + 370, y + 6, 230);
+    await escreverDireita(t, it.limite, 19, "#7A8AA0", px + pl - 50, y + 16, 260);
+    y += linhaA;
+  }
+  const defs = `<linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE0FF"/><stop offset="1" stop-color="#EAF5FF"/></linearGradient>`;
+  const fundo = `<rect width="${L}" height="${A}" rx="36" fill="url(#ceu)"/>` +
+    `<ellipse cx="140" cy="90" rx="90" ry="26" fill="#FFFFFF" opacity="0.9"/><ellipse cx="200" cy="74" rx="60" ry="24" fill="#FFFFFF" opacity="0.9"/>` +
+    moldura(A, "#8FB8E0", 0.8);
+  return fecharCena(t, A, fundo, defs);
+}
+
+// ---------------- 🎤 Karaokê: a TV ----------------
+
+export interface TelaDoKaraoke { trechos: readonly string[]; feitos: number }
+
+export async function desenharKaraoke(d: TelaDoKaraoke): Promise<Buffer> {
+  const A = 560;
+  const t = nova("#FF7AC0");
+  const tx = 170, ty = 60, tl = 880, ta = 380;
+  t.svg.push(
+    `<rect x="${tx - 18}" y="${ty - 18}" width="${tl + 36}" height="${ta + 36}" rx="34" fill="#2A2233"/>`,
+    `<rect x="${tx}" y="${ty}" width="${tl}" height="${ta}" rx="20" fill="url(#tela)"/>`,
+    `<rect x="${tx + tl / 2 - 120}" y="${ty + ta + 18}" width="240" height="22" rx="8" fill="#2A2233"/>`,
+  );
+  await centrado(t, "♪ Karaokê Utahime ♪", 24, "#FFC2E2", tx + tl / 2, ty + 22);
+  // A letra: o que já foi cantado fica rosa; o próximo trecho, sublinhado; o resto, branco.
+  const partes = d.trechos.map((p, n) =>
+    `<span foreground="${n < d.feitos ? "#FF7AC0" : "#FFFFFF"}"${n === d.feitos ? ' underline="single"' : ""}>${escapar(p)}</span>`);
+  const barra = `<span foreground="#B8A6D9"> / </span>`;
+  const letra = await paragrafoMarcado(`${partes.slice(0, 2).join(barra)}\n${partes.slice(2).join(barra)}`, 36, tl - 100);
+  t.pecas.push({ input: letra.input, left: Math.round(tx + (tl - letra.w) / 2), top: Math.round(ty + ta / 2 - letra.h / 2) });
+  const fr = d.feitos / Math.max(1, d.trechos.length);
+  t.svg.push(
+    `<rect x="${tx + 80}" y="${ty + ta - 50}" width="${tl - 160}" height="12" rx="6" fill="#FFFFFF" opacity="0.25"/>`,
+    `<rect x="${tx + 80}" y="${ty + ta - 50}" width="${Math.max(12, (tl - 160) * fr)}" height="12" rx="6" fill="#FF7AC0"/>`,
+  );
+  await porIcone(t, "🎤", 120, 26, A - 190);
+  t.svg.push(brilho(1110, 90, 9, "#FFD6F0", 0.9), brilho(1120, 260, 7, "#FFD6F0", 0.9), brilho(70, 90, 8, "#FFD6F0", 0.9));
+  const defs = `<linearGradient id="tela" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B1F5C"/><stop offset="1" stop-color="#5B2A86"/></linearGradient>`;
+  return fecharCena(t, A, `<rect width="${L}" height="${A}" rx="36" fill="#3A2350"/>` + moldura(A, "#FF8CC6", 0.6), defs);
+}
+
+// ---------------- 🕹️ Fliperama: a tela do chefão ----------------
+
+export interface TelaDoFliperama { combo: readonly string[]; vendo: boolean; feitos: number; rodada: number }
+
+export async function desenharFliperama(d: TelaDoFliperama): Promise<Buffer> {
+  const A = 520;
+  const t = nova("#7CE0C3");
+  const tx = 90, ty = 50, tl = 1020, ta = 420;
+  t.svg.push(
+    `<rect x="${tx - 20}" y="${ty - 20}" width="${tl + 40}" height="${ta + 40}" rx="30" fill="#2B2B48"/>`,
+    `<rect x="${tx}" y="${ty}" width="${tl}" height="${ta}" rx="16" fill="#0F1030"/>`,
+    ...Array.from({ length: Math.floor(ta / 6) }, (_, n) => `<rect x="${tx}" y="${ty + n * 6}" width="${tl}" height="2" fill="#FFFFFF" opacity="0.035"/>`),
+  );
+  await porIcone(t, "👾", 96, tx + tl / 2 - 48, ty + 22);
+  await centrado(t, d.vendo ? "O CHEFÃO FEZ O COMBO!" : "SUA VEZ: REPITA O COMBO", 30, d.vendo ? "#FF7AC0" : "#7CE0C3", tx + tl / 2, ty + 130, tl - 80);
+  // As casas do combo: na hora de ver, os golpes; depois, o que já acertou e "?" no resto.
+  const n = d.combo.length, lado = Math.min(110, Math.floor((tl - 80 - (n - 1) * 16) / n));
+  const x0 = tx + (tl - (n * lado + (n - 1) * 16)) / 2, y0 = ty + 200;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * (lado + 16);
+    const feito = !d.vendo && i < d.feitos;
+    t.svg.push(`<rect x="${x}" y="${y0}" width="${lado}" height="${lado}" rx="18" fill="${feito ? "#1F5A4D" : "#1E1F4D"}" stroke="${d.vendo ? "#FF7AC0" : feito ? "#7CE0C3" : "#4B4C8A"}" stroke-width="4"/>`);
+    if (d.vendo || feito) await porIcone(t, d.combo[i]!, lado * 0.66, x + lado * 0.17, y0 + lado * 0.17);
+    else await centrado(t, "?", Math.round(lado * 0.5), "#6E70B8", x + lado / 2, y0 + lado * 0.2);
+  }
+  await centrado(t, `RODADA ${d.rodada + 1} ・ ${n} GOLPES`, 22, "#B8B9E6", tx + tl / 2, ty + ta - 50);
+  return fecharCena(t, A, `<rect width="${L}" height="${A}" rx="36" fill="#4A2F6E"/>` + moldura(A, "#7CE0C3", 0.6));
+}
+
+// ---------------- 🎡 Yumeland: a barraca de tiro ao alvo ----------------
+
+export interface BarracaDeTiro { alvo: string; nome: string; acertos: number; total: number }
+
+export async function desenharBarraca(d: BarracaDeTiro): Promise<Buffer> {
+  const A = 480;
+  const t = nova("#FF9EC4");
+  // O toldo listrado com a barra de babado.
+  t.svg.push(
+    `<rect x="0" y="20" width="${L}" height="90" fill="#FFFFFF"/>`,
+    ...Array.from({ length: 12 }, (_, n) => `<rect x="${n * 100}" y="20" width="50" height="90" fill="#FF7AA8"/>`),
+    ...Array.from({ length: 24 }, (_, n) => `<circle cx="${25 + n * 50}" cy="110" r="25" fill="${n % 2 ? "#FFFFFF" : "#FF7AA8"}"/>`),
+  );
+  // A placa do alvo e as casas dos acertos.
+  const px = 300, py = 160, pl = 600, pa = 230;
+  t.svg.push(
+    `<rect x="${px}" y="${py + 8}" width="${pl}" height="${pa}" rx="26" fill="#000000" opacity="0.15"/>`,
+    `<rect x="${px}" y="${py}" width="${pl}" height="${pa}" rx="26" fill="#FFF6E6" stroke="#E7B97A" stroke-width="6"/>`,
+  );
+  await centrado(t, "ACERTE SÓ ESTE:", 26, "#B3557A", px + pl / 2, py + 22);
+  await porIcone(t, d.alvo, 110, px + 60, py + 66);
+  await escrever(t, d.nome, 32, "#7A3556", px + 190, py + 100, pl - 230);
+  for (let i = 0; i < d.total; i++) {
+    const cx = px + pl / 2 - (d.total - 1) * 45 + i * 90;
+    t.svg.push(`<circle cx="${cx}" cy="${py + pa - 2}" r="32" fill="${i < d.acertos ? "#FFE08A" : "#FFFFFF"}" stroke="#E7B97A" stroke-width="5"/>`);
+    if (i < d.acertos) await porIcone(t, "💥", 44, cx - 22, py + pa - 24);
+  }
+  // Os prêmios nos lados.
+  for (const [n, e] of ["🧸", "🎀", "🍭", "🧸"].entries()) await porIcone(t, e, 80, n < 2 ? 50 + n * 110 : 940 + (n - 2) * 110, 300);
+  const fundo = `<rect width="${L}" height="${A}" rx="36" fill="#FFE3EE"/>` +
+    `<rect x="0" y="${A - 70}" width="${L}" height="70" fill="#C89B72"/><rect x="0" y="${A - 70}" width="${L}" height="10" fill="#B3855C"/>` + moldura(A, "#FF9EC4");
+  return fecharCena(t, A, fundo);
+}

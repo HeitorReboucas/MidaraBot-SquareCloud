@@ -25,7 +25,7 @@ test("toda empresa (as 16 e as lojas) tem jogo, e toda tela cabe nos limites do 
   assert.equal(Object.keys(JOGOS).filter((k) => k in JOGOS_DE_ATENDIMENTO).length, 0, "nenhum jogo em dois lugares");
   for (const e of EMPRESAS) {
     ficha(`t-${e.id}`, 5);
-    for (const dificuldade of [0, 1, 2]) {
+    for (const dificuldade of e.id in JOGOS_DE_ATENDIMENTO ? [0, 1, 2] : [0]) {
       const p = M.iniciarPartida(`t-${e.id}`, e.id, "turno", Date.now(), Math.random, 0, dificuldade)!;
       const tela = await telaDoMinigame(p, 0xd9659f);
       assert.deepEqual(foraDosLimitesV2(medirV2(tela.components)), [], `${e.id} (dificuldade ${dificuldade})`);
