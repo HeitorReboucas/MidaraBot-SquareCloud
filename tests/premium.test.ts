@@ -55,3 +55,17 @@ test("raça: só até o nível 10; ficar com a nova devolve os pontos e põe a i
   assert.ok(f.idade >= nova.idade[0] && f.idade <= nova.idade[1]);
   assert.equal(progressoDe("b").pontosGastos, 0);
 });
+
+test("Roll premium: regra de 3 pelo preço (menos Humano), soma 100, raridade mantida e dá para sair raça rara", () => {
+  const ch = P.chancesDoPremium();
+  const fator = P.PRODUTOS.raca_premium.preco / P.PRODUTOS.raca.preco;
+  const soma = Object.values(ch).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(soma - 100) < 1e-9);
+  assert.ok(Math.abs((100 - ch.humano!) - 20 * fator) < 1e-9, "não humano sobe na razão do preço");
+  assert.ok(ch.anjo! < ch.elfo! && ch.elfo! < ch.humano!);
+  ficha("c");
+  P.mudarGemas("c", P.PRODUTOS.raca_premium.preco);
+  const r = P.rolarPremium("c", "raca_premium", undefined, () => 0.999);
+  assert.ok(r.ok && r.pendente.raca === "demonio");
+  assert.equal(P.gemasDe("c"), 0);
+});

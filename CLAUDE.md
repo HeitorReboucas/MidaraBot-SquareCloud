@@ -497,7 +497,7 @@ Já funcionam (24/11/2026):
 
 - **💎 Premium** (`src/sistemas/premium.ts`, `/premium`, pedido do dono 27/11/2026): microtransações. A pessoa paga por fora e a
   equipe credita **Onyra** 💎 (a moeda premium, nome do dono; `/admin premium dar|tirar|ver`, motivo + 📋 logs). Onyra NÃO é Mi-Yens (fora do livro-razão, não compra
-  nada do jogo) e sobrevivem ao reset/troca (coleção "premium" em `PROTEGIDAS`). Rolls (`PRODUTOS`): 🧬 raça (só até o nível 10,
+  nada do jogo) e sobrevivem ao reset/troca (coleção "premium" em `PROTEGIDAS`). Rolls (`PRODUTOS`): 🧬 raça 350 e 🌟 **Roll premium** 500 (menos Humano: a chance de não humano sobe na razão do preço, regra de 3 em `chancesDoPremium`, 71,4 / 7,1 ×3 / 3,6 ×2; as chances aparecem na tela e no guia antes de pagar) (os dois só até o nível 10,
   `NIVEL_MAX_DA_RACA`; raça nova + potencial novo, devolve todos os pontos, idade entra na faixa), 🎲 potencial dos 4 atributos, 🎯
   potencial de um atributo. O resultado fica **pendente** e a pessoa escolhe (decisão do dono): novo ou atual; atributo acima do potencial
   novo desce e os pontos que sobram voltam livres. Guia 💎 no grupo Personagem.

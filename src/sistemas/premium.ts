@@ -14,8 +14,8 @@
 import { ButtonStyle, type Interaction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import {
-  ATRIBUTOS, faixaDoPotencial, racaPorChave, rolar, rolarPotencial, sortearRaca,
-  type Atributos, type ChaveAtributo, type ChaveRaca, type Sorte,
+  ATRIBUTOS, RACAS, faixaDoPotencial, racaPorChave, rolar, rolarPotencial, sortearRaca,
+  type Atributos, type ChaveAtributo, type ChaveRaca, type Raca, type Sorte,
 } from "../data/racas.ts";
 import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
@@ -25,12 +25,42 @@ import type { Ficha } from "./ficha/regras.ts";
 import { PROGRESSO, desfazerPontos, nivelDe, progressoDe } from "./progresso.ts";
 
 export const PRODUTOS = {
-  raca: { nome: "Roll de raça", emoji: "🧬", preco: 500, texto: "Raça nova pelas chances de sempre, com potencial novo para ela" },
+  raca: { nome: "Roll de raça", emoji: "🧬", preco: 350, texto: "Raça nova pelas chances de sempre, com potencial novo para ela" },
+  raca_premium: { nome: "Roll premium", emoji: "🌟", preco: 500, texto: "Raça nova com MENOS chance de Humano (as outras sobem na mesma proporção), com potencial novo" },
   potencial: { nome: "Roll de potencial", emoji: "🎲", preco: 300, texto: "Sorteia de novo o potencial dos 4 atributos" },
   atributo: { nome: "Roll de potencial(Único Atributo)", emoji: "🎯", preco: 100, texto: "Sorteia de novo o potencial de um atributo à sua escolha" },
 } as const;
 export type Produto = keyof typeof PRODUTOS;
 export const NIVEL_MAX_DA_RACA = 10;
+const ehRaca = (t: Produto) => t === "raca" || t === "raca_premium";
+
+/**
+ * Chances do 🌟 Roll premium (pedido do dono, 27/11/2026: "regra de 3"). Paga-se 500/350 do roll comum, então a chance de NÃO
+ * sair Humano sobe na mesma razão: 20% × 500/350 ≈ 28,6%. Cada raça não humana sobe pelo mesmo fator (a ordem de raridade fica:
+ * Anjo e Demônio continuam as mais raras) e o Humano fica com o resto. Assim a Onyra por raça não humana é a mesma nos dois rolls
+ * (nenhum é "pegadinha") e as chances saem dos preços: mudou um preço, as chances acompanham.
+ */
+export function chancesDoPremium(): Record<string, number> {
+  const fator = PRODUTOS.raca_premium.preco / PRODUTOS.raca.preco;
+  const outras = Object.fromEntries(RACAS.filter((r) => r.chave !== "humano").map((r) => [r.chave, r.chance * fator]));
+  const resto = 100 - Object.values(outras).reduce((a, b) => a + b, 0);
+  return { humano: resto, ...outras };
+}
+function sortearRacaPremium(sorte: Sorte): Raca {
+  const ch = chancesDoPremium();
+  let alvo = sorte() * 100;
+  for (const r of RACAS) {
+    alvo -= ch[r.chave] ?? 0;
+    if (alvo < 0) return r;
+  }
+  return RACAS[0]!;
+}
+const pct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+/** As chances, por extenso (transparência: quem paga vê as chances antes, como pedem as lojas de app). */
+export const textoDasChances = () => {
+  const ch = chancesDoPremium();
+  return RACAS.filter((r) => r.chave in ch).map((r) => `${r.emoji} ${r.nome} ${pct(r.chance)} → **${pct(ch[r.chave]!)}**`).join(" ・ ");
+};
 
 export interface Pendente { tipo: Produto; raca?: ChaveRaca; potencial: Atributos; atributo?: ChaveAtributo }
 export interface Premium { gemas: number; gastas?: number; pendente?: Pendente }
@@ -63,11 +93,11 @@ export function rolarPremium(u: string, tipo: Produto, atributo?: ChaveAtributo,
     if (p.pendente) return erro("Escolha antes o resultado do roll anterior.");
     const { preco } = PRODUTOS[tipo];
     if (p.gemas < preco) return erro(`Falta Onyra: custa 💎 ${preco} e você tem 💎 ${p.gemas}.`);
-    if (tipo === "raca" && nivelDe(progressoDe(u).xp).nivel > NIVEL_MAX_DA_RACA) return erro(`A raça só pode ser trocada até o nível ${NIVEL_MAX_DA_RACA}.`);
+    if (ehRaca(tipo) && nivelDe(progressoDe(u).xp).nivel > NIVEL_MAX_DA_RACA) return erro(`A raça só pode ser trocada até o nível ${NIVEL_MAX_DA_RACA}.`);
     if (tipo === "atributo" && !atributo) return erro("Escolha o atributo.");
     let pendente: Pendente;
-    if (tipo === "raca") {
-      const nova = sortearRaca(sorte);
+    if (ehRaca(tipo)) {
+      const nova = tipo === "raca_premium" ? sortearRacaPremium(sorte) : sortearRaca(sorte);
       pendente = { tipo, raca: nova.chave, potencial: rolarPotencial(nova, sorte) };
     } else if (tipo === "potencial") {
       pendente = { tipo, potencial: rolarPotencial(raca, sorte) };
@@ -91,7 +121,7 @@ export function decidir(u: string, ficarComNovo: boolean): Resultado<{ ficha?: F
     let prog = progressoDe(u);
     let atributos = { ...f.atributos };
     let nova: Ficha;
-    if (pendente.tipo === "raca") {
+    if (ehRaca(pendente.tipo)) {
       const r = racaPorChave(pendente.raca)!;
       prog = { ...prog, ...desfazerPontos(atributos, prog).progresso };
       atributos = { ...r.inicial };
@@ -139,7 +169,7 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
   if (p.pendente && f && raca) {
     const pe = p.pendente;
     const nova = racaPorChave(pe.raca);
-    const blocos = pe.tipo === "raca"
+    const blocos = ehRaca(pe.tipo)
       ? [
         `**Atual:** ${raca.emoji} ${raca.nome}\n-# ${linhaDoPotencial(f.potencial)}`,
         `**Novo:** ${nova!.emoji} **${nova!.nome}**\n-# ${linhaDoPotencial(pe.potencial)}`,
@@ -166,13 +196,14 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
   const podeRaca = nivel <= NIVEL_MAX_DA_RACA;
   const botoes = (Object.keys(PRODUTOS) as Produto[]).filter((k) => k !== "atributo").map((k) => botao({
     id: `prem:r:${k}`, emoji: PRODUTOS[k].emoji, rotulo: `${PRODUTOS[k].nome} ・ 💎 ${PRODUTOS[k].preco}`,
-    estilo: ButtonStyle.Primary, desativado: !f || p.gemas < PRODUTOS[k].preco || (k === "raca" && !podeRaca),
+    estilo: ButtonStyle.Primary, desativado: !f || p.gemas < PRODUTOS[k].preco || (ehRaca(k) && !podeRaca),
   }));
   return cartao("personagens", [
     cab,
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
-    texto((Object.keys(PRODUTOS) as Produto[]).map((k) => `${PRODUTOS[k].emoji} **${PRODUTOS[k].nome}** ・ 💎 ${PRODUTOS[k].preco}\n-# ${PRODUTOS[k].texto}${k === "raca" ? ` (só até o nível ${NIVEL_MAX_DA_RACA}${f ? `; você está no ${nivel}` : ""})` : ""}.`).join("\n")),
+    texto((Object.keys(PRODUTOS) as Produto[]).map((k) => `${PRODUTOS[k].emoji} **${PRODUTOS[k].nome}** ・ 💎 ${PRODUTOS[k].preco}\n-# ${PRODUTOS[k].texto}${ehRaca(k) ? ` (só até o nível ${NIVEL_MAX_DA_RACA}${f ? `; você está no ${nivel}` : ""})` : ""}.`).join("\n")),
+    texto(`-# 🌟 Chances do Roll premium (comum → premium): ${textoDasChances()}`),
     f && raca ? texto(`-# Hoje: ${raca.emoji} ${raca.nome} ・ potencial ${linhaDoPotencial(f.potencial)}`) : aviso("info", "Os rolls são do personagem: primeiro tenha uma ficha aprovada."),
     texto("-# Depois de rolar, você vê o resultado ao lado do atual e escolhe qual fica."),
     rodape("Obrigado por apoiar o servidor!", "fofo", u),
