@@ -9,7 +9,7 @@ import {
 } from "discord.js";
 import { botao, imagem, linha, menu, opcoesDeMenu, texto, type Filho } from "../../ui/container.ts";
 import { desenharReferencia, desenharRequerimento, type Corte } from "../../ui/minigame-imagem.ts";
-import { desenharBalcao } from "../../ui/minigame-cenas.ts";
+import { desenharBalcao, desenharCartaz } from "../../ui/minigame-cenas.ts";
 import { embaralhar, escolher, registrarJogos, type Jogo, type Resposta, type Sorte, type Veredito } from "./motor.ts";
 
 // ---------------- Ajudas ----------------
@@ -212,13 +212,16 @@ const delegacia: Jogo<{ suspeitos: Suspeito[]; culpado: number }> = {
   corpo(d) {
     const [cab, ace, rou] = d.suspeitos[d.culpado]!;
     const letras = ["A", "B", "C", "D", "E", "F"].slice(0, d.suspeitos.length);
-    return {
-      filhos: [
-        texto(`🗣️ **Depoimento**\n||"Era alguém de cabelo **${TRACOS.cabelo[cab]}**, com **${TRACOS.acessorio[ace]}** e **${TRACOS.roupa[rou]}**. Saiu correndo!"||`),
-        texto(d.suspeitos.map(([a, b, c], n) => `**${letras[n]}** ・ cabelo ${TRACOS.cabelo[a]} ・ ${TRACOS.acessorio[b]} ・ ${TRACOS.roupa[c]}`).join("\n")),
-        ...grade(letras.map((l, n) => botao({ id: `mg:b:${n}`, rotulo: `Suspeito ${l}`, emoji: "🕵️" }))),
-      ],
-    };
+    const depoimento = texto(`🗣️ **Depoimento** (clique para ler)\n||"Era alguém de cabelo **${TRACOS.cabelo[cab]}**, com **${TRACOS.acessorio[ace]}** e **${TRACOS.roupa[rou]}**. Saiu correndo!"||`);
+    const ficha = d.suspeitos.map(([a, b, c], n) => `${letras[n]} ・ cabelo ${TRACOS.cabelo[a]} ・ ${TRACOS.acessorio[b]} ・ ${TRACOS.roupa[c]}`);
+    // Os suspeitos no cartão (a delegacia ilustrada); o depoimento fica no spoiler, embaixo, para abrir.
+    return comCena(
+      () => desenharCartaz({ cenario: "delegacia", cor: "#6F8FC2", emoji: "🕵️", titulo: "Os suspeitos", sub: `${d.suspeitos.length} na sala`, linhas: ficha }),
+      `Suspeitos: ${ficha.join("; ")}`,
+      [texto(ficha.map((l) => `**${l.slice(0, 1)}**${l.slice(1)}`).join("\n"))],
+      [depoimento, ...grade(letras.map((l, n) => botao({ id: `mg:b:${n}`, rotulo: `Suspeito ${l}`, emoji: "🕵️" })))],
+      `del:${JSON.stringify(d)}`,
+    );
   },
   julgar: (d, r) => fim(umaDe(r, "b") === String(d.culpado)),
 };
@@ -276,9 +279,13 @@ const escola: Jogo<{ contas: { texto: string; certa: boolean }[] }> = {
     });
     return { contas: embaralhar(contas, sorte) };
   },
-  corpo: (d) => ({
-    filhos: [texto(`📝 **Prova da turma B**\n\`\`\`\n${d.contas.map((c, n) => `${n + 1}) ${c.texto}`).join("\n")}\n\`\`\``), abrir("Corrigir", "🖍️")],
-  }),
+  corpo: (d) => comCena(
+    () => desenharCartaz({ cenario: "escola", cor: "#7FA878", emoji: "📝", titulo: "Prova da turma B", sub: `${d.contas.length} contas`, linhas: d.contas.map((c, n) => `${n + 1})  ${c.texto}`) }),
+    `Prova: ${d.contas.map((c, n) => `${n + 1}) ${c.texto}`).join("; ")}`,
+    [texto(`📝 **Prova da turma B**\n\`\`\`\n${d.contas.map((c, n) => `${n + 1}) ${c.texto}`).join("\n")}\n\`\`\``)],
+    [abrir("Corrigir", "🖍️")],
+    `esc:${JSON.stringify(d)}`,
+  ),
   formulario: (d) => formulario("Correção da prova", new LabelBuilder().setLabel("Quais estão certas?").setDescription("Marque só as contas corretas")
     .setCheckboxGroupComponent(new CheckboxGroupBuilder().setCustomId("certas").setMinValues(1).setMaxValues(d.contas.length)
       .setOptions(d.contas.map((c, n) => ({ label: `${n + 1}) ${c.texto}`, value: String(n) }))))),
@@ -315,7 +322,13 @@ const universidade: Jogo<{ p: number; opcoes: string[] }> = {
     const p = Math.floor(sorte() * PERGUNTAS.length);
     return { p, opcoes: embaralhar(PERGUNTAS[p]!.slice(1), sorte) };
   },
-  corpo: (d) => ({ filhos: [texto(`🎓 A banca pergunta:\n> **${PERGUNTAS[d.p]![0]}**`), abrir("Responder", "✍️")] }),
+  corpo: (d) => comCena(
+    () => desenharCartaz({ cenario: "universidade", cor: "#9C8BD0", emoji: "🎓", titulo: "A banca pergunta", grande: `**${PERGUNTAS[d.p]![0]}**` }),
+    `A banca pergunta: ${PERGUNTAS[d.p]![0]}`,
+    [texto(`🎓 A banca pergunta:\n> **${PERGUNTAS[d.p]![0]}**`)],
+    [abrir("Responder", "✍️")],
+    `uni:${d.p}`,
+  ),
   formulario: (d) => formulario("A banca", new LabelBuilder().setLabel("Sua resposta").setDescription(PERGUNTAS[d.p]![0].slice(0, 100))
     .setRadioGroupComponent(new RadioGroupBuilder().setCustomId("resposta").setRequired(true).setOptions(d.opcoes.map((o) => ({ label: o, value: o }))))),
   julgar: (d, r) => fim(umaDe(r, "resposta") === PERGUNTAS[d.p]![1]),
@@ -326,15 +339,22 @@ const universidade: Jogo<{ p: number; opcoes: string[] }> = {
 /** Contagem ao vivo e um botão na hora certa (Padaria, Chocolateria, Doceria). */
 /** Folga para mais ou para menos ao tirar do forno. */
 export const FOLGA_DO_FORNO_MS = 2000;
-export function noPonto(o: { nome: string; instrucao: string; itens: string[]; onde: string; botao: [string, string] }): Jogo<{ espera: number; pao: string }> {
+export function noPonto(o: { nome: string; instrucao: string; itens: string[]; onde: string; botao: [string, string]; cena?: { cenario: string; cor: string } }): Jogo<{ espera: number; pao: string }> {
   return {
     nome: o.nome,
     instrucao: o.instrucao,
     sortear: (sorte) => ({ espera: entre(6, 12, sorte), pao: escolher(o.itens, sorte) }),
-    corpo: (d, ctx) => ({ filhos: [
-      texto(`🔥 **${d.pao}** ${o.onde}!\n## Fica no ponto <t:${Math.round((ctx.inicio + d.espera * 1000) / 1000)}:R>`),
-      linha(botao({ id: "mg:b:tirar", rotulo: o.botao[0], emoji: o.botao[1], estilo: ButtonStyle.Danger })),
-    ] }),
+    corpo: (d, ctx) => {
+      const relogio = texto(`🔥 **${d.pao}** ${o.onde}!\n## Fica no ponto <t:${Math.round((ctx.inicio + d.espera * 1000) / 1000)}:R>`);
+      const botaoDeTirar = linha(botao({ id: "mg:b:tirar", rotulo: o.botao[0], emoji: o.botao[1], estilo: ButtonStyle.Danger }));
+      if (!o.cena) return { filhos: [relogio, botaoDeTirar] };
+      const [emoji, ...nome] = d.pao.split(" ");
+      // O doce no cartão do cenário; o relógio ao vivo (<t:R>) só existe em texto, então fica embaixo.
+      return comCena(
+        () => desenharCartaz({ cenario: o.cena!.cenario, cor: o.cena!.cor, emoji: emoji!, titulo: `${nome.join(" ")} ${o.onde}`, icones: [emoji!], grande: "Fique de olho no relógio aqui embaixo!" }),
+        `${d.pao} ${o.onde}`, [], [relogio, botaoDeTirar], `ponto:${d.pao}:${o.onde}`,
+      );
+    },
     // A folga encolhe com a dificuldade: 2 s, 1,5 s, 1 s.
     julgar: (d, _r, agora, ctx) => fim(Math.abs(agora - (ctx.inicio + d.espera * 1000)) <= FOLGA_DO_FORNO_MS - 500 * (ctx.dificuldade ?? 0)),
   };
@@ -413,10 +433,15 @@ const livraria: Jogo<{ livros: number[]; feitos: number }> = {
   nome: "Estante certa",
   instrucao: "Chegou uma pilha de livros: guarde **todos, seguidos,** na estante certa.",
   sortear: (sorte, _antes, dificuldade = 0) => ({ livros: embaralhar(LIVROS.map((_, n) => n), sorte).slice(0, 3 + dificuldade), feitos: 0 }),
-  corpo: (d) => ({ filhos: [
-    texto(`📕 **${LIVROS[d.livros[d.feitos]!]![0]}**\n-# Livro ${d.feitos + 1} de ${d.livros.length} ・ ${"📗".repeat(d.feitos)}${"▫️".repeat(d.livros.length - d.feitos)}`),
-    linha(...ESTANTES.map((e) => botao({ id: `mg:b:${e.id}`, rotulo: e.nome, emoji: e.emoji, estilo: e.estilo }))),
-  ] }),
+  corpo: (d) => comCena(
+    () => desenharCartaz({
+      cenario: "livraria", cor: "#6FA88F", emoji: "📚", titulo: "Pilha de livros", sub: `livro ${d.feitos + 1} de ${d.livros.length}`,
+      grande: `"**${LIVROS[d.livros[d.feitos]!]![0]}**"`, icones: d.livros.map((_, n) => (n < d.feitos ? "✅" : n === d.feitos ? "📕" : "📚")),
+    }),
+    `Livro ${d.feitos + 1} de ${d.livros.length}: ${LIVROS[d.livros[d.feitos]!]![0]}`,
+    [texto(`📕 **${LIVROS[d.livros[d.feitos]!]![0]}**\n-# Livro ${d.feitos + 1} de ${d.livros.length} ・ ${"📗".repeat(d.feitos)}${"▫️".repeat(d.livros.length - d.feitos)}`)],
+    [linha(...ESTANTES.map((e) => botao({ id: `mg:b:${e.id}`, rotulo: e.nome, emoji: e.emoji, estilo: e.estilo })))],
+  ),
   julgar(d, r) {
     if (umaDe(r, "b") !== LIVROS[d.livros[d.feitos]!]![1]) return fim(false);
     return d.feitos + 1 >= d.livros.length ? fim(true) : passo({ ...d, feitos: d.feitos + 1 });
@@ -469,6 +494,7 @@ const hotel: Jogo<{ reservas: [string, string][]; hospede: number; extras: strin
 const padaria = noPonto({
   nome: "Ponto do forno", instrucao: "Tire do forno **quando o relógio chegar a zero** (nem antes, nem muito depois).",
   itens: ["🥐 Croissant", "🍞 Pão de forma", "🥖 Baguete", "🥯 Bagel", "🍰 Bolo de morango"], onde: "no forno", botao: ["Tirar do forno", "🧤"],
+  cena: { cenario: "padaria", cor: "#D9A45F" },
 });
 
 // ---------------- 🍣 Sushi: Corte preciso (sequência de setas) ----------------
@@ -478,10 +504,12 @@ const sushi: Jogo<{ seq: number[]; feitos: number }> = {
   nome: "Corte preciso",
   instrucao: "Repita os movimentos da faca, na ordem, sem errar.",
   sortear: (sorte, _antes, dificuldade = 0) => ({ seq: Array.from({ length: 6 + dificuldade }, () => entre(0, 3, sorte)), feitos: 0 }),
-  corpo: (d) => ({ filhos: [
-    texto(`🔪 **Corte:** ${d.seq.map((s, n) => (n < d.feitos ? "✅" : SETAS[s]![0])).join(" ")}`),
-    linha(...SETAS.map(([e, nome], n) => botao({ id: `mg:b:${n}`, rotulo: nome, emoji: e }))),
-  ] }),
+  corpo: (d) => comCena(
+    () => desenharCartaz({ cenario: "sushi", cor: "#5FA3A8", emoji: "🍣", titulo: "Os movimentos da faca", sub: `${d.feitos} de ${d.seq.length}`, icones: d.seq.map((s, n) => (n < d.feitos ? "✅" : SETAS[s]![0])) }),
+    `Corte: ${d.seq.map((s, n) => (n < d.feitos ? "feito" : SETAS[s]![1])).join(", ")}`,
+    [texto(`🔪 **Corte:** ${d.seq.map((s, n) => (n < d.feitos ? "✅" : SETAS[s]![0])).join(" ")}`)],
+    [linha(...SETAS.map(([e, nome], n) => botao({ id: `mg:b:${n}`, rotulo: nome, emoji: e })))],
+  ),
   julgar(d, r) {
     if (Number(umaDe(r, "b")) !== d.seq[d.feitos]) return fim(false);
     return d.feitos + 1 >= d.seq.length ? fim(true) : passo({ ...d, feitos: d.feitos + 1 });
@@ -703,10 +731,12 @@ const estacao: Jogo<Mapa> = {
 const chocolateria = noPonto({
   nome: "Temperagem", instrucao: "Tire do mármore **quando o relógio chegar a zero**: nem antes, nem muito depois.",
   itens: ["🍫 Barra ao leite", "🍫 Trufa de avelã", "🍫 Bombom de licor", "🍫 Chocolate branco"], onde: "no mármore", botao: ["Tirar do mármore", "🥄"],
+  cena: { cenario: "chocolateria", cor: "#A07A5E" },
 });
 const doceria = noPonto({
   nome: "Vapor no ponto", instrucao: "Tire do vapor **quando o relógio chegar a zero**: nem antes, nem muito depois.",
   itens: ["🍡 Dango", "🥮 Mochi", "🍙 Daifuku", "🍥 Manju"], onde: "no vapor", botao: ["Tirar do vapor", "🧤"],
+  cena: { cenario: "doceria", cor: "#8DB38A" },
 });
 // ---------------- 📰 Midara Shimbun: Revisão (formulário com caixas de marcar) ----------------
 
@@ -733,7 +763,13 @@ const jornal: Jogo<{ linhas: { texto: string; erro: boolean }[] }> = {
     const erros = entre(1, 3, sorte);
     return { linhas: frases.map((f, n) => (n < erros ? { texto: comErro(f, sorte), erro: true } : { texto: f, erro: false })).sort(() => sorte() - 0.5) };
   },
-  corpo: (d) => ({ filhos: [texto(`🗞️ **Prova da edição de amanhã**\n\`\`\`\n${d.linhas.map((l, n) => `${n + 1}) ${l.texto}`).join("\n")}\n\`\`\``), abrir("Revisar", "🖍️")] }),
+  corpo: (d) => comCena(
+    () => desenharCartaz({ cenario: "jornal", cor: "#6E9FD6", emoji: "🗞️", titulo: "Prova da edição de amanhã", sub: `${d.linhas.length} manchetes`, linhas: d.linhas.map((l, n) => `${n + 1})  ${l.texto}`) }),
+    `Manchetes: ${d.linhas.map((l, n) => `${n + 1}) ${l.texto}`).join("; ")}`,
+    [texto(`🗞️ **Prova da edição de amanhã**\n\`\`\`\n${d.linhas.map((l, n) => `${n + 1}) ${l.texto}`).join("\n")}\n\`\`\``)],
+    [abrir("Revisar", "🖍️")],
+    `jor:${JSON.stringify(d)}`,
+  ),
   formulario: (d) => formulario("Revisão da edição", new LabelBuilder().setLabel("Quais têm erro?").setDescription("Marque as manchetes com erro de digitação")
     .setCheckboxGroupComponent(new CheckboxGroupBuilder().setCustomId("erradas").setMinValues(1).setMaxValues(d.linhas.length)
       .setOptions(d.linhas.map((l, n) => ({ label: `${n + 1}) ${l.texto}`.slice(0, 100), value: String(n) }))))),

@@ -595,3 +595,65 @@ export async function desenharPrateleira(d: PrateleiraDaValidade): Promise<Buffe
   const fundo = `<rect width="${L}" height="${A}" rx="36" fill="#E8F6EF"/>` + moldura(A, "#7FC4A8");
   return fecharNoCenario(t, A, d.cenario ?? "konbini", fundo);
 }
+
+// ---------------- 🗒️ O cartão central (os jogos sem cliente: prova, jornal, banca, livros, sushi, forno, suspeitos) ----------------
+
+export interface CartazDoJogo {
+  cenario?: string;
+  /** A cor da faixa do cartão (pastel do lugar). */
+  cor: string;
+  emoji: string;
+  titulo: string;
+  /** À direita da faixa (ex.: "livro 2 de 4"). */
+  sub?: string;
+  /** Um texto grande no meio (a pergunta da banca, o título do livro). */
+  grande?: string;
+  /** Uma fileira de ícones grandes (os cortes do sushi, o doce no forno). */
+  icones?: readonly string[];
+  /** Linhas de texto (as contas da prova, as manchetes, os suspeitos). */
+  linhas?: readonly string[];
+}
+
+/** Um cartão claro no meio do cenário, com a faixa colorida e o conteúdo do jogo. */
+export async function desenharCartaz(d: CartazDoJogo): Promise<Buffer> {
+  const t = nova(d.cor);
+  const cl = 820, cx = (L - cl) / 2;
+  const linhaA = 46;
+  const grande = d.grande ? await paragrafoMarcado(marcado(d.grande, tom(d.cor, -0.5)), 34, cl - 100) : null;
+  const iconeLado = d.icones?.length ? Math.min(96, Math.floor((cl - 80 - (d.icones.length - 1) * 14) / d.icones.length)) : 0;
+  const corpo = (grande ? grande.h + 30 : 0) + (iconeLado ? iconeLado + 36 : 0) + (d.linhas?.length ?? 0) * linhaA + 30;
+  const ca = 86 + corpo;
+  const A = Math.max(520, ca + 90);
+  const cy = Math.round((A - ca) / 2);
+  const faixa = tom(d.cor, -0.15);
+  t.svg.push(
+    `<rect x="${cx}" y="${cy + 8}" width="${cl}" height="${ca}" rx="28" fill="#000000" opacity="0.2"/>`,
+    `<rect x="${cx}" y="${cy}" width="${cl}" height="${ca}" rx="28" fill="#FFFDF8" opacity="0.97"/>`,
+    `<path d="M${cx},${cy + 70} V${cy + 28} Q${cx},${cy} ${cx + 28},${cy} H${cx + cl - 28} Q${cx + cl},${cy} ${cx + cl},${cy + 28} V${cy + 70} Z" fill="${faixa}"/>`,
+  );
+  await porIcone(t, d.emoji, 46, cx + 22, cy + 12);
+  await escrever(t, d.titulo, 28, "#FFFFFF", cx + 80, cy + 18, cl - 120 - (d.sub ? 220 : 0));
+  if (d.sub) await escreverDireita(t, d.sub, 20, "#FFFFFF", cx + cl - 26, cy + 26, 220);
+  let y = cy + 96;
+  if (grande) {
+    t.pecas.push({ input: grande.input, left: Math.round(cx + (cl - grande.w) / 2), top: y });
+    y += grande.h + 30;
+  }
+  if (iconeLado) {
+    const total = d.icones!.length * iconeLado + (d.icones!.length - 1) * 14;
+    let x = cx + (cl - total) / 2;
+    for (const e of d.icones!) {
+      t.svg.push(`<rect x="${x - 6}" y="${y - 6}" width="${iconeLado + 12}" height="${iconeLado + 12}" rx="18" fill="${tom(d.cor, 0.82)}"/>`);
+      await porIcone(t, e, iconeLado, x, y);
+      x += iconeLado + 14;
+    }
+    y += iconeLado + 36;
+  }
+  for (const [n, l] of (d.linhas ?? []).entries()) {
+    if (n % 2 === 0) t.svg.push(`<rect x="${cx + 24}" y="${y - 6}" width="${cl - 48}" height="${linhaA - 4}" rx="12" fill="${tom(d.cor, 0.86)}"/>`);
+    await escrever(t, l, 24, TINTA, cx + 44, y + 2, cl - 90);
+    y += linhaA;
+  }
+  const fundo = `<rect width="${L}" height="${A}" rx="36" fill="${tom(d.cor, 0.8)}"/>` + moldura(A, tom(d.cor, 0.2));
+  return d.cenario ? fecharNoCenario(t, A, d.cenario, fundo) : fecharCena(t, A, fundo);
+}
