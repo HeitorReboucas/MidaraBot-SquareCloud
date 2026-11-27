@@ -79,8 +79,7 @@ function confete(t: Tela, x: number, y: number, l: number, a: number): void {
 }
 
 /** 🎉 A medalha do nível (o aviso de nível): roseta, título, barra de XP e o ponto. */
-async function medalha(t: Tela, d: PainelDePontos, x: number, y: number, l: number, a: number): Promise<void> {
-  const celebrar = d.livres > 0;
+async function medalha(t: Tela, d: Pick<PainelDePontos, "livres" | "nivel" | "deuPonto">, x: number, y: number, l: number, a: number, celebrar = d.livres > 0): Promise<void> {
   t.svg.push(cartao(t, x, y, l, a, 28, celebrar ? tom(t.cor, 0.35) : undefined));
   const cx = x + l / 2;
   if (celebrar) confete(t, x + 24, y + 54, l - 48, 150);
@@ -241,4 +240,46 @@ export async function desenharConfirmarPonto(corNumero: number, d: ConfirmarPont
     t.pecas.push({ input: vDepois.input, left: Math.round(sa + 28), top: Math.round(yy + 46 - vDepois.h / 2) });
   }
   return fechar(t, y + a + 34);
+}
+
+// ---------------- 🎉 Subiu de nível (o aviso que só a pessoa vê) ----------------
+
+export interface SubiuDeNivel {
+  nome: string;
+  de: number;
+  nivel: NivelNaMedalha;
+  /** O nível novo deu ponto de atributo (o "+1 ponto" da medalha). */
+  deuPonto: boolean;
+  livres: number;
+  /** O que mudou, uma linha cada: emoji, o texto forte e um complemento ("+2 de vida máxima"...). */
+  ganhos: readonly { emoji: string; forte: string; resto: string; destaque?: boolean }[];
+}
+
+/** O aviso de nível: a medalha comemorando à esquerda e, à direita, "do nível X para o Y" e o que veio junto. */
+export async function desenharSubiuDeNivel(corNumero: number, d: SubiuDeNivel): Promise<Buffer> {
+  const t = novaTela(corNumero);
+  const y = (await cabecalho(t, "🎉", `${d.nome} subiu de nível!`, "só você está vendo este aviso", [{ emoji: "🌟", texto: `nível ${d.nivel.nivel}` }])) + 20;
+  const a = 380;
+  const lm = 380;
+  await medalha(t, d, PAD, y, lm, a, true);
+  const xa = PAD + lm + 16;
+  const la = UTIL - lm - 16;
+  t.svg.push(cartao(t, xa, y, la, a, 28));
+  // "Nível 8 → 9" grande.
+  const de = await linhaQueCabe(`Nível ${d.de}`, 30, 260, t.suave);
+  t.pecas.push({ input: de.input, left: Math.round(xa + 28), top: y + 24 });
+  const sx = xa + 28 + de.w + 14;
+  t.svg.push(`<path d="M${sx} ${y + 39} H${sx + 26} M${sx + 16} ${y + 29} L${sx + 28} ${y + 39} L${sx + 16} ${y + 49}" stroke="${t.cor}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`);
+  const para = await linhaQueCabe(`Nível ${d.nivel.nivel}`, 40, 300, t.cor);
+  t.pecas.push({ input: para.input, left: Math.round(xa + 28 + de.w + 62), top: y + 14 });
+  // Os ganhos.
+  const passo = Math.min(68, (a - 90) / Math.max(1, d.ganhos.length));
+  for (const [k, g] of d.ganhos.entries()) {
+    const yy = y + 82 + k * passo;
+    t.svg.push(`<rect x="${xa + 18}" y="${yy}" width="${la - 36}" height="${passo - 10}" rx="18" fill="${g.destaque ? "#FFF3D1" : tom(t.cor, 0.88)}"/>`);
+    await porIcone(t, g.emoji, 34, xa + 32, yy + (passo - 10) / 2 - 17);
+    const f = await escrever(t, g.forte, 21, g.destaque ? "#8A6512" : t.escuro, xa + 80, yy + (passo - 10) / 2 - 14, la - 140);
+    await escrever(t, g.resto, 17, t.suave, xa + 80 + f.w + 10, yy + (passo - 10) / 2 - 10, la - 140 - f.w - 10);
+  }
+  return fechar(t, y + a + 30);
 }

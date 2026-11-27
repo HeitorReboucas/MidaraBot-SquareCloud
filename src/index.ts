@@ -64,6 +64,7 @@ import { pegarTrava } from "./sistemas/instancia.ts";
 import { ligarAtividade } from "./atividade/servidor.ts";
 import { tratarLazer } from "./sistemas/lazer.ts";
 import { aoEntrar, aoSair } from "./sistemas/entradas.ts";
+import { avisarSubidaDeNivel } from "./sistemas/aviso-de-nivel.ts";
 
 // UMA cópia só: duas ligadas respondem o mesmo clique e brigam pelo banco. A trava é uma batida de ponto no banco
 // que vence sozinha (src/sistemas/instancia.ts): sem arquivo bot.pid para apagar à mão.
@@ -267,6 +268,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
     const p = cartao("erro", [aviso("erro", "Algo deu errado. Tente de novo ou fale com a equipe.")], { efemera: true });
     if (interaction.deferred || interaction.replied) await interaction.followUp(p).catch(() => {});
     else await interaction.reply(p).catch(() => {});
+  } finally {
+    // 🎉 Subiu de nível desde a última vez? O aviso que só a pessoa vê, como efêmera a mais (src/sistemas/aviso-de-nivel.ts).
+    await avisarSubidaDeNivel(interaction).catch((e) => console.error("Aviso de nível:", e));
   }
 });
 

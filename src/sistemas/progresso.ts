@@ -33,6 +33,8 @@ export interface Progresso {
   pontosGastos: number;
   /** Onde cada ponto foi (para a equipe poder desfazer). */
   distribuidos?: Partial<Record<ChaveAtributo, number>>;
+  /** O último nível que a pessoa já viu no aviso "subiu de nível" (src/sistemas/aviso-de-nivel.ts). */
+  nivelVisto?: number;
 }
 
 /** Coleção "progresso", id = id do usuário. */

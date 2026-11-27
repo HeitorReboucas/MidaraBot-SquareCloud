@@ -256,8 +256,12 @@ Já funcionam (24/11/2026):
   diário. Nível n pede 100 × n XP, até o 50; **1 ponto de atributo a cada 3 níveis** (16 até o 50; era a cada 5, subiu a pedido do
   dono em 26/11/2026; quem já tinha nível ganhou os pontos na hora), distribuído pelo `/perfil` (nunca acima do potencial; os
   acessórios passam dele). Títulos no guia Níveis e XP (o canal 🌟・níveis foi APAGADO a pedido do dono, 27/11/2026: não
-  recriar); Novato até o 4, Veterano do 20. Aviso de nível só no
-  `/perfil`. Edição de ficha aprovada não desfaz pontos.
+  recriar); Novato até o 4, Veterano do 20. **Aviso de "subiu de nível"
+  que só a pessoa vê** (`src/sistemas/aviso-de-nivel.ts`, pedido do dono 27/11/2026): o RP é mensagem de canal (não dá
+  efêmera ali), então o aviso sai na PRÓXIMA interação dela (qualquer comando ou botão, pelo `finally` do index.ts) como
+  efêmera a mais: a medalha, "Nível X → Y", pontos ganhos, título novo, vida e o XP que falta (`desenharSubiuDeNivel` em
+  pontos-imagem.ts) e o botão ✨ Distribuir pontos; uma vez por subida (`Progresso.nivelVisto`; quem não tinha o campo começa
+  no nível de agora, sem aviso atrasado). Edição de ficha aprovada não desfaz pontos.
 
 - **Entrada e saída** (`src/sistemas/entradas.ts`, pedido do dono, 27/11/2026): quem entra no servidor ganha um cartão de
   boas-vindas no 🛬・chegadas (avatar, marca a pessoa, nº do morador, primeiros passos); quem sai, um cartão de despedida
