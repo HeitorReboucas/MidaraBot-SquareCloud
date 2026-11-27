@@ -18,8 +18,9 @@ const ficha = (u: string, raca: string) => FICHAS.gravar(u, { usuario: u, nome: 
 const de = (u: string, k: string) => C.statusDeCombate(u).find((v) => v.chave === k)!;
 const nome = (id: string) => I.itemPorId(id)!.nome;
 
-test("toda raça soma o mesmo saldo (+2) e os híbridos ficam com a média", () => {
-  for (const r of R.RACAS) assert.equal(Object.values(r.combate).reduce((a, b) => a + b, 0), 2, r.nome);
+test("mais rara, mais forte no combate; os híbridos ficam com a média", () => {
+  const soma = (r: (typeof R.RACAS)[number]) => Object.values(r.combate).reduce((a, b) => a + b, 0);
+  for (const r of R.RACAS) for (const x of R.RACAS) if (r.chance < x.chance) assert.ok(soma(r) > soma(x), `${r.nome} é mais rara que ${x.nome}: combate maior`);
   const meio = R.racaPorChave("hibrido:elfo+humano")!;
   assert.ok(meio.combate.precisao === 1, "metade do +2 do elfo");
 });
@@ -34,7 +35,7 @@ test("base pelos atributos + raça; acessório limpo soma, sujo não", () => {
   MOCHILAS.gravar("e", r.mochila);
   assert.ok(A.equipar("e", nome("lupa_de_joalheiro")).ok);
   assert.equal(de("e", "precisao").total, (4 + 2) * 2 + 2 + 2, "atributo do acessório entra na base e o ponto de combate no bônus");
-  assert.equal(efeitoDe("e").minigame?.destreza, 2 + 2, "raça (+2 s Destreza) + acessório (+2 s)");
+  assert.equal(efeitoDe("e").minigame?.destreza, 3 + 2, "raça (+3 s Destreza) + acessório (+2 s)");
   D.ACESSORIOS.gravar("e", { ...D.acessoriosDe("e"), sujeira: { lupa_de_joalheiro: 90 } });
   assert.equal(de("e", "precisao").total, 8 + 2, "sujo: nada");
 });

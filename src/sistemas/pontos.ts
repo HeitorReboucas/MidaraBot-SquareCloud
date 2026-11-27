@@ -6,7 +6,7 @@
 
 import { ButtonStyle, type Interaction } from "discord.js";
 import { colecao, transacao, type Colecao } from "../data/banco.ts";
-import { ATRIBUTOS, racaPorChave, reescalarPotencial, type ChaveAtributo } from "../data/racas.ts";
+import { ATRIBUTOS, INICIAL_ANTES_DA_RARIDADE, POTENCIAL_X, racaPorChave, reescalarPotencial, type Atributos, type ChaveAtributo, type ChaveOrdinaria } from "../data/racas.ts";
 import { aviso, botao, cartao, divisoria, edicao, linha, menu, rodape, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
 import { aplicarPotencial } from "./ficha/analise.ts";
@@ -116,6 +116,53 @@ export async function tratarPontos(i: Interaction): Promise<boolean> {
  * Potencial 2,5× → 3× (pedido do dono, 26/11/2026), uma vez: reescala o potencial das fichas, das fichas em criação e das
  * rolagens guardadas, mantendo a sorte de cada um. Devolve quantos documentos mudaram.
  */
+/**
+ * "Quanto mais rara, mais forte" (pedido do dono, 27/11/2026), uma vez: os iniciais das raças subiram. Cada ficha (e ficha em
+ * criação) ganha nos atributos a diferença do inicial, e o potencial é levado da faixa antiga [ini, 3×ini] para a nova mantendo
+ * a sorte (o mesmo lugar na faixa). Rolagens guardadas: só o potencial. Devolve quantos documentos mudaram.
+ */
+export function migrarRacasPorRaridade(): number {
+  const MIGRACOES = colecao<{ em: number }>("migracoes");
+  if (MIGRACOES.pegar("racas-raridade")) return 0;
+  const antes = (chave: string): Atributos | null => {
+    if (!chave.startsWith("hibrido:")) return INICIAL_ANTES_DA_RARIDADE[chave as ChaveOrdinaria] ?? null;
+    const [a, b] = chave.slice(8).split("+").map((x) => INICIAL_ANTES_DA_RARIDADE[x as ChaveOrdinaria]);
+    if (!a || !b) return null;
+    const m = (k: ChaveAtributo) => Math.ceil((a[k] + b[k]) / 2);
+    return { corpo: m("corpo"), destreza: m("destreza"), mental: m("mental"), social: m("social") };
+  };
+  const levar = (velho: Atributos, novo: Atributos, pot: Atributos): Atributos => {
+    const um = (k: ChaveAtributo) => {
+      const [i0, i1] = [velho[k], novo[k]];
+      if (i0 === i1) return pot[k];
+      const [f0, f1] = [Math.floor(i0 * POTENCIAL_X) - i0, Math.floor(i1 * POTENCIAL_X) - i1];
+      return Math.max(i1, i1 + (f0 ? Math.round(((pot[k] - i0) * f1) / f0) : 0));
+    };
+    return { corpo: um("corpo"), destreza: um("destreza"), mental: um("mental"), social: um("social") };
+  };
+  const somar = (atr: Atributos, velho: Atributos, novo: Atributos): Atributos =>
+    ({ corpo: atr.corpo + novo.corpo - velho.corpo, destreza: atr.destreza + novo.destreza - velho.destreza, mental: atr.mental + novo.mental - velho.mental, social: atr.social + novo.social - velho.social });
+  let n = 0;
+  transacao(() => {
+    for (const col of [FICHAS, RASCUNHOS, ROLAGENS] as unknown as Colecao<Partial<Ficha> & Rolagem>[]) {
+      for (const [u, x] of col.todos()) {
+        const r = racaPorChave(x.raca);
+        const velho = x.raca ? antes(x.raca) : null;
+        if (!r || !velho || ATRIBUTOS.every((a) => velho[a.chave] === r.inicial[a.chave])) continue;
+        col.gravar(u, {
+          ...x,
+          ...(x.atributos ? { atributos: somar(x.atributos, velho, r.inicial) } : {}),
+          ...(x.potencial ? { potencial: levar(velho, r.inicial, x.potencial) } : {}),
+          ...(x.potenciais ? { potenciais: x.potenciais.map((p) => levar(velho, r.inicial, p)) } : {}),
+        });
+        n++;
+      }
+    }
+    MIGRACOES.gravar("racas-raridade", { em: Date.now() });
+  });
+  return n;
+}
+
 export function migrarPotencial3x(): number {
   const MIGRACOES = colecao<{ em: number }>("migracoes");
   if (MIGRACOES.pegar("potencial-3x")) return 0;

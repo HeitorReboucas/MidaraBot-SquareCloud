@@ -40,7 +40,7 @@ import { tratarCeo } from "./sistemas/ceo.ts";
 import { rotinaDoFans, tratarFans } from "./sistemas/celular/fans.ts";
 import { atualizarCartoesDasMoradias, rotinaDasMoradias, tratarMoradia } from "./sistemas/moradia-telas.ts";
 import { migrarParaComodos } from "./sistemas/casa.ts";
-import { migrarPotencial3x } from "./sistemas/pontos.ts";
+import { migrarPotencial3x, migrarRacasPorRaridade } from "./sistemas/pontos.ts";
 import { tratarComodo } from "./sistemas/casa-telas.ts";
 import { tratarCozinhaJunto } from "./sistemas/cozinha-junto.ts";
 import { tratarConvivencia } from "./sistemas/convivencia-telas.ts";
@@ -115,6 +115,12 @@ client.once(Events.ClientReady, async (c) => {
     if (n) console.log(`Potencial 2,5× → 3×: ${n} ficha(s)/rolagem(ns) reescalada(s).`);
   } catch (e) {
     console.error("Migrar potencial:", e);
+  }
+  try {
+    const n = migrarRacasPorRaridade(); // "quanto mais rara, mais forte": iniciais novos (uma vez)
+    if (n) console.log(`Raças por raridade: ${n} ficha(s)/rolagem(ns) ajustada(s).`);
+  } catch (e) {
+    console.error("Migrar raças por raridade:", e);
   }
   // Economia: reserva inicial do MiBank (uma vez) e os 2.000 M¥ de quem já tinha ficha (retroativo, uma vez).
   try {

@@ -80,9 +80,13 @@ Já funcionam (24/11/2026):
   **Traços e lore das raças** (pedido do dono, 26/11/2026): cada raça tem **2 vantagens e 1 desvantagem** com efeito (`vantagens`,
   `desvantagem`, `Efeito` em racas.ts; `efeitoDe(u)` em `src/sistemas/tracos.ts`), lidas por XP de RP (progresso), preço nas lojas
   (`conta(..., u)`), vida máxima, afinidade ganha (dos dois do par), tempo de viagem (`cotarPara`), segundos de minigame (motor) e
-  o gasto do corpo (`gastar(..., fator)`). Humano +10% XP, −5% nas lojas / −5 vida ・ Elfo +3 s Mental, +2 s Destreza / −10 vida ・
-  Feérico +20% afinidade, viagem 20% mais rápida / energia 1,25× ・ Demi-humano +3 s Corpo, +10 vida / fome 1,3× ・ Anjo +3 s Social,
-  higiene 0,5× / +10% nas lojas ・ Demônio +15 vida, energia 0,8× / −20% afinidade. **Lore** (`lore`: origem, no Japão de hoje,
+  o gasto do corpo (`gastar(..., fator)`). **QUANTO MAIS RARA, MAIS FORTE** (regra do dono, 27/11/2026, vale para todo ajuste
+  futuro; o teste `tests/racas.test.ts` confere): comum (Humano) atributos somam 12 e combate +2; raras (Elfo, Feérico, Demi, 5%) 14
+  e +3; raríssimas (Anjo, Demônio, 2,5%) 17 e +5; vantagens crescem e desvantagens encolhem com a raridade. Humano +10% XP, −5% nas
+  lojas / −5 vida ・ Elfo +4 s Mental, +3 s Destreza / −5 vida ・ Feérico +25% afinidade, viagem 25% mais rápida / energia 1,15× ・
+  Demi-humano +4 s Corpo, +15 vida / fome 1,15× ・ Anjo +5 s Social, higiene 0,4× / +5% nas lojas ・ Demônio +25 vida, energia 0,7× /
+  −10% afinidade. As fichas antigas foram levadas aos iniciais novos uma vez (`migrarRacasPorRaridade`: atributos + a diferença,
+  potencial no mesmo lugar da faixa). **Lore** (`lore`: origem, no Japão de hoje,
   aparência, 3 ganchos de RP) no guia 🧬 Raças (grupo Começo). **Híbridos** herdam a 1ª vantagem de cada pai e uma das duas
   desvantagens (fixa por par). Linhagens (sub-raças): o dono não quis.
 
@@ -185,7 +189,7 @@ Já funcionam (24/11/2026):
 - **⚔️ Status de combate** (`src/sistemas/combate.ts`, `STATUS_DE_COMBATE` em racas.ts; pedido do dono, 27/11/2026: a BASE do
   combate, ainda sem lutas): Ataque (Corpo+Corpo), Defesa (Corpo+Destreza), Precisão (Destreza+Destreza), Esquiva (Destreza+Mental),
   Foco (Mental+Mental, base dos poderes) e Iniciativa (Destreza+Social), pelos atributos que VALEM; somam os pontos da raça
-  (`combate` em cada raça: +2/+1/−1, o Humano +1/+1; híbrido = média) e dos acessórios; os debuffs do corpo tiram (`penalidade`).
+  (`combate` em cada raça, pela raridade: Humano +2, raras +3, raríssimas +5 no total; híbrido = média) e dos acessórios; os debuffs do corpo tiram (`penalidade`).
   Linha no `/perfil`, guia ⚔️ Combate (grupo Personagem). As lutas e os poderes vêm depois e leem daqui.
   A tela 🎀 é uma **imagem** (`src/ui/acessorios-imagem.ts`, pedido do dono 27/11/2026): os 3 espaços como vitrine (faixa do tier,
   arte, marca, bônus do estilo, barra de sujeira; sujo = carimbo SUJO e bônus riscado) e o bônus de agora nos 4 atributos.

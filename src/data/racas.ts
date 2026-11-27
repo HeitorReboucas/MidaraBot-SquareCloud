@@ -96,6 +96,23 @@ export const STATUS_DE_COMBATE: readonly { chave: StatusDeCombate; nome: string;
 export interface Traco { nome: string; emoji: string; texto: string; efeito: Efeito }
 export interface Lore { origem: string; noJapao: string; aparencia: string; ganchos: readonly string[] }
 
+/**
+ * QUANTO MAIS RARA, MAIS FORTE (regra do dono, 27/11/2026; vale para todo ajuste futuro). Três faixas pela chance:
+ *   comum (Humano, 80%)            atributos somam 12 ・ combate +2 ・ vantagens pequenas, desvantagem que pesa
+ *   rara (Elfo, Feérico, Demi, 5%) atributos somam 14 ・ combate +3 ・ vantagens médias, desvantagem leve
+ *   raríssima (Anjo, Demônio, 2,5%) atributos somam 17 ・ combate +5 ・ vantagens fortes, desvantagem mínima
+ * O teste (tests/racas.test.ts) confere que nenhuma raça mais rara fica abaixo de uma mais comum.
+ * Os valores de ANTES desta regra estão em INICIAL_ANTES_DA_RARIDADE (a migração das fichas usa).
+ */
+export const INICIAL_ANTES_DA_RARIDADE: Readonly<Record<ChaveOrdinaria, Atributos>> = {
+  humano: { corpo: 3, destreza: 3, mental: 3, social: 3 },
+  elfo: { corpo: 2, destreza: 4, mental: 4, social: 3 },
+  feerico: { corpo: 1, destreza: 4, mental: 3, social: 4 },
+  demi_humano: { corpo: 4, destreza: 4, mental: 2, social: 3 },
+  anjo: { corpo: 3, destreza: 3, mental: 5, social: 5 },
+  demonio: { corpo: 5, destreza: 4, mental: 3, social: 4 },
+};
+
 export const RACAS: readonly Raca[] = [
   {
     chave: "humano", nome: "Humano", emoji: "🧑", chance: 80, combate: { iniciativa: 1, foco: 1 },
@@ -115,16 +132,16 @@ export const RACAS: readonly Raca[] = [
     },
   },
   {
-    chave: "elfo", nome: "Elfo", emoji: "🧝", chance: 5, combate: { precisao: 2, esquiva: 1, defesa: -1 },
-    inicial: { corpo: 2, destreza: 4, mental: 4, social: 3 },
+    chave: "elfo", nome: "Elfo", emoji: "🧝", chance: 5, combate: { precisao: 2, esquiva: 2, defesa: -1 },
+    inicial: { corpo: 2, destreza: 4, mental: 5, social: 3 },
     idade: [18, 500], viveAte: 750,
     destaque: "Ágil e inteligente, mas frágil",
     nota: "Para os elfos, quem tem menos de 100 anos ainda é jovem.",
     vantagens: [
-      { nome: "Mente antiga", emoji: "📜", texto: "+3 s por rodada nos minigames de Mental", efeito: { minigame: { mental: 3 } } },
-      { nome: "Passos leves", emoji: "🪶", texto: "+2 s por rodada nos minigames de Destreza", efeito: { minigame: { destreza: 2 } } },
+      { nome: "Mente antiga", emoji: "📜", texto: "+4 s por rodada nos minigames de Mental", efeito: { minigame: { mental: 4 } } },
+      { nome: "Passos leves", emoji: "🪶", texto: "+3 s por rodada nos minigames de Destreza", efeito: { minigame: { destreza: 3 } } },
     ],
-    desvantagem: { nome: "Corpo frágil", emoji: "🥀", texto: "−10 de vida máxima", efeito: { vida: -10 } },
+    desvantagem: { nome: "Corpo frágil", emoji: "🥀", texto: "−5 de vida máxima", efeito: { vida: -5 } },
     lore: {
       origem: "Vieram das florestas antigas do norte; contam a história em séculos, não em anos.",
       noJapao: "Muitos viraram professores, bibliotecários e artesãos: profissões em que a paciência vale ouro.",
@@ -133,15 +150,15 @@ export const RACAS: readonly Raca[] = [
     },
   },
   {
-    chave: "feerico", nome: "Feérico", emoji: "🧚", chance: 5, combate: { esquiva: 2, foco: 1, ataque: -1 },
-    inicial: { corpo: 1, destreza: 4, mental: 3, social: 4 },
+    chave: "feerico", nome: "Feérico", emoji: "🧚", chance: 5, combate: { esquiva: 2, foco: 2, ataque: -1 },
+    inicial: { corpo: 2, destreza: 4, mental: 4, social: 4 },
     idade: [18, 200], viveAte: 300,
-    destaque: "Carismático e veloz, muito frágil",
+    destaque: "Carismático e veloz, mas frágil",
     vantagens: [
-      { nome: "Encanto", emoji: "✨", texto: "+20% na afinidade ganha", efeito: { afinidade: 20 } },
-      { nome: "Asas", emoji: "🦋", texto: "Viagens 20% mais rápidas", efeito: { viagem: 20 } },
+      { nome: "Encanto", emoji: "✨", texto: "+25% na afinidade ganha", efeito: { afinidade: 25 } },
+      { nome: "Asas", emoji: "🦋", texto: "Viagens 25% mais rápidas", efeito: { viagem: 25 } },
     ],
-    desvantagem: { nome: "Delicado(a)", emoji: "💤", texto: "Cansa 25% mais rápido (energia)", efeito: { gasto: { energia: 1.25 } } },
+    desvantagem: { nome: "Delicado(a)", emoji: "💤", texto: "Cansa 15% mais rápido (energia)", efeito: { gasto: { energia: 1.15 } } },
     lore: {
       origem: "Nasceram onde o mundo das fadas encosta no nosso: jardins, rios e noites de festival.",
       noJapao: "Adoram moda, música e redes sociais; dizem que metade dos influencers de Harajuku tem asas escondidas.",
@@ -151,16 +168,16 @@ export const RACAS: readonly Raca[] = [
   },
   {
     // Demi-humano (pedido do dono, 25/11/2026): humano com traços de animal (orelhas, cauda).
-    chave: "demi_humano", nome: "Demi-humano", emoji: "🐾", chance: 5, combate: { ataque: 2, iniciativa: 1, foco: -1 },
-    inicial: { corpo: 4, destreza: 4, mental: 2, social: 3 },
+    chave: "demi_humano", nome: "Demi-humano", emoji: "🐾", chance: 5, combate: { ataque: 2, iniciativa: 2, foco: -1 },
+    inicial: { corpo: 4, destreza: 5, mental: 2, social: 3 },
     idade: [18, 80], viveAte: 120,
     destaque: "Sentidos aguçados e corpo ágil, mente impulsiva",
     nota: "Humano com traços de animal, como orelhas e cauda.",
     vantagens: [
-      { nome: "Instinto", emoji: "🐺", texto: "+3 s por rodada nos minigames de Corpo", efeito: { minigame: { corpo: 3 } } },
-      { nome: "Vigor", emoji: "💪", texto: "+10 de vida máxima", efeito: { vida: 10 } },
+      { nome: "Instinto", emoji: "🐺", texto: "+4 s por rodada nos minigames de Corpo", efeito: { minigame: { corpo: 4 } } },
+      { nome: "Vigor", emoji: "💪", texto: "+15 de vida máxima", efeito: { vida: 15 } },
     ],
-    desvantagem: { nome: "Fome animal", emoji: "🍖", texto: "Fica com fome 30% mais rápido", efeito: { gasto: { fome: 1.3 } } },
+    desvantagem: { nome: "Fome animal", emoji: "🍖", texto: "Fica com fome 15% mais rápido", efeito: { gasto: { fome: 1.15 } } },
     lore: {
       origem: "Humanos com o sangue de espíritos animais: raposas, gatos, lobos, coelhos.",
       noJapao: "Ótimos em esportes, entregas e segurança; os cafés de Akihabara disputam os de orelha de gato.",
@@ -169,16 +186,16 @@ export const RACAS: readonly Raca[] = [
     },
   },
   {
-    chave: "anjo", nome: "Anjo", emoji: "😇", chance: 2.5, combate: { defesa: 2, foco: 1, iniciativa: -1 },
-    inicial: { corpo: 3, destreza: 3, mental: 5, social: 5 },
+    chave: "anjo", nome: "Anjo", emoji: "😇", chance: 2.5, combate: { defesa: 3, foco: 2, iniciativa: 1, ataque: -1 },
+    inicial: { corpo: 3, destreza: 4, mental: 5, social: 5 },
     idade: [18, 1000], viveAte: null,
     destaque: "Mente e presença acima de todos",
     nota: "Não envelhece depois de adulto.",
     vantagens: [
-      { nome: "Aura serena", emoji: "🕊️", texto: "+3 s por rodada nos minigames de Social", efeito: { minigame: { social: 3 } } },
-      { nome: "Pureza", emoji: "🦢", texto: "A higiene cai pela metade", efeito: { gasto: { higiene: 0.5 } } },
+      { nome: "Aura serena", emoji: "🕊️", texto: "+5 s por rodada nos minigames de Social", efeito: { minigame: { social: 5 } } },
+      { nome: "Pureza", emoji: "🦢", texto: "A higiene cai 60% mais devagar", efeito: { gasto: { higiene: 0.4 } } },
     ],
-    desvantagem: { nome: "Ingênuo(a)", emoji: "🪙", texto: "Paga 10% mais nas lojas (não sabe barganhar)", efeito: { preco: 10 } },
+    desvantagem: { nome: "Ingênuo(a)", emoji: "🪙", texto: "Paga 5% mais nas lojas (não sabe barganhar)", efeito: { preco: 5 } },
     lore: {
       origem: "Desceram dos céus há séculos; alguns por missão, outros por curiosidade, e ficaram.",
       noJapao: "Médicos, conselheiros e cantores; o MiNews adora quando um anjo é flagrado no karaokê.",
@@ -187,16 +204,16 @@ export const RACAS: readonly Raca[] = [
     },
   },
   {
-    chave: "demonio", nome: "Demônio", emoji: "😈", chance: 2.5, combate: { foco: 2, ataque: 1, defesa: -1 },
-    inicial: { corpo: 5, destreza: 4, mental: 3, social: 4 },
+    chave: "demonio", nome: "Demônio", emoji: "😈", chance: 2.5, combate: { foco: 3, ataque: 2, iniciativa: 1, defesa: -1 },
+    inicial: { corpo: 5, destreza: 4, mental: 4, social: 4 },
     idade: [18, 1000], viveAte: null,
-    destaque: "Força bruta, mente mais fraca",
+    destaque: "Força bruta e poder sombrio",
     nota: "Não envelhece depois de adulto.",
     vantagens: [
-      { nome: "Força infernal", emoji: "🔥", texto: "+15 de vida máxima", efeito: { vida: 15 } },
-      { nome: "Calor interno", emoji: "♨️", texto: "Cansa 20% mais devagar (energia)", efeito: { gasto: { energia: 0.8 } } },
+      { nome: "Força infernal", emoji: "🔥", texto: "+25 de vida máxima", efeito: { vida: 25 } },
+      { nome: "Calor interno", emoji: "♨️", texto: "Cansa 30% mais devagar (energia)", efeito: { gasto: { energia: 0.7 } } },
     ],
-    desvantagem: { nome: "Desconfiança", emoji: "👁️", texto: "−20% na afinidade ganha", efeito: { afinidade: -20 } },
+    desvantagem: { nome: "Desconfiança", emoji: "👁️", texto: "−10% na afinidade ganha", efeito: { afinidade: -10 } },
     lore: {
       origem: "Vieram do submundo por contratos antigos; hoje assinam contratos de trabalho como todo mundo.",
       noJapao: "Advogados, lutadores, chefs de cozinha picante; o povo desconfia, mas ninguém recusa a ajuda deles.",
