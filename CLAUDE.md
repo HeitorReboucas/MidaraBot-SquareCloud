@@ -304,7 +304,7 @@ Já funcionam (24/11/2026):
   passiva MUITO baixa; 26/11/2026: "diferentes investimentos, simplifique a vida real"): botão 📈 no MiBank. Quatro produtos:
   🐷 **Poupança** 0,03%/dia, saque livre, Celular Tsuki (II) ・ 📜 **CDB** 7/30/90 dias a 0,10/0,13/0,16% ao dia, mínimo M¥ 500, até 5,
   vencido volta sozinho à conta, antes perde o rendimento + 2% de multa ・ 📊 **Ações das EMPRESAS DO SERVIDOR** (os comércios;
-  decisão do dono): preço uma vez por dia = movimento do caixa nas últimas 24 h × média da semana (peso pequeno, até ±1,5%, para não
+  decisão do dono): preço uma vez por dia = VENDAS das últimas 24 h × média da semana (só "compra" para o caixa; NÃO contam as de quem tem a ação ou trabalha lá, nem salário e reposição: anti-bombeamento, pedido do dono 27/11/2026, teste em investimentos.test.ts) (peso pequeno, até ±1,5%, para não
   virar lucro certo: a tela só mostra a média), sorteio e volta ao preço base (um décimo do 1º salário), teto ±8%/dia; taxa 0,5% na
   compra e na venda; dividendo 0,3% do valor no domingo, na conta ・ 🪙 **MiCoin** cripto, ±25%/dia, taxa 1%, compra por valor
   (fração). CDB, ações e MiCoin no Taiyo (III). **Fundo imobiliário: o dono não quis.** Livro-razão: `investimento:<u>` guarda tudo

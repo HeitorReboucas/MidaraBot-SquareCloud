@@ -24,6 +24,7 @@ import { sorteador } from "../ui/banner.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { tierDe } from "./celular/dados.ts";
 import { nomeSujo } from "./emprestimos.ts";
+import { empregoDe } from "./empregos.ts";
 import { INVESTIMENTOS, SemSaldo, investimentoDe, lancamentosDesde, mover, saldoDe, type Investimento } from "./economia.ts";
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -200,13 +201,16 @@ export function movimentoDasEmpresas(agora = Date.now()): Map<string, { dia: num
   for (const l of lancamentosDesde(semana)) {
     const t = Date.parse(l.em);
     if (t < semana || t > agora) continue;
-    for (const c of [l.de, l.para]) {
-      if (!c?.startsWith("empresa:")) continue;
-      const x = r.get(c.slice(8)) ?? { dia: 0, media: 0 };
-      if (t >= ontem) x.dia += l.valor;
-      else x.media += l.valor / 7;
-      r.set(c.slice(8), x);
-    }
+    // Só VENDAS contam, e não as de quem tem a ação ou trabalha lá: senão dava para comprar a ação, gastar na loja
+    // (ou pagar salário, repor estoque) e vender a ação no dia seguinte mais cara.
+    if (l.tipo !== "compra" || !l.para?.startsWith("empresa:")) continue;
+    const id = l.para.slice(8);
+    const quem = l.de?.split(":")[1];
+    if (quem && (carteiraDe(quem).acoes[id]?.qtd || empregoDe(quem)?.empresa === id || empregoDe(quem, "meio")?.empresa === id)) continue;
+    const x = r.get(id) ?? { dia: 0, media: 0 };
+    if (t >= ontem) x.dia += l.valor;
+    else x.media += l.valor / 7;
+    r.set(id, x);
   }
   return r;
 }
