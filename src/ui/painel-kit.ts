@@ -1,14 +1,15 @@
 // KIT dos PAINÉIS DEITADOS do /perfil (pedido do dono, 27/11/2026: "interface" para 🎀 Acessórios, 💞 Relações e 📅 Hoje,
 // irmãos da mochila e do patrimônio em imagem): papel quadriculado na cor pessoal, cabeçalho num cartão branco com
 // ícone, título, uma linha e "chips" à direita, cartões brancos, barras, corações e pílulas. Largura fixa 960
-// (a mesma da mochila e do patrimônio); a altura sai do conteúdo.
+// 1200, DEITADO como a imagem do /perfil (pedido do dono, 27/11/2026: imagem alta o Discord encolhe; mire em 16:9 a 16:10);
+// a altura sai do conteúdo.
 
 import sharp from "sharp";
 import { brilho, coracao, sakura, tom } from "./banner.ts";
 import { corDaTela, escrever, escreverDireita, icone, linhaQueCabe, porIcone, type Tela } from "./celular-kit.ts";
 
-export const LARGURA = 960;
-export const PAD = 28;
+export const LARGURA = 1200;
+export const PAD = 32;
 /** Largura útil (entre as margens). */
 export const UTIL = LARGURA - 2 * PAD;
 export const VERDE = "#3F9A62";
@@ -74,28 +75,28 @@ export async function larguraDaPilula(emoji: string | null, s: string, tam = 18,
  * Devolve o y de baixo do cabeçalho.
  */
 export async function cabecalho(t: Tela, emoji: string, titulo: string, sub: string, chips: readonly { emoji: string | null; texto: string }[] = [], y = 24): Promise<number> {
-  const a = 92;
-  t.svg.push(cartao(t, PAD, y, UTIL, a, 46));
-  await porIcone(t, emoji, 62, PAD + 18, y + 15);
+  const a = 100;
+  t.svg.push(cartao(t, PAD, y, UTIL, a, 50));
+  await porIcone(t, emoji, 70, PAD + 20, y + 15);
   let direita = PAD + UTIL - 18;
   for (const c of [...chips].reverse()) {
-    const l = await larguraDaPilula(c.emoji, c.texto, 17, 36);
+    const l = await larguraDaPilula(c.emoji, c.texto, 20, 42);
     direita -= l;
-    await pilula(t, c.emoji, c.texto, direita, y + a / 2 - 18, { tam: 17, altura: 36 });
+    await pilula(t, c.emoji, c.texto, direita, y + a / 2 - 21, { tam: 20, altura: 42 });
     direita -= 8;
   }
-  const max = direita - (PAD + 96) - 12;
-  await escrever(t, titulo, 30, t.escuro, PAD + 96, y + 14, max);
-  await escrever(t, sub, 17, t.suave, PAD + 97, y + 58, max);
+  const max = direita - (PAD + 104) - 12;
+  await escrever(t, titulo, 34, t.escuro, PAD + 104, y + 12, max);
+  if (sub.trim()) await escrever(t, sub, 19, t.suave, PAD + 105, y + 62, max);
   return y + a;
 }
 
 /** Título de seção dentro de um cartão (ícone + texto). Devolve a altura usada. */
 export async function tituloDaSecao(t: Tela, emoji: string, s: string, x: number, y: number, max = 600, direita?: { texto: string; x: number }): Promise<number> {
-  await porIcone(t, emoji, 32, x, y);
-  await escrever(t, s, 22, t.escuro, x + 42, y + 3, max);
-  if (direita) await escreverDireita(t, direita.texto, 17, t.suave, direita.x, y + 7, 300);
-  return 42;
+  await porIcone(t, emoji, 38, x, y);
+  await escrever(t, s, 26, t.escuro, x + 48, y + 2, max);
+  if (direita) await escreverDireita(t, direita.texto, 19, t.suave, direita.x, y + 8, 300);
+  return 48;
 }
 
 /** Fundo: papel quadriculado na cor pessoal, com a margem de caderno e umas sakuras nos cantos. */

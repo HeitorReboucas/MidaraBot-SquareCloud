@@ -91,7 +91,8 @@ Já funcionam (24/11/2026):
   mês no dia 1º, uma comemoração por pessoa por ano.
 
 - **Perfil e mochila** (`src/sistemas/perfil.ts`, `src/sistemas/mochila.ts`, 25/11/2026; tela que troca o perfil no lugar (Hoje,
-  Acessórios, Relações) termina com **↩️ Perfil**, `botaoDoPerfil()` = `perfil:voltar[:<dono>]`, pedido do dono 27/11/2026): `/perfil`
+  Acessórios, Relações) termina com **↩️ Perfil**, `botaoDoPerfil()` = `perfil:voltar[:<dono>]`, pedido do dono 27/11/2026; essas
+  telas são imagens DEITADAS de 1200 de largura como a do perfil, `src/ui/painel-kit.ts`: imagem alta o Discord encolhe): `/perfil`
   mostra (só para quem usou) a ficha aprovada em **imagem**, estilo **diário scrapbook** (`src/ui/ficha-imagem.ts`, pedido do dono
   26/11/2026: caderno quadriculado na cor pessoal, aparência em polaroid com fita washi, adesivo do nível, título e a barra de XP,
   post-it dos atributos em bolinhas cheias = atual / vazadas = potencial, post-it "como estou" com o corpo e os efeitos, e
@@ -161,6 +162,8 @@ Já funcionam (24/11/2026):
   **investimentos viram dinheiro** e a **dívida do empréstimo é paga pelo espólio** (só o que sobrar passa); a cidade do antigo não passa
   (o filho começa na cidade da ficha).
   Itens, nível, emprego, estudos e relações não passam; o filho não recebe o inicial. Os posts do MiGram do antigo passam para o NPC com o nome dele (`nomeDoAutor`).
+  🌳 Árvore, 👶 Filhos esperando e 🏆 Ships são **imagens deitadas** (`src/ui/familia-imagem.ts`, 27/11/2026): gerações em faixas
+  ligadas, cartões das vagas (até 6) e o pódio dos ships com a lista até o 10º.
 - **Acessórios** (`src/sistemas/acessorios-dados.ts` dados e contas, `acessorios.ts` equipar/tirar/limpar e a tela 🎀; pedido do
   dono, 26/11/2026: "só acessórios, 3 espaços", sem roupa). Cada um tem **estilo** (👔 Formal = Social, 🏃 Esportivo = Corpo, 👓
   Intelectual = Mental, 🛠️ Trabalho = Destreza) e **tier** (`TIERS_DE_ACESSORIO` em itens.ts: ☆ Comum +1, suja 1,5× ・ ✦ De marca +1, 1× ・
@@ -184,13 +187,14 @@ Já funcionam (24/11/2026):
   🎁 Resgatar dá XP e Mi-Yens da reserva, numa transação), **55 conquistas** (pedido do dono: 50+; escada por ação e por nível,
   `cq`/`nv` em missoes.ts; o TOPO de cada escada leva ~1 ano de jogo ativo, pedido do dono: RP 7.000, turnos 300, compras 700,
   cozinha 300, viagens/presentes/capricho 150, posts 100; os 15 ids antigos não mudam; a tela agrupa por `GRUPOS_DE_CONQUISTA` com os selos e a próxima, porque a
-  lista inteira passa dos 4000 caracteres; o `/perfil` mostra os 8 selos mais recentes e o total; mais **26 marcos** de momento,
+  lista inteira passa dos 4000 caracteres; o `/perfil` NÃO mostra conquistas (pedido do dono, 27/11/2026: não lotar); mais **26 marcos** de momento,
   pedido do dono: amizade, namoro, noivado, casar, ter filho, trocar de personagem, emprego, promoção, CEO, dois empregos, diplomas,
   apartamento/casa/mansão, veículo, aeronave, primeiro milhão, Ginga, investir, quitar empréstimo, acessório de luxo, 3 acessórios:
   lista em missoes.ts (`marco`), regras em `src/sistemas/marcos.ts` (`REGRAS_DOS_MARCOS`, ligam ao abrir a tela Hoje e ficam para
   sempre); `m_troca` e `m_quitou` são dados na hora por familia.ts e emprestimos.ts),
-  a tela Hoje é uma **imagem** (`src/ui/hoje-imagem.ts`, 27/11/2026: agenda com o vencido em vermelho, corpo em barras, missões
-  com barra e recompensa, selos das conquistas; o id leva a origem, `hoje:ver:c` do celular, para o Voltar certo),
+  a tela Hoje é uma **imagem** deitada (`src/ui/hoje-imagem.ts`, 27/11/2026: agenda com o vencido em vermelho e missões com barra e
+  recompensa; SEM corpo/atributos, que já estão no /perfil; o id leva a origem, `hoje:ver:c` do celular, para o Voltar certo), as
+  🏅 **Conquistas** em imagem (visão geral por grupo + menu "Ver um grupo": cada conquista com como ganhar, Onyra e progresso),
   🍙 **Consumo rápido** e o **resumo do dia por DM** (DESLIGADO por padrão; quem liga recebe uma DM por dia a partir das 10h, só com
   pendência: a regra "notificação só no celular" continua para quem não ligou). **Conforto** (mesma revisão): 🧥 **conjuntos de
   acessórios** (3, salvar e trocar com um clique), 🔁 **Comprar de novo** no balcão e no MiMarket (a última compra de cada loja) e o

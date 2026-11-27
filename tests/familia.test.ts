@@ -83,3 +83,27 @@ test("tela da árvore cabe no container", async () => {
   const p = await T.telaFamilia(C, 0xd9659f);
   assert.deepEqual(foraDosLimitesV2(medirV2(p.components)), []);
 });
+
+test("árvore, filhos esperando e ships saem em imagem deitada (vazias e cheias)", async () => {
+  const I = await import("../src/ui/familia-imagem.ts");
+  const sharp = (await import("sharp")).default;
+  const deitada = async (b: Buffer) => {
+    const m = await sharp(b).metadata();
+    assert.equal(m.width, 1200);
+    assert.ok(m.height! <= 820, `alta demais: ${m.height}`);
+  };
+  const pessoa = (nome: string, papel: string, voce = false) => ({ nome, papel, emoji: "👤", raca: "Humano", foto: null, npc: false, voce });
+  await deitada(await I.desenharArvore(0xd9659f, { titulo: "Família", sub: "sub", chips: [], faixas: [[pessoa("Eu", "Você", true)]] }));
+  await deitada(await I.desenharArvore(0xd9659f, {
+    titulo: "Família", sub: "sub", chips: [],
+    faixas: [[pessoa("A", "Avô/avó")], Array.from({ length: 9 }, (_, n) => pessoa(`P${n}`, "Pai/mãe")), [pessoa("Eu", "Você", true)], [pessoa("F", "Filho(a)")], [pessoa("N", "Neto(a)")]],
+  }));
+  await deitada(await I.desenharVagas(0xd9659f, { titulo: "Filhos", sub: "sub", regra: "regra", vagas: [], mais: 0 }));
+  await deitada(await I.desenharVagas(0xd9659f, {
+    titulo: "Filhos", sub: "sub", regra: "regra", mais: 3,
+    vagas: Array.from({ length: 6 }, () => ({ pais: "A & B", raca: null, familia: null, selos: [{ emoji: "✍️", texto: "alguém está criando" }, { emoji: "🤰", texto: "só a mãe: A", alerta: true }] })),
+  }));
+  await deitada(await I.desenharShips(0xd9659f, { titulo: "Ships", sub: "sub", ships: [] }));
+  const ship = (n: number) => ({ nome: `Ship ${n}`, a: { nome: "A", foto: null }, b: { nome: "B", foto: null }, torcida: 10 - n });
+  await deitada(await I.desenharShips(0xd9659f, { titulo: "Ships", sub: "sub", ships: Array.from({ length: 10 }, (_, n) => ship(n)) }));
+});

@@ -314,7 +314,7 @@ export const HOJE: Guia = {
       {
         emoji: "🏅",
         titulo: "Conquistas",
-        texto: lista(CONQUISTAS_LISTA.map((c) => `${c.emoji} **${c.nome}** · ${c.texto}`)) + "\n" + nota("Ligam sozinhas e aparecem como selos no seu /perfil."),
+        texto: lista(CONQUISTAS_LISTA.map((c) => `${c.emoji} **${c.nome}** · ${c.texto}`)) + "\n" + nota("Ligam sozinhas; a lista com o seu progresso fica no `/perfil` → 📅 Hoje → 🏅 Conquistas."),
       },
     ];
   },

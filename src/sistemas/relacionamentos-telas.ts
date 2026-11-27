@@ -27,12 +27,11 @@ import {
 } from "./relacionamentos.ts";
 import { localDe } from "./viagem.ts";
 import { AttachmentBuilder } from "discord.js";
-import { desenharLista } from "../ui/apps-imagem.ts";
-import { horaDeBrasilia } from "./celular/nav.ts";
+import { desenharArvore, desenharShips, desenharVagas, type PessoaNaArvore } from "../ui/familia-imagem.ts";
 import { imagem } from "../ui/container.ts";
 import { criarFichaDeFilho } from "./ficha/fluxo.ts";
 import {
-  GESTACOES, NIVEL_PARA_TROCAR, VAGAS, avosDe, ehNpc, parentesDe, escolherSobrenome, filhosDe, irmaosDe, netosDe, nomeNaArvore, paisDe, pedirFilho,
+  GESTACOES, IMPOSTO_DA_HERANCA, NIVEL_PARA_TROCAR, VAGAS, avosDe, ehNpc, parentesDe, escolherSobrenome, filhosDe, irmaosDe, netosDe, nomeNaArvore, paisDe, pedirFilho,
   racaNaArvore, responderFilho, soAMae, sobrenomeDoCasal, vagasAbertas,
 } from "./familia.ts";
 import { racaPorChave } from "../data/racas.ts";
@@ -159,40 +158,70 @@ function familiaDoPar(u: string, alvo: string) {
   );
 }
 
-const png = (b: Buffer) => [new AttachmentBuilder(b, { name: "app.png" })];
-
-/** 🌳 A árvore (em imagem, no estilo das telas do celular): avós, pais, você, irmãos, cônjuges, filhos e netos. */
+/** 🌳 A árvore em imagem (src/ui/familia-imagem.ts): as gerações em faixas, você no meio. */
 export async function telaFamilia(u: string, cor: number): Promise<Payload> {
-  const linhaDe = (x: string, papel: string, emoji: string) => {
-    const raca = racaNaArvore(x);
-    return { emoji, titulo: nomeNaArvore(x), sub: `${papel}${raca ? ` ・ ${raca.nome}` : ""}${ehNpc(x) ? " ・ 🕊️ personagem antigo" : ""}`, destaque: x === u };
-  };
   const conjuges = relacoesDe(u).filter(([, r]) => r.status === "casamento").map(([o]) => o);
   const sobrenome = conjuges.map((c) => sobrenomeDoCasal(u, c)).find(Boolean);
-  const grupos = parentesDe(u);
-  const linhas = grupos.flatMap(([ids, papel, emoji]) => ids.map((x) => linhaDe(x, papel, emoji)));
-  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "Família", emoji: "🌳" }, `A árvore de ${nomeNaArvore(u)}`, {
-    resumo: [{ rotulo: "Sobrenome", valor: sobrenome ?? "—" }, { rotulo: "Parentes", valor: String(linhas.length - 1) }],
-    rotulo: "Árvore genealógica",
-    linhas: linhas.slice(0, 9),
+  // parentesDe devolve os grupos por papel; cada faixa junta os papéis da mesma geração.
+  const grupos = new Map(parentesDe(u).map(([ids, papel, emoji]) => [papel, { ids, emoji }] as const));
+  const pessoas = (...papeis: string[]): PessoaNaArvore[] => papeis.flatMap((papel) => {
+    const g = grupos.get(papel);
+    return (g?.ids ?? []).map((x) => ({
+      nome: nomeNaArvore(x), papel, emoji: g!.emoji, raca: racaNaArvore(x)?.nome ?? null,
+      foto: ehNpc(x) ? null : foto(x), npc: ehNpc(x), voce: x === u,
+    }));
+  });
+  const faixas = [
+    pessoas("Avô/avó"),
+    pessoas("Pai/mãe", "Sogro(a)"),
+    pessoas("Irmão(ã)", "Você", "Cônjuge", "Cunhado(a)"),
+    pessoas("Filho(a)", "Enteado(a)"),
+    pessoas("Neto(a)"),
+  ];
+  const parentes = faixas.flat().length - 1;
+  const img = await desenharArvore(cor, {
+    titulo: `Família de ${nomeNaArvore(u)}`, sub: "avós, pais, você, cônjuges, filhos e netos",
+    chips: [
+      ...(sobrenome ? [{ emoji: "🏷️", texto: sobrenome }] : []),
+      { emoji: "👪", texto: `${parentes} ${parentes === 1 ? "parente" : "parentes"}` },
+    ],
+    faixas,
   });
   return cartao(cor, [
-    imagem("attachment://app.png", "Árvore genealógica"),
-    linhas.length > 9 ? texto(`-# E mais: ${linhas.slice(9).map((l) => `${l.emoji} ${l.titulo}`).join(", ")}`) : null,
+    imagem("attachment://familia.webp", `Árvore de ${nomeNaArvore(u)}: ${faixas.flat().map((p) => `${p.nome} (${p.papel})`).join(", ")}`.slice(0, 1000)),
     linha(botao({ id: "rel:ver", rotulo: "Voltar", emoji: "↩️" })),
-  ], { anexos: png(img), efemera: true, modulo: "perfil" });
+  ], { anexos: [webp(img, "familia.webp")], efemera: true, modulo: "perfil" });
 }
 
-/** 👶 Vagas de filho: quem tem nível 10+ assume (troca de personagem). */
+/** 👶 Vagas de filho: quem tem nível 10+ assume (troca de personagem). A grade é imagem (src/ui/familia-imagem.ts). */
+const VAGAS_NA_TELA = 6;
 async function telaVagas(u: string, cor: number, recado?: Recado): Promise<Payload> {
   const vagas = vagasAbertas();
+  const img = await desenharVagas(cor, {
+    titulo: "Filhos esperando", sub: "assumir um é trocar de personagem",
+    regra: `Assumir um filho é TROCAR de personagem (nível ${NIVEL_PARA_TROCAR}+): o atual vira NPC na árvore e o filho herda dinheiro, imóveis e veículos (${Math.round(IMPOSTO_DA_HERANCA * 100)}% de imposto). A troca só acontece quando a ficha for aprovada.`,
+    vagas: vagas.slice(0, VAGAS_NA_TELA).map(([, v]) => {
+      const raca = racaPorChave(v.raca);
+      const mae = soAMae(v);
+      return {
+        pais: `${nomeNaArvore(v.pais[0])} & ${nomeNaArvore(v.pais[1])}`,
+        raca: raca ? { emoji: raca.emoji, nome: raca.nome } : null,
+        familia: v.sobrenome ?? null,
+        selos: [
+          ...(v.reservada ? [{ emoji: "✍️", texto: "alguém está criando" }] : []),
+          ...(mae ? [{ emoji: "🤰", texto: `só a mãe: ${nomeNaArvore(mae)}`, alerta: true }] : []),
+        ],
+      };
+    }),
+    mais: Math.max(0, vagas.length - VAGAS_NA_TELA),
+  });
   return cartao(cor, [
-    texto(`## 👶 Filhos esperando\n-# Assumir um filho é TROCAR de personagem (nível ${NIVEL_PARA_TROCAR}+): o atual vira NPC na árvore e o filho herda dinheiro, imóveis e veículos (10% de imposto). Itens, nível, emprego, estudos e relações não passam. A ficha do filho passa pela análise da equipe; a troca só acontece quando ela for aprovada.`),
+    imagem("attachment://vagas.webp", `Filhos esperando: ${vagas.length}`),
+    texto("-# Itens, nível, emprego, estudos e relações não passam. A ficha do filho passa pela análise da equipe."),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    texto(vagas.length ? lista(vagas.slice(0, 15).map(([, v]) => `👶 Filho(a) de **${nomeNaArvore(v.pais[0])}** e **${nomeNaArvore(v.pais[1])}** ・ ${racaPorChave(v.raca)?.nome ?? v.raca}${v.sobrenome ? ` ・ família ${v.sobrenome}` : ""}${v.reservada ? " ・ ✍️ alguém está criando" : ""}${soAMae(v) ? ` ・ 🤰 só a mãe (${nomeNaArvore(soAMae(v)!)})` : ""}`)) : "Nenhum filho esperando agora."),
     vagas.length ? menu("rel:vaga", "👶 Ver um filho para assumir", vagas.slice(0, 25).map(([id, v]) => ({ valor: id, rotulo: `${nomeNaArvore(v.pais[0])} & ${nomeNaArvore(v.pais[1])}`.slice(0, 100), emoji: "👶", descricao: racaPorChave(v.raca)?.nome ?? "" }))) : null,
     linha(botao({ id: "rel:ver", rotulo: "Voltar", emoji: "↩️" })),
-  ], { efemera: true, modulo: "perfil" });
+  ], { anexos: [webp(img, "vagas.webp")], efemera: true, modulo: "perfil" });
 }
 
 async function telaConfirmarVaga(u: string, id: string, cor: number): Promise<Payload> {
@@ -207,13 +236,17 @@ async function telaConfirmarVaga(u: string, id: string, cor: number): Promise<Pa
   ], { efemera: true, modulo: "perfil" });
 }
 
+/** 🏆 Ships mais shippados: pódio e lista em imagem (src/ui/familia-imagem.ts). */
 async function telaRanking(cor: number): Promise<Payload> {
   const top = rankingDeShips();
+  const img = await desenharShips(cor, {
+    titulo: "Ships mais shippados", sub: "qualquer um shippa qualquer par pelo /perfil → Relação",
+    ships: top.map((s) => ({ nome: s.nome, a: { nome: nomeDe(s.a), foto: foto(s.a) }, b: { nome: nomeDe(s.b), foto: foto(s.b) }, torcida: s.torcida })),
+  });
   return cartao(cor, [
-    texto("## 🏆 Ships mais shippados\n-# Qualquer um shippa qualquer par pelo /perfil → 💞 Relação"),
-    texto(top.length ? lista(top.map((s, n) => `**${n + 1}.** 💘 **${s.nome}** (${nomeDe(s.a)} & ${nomeDe(s.b)}) ・ ${s.torcida} fã(s)`)) : "Ninguém shippou ninguém ainda."),
+    imagem("attachment://ships.webp", top.length ? `Ships: ${top.map((s, n) => `${n + 1}. ${s.nome} (${s.torcida})`).join(", ")}`.slice(0, 1000) : "Ninguém shippou ninguém ainda"),
     linha(botao({ id: "rel:ver", rotulo: "Voltar", emoji: "↩️" })),
-  ], { efemera: true, modulo: "perfil" });
+  ], { anexos: [webp(img, "ships.webp")], efemera: true, modulo: "perfil" });
 }
 
 async function telaConfirmarFim(u: string, alvo: string, cor: number): Promise<Payload> {

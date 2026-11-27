@@ -14,7 +14,6 @@ import { cidadePorChave } from "../data/cidades.ts";
 import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
 import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
 import { textoDosAcessorios } from "./acessorios-dados.ts";
-import { CONQUISTAS_LISTA, conquistasDe, conquistasRecentes } from "./missoes.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { desenharFicha, type DadosDaImagem } from "../ui/ficha-imagem.ts";
 import { semEmoji } from "../ui/banner.ts";
@@ -41,7 +40,7 @@ function nivelDaImagem(u: string): DadosDaImagem["nivel"] {
 }
 
 /** Vida, fome, sede, energia, higiene e os debuffs (src/sistemas/necessidades.ts). */
-export function corpoDaImagem(u: string): Pick<DadosDaImagem, "corpo" | "efeitos"> {
+function corpoDaImagem(u: string): Pick<DadosDaImagem, "corpo" | "efeitos"> {
   const n = necessidadesDe(u);
   const vidaMax = vidaMaximaDe(u);
   return {
@@ -109,8 +108,7 @@ export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono =
     ...(avisos ? [divisoria(), texto(avisos)] : []),
     // Acessórios limpos somam no atributo (a imagem mostra só a ficha): src/sistemas/acessorios-dados.ts.
     ...(textoDosAcessorios(f.usuario) ? [texto(textoDosAcessorios(f.usuario)!)] : []),
-    // Conquistas (src/sistemas/missoes.ts): os selos de quem é dono da ficha.
-    ...(conquistasDe(f.usuario).length ? [texto(`🏅 ${conquistasRecentes(f.usuario).slice(0, 8).map((c) => c.emoji).join(" ")} ・ ${conquistasDe(f.usuario).length} de ${CONQUISTAS_LISTA.length} conquistas`)] : []),
+    // Conquistas: só no 📅 Hoje → 🏅 Conquistas (pedido do dono, 27/11/2026: o perfil não pode ficar lotado).
     // Afinidade com quem está olhando (presentes pelo /dar, src/sistemas/afinidade.ts).
     ...(!dono && quemVe && FICHAS.pegar(quemVe) ? [texto(`💞 **Afinidade com você** ${textoDeCoracoes(afinidadeEntre(quemVe, f.usuario))}
 -# Sobe com presentes pelo \`/dar\` (até ${PRESENTES_POR_SEMANA} por semana; no aniversário vale o dobro).`)] : []),

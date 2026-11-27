@@ -1,6 +1,6 @@
 // 💞 RELAÇÕES em imagem (pedido do dono, 27/11/2026). Duas telas, no kit de painel-kit.ts:
 //   - desenharRelacoes: as relações da pessoa em cartões (retrato redondo, nome, o status numa pílula, os 10 corações
-//     da afinidade e o ship), em duas colunas, da maior afinidade para a menor; pedidos e convites como pílulas no topo.
+//     da afinidade e o ship), em três colunas (9 por tela), da maior afinidade para a menor; pedidos e convites como pílulas no topo.
 //   - desenharPar: "Você e fulano": os dois retratos, o coração com a afinidade no meio, a ESCADA do status
 //     (Amizade → Interesse → Namoro → Noivado → Casamento: o que já foi, o atual, o próximo e quanto pede) e as notas
 //     (ship, torcida, pedido aberto, encontro).
@@ -28,7 +28,8 @@ export interface PainelDeRelacoes {
   porCoracao: number;
 }
 
-export const NA_TELA = 8;
+export const NA_TELA = 9;
+const COLUNAS = 3;
 const ALTURA_CARTAO = 142;
 const GAP = 16;
 
@@ -49,26 +50,29 @@ export async function desenharRelacoes(corNumero: number, p: PainelDeRelacoes): 
     t.pecas.push({ input: v.input, left: Math.round(LARGURA / 2 - v.w / 2), top: y + 136 });
     return fechar(t, y + 230);
   }
-  const l = (UTIL - GAP) / 2;
+  // 3 colunas (deitado, como o /perfil: imagem alta o Discord encolhe).
+  const l = (UTIL - GAP * (COLUNAS - 1)) / COLUNAS;
   for (const [n, r] of p.relacoes.slice(0, NA_TELA).entries()) {
-    const x = PAD + (n % 2) * (l + GAP);
-    const yy = y + Math.floor(n / 2) * (ALTURA_CARTAO + GAP);
+    const x = PAD + (n % COLUNAS) * (l + GAP);
+    const yy = y + Math.floor(n / COLUNAS) * (ALTURA_CARTAO + GAP);
     t.svg.push(cartao(t, x, yy, l, ALTURA_CARTAO, 26, r.romance ? tom(t.cor, 0.35) : undefined));
-    await retrato(t, r, x + 66, yy + ALTURA_CARTAO / 2, 46, r.romance ? t.cor : tom(t.cor, 0.6));
-    const tx = x + 132;
-    const larg = l - 132 - 20;
-    await escrever(t, r.nome, 23, t.escuro, tx, yy + 16, larg);
-    await pilula(t, r.status.emoji, r.status.nome, tx, yy + 52, { tam: 16, altura: 32, fundo: r.romance ? tom(t.cor, 0.75) : "#F1ECEF" });
-    const cheios = Math.floor(r.afinidade / p.porCoracao);
-    coracoes(t, tx + 2, yy + 108, cheios, Math.round(p.max / p.porCoracao), 9, 22);
-    await escreverDireita(t, String(r.afinidade), 18, t.suave, x + l - 18, yy + 97);
-    if (r.ship) {
-      const s = await linhaQueCabe(`💘 ${r.ship}`, 15, 150, t.suave);
-      t.pecas.push({ input: s.input, left: Math.round(x + l - 18 - s.w), top: yy + 59 });
-      await porIcone(t, "💘", 20, x + l - 18 - s.w - 24, yy + 56);
+    await retrato(t, r, x + 56, yy + ALTURA_CARTAO / 2, 40, r.romance ? t.cor : tom(t.cor, 0.6));
+    const tx = x + 112;
+    const larg = l - 112 - 16;
+    await escrever(t, r.nome, 22, t.escuro, tx, yy + 16, larg);
+    const lp = await larguraDaPilula(r.status.emoji, r.status.nome, 16, 32);
+    await pilula(t, r.status.emoji, r.status.nome, tx, yy + 50, { tam: 16, altura: 32, fundo: r.romance ? tom(t.cor, 0.75) : "#F1ECEF" });
+    // O ship ao lado da pílula, se couber (inteiro fica na tela da relação).
+    const sobra = larg - lp - 34;
+    if (r.ship && sobra > 50) {
+      await porIcone(t, "💘", 20, tx + lp + 8, yy + 56);
+      await escrever(t, r.ship, 15, t.suave, tx + lp + 32, yy + 58, sobra - 4);
     }
+    const cheios = Math.floor(r.afinidade / p.porCoracao);
+    coracoes(t, tx + 1, yy + 110, cheios, Math.round(p.max / p.porCoracao), 8, 19);
+    await escreverDireita(t, String(r.afinidade), 18, t.suave, x + l - 16, yy + 100);
   }
-  const linhas = Math.ceil(Math.min(NA_TELA, p.relacoes.length) / 2);
+  const linhas = Math.ceil(Math.min(NA_TELA, p.relacoes.length) / COLUNAS);
   y += linhas * (ALTURA_CARTAO + GAP) - GAP;
   if (p.mais > 0) {
     const m = await linhaQueCabe(`e mais ${p.mais}: abra pelo menu "Abrir uma relação"`, 17, UTIL, t.suave);

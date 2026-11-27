@@ -1,4 +1,4 @@
-// MISSÕES (3 do dia, 2 da semana) e CONQUISTAS (selos no /perfil), pedido do dono 26/11/2026: o motivo para voltar todo
+// MISSÕES (3 do dia, 2 da semana) e CONQUISTAS (tela 🏅 do Hoje), pedido do dono 26/11/2026: o motivo para voltar todo
 // dia. Tudo sai do que os sistemas já fazem: cada sistema chama `registrarAcao` quando a coisa acontece (RP que deu XP,
 // turno, aula, presente, cozinhar, compra, viagem, post) e aqui só se conta.
 //

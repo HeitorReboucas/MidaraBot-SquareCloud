@@ -91,6 +91,11 @@ test("conquistas: 50+, ids únicos, cada uma num grupo, e a tela cabe com todas 
   assert.equal(M.conquistasDe("todas").length, M.CONQUISTAS_LISTA.length);
   const t = await H.telaConquistas("todas", 0xd9659f);
   assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);
+  // Cada grupo abre a página com como ganhar cada uma (imagem), dentro dos limites.
+  for (let n = 0; n < M.GRUPOS_DE_CONQUISTA.length; n++) {
+    const g = await H.telaGrupoDeConquistas("h", 0xd9659f, n, "c");
+    assert.deepEqual(foraDosLimitesV2(medirV2(g.components)), [], M.GRUPOS_DE_CONQUISTA[n]!.nome);
+  }
 });
 
 test("marcos: 25+, todo marco tem regra (menos os de momento) e ligam pelo estado", async () => {

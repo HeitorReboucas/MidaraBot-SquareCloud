@@ -5,15 +5,16 @@
 //
 // A tela é uma IMAGEM (src/ui/hoje-imagem.ts, pedido do dono 27/11/2026): agenda, corpo, missões e conquistas; botões embaixo.
 // IDs (o último pedaço é a ORIGEM: p = /perfil, c = celular; sem ele, perfil): hoje:ver:<o> | hoje:comer:<o> |
-//      hoje:resgatar:<d|s>:<missão>:<o> | hoje:conquistas:<o> | hoje:aviso:<o> (liga/desliga o resumo)
+//      hoje:resgatar:<d|s>:<missão>:<o> | hoje:conquistas:<o> | hoje:grupo:<o> (menu: um grupo de conquistas, valor = n)
+//      hoje:aviso:<o> (liga/desliga o resumo)
 // Do perfil, a última linha tem "↩️ Perfil"; do celular, a navegação dele (🏠 Início).
 
 import { AttachmentBuilder, ButtonStyle, type Client, type Interaction, type MessageComponentInteraction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import { itemPorId } from "../data/itens.ts";
-import { aviso, botao, cartao, edicao, imagem, linha, texto, type Payload, type TipoAviso } from "../ui/container.ts";
-import { desenharConquistas, desenharHoje, type MissaoNoPainel } from "../ui/hoje-imagem.ts";
-import { botaoDoPerfil, corpoDaImagem } from "./perfil.ts";
+import { aviso, botao, cartao, edicao, imagem, linha, menu, texto, type Payload, type TipoAviso } from "../ui/container.ts";
+import { desenharConquistas, desenharGrupoDeConquistas, desenharHoje, type MissaoNoPainel } from "../ui/hoje-imagem.ts";
+import { botaoDoPerfil } from "./perfil.ts";
 import { navegacao } from "./celular/nav.ts";
 import { lista } from "../ui/enfeites.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
@@ -25,7 +26,7 @@ import { empregoDe } from "./empregos.ts";
 import { aulasHoje, limiteDeAulas } from "./estudos.ts";
 import { matriculaAtiva } from "./estudos-dados.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { CONQUISTAS_LISTA, GRUPOS_DE_CONQUISTA, ONYRA_DA_MISSAO, conferirConquistas, conquistasDe, conquistasRecentes, marcarResgate, missoesDe, type MissaoAgora, type Pode } from "./missoes.ts";
+import { CONQUISTAS_LISTA, GRUPOS_DE_CONQUISTA, ONYRA_DA_MISSAO, conferirConquistas, conquistasDe, contagemDaVida, marcarResgate, missoesDe, type MissaoAgora, type Pode } from "./missoes.ts";
 import { somarOnyra } from "./onyra.ts";
 import { consumiveisDe, consumirUm, ienes, mochilaDe } from "./mochila.ts";
 import { MORADIAS_, moraEm } from "./moradia.ts";
@@ -98,10 +99,9 @@ export async function telaHoje(u: string, cor: number, recado?: Recado, agora = 
   const png = await desenharHoje(cor, {
     titulo: `Hoje, ${f.nome}`, data: data(agora),
     urgentes: p.urgentes, agenda: p.linhas, vazio: "🌸 Nada marcado. Que tal um RP na cidade?",
-    ...corpoDaImagem(u),
     dia: missoes.filter((m) => m.periodo === "d").map(naImagem),
     semana: missoes.filter((m) => m.periodo === "s").map(naImagem),
-    conquistas: { tem: minhas.length, de: CONQUISTAS_LISTA.length, selos: conquistasRecentes(u).slice(0, 12).map((c) => c.emoji) },
+    conquistas: { tem: minhas.length, de: CONQUISTAS_LISTA.length },
   });
   const resumo = [...p.urgentes, ...p.linhas, ...missoes.map((m) => `${m.texto} ${m.feito}/${m.meta}`)].join("; ");
   return cartao(cor, [
@@ -118,21 +118,50 @@ export async function telaHoje(u: string, cor: number, recado?: Recado, agora = 
   ], { anexos: [new AttachmentBuilder(png, { name: "hoje.webp" })], efemera: true, modulo: "perfil" });
 }
 
+/** O menu dos grupos de conquistas (na visão geral e em cada grupo). */
+function menuDosGrupos(u: string, o: OrigemDoHoje, atual?: number) {
+  const tem = new Set(conquistasDe(u).map((c) => c.id));
+  return menu(`hoje:grupo:${o}`, "📖 Ver um grupo: como ganhar cada conquista", GRUPOS_DE_CONQUISTA.map((g, n) => {
+    const doGrupo = CONQUISTAS_LISTA.filter(g.de);
+    const ganhas = doGrupo.filter((c) => tem.has(c.id)).length;
+    return { valor: String(n), rotulo: `${g.nome} (${ganhas}/${doGrupo.length})`, emoji: g.emoji, descricao: n === atual ? "aberto agora" : undefined };
+  }).slice(0, 25));
+}
+const voltarDasConquistas = (o: OrigemDoHoje, ...extras: ReturnType<typeof botao>[]) =>
+  o === "c" ? navegacao({ id: `hoje:ver:${o}`, rotulo: "Hoje" }, ...extras) : linha(...extras, botao({ id: `hoje:ver:${o}`, rotulo: "Hoje", emoji: "📅" }), botaoDoPerfil());
+
+/** 🏅 Visão geral (imagem): um cartão por grupo com os selos; o menu abre um grupo com como ganhar cada uma. */
 export async function telaConquistas(u: string, cor: number, o: OrigemDoHoje = "p"): Promise<Payload> {
   const tem = new Set(conquistasDe(u).map((c) => c.id));
-  // Em imagem (src/ui/hoje-imagem.ts): um cartão por grupo, com os selos e a próxima. Em texto, a lista com os emojis
-  // próprios passava dos 4000 caracteres do Discord.
   const png = await desenharConquistas(cor, {
-    titulo: "Conquistas", sub: "cada uma dá Onyra (a moeda do /premium) uma vez ・ as recentes viram selos no /perfil", tem: tem.size, de: CONQUISTAS_LISTA.length,
-    grupos: GRUPOS_DE_CONQUISTA.map((g) => {
-      const doGrupo = CONQUISTAS_LISTA.filter(g.de);
-      const proxima = doGrupo.find((c) => !tem.has(c.id));
-      return { emoji: g.emoji, nome: g.nome, selos: doGrupo.map((c) => ({ emoji: c.emoji, tem: tem.has(c.id) })), proxima: proxima ? `Próxima: ${proxima.nome} (${proxima.texto}) ・ ${proxima.onyra} Onyra` : null };
-    }),
+    titulo: "Conquistas", sub: "cada uma dá Onyra (a moeda do /premium) uma vez ・ abra um grupo no menu para ver como ganhar", tem: tem.size, de: CONQUISTAS_LISTA.length,
+    grupos: GRUPOS_DE_CONQUISTA.map((g) => ({ emoji: g.emoji, nome: g.nome, selos: CONQUISTAS_LISTA.filter(g.de).map((c) => ({ emoji: c.emoji, tem: tem.has(c.id) })) })),
   });
   return cartao(cor, [
     imagem("attachment://conquistas.webp", `Conquistas: ${tem.size} de ${CONQUISTAS_LISTA.length}`),
-    o === "c" ? navegacao({ id: `hoje:ver:${o}`, rotulo: "Hoje" }) : linha(botao({ id: `hoje:ver:${o}`, rotulo: "Hoje", emoji: "↩️" }), botaoDoPerfil()),
+    menuDosGrupos(u, o),
+    voltarDasConquistas(o),
+  ], { anexos: [new AttachmentBuilder(png, { name: "conquistas.webp" })], efemera: true, modulo: "perfil" });
+}
+
+/** 🏅 Um grupo (imagem): todas as conquistas dele, com como ganhar, a Onyra e o progresso de cada uma. */
+export async function telaGrupoDeConquistas(u: string, cor: number, n: number, o: OrigemDoHoje = "p"): Promise<Payload> {
+  const g = GRUPOS_DE_CONQUISTA[n] ?? GRUPOS_DE_CONQUISTA[0]!;
+  const tem = new Set(conquistasDe(u).map((c) => c.id));
+  const vida = contagemDaVida(u);
+  const nivel = nivelDe(progressoDe(u).xp).nivel;
+  const lista = CONQUISTAS_LISTA.filter(g.de);
+  const png = await desenharGrupoDeConquistas(cor, {
+    emoji: g.emoji, nome: g.nome, sub: "como ganhar cada uma ・ a Onyra cai uma vez, quando liga",
+    conquistas: lista.map((c) => ({
+      emoji: c.emoji, nome: c.nome, como: c.texto, onyra: c.onyra, tem: tem.has(c.id),
+      progresso: c.nivel ? { feito: Math.min(nivel, c.nivel), meta: c.nivel } : c.acao ? { feito: Math.min(vida[c.acao] ?? 0, c.meta), meta: c.meta } : null,
+    })),
+  });
+  return cartao(cor, [
+    imagem("attachment://conquistas.webp", `${g.nome}: ${lista.map((c) => `${c.nome} (${c.texto})${tem.has(c.id) ? " ✓" : ""}`).join("; ")}`.slice(0, 1000)),
+    menuDosGrupos(u, o, n),
+    voltarDasConquistas(o, botao({ id: `hoje:conquistas:${o}`, rotulo: "Todas", emoji: "🏅" })),
   ], { anexos: [new AttachmentBuilder(png, { name: "conquistas.webp" })], efemera: true, modulo: "perfil" });
 }
 
@@ -201,7 +230,7 @@ export async function enviarResumos(client: Client, agora = Date.now()): Promise
 /** Trata `hoje:*`. Devolve true se era nosso. */
 export async function tratarHoje(i: Interaction): Promise<boolean> {
   const id = "customId" in i ? i.customId : "";
-  if (!id.startsWith("hoje:") || !i.isButton()) return id.startsWith("hoje:");
+  if (!id.startsWith("hoje:") || !(i.isButton() || i.isStringSelectMenu())) return id.startsWith("hoje:");
   const u = i.user.id;
   const partes = id.split(":");
   const [, acao = "", a1 = "", a2 = ""] = partes;
@@ -212,6 +241,7 @@ export async function tratarHoje(i: Interaction): Promise<boolean> {
   const cor = await corDoUsuario(i.guild, u);
   let recado: Recado | undefined;
   if (acao === "conquistas") return void (await i.editReply(edicao(await telaConquistas(u, cor, o)))), true;
+  if (acao === "grupo" && i.isStringSelectMenu()) return void (await i.editReply(edicao(await telaGrupoDeConquistas(u, cor, Number(i.values[0]), o)))), true;
   if (acao === "comer") recado = comerRapido(u);
   else if (acao === "resgatar") {
     const antes = nivelDe(progressoDe(u).xp).nivel;
