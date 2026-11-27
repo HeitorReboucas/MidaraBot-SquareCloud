@@ -139,7 +139,12 @@ const canalDoLog = (guild: Guild) => {
   const id = e.canais.staff_pagamentos ?? e.canais.staff_denuncias;
   return id ? guild.channels.fetch(id).catch(() => null) : Promise.resolve(null);
 };
-const anexosDoPix = () => (existsSync(ARQUIVO_DO_PIX) ? [new AttachmentBuilder(ARQUIVO_DO_PIX, { name: "pix.png" })] : []);
+/** O QR que a equipe mandou pelo /admin premium pix; sem ele, o padrão do dono (assets/premium/pix.png). */
+const PIX_PADRAO = path.resolve(path.dirname(ARQUIVO_BANCO), "..", "assets", "premium", "pix.png");
+const anexosDoPix = () => {
+  const arquivo = [ARQUIVO_DO_PIX, PIX_PADRAO].find((a) => existsSync(a));
+  return arquivo ? [new AttachmentBuilder(arquivo, { name: "pix.png" })] : [];
+};
 
 /** Atualiza a abertura no tópico e o log (depois de confirmar ou recusar) e tranca o tópico. */
 async function fechar(guild: Guild, topico: string, p: Pagamento) {
