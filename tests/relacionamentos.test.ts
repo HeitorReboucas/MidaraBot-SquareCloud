@@ -80,7 +80,7 @@ test("RP juntos sobe com teto por dia; encontro sobe e dá XP aos dois", () => {
   AF.gravar(par("b", "c"), { pontos: 0 });
   for (let k = 0; k < 30; k++) { R.rpNoCanal("b", "canal-x", t0 + k * 1000); R.rpNoCanal("c", "canal-x", t0 + k * 1000 + 500); }
   assert.equal(F.afinidadeEntre("b", "c"), F.TETO_POR_DIA.rp, "teto do dia");
-  assert.ok(R.convidarEncontro("b", "c", "canal-y", "Aquário", t0).ok);
+  assert.ok(R.convidarEncontro("b", "c", "canal-y", "Aquário", "tokyo", t0).ok);
   assert.ok(R.aceitarEncontro("c", "b", t0 + 1000).ok);
   R.rpNoCanal("b", "canal-y", t0 + 2000);
   assert.equal(R.rpNoCanal("c", "canal-y", t0 + 3000).length, 1, "encontro concluído");

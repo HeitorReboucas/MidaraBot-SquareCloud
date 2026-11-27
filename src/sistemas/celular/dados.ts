@@ -258,7 +258,8 @@ export function alternarBloqueio(id: string, u: string): boolean {
 // ---------------- MiGram ----------------
 
 export interface Comentario { de: string; texto: string; em: number }
-export interface Post { autor: string; legenda: string; /** Nome do anexo da foto no post do canal. */ foto: string | null; canal: string; mensagem: string; curtidas: string[]; comentarios: Comentario[]; em: number; /** Já está em imagem no canal. */ img?: boolean }
+/** `nomeDoAutor`: o nome guardado de quem postou quando ele virou NPC (troca de personagem, familia.ts). */
+export interface Post { autor: string; nomeDoAutor?: string; legenda: string; /** Nome do anexo da foto no post do canal. */ foto: string | null; canal: string; mensagem: string; curtidas: string[]; comentarios: Comentario[]; em: number; /** Já está em imagem no canal. */ img?: boolean }
 export const POSTS = colecao<Post>("gram-posts");
 export const MAX_LEGENDA = 500;
 export const maxLegenda = (u: string) => POR_TIER.legenda[tierDe(u)] ?? 0;

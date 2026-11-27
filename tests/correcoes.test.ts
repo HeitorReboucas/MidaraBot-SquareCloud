@@ -90,3 +90,44 @@ test("o guia do começo e o /guia carregam sozinhos (sem o ciclo de importação
     assert.match(saida, /ok/, `${f}: ${saida}`);
   }
 });
+
+test("árvore: o lado do cônjuge (sogros, cunhados e enteados)", () => {
+  // Pai e Mãe de B; Irmão de B; Enteado: filho de B com outra pessoa. A casada com B.
+  F.ARVORE.gravar(B, { pais: ["sogro-1", "sogra-1"] });
+  F.ARVORE.gravar("cunhado-1", { pais: ["sogro-1", "sogra-1"], nome: "Kenji", npc: true });
+  F.ARVORE.gravar("enteado-1", { pais: [B, "outra"], nome: "Yui", npc: true });
+  R.RELACOES.gravar([A, B].sort().join(":"), { status: "casamento", desde: t0 });
+  const g = Object.fromEntries(F.parentesDe(A).map(([ids, papel]) => [papel, ids]));
+  assert.deepEqual(g["Sogro(a)"]!.sort(), ["sogra-1", "sogro-1"]);
+  assert.ok(g["Cunhado(a)"]!.includes("cunhado-1"));
+  assert.deepEqual(g["Enteado(a)"], ["enteado-1"]);
+});
+
+test("híbrido de híbrido: o pai híbrido passa um dos dois lados", async () => {
+  const { racaDoFilho } = await import("../src/data/racas.ts");
+  assert.equal(racaDoFilho("hibrido:elfo+humano", "humano", () => 0), "hibrido:elfo+humano", "lado elfo: meio-elfo");
+  assert.equal(racaDoFilho("hibrido:elfo+humano", "humano", () => 0.99), "humano", "lado humano: humano");
+});
+
+test("encontro: os dois precisam estar na cidade do lugar", () => {
+  LOCAIS.gravar(A, { cidade: "tokyo" });
+  LOCAIS.gravar(B, { cidade: "osaka" });
+  assert.match((R.convidarEncontro(A, B, "canal", "Aquário", "tokyo", t0) as { erro: string }).erro, /não está nessa cidade/);
+  LOCAIS.gravar(B, { cidade: "tokyo", viagem: { destino: "osaka", meio: "trem", saiu: t0, chega: t0 + DIA } });
+  assert.equal(R.convidarEncontro(A, B, "canal", "Aquário", "tokyo", t0).ok, false, "viajando também não");
+  LOCAIS.gravar(B, { cidade: "tokyo" });
+  assert.ok(R.convidarEncontro(A, B, "canal", "Aquário", "tokyo", t0).ok);
+});
+
+test("troca de personagem: os posts do antigo ficam com o nome dele (não viram do filho nem somem)", async () => {
+  const { POSTS } = await import("../src/sistemas/celular/dados.ts");
+  ficha("400000000000000009", "Rin");
+  const u = "400000000000000009";
+  POSTS.gravar("post-rin", { autor: u, legenda: "oi", foto: null, canal: "c", mensagem: "m", curtidas: [], comentarios: [], em: t0 });
+  F.VAGAS.gravar("vaga-rin", { pais: [A, B], raca: "humano", criada: t0 });
+  const r = F.trocarDePersonagem(u, "vaga-rin", FICHAS.pegar(u)!);
+  assert.ok(r.ok);
+  const p = POSTS.pegar("post-rin");
+  assert.ok(p, "o post continua");
+  assert.ok(p!.autor.startsWith("npc:") && p!.nomeDoAutor === "Rin");
+});

@@ -51,18 +51,18 @@ Já funcionam (24/11/2026):
 - **Localização e viagem** (`src/sistemas/viagem.ts` regras, `viagem-telas.ts` telas, 25/11/2026, decidido com o dono):
   cada personagem está numa cidade (sem registro = a cidade escolhida na ficha, pedido do dono; sem ficha, Hanazono) e **só vê a categoria dela** (o bot troca o cargo `loc_`;
   a escola segue a cidade: Hanazono → Escola Técnica, Tokyo → Universidade). Distância: perto (mesma região), longe
-  (Kanto ↔ Kansai), muito longe (↔ Sapporo). Tabela aprovada: trem 10/20/35 min M¥ 40/300/600 (Passe de trem vale
-  qualquer trecho; M¥ 345, comprado no botão 🎟️ Passe de trem de toda bilheteria: a loja da Estação, que só vendia
-  ele, saiu a pedido do dono em 26/11/2026), ônibus 15/35/60 M¥ 25/180/350, táxi 8/25 M¥ 400/4.000 (não vai a Sapporo), bicicleta 25 min grátis
-  (só perto), moto e carro 8/22/45 com combustível 30/90/180 e 50/150/300. **Públicos só na bilheteria** (cartão fixado
+  (Kanto ↔ Kansai), muito longe (↔ Sapporo). Tabela aprovada: trem 10/20/35 min M¥ 50/380/750 (Passe de trem vale
+  qualquer trecho; M¥ 430, comprado no botão 🎟️ Passe de trem de toda bilheteria: a loja da Estação, que só vendia
+  ele, saiu a pedido do dono em 26/11/2026), ônibus 15/35/60 M¥ 30/230/440, táxi 8/25 M¥ 500/5.000 (não vai a Sapporo), bicicleta 25 min grátis
+  (só perto), moto e carro 8/22/45 com combustível 40/110/230 e 65/190/380. **Públicos só na bilheteria** (cartão fixado
   dos canais de transporte; a passagem vai para o caixa da Estação); **veículo próprio** pelo /perfil ou /celular →
   MiMap (combustível → reserva). Moto leva 1, carro 4, táxi 3: convite no canal com "✅ Embarcar". A viagem demora
   minutos reais (em trânsito, nenhuma cidade aparece; a rotina de 30 s faz chegar). Estações novas em Hanazono e
   Yokohama. **Modelos** (pedido do dono, `MODELOS` em `viagem.ts`): cada um muda velocidade (× tempo), consumo (×
-  combustível) e lugares. 🏍️ **Moto Kaze** (Osaka): scooter 4,2 mil (não vai a Sapporo), moto urbana 10,5 mil, esportiva 24,5
-  mil. 🚗 **Minato Motors** (Yokohama): compacto 28 mil (3 lugares), sedã 49 mil (4), minivan 63 mil (6), esportivo de luxo
-  175 mil (2, o mais rápido). 🛫 **Hangar Haneda** (Tokyo): helicóptero 560 mil (3) e jato 1,4 milhão (8), que **chegam na
-  hora** e pagam **manutenção semanal** da conta (3 mil / 8 mil; sem saldo, ficam parados até pagar). As três são empresas
+  combustível) e lugares. 🏍️ **Moto Kaze** (Osaka): scooter 5.250 (não vai a Sapporo), moto urbana 13 mil, esportiva 30,5
+  mil. 🚗 **Minato Motors** (Yokohama): compacto 35 mil (3 lugares), sedã 61,5 mil (4), minivan 79 mil (6), esportivo de luxo
+  220 mil (2, o mais rápido). 🛫 **Hangar Haneda** (Tokyo): helicóptero 700 mil (3) e jato 1,75 milhão (8), que **chegam na
+  hora** e pagam **manutenção semanal** da conta (3.750 / 10 mil; sem saldo, ficam parados até pagar). As três são empresas
   com minigame (Diagnóstico de carro e de moto; Checklist de voo). Banner por categoria: motos, carros, luxo. A bicicleta
   é no Shopping. Veículo não ocupa a mochila. Arte dos 9 modelos no ar (lote 16). `/admin viagem ver|levar|cancelar`.
 - **Ficha** (`src/sistemas/ficha/`, 25/11/2026, molde do Umamusume): painel só de botões no
@@ -128,16 +128,16 @@ Já funcionam (24/11/2026):
   🤝 Amizade → 💓 Interesse (200) → 💑 Namoro (400) → 💍 Noivado (700 + gasta a 💍 Aliança de quem pede) → 💒 Casamento (900 + 3 dias de
   noivado; notícia no MiNews). **Poliamor permitido com consentimento**: Namoro+ com outra pessoa precisa do sim dos parceiros Namoro+
   que os dois já têm. Terminar: romance volta para Amizade e a afinidade cai 200. Amizade 600+ = 🫶 Melhores amigos. **Encontro**:
-  convite para um lugar da cidade de quem convida; aceito, vale 2 h; os dois escrevendo RP lá = +60 de afinidade e +10% de XP por 3 h
+  convite para um lugar da cidade de quem convida (os dois precisam estar nessa cidade e parados); aceito, vale 2 h; os dois escrevendo RP lá = +60 de afinidade e +10% de XP por 3 h
   para os dois. **Ships**: casal (Interesse+) tem nome de ship (gerado, os dois mudam); **torcida**: qualquer um shippa qualquer par
   (menu de usuário no 💞 Relação) e há ranking. Avisos pelo MiChat (mensagem do sistema). Telas: `/perfil` → 💞 Relações (as suas,
   pedidos, convites) e o `/perfil` de alguém → 💞 Relação. `/admin-mundo relacao ver|status|afinidade`. Guia 💞 no grupo Social.
   **Fase 2, família** (`src/sistemas/familia.ts`; decidido com o dono): a família é só a **árvore** (coleção "arvore": nó = usuário,
-  ou "npc:<id>" para personagem antigo; guarda os pais; filhos, irmãos, avós e netos saem deles; tela 🌳 em imagem) e o **sobrenome**
+  ou "npc:<id>" para personagem antigo; guarda os pais; filhos, irmãos, avós, netos e o lado do cônjuge (sogros, cunhados, enteados: `parentesDe`) saem deles; tela 🌳 em imagem) e o **sobrenome**
   (o casal casado escolhe; o filho nasce com ele). 👶 **Filho**: noivos ou casados, **com alguém de sexo masculino e alguém de sexo
   feminino, ou com alguém intersexo** (decisão do dono); um pede e o outro aceita, 7 dias reais
   (`nascimentos`, rotina de 10 min), nasce uma **vaga de filho** com a raça de `racaDoFilho` (mesma raça, ou **híbrido**: Meio-X,
-  anjo + demônio = Nefilim, outros "X-y"; atributos na média dos pais para cima; chave "hibrido:a+b", resolvida em `racaPorChave`).
+  anjo + demônio = Nefilim, outros "X-y"; atributos na média dos pais para cima; chave "hibrido:a+b", resolvida em `racaPorChave`; pai ou mãe híbrido passa um dos dois lados, sorteado).
   🔄 **Troca de personagem** (o ÚNICO jeito de mudar de personagem/raça): nível 10+ assume a vaga (`criarFichaDeFilho` em
   ficha/fluxo.ts, raça fixa, só o potencial é sorteado, `Rascunho.filho`). **A mãe** (`maeDoCasal`: sexo feminino; senão quem é
   intersexo; os dois intersexo, quem aceitou) fica na gestação e na vaga: se o casal se **separar**, a gestação CONTINUA, mas só a mãe
@@ -146,15 +146,15 @@ Já funcionam (24/11/2026):
   resto pelo reset (`resetarDados` com `manter`: dinheiro, imóveis, árvore; da mochila só os veículos). Antes do imposto, os
   **investimentos viram dinheiro** e a **dívida do empréstimo é paga pelo espólio** (só o que sobrar passa); a cidade do antigo não passa
   (o filho começa na cidade da ficha).
-  Itens, nível, emprego, estudos e relações não passam; o filho não recebe o inicial.
+  Itens, nível, emprego, estudos e relações não passam; o filho não recebe o inicial. Os posts do MiGram do antigo passam para o NPC com o nome dele (`nomeDoAutor`).
 - **Acessórios** (`src/sistemas/acessorios-dados.ts` dados e contas, `acessorios.ts` equipar/tirar/limpar e a tela 🎀; pedido do
   dono, 26/11/2026: "só acessórios, 3 espaços", sem roupa). Cada um tem **estilo** (👔 Formal = Social, 🏃 Esportivo = Corpo, 👓
   Intelectual = Mental, 🛠️ Trabalho = Destreza) e **tier** (`TIERS_DE_ACESSORIO` em itens.ts: ☆ Comum +1, suja 1,5× ・ ✦ De marca +1, 1× ・
-  ❀ Grife +2, 0,7× ・ ♛ Luxo +3, 0,4×, lendário = 1 no estoque), com uma **marca** por estilo e tier (`MARCAS`). 28 itens, de M¥ 180 a
-  65 mil. O bônus **conta em TUDO** e **passa do potencial** (pedido do dono): `atributoDe(u, atributo)` = ficha + acessórios limpos,
+  ❀ Grife +2, 0,7× ・ ♛ Luxo +3, 0,4×, lendário = 1 no estoque), com uma **marca** por estilo e tier (`MARCAS`). 28 itens, de M¥ 230 a
+  81,5 mil. O bônus **conta em TUDO** e **passa do potencial** (pedido do dono): `atributoDe(u, atributo)` = ficha + acessórios limpos,
   até +3 por atributo; usado nos requisitos de vaga, minigames, entrevista/vestibular, cozinha, vida máxima e espaço da mochila (subir
   ponto continua pela ficha). **Sujeira** 0-100 sobe com o esforço do corpo × o tier (`sujarAcessorios` em `gastarAgora`); 70+ = sem
-  bônus. **Limpar**: 🧺 **Lavanderia Bolhas** (Hanazono, empresa nova com emprego e minigame "Ciclo da lavanderia"), M¥ 60 por peça,
+  bônus. **Limpar**: 🧺 **Lavanderia Bolhas** (Hanazono, empresa nova com emprego e minigame "Ciclo da lavanderia"), M¥ 75 por peça,
   para o caixa dela, pelo botão do cartão fixado; ou grátis em casa (mora lá, na cidade, 🚿 Banheiro 2+, com luz). **Lojas**: comuns
   no Shopping, Boutique, Academia, Livraria e Games; de marca e grife na 👗 **Boutique Harajuku** (Tokyo, social), 🎮 **Games de
   Akihabara** (Tokyo, destreza), Academia Polaris e Livraria Kotonoha; o luxo só na 💎 **Galeria Midōsuji** (Osaka, na Avenida
@@ -282,8 +282,8 @@ Já funcionam (24/11/2026):
   Pet shop, Brinquedos), com emprego e minigame (as 4 grandes com jogo próprio; as pequenas reusam os MOLDES de jogos.ts com o
   conteúdo delas). **Balcão**: o cartão fixado no canal da loja só tem o botão **🛒 Abrir loja** (a lista de produtos abre só para quem clicou; pedido do dono, 26/11/2026: lista no fixado "dá agonia"), paga com carteira ou conta.
   **App MiMarket** (/celular → 🛒): só celular tier II+, só conta, +10% de entrega (para a reserva). Preço: 70% caixa
-  da loja, 30% reserva; cada loja cobra 85-130% do preço base do item (sorteado com semente; Celular Hoshi FIXO em 450 para
-  caber nos 500 iniciais). **Estoque limitado**: +20% por dia sozinho, +50% por turno de funcionário; repor custa ao caixa
+  da loja, 30% reserva; cada loja cobra 85-130% do preço base do item (sorteado com semente; Celular Hoshi FIXO em 560 para
+  caber nos 1.000 iniciais). **Estoque limitado**: +20% por dia sozinho, +50% por turno de funcionário; repor custa ao caixa
   40% do preço (fornecedor = reserva). Álcool só 20+. Compra é tudo ou nada (transação). `/admin lojas ver|item|repor|atualizar-cartao`: preço,
   estoque, máximo, repor e painel do canal, com motivo e registro. 7 itens novos estão com emoji Unicode aguardando arte
   (pedido pronto em `docs/pedidos-emoji/lote-14-lojas.md`).
@@ -302,7 +302,7 @@ Já funcionam (24/11/2026):
   e o dinheiro do servidor (jogadores, caixas das empresas, reserva).
 - **Celular e os apps do MiHub** (`src/sistemas/celular/`, imagem em `src/ui/celular-imagem.ts`, 25/11/2026, decidido com
   o dono). **`/celular`** abre a tela inicial em imagem (papel de parede na cor pessoal, relógio, ícones com contador de
-  notificação, cadeado no que o tier não libera) e um menu de apps. **4 tiers** (pedido do dono, 25/11/2026: o ☎️ Popular, M¥ 1.800, entrou entre o básico e o intermediário): I = Chat, Pay, Jobs, Map ・
+  notificação, cadeado no que o tier não libera) e um menu de apps. **4 tiers** (pedido do dono, 25/11/2026: o ☎️ Popular, M¥ 2.250, entrou entre o básico e o intermediário): I = Chat, Pay, Jobs, Map ・
   II = + News, Gram, Match, **Fans** ・ III = + Market ・ IV = + Home (moradia). Os celulares se chamam (pedido do dono, 26/11/2026)
   **Hoshi** (I), **Tsuki** (II), **Taiyo** (III) e **Ginga** (IV); os apps têm "Mi" no nome (MiGram, MiChat, MiNews, MiMap, MiBank,
   MiJobs, MiHome, MiMarket, MiMatch, MiFans), os canais são 📸・migram, 📰・minews, 🛍️・mimarket e 🔞・mifans (as CHAVES continuam
@@ -416,27 +416,27 @@ Já funcionam (24/11/2026):
   libera por 24 h ou recusa, e corta quando quiser; o Spa é dele sem pedir; baú, adega, garagem etc. nunca. Ninguém tira o dono;
   responsável não tira responsável; o dono tira qualquer um a qualquer hora; todo mundo sai sozinho.
 - **Contas da casa** (pedido do dono, 26/11/2026): **toda moradia** paga por semana luz, água e gás (`CONTAS` em `data/moradias.ts`:
-  peso dos cômodos × 50/80/150 por tipo + M¥ 40 por morador; apartamento novo M¥ 250, casa 400, mansão 750 + o IPTU). Não passou:
+  peso dos cômodos × 65/100/190 por tipo + M¥ 50 por morador; apartamento novo M¥ 325, casa 500, mansão 950 + o IPTU). Não passou:
   vira dívida (`devendo`) e a casa fica **sem luz e água** (cômodos e bônus param; baú continua); a rotina quita sozinha quando entra
   saldo, e **qualquer morador** paga pelo painel. Só a mansão é perdida (3 dias). As antigas começam a pagar uma semana depois.
 - **Reajuste da economia** (pedido do dono, 25/11/2026: "caro demais, empregos pagam pouco"): salários ×8 (primeiro cargo
   M¥ 960-1.760 por turno, CEO até 5.600), reserva de 100 milhões, inicial de um salário mínimo (M¥ 1.000); comida, bebida, saúde,
   presentes, hotel e passagens IGUAIS; celulares II/III, veículos e moradias 30% mais baratos (apartamento 21 mil, casa 84 mil,
-  mansão 1,05 milhão). **Continua havendo desigualdade e esforço** (pedido do dono): faixas largas por empresa e cargo, e bem
+  mansão 1,05 milhão; hoje, com o +25% de 26/11: 26,5 mil, 105 mil e 1,315 milhão). **Continua havendo desigualdade e esforço** (pedido do dono): faixas largas por empresa e cargo, e bem
   grande pede semanas de turno. Os caixas das empresas completaram uma vez para a folha nova (`reajustarCaixas`).
 - **Preços +25%** (pedido do dono, 26/11/2026: "todos os preços aumentam em 25%, arredondados para um número não muito
   quebrado"; `src/data/reajuste.ts`): as tabelas guardam o valor de ANTES e passam por `reajustado` (× `REAJUSTE` e `redondo`: passo
   1/5/10/50/500/5.000 pelo tamanho). Vale para itens (no `item()` do catálogo), preço fixo de loja, cômodos e obras, moradias, IPTU,
   contas da casa, hotel, passagens, combustível, manutenção das aeronaves, passe, mensalidades e lavanderia. **Só preços**: salários,
   investimentos, reserva e dinheiro inicial ficaram. O preço que a equipe/CEO fixou numa loja subiu junto uma vez
-  (`reajustarPrecosDasLojas`, marca "precos-25"). Os números escritos neste arquivo são os de ANTES do reajuste. Teste lê o preço
+  (`reajustarPrecosDasLojas`, marca "precos-25"). Os preços escritos neste arquivo já são os de DEPOIS do reajuste (atualizados em 26/11/2026). Teste lê o preço
   da tabela, nunca o número. Reajuste novo: mude só o `REAJUSTE`.
 - **Estudos** (`src/data/estudos.ts` catálogo, `src/sistemas/estudos.ts` regras, `estudos-dados.ts` dados, `estudos-telas.ts` telas,
   minigames em `minigames/jogos-estudo.ts`; 26/11/2026, decidido com o dono, a escada do técnico foi ideia de um amigo dele).
   **Estudante é a profissão PRINCIPAL**: quem estuda só tem o emprego de **meio período** (ao matricular, o principal vira meio
   período se o cargo for até o 2º; dois empregos ou cargo acima impedem; ao concluir/trancar/desistir, o meio volta a principal,
-  `trocarDeVaga`). Cursos: 🛠️ **Técnico Geral 1 → 2 → 3** (8/10/10 aulas, M¥ 1.500 cada, Escola Técnica Hanazono, nível 5) e 🎓
-  **Faculdade** de **Exatas, Humanas, Saúde e Geral** (4 períodos × 8 aulas, M¥ 4.000 por período, Universidade Seiran, nível 10,
+  `trocarDeVaga`). Cursos: 🛠️ **Técnico Geral 1 → 2 → 3** (8/10/10 aulas, M¥ 1.900 cada, Escola Técnica Hanazono, nível 5) e 🎓
+  **Faculdade** de **Exatas, Humanas, Saúde e Geral** (4 períodos × 8 aulas, M¥ 5.000 por período, Universidade Seiran, nível 10,
   pelo **vestibular** = minigame da área, Bom+ aprova, **Excelente = bolsa de 50%**, 1 por dia, aprovação vale 7 dias). Mensalidade da
   carteira ou conta para o **caixa da escola**. **Aula** = abrir + RP em qualquer canal da escola (300 caracteres, regras do XP), na
   cidade dela, fecha em 3 h; **2 aulas por dia, 1 com o meio período** (pedido do dono); esforço 100. **Prova** no fim de cada período

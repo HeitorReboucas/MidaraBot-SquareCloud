@@ -332,7 +332,7 @@ function janelaDaGrade(todos: [string, Post][], inicio: number) {
   return { i, visiveis, grade: visiveis.map(([id, p], n) => ({ arquivo: miniatura(id), curtidas: p.curtidas.length, numero: i + n + 1 })) };
 }
 const menuDeAbrir = (i: number, visiveis: [string, Post][]) => visiveis.length ? menu("cel:gram:abrir", "📸 Abrir uma postagem", visiveis.map(([id, p], n) => ({
-  valor: id, rotulo: `${i + n + 1}. ${nomeDe(p.autor)}`.slice(0, 100), emoji: "📸",
+  valor: id, rotulo: `${i + n + 1}. ${p.nomeDoAutor ?? nomeDe(p.autor)}`.slice(0, 100), emoji: "📸",
   descricao: `❤️ ${p.curtidas.length} ・ 💬 ${p.comentarios.length} ・ ${(p.legenda || "(sem legenda)").slice(0, 70)}`.slice(0, 100),
 }))) : null;
 /** Menu com quem a pessoa segue e quem segue ela (abre o perfil). */
@@ -433,7 +433,7 @@ async function telaPost(u: string, cor: number, id: string, guild: Guild | null,
   const antiga = n >= 0 && n < todos.length - 1 ? todos[n + 1]![0] : null;
   const f = FICHAS.pegar(p.autor);
   const png = await desenharPost(cor, fmtData().hora, {
-    autor: nomeDe(p.autor), retrato: retrato(p.autor), emoji: emojiDe(p.autor), onde: `${nomeDaCidade(f?.cidade)} ・ ${ha(p.em)}`.replace(/^ ・ /, ""),
+    autor: p.nomeDoAutor ?? nomeDe(p.autor), retrato: retrato(p.autor), emoji: emojiDe(p.autor), onde: `${nomeDaCidade(f?.cidade)} ・ ${ha(p.em)}`.replace(/^ ・ /, ""),
     foto: await fotoGrande(guild, id, p), legenda: p.legenda, curtidas: p.curtidas.length, curtiu: p.curtidas.includes(u),
     comentarios: p.comentarios.slice(-3).map((c) => ({ nome: nomeDe(c.de), texto: c.texto })), totalDeComentarios: p.comentarios.length,
     posicao: n >= 0 ? `${n + 1} de ${todos.length}` : "",
@@ -529,7 +529,7 @@ async function telaApagarPost(id: string, p: Post, cor: number): Promise<Payload
 export async function cartaoDoPost(id: string, p: Post, cor: number, guild: Guild | null = null): Promise<Payload> {
   const f = FICHAS.pegar(p.autor);
   const png = await desenharPostDoGram(cor, {
-    autor: nomeDe(p.autor), retrato: retrato(p.autor), emoji: emojiDe(p.autor), onde: nomeDaCidade(f?.cidade),
+    autor: p.nomeDoAutor ?? nomeDe(p.autor), retrato: retrato(p.autor), emoji: emojiDe(p.autor), onde: nomeDaCidade(f?.cidade),
     foto: await fotoGrande(guild, id, p), legenda: p.legenda, curtidas: p.curtidas.length,
     comentarios: p.comentarios.slice(-2).map((c) => ({ nome: nomeDe(c.de), texto: c.texto })), totalDeComentarios: p.comentarios.length,
     quando: new Date(p.em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "numeric", month: "long" }),

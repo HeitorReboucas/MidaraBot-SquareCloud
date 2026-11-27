@@ -199,11 +199,15 @@ export function racaPorChave(chave: string | null | undefined): Raca | null {
 /**
  * RAÇA DO FILHO (linhagem, pedido do dono 26/11/2026): pais da mesma raça, a mesma; raças diferentes, o HÍBRIDO:
  * humano + X = Meio-X, anjo + demônio = Nefilim, os outros pares "X-Y". Atributos iniciais = média dos pais (para cima),
- * idade máxima = a menor das duas, não envelhece só se nenhum dos dois envelhece. Pais híbridos usam a raça de base
- * do primeiro lado (o híbrido de híbrido fica para depois).
+ * idade máxima = a menor das duas, não envelhece só se nenhum dos dois envelhece. Pai ou mãe HÍBRIDO passa um dos dois
+ * lados, sorteado (meio-elfo com humano: o filho sai humano ou meio-elfo), então a linhagem segue sem híbrido de híbrido.
  */
-export function racaDoFilho(a: ChaveRaca, b: ChaveRaca): ChaveRaca {
-  const base = (c: ChaveRaca) => (c.startsWith("hibrido:") ? (c.slice(8).split("+")[0] as ChaveOrdinaria) : (c as ChaveOrdinaria));
+export function racaDoFilho(a: ChaveRaca, b: ChaveRaca, sorte: Sorte = Math.random): ChaveRaca {
+  const base = (c: ChaveRaca) => {
+    if (!c.startsWith("hibrido:")) return c as ChaveOrdinaria;
+    const lados = c.slice(8).split("+") as ChaveOrdinaria[];
+    return lados[Math.floor(sorte() * lados.length)] ?? lados[0]!;
+  };
   const [x, y] = [base(a), base(b)].sort();
   return x === y ? x! : (`hibrido:${x}+${y}` as ChaveHibrida);
 }

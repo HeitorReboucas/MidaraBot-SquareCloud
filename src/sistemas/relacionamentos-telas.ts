@@ -28,7 +28,7 @@ import { horaDeBrasilia } from "./celular/nav.ts";
 import { imagem } from "../ui/container.ts";
 import { criarFichaDeFilho } from "./ficha/fluxo.ts";
 import {
-  GESTACOES, NIVEL_PARA_TROCAR, VAGAS, avosDe, ehNpc, escolherSobrenome, filhosDe, irmaosDe, netosDe, nomeNaArvore, paisDe, pedirFilho,
+  GESTACOES, NIVEL_PARA_TROCAR, VAGAS, avosDe, ehNpc, parentesDe, escolherSobrenome, filhosDe, irmaosDe, netosDe, nomeNaArvore, paisDe, pedirFilho,
   racaNaArvore, responderFilho, soAMae, sobrenomeDoCasal, vagasAbertas,
 } from "./familia.ts";
 import { racaPorChave } from "../data/racas.ts";
@@ -124,10 +124,7 @@ export async function telaFamilia(u: string, cor: number): Promise<Payload> {
   };
   const conjuges = relacoesDe(u).filter(([, r]) => r.status === "casamento").map(([o]) => o);
   const sobrenome = conjuges.map((c) => sobrenomeDoCasal(u, c)).find(Boolean);
-  const grupos: [string[], string, string][] = [
-    [avosDe(u), "Avô/avó", "👴"], [paisDe(u), "Pai/mãe", "👪"], [[u], "Você", "⭐"], [irmaosDe(u), "Irmão(ã)", "🧒"],
-    [conjuges, "Cônjuge", "💒"], [filhosDe(u), "Filho(a)", "👶"], [netosDe(u), "Neto(a)", "🍼"],
-  ];
+  const grupos = parentesDe(u);
   const linhas = grupos.flatMap(([ids, papel, emoji]) => ids.map((x) => linhaDe(x, papel, emoji)));
   const img = await desenharLista(cor, horaDeBrasilia(), { nome: "Família", emoji: "🌳" }, `A árvore de ${nomeNaArvore(u)}`, {
     resumo: [{ rotulo: "Sobrenome", valor: sobrenome ?? "—" }, { rotulo: "Parentes", valor: String(linhas.length - 1) }],
@@ -243,7 +240,7 @@ export async function tratarRelacoes(i: Interaction): Promise<boolean> {
     const cidade = CIDADES.find((c) => c.chave === localDe(u).cidade);
     const l = cidade?.lugares.find((x) => x.slug === i.values[0]);
     const canal = l && lerEstado().canais[`${cidade!.chave}_${l.slug}`];
-    return mostrar(telaPar(u, alvo, cor, l && canal ? res(convidarEncontro(u, alvo, canal, l.titulo)) : { tipo: "erro", frase: "Esse lugar não existe mais." })), true;
+    return mostrar(telaPar(u, alvo, cor, l && canal ? res(convidarEncontro(u, alvo, canal, l.titulo, cidade!.chave)) : { tipo: "erro", frase: "Esse lugar não existe mais." })), true;
   }
   if (acao === "shipcom" && i.isUserSelectMenu()) {
     const outro = i.values[0] ?? "";

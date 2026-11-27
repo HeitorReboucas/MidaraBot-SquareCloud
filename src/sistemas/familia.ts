@@ -16,13 +16,13 @@ import { randomUUID } from "node:crypto";
 import { colecao, transacao } from "../data/banco.ts";
 import { itemPorId } from "../data/itens.ts";
 import { racaDoFilho, racaPorChave, type ChaveRaca } from "../data/racas.ts";
-import { avisoNaConversa, publicarNoticia } from "./celular/dados.ts";
+import { POSTS, avisoNaConversa, publicarNoticia } from "./celular/dados.ts";
 import { mover, saldoDaConta, saldoDe } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
 import { MOCHILAS, mochilaDe } from "./mochila.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
-import { RELACOES, relacaoEntre } from "./relacionamentos.ts";
+import { RELACOES, relacaoEntre, relacoesDe } from "./relacionamentos.ts";
 import { resetarDados } from "./reset.ts";
 import { ATIVO_MICOIN, ativoDaAcao, carteiraDe, resgatarCdb, tirarDaPoupanca, vender } from "./investimentos.ts";
 import { EMPRESTIMOS, cobrar, emprestimoDe } from "./emprestimos.ts";
@@ -49,6 +49,26 @@ export const netosDe = (x: string) => [...new Set(filhosDe(x).flatMap(filhosDe))
 export const ehNpc = (x: string) => !!ARVORE.pegar(x)?.npc;
 export const nomeNaArvore = (x: string) => nomeDe(x);
 export const racaNaArvore = (x: string) => racaPorChave(FICHAS.pegar(x)?.raca ?? ARVORE.pegar(x)?.raca);
+
+/** Cônjuges de alguém (casamento). */
+export const conjugesDe = (x: string) => relacoesDe(x).filter(([, r]) => r.status === "casamento").map(([o]) => o);
+
+/**
+ * A árvore de alguém em grupos [ids, papel, emoji], incluindo o lado do cônjuge: sogros (pais do cônjuge), cunhados (irmãos do
+ * cônjuge e cônjuges dos seus irmãos) e enteados (filhos do cônjuge que não são seus).
+ */
+export function parentesDe(u: string): [string[], string, string][] {
+  const conjuges = conjugesDe(u);
+  const meus = new Set(filhosDe(u));
+  const sogros = [...new Set(conjuges.flatMap(paisDe))];
+  const cunhados = [...new Set([...conjuges.flatMap(irmaosDe), ...irmaosDe(u).flatMap(conjugesDe)])].filter((x) => x !== u);
+  const enteados = [...new Set(conjuges.flatMap(filhosDe))].filter((x) => !meus.has(x));
+  return [
+    [avosDe(u), "Avô/avó", "👴"], [paisDe(u), "Pai/mãe", "👪"], [[u], "Você", "⭐"], [irmaosDe(u), "Irmão(ã)", "🧒"],
+    [conjuges, "Cônjuge", "💒"], [sogros, "Sogro(a)", "🫖"], [cunhados, "Cunhado(a)", "🤝"],
+    [[...meus], "Filho(a)", "👶"], [enteados, "Enteado(a)", "🧸"], [netosDe(u), "Neto(a)", "🍼"],
+  ];
+}
 
 /** O sobrenome do casal (casados escolhem); null se não escolheram. */
 export const sobrenomeDoCasal = (a: string, b: string) => (relacaoEntre(a, b) as { sobrenome?: string } | null)?.sobrenome ?? null;
@@ -184,6 +204,8 @@ export function trocarDePersonagem(u: string, vagaId: string, antigo: Ficha): { 
     for (const [id, n] of ARVORE.todos()) if (n.pais.includes(u)) ARVORE.gravar(id, { ...n, pais: n.pais.map((p) => (p === u ? npc : p)) });
     for (const [id, v] of VAGAS.todos()) if (v.pais.includes(u) && id !== vagaId) VAGAS.gravar(id, { ...v, pais: v.pais.map((p) => (p === u ? npc : p)) as [string, string] });
     const pais = vaga.pais.map((p) => (p === u ? npc : p));
+    // Os posts do MiGram do antigo passam para o NPC, com o nome dele: não viram do filho e não somem no reset abaixo.
+    for (const [id, post] of POSTS.todos()) if (post.autor === u) POSTS.gravar(id, { ...post, autor: npc, nomeDoAutor: antigo.nome });
     // 2. O espólio: os investimentos viram dinheiro (sem multa) e pagam a dívida do empréstimo; só o que sobrar de dívida passa.
     liquidarInvestimentos(u);
     quitarComOEspolio(u);

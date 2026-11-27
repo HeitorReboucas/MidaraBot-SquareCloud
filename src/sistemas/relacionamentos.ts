@@ -16,6 +16,7 @@ import { colecao, transacao } from "../data/banco.ts";
 import { afinidadeEntre, somarAfinidade, tirarAfinidade } from "./afinidade.ts";
 import { avisoNaConversa, publicarNoticia } from "./celular/dados.ts";
 import { FICHAS } from "./ficha/dados.ts";
+import { localDe } from "./viagem.ts";
 import { MOCHILAS, mochilaDe, remover } from "./mochila.ts";
 import { NECESSIDADES, necessidadesDe } from "./necessidades.ts";
 
@@ -190,8 +191,13 @@ export const BUFF_DO_ENCONTRO = { valor: 10, horas: 3 };
 export interface Encontro { de: string; para: string; canal: string; lugar: string; ate: number; aceito: boolean; escreveram: string[] }
 export const ENCONTROS = colecao<Encontro>("encontros");
 
-export function convidarEncontro(de: string, para: string, canal: string, lugar: string, agora = Date.now()): Resultado {
+export function convidarEncontro(de: string, para: string, canal: string, lugar: string, cidade: string, agora = Date.now()): Resultado {
   if (de === para) return erro("Encontro é a dois.");
+  // Os dois na cidade do lugar e parados: quem está longe (ou viajando) nem vê o canal.
+  for (const x of [de, para]) {
+    const l = localDe(x);
+    if (l.viagem || l.cidade !== cidade) return erro(`${nomeDe(x)} não está nessa cidade agora: o encontro é num lugar onde os dois estão.`);
+  }
   const atual = ENCONTROS.pegar(par(de, para));
   if (atual && atual.ate > agora) return erro("Vocês já têm um encontro marcado.");
   ENCONTROS.gravar(par(de, para), { de, para, canal, lugar, ate: agora + ENCONTRO_VALE_MS, aceito: false, escreveram: [] });
