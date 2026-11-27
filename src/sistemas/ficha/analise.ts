@@ -9,7 +9,7 @@ import { lerEstado } from "../../data/estado.ts";
 import { aviso, cartao as cartaoBase, edicao, type Payload } from "../../ui/container.ts";
 import { cargosDaFichaNova } from "../progresso.ts";
 import { creditarPersonagem } from "../economia.ts";
-import { trocarDePersonagem } from "../familia.ts";
+import { VAGAS, trocarDePersonagem } from "../familia.ts";
 import { LOCAIS, cargosDeLocal, definirCidade } from "../viagem.ts";
 import type { ChaveCidade } from "../../data/cidades.ts";
 import { atualizarListaDeAparencias } from "./aparencias.ts";
@@ -234,12 +234,14 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
     delete ficha.perdidaAvisada;
   }
 
-  // Troca de personagem: o antigo vira NPC na árvore e a herança passa (antes de gravar a ficha nova).
+  // Troca de personagem: confere a vaga ANTES de publicar; o antigo só vira NPC depois que o cartão da ficha nova saiu
+  // (se o Discord falhar ao publicar, nada mudou e a pessoa continua com o personagem dela).
+  if (r.filho && !VAGAS.pegar(r.filho)) return { ok: false, erro: "Esse filho já foi assumido por outra pessoa." };
+  await publicarFicha(guild, ficha);
   if (r.filho && antes) {
     const t = trocarDePersonagem(usuario, r.filho, antes);
     if (!t.ok) return t;
   }
-  await publicarFicha(guild, ficha);
   FICHAS.gravar(usuario, ficha);
   RASCUNHOS.apagar(usuario);
   ATIVIDADE.gravar(usuario, { ultima: Date.now() });

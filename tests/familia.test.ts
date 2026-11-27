@@ -12,8 +12,8 @@ const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { MOCHILAS, mochilaDe, darDoCatalogo } = await import("../src/sistemas/mochila.ts");
 const { PROGRESSO, progressoDe, xpNoComecoDo } = await import("../src/sistemas/progresso.ts");
 
-const ficha = (u: string, nome: string, raca: "humano" | "elfo" | "anjo" | "demonio") => FICHAS.gravar(u, {
-  usuario: u, nome, origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "tokyo", raca, idade: 25,
+const ficha = (u: string, nome: string, raca: "humano" | "elfo" | "anjo" | "demonio", sexo: "masculino" | "feminino" | "intersexo" = "feminino") => FICHAS.gravar(u, {
+  usuario: u, nome, sexo, origem: "oc", aparencia: "x.png", personalidade: "p", historia: "h", cidade: "tokyo", raca, idade: 25,
   atributos: { corpo: 3, destreza: 3, mental: 3, social: 3 }, potencial: { corpo: 9, destreza: 9, mental: 9, social: 9 }, aprovadaEm: "x", aprovadaPor: "0",
 });
 const A = "111111111111111111";
@@ -33,7 +33,7 @@ test("raça do filho: igual, Meio-X, Nefilim e média dos atributos", () => {
 test("gestação: noivos ou casados, 7 dias, vira vaga com o sobrenome", () => {
   E.ligarEconomia();
   ficha(A, "Akemi", "humano");
-  ficha(B, "Haru", "elfo");
+  ficha(B, "Haru", "elfo", "masculino");
   for (const u of [A, B]) E.creditarPersonagem(u);
   assert.equal(F.pedirFilho(A, B, t0).ok, false, "sem casamento");
   R.RELACOES.gravar([A, B].sort().join(":"), { status: "casamento", desde: t0 });

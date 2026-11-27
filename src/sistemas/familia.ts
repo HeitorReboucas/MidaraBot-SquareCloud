@@ -3,8 +3,11 @@
 //   - ÁRVORE: cada personagem é um nó (id = o usuário; NPC = "npc:<id>"). Guarda os PAIS; filhos, irmãos, avós e netos saem
 //     dos pais. A família é só a árvore e o sobrenome (o dono não quis canal nem cofre).
 //   - SOBRENOME: o casal casado escolhe (um dos dois ou um novo); o filho nasce com ele.
-//   - FILHO: casal noivo ou casado; um pede, o outro aceita; 7 dias reais de gestação (sem nada explícito: é um evento do
-//     sistema, servidor 16+) e nasce uma VAGA DE FILHO, com a raça do filho (racaDoFilho: igual ou híbrida). Um por vez por casal.
+//   - FILHO: casal noivo ou casado, com um de sexo masculino e um de sexo feminino, ou com alguém intersexo (decisão do dono);
+//     um pede, o outro aceita; 7 dias reais de gestação (sem nada explícito: é um evento do sistema, servidor 16+) e nasce uma
+//     VAGA DE FILHO, com a raça do filho (racaDoFilho: igual ou híbrida). Um por vez por casal.
+//   - A MÃE (quem gesta): quem tem sexo feminino; sem ninguém feminino, quem é intersexo; os dois intersexo, quem aceitou o pedido.
+//     Se o casal se separar (não for mais noivo nem casado), a gestação CONTINUA, mas só a mãe pode assumir o filho.
 //   - TROCA DE PERSONAGEM (o único jeito de mudar de personagem/raça): quem tem ficha e nível 10+ assume uma vaga; a ficha do
 //     filho passa pela análise normal e, NA APROVAÇÃO, o personagem antigo vira NPC na árvore e o novo herda dinheiro, imóveis e
 //     veículos com 10% de imposto sobre o dinheiro (para a reserva). Itens, nível, emprego, estudos e relações não passam.
@@ -21,6 +24,8 @@ import { MOCHILAS, mochilaDe } from "./mochila.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
 import { RELACOES, relacaoEntre } from "./relacionamentos.ts";
 import { resetarDados } from "./reset.ts";
+import { ATIVO_MICOIN, ativoDaAcao, carteiraDe, resgatarCdb, tirarDaPoupanca, vender } from "./investimentos.ts";
+import { EMPRESTIMOS, cobrar, emprestimoDe } from "./emprestimos.ts";
 
 const DIA = 24 * 60 * 60 * 1000;
 export const GESTACAO_MS = 7 * DIA;
@@ -58,19 +63,38 @@ export function escolherSobrenome(u: string, outro: string, sobrenome: string): 
 
 // ---------------- Gestação e vagas de filho ----------------
 
-export interface Gestacao { de: string; para: string; aceito: boolean; desde: number; nasce?: number }
+export interface Gestacao { de: string; para: string; aceito: boolean; desde: number; nasce?: number; mae?: string }
 export const GESTACOES = colecao<Gestacao>("gestacoes");
-/** `reservada`: quem está criando a ficha do filho (vale enquanto a ficha dela for desta vaga). */
-export interface Vaga { pais: [string, string]; raca: ChaveRaca; sobrenome?: string; criada: number; reservada?: string }
+/** `reservada`: quem está criando a ficha do filho (vale enquanto a ficha dela for desta vaga). `mae`: quem gestou. */
+export interface Vaga { pais: [string, string]; raca: ChaveRaca; sobrenome?: string; criada: number; reservada?: string; mae?: string }
+
+/** A mãe do casal (quem gesta), ou null se o casal não pode ter filho (dois do mesmo sexo, sem ninguém intersexo). */
+export function maeDoCasal(quemPede: string, quemAceita: string): string | null {
+  const [sa, sb] = [FICHAS.pegar(quemPede)?.sexo, FICHAS.pegar(quemAceita)?.sexo];
+  const valido = (sa === "masculino" && sb === "feminino") || (sa === "feminino" && sb === "masculino") || sa === "intersexo" || sb === "intersexo";
+  if (!valido) return null;
+  if (sa === "feminino") return quemPede;
+  if (sb === "feminino") return quemAceita;
+  if (sa === "intersexo" && sb !== "intersexo") return quemPede;
+  return quemAceita;
+}
+
+/** Quem pode assumir a vaga: qualquer um de nível 10+ enquanto os pais forem noivos ou casados; separados, só a mãe. */
+export function soAMae(v: Vaga): string | null {
+  const r = relacaoEntre(v.pais[0], v.pais[1]);
+  return r?.status === "noivado" || r?.status === "casamento" ? null : v.mae ?? null;
+}
 export const VAGAS = colecao<Vaga>("vagas-de-filho");
 export const vagasAbertas = () => VAGAS.todos().sort(([, a], [, b]) => a.criada - b.criada);
 
 export function pedirFilho(de: string, para: string, agora = Date.now()): Resultado {
   const r = relacaoEntre(de, para);
   if (r?.status !== "noivado" && r?.status !== "casamento") return erro("Ter um filho pede noivado ou casamento.");
+  const mae = maeDoCasal(de, para);
+  if (!mae) return erro("Ter um filho pede um casal com alguém de sexo masculino e alguém de sexo feminino, ou com alguém intersexo.");
   if (GESTACOES.pegar(par(de, para))) return erro("Vocês já têm um pedido ou uma gestação em andamento.");
   if (VAGAS.todos().some(([, v]) => par(...v.pais) === par(de, para))) return erro("O filho de vocês ainda está esperando alguém assumir.");
-  GESTACOES.gravar(par(de, para), { de, para, aceito: false, desde: agora });
+  GESTACOES.gravar(par(de, para), { de, para, aceito: false, desde: agora, mae });
   avisoNaConversa(de, para, `👶 ${nomeDe(de)} quer ter um filho com você. Responda em /perfil → 💞 Relação.`, agora);
   return { ok: true, frase: "Pedido feito: falta o sim de quem você ama." };
 }
@@ -95,7 +119,8 @@ export function nascimentos(agora = Date.now()): number {
     GESTACOES.apagar(id);
     if (!fa || !fb) continue;
     const sobrenome = sobrenomeDoCasal(g.de, g.para) ?? undefined;
-    VAGAS.gravar(randomUUID().slice(0, 8), { pais: [g.de, g.para], raca: racaDoFilho(fa.raca, fb.raca), ...(sobrenome ? { sobrenome } : {}), criada: agora });
+    const mae = g.mae ?? maeDoCasal(g.de, g.para) ?? undefined;
+    VAGAS.gravar(randomUUID().slice(0, 8), { pais: [g.de, g.para], raca: racaDoFilho(fa.raca, fb.raca), ...(sobrenome ? { sobrenome } : {}), ...(mae ? { mae } : {}), criada: agora });
     publicarNoticia({ titulo: "👶 Nasceu!", texto: `**${fa.nome}** e **${fb.nome}** tiveram um bebê${sobrenome ? ` na família ${sobrenome}` : ""}. Quem vai assumir o novo personagem?`, tipo: "auto" }, agora);
     avisoNaConversa(g.de, g.para, "👶 O filho de vocês nasceu! Ele aparece em 💞 Relações → 👶 Filhos esperando: alguém de nível 10+ pode assumir.", agora);
     n++;
@@ -112,9 +137,12 @@ export function podeAssumir(u: string): Resultado {
 
 // ---------------- Troca de personagem (na aprovação da ficha do filho) ----------------
 
-/** Coleções que a troca GUARDA: dinheiro e dívida, imóveis, veículos (mochila filtrada abaixo), cidade, árvore e a ficha nova. */
+/**
+ * Coleções que a troca GUARDA: dinheiro e o que sobrar de dívida, imóveis, veículos (mochila filtrada abaixo), árvore e a ficha
+ * nova. A localização NÃO fica: o filho começa na cidade escolhida na ficha dele (e uma viagem do antigo não continua).
+ */
 const FICAM_NA_TROCA = new Set([
-  "contas", "investimentos", "emprestimos", "moradias", "hospedagens", "manutencoes", "localizacao", "arvore", "mochilas",
+  "contas", "investimentos", "emprestimos", "moradias", "hospedagens", "manutencoes", "arvore", "mochilas",
   "rascunhos", "rolagens", "vagas-de-filho",
 ]);
 
@@ -122,6 +150,29 @@ const FICAM_NA_TROCA = new Set([
  * O personagem antigo de `u` vira NPC na árvore e `u` passa a ser o filho da vaga. Chamada pela aprovação da ficha, ANTES de
  * gravar a ficha nova. Devolve o imposto pago, ou erro se a vaga sumiu.
  */
+/** Investimentos do espólio viram dinheiro na conta: poupança, CDB (como vencido, sem multa), ações e MiCoin (com a taxa da venda). */
+function liquidarInvestimentos(u: string): void {
+  const c = carteiraDe(u);
+  if (c.poupanca) tirarDaPoupanca(u, c.poupanca);
+  for (const cdb of c.cdbs) resgatarCdb(u, cdb.id, Number.MAX_SAFE_INTEGER);
+  for (const e of Object.keys(c.acoes)) vender(u, ativoDaAcao(e), Infinity);
+  if (c.micoin.qtd) vender(u, ATIVO_MICOIN, Infinity);
+}
+/** A dívida do empréstimo é paga primeiro com o dinheiro do espólio (conta, depois carteira); o resto passa ao filho. */
+function quitarComOEspolio(u: string): void {
+  cobrar(u);
+  const e = emprestimoDe(u);
+  if (!e) return;
+  let falta = e.restante;
+  for (const de of [`banco:${u}`, `carteira:${u}`] as const) {
+    const pago = Math.min(falta, saldoDe(de));
+    if (pago) mover(de, "mibank", pago, "emprestimo", "Empréstimo pago pelo espólio");
+    falta -= pago;
+  }
+  if (falta <= 0) EMPRESTIMOS.apagar(u);
+  else EMPRESTIMOS.gravar(u, { ...e, restante: falta, vencido: Math.min(e.vencido, falta) });
+}
+
 export function trocarDePersonagem(u: string, vagaId: string, antigo: Ficha): { ok: true; imposto: number } | { ok: false; erro: string } {
   const vaga = VAGAS.pegar(vagaId);
   if (!vaga) return erro("Esse filho já foi assumido por outra pessoa.");
@@ -133,18 +184,21 @@ export function trocarDePersonagem(u: string, vagaId: string, antigo: Ficha): { 
     for (const [id, n] of ARVORE.todos()) if (n.pais.includes(u)) ARVORE.gravar(id, { ...n, pais: n.pais.map((p) => (p === u ? npc : p)) });
     for (const [id, v] of VAGAS.todos()) if (v.pais.includes(u) && id !== vagaId) VAGAS.gravar(id, { ...v, pais: v.pais.map((p) => (p === u ? npc : p)) as [string, string] });
     const pais = vaga.pais.map((p) => (p === u ? npc : p));
-    // 2. Imposto da herança: 10% do dinheiro (carteira + conta), da conta primeiro.
+    // 2. O espólio: os investimentos viram dinheiro (sem multa) e pagam a dívida do empréstimo; só o que sobrar de dívida passa.
+    liquidarInvestimentos(u);
+    quitarComOEspolio(u);
+    // 3. Imposto da herança: 10% do dinheiro (carteira + conta), da conta primeiro.
     const conta = saldoDaConta(u);
     const carteira = saldoDe(`carteira:${u}`);
     const imposto = Math.floor((conta + carteira) * IMPOSTO_DA_HERANCA);
     const daConta = Math.min(conta, imposto);
     if (daConta) mover(`banco:${u}`, "mibank", daConta, "heranca", "Imposto da herança (10%)");
     if (imposto - daConta) mover(`carteira:${u}`, "mibank", imposto - daConta, "heranca", "Imposto da herança (10%)");
-    // 3. O resto do antigo sai (nível, itens, emprego, estudos, relações...); fica o que a herança leva.
+    // 4. O resto do antigo sai (nível, itens, emprego, estudos, relações...); fica o que a herança leva.
     resetarDados(u, { manter: FICAM_NA_TROCA, dinheiro: false });
     const m = mochilaDe(u);
     MOCHILAS.gravar(u, { ...m, itens: m.itens.filter((x) => itemPorId(x.id)?.veiculo) });
-    // 4. O novo nó: filho dos pais da vaga, com o sobrenome da família.
+    // 5. O novo nó: filho dos pais da vaga, com o sobrenome da família.
     ARVORE.gravar(u, { pais, ...(vaga.sobrenome ? { sobrenome: vaga.sobrenome } : {}) });
     VAGAS.apagar(vagaId);
     return { ok: true as const, imposto };

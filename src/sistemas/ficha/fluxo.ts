@@ -27,7 +27,7 @@ import { lerEstado } from "../../data/estado.ts";
 import { racaPorChave, rolarPotencial, sortearRaca } from "../../data/racas.ts";
 import { aviso, cartao, edicao, opcoesDeMenu, type Payload, type TipoAviso } from "../../ui/container.ts";
 import { ehEquipe } from "../equipe.ts";
-import { VAGAS, podeAssumir } from "../familia.ts";
+import { VAGAS, podeAssumir, soAMae } from "../familia.ts";
 import { aplicarPotencial, aprovar, devolverCargos, enviarParaStaff, novaTela, pedirAjustes, recusar, topicoDe } from "./analise.ts";
 import { FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, chaveFinal, donoDe, salvarImagem } from "./dados.ts";
 import {
@@ -185,6 +185,8 @@ export async function criarFichaDeFilho(i: ButtonInteraction<"cached">, vagaId: 
   if (r) return void (await responder(i, efemera("aviso", r.filho === vagaId ? `Continue em <#${r.topico}>.` : `Termine (ou deixe expirar) a sua ficha em andamento antes: <#${r.topico}>.`)));
   const vaga = VAGAS.pegar(vagaId);
   if (!vaga) return void (await responder(i, efemera("erro", "Esse filho já foi assumido.")));
+  const mae = soAMae(vaga);
+  if (mae && mae !== u) return void (await responder(i, efemera("bloqueio", `Os pais se separaram: só a mãe (${FICHAS.pegar(mae)?.nome ?? "ela"}) pode assumir este filho.`)));
   const reservada = vaga.reservada && vaga.reservada !== u && RASCUNHOS.pegar(vaga.reservada)?.filho === vagaId;
   if (reservada) return void (await responder(i, efemera("bloqueio", "Alguém já está criando a ficha desse filho.")));
   VAGAS.gravar(vagaId, { ...vaga, reservada: u });

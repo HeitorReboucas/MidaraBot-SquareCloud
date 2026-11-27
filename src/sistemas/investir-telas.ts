@@ -196,7 +196,10 @@ async function telaAtivo(u: string, cor: number, ativo: string, recado?: Recado)
 
 const formulario = (id: string, titulo: string, rotulo: string) =>
   new ModalBuilder().setCustomId(`invform:${id}`).setTitle(titulo).addLabelComponents(campoDeTexto("valor", rotulo, { max: 14 }));
+/** Dinheiro: o ponto é de milhar ("1.500" = 1500). */
 const numero = (t: string) => Number(t.replace(/\./g, "").replace(",", ".").trim());
+/** Quantidade de MiCoin (fração): ponto OU vírgula é a casa decimal ("1.5" e "1,5" = 1,5). */
+export const fracao = (t: string) => Number(t.trim().replace(",", "."));
 
 /** Trata `inv:*` e `invform:*`. Devolve true se era nosso. */
 export async function tratarInvestir(i: Interaction): Promise<boolean> {
@@ -246,7 +249,8 @@ async function clique(i: ButtonInteraction | StringSelectMenuInteraction, u: str
 
 async function enviado(i: ModalSubmitInteraction, u: string, cor: number, [acao = "", ...resto]: string[]) {
   const arg = resto.join(":");
-  const v = numero(i.fields.getTextInputValue("valor"));
+  const bruto = i.fields.getTextInputValue("valor");
+  const v = acao === "vender" && arg === ATIVO_MICOIN ? fracao(bruto) : numero(bruto);
   const mostrar = async (p: Promise<Payload>) => {
     if (i.isFromMessage()) await i.deferUpdate();
     else await i.deferReply({ flags: MessageFlags.Ephemeral });

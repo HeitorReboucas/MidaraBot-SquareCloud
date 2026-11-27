@@ -95,7 +95,7 @@ export const FICHA_E_RACAS: Guia = {
   secoes(ctx) {
     const nomes = (a: Record<string, number>) => ATRIBUTOS.map((x) => `${x.emoji} ${a[x.chave]}`).join(" · ");
     const f = fichaDoLeitor(ctx);
-    const raca = f ? RACAS.find((r) => r.chave === f.raca) : null;
+    const raca = f ? racaPorChave(f.raca) : null;
     return [
       ...(f ? [{
         emoji: "📌",

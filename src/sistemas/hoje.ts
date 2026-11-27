@@ -23,7 +23,7 @@ import { CONQUISTAS_LISTA, conferirConquistas, conquistasDe, marcarResgate, miss
 import { consumiveisDe, consumirUm, ienes, mochilaDe } from "./mochila.ts";
 import { MORADIAS_, moraEm } from "./moradia.ts";
 import { necessidadesDe, textoDoCorpo } from "./necessidades.ts";
-import { PROGRESSO, nivelDe, progressoDe } from "./progresso.ts";
+import { PROGRESSO, nivelDe, progressoDe, sincronizarCargosDoNivel } from "./progresso.ts";
 import { tierDe } from "./celular/dados.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
@@ -179,7 +179,13 @@ export async function tratarHoje(i: Interaction): Promise<boolean> {
   let recado: Recado | undefined;
   if (acao === "conquistas") return void (await i.editReply(edicao(await telaConquistas(u, cor)))), true;
   if (acao === "comer") recado = comerRapido(u);
-  else if (acao === "resgatar") recado = resgatar(u, a1, a2);
+  else if (acao === "resgatar") {
+    const antes = nivelDe(progressoDe(u).xp).nivel;
+    recado = resgatar(u, a1, a2);
+    const depois = nivelDe(progressoDe(u).xp).nivel;
+    // O XP da missão pode subir de nível: o cargo do nível vem junto (no RP isso é feito pelo registrarRP).
+    if (depois !== antes && i.inCachedGuild()) await sincronizarCargosDoNivel(i.member, depois).catch(() => {});
+  }
   else if (acao === "aviso") {
     const ligado = !AVISOS.pegar(u)?.ligado;
     AVISOS.gravar(u, { ...AVISOS.pegar(u), ligado });

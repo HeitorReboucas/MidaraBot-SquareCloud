@@ -3,7 +3,6 @@
 // Os guias se montam dos dados dos sistemas na hora (src/guias/): mudou o número no código, mudou o guia.
 
 import { MessageFlags } from "discord.js";
-import { telaDoMenu } from "../guias/telas.ts";
 import { edicao } from "../ui/container.ts";
 import type { ComandoSimples } from "./tipos.ts";
 
@@ -13,6 +12,8 @@ export const GUIA: ComandoSimples = {
   soEquipe: false,
   async executar(i) {
     await i.deferReply({ flags: MessageFlags.Ephemeral }); // os ícones grandes levam um instante
+    // Importado aqui, não no topo: os guias importam a lista de comandos (ciclo que quebrava o bot ao ligar, dependendo da ordem).
+    const { telaDoMenu } = await import("../guias/telas.ts");
     await i.editReply(edicao(await telaDoMenu()));
   },
 };

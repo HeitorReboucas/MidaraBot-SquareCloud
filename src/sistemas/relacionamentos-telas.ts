@@ -29,7 +29,7 @@ import { imagem } from "../ui/container.ts";
 import { criarFichaDeFilho } from "./ficha/fluxo.ts";
 import {
   GESTACOES, NIVEL_PARA_TROCAR, VAGAS, avosDe, ehNpc, escolherSobrenome, filhosDe, irmaosDe, netosDe, nomeNaArvore, paisDe, pedirFilho,
-  racaNaArvore, responderFilho, sobrenomeDoCasal, vagasAbertas,
+  racaNaArvore, responderFilho, soAMae, sobrenomeDoCasal, vagasAbertas,
 } from "./familia.ts";
 import { racaPorChave } from "../data/racas.ts";
 
@@ -147,7 +147,7 @@ async function telaVagas(u: string, cor: number, recado?: Recado): Promise<Paylo
   return cartao(cor, [
     texto(`## 👶 Filhos esperando\n-# Assumir um filho é TROCAR de personagem (nível ${NIVEL_PARA_TROCAR}+): o atual vira NPC na árvore e o filho herda dinheiro, imóveis e veículos (10% de imposto). Itens, nível, emprego, estudos e relações não passam. A ficha do filho passa pela análise da equipe; a troca só acontece quando ela for aprovada.`),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    texto(vagas.length ? lista(vagas.slice(0, 15).map(([, v]) => `👶 Filho(a) de **${nomeNaArvore(v.pais[0])}** e **${nomeNaArvore(v.pais[1])}** ・ ${racaPorChave(v.raca)?.nome ?? v.raca}${v.sobrenome ? ` ・ família ${v.sobrenome}` : ""}${v.reservada ? " ・ ✍️ alguém está criando" : ""}`)) : "Nenhum filho esperando agora."),
+    texto(vagas.length ? lista(vagas.slice(0, 15).map(([, v]) => `👶 Filho(a) de **${nomeNaArvore(v.pais[0])}** e **${nomeNaArvore(v.pais[1])}** ・ ${racaPorChave(v.raca)?.nome ?? v.raca}${v.sobrenome ? ` ・ família ${v.sobrenome}` : ""}${v.reservada ? " ・ ✍️ alguém está criando" : ""}${soAMae(v) ? ` ・ 🤰 só a mãe (${nomeNaArvore(soAMae(v)!)})` : ""}`)) : "Nenhum filho esperando agora."),
     vagas.length ? menu("rel:vaga", "👶 Ver um filho para assumir", vagas.slice(0, 25).map(([id, v]) => ({ valor: id, rotulo: `${nomeNaArvore(v.pais[0])} & ${nomeNaArvore(v.pais[1])}`.slice(0, 100), emoji: "👶", descricao: racaPorChave(v.raca)?.nome ?? "" }))) : null,
     linha(botao({ id: "rel:ver", rotulo: "Voltar", emoji: "↩️" })),
   ], { efemera: true, modulo: "perfil" });
@@ -159,6 +159,7 @@ async function telaConfirmarVaga(u: string, id: string, cor: number): Promise<Pa
   const raca = racaPorChave(v.raca);
   return cartao(cor, [
     texto(`## 👶 Assumir o filho de ${nomeNaArvore(v.pais[0])} e ${nomeNaArvore(v.pais[1])}?\nRaça: **${raca?.emoji ?? ""} ${raca?.nome ?? v.raca}**${raca ? ` ・ começa com Corpo ${raca.inicial.corpo}, Destreza ${raca.inicial.destreza}, Mental ${raca.inicial.mental}, Social ${raca.inicial.social}` : ""}${v.sobrenome ? `\nFamília **${v.sobrenome}**` : ""}`),
+    soAMae(v) && soAMae(v) !== u ? aviso("bloqueio", `Os pais se separaram: só a mãe (**${nomeNaArvore(soAMae(v)!)}**) pode assumir este filho.`) : null,
     aviso("aviso", `Quando a ficha for aprovada, **${nomeNaArvore(u)}** vira NPC e você passa a jogar com o filho. Não tem volta.`),
     linha(botao({ id: `rel:assumir:${id}`, rotulo: "Criar a ficha do filho", emoji: "📝", estilo: ButtonStyle.Success }), botao({ id: "rel:vagas", rotulo: "Voltar", emoji: "↩️" })),
   ], { efemera: true, modulo: "perfil" });

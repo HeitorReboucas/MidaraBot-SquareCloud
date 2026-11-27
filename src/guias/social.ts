@@ -237,7 +237,7 @@ export const RELACOES: Guia = {
         titulo: "Família e filhos",
         texto: lista([
           "A família é a **árvore** (💞 Relações → 🌳 Minha família): pais, avós, irmãos, cônjuges, filhos e netos. Casados escolhem o **sobrenome**.",
-          `👶 **Ter um filho**: noivos ou casados, um pede e o outro aceita; nasce em ${num(GESTACAO_MS / 86_400_000)} dias. Pais da mesma raça têm filho da mesma raça; de raças diferentes, um **híbrido** (Meio-X, ou Nefilim de anjo com demônio), com os atributos na média dos pais.`,
+          `👶 **Ter um filho**: noivos ou casados, com alguém de sexo masculino e alguém de sexo feminino (ou alguém intersexo); um pede e o outro aceita; nasce em ${num(GESTACAO_MS / 86_400_000)} dias. Se o casal se separar, a gestação continua, mas só a mãe (quem gesta) pode assumir o filho. Pais da mesma raça têm filho da mesma raça; de raças diferentes, um **híbrido** (Meio-X, ou Nefilim de anjo com demônio), com os atributos na média dos pais.`,
           `🔄 **Trocar de personagem** (o único jeito de mudar de personagem ou raça): com nível ${num(NIVEL_PARA_TROCAR)}+, assuma um filho em 💞 Relações → 👶 Filhos esperando. A ficha do filho passa pela análise; aprovada, o antigo vira NPC na árvore e o filho herda dinheiro, imóveis e veículos (${num(IMPOSTO_DA_HERANCA * 100)}% de imposto). Itens, nível, emprego, estudos e relações não passam.`,
         ]),
       },

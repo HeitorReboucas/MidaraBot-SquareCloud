@@ -134,13 +134,18 @@ Já funcionam (24/11/2026):
   pedidos, convites) e o `/perfil` de alguém → 💞 Relação. `/admin-mundo relacao ver|status|afinidade`. Guia 💞 no grupo Social.
   **Fase 2, família** (`src/sistemas/familia.ts`; decidido com o dono): a família é só a **árvore** (coleção "arvore": nó = usuário,
   ou "npc:<id>" para personagem antigo; guarda os pais; filhos, irmãos, avós e netos saem deles; tela 🌳 em imagem) e o **sobrenome**
-  (o casal casado escolhe; o filho nasce com ele). 👶 **Filho**: noivos ou casados, um pede e o outro aceita, 7 dias reais
+  (o casal casado escolhe; o filho nasce com ele). 👶 **Filho**: noivos ou casados, **com alguém de sexo masculino e alguém de sexo
+  feminino, ou com alguém intersexo** (decisão do dono); um pede e o outro aceita, 7 dias reais
   (`nascimentos`, rotina de 10 min), nasce uma **vaga de filho** com a raça de `racaDoFilho` (mesma raça, ou **híbrido**: Meio-X,
   anjo + demônio = Nefilim, outros "X-y"; atributos na média dos pais para cima; chave "hibrido:a+b", resolvida em `racaPorChave`).
   🔄 **Troca de personagem** (o ÚNICO jeito de mudar de personagem/raça): nível 10+ assume a vaga (`criarFichaDeFilho` em
-  ficha/fluxo.ts, raça fixa, só o potencial é sorteado, `Rascunho.filho`); a ficha passa pela **análise normal** e, NA APROVAÇÃO,
+  ficha/fluxo.ts, raça fixa, só o potencial é sorteado, `Rascunho.filho`). **A mãe** (`maeDoCasal`: sexo feminino; senão quem é
+  intersexo; os dois intersexo, quem aceitou) fica na gestação e na vaga: se o casal se **separar**, a gestação CONTINUA, mas só a mãe
+  assume o filho (`soAMae`). A ficha passa pela **análise normal** e, NA APROVAÇÃO (depois de publicar o cartão da ficha nova),
   `trocarDePersonagem` faz o antigo virar NPC na árvore, cobra 10% de imposto sobre carteira + conta (para a reserva) e limpa o
-  resto pelo reset (`resetarDados` com `manter`: dinheiro, dívida, investimentos, imóveis, cidade, árvore; da mochila só os veículos).
+  resto pelo reset (`resetarDados` com `manter`: dinheiro, imóveis, árvore; da mochila só os veículos). Antes do imposto, os
+  **investimentos viram dinheiro** e a **dívida do empréstimo é paga pelo espólio** (só o que sobrar passa); a cidade do antigo não passa
+  (o filho começa na cidade da ficha).
   Itens, nível, emprego, estudos e relações não passam; o filho não recebe o inicial.
 - **Acessórios** (`src/sistemas/acessorios-dados.ts` dados e contas, `acessorios.ts` equipar/tirar/limpar e a tela 🎀; pedido do
   dono, 26/11/2026: "só acessórios, 3 espaços", sem roupa). Cada um tem **estilo** (👔 Formal = Social, 🏃 Esportivo = Corpo, 👓

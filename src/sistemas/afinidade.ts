@@ -41,9 +41,10 @@ export interface Ganho { pontos: number; contados: number; foraDoTeto: number; a
 
 /** Quem deu (`de`) mandou estes itens para `para` pelo /dar: soma a afinidade. Chame dentro da transação do presente. */
 export function registrarPresente(de: string, para: string, ids: (string | undefined)[], agora = Date.now()): Ganho {
-  registrarAcao(de, "presente", 1, agora);
   const valores = ids.map((id) => itemPorId(id)?.afinidade ?? 0).filter((v) => v > 0);
   if (!valores.length || de === para) return { pontos: 0, contados: 0, foraDoTeto: 0, aniversario: false };
+  // Só presente de verdade (item que dá afinidade) conta para a missão: /dar de só dinheiro não vale.
+  registrarAcao(de, "presente", 1, agora);
   const h = hojeEmBrasilia(new Date(agora));
   const a = aniversarioDe(para);
   const aniversario = !!a && fazAniversario(a, h);
