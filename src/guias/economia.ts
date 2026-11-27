@@ -1,5 +1,6 @@
 // Guias da economia: dinheiro e MiBank, empregos, lojas e estudos.
 
+import { PRECO_DO_BANDEJAO, REFEICOES_POR_DIA } from "../sistemas/bandejao.ts";
 import { ESCOLAS } from "../data/cidades.ts";
 import { EMPRESAS, NIVEIS_DE_CARGO, NIVEL_CEO, empresaPorId, type Nivel } from "../data/empresas.ts";
 import { AULAS_POR_DIA, BOLSA_DO_EXCELENTE, CURSOS, DIAS_DA_APROVACAO, MINIMO_DA_AULA, cursoPorId, textoDaExigencia } from "../data/estudos.ts";
@@ -316,7 +317,7 @@ export const ESTUDOS: Guia = {
           `**${num(AULAS_POR_DIA.soEstuda)} aulas por dia**, ou ${num(AULAS_POR_DIA.comMeioPeriodo)} para quem também tem o meio período.`,
           `${num(DIAS_PARA_TRANCAR)} dias sem aula: a matrícula tranca (aviso por DM no ${ordinal(AVISO_DOS_ESTUDOS)} dia). O progresso fica.`,
           "Estudante é a profissão principal: só pode ter o emprego de meio período.",
-        ]) + "\n" + nota("Matrícula ativa numa faculdade dá o cargo 🎓 Matriculado(a) sozinho, que libera o dormitório da universidade (o técnico, em Hanazono, não)."),
+        ]) + "\n" + nota(`Matrícula ativa numa faculdade dá o cargo 🎓 Matriculado(a) sozinho, que libera o dormitório da universidade (o técnico, em Hanazono, não). Quem estuda (técnico ou faculdade) come no 🍛 bandejão da Seiran por ${my(PRECO_DO_BANDEJAO)}, até ${num(REFEICOES_POR_DIA)} por dia.`),
       },
     ];
   },

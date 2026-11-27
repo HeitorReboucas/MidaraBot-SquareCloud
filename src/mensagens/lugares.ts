@@ -17,6 +17,7 @@ import type { Payload } from "../ui/container.ts";
 import { CANAL_DO_DORMITORIO, CANAL_DOS_QUARTOS, MAX_NOITES, QUARTOS } from "../data/moradias.ts";
 import type { Ctx } from "./tipos.ts";
 import { CANAL_DA_LAVANDERIA, PRECO_DA_LIMPEZA } from "../sistemas/acessorios.ts";
+import { CANAL_DO_BANDEJAO, PRECO_DO_BANDEJAO, REFEICAO_DO_BANDEJAO, REFEICOES_POR_DIA } from "../sistemas/bandejao.ts";
 import { IDADE_DA_NOITE, LAZERES, TIPOS_DE_LAZER, botoesDoLazer, textoDoEfeito } from "../sistemas/lazer.ts";
 
 const ORNAMENTOS_DO_LUGAR = ["sakura", "estrela", "flor", "coracao", "brilho", "fita", "nuvem", "borboleta"] as const;
@@ -59,6 +60,7 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
   const dormitorio = chave === CANAL_DO_DORMITORIO;
   // Lavanderia (acessórios): limpa os acessórios equipados que estão sujos.
   const lavanderia = chave === CANAL_DA_LAVANDERIA;
+  const bandejao = chave === CANAL_DO_BANDEJAO;
   // Lazer (src/sistemas/lazer.ts): a entrada vendida no cartão fixado.
   const lazer = LAZERES[chave];
   return cartao(cidade.chave, [
@@ -90,6 +92,8 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     ], `Uma entrada por dia${lazer.vinte ? ` ・ só ${IDADE_DA_NOITE}+` : ""}`) : null,
     lavanderia ? divisoria() : null,
     lavanderia ? secao("🧺", "Lavar acessórios", `Os acessórios equipados sujos saem limpos: ${ienes(PRECO_DA_LIMPEZA)} por peça, da carteira ou da conta.`) : null,
+    bandejao ? divisoria() : null,
+    bandejao ? secao("🍛", "Bandeja do dia", `Só para quem estuda (matrícula ativa): **${ienes(PRECO_DO_BANDEJAO)}** a bandeja, fome +${REFEICAO_DO_BANDEJAO.fome} e sede +${REFEICAO_DO_BANDEJAO.sede} na hora. Até ${REFEICOES_POR_DIA} por dia, da carteira ou da conta.`) : null,
     // O rodapé fecha o cartão (depois do balcão e da bilheteria); os botões vêm por último.
     rodape(`📍 ${cidade.nome} ・ ${l.titulo}`, humor, l.slug),
     loja ? linha(botao({ id: `loja:v:${loja.id}:b`, rotulo: "Abrir loja", emoji: "🛒", estilo: ButtonStyle.Primary })) : null,
@@ -98,6 +102,7 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     dormitorio ? linha(botao({ id: "dorm:desc", rotulo: "Descansar", emoji: "😴", estilo: ButtonStyle.Primary })) : null,
     lazer ? botoesDoLazer(chave) : null,
     lavanderia ? linha(botao({ id: "aces:lavanderia", rotulo: "Lavar acessórios", emoji: "🧺", estilo: ButtonStyle.Primary })) : null,
+    bandejao ? linha(botao({ id: "band:comer", rotulo: `Comer no bandejão (${ienes(PRECO_DO_BANDEJAO)})`, emoji: "🍛", estilo: ButtonStyle.Primary })) : null,
   ], { anexos: [ic.arquivo], modulo: loja ? "colecao" : terminal ? "viagem" : null });
 }
 
