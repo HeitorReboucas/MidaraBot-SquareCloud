@@ -60,7 +60,11 @@ export const textoDasChances = () => {
   return RACAS.filter((r) => r.chave in ch).map((r) => `${r.emoji} ${r.nome} ${pct(r.chance)} → **${pct(ch[r.chave]!)}**`).join(" ・ ");
 };
 
-export interface Pendente { tipo: Produto; raca?: ChaveRaca; potencial: Atributos; atributo?: ChaveAtributo }
+/**
+ * O roll pago esperando a escolha. Guarda de QUAL ficha ele é (`ficha` = aprovadaEm, `racaDe` = a raça no roll) e o `preco`:
+ * se o personagem mudou (reset, troca de personagem) ou a raça passou do nível 10 antes da escolha, não se aplica e a Onyra volta.
+ */
+export interface Pendente { tipo: Produto; raca?: ChaveRaca; potencial: Atributos; atributo?: ChaveAtributo; ficha?: string; racaDe?: ChaveRaca; preco?: number }
 // A carteira mora em onyra.ts (as conquistas pagam por lá); aqui só se reexporta.
 import { PREMIUM, gemasDe, type Premium } from "./onyra.ts";
 export { PREMIUM, gemasDe, type Premium };
@@ -96,11 +100,11 @@ export function rolarPremium(u: string, tipo: Produto, atributo?: ChaveAtributo,
     let pendente: Pendente;
     if (ehRaca(tipo)) {
       const nova = tipo === "raca_premium" ? sortearRacaPremium(sorte) : sortearRaca(sorte);
-      pendente = { tipo, raca: nova.chave, potencial: rolarPotencial(nova, sorte) };
+      pendente = { tipo, raca: nova.chave, potencial: rolarPotencial(nova, sorte), ficha: f.aprovadaEm, racaDe: f.raca, preco };
     } else if (tipo === "potencial") {
-      pendente = { tipo, potencial: rolarPotencial(raca, sorte) };
+      pendente = { tipo, potencial: rolarPotencial(raca, sorte), ficha: f.aprovadaEm, racaDe: f.raca, preco };
     } else {
-      pendente = { tipo, atributo, potencial: { ...f.potencial, [atributo!]: rolar(faixaDoPotencial(raca.inicial[atributo!]), sorte) } };
+      pendente = { tipo, atributo, potencial: { ...f.potencial, [atributo!]: rolar(faixaDoPotencial(raca.inicial[atributo!]), sorte) }, ficha: f.aprovadaEm, racaDe: f.raca, preco };
     }
     PREMIUM.gravar(u, { ...p, gemas: p.gemas - preco, gastas: (p.gastas ?? 0) + preco, pendente });
     return { ok: true as const, pendente };
@@ -108,14 +112,23 @@ export function rolarPremium(u: string, tipo: Produto, atributo?: ChaveAtributo,
 }
 
 /** Ficar com o novo (true) ou manter o atual (false). Devolve a ficha gravada quando mudou. */
-export function decidir(u: string, ficarComNovo: boolean): Resultado<{ ficha?: Ficha }> {
+export function decidir(u: string, ficarComNovo: boolean): Resultado<{ ficha?: Ficha; devolvido?: string }> {
   return transacao(() => {
     const p = PREMIUM.pegar(u);
     if (!p?.pendente) return erro("Não há roll esperando escolha.");
     const { pendente, ...resto } = p;
     PREMIUM.gravar(u, resto);
     const f = FICHAS.pegar(u);
-    if (!ficarComNovo || !f) return { ok: true as const };
+    if (!ficarComNovo) return { ok: true as const };
+    // O roll é de UM personagem e a raça só até o nível 10: senão não se aplica e a Onyra volta.
+    const outro = !f || (pendente.ficha !== undefined && pendente.ficha !== f.aprovadaEm) || (pendente.racaDe !== undefined && pendente.racaDe !== f.raca);
+    const passou = !!f && ehRaca(pendente.tipo) && nivelDe(progressoDe(u).xp).nivel > NIVEL_MAX_DA_RACA;
+    if (outro || passou) {
+      const preco = pendente.preco ?? PRODUTOS[pendente.tipo].preco;
+      PREMIUM.gravar(u, { ...resto, gemas: resto.gemas + preco, gastas: Math.max(0, (resto.gastas ?? 0) - preco) });
+      return { ok: true as const, devolvido: `${outro ? "Esse roll era de outro personagem" : `A raça só troca até o nível ${NIVEL_MAX_DA_RACA}`}: não foi aplicado e os 💎 ${preco} voltaram.` };
+    }
+    if (!f) return { ok: true as const };
     let prog = progressoDe(u);
     let atributos = { ...f.atributos };
     let nova: Ficha;
@@ -297,7 +310,7 @@ export async function tratarPremium(i: Interaction): Promise<boolean> {
       await i.editReply(edicao(await telaPremium(u, { tipo: "sucesso", frase: "Pronto! Sua ficha já está com o resultado novo." })));
       return true;
     }
-    await mostrar(r.ok ? { tipo: "info", frase: arg === "novo" ? "Pronto!" : "Você manteve o que tinha." } : { tipo: "erro", frase: r.erro });
+    await mostrar(r.ok ? { tipo: "info", frase: r.devolvido ?? (arg === "novo" ? "Pronto!" : "Você manteve o que tinha.") } : { tipo: "erro", frase: r.erro });
     return true;
   }
   if (acao === "abrir") {
