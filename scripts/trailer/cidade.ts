@@ -134,6 +134,7 @@ const cap = {
   rotas: await placa("🎫", "A BILHETERIA", "o mapa, o tempo e o custo de cada transporte"),
   cor: await placa("🎨", "NA COR DO SEU CARGO", "o bilhete e as telas seguem a cor que você escolheu"),
   janela: await placa("🪟", "OLHE PELA JANELA", "a paisagem muda com o caminho, o transporte e a hora"),
+  chat: await placa("🚆", "UM CHAT SÓ DE VOCÊS", "viaje em grupo e faça RP no caminho: fecha na chegada"),
   lazer: await placa("🎟️", "LAZER", "12 lugares vendem entrada: relaxar, diversão e noite"),
   jogos: await placa("🎤", "JOGOS QUE COMBINAM COM O LUGAR", "karaokê, boliche, tiro ao alvo... e em dupla"),
   vitrine: await placa("🛒", "O BALCÃO DA LOJA", "a vitrine com a arte, o preço e o estoque"),
@@ -167,7 +168,7 @@ function cena(t: number): Camada[] {
   c.push(...trocaDeCor(t, bilhetes, 13.9, 0.75, 18.5, { w: 1500, h: 760, cy: 560 }));
 
   // A janela (18.5 – 32.5)
-  cima.push(topo(cap.janela, t, 18.6, 32.3));
+  cima.push(topo(cap.janela, t, 18.6, 24.9), topo(cap.chat, t, 25.0, 32.3));
   const a0 = 18.6;
   if (t >= a0 && t < a0 + PASSO_DA_JANELA * janelas.length + 0.2) {
     const k = Math.min(janelas.length - 1, Math.floor((t - a0) / PASSO_DA_JANELA));

@@ -122,7 +122,7 @@ const cap = {
   casamento: await placa("💒", "CASAMENTO", "e a notícia sai no MiNews"),
   filho: await placa("👶", "UM FILHO", "7 dias de gestação: a barra enche na relação"),
   nasceu: await placa("🍼", "NASCEU!", "anjo com demônio dá Nefilim: as raças se misturam"),
-  vagas: await placa("🔄", "ASSUMIR UM FILHO", "a troca de personagem, com a herança em números"),
+  vagas: await placa("🔄", "ASSUMIR UM FILHO", "os pais decidem quem assume: troca de personagem com herança"),
   arvore: await placa("🌳", "A ÁRVORE DA FAMÍLIA", "pais, irmãos, sogros e filhos ligados por papel"),
   ships: await placa("🏆", "SHIPS", "torça pelo seu casal favorito"),
 };
