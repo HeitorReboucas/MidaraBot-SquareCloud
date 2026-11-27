@@ -38,7 +38,7 @@ export interface Transporte {
 
 /** A tabela aprovada pelo dono para o transporte público (minutos e M¥ por distância; null = não vai). */
 const PUBLICOS: Record<string, Transporte> = {
-  trem: { nome: "Trem/metrô", emoji: "🚇", publico: true, minutos: { perto: 10, longe: 20, muito: 35 }, custo: reajustarTabela({ perto: 40, longe: 300, muito: 600 }), passageiros: 0 },
+  trem: { nome: "Trem", emoji: "🚇", publico: true, minutos: { perto: 10, longe: 20, muito: 35 }, custo: reajustarTabela({ perto: 40, longe: 300, muito: 600 }), passageiros: 0 },
   onibus: { nome: "Ônibus", emoji: "🚌", publico: true, minutos: { perto: 15, longe: 35, muito: 60 }, custo: reajustarTabela({ perto: 25, longe: 180, muito: 350 }), passageiros: 0 },
   taxi: { nome: "Táxi", emoji: "🚕", publico: true, minutos: { perto: 8, longe: 25, muito: null }, custo: reajustarTabela({ perto: 400, longe: 4000, muito: null }), passageiros: 3 },
 };
