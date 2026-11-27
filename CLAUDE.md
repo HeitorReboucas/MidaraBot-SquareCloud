@@ -542,7 +542,7 @@ Já funcionam (24/11/2026):
   (`nivelTecnico`: 1º técnico = 1, "mestres" perto do topo = 3); `@f` pede a faculdade da área da empresa (`AREA_DA_EMPRESA`; empresa
   nova com `@f` precisa estar lá). Minigames: Bancada (técnico, Destreza), Cálculo (Exatas, Mental), Linha do tempo (Humanas, Social),
   Caso clínico (Saúde, Mental), Balanço do mês (Geral, Social). Telas no **MiJobs → 🎓 Estudos** (lista de cursos, página do curso,
-  **carteirinha** em imagem). Matrícula ativa numa FACULDADE dá 🎓 Matriculado(a) (dormitório) sozinha (o técnico não); `/admin-mundo moradia estudante` continua
+  **carteirinha** em imagem). Matrícula ativa numa FACULDADE dá 🎓 Matriculado(a) (dormitório) sozinha (o técnico não); **🍛 Bandejão** (`src/sistemas/bandejao.ts`, pedido do dono 27/11/2026): quem estuda (técnico ou faculdade), em Tokyo, come pelo botão do fixado do 🍛・bandejão por M¥ 150 (`PRECO_DO_BANDEJAO`), fome +60 e sede +25 na hora, até 2 por dia; o dinheiro vai para o caixa da universidade; `/admin-mundo moradia estudante` continua
   como marca manual. `/admin-economia estudos ver|matricular|aulas|periodo|diploma|trancar|cancelar|liberar`. **Pós-graduação: fica
   para depois** (decisão do dono).
 - **Guias** (`/guia`, `src/guias/`, pedido do dono 26/11/2026, molde do /guias do Umamusume): menu efêmero com os guias por
