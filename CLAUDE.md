@@ -68,6 +68,13 @@ Já funcionam (24/11/2026):
   **Telas em imagem** (`src/ui/viagem-imagem.ts`, pedido do dono, 27/11/2026): o destino (bilheteria e veículo) é o mapa do MiMap
   com o pino "você" e linhas até as cidades, ao lado da tabela tempo/custo por transporte (até 3 colunas; veículos: os que chegam
   a mais cidades), passes e saldo; confirmar a viagem mostra um **bilhete** (origem → destino, tempo, custo, lugares, distância).
+  **🪟 Janela do passageiro** (`src/ui/janela-imagem.ts`, pedido do dono, 27/11/2026: a "tela de loading" da viagem, SEMPRE de lado,
+  "olhando pela janela do passageiro"): GIF em loop ao partir, no 🪟 Olhar pela janela (`via:j`, também no `/perfil` em viagem) e no
+  lugar do "já está viajando". A paisagem passa em camadas e segue o progresso (cidade de saída com o marco dela, caminho pela
+  distância: bairro / arrozais e Fuji / mar, túnel do trem e neve de Sapporo, cidade de chegada), o céu pela hora de Brasília; a
+  moldura é a de cada transporte (trem, ônibus, táxi com taxímetro, 4 carros, bicicleta, moto/viseira, helicóptero, jato). A arte
+  do interior vem do lote 42 (`assets/janela/<nome>.png`, vidro transparente; o horizonte sai da janela da arte); sem ela, a
+  moldura desenhada por código.
 - **Ficha** (`src/sistemas/ficha/`, 25/11/2026, molde do Umamusume): painel só de botões no
   📝・criação-de-fichas → tópico privado por capítulos (identidade, **sexo** (Masculino/Feminino/Intersexo) e **gênero** (Homem/Mulher/Não binário/Gênero fluido/Agênero) num capítulo só, com cis/trans CALCULADO pelas duas respostas (pedido do dono, 26/11/2026; o "gênero" antigo migra ao ligar), origem OC/outra obra, aparência,
   personalidade e história, cidade, 🎲 raça, idade pela raça, 🎲 atributos), staff analisa no
@@ -89,6 +96,9 @@ Já funcionam (24/11/2026):
   potencial no mesmo lugar da faixa). **Lore** (`lore`: origem, no Japão de hoje,
   aparência, 3 ganchos de RP) no guia 🧬 Raças (grupo Começo). **Híbridos** herdam a 1ª vantagem de cada pai e uma das duas
   desvantagens (fixa por par). Linhagens (sub-raças): o dono não quis.
+  **Cartas das raças** (`src/ui/racas-imagem.ts` + `src/sistemas/carta-da-raca.ts`, 27/11/2026): a etapa 🎲 da ficha mostra a
+  **vitrine** das 6 e a revelação ("Você é Elfo!") é a **carta** (moldura pela raridade como a do Premium, lore, traços, atributos
+  até o teto, combate, ideias de RP; híbridos também). Tudo lido de racas.ts.
 
 - **Aniversários** (`src/sistemas/aniversarios.ts`, 25/11/2026): canal só de botões (marcar dia e mês,
   próximos, tirar), parabéns à meia-noite de Brasília com o cargo 🎂 Aniversariante por 24 h, lista do
@@ -147,7 +157,10 @@ Já funcionam (24/11/2026):
   que os dois já têm. Terminar: romance volta para Amizade e a afinidade cai 200. Amizade 600+ = 🫶 Melhores amigos. **Encontro**:
   convite para um lugar da cidade de quem convida (os dois precisam estar nessa cidade e parados); aceito, vale 2 h; **confirmação e interação dos dois** (pedido do dono, 27/11/2026): no lugar, um RESPONDE ao outro em até 10 min, `TROCAS_DO_ENCONTRO` = 3 vezes (A, B, A, B) = +60 de afinidade e +10% de XP por 3 h
   para os dois. **Ships**: casal (Interesse+) tem nome de ship (gerado, os dois mudam); **torcida**: qualquer um shippa qualquer par
-  (menu de usuário no 💞 Relação) e há ranking. Avisos pelo MiChat (mensagem do sistema). Telas: `/perfil` → 💞 Relações (as suas,
+  (menu de usuário no 💞 Relação) e há ranking. Avisos pelo MiChat (mensagem do sistema). **Momentos em imagem** (`src/sistemas/momentos.ts`
+  + `src/ui/momento-imagem.ts`, 27/11/2026): pedido enviado, o último sim (status novo; casamento com o arco de flores), convite e
+  encontro marcado (corações das respostas) aparecem como cartão com os dois retratos; o casamento e o nascimento viram a FOTO da
+  notícia automática do MiNews (`momento` na notícia, desenhada pela rotina antes de postar). Telas: `/perfil` → 💞 Relações (as suas,
   pedidos, convites) e o `/perfil` de alguém → 💞 Relação. `/admin-mundo relacao ver|status|afinidade`. Guia 💞 no grupo Social.
   As duas telas são **imagens** (`src/ui/relacoes-imagem.ts`, 27/11/2026): 💞 Relações em cartões (retrato, status, 10 corações,
   ship; 9 na tela em 3 colunas, o resto no menu; pedidos e convites na caixa "Esperando a sua resposta" em cima) e 💞 Relação = os dois
@@ -195,6 +208,8 @@ Já funcionam (24/11/2026):
   Foco (Mental+Mental, base dos poderes) e Iniciativa (Destreza+Social), pelos atributos que VALEM; somam os pontos da raça
   (`combate` em cada raça, pela raridade: Humano +2, raras +3, raríssimas +5 no total; híbrido = média) e dos acessórios; os debuffs do corpo tiram (`penalidade`).
   Linha no `/perfil`, guia ⚔️ Combate (grupo Personagem). As lutas e os poderes vêm depois e leem daqui.
+  Botão **⚔️ Combate** no `/perfil` (`perfil:combate:<dono>`, `src/sistemas/combate-tela.ts` + `src/ui/combate-imagem.ts`, 27/11/2026):
+  o **hexágono** (tracejado = base, cheio = agora) e a conta base + raça + acessórios − corpo = total, o mesmo de `statusDeCombate`.
   A tela 🎀 é uma **imagem** (`src/ui/acessorios-imagem.ts`, pedido do dono 27/11/2026): os 3 espaços como vitrine (faixa do tier,
   arte, marca, bônus do estilo, barra de sujeira; sujo = carimbo SUJO e bônus riscado) e o bônus de agora nos 4 atributos.
 - **📅 Hoje, missões e conquistas** (`src/sistemas/hoje.ts` tela, `missoes.ts` regras; pedido do dono, 26/11/2026, da revisão dos
@@ -369,6 +384,8 @@ Já funcionam (24/11/2026):
   pelo CUSTO; na venda o lucro sai da reserva e o prejuízo volta a ela; rendimentos e dividendos saem da reserva, taxas e multas
   voltam. Cotações na coleção "cotacoes" (30 fechamentos). **Teto na soma** (pelo custo): Tsuki 10 mil, Taiyo 60 mil, Ginga 150 mil.
   O investimento antigo vira um CDB de 7 dias (`carteiraDe`). Ficha apagada devolve tudo à reserva e zera a carteira.
+- **Gráfico das cotações** (27/11/2026): a página de uma ação e do MiCoin no MiBank mostra o gráfico de linha dos fechamentos
+  (`grafico` em `desenharLista`, `src/ui/apps-imagem.ts`).
 - **Ranking do MiBank** (pedido do dono, 25/11/2026): botão 🏆 no banco: top 10 personagens por carteira + conta (com valor)
   e o dinheiro do servidor (jogadores, caixas das empresas, reserva).
 - **Celular e os apps do MiHub** (`src/sistemas/celular/`, imagem em `src/ui/celular-imagem.ts`, 25/11/2026, decidido com
