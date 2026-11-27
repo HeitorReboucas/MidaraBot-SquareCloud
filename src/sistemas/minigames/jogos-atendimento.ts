@@ -341,7 +341,7 @@ const hangar: Jogo<Inspecao> = {
     const problema = sorte() < 0.3 ? null : escolher(escolhidos, sorte).chave;
     return {
       itens: escolhidos.map((i) => ({ chave: i.chave, ...i.leitura(sorte, i.chave === problema) })),
-      problema, aeronave: `${escolher(["Helicóptero", "Jato executivo"], sorte)} JA-${entre(100, 999, sorte)}H`,
+      problema, aeronave: `Helicóptero JA-${entre(100, 999, sorte)}H`, // o cenário do hangar é um helicóptero
     };
   },
   corpo(d) {

@@ -150,9 +150,11 @@ test("balcão ilustrado: todo cenário e todo retrato de cliente usado existe no
   const { existsSync } = await import("node:fs");
   const { NOMES, retratoDoNome } = await import("../src/sistemas/minigames/jogos.ts");
   const pasta = (p: string) => new URL(`../assets/minigames/${p}`, import.meta.url);
-  for (const c of ["cafeteria", "bubble_tea", "confeitaria", "floricultura", "boutique", "joalheria", "casa_de_cha", "lavanderia", "pista_de_gelo"]) {
+  for (const c of ["cafeteria", "bubble_tea", "confeitaria", "floricultura", "boutique", "joalheria", "casa_de_cha", "lavanderia", "pista_de_gelo",
+    "boliche", "karaoke", "fliperama", "yumeland", "hangar"]) {
     assert.ok(existsSync(pasta(`cenarios/${c}.webp`)), `cenário ${c}`);
   }
   for (const n of NOMES) assert.ok(existsSync(pasta(`clientes/${retratoDoNome(n)}.png`)), `retrato de ${n}`);
   for (const t of ["tecnica_patinacao", "tecnico_patinacao"]) assert.ok(existsSync(pasta(`clientes/${t}.png`)), t);
+  assert.ok(existsSync(pasta("sprites/pino.png")), "o pino do boliche");
 });

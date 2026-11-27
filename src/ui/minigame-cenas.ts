@@ -54,6 +54,30 @@ const moldura = (A: number, cor: string, opac = 0.7) =>
 const marcado = (s: string, destaque: string) =>
   escapar(semEmoji(s)).split("**").map((p, n) => `<span foreground="${n % 2 ? destaque : TINTA}">${p}</span>`).join("");
 
+const PASTA_MINIGAMES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "minigames");
+const arquivoDe = (pasta: "cenarios" | "clientes" | "sprites", nome: string | undefined, ext: string) => {
+  if (!nome) return null;
+  const f = path.join(PASTA_MINIGAMES, pasta, `${nome}.${ext}`);
+  return existsSync(f) ? f : null;
+};
+
+/** Tem o cenário ilustrado? (a cena esconde o enfeite desenhado em código quando tem) */
+const temCenario = (nome: string) => !!arquivoDe("cenarios", nome, "webp");
+/**
+ * Fecha a cena em cima do CENÁRIO ilustrado (assets/minigames/cenarios/<nome>.webp, arte do Codex): o fundo, a camada SVG
+ * da cena, os `extras` (o cliente do balcão) e os textos, com os cantos arredondados. Sem o arquivo, o fundo desenhado.
+ */
+/** `posicao`: que parte do cenário fica quando o corte é mais deitado que a arte ("top" guarda o alto e corta o de baixo). */
+async function fecharNoCenario(t: Tela, A: number, nome: string, fundoReserva: string, defs = "", extras: sharp.OverlayOptions[] = [], posicao: "centre" | "top" = "centre"): Promise<Buffer> {
+  const cenario = arquivoDe("cenarios", nome, "webp");
+  if (!cenario) return fecharCena(t, A, fundoReserva, defs);
+  const camada = Buffer.from(`<svg width="${L}" height="${A}" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs>${t.svg.join("")}${moldura(A, "#FFFFFF", 0.75)}</svg>`);
+  const fundo = await sharp(readFileSync(cenario)).resize(L, A, { fit: "cover", position: posicao }).png().toBuffer();
+  const pronto = await sharp(fundo).composite([{ input: camada }, ...extras, ...t.pecas]).png().toBuffer();
+  const cantos = Buffer.from(`<svg width="${L}" height="${A}"><rect width="${L}" height="${A}" rx="36" fill="#fff"/></svg>`);
+  return sharp(pronto).composite([{ input: cantos, blend: "dest-in" }]).webp({ quality: 90 }).toBuffer();
+}
+
 // ---------------- 🎳 Boliche: a pista ----------------
 
 export interface PistaDoBoliche { emPe: readonly number[]; colunaDoPino: Readonly<Record<number, number>>; miras: readonly number[]; letras: readonly string[] }
@@ -88,7 +112,10 @@ export async function desenharPista(d: PistaDoBoliche): Promise<Buffer> {
     const r = await centrado(t, d.letras[n]!, 26, "#C2336F", x, 0);
     t.pecas.at(-1)!.top = Math.round(ySeta + 44 - r.h / 2);
   }
-  // Os pinos, do fundo para a frente. Em pé = branco com listras; caído = só a marca no chão.
+  // Os pinos, do fundo para a frente. Em pé = branco com listras (ou o sprite do Codex); caído = só a marca no chão.
+  const arquivoDoPino = arquivoDe("sprites", "pino", "png");
+  const pinoArte = arquivoDoPino ? readFileSync(arquivoDoPino) : null;
+  const sprites: sharp.OverlayOptions[] = [];
   const FILEIRAS = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]];
   const yDaFileira = [110, 150, 190, 230];
   for (const [f, fileira] of FILEIRAS.entries()) {
@@ -96,7 +123,13 @@ export async function desenharPista(d: PistaDoBoliche): Promise<Buffer> {
     const e = largura(y) / 300;
     for (const p of fileira) {
       const x = xDa(d.colunaDoPino[p]!, y);
-      if (d.emPe.includes(p)) {
+      if (d.emPe.includes(p) && pinoArte) {
+        // O pino em arte (sprite do Codex), com a base na linha da fileira.
+        const alto = Math.round(78 * e);
+        const img = await sharp(pinoArte).resize(alto, alto).png().toBuffer();
+        t.svg.push(`<ellipse cx="${x}" cy="${y + 26 * e}" rx="${15 * e}" ry="${5 * e}" fill="#000000" opacity="0.22"/>`);
+        sprites.push({ input: img, left: Math.round(x - alto / 2), top: Math.round(y + 28 * e - alto) });
+      } else if (d.emPe.includes(p)) {
         t.svg.push(
           `<ellipse cx="${x}" cy="${y + 26 * e}" rx="${15 * e}" ry="${5 * e}" fill="#000000" opacity="0.18"/>`,
           `<path d="M${x - 6 * e},${y - 30 * e} C${x - 9 * e},${y - 16 * e} ${x - 16 * e},${y} ${x - 13 * e},${y + 22 * e} L${x + 13 * e},${y + 22 * e} C${x + 16 * e},${y} ${x + 9 * e},${y - 16 * e} ${x + 6 * e},${y - 30 * e} Z" fill="#FFFFFF" stroke="#8A7F96" stroke-width="2"/>`,
@@ -144,7 +177,12 @@ export async function desenharPista(d: PistaDoBoliche): Promise<Buffer> {
   const fundo = `<rect width="${L}" height="${A}" rx="36" fill="url(#noite)"/>` +
     Array.from({ length: 14 }, (_, n) => brilho(40 + ((n * 97) % 760), 20 + ((n * 53) % 60), 2 + (n % 3), "#FFD6F0", 0.7)).join("") +
     moldura(A, "#FF8CC6", 0.6);
-  return fecharCena(t, A, fundo, defs);
+  if (!temCenario("boliche")) {
+    // Sem o salão ilustrado: os sprites entram como peças por cima do fundo desenhado.
+    t.pecas.unshift(...sprites);
+    return fecharCena(t, A, fundo, defs);
+  }
+  return fecharNoCenario(t, A, "boliche", fundo, defs, sprites);
 }
 
 // ---------------- ☕ O balcão: a pessoa, a fala e o quadro ----------------
@@ -170,13 +208,6 @@ export interface BalcaoDoPedido {
 // assets/minigames/cenarios/), o cliente CHIBI com rosto atrás do balcão (lote 42, assets/minigames/clientes/; o dono escolheu
 // chibi com rosto para os clientes dos minigames), o balão da fala com a plaquinha do nome e o quadro num cartão com a cor da
 // loja. Sem o cenário, o balcão desenhado em código (`desenharBalcaoSimples`).
-const PASTA_MINIGAMES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "minigames");
-const arquivoDe = (pasta: "cenarios" | "clientes", nome: string | undefined, ext: string) => {
-  if (!nome) return null;
-  const f = path.join(PASTA_MINIGAMES, pasta, `${nome}.${ext}`);
-  return existsSync(f) ? f : null;
-};
-
 export async function desenharBalcao(d: BalcaoDoPedido): Promise<Buffer> {
   const cenario = arquivoDe("cenarios", d.lugar.cenario, "webp");
   if (!cenario) return desenharBalcaoSimples(d);
@@ -249,12 +280,8 @@ export async function desenharBalcao(d: BalcaoDoPedido): Promise<Buffer> {
     t.svg.push(`<rect x="${bx}" y="${by + ba + 44}" width="${Math.min(bl, 420)}" height="40" rx="20" fill="#FFFFFF" opacity="0.92"/>`);
     await escrever(t, d.rodape, 21, escuro, bx + 20, by + ba + 52, Math.min(bl, 420) - 40);
   }
-  // Monta: o cenário, a camada SVG (quadro, balão), o cliente e os textos; cantos arredondados como as outras telas.
-  const camada = Buffer.from(`<svg width="${L}" height="${A}" xmlns="http://www.w3.org/2000/svg">${t.svg.join("")}${moldura(A, "#FFFFFF", 0.75)}</svg>`);
-  const fundo = await sharp(readFileSync(cenario)).resize(L, A, { fit: "cover" }).png().toBuffer();
-  const pronto = await sharp(fundo).composite([{ input: camada }, ...(cliente ? [{ input: cliente, left: cx, top: cy }] : []), ...t.pecas]).png().toBuffer();
-  const cantos = Buffer.from(`<svg width="${L}" height="${A}"><rect width="${L}" height="${A}" rx="36" fill="#fff"/></svg>`);
-  return sharp(pronto).composite([{ input: cantos, blend: "dest-in" }]).webp({ quality: 90 }).toBuffer();
+  // Monta: o cenário, a camada SVG (quadro, balão), o cliente e os textos.
+  return fecharNoCenario(t, A, d.lugar.cenario!, "", "", cliente ? [{ input: cliente, left: cx, top: cy }] : []);
 }
 
 /** O balcão desenhado em código (sem o cenário ilustrado). */
@@ -336,13 +363,19 @@ export async function desenharPrancheta(d: PranchetaDeVoo): Promise<Buffer> {
   const px = 360, pl = 800, pa = 130 + d.itens.length * linhaA + 30;
   const A = pa + 80;
   const py = 50;
-  // A aeronave na pista (esquerda).
-  t.svg.push(
-    `<rect x="0" y="${A - 150}" width="${px - 30}" height="150" fill="#8C94A6"/>`,
-    ...[0, 1, 2].map((n) => `<rect x="${40 + n * 100}" y="${A - 82}" width="60" height="10" rx="5" fill="#F4F1E8"/>`),
-  );
-  await porIcone(t, d.emoji, 220, 60, A - 330);
-  await escrever(t, d.aeronave, 26, "#1F3B5C", 40, A - 120, px - 80);
+  // A aeronave (esquerda): no cenário ilustrado ela já está no hangar; senão, a pista e o ícone. O prefixo vai numa plaquinha.
+  const ilustrado = temCenario("hangar");
+  if (!ilustrado) {
+    t.svg.push(
+      `<rect x="0" y="${A - 150}" width="${px - 30}" height="150" fill="#8C94A6"/>`,
+      ...[0, 1, 2].map((n) => `<rect x="${40 + n * 100}" y="${A - 82}" width="60" height="10" rx="5" fill="#F4F1E8"/>`),
+    );
+    await porIcone(t, d.emoji, 220, 60, A - 330);
+  }
+  const prefixo = await escrever(t, d.aeronave, 24, "#1F3B5C", 0, 0, px - 80);
+  t.pecas.pop();
+  t.svg.push(`<rect x="28" y="${A - 96}" width="${prefixo.w + 36}" height="44" rx="22" fill="#FFFFFF" opacity="0.92"/>`);
+  t.pecas.push({ input: prefixo.input, left: 46, top: Math.round(A - 74 - prefixo.h / 2) });
   // A prancheta.
   t.svg.push(
     `<rect x="${px}" y="${py + 8}" width="${pl}" height="${pa}" rx="26" fill="#0E2238" opacity="0.25"/>`,
@@ -366,7 +399,7 @@ export async function desenharPrancheta(d: PranchetaDeVoo): Promise<Buffer> {
   const fundo = `<rect width="${L}" height="${A}" rx="36" fill="url(#ceu)"/>` +
     `<ellipse cx="140" cy="90" rx="90" ry="26" fill="#FFFFFF" opacity="0.9"/><ellipse cx="200" cy="74" rx="60" ry="24" fill="#FFFFFF" opacity="0.9"/>` +
     moldura(A, "#8FB8E0", 0.8);
-  return fecharCena(t, A, fundo, defs);
+  return fecharNoCenario(t, A, "hangar", fundo, defs);
 }
 
 // ---------------- 🎤 Karaokê: a TV ----------------
@@ -396,10 +429,12 @@ export async function desenharKaraoke(d: TelaDoKaraoke): Promise<Buffer> {
     `<rect x="${tx + 80}" y="${ty + ta - 50}" width="${tl - 160}" height="12" rx="6" fill="#FFFFFF" opacity="0.25"/>`,
     `<rect x="${tx + 80}" y="${ty + ta - 50}" width="${Math.max(12, (tl - 160) * fr)}" height="12" rx="6" fill="#FF7AC0"/>`,
   );
-  await porIcone(t, "🎤", 120, 26, A - 190);
-  t.svg.push(brilho(1110, 90, 9, "#FFD6F0", 0.9), brilho(1120, 260, 7, "#FFD6F0", 0.9), brilho(70, 90, 8, "#FFD6F0", 0.9));
+  if (!temCenario("karaoke")) {
+    await porIcone(t, "🎤", 120, 26, A - 190);
+    t.svg.push(brilho(1110, 90, 9, "#FFD6F0", 0.9), brilho(1120, 260, 7, "#FFD6F0", 0.9), brilho(70, 90, 8, "#FFD6F0", 0.9));
+  }
   const defs = `<linearGradient id="tela" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B1F5C"/><stop offset="1" stop-color="#5B2A86"/></linearGradient>`;
-  return fecharCena(t, A, `<rect width="${L}" height="${A}" rx="36" fill="#3A2350"/>` + moldura(A, "#FF8CC6", 0.6), defs);
+  return fecharNoCenario(t, A, "karaoke", `<rect width="${L}" height="${A}" rx="36" fill="#3A2350"/>` + moldura(A, "#FF8CC6", 0.6), defs);
 }
 
 // ---------------- 🕹️ Fliperama: a tela do chefão ----------------
@@ -409,7 +444,9 @@ export interface TelaDoFliperama { combo: readonly string[]; vendo: boolean; fei
 export async function desenharFliperama(d: TelaDoFliperama): Promise<Buffer> {
   const A = 520;
   const t = nova("#7CE0C3");
-  const tx = 90, ty = 50, tl = 1020, ta = 420;
+  // Com o game center ilustrado, a tela fica menor para ele aparecer em volta.
+  const [tx, tl] = temCenario("fliperama") ? [170, 860] : [90, 1020];
+  const ty = 50, ta = 420;
   t.svg.push(
     `<rect x="${tx - 20}" y="${ty - 20}" width="${tl + 40}" height="${ta + 40}" rx="30" fill="#2B2B48"/>`,
     `<rect x="${tx}" y="${ty}" width="${tl}" height="${ta}" rx="16" fill="#0F1030"/>`,
@@ -428,7 +465,7 @@ export async function desenharFliperama(d: TelaDoFliperama): Promise<Buffer> {
     else await centrado(t, "?", Math.round(lado * 0.5), "#6E70B8", x + lado / 2, y0 + lado * 0.2);
   }
   await centrado(t, `RODADA ${d.rodada + 1} ・ ${n} GOLPES`, 22, "#B8B9E6", tx + tl / 2, ty + ta - 50);
-  return fecharCena(t, A, `<rect width="${L}" height="${A}" rx="36" fill="#4A2F6E"/>` + moldura(A, "#7CE0C3", 0.6));
+  return fecharNoCenario(t, A, "fliperama", `<rect width="${L}" height="${A}" rx="36" fill="#4A2F6E"/>` + moldura(A, "#7CE0C3", 0.6));
 }
 
 // ---------------- 🎡 Yumeland: a barraca de tiro ao alvo ----------------
@@ -438,8 +475,9 @@ export interface BarracaDeTiro { alvo: string; nome: string; acertos: number; to
 export async function desenharBarraca(d: BarracaDeTiro): Promise<Buffer> {
   const A = 480;
   const t = nova("#FF9EC4");
-  // O toldo listrado com a barra de babado.
-  t.svg.push(
+  const ilustrada = temCenario("yumeland");
+  // O toldo listrado com a barra de babado (a barraca ilustrada já tem o dela).
+  if (!ilustrada) t.svg.push(
     `<rect x="0" y="20" width="${L}" height="90" fill="#FFFFFF"/>`,
     ...Array.from({ length: 12 }, (_, n) => `<rect x="${n * 100}" y="20" width="50" height="90" fill="#FF7AA8"/>`),
     ...Array.from({ length: 24 }, (_, n) => `<circle cx="${25 + n * 50}" cy="110" r="25" fill="${n % 2 ? "#FFFFFF" : "#FF7AA8"}"/>`),
@@ -458,11 +496,13 @@ export async function desenharBarraca(d: BarracaDeTiro): Promise<Buffer> {
     t.svg.push(`<circle cx="${cx}" cy="${py + pa - 2}" r="32" fill="${i < d.acertos ? "#FFE08A" : "#FFFFFF"}" stroke="#E7B97A" stroke-width="5"/>`);
     if (i < d.acertos) await porIcone(t, "💥", 44, cx - 22, py + pa - 24);
   }
-  // Os prêmios nos lados.
-  for (const [n, e] of ["🎁", "🎀", "🍬", "🎁"].entries()) await porIcone(t, e, 80, n < 2 ? 50 + n * 110 : 940 + (n - 2) * 110, 300);
+  // Os prêmios nos lados (a barraca ilustrada já tem os dela).
+  if (!ilustrada) for (const [n, e] of ["🎁", "🎀", "🍬", "🎁"].entries()) await porIcone(t, e, 80, n < 2 ? 50 + n * 110 : 940 + (n - 2) * 110, 300);
   const fundo = `<rect width="${L}" height="${A}" rx="36" fill="#FFE3EE"/>` +
     `<rect x="0" y="${A - 70}" width="${L}" height="70" fill="#C89B72"/><rect x="0" y="${A - 70}" width="${L}" height="10" fill="#B3855C"/>` + moldura(A, "#FF9EC4");
-  return fecharCena(t, A, fundo);
+  // "top": guarda o toldo e os prêmios e corta o balcão de baixo (a arte trouxe espingardinhas de rolha; a identidade do
+  // servidor não tem arma).
+  return fecharNoCenario(t, A, "yumeland", fundo, "", [], "top");
 }
 
 // ---------------- 🏆 O placar do fim (lazer) ----------------
