@@ -7,7 +7,7 @@ desenhada por código. Ganha as duas camadas como as outras paisagens (lote 44):
 | arquivo | camada |
 |---|---|
 | paisagem/fundo_tunel | a parede de concreto do túnel, parada |
-| paisagem/meio_tunel | os gomos da parede com as luminárias, passando |
+| paisagem/meio_tunel | (não usada: o dono preferiu só a parede do fundo correndo, sem faixa na frente) |
 
 Referências (-i): `assets/janela/paisagem/fundo_tokyo.webp` e `meio_tokyo.webp` (convertidas) e `assets/janela/trem.webp`.
 
