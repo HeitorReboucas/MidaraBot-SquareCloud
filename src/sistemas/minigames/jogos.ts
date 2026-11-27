@@ -79,6 +79,14 @@ const RETRATO_DO_NOME: Record<string, string> = {
   "Shimizu Kaito": "cliente_kaito", "Mori Ayaka": "cliente_ayaka",
 };
 export const retratoDoNome = (nome: string) => RETRATO_DO_NOME[nome] ?? "cliente_universitaria";
+/** A faixa de idade que combina com o rosto (a vovó não tem 39 anos). */
+export function idadeDoRosto(nome: string, sorte: Sorte): number {
+  const r = retratoDoNome(nome);
+  if (r === "cliente_vovo" || r === "cliente_goro") return entre(66, 86, sorte);
+  if (r === "cliente_senhor") return entre(45, 62, sorte);
+  if (r === "cliente_hana" || r === "cliente_executivo") return entre(28, 42, sorte);
+  return entre(19, 30, sorte);
+}
 /** Um nome sorteado, diferente do da rodada anterior (o mesmo cliente não volta na rodada seguinte). */
 export function outroNome(sorte: Sorte, antes?: string): string {
   const lista = NOMES.filter((n) => n !== antes);
@@ -158,7 +166,8 @@ const hospital: Jogo<{ caso: number; dificil?: boolean; nome: string; idade: num
   instrucao: "Dê a pulseira certa: 🔴 emergência, 🟡 urgente, 🟢 pode esperar.",
   sortear: (sorte, _antes, dificuldade = 0) => {
     const dificil = dificuldade >= 1 && sorte() < 0.35 + 0.25 * dificuldade;
-    return { caso: Math.floor(sorte() * (dificil ? CASOS_DIFICEIS : CASOS).length), dificil, nome: escolher(NOMES, sorte), idade: entre(18, 80, sorte) };
+    const nome = escolher(NOMES, sorte);
+    return { caso: Math.floor(sorte() * (dificil ? CASOS_DIFICEIS : CASOS).length), dificil, nome, idade: idadeDoRosto(nome, sorte) };
   },
   corpo(d) {
     const queixa = (d.dificil ? CASOS_DIFICEIS : CASOS)[d.caso]![0];
@@ -166,8 +175,8 @@ const hospital: Jogo<{ caso: number; dificil?: boolean; nome: string; idade: num
     // O balcão ilustrado (27/11/2026): o paciente conta o que sente e o quadro tem a legenda das pulseiras.
     return comCena(
       () => desenharBalcao({
-        lugar: { emoji: "🏥", quadro: "Triagem", cor: "#5E9CC4", cenario: "hospital" }, cliente: `${quem}, ${d.idade} anos`, pessoa: retratoDoNome(d.nome),
-        fala: queixa, quadro: 470,
+        lugar: { emoji: "🏥", quadro: "Triagem", cor: "#5E9CC4", cenario: "hospital" }, cliente: `Ficha: ${quem}, ${d.idade} anos`, pessoa: retratoDoNome(d.nome),
+        fala: `**Queixa:** ${queixa}.`, aspas: false, quadro: 470,
         notas: [{ titulo: "Pulseiras", emoji: "🏷️", itens: [
           { nome: "🔴 Vermelha", nota: "emergência: risco de vida" }, { nome: "🟡 Amarela", nota: "urgente, sem risco imediato" }, { nome: "🟢 Verde", nota: "pode esperar" },
         ] }],

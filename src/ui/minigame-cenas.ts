@@ -203,6 +203,8 @@ export interface BalcaoDoPedido {
   chao?: "balcao" | "gelo";
   /** Linha pequena embaixo do balão (ex.: "Você montou: 7 pontos"). */
   rodape?: string;
+  /** false: o balão é uma anotação (a queixa na ficha da triagem), sem as aspas de fala. */
+  aspas?: boolean;
 }
 
 // O BALCÃO ILUSTRADO (pedido do dono, 27/11/2026: "tá meio feio as telas"): o cenário da loja (arte do Codex, lote 43, em
@@ -257,10 +259,11 @@ export async function desenharBalcao(d: BalcaoDoPedido): Promise<Buffer> {
   const topoDaCabeca = cy + Math.round(lado * 0.1);
   const maxA = Math.max(120, topoDaCabeca - 36 - by);
   let tam = 27;
-  let fala = await paragrafoMarcado(marcado(`"${d.fala}"`, escuro), tam, bl - 56);
+  const dito = d.aspas === false ? d.fala : `"${d.fala}"`;
+  let fala = await paragrafoMarcado(marcado(dito, escuro), tam, bl - 56);
   while (fala.h + 48 > maxA && tam > 18) {
     tam -= 2;
-    fala = await paragrafoMarcado(marcado(`"${d.fala}"`, escuro), tam, bl - 56);
+    fala = await paragrafoMarcado(marcado(dito, escuro), tam, bl - 56);
   }
   const ba = Math.min(fala.h + 48, maxA);
   const pontaX = cx + Math.round(lado * 0.52);

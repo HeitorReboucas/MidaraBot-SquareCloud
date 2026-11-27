@@ -444,12 +444,12 @@ const petShop = pedidoDoJeitoDele({
       { nome: "Ração light", nota: "Para pets acima do peso", frases: ["O veterinário disse que ele está gordinho."] },
       { nome: "Ração sem grãos", nota: "Para pets alérgicos", frases: ["Ela tem alergia: o veterinário mandou cortar os grãos."] },
     ] },
-    { chave: "petisco", espera: "🍖 Petisco", diz: (n) => `de petisco, **${n.toLowerCase()}**`, opcoes: [
+    { chave: "petisco", espera: "🍖 Petisco", diz: (n) => `**${n.toLowerCase()}** de petisco`, opcoes: [
       { nome: "Bifinho" }, { nome: "Ossinho" },
       { nome: "Petisco dental", nota: "Limpa os dentes", frases: ["Ele está com um bafinho terrível."] },
       { nome: "Sachê de atum", nota: "O preferido dos gatos", frases: ["É para a minha gata, que é bem enjoada para comer."] },
     ] },
-    { chave: "brinquedo", espera: "🎾 Brinquedo", diz: (n) => `e um(a) **${n.toLowerCase()}**`, opcoes: [
+    { chave: "brinquedo", espera: "🎾 Brinquedo", diz: (n) => `um(a) **${n.toLowerCase()}**`, opcoes: [
       { nome: "Bolinha", nota: "Para buscar", frases: ["Ele adora correr atrás das coisas no parque."] },
       { nome: "Arranhador", nota: "Para gatos afiarem as unhas", frases: ["Ela está destruindo o meu sofá com as unhas!"] },
       { nome: "Mordedor", nota: "Para dentinhos nascendo", frases: ["Ele morde tudo: os dentinhos estão nascendo."] },
@@ -489,7 +489,7 @@ const games = pedidoDoJeitoDele({
       { nome: "Jogo de ritmo", nota: "Para quem ama música", frases: ["Passo o dia ouvindo música: quero algo com isso."] },
       { nome: "Jogo de terror", nota: "Para levar sustos", frases: ["Quero um que me faça gritar de medo."] },
     ] },
-    { chave: "acessorio", espera: "🎧 Acessório", diz: (n) => `e um(a) **${n.toLowerCase()}**`, opcoes: [
+    { chave: "acessorio", espera: "🎧 Acessório", diz: (n) => `um(a) **${n.toLowerCase()}**`, opcoes: [
       { nome: "Controle extra", nota: "Mais gente jogando junto", frases: ["Só tenho um controle e vou jogar com mais gente."] },
       { nome: "Fone com microfone", nota: "Para jogar online conversando", frases: ["Jogo online e preciso falar com o meu time."] },
       { nome: "Cartão de memória", nota: "Mais espaço", frases: ["Meu console está sem espaço nenhum."] },
@@ -538,7 +538,7 @@ const lanchonete = pedidoDoJeitoDele({
       { nome: "Salada", nota: "A opção leve", frases: ["Estou tentando comer mais leve."] },
       { nome: "Onion rings", nota: "Anéis de cebola", frases: ["Quero aqueles anéis de cebola empanados."] },
     ] },
-    { chave: "bebida", espera: "🥤 Bebida", diz: (n) => `e **${n.toLowerCase()}**`, opcoes: [
+    { chave: "bebida", espera: "🥤 Bebida", diz: (n) => `**${n.toLowerCase()}** para beber`, opcoes: [
       { nome: "Refrigerante" },
       { nome: "Suco natural", nota: "Sem gás, da fruta", frases: ["Nada de gás pra mim."] },
       { nome: "Chá gelado", nota: "Sem açúcar", frases: ["Algo gelado e sem açúcar."] },
@@ -556,7 +556,7 @@ const izakaya = pedidoDoJeitoDele({
       { nome: "Highball", nota: "Uísque com soda, leve", frases: ["Quero um drink leve e com gás."] },
       { nome: "Chá oolong", nota: "Sem álcool", frases: ["Eu vou dirigir hoje."] },
     ] },
-    { chave: "petisco", espera: "🍢 Petisco", diz: (n) => `e **${n.toLowerCase()}**`, opcoes: [
+    { chave: "petisco", espera: "🍢 Petisco", diz: (n) => `**${n.toLowerCase()}** para beliscar`, opcoes: [
       { nome: "Edamame", nota: "Leve, para beliscar", frases: ["Só algo leve para beliscar enquanto conversamos."] },
       { nome: "Karaage", nota: "Frango frito", frases: ["Quero frango frito bem crocante."] },
       { nome: "Yakitori", nota: "Espetinhos na brasa", frases: ["Quero uns espetinhos feitos na brasa."] },
@@ -580,7 +580,7 @@ const restaurante = pedidoDoJeitoDele({
       { nome: "Arroz integral", nota: "Mais fibras", frases: ["Estou de dieta: quero o arroz mais saudável."] },
       { nome: "Arroz extra", nota: "Porção dobrada", frases: ["Acabei de sair do treino: quero bastante arroz!"] },
     ] },
-    { chave: "sopa", espera: "🥣 Sopa", diz: (n) => (n === "Sem sopa" ? "**sem sopa**" : `e **${n.toLowerCase()}**`), opcoes: [
+    { chave: "sopa", espera: "🥣 Sopa", diz: (n) => (n === "Sem sopa" ? "**sem sopa**" : `**${n.toLowerCase()}**`), opcoes: [
       { nome: "Missoshiru" },
       { nome: "Sopa de legumes", nota: "Bem leve", frases: ["Quero uma sopa bem leve, só de legumes."] },
       { nome: "Sem sopa", nota: "Só o prato", frases: ["Não precisa de sopa, estou com pressa."] },
