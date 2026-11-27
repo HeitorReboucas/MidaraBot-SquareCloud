@@ -23,6 +23,7 @@ import { PARTIDAS, RESULTADOS, donoDoJogo, iniciarPartida, jogoDa, type Nivel } 
 import { telaDoMinigame } from "../../sistemas/minigames/tela.ts";
 import { JOGOS_DE_ESTUDO } from "../../sistemas/minigames/jogos-estudo.ts";
 import { JOGOS_DA_COZINHA } from "../../sistemas/minigames/jogos-cozinha.ts";
+import { JOGOS_DE_LAZER } from "../../sistemas/minigames/jogos-lazer.ts";
 import { CURSOS } from "../../data/estudos.ts";
 import { corDoUsuario } from "../../sistemas/cor-pessoal.ts";
 import { FICHAS } from "../../sistemas/ficha/dados.ts";
@@ -127,8 +128,9 @@ function jogosParaTestar(): { name: string; value: string }[] {
   });
   const empresas = EMPRESAS.filter((e) => jogoDa(e.id)).map((e) => ({ name: `${e.emoji} ${jogoDa(e.id)!.nome}: entrevista/ponto (${e.nome})`, value: e.id }));
   const cozinha = Object.keys(JOGOS_DA_COZINHA).map((id) => ({ name: `🍳 ${jogoDa(id)!.nome}: cozinhar com capricho (Cozinha de casa)`, value: id }));
+  const lazer = Object.keys(JOGOS_DE_LAZER).map((id) => ({ name: `🎟️ ${jogoDa(id)!.nome}: diversão (${donoDoJogo(id)!.nome})`, value: id }));
   // A cozinha primeiro: o menu do Discord só mostra 25 e as receitas ficavam de fora.
-  return [...cozinha, ...cursos, ...empresas];
+  return [...cozinha, ...cursos, ...lazer, ...empresas];
 }
 
 /** O app tem as Activities ligadas (a flag Embedded)? Guardado por 1 min, para o portal valer logo depois de ligar. */
@@ -147,7 +149,7 @@ export const GRUPO_EMPRESAS: Grupo = {
   subcomandos: [
     {
       nome: "testar",
-      descricao: "Joga um minigame (entrevista, ponto, vestibular, prova) para ver como é: nada muda",
+      descricao: "Joga um minigame (entrevista, ponto, vestibular, prova, lazer) para ver como é: nada muda",
       opcoes: (s) => s.addStringOption((o) => o.setName("jogo").setDescription("Empresa, curso ou receita (🍳)").setRequired(true).setAutocomplete(true))
         .addBooleanOption((o) => o.setName("atividade").setDescription("Abrir na Activity do Discord (por enquanto, só as receitas da cozinha)"))
         .addIntegerOption((o) => o.setName("dificuldade").setDescription("Como no cargo: 0 primeiro, 1 do meio, 2 do topo (padrão 0)")
