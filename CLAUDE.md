@@ -121,6 +121,14 @@ Já funcionam (24/11/2026):
   um de cada tipo por vez, vale o mais forte (`buffXp`/`buffMinigame` nas necessidades). Leva de itens (26/11): 24 comidas, 22
   bebidas e 17 presentes novos, nas lojas que combinam; os buffs só nos caros (pêssego, melão premium, caranguejo, unajū, katsu
   sando, matcha e sakura latte, café coado). Arte pedida no `docs/pedidos-emoji/lote-34-itens.md` (53 itens em `AGUARDANDO_ARTE`).
+- **🎟️ Lazer** (`src/sistemas/lazer.ts`, jogos em `minigames/jogos-lazer.ts`; pedido do dono, 27/11/2026: os lugares que eram só cenário
+  ganham mecânica). O cartão fixado de 12 lugares vende a ENTRADA (carteira, senão a conta; vai para a reserva: sumidouro). Pelo tipo:
+  🧖 **Relaxar** (onsen, mirante, aquário, zoológico) recupera energia e higiene; 🎮 **Diversão** (karaokê, boliche, fliperama,
+  patinação, Yumeland) abre um minigame no modo "lazer" do motor e o placar dá XP (Excelente 80 ... Mal 0); 🌙 **Noite** (bar,
+  clube, cinema) dá +% de XP de RP por horas (vale o mais forte). **Em dupla** (com alguém na mesma cidade): paga as duas entradas,
+  o efeito dobra para os dois e conta como encontro. Uma entrada por pessoa por lugar por dia; precisa estar na cidade; bar e clube
+  20+. Missão diária "Divirta-se num lugar de lazer". `/admin-mundo lazer liberar`. Guia 🎟️ no grupo Mundo. **Pets: depois**
+  (decisão do dono; a Ração do Pet Shop espera por eles).
 - **💞 Relacionamentos** (`src/sistemas/relacionamentos.ts` regras, `relacionamentos-telas.ts` telas `rel:*`; decidido com o dono em
   26/11/2026; fase 2 = família, árvore, filhos, troca de personagem e híbridos). A barra é a **afinidade** do par; além dos presentes
   sobe com ✍️ **RP juntos** (mesmo canal em até 10 min, `rpNoCanal` no `registrarRP`), 🌸 **encontros** e 💬 **MiChat**, cada fonte com

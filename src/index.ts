@@ -62,6 +62,7 @@ import { ARQUIVO_ESTADO } from "./data/estado.ts";
 import { ARQUIVO_BANCO } from "./data/banco.ts";
 import { AMBIENTE_REAL, ehOutroBot } from "./sistemas/instancia.ts";
 import { ligarAtividade } from "./atividade/servidor.ts";
+import { tratarLazer } from "./sistemas/lazer.ts";
 
 // UMA cópia só: duas ligadas respondem o mesmo clique (tela velha + "Unknown interaction")
 // e brigam pelo banco. dados/bot.pid guarda o processo que está no ar.
@@ -221,6 +222,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarAcessorios(interaction)) return;
     if (await tratarHoje(interaction)) return;
     if (await tratarRelacoes(interaction)) return;
+    if (await tratarLazer(interaction)) return;
     if (await tratarOferta(interaction)) return;
     if (await tratarMontagem(interaction)) return;
     if (await tratarMesa(interaction)) return;
