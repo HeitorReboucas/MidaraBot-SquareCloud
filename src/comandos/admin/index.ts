@@ -22,6 +22,7 @@ import { GRUPO_CELULAR } from "./celular.ts";
 import { GRUPO_VIAGEM } from "./viagem.ts";
 import { GRUPO_MORADIA } from "./moradia.ts";
 import { GRUPO_RELACAO } from "./relacao.ts";
+import { GRUPO_LAZER } from "./lazer.ts";
 
 export const ADMIN: Comando = {
   nome: "admin",
@@ -39,9 +40,9 @@ export const ADMIN_ECONOMIA: Comando = {
 
 export const ADMIN_MUNDO: Comando = {
   nome: "admin-mundo",
-  descricao: "Equipe: o mundo do RP (moradia, viagem, celular, relações)",
+  descricao: "Equipe: o mundo do RP (moradia, viagem, celular, relações, lazer)",
   soEquipe: true,
-  grupos: [GRUPO_MORADIA, GRUPO_VIAGEM, GRUPO_CELULAR, GRUPO_RELACAO],
+  grupos: [GRUPO_MORADIA, GRUPO_VIAGEM, GRUPO_CELULAR, GRUPO_RELACAO, GRUPO_LAZER],
 };
 
 /** Os três, na ordem em que aparecem no Discord. */

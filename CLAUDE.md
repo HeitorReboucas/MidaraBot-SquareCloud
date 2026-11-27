@@ -121,6 +121,14 @@ Já funcionam (24/11/2026):
   um de cada tipo por vez, vale o mais forte (`buffXp`/`buffMinigame` nas necessidades). Leva de itens (26/11): 24 comidas, 22
   bebidas e 17 presentes novos, nas lojas que combinam; os buffs só nos caros (pêssego, melão premium, caranguejo, unajū, katsu
   sando, matcha e sakura latte, café coado). Arte pedida no `docs/pedidos-emoji/lote-34-itens.md` (53 itens em `AGUARDANDO_ARTE`).
+- **🎟️ Lazer** (`src/sistemas/lazer.ts`, jogos em `minigames/jogos-lazer.ts`; pedido do dono, 27/11/2026: os lugares que eram só cenário
+  ganham mecânica). O cartão fixado de 12 lugares vende a ENTRADA (carteira, senão a conta; vai para a reserva: sumidouro). Pelo tipo:
+  🧖 **Relaxar** (onsen, mirante, aquário, zoológico) recupera energia e higiene; 🎮 **Diversão** (karaokê, boliche, fliperama,
+  patinação, Yumeland) abre um minigame no modo "lazer" do motor e o placar dá XP (Excelente 80 ... Mal 0); 🌙 **Noite** (bar,
+  clube, cinema) dá +% de XP de RP por horas (vale o mais forte). **Em dupla** (com alguém na mesma cidade): paga as duas entradas,
+  o efeito dobra para os dois e conta como encontro. Uma entrada por pessoa por lugar por dia; precisa estar na cidade; bar e clube
+  20+. Missão diária "Divirta-se num lugar de lazer". `/admin-mundo lazer liberar`. Guia 🎟️ no grupo Mundo. **Pets: depois**
+  (decisão do dono; a Ração do Pet Shop espera por eles).
 - **💞 Relacionamentos** (`src/sistemas/relacionamentos.ts` regras, `relacionamentos-telas.ts` telas `rel:*`; decidido com o dono em
   26/11/2026; fase 2 = família, árvore, filhos, troca de personagem e híbridos). A barra é a **afinidade** do par; além dos presentes
   sobe com ✍️ **RP juntos** (mesmo canal em até 10 min, `rpNoCanal` no `registrarRP`), 🌸 **encontros** e 💬 **MiChat**, cada fonte com
@@ -296,7 +304,7 @@ Já funcionam (24/11/2026):
   passiva MUITO baixa; 26/11/2026: "diferentes investimentos, simplifique a vida real"): botão 📈 no MiBank. Quatro produtos:
   🐷 **Poupança** 0,03%/dia, saque livre, Celular Tsuki (II) ・ 📜 **CDB** 7/30/90 dias a 0,10/0,13/0,16% ao dia, mínimo M¥ 500, até 5,
   vencido volta sozinho à conta, antes perde o rendimento + 2% de multa ・ 📊 **Ações das EMPRESAS DO SERVIDOR** (os comércios;
-  decisão do dono): preço uma vez por dia = movimento do caixa nas últimas 24 h × média da semana (peso pequeno, até ±1,5%, para não
+  decisão do dono): preço uma vez por dia = VENDAS das últimas 24 h × média da semana (só "compra" para o caixa; NÃO contam as de quem tem a ação ou trabalha lá, nem salário e reposição: anti-bombeamento, pedido do dono 27/11/2026, teste em investimentos.test.ts) (peso pequeno, até ±1,5%, para não
   virar lucro certo: a tela só mostra a média), sorteio e volta ao preço base (um décimo do 1º salário), teto ±8%/dia; taxa 0,5% na
   compra e na venda; dividendo 0,3% do valor no domingo, na conta ・ 🪙 **MiCoin** cripto, ±25%/dia, taxa 1%, compra por valor
   (fração). CDB, ações e MiCoin no Taiyo (III). **Fundo imobiliário: o dono não quis.** Livro-razão: `investimento:<u>` guarda tudo

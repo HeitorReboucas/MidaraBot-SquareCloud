@@ -97,7 +97,7 @@ export const DINHEIRO: Guia = {
         texto: lista([
           `🐷 **Poupança**: ${pct(POUPANCA_POR_DIA)} ao dia, saca quando quiser (${tier(TIER_DA_POUPANCA)}).`,
           `📜 **CDB**: trava ${Object.entries(PRAZOS_DO_CDB).map(([d, t]) => `${d} dias (${pct(t)} ao dia)`).join(", ")}; a partir de ${my(CDB_MINIMO)}, até ${num(MAX_CDBS)}. Vence e volta sozinho para a conta; antes, perde o rendimento e paga **${pct(MULTA)}**.`,
-          `📊 **Ações** das empresas do servidor: o preço muda uma vez por dia (até ±${pct(LIMITE_ACAO)}), acompanhando o movimento do caixa delas. Taxa de ${pct(TAXA_ACOES)} na compra e na venda; dividendo de ${pct(DIVIDENDO_SEMANAL)} do valor no domingo.`,
+          `📊 **Ações** das empresas do servidor: o preço muda uma vez por dia (até ±${pct(LIMITE_ACAO)}), acompanhando as vendas delas (as compras de quem tem a ação ou trabalha lá não contam). Taxa de ${pct(TAXA_ACOES)} na compra e na venda; dividendo de ${pct(DIVIDENDO_SEMANAL)} do valor no domingo.`,
           `🪙 **MiCoin**: cripto, sobe e cai até ${pct(LIMITE_MICOIN)} num dia, sem renda. Taxa de ${pct(TAXA_MICOIN)}.`,
           `Teto na soma do que você pôs: ${tetos.map(([i, t]) => `${TIERS[i]} ${my(t)}`).join(" · ")}.`,
         ]) + "\n" + nota(`Ações, CDB e MiCoin pedem ${tier(TIER_DO_RESTO)}. Rendimento e lucro saem da reserva do MiBank; prejuízo, taxas e multas voltam para ela.`),

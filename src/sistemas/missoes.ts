@@ -10,7 +10,7 @@ import { colecao, transacao } from "../data/banco.ts";
 import { sorteador } from "../ui/banner.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 
-export type Acao = "rp" | "turno" | "turno_bom" | "aula" | "presente" | "cozinhar" | "capricho" | "compra" | "viagem" | "post";
+export type Acao = "rp" | "turno" | "turno_bom" | "aula" | "presente" | "cozinhar" | "capricho" | "compra" | "viagem" | "post" | "lazer";
 
 /** Contagens: id `${u}:d:${dia}`, `${u}:s:${semana}` e `${u}:vida`. Resgates: id `${u}:r:${dia ou semana}`. */
 const CONTAGENS = colecao<Partial<Record<Acao, number>>>("missoes");
@@ -54,6 +54,7 @@ export const DIARIAS: readonly (Missao & { pede?: keyof Pode })[] = [
   { id: "aula", acao: "aula", meta: 1, texto: "Assista a uma aula", emoji: "📚", xp: 80, ienes: 200, pede: "estudo" },
   { id: "cozinhar", acao: "cozinhar", meta: 1, texto: "Cozinhe um prato em casa", emoji: "🍳", xp: 60, ienes: 150, pede: "cozinha" },
   { id: "compra", acao: "compra", meta: 1, texto: "Compre algo numa loja", emoji: "🛒", xp: 40, ienes: 100 },
+  { id: "lazer", acao: "lazer", meta: 1, texto: "Divirta-se num lugar de lazer", emoji: "🎟️", xp: 50, ienes: 100 },
   { id: "presente", acao: "presente", meta: 1, texto: "Dê um presente pelo /dar", emoji: "🎁", xp: 60, ienes: 150 },
   { id: "post", acao: "post", meta: 1, texto: "Poste uma foto no MiGram", emoji: "📸", xp: 50, ienes: 120, pede: "celular" },
 ];

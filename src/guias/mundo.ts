@@ -1,5 +1,6 @@
 // Guias do mundo: cidades, viagem, moradia e celular.
 
+import { IDADE_DA_NOITE, LAZERES, TIPOS_DE_LAZER, textoDoEfeito, type TipoDeLazer } from "../sistemas/lazer.ts";
 import { CIDADES, ESCOLAS, type ChaveCidade } from "../data/cidades.ts";
 import { COMODOS, HORAS_DE_OBRA, PLANTAS, TIPOS_DE_COMODO, efeitoDoNivel } from "../data/comodos.ts";
 import { EMPRESAS, empresaPorId } from "../data/empresas.ts";
@@ -247,6 +248,42 @@ export const CELULAR: Guia = {
         texto: lista(APPS.map((a) => `${a.emoji} **${a.nome}** · ${a.resumo} · tier ${romano[a.tier]}`)) + "\n" +
           nota("Quem tem celular vê a categoria 📱 MIHUB. Notificação só no celular, nunca por DM."),
       },
+    ];
+  },
+};
+
+
+// 🎟️ Lazer (pedido do dono, 27/11/2026): os lugares que vendem entrada e o que ela faz; tudo dos dados.
+export const LAZER: Guia = {
+  id: "lazer",
+  titulo: "Lazer: onsen, karaokê, cinema...",
+  emoji: "🎟️",
+  resumo: "Os lugares de lazer: preço da entrada, o que ela faz e a entrada em dupla.",
+  grupo: "mundo",
+  secoes() {
+    const lugar = (chave: string) => {
+      const [c, slug] = chave.split("_") as [string, string];
+      const cidade = CIDADES.find((x) => x.chave === c);
+      return { cidade: cidade?.nome ?? c, lugar: cidade?.lugares.find((l) => l.slug === slug) };
+    };
+    return [
+      {
+        emoji: "🎟️",
+        titulo: "Como funciona",
+        texto: lista([
+          "No cartão fixado do lugar: **🎟️ Entrar** (da carteira; sem dinheiro nela, da conta). Precisa estar na cidade.",
+          "**💞 Em dupla**, com alguém que está na mesma cidade: paga as duas entradas, o efeito **dobra** para os dois e conta como **encontro**.",
+          `Uma entrada por dia em cada lugar. Bar e clube: só ${num(IDADE_DA_NOITE)}+.`,
+        ]),
+      },
+      ...(Object.keys(TIPOS_DE_LAZER) as TipoDeLazer[]).map((t) => ({
+        emoji: TIPOS_DE_LAZER[t].emoji,
+        titulo: TIPOS_DE_LAZER[t].nome,
+        texto: lista(Object.entries(LAZERES).filter(([, l]) => l.tipo === t).map(([chave, l]) => {
+          const x = lugar(chave);
+          return `${x.lugar?.emoji ?? "🎟️"} **${x.lugar?.titulo ?? chave}** (${x.cidade}) · ${my(l.preco)} · ${textoDoEfeito(l)}`;
+        })),
+      })),
     ];
   },
 };

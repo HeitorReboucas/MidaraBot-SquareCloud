@@ -143,7 +143,7 @@ async function telaBolsa(u: string, cor: number, inicio: number, recado?: Recado
   const i = inicioValido(inicio, empresas.length, janela);
   const visiveis = empresas.slice(i, i + janela);
   return tela(cor, "Bolsa de Midara", {
-    frase: `As empresas do servidor: o preço segue o movimento do caixa delas (vendas, salários) e muda uma vez por dia. Taxa de ${pct(TAXA_ACOES)} para comprar e vender; dividendo no domingo.`,
+    frase: `As empresas do servidor: o preço segue as vendas delas (compra de quem tem a ação ou trabalha lá não conta) e muda uma vez por dia. Taxa de ${pct(TAXA_ACOES)} para comprar e vender; dividendo no domingo.`,
     rotulo: `Ações ・ ${i + 1}-${Math.min(empresas.length, i + janela)} de ${empresas.length}`,
     linhas: visiveis.map((e) => {
       const ct = cotacaoDe(ativoDaAcao(e.id));

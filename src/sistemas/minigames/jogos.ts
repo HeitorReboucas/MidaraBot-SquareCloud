@@ -240,7 +240,7 @@ const universidade: Jogo<{ p: number; opcoes: string[] }> = {
 
 /** Decorar a ordem do pedido, ela some, repor na mesma ordem (Konbini, Pet shop, Brinquedos). */
 interface Reposicao { ordem: number[]; botoes: number[]; vendo: boolean; feitos: number }
-function reporPrateleira(produtos: [string, string][], pedido = "Pedido de reposição"): Jogo<Reposicao> {
+export function reporPrateleira(produtos: [string, string][], pedido = "Pedido de reposição"): Jogo<Reposicao> {
   return {
     nome: "Repor prateleira",
     instrucao: "Decore a ordem do pedido. Depois ela some: reponha na mesma ordem.",
@@ -272,9 +272,9 @@ function reporPrateleira(produtos: [string, string][], pedido = "Pedido de repos
 }
 
 /** Três menus e um botão: montar o pedido do cliente (Cafeteria, Floricultura, Confeitaria, Bubble tea). */
-interface Escolha { chave: string; espera: string; opcoes: string[] }
+export interface Escolha { chave: string; espera: string; opcoes: string[] }
 interface Pedido { pedido: Record<string, string>; cliente: string }
-function pedidoDoCliente(o: { instrucao: string; escolhas: Escolha[]; fala: (p: Record<string, string>) => string; servir: [string, string] }): Jogo<Pedido> {
+export function pedidoDoCliente(o: { instrucao: string; escolhas: Escolha[]; fala: (p: Record<string, string>) => string; servir: [string, string] }): Jogo<Pedido> {
   return {
     nome: "Pedido do cliente",
     instrucao: o.instrucao,
@@ -294,7 +294,7 @@ function pedidoDoCliente(o: { instrucao: string; escolhas: Escolha[]; fala: (p: 
 /** Contagem ao vivo e um botão na hora certa (Padaria, Chocolateria, Doceria). */
 /** Folga para mais ou para menos ao tirar do forno. */
 export const FOLGA_DO_FORNO_MS = 2000;
-function noPonto(o: { nome: string; instrucao: string; itens: string[]; onde: string; botao: [string, string] }): Jogo<{ espera: number; pao: string }> {
+export function noPonto(o: { nome: string; instrucao: string; itens: string[]; onde: string; botao: [string, string] }): Jogo<{ espera: number; pao: string }> {
   return {
     nome: o.nome,
     instrucao: o.instrucao,

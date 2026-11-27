@@ -41,6 +41,7 @@ import { fimDoEstudo, linhaDosEstudos } from "./estudos-telas.ts";
 import { servirPrato } from "./casa.ts";
 import { telaDoPratoPronto } from "./casa-telas.ts";
 import { atributoDe } from "./acessorios-dados.ts";
+import { premioDaDiversao } from "./lazer.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 
@@ -380,6 +381,11 @@ async function seguir(i: MessageComponentInteraction | ModalSubmitInteraction, a
   // A 🍳 Cozinha de casa: as porções entram pelo placar (antes de qualquer await, para a rotina não servir junto).
   if (a.modo === "cozinha") return mostrar(await telaDoPratoPronto(cor, servirPrato(u, a.nivel), a.nivel, a.acertos));
   if (a.modo === "teste") return mostrar(fimDoTeste(a));
+  // 🎮 Lazer de diversão (src/sistemas/lazer.ts): o placar vira XP.
+  if (a.modo === "lazer") {
+    const res = RESULTADOS[a.nivel];
+    return mostrar(cartao(cor, [aviso(a.nivel === "mal" ? "aviso" : "sucesso", `${res.emoji} **${res.nome}** (${a.acertos}/3): ${premioDaDiversao(u, a.nivel)}`)], { efemera: true }));
+  }
   const res = RESULTADOS[a.nivel];
   const placar = `${res.emoji} **${res.nome}** (${a.acertos}/3)`;
   const e = empresaPorId(a.empresa);

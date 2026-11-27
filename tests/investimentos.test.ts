@@ -97,3 +97,22 @@ test("investimento antigo vira CDB de 7 dias; ficha apagada zera a carteira", ()
   assert.equal(I.carteiraDe("b").cdbs.length, 0);
   bate();
 });
+
+test("ações: quem tem a ação (ou trabalha lá) não mexe no preço gastando na loja; salário e reposição não contam", () => {
+  celular("celular_intermediario", "Celular Taiyo");
+  const e = I.EMPRESAS_DA_BOLSA()[1]!;
+  const agora = Date.now();
+  const mov = () => I.movimentoDasEmpresas(agora + 1000).get(e.id)?.dia ?? 0;
+  const antes = mov();
+  ok(I.comprar("a", I.ativoDaAcao(e.id), 5));
+  E.mover("banco:a", `empresa:${e.id}`, 10_000, "compra", "teste: bombear a ação");
+  E.mover(`empresa:${e.id}`, "mibank", 5_000, "fornecedor", "teste: repor estoque");
+  E.mover("mibank", `empresa:${e.id}`, 5_000, "caixa", "teste: caixa");
+  assert.equal(mov(), antes, "a compra de quem tem a ação não conta");
+  // Quem não tem a ação compra: conta.
+  E.mover("mibank", "banco:b", 1_000, "admin", "teste");
+  E.mover("banco:b", `empresa:${e.id}`, 1_000, "compra", "teste: cliente de verdade");
+  assert.equal(mov(), antes + 1_000);
+  ok(I.vender("a", I.ativoDaAcao(e.id), Infinity));
+  bate();
+});
