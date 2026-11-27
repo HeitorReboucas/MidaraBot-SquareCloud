@@ -18,3 +18,9 @@ test("pegarTrava liga na hora com a trava vencida e grava o processo", async () 
   await pegarTrava(42);
   assert.equal(TRAVA.pegar("bot")?.pid, 42);
 });
+
+test("pegarTrava nunca espera para sempre: passado o limite, liga mesmo com outra cópia batendo ponto", async () => {
+  TRAVA.gravar("bot", { pid: 7, batida: Date.now() });
+  await pegarTrava(43, 0);
+  assert.equal(TRAVA.pegar("bot")?.pid, 43);
+});

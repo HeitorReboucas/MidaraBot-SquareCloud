@@ -21,8 +21,11 @@ export function outraCopia(t: Trava | null | undefined, eu: number, agora: numbe
 /**
  * Espera a outra cópia sair (ou a batida dela vencer) e pega a trava. Depois bate ponto sozinha e solta ao sair.
  * Em reinício normal a cópia velha solta ao fechar e esta liga na hora; se ela morreu sem soltar, espera até 60 s.
+ * NUNCA espera para sempre: passado `esperaMax`, liga assim mesmo. A hospedagem pode manter a cópia velha viva até a
+ * nova ficar pronta, e a nova esperando a velha deixaria o bot fora do ar.
  */
-export async function pegarTrava(eu = process.pid): Promise<void> {
+export async function pegarTrava(eu = process.pid, esperaMax = VENCE_MS + 15_000): Promise<void> {
+  const inicio = Date.now();
   // O arquivo antigo não serve mais para nada: some sozinho.
   const antigo = path.join(path.dirname(ARQUIVO_BANCO), "bot.pid");
   if (ARQUIVO_BANCO !== ":memory:" && existsSync(antigo)) try { unlinkSync(antigo); } catch { /* sem permissão: ignorado, ninguém mais lê */ }
@@ -30,6 +33,10 @@ export async function pegarTrava(eu = process.pid): Promise<void> {
   for (let avisou = false; ; ) {
     const outra = outraCopia(TRAVA.pegar("bot"), eu, Date.now());
     if (!outra) break;
+    if (Date.now() - inicio >= esperaMax) {
+      console.warn(`A outra cópia (processo ${outra.pid}) não saiu em ${Math.round(esperaMax / 1000)} s: ligando assim mesmo.`);
+      break;
+    }
     if (!avisou) console.warn(`Outra cópia do bot (processo ${outra.pid}) bateu ponto há ${Math.round((Date.now() - outra.batida) / 1000)} s. Esperando ela sair...`);
     avisou = true;
     await new Promise((r) => setTimeout(r, 5_000));
