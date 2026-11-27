@@ -80,7 +80,7 @@ const ehAtributo = (c: string): c is ChaveAtributo => ATRIBUTOS.some((a) => a.ch
  * Bilhetes da loja premium (pedido do dono, 27/11/2026): compra com Onyra e o item vai para a mochila; a pessoa ativa quando quiser
  * (⏫ Ativar na ficha do item: 24 h, src/sistemas/impulsos.ts). Preço em Onyra.
  */
-export const ITENS_DA_LOJA: Readonly<Record<string, number>> = { impulso_xp: 200, impulso_ienes: 200 };
+export const ITENS_DA_LOJA: Readonly<Record<string, number>> = { impulso_xp: 250, impulso_ienes: 250 };
 
 export function comprarItemPremium(u: string, id: string): Resultado<{ nome: string }> {
   const preco = ITENS_DA_LOJA[id];
