@@ -135,7 +135,7 @@ Já funcionam (24/11/2026):
   🧖 **Relaxar** (onsen, mirante, aquário, zoológico) recupera energia e higiene; 🎮 **Diversão** (karaokê, boliche, fliperama,
   patinação, Yumeland) abre um minigame no modo "lazer" do motor e o placar dá XP (Excelente 80 ... Mal 0); 🌙 **Noite** (bar,
   clube, cinema) dá +% de XP de RP por horas (vale o mais forte). **Em dupla** (com alguém na mesma cidade): paga as duas entradas,
-  o efeito dobra para os dois e conta como encontro. Uma entrada por pessoa por lugar por dia; precisa estar na cidade; bar e clube
+  é um CONVITE no canal que a outra pessoa ACEITA (quem convidou paga as duas; na diversão joga quem aceitou), o efeito dobra para os dois e marca um encontro ali (conta só com a troca de RP, abaixo). Uma entrada por pessoa por lugar por dia; precisa estar na cidade; bar e clube
   20+. Missão diária "Divirta-se num lugar de lazer". `/admin-mundo lazer liberar`. Guia 🎟️ no grupo Mundo. **Pets: depois**
   (decisão do dono; a Ração do Pet Shop espera por eles).
 - **💞 Relacionamentos** (`src/sistemas/relacionamentos.ts` regras, `relacionamentos-telas.ts` telas `rel:*`; decidido com o dono em
@@ -145,7 +145,7 @@ Já funcionam (24/11/2026):
   🤝 Amizade → 💓 Interesse (200) → 💑 Namoro (400) → 💍 Noivado (700 + gasta a 💍 Aliança de quem pede) → 💒 Casamento (900 + 3 dias de
   noivado; notícia no MiNews). **Poliamor permitido com consentimento**: Namoro+ com outra pessoa precisa do sim dos parceiros Namoro+
   que os dois já têm. Terminar: romance volta para Amizade e a afinidade cai 200. Amizade 600+ = 🫶 Melhores amigos. **Encontro**:
-  convite para um lugar da cidade de quem convida (os dois precisam estar nessa cidade e parados); aceito, vale 2 h; os dois escrevendo RP lá = +60 de afinidade e +10% de XP por 3 h
+  convite para um lugar da cidade de quem convida (os dois precisam estar nessa cidade e parados); aceito, vale 2 h; **confirmação e interação dos dois** (pedido do dono, 27/11/2026): no lugar, um RESPONDE ao outro em até 10 min, `TROCAS_DO_ENCONTRO` = 3 vezes (A, B, A, B) = +60 de afinidade e +10% de XP por 3 h
   para os dois. **Ships**: casal (Interesse+) tem nome de ship (gerado, os dois mudam); **torcida**: qualquer um shippa qualquer par
   (menu de usuário no 💞 Relação) e há ranking. Avisos pelo MiChat (mensagem do sistema). Telas: `/perfil` → 💞 Relações (as suas,
   pedidos, convites) e o `/perfil` de alguém → 💞 Relação. `/admin-mundo relacao ver|status|afinidade`. Guia 💞 no grupo Social.

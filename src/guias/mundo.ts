@@ -272,7 +272,7 @@ export const LAZER: Guia = {
         titulo: "Como funciona",
         texto: lista([
           "No cartão fixado do lugar: **🎟️ Entrar** (da carteira; sem dinheiro nela, da conta). Precisa estar na cidade.",
-          "**💞 Em dupla**, com alguém que está na mesma cidade: paga as duas entradas, o efeito **dobra** para os dois e conta como **encontro**.",
+          "**💞 Em dupla**: convide alguém que está na mesma cidade; a pessoa **aceita** no canal, você paga as duas entradas e o efeito **dobra** para os dois (na diversão, joga quem aceitou). Trocando RP ali depois, vira **encontro**.",
           `Uma entrada por dia em cada lugar. Bar e clube: só ${num(IDADE_DA_NOITE)}+.`,
         ]),
       },

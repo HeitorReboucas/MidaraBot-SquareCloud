@@ -82,10 +82,16 @@ test("RP juntos sobe com teto por dia; encontro sobe e dá XP aos dois", () => {
   assert.equal(F.afinidadeEntre("b", "c"), F.TETO_POR_DIA.rp, "teto do dia");
   assert.ok(R.convidarEncontro("b", "c", "canal-y", "Aquário", "tokyo", t0).ok);
   assert.ok(R.aceitarEncontro("c", "b", t0 + 1000).ok);
+  // Interação dos dois: uma mensagem de cada não basta; precisa um responder ao outro (A, B, A, B).
   R.rpNoCanal("b", "canal-y", t0 + 2000);
-  assert.equal(R.rpNoCanal("c", "canal-y", t0 + 3000).length, 1, "encontro concluído");
+  assert.equal(R.rpNoCanal("c", "canal-y", t0 + 3000).length, 0, "uma de cada ainda não é encontro");
+  assert.equal(R.rpNoCanal("c", "canal-y", t0 + 4000).length, 0, "falar sozinho(a) não conta");
+  assert.equal(R.rpNoCanal("b", "canal-y", t0 + 5000).length, 0);
+  // Resposta depois de 10 min não conta como troca.
+  assert.equal(R.rpNoCanal("c", "canal-y", t0 + 5000 + R.JANELA_DO_RP_JUNTOS + 1).length, 0, "resposta atrasada não conta");
+  assert.equal(R.rpNoCanal("b", "canal-y", t0 + 5000 + R.JANELA_DO_RP_JUNTOS + 2000).length, 1, "terceira resposta: encontro concluído");
   assert.equal(F.afinidadeEntre("b", "c"), F.TETO_POR_DIA.rp + R.AFINIDADE_DO_ENCONTRO);
-  assert.equal(bonusDeXp("b", t0 + 4000), R.BUFF_DO_ENCONTRO.valor);
+  assert.equal(bonusDeXp("b", t0 + 5000 + R.JANELA_DO_RP_JUNTOS + 3000), R.BUFF_DO_ENCONTRO.valor);
 });
 
 test("telas de relações cabem no container", async () => {

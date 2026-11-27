@@ -23,7 +23,7 @@ import { caminhoDaImagem } from "./ficha/dados.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import {
-  ENCONTROS, MELHORES_AMIGOS, ORDEM, PEDIDOS, QUEDA_AO_TERMINAR, STATUS, aceitarEncontro, convidarEncontro, encontrosPara, nomeDoShip, pedidosPara, pedir, proximoPasso,
+  ENCONTROS, MELHORES_AMIGOS, ORDEM, PEDIDOS, QUEDA_AO_TERMINAR, STATUS, TROCAS_DO_ENCONTRO, aceitarEncontro, convidarEncontro, encontrosPara, nomeDoShip, pedidosPara, pedir, proximoPasso,
   rankingDeShips, relacaoEntre, relacoesDe, renomearShip, responder, shippa, shippar, terminar, torcidaDe, type Resultado,
 } from "./relacionamentos.ts";
 import { localDe } from "./viagem.ts";
@@ -135,7 +135,7 @@ export async function telaPar(u: string, alvo: string, cor: number, recado?: Rec
     notas: [
       romance ? `💘 Ship: ${r!.ship ?? nomeDoShip(u, alvo)}${fas ? ` ・ ${torcida(fas)}` : ""}` : fas ? `💘 ${torcida(fas)}` : null,
       aberto ? `📨 Pedido aberto: ${STATUS[aberto.tipo].acao.toLowerCase()} (esperando ${aberto.precisa.filter((x) => !aberto.aceitaram.includes(x)).map(nomeDe).join(", ")})` : null,
-      encontro && encontro.ate > Date.now() ? `🌸 Encontro em ${encontro.lugar}: ${encontro.aceito ? "aceito, escrevam o RP lá" : "esperando resposta"}` : null,
+      encontro && encontro.ate > Date.now() ? `🌸 Encontro em ${encontro.lugar}: ${encontro.aceito ? `confirmado ・ respostas ${encontro.trocas ?? 0}/${TROCAS_DO_ENCONTRO} (troquem RP lá, um respondendo ao outro)` : "esperando a outra pessoa aceitar"}` : null,
       prox ? `${STATUS[prox].emoji} Próximo passo: ${STATUS[prox].acao.toLowerCase()} (afinidade ${STATUS[prox].afinidade}${prox === "noivado" ? " e a Aliança" : prox === "casamento" ? " e 3 dias de noivado" : ""})` : null,
     ].filter((x): x is string => !!x),
     familia: familiaNaImagem(u, alvo),
