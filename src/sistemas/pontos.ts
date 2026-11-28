@@ -8,6 +8,7 @@ import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "
 import { colecao, transacao, type Colecao } from "../data/banco.ts";
 import { ATRIBUTOS, INICIAL_ANTES_DA_RARIDADE, POTENCIAL_X, STATUS_DE_COMBATE, racaPorChave, reescalarPotencial, type Atributos, type ChaveAtributo, type ChaveOrdinaria } from "../data/racas.ts";
 import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, menu, rodape, type Payload, type TipoAviso } from "../ui/container.ts";
+import { COR_PESSOAL_PADRAO } from "../ui/banner.ts";
 import { desenharConfirmarPonto, desenharPontos, type Consequencia } from "../ui/pontos-imagem.ts";
 import { atributoDe } from "./acessorios-dados.ts";
 import { segundosDoEscritorio } from "./casa-efeitos.ts";
@@ -80,7 +81,7 @@ export function consequenciasDoPonto(f: Ficha, at: ChaveAtributo): Consequencia[
   return lista;
 }
 
-export async function telaPontos(f: Ficha, recado?: { tipo: TipoAviso; frase: string }, cor: number = COR.personagens): Promise<Payload> {
+export async function telaPontos(f: Ficha, recado?: { tipo: TipoAviso; frase: string }, cor: number = COR_PESSOAL_PADRAO): Promise<Payload> {
   const p = progressoDe(f.usuario);
   const livres = pontosLivres(p);
   const n = nivelDe(p.xp);
@@ -111,7 +112,7 @@ export async function telaPontos(f: Ficha, recado?: { tipo: TipoAviso; frase: st
   ], { anexos: [webp(img, "pontos.webp")], efemera: true, modulo: "perfil" });
 }
 
-async function telaConfirmar(f: Ficha, atributo: ChaveAtributo, cor: number = COR.personagens): Promise<Payload> {
+async function telaConfirmar(f: Ficha, atributo: ChaveAtributo, cor: number = COR_PESSOAL_PADRAO): Promise<Payload> {
   const at = ATRIBUTOS.find((x) => x.chave === atributo)!;
   const consequencias = consequenciasDoPonto(f, atributo);
   const img = await desenharConfirmarPonto(cor, {

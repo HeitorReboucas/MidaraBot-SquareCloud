@@ -21,6 +21,11 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { pngDoEmoji } from "./icone.ts";
 
+/** Cor pessoal de quem NÃO tem cargo de cor, ou tem uma que não dá para desenhar (White, Black): azul-acinzentado, unissex
+ *  (pedido do dono, 28/11/2026; antes caía no rosa e as telas pessoais saíam todas rosa). */
+export const COR_PESSOAL_PADRAO = 0x7c9cc0;
+export const HEX_PESSOAL_PADRAO = "#7C9CC0";
+
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const FONTE = {
   arquivo: path.join(RAIZ, "assets", "fontes", "MPLUSRounded1c-ExtraBold.ttf"),

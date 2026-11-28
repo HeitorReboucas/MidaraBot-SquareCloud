@@ -264,7 +264,9 @@ Já funcionam (24/11/2026):
 - **Cor pessoal** (`src/sistemas/cor-pessoal.ts`, pedido do dono 25/11/2026): tela que fala do SEU personagem
   (`/perfil`, mochila, ficha do item, consumir, descartar, a mochila no painel da equipe) sai com a barra na
   **cor do cargo de cor** do dono da ficha; a imagem do `/perfil` também. O banner da mochila (scrapbook,
-  desenhado na hora com o nome do personagem) usa essa cor; cor neutra (branco, cinza, preto) fica no rosa.
+  desenhado na hora com o nome do personagem) usa essa cor. **Sem cargo de cor**, ou com uma que não dá para desenhar
+  (White, Black; no banner, também o cinza), a cor é o **azul-acinzentado** `COR_PESSOAL_PADRAO` (`src/ui/banner.ts`; pedido do
+  dono, 28/11/2026: antes era rosa e as telas pessoais saíam todas rosa).
 - **Telas da mochila** (molde: o inventário do One Piece, melhorado): 🏠 visão geral (banner, retrato, Mi-Yens,
   fome/sede, bolsos com a contagem, mais raros), 🗂️ um bolso por vez e a ficha do item (ícone grande, raridade,
   mecânica em números, Consumir, Descartar, Voltar). **O bolso é uma IMAGEM de inventário de jogo** (pedido do dono,

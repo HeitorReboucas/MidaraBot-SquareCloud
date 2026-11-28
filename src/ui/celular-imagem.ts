@@ -2,7 +2,8 @@
 // com relógio de Brasília, saudação e os 9 apps numa grade 3 × 3 (contador de notificação; cadeado no que o tier
 // não libera). UM VISUAL POR TIER (pedido do dono):
 //   - I  Básico:        aparelho antigo, cinza, bordas grossas, botão físico; papel de parede liso; ícones pixelados.
-//   - II Popular:       plástico colorido na cor do jogador, listras e adesivos de coração no papel de parede.
+//   - II Popular:       plástico colorido na cor do jogador, listras e adesivos de estrela e raio no papel de parede
+//                        (eram corações até 28/11/2026; o dono pediu o visual unissex).
 //   - III Intermediário: moderno, na cor do jogador, poá e sakuras; um WIDGET pequeno (onde está e o trabalho).
 //   - IV Top de linha:  borda dourada, ilha dinâmica, papel de parede escuro com brilhos, WIDGET completo, barras de
 //                        fome/sede/energia e uma DOCA com os apps principais.
@@ -72,11 +73,18 @@ async function app(a: AppNaTela, c: Celula, pecas: Peca[], corRotulo: string | n
   return svg;
 }
 
-/** Grade 3 × N centralizada na largura da tela. */
-const grade = (x0: number, largura: number, y0: number, lado: number, passoY: number) => (n: number): Celula => {
-  const gap = (largura - lado * 3) / 4;
-  return { x: Math.round(x0 + gap + (n % 3) * (lado + gap)), y: y0 + Math.floor(n / 3) * passoY, lado };
+/** Grade 3 × N centralizada na largura da tela. Com `total` e `yMax`, as linhas se aproximam para a última (ícone + nome)
+ *  terminar antes de `yMax` (28/11/2026: o MiFans, 10º app, abria uma 4ª linha e saía cortado no Hoshi, no Tsuki e no Taiyo). */
+const grade = (x0: number, largura: number, y0: number, lado: number, passoY: number, total = 9, yMax = Infinity) => {
+  const linhas = Math.ceil(total / 3);
+  const passo = linhas > 1 ? Math.min(passoY, Math.floor((yMax - y0 - lado - ROTULO) / (linhas - 1))) : passoY;
+  return (n: number): Celula => {
+    const gap = (largura - lado * 3) / 4;
+    return { x: Math.round(x0 + gap + (n % 3) * (lado + gap)), y: y0 + Math.floor(n / 3) * passo, lado };
+  };
 };
+/** Altura do nome embaixo do ícone (8 de folga + a linha). */
+const ROTULO = 36;
 
 async function centro(t: string, tam: number, cor: string, y: number, pecas: Peca[], max = 440): Promise<void> {
   const r = await caber(semEmoji(t) || " ", tam, max, cor);
@@ -104,7 +112,7 @@ async function basico(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
   const corpo = "#6B7080";
   const escuro = "#3A3D45";
   const pecas: Peca[] = [];
-  const cel = grade(82, 436, 404, 100, 196);
+  const cel = grade(82, 436, 404, 100, 196, d.apps.length, 1050);
   const quadros: string[] = [];
   for (const [n, a] of d.apps.entries()) quadros.push(await app(a, cel(n), pecas, escuro, "#FFFFFF", 0.85, true));
   const papel = d.papel ? await imagemDoPapel(d.papel, 82, 110, 436, 948, true) : "";
@@ -133,8 +141,19 @@ async function basico(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
 
 // ---------------- II · Popular: plástico colorido, listras e adesivos ----------------
 
-function coracao(x: number, y: number, r: number, cor: string, giro = 0): string {
-  return `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${r / 10})"><path d="M0 4 C -6 -4 -14 2 -8 8 L 0 15 L 8 8 C 14 2 6 -4 0 4 Z" fill="${cor}" stroke="#FFFFFF" stroke-width="2"/></g>`;
+/** Adesivo de estrela gordinha (5 pontas arredondadas pelo traço), com borda branca de adesivo. */
+function estrela(x: number, y: number, r: number, cor: string, giro = 0): string {
+  const pts = Array.from({ length: 10 }, (_, n) => {
+    const a = (Math.PI / 5) * n - Math.PI / 2;
+    const raio = n % 2 ? 0.48 : 1;
+    return `${(Math.cos(a) * raio * 10).toFixed(2)},${(Math.sin(a) * raio * 10).toFixed(2)}`;
+  }).join(" ");
+  return `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${r / 10})"><polygon points="${pts}" fill="${cor}" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/></g>`;
+}
+
+/** Adesivo de raio, com borda branca de adesivo. */
+function raio(x: number, y: number, r: number, cor: string, giro = 0): string {
+  return `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${r / 10})"><path d="M2 -11 L-7 2 L-1 2 L-3 11 L7 -2 L1 -2 Z" fill="${cor}" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/></g>`;
 }
 
 async function popular(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
@@ -143,7 +162,7 @@ async function popular(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
   // Sobre foto, o texto fica branco (com o véu escuro por baixo).
   const tinta = papel ? "#FFFFFF" : escuro;
   const pecas: Peca[] = [];
-  const cel = grade(72, 456, 416, 100, 196);
+  const cel = grade(72, 456, 416, 100, 196, d.apps.length, 1080);
   const quadros: string[] = [];
   for (const [n, a] of d.apps.entries()) quadros.push(await app(a, cel(n), pecas, tinta, "#FFFFFF", 0.9));
   pecas.push({ input: (await texto("MidaraNet 4G", 18, tinta)).input, left: 92, top: 82 });
@@ -162,7 +181,7 @@ async function popular(d: DadosDaTelaInicial, cor: string): Promise<Buffer> {
     <rect x="66" y="60" width="468" height="1036" rx="30" fill="${escuro}"/>
     <g clip-path="url(#tela)">
       ${papel ? `${papel}${veuEscuro(72, 66, 456, 1024)}` : `<rect x="72" y="66" width="456" height="1024" fill="${tom(cor, 0.5)}"/>${listras}
-      ${coracao(470, 340, 26, tom(cor, -0.1), 15)}${coracao(120, 1050, 20, "#FFFFFF", -12)}${coracao(140, 350, 14, "#FFFFFF", -20)}
+      ${estrela(468, 344, 26, "#F6D77A", 15)}${raio(112, 168, 22, tom(cor, -0.15), -12)}${estrela(140, 350, 13, "#FFFFFF", -20)}
       ${sakura(480, 1040, 22, 10, "#FFFFFF", tom(cor, 0.2), 0.8)}${brilho(420, 120, 9, "#FFFFFF")}`}
       ${bateria(470, 82, tinta)}${sinal(432, 80, tinta)}
       ${quadros.join("")}
@@ -181,7 +200,7 @@ async function intermediario(d: DadosDaTelaInicial, cor: string): Promise<Buffer
   const pecas: Peca[] = [];
   const linhas = (d.widget ?? []).slice(0, 2);
   const y0 = linhas.length ? 470 : 400;
-  const cel = grade(56, 488, y0, 100, 184);
+  const cel = grade(56, 488, y0, 100, 184, d.apps.length, 1042);
   const quadros: string[] = [];
   for (const [n, a] of d.apps.entries()) quadros.push(await app(a, cel(n), pecas, tinta, "#FFFFFF", 0.92));
   pecas.push({ input: (await texto(d.hora, 22, tinta)).input, left: 92, top: 56 });

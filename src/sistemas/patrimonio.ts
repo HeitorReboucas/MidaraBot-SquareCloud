@@ -11,6 +11,7 @@
 
 import { AttachmentBuilder, ButtonStyle } from "discord.js";
 import { botao, cartao, COR, imagem, linha, rodape, type Payload } from "../ui/container.ts";
+import { COR_PESSOAL_PADRAO } from "../ui/banner.ts";
 import { desenharVitrine, type FundoDoPatrimonio, type ImovelNaVitrine, type Vitrine } from "../ui/patrimonio-imagem.ts";
 import { itemPorId } from "../data/itens.ts";
 import { COMODOS } from "../data/comodos.ts";
@@ -163,7 +164,7 @@ function vitrineEmTexto(v: Vitrine): string {
 const ARQUIVO_VITRINE = "patrimonio.webp";
 
 /** Tela do patrimônio (efêmera). `dono`: quem vê é o dono (aparecem conta, investimento e o total). */
-export async function telaPatrimonio(f: Ficha, { dono = false, cor = COR.personagens, agora = Date.now() }: { dono?: boolean; cor?: number; agora?: number } = {}): Promise<Payload> {
+export async function telaPatrimonio(f: Ficha, { dono = false, cor = COR_PESSOAL_PADRAO, agora = Date.now() }: { dono?: boolean; cor?: number; agora?: number } = {}): Promise<Payload> {
   const u = f.usuario;
   const v = vitrineDe(f, dono, agora);
   const png = await desenharVitrine(cor, v);

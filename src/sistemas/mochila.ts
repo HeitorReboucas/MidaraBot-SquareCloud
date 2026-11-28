@@ -24,6 +24,7 @@ import { anexos, type Anexos } from "../ui/icone.ts";
 import { botaoDoGuia } from "../guias/atalho.ts";
 import { NOME_DO_FUNDO, POR_TELA, desenharInventario, type FundoDaBolsa } from "../ui/mochila-imagem.ts";
 import { desenharCapa } from "../ui/banner-estilos.ts";
+import { COR_PESSOAL_PADRAO } from "../ui/banner.ts";
 import { CATEGORIAS_DE_ITEM, RARIDADES, categoriaPorChave, consumivel, itemPorId, type ChaveCategoria, type ItemDoCatalogo, type Raridade } from "../data/itens.ts";
 import { corDeDestaque, corDoMembro, corDoUsuario } from "./cor-pessoal.ts";
 import { DEBUFFS, NECESSIDADES, consumir, danoDe, debuffsDe, energiaDe, higieneDe, necessidadesDe, textoDoCorpo, vidaDe, vidaMaximaDe, type Necessidades } from "./necessidades.ts";
@@ -409,7 +410,7 @@ function bolsos(m: Mochila): string {
 /** Tela da mochila (efêmera): a visão geral ou um bolso. */
 export async function telaMochila(
   f: Ficha, m: Mochila,
-  { dono = false, recado, extras = [], vista = "geral", pagina = 0, nav = `mochila:nav:${f.usuario}`, cor = COR.personagens, consumo }: OpcoesDaMochila = {},
+  { dono = false, recado, extras = [], vista = "geral", pagina = 0, nav = `mochila:nav:${f.usuario}`, cor = COR_PESSOAL_PADRAO, consumo }: OpcoesDaMochila = {},
 ): Promise<Payload> {
   const a = anexos();
   const capa = a.incluir(await capaDaMochila(f, cor));
@@ -502,7 +503,7 @@ function numerosDoItem(c: ItemDoCatalogo): string[] {
 /** Ficha de UM item: ícone grande, raridade, o que faz e as ações. */
 export async function telaItem(
   f: Ficha, m: Mochila, nome: string,
-  { dono = false, recado, extras = [], vista = "todas", pagina = 0, nav = `mochila:nav:${f.usuario}`, cor = COR.personagens, consumo }: OpcoesDaMochila = {},
+  { dono = false, recado, extras = [], vista = "todas", pagina = 0, nav = `mochila:nav:${f.usuario}`, cor = COR_PESSOAL_PADRAO, consumo }: OpcoesDaMochila = {},
 ): Promise<Payload> {
   const x = acharItem(m, nome);
   if (!x) return telaMochila(f, m, { dono, recado: recado ?? { tipo: "erro", frase: "Esse item não está mais na mochila." }, vista, pagina, nav, cor, extras, ...(consumo ? { consumo } : {}) });

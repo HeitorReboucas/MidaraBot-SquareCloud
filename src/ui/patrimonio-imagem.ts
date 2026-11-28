@@ -9,7 +9,7 @@
 // A cor do cargo fica nas abas das seções, nos selos e nas barras.
 
 import sharp from "sharp";
-import { brilho, sakura, texto, tom } from "./banner.ts";
+import { HEX_PESSOAL_PADRAO, brilho, sakura, texto, tom } from "./banner.ts";
 import { corDaTela, escrever, escreverDireita, linhaQueCabe, porIcone, type Tela } from "./celular-kit.ts";
 
 export type FundoDoPatrimonio = "rua" | "apartamento" | "casa" | "mansao";
@@ -88,9 +88,10 @@ const nuvem = (x: number, y: number) =>
 
 function material(fundo: FundoDoPatrimonio, A: number): Material {
   if (fundo === "mansao") {
+    // Salão azul-noite com o dourado (era vinho até 28/11/2026: o dono pediu o visual unissex).
     const ouro = "#E6BE62";
     return {
-      defs: `<linearGradient id="fd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A2443"/><stop offset="1" stop-color="#4A1229"/></linearGradient>
+      defs: `<linearGradient id="fd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F4A63"/><stop offset="1" stop-color="#1B2B3D"/></linearGradient>
         <pattern id="mat" width="48" height="48" patternUnits="userSpaceOnUse">
           <path d="M24 6 L34 24 L24 42 L14 24 Z" fill="none" stroke="${ouro}" stroke-width="1.6" opacity="0.35"/><circle cx="24" cy="24" r="3" fill="${ouro}" opacity="0.4"/>
           <circle cx="0" cy="0" r="2.4" fill="${ouro}" opacity="0.4"/><circle cx="48" cy="48" r="2.4" fill="${ouro}" opacity="0.4"/></pattern>`,
@@ -118,11 +119,11 @@ function material(fundo: FundoDoPatrimonio, A: number): Material {
       enfeites: relogio(66, 62) + quadro(L - 66, 62),
     };
   }
-  // Rua ao anoitecer: céu em degradê, estrelinhas e a lua.
+  // Rua ao anoitecer: céu em degradê até o pôr do sol pêssego, estrelinhas e a lua.
   const estrelas = [[40, 140], [L - 40, 170], [52, 300], [L - 52, 360], [36, 520], [L - 36, 600], [48, 760], [L - 48, 860]]
     .filter(([, y]) => y! < A - 40).map(([x, y]) => brilho(x!, y!, 6, "#FFF4C2", 0.8)).join("");
   return {
-    defs: `<linearGradient id="fd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B3470"/><stop offset="0.55" stop-color="#7A5C9E"/><stop offset="1" stop-color="#F2A7C3"/></linearGradient>`,
+    defs: `<linearGradient id="fd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B3470"/><stop offset="0.55" stop-color="#7A5C9E"/><stop offset="1" stop-color="#F6C29A"/></linearGradient>`,
     base: `<rect x="4" y="4" width="${L - 8}" height="${A - 8}" rx="40" fill="url(#fd)"/>${estrelas}
       <rect x="4" y="4" width="${L - 8}" height="${A - 8}" rx="40" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.5"/>`,
     enfeites: lua(66, 60, 24) + brilho(L - 66, 60, 14, "#FFF4C2"),
@@ -248,7 +249,7 @@ export async function desenharVitrine(corNumero: number, v: Vitrine): Promise<Bu
     const nome = await linhaQueCabe(ve.nome, 20, lv - 24, t.escuro);
     t.pecas.push({ input: nome.input, left: Math.round(x + lv / 2 - nome.w / 2), top: yc + 130 });
     if (ve.valor) {
-      const val = await linhaQueCabe(ve.valor, 18, lv - 24, cor === "#E58FB5" ? t.suave : tom(cor, -0.3));
+      const val = await linhaQueCabe(ve.valor, 18, lv - 24, cor === HEX_PESSOAL_PADRAO ? t.suave : tom(cor, -0.3));
       t.pecas.push({ input: val.input, left: Math.round(x + lv / 2 - val.w / 2), top: yc + 156 });
     }
     const det = await linhaQueCabe(ve.detalhe, 14, lv - 20, t.suave);

@@ -3,7 +3,8 @@
 ## Tema
 a Discord roleplay server set in modern-day Japan, slice of life: school, friendships, romance, work and city life
 (cafés, train stations, shrines, beaches, karaoke). Cozy and cute, never fantasy, medieval or combat. The visual
-identity is PINK, in the old "Amino" aesthetic: kawaii stickers, sakura petals, ribbon bows, sparkles and little hearts.
+identity is SOFT VARIED PASTELS (mint, baby blue, lilac, peach, butter yellow, sage, cream, with pink as just one of
+the tones), unisex, in the old "Amino" aesthetic: kawaii stickers, sparkles and small decorative motifs.
 
 ## Pasta e nomes
 - Pasta dos ícones prontos: `assets/emojis/`
@@ -17,9 +18,10 @@ identity is PINK, in the old "Amino" aesthetic: kawaii stickers, sakura petals, 
 - Cute kawaii sticker icon, a single object centered, filling about 80% of a square 1:1 canvas.
 - Bold clean dark-berry outline (#6E1D47), flat pastel colors with soft cel shading (base, shadow, highlight) and one
   small white shine, puffy rounded shapes, and a thin white sticker border outside the outline.
-- Palette: sakura pink #F7A1C4, hot pink #FF4FA3, lavender #C39BEA, cream #FFF3F8, butter yellow #FDF1A1,
-  mint #98E5C1; other colors only when the subject needs them (a torii is still red-orange, a bridge still has its color),
-  always slightly pastel.
+- Colors: the subject's own natural colors (a torii is red-orange, a bridge has its color, a keyboard is grey), always
+  slightly pastel. For symbols and interface icons with no natural color, pick from the varied pastels: mint #98E5C1,
+  baby blue #A9CFF0, lilac #C39BEA, peach #FFC8A8, butter yellow #FDF1A1, sage #B7CFA6, cream #FFF8EC. Do NOT
+  default to pink: pink only if the subject is really pink (sakura, strawberry) or is about love.
 - Keep it simple and chunky: no tiny details, no thin lines. Never use pure white as a large fill (use cream #FFF3F8).
 - Must stay readable when shrunk to 32 pixels (and ideally 20).
 - Transparent background (PNG with alpha): no color, gradient, shadow, glow, floor, frame or checkerboard behind it.
@@ -44,8 +46,9 @@ câmera, fechadura, pino do mapa, check do sucesso, tela do videogame). Os antig
   `rp_mascote.png`. Só cabeça e ombros, fofa, nada sexualizado, sem copo na mão.
 - **Pessoas genéricas** (grupo, moradores, funcionário, homem/mulher): silhuetas lisas, sem rosto.
 
-### Rosa só onde faz sentido (regra do dono, 25/11/2026)
-O rosa é da IDENTIDADE (sakura, laço, coração, banners, símbolos do servidor). Objeto com cor de verdade usa
+### Rosa só onde faz sentido (regra do dono, 25/11/2026; pastéis variados e unissex desde 27/11/2026)
+O rosa é UM dos tons do servidor, não a cor padrão: sakura, coração, morango e o que é rosa de verdade. Ícone de
+interface ou símbolo sem cor própria (menos, erro, novidade, calendário, conversa, brilho) usa os pastéis variados. Objeto com cor de verdade usa
 a cor de verdade: câmera grafite, farmácia branca e azul, hospital branco, mapa de papel, casa bege com
 telhado escuro. Nada de pintar de rosa o que não é rosa. Os antigos rosa sem motivo foram repintados no
 lote 19 (mesmo desenho, paleta natural).
@@ -60,7 +63,8 @@ O motivo pequeno (pétala, laço, brilho, coração) é opcional em item, e na V
 
 ## Vibe (conferir antes de mostrar ao dono)
 - Parece adesivo fofo de caderno, não emoji de celular nem clip-art.
-- Combina com os banners (`assets/banners/*.webp`): mesmo rosa, mesmo clima pastel.
+- Combina no TRAÇO com os ícones vizinhos (contorno, sombreado, brilho, adesivo), no clima pastel; a cor não precisa
+  ser rosa (telas novas e ícones em pastéis variados, pedido do dono de 27/11/2026).
 - Lê bem no disco BRANCO do medalhão do banner e no fundo escuro do Discord.
 - Japão moderno e cotidiano: nada de fantasia, arma ou combate.
 

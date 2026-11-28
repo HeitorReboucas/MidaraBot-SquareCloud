@@ -18,7 +18,7 @@ import { linhaDeCombate } from "./combate.ts";
 import { telaCombate } from "./combate-tela.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { desenharFicha, type DadosDaImagem } from "../ui/ficha-imagem.ts";
-import { semEmoji } from "../ui/banner.ts";
+import { COR_PESSOAL_PADRAO, semEmoji } from "../ui/banner.ts";
 import { empresaPorId } from "../data/empresas.ts";
 import { cursoPorId } from "../data/estudos.ts";
 import { cargosDe, empregoDe } from "./empregos.ts";
@@ -74,7 +74,7 @@ function etiquetasDaImagem(u: string): DadosDaImagem["etiquetas"] {
 }
 
 /** A imagem da ficha (PNG), na cor do cargo de cor do dono. */
-export function imagemDaFicha(f: Ficha, cor: number = COR.personagens): Promise<Buffer> {
+export function imagemDaFicha(f: Ficha, cor: number = COR_PESSOAL_PADRAO): Promise<Buffer> {
   const raca = racaPorChave(f.raca);
   return desenharFicha({
     nome: f.nome,
@@ -98,7 +98,7 @@ function avisosDoPerfil(f: Ficha): string | null {
   ].filter(Boolean).join("\n") || null;
 }
 
-export async function telaPerfil(f: Ficha, cor: number = COR.personagens, dono = false, quemVe?: string): Promise<Payload> {
+export async function telaPerfil(f: Ficha, cor: number = COR_PESSOAL_PADRAO, dono = false, quemVe?: string): Promise<Payload> {
   const arquivo = new AttachmentBuilder(await imagemDaFicha(f, cor), { name: "perfil.png" });
   const cidade = cidadePorChave(f.cidade);
   const avisos = avisosDoPerfil(f);
@@ -147,7 +147,7 @@ export const semFicha = (usuario: string, proprio: boolean): Payload =>
     : `<@${usuario}> ainda não tem ficha aprovada.`)], { efemera: true, modulo: "perfil" });
 
 /** Tela do perfil de `usuario` (ou o aviso de que não tem ficha). `cor`: a do cargo de cor do dono (corDoMembro). */
-export async function perfilDe(usuario: string, quemVe: string, cor: number = COR.personagens): Promise<Payload> {
+export async function perfilDe(usuario: string, quemVe: string, cor: number = COR_PESSOAL_PADRAO): Promise<Payload> {
   const f = FICHAS.pegar(usuario);
   return f ? telaPerfil(f, cor, usuario === quemVe, quemVe) : semFicha(usuario, usuario === quemVe);
 }

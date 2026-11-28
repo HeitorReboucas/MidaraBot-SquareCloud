@@ -9,7 +9,7 @@
 
 import { readFileSync } from "node:fs";
 import sharp from "sharp";
-import { brilho, caber, hex, paragrafo, sakura, semEmoji, texto, tom, type TextoDesenhado } from "./banner.ts";
+import { HEX_PESSOAL_PADRAO, brilho, caber, hex, paragrafo, sakura, semEmoji, texto, tom, type TextoDesenhado } from "./banner.ts";
 import { pngDoEmoji } from "./icone.ts";
 
 export const L = 600;
@@ -32,7 +32,7 @@ export function luz(cor: string): number {
 /** A cor da tela: neutra demais (branco/preto) fica no rosa. */
 export function corDaTela(cor: number): string {
   const base = hex(cor);
-  return luz(base) > 0.78 || luz(base) < 0.12 ? "#E58FB5" : base;
+  return luz(base) > 0.78 || luz(base) < 0.12 ? HEX_PESSOAL_PADRAO : base;
 }
 
 /** Escapa texto que vai dentro de SVG. */
