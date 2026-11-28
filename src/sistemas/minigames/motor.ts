@@ -32,10 +32,15 @@ export const escolher = <T>(lista: readonly T[], sorte: Sorte): T => lista[Math.
 export const embaralhar = <T>(lista: readonly T[], sorte: Sorte): T[] =>
   lista.map((x) => [sorte(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
 
-export type Resposta =
+export type Resposta = (
   | { tipo: "botao"; valor: string }
   | { tipo: "menu"; valores: Record<string, readonly string[]> }
-  | { tipo: "form"; campos: Record<string, string | readonly string[]> };
+  | { tipo: "form"; campos: Record<string, string | readonly string[]> }
+) & {
+  /** O lance da tela em que a pessoa clicou (o `~N` no fim do id, `comLance` em tela.ts). Diferente do da partida = clique
+   *  numa tela velha (clique duplo, ou a tela nova ainda subia): é ignorado, em vez de julgado como o passo seguinte. */
+  lance?: number;
+};
 
 /** fim: a rodada acabou (certa ou não). continua: o jogo andou um passo dentro da rodada (sequências). */
 /** `motivo`: o que deu errado, em poucas palavras (vira o recado da próxima tela no lugar de "Errou essa"). */
@@ -92,6 +97,10 @@ export interface Partida {
   esperando?: boolean;
   /** 0, 1 ou 2 (pelo cargo; partidas antigas não têm = 0). */
   dificuldade?: number;
+  /** Quantas vezes a rodada foi sorteada (rodada nova ou outra chance): vai no id dos botões, para o clique numa tela de
+   *  uma rodada que já passou não contar. Dentro da rodada não muda: clicar rápido (+100 g três vezes, a faca duas vezes
+   *  para cima) é de propósito. Jogo que muda os botões no meio da rodada se protege sozinho (o giro da barraca). */
+  lance?: number;
 }
 
 /** Coleção "partidas": a partida em andamento de cada pessoa (uma por vez). */
@@ -164,12 +173,15 @@ export function responder(usuario: string, r: Resposta, agora = Date.now(), sort
   const p = PARTIDAS.pegar(usuario);
   const jogo = p && jogoDa(p.empresa);
   if (!p || !jogo) return { estado: "sem-partida" };
+  // Clique numa tela de outra rodada: nada acontece (a tela de agora é redesenhada, sem recado).
+  if (r.lance != null && r.lance !== (p.lance ?? 0)) return { estado: "continua", partida: p };
+  const lance = (p.lance ?? 0) + 1;
   const atrasou = agora > p.prazo;
   const v: Veredito = atrasou ? { fim: true, certo: false } : jogo.julgar(p.dados, r, agora, contexto(p));
   if (!v.fim) return { estado: "continua", partida: PARTIDAS.gravar(usuario, { ...p, dados: v.dados }) };
   // Errou (ou o tempo acabou) com margem: outra chance na mesma rodada, com outra situação.
   if (!v.certo && p.perdoes > 0) {
-    const novo = { ...p, perdoes: p.perdoes - 1, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte, p.dados, p.dificuldade ?? 0), escolhas: {} };
+    const novo = { ...p, lance, perdoes: p.perdoes - 1, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte, p.dados, p.dificuldade ?? 0), escolhas: {} };
     const erro = atrasou ? "O tempo acabou" : v.motivo ?? "Não foi dessa vez";
     return { estado: "continua", partida: PARTIDAS.gravar(usuario, novo), recado: `${erro}, mas o seu atributo te deu outra chance!` };
   }
@@ -180,7 +192,7 @@ export function responder(usuario: string, r: Resposta, agora = Date.now(), sort
     PARTIDAS.apagar(usuario);
     return { estado: "fim", empresa: p.empresa, modo: p.modo, nivel: nivelPelosAcertos(acertos), acertos, resultados };
   }
-  const prox = { ...p, rodada, acertos, resultados, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte, p.dados, p.dificuldade ?? 0), escolhas: {} };
+  const prox = { ...p, lance, rodada, acertos, resultados, inicio: agora, prazo: agora + p.segundos * 1000, dados: jogo.sortear(sorte, p.dados, p.dificuldade ?? 0), escolhas: {} };
   const recado = v.certo ? "Certo!" : atrasou ? "O tempo acabou." : v.motivo ? `${v.motivo}.` : "Errou essa.";
   return { estado: "continua", partida: PARTIDAS.gravar(usuario, prox), recado, acertou: v.certo && !atrasou };
 }

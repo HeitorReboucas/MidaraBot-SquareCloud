@@ -78,6 +78,7 @@ const karaoke: Jogo<Karaoke> = {
   },
   julgar(d, r) {
     if (d.vendo) return umaDe(r, "b") === "pronto" ? passo({ ...d, vendo: false }) : passo(d);
+    if (umaDe(r, "b") === "pronto") return passo(d); // clique duplo no "Decorei!": não é um trecho
     const t = d.botoes[Number(umaDe(r, "b"))] ?? "";
     const v: readonly string[] = VERSOS[d.verso]!;
     if (t !== v[d.feitos]) return { fim: true, certo: false, motivo: v.includes(t) ? "Atravessou a letra" : "Esse trecho era de outra música" };
@@ -190,6 +191,7 @@ const fliperama: Jogo<Combo> = {
   julgar(d, r, _agora, ctx) {
     const v = umaDe(r, "b");
     if (d.vendo) return v === "pronto" ? passo({ ...d, vendo: false }) : passo(d);
+    if (v === "pronto") return passo(d); // clique duplo no "Decorei!": não é um golpe
     const combo = d.combo.slice(0, tamanhoDoCombo(ctx.rodada));
     if (Number(v) !== combo[d.feitos]) return { fim: true, certo: false, motivo: `O golpe ${d.feitos + 1} era ${GOLPES[combo[d.feitos]!]![1].toLowerCase()}` };
     return d.feitos + 1 >= combo.length ? fim(true) : passo({ ...d, feitos: d.feitos + 1 });

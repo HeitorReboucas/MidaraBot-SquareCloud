@@ -308,3 +308,33 @@ test("estudos: os 5 jogos (vestibular e provas) saem com a cena do cartão e cab
     assert.equal(tela.files?.length, 1, `${id}: com a cena`);
   }
 });
+
+test("clique numa tela velha (clique duplo, ou a tela nova ainda subindo) é ignorado: o id leva o lance", async () => {
+  const { tirarLance } = await import("../src/sistemas/minigames/tela.ts");
+  const e = EMPRESAS[0]!;
+  ficha("lance", 3);
+  const p = M.iniciarPartida("lance", e.id, "turno", Date.now())!;
+  const ids = JSON.stringify((await telaDoMinigame(p, 0xd9659f)).components.map((c) => c.toJSON())).match(/"custom_id":"mg:[^"]*"/g) ?? [];
+  assert.ok(ids.length && ids.every((id) => /~0"$/.test(id)), "todo id do jogo sai com o lance da tela");
+  assert.deepEqual(tirarLance("mg:b:3~5"), ["mg:b:3", 5]);
+  assert.deepEqual(tirarLance("mg:b:3"), ["mg:b:3", undefined]);
+  const r1 = M.responder("lance", { ...botao("resposta-errada"), lance: 0 });
+  assert.equal(r1.estado, "continua");
+  const depois = M.PARTIDAS.pegar("lance")!;
+  assert.equal(depois.lance, 1);
+  // O mesmo clique de novo (a tela de antes): nada muda.
+  const r2 = M.responder("lance", { ...botao("resposta-errada"), lance: 0 });
+  assert.equal(r2.estado, "continua");
+  assert.deepEqual(M.PARTIDAS.pegar("lance"), depois);
+  M.PARTIDAS.apagar("lance");
+});
+
+test("dentro da rodada o lance não muda: clicar rápido (+100 g várias vezes) conta todas", () => {
+  ficha("balanca", 3);
+  assert.ok(M.iniciarPartida("balanca", "mercado", "turno", Date.now()));
+  for (let n = 0; n < 3; n++) assert.equal(M.responder("balanca", { ...botao("100"), lance: 0 }).estado, "continua");
+  const d = M.PARTIDAS.pegar("balanca")!;
+  assert.equal(d.lance ?? 0, 0);
+  assert.equal((d.dados as { peso: number }).peso, 300);
+  M.PARTIDAS.apagar("balanca");
+});

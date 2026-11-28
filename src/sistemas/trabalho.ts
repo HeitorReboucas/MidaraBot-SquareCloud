@@ -31,7 +31,7 @@ import {
   PARTIDAS, RESULTADOS, dificuldadeDoCargo, donoDoJogo, guardarEscolha, iniciarPartida, jogoDa, passouNaEntrevista, responder, type Andamento, type Resposta,
 } from "./minigames/motor.ts";
 import { impedimento } from "./necessidades.ts";
-import { telaDoMinigame, vantagemDoAtributo } from "./minigames/tela.ts";
+import { telaDoMinigame, tirarLance, vantagemDoAtributo } from "./minigames/tela.ts";
 import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
 import { racaPorChave } from "../data/racas.ts";
 import { ienes, retratoDe } from "./mochila.ts";
@@ -353,16 +353,17 @@ async function cliqueNoMinigame(i: MessageComponentInteraction): Promise<void> {
   const u = i.user.id;
   const p = PARTIDAS.pegar(u);
   const jogo = p && jogoDa(p.empresa);
-  if (i.customId === "mg:f") {
+  const [id, lance] = tirarLance(i.customId);
+  if (id === "mg:f") {
     if (p && jogo?.formulario) return void (await i.showModal(jogo.formulario(p.dados)));
   }
   await i.deferUpdate();
   const cor = await corDoUsuario(i.guild, u);
-  const [, tipo = "", arg = ""] = i.customId.split(":");
+  const [, tipo = "", arg = ""] = id.split(":");
   let r: Resposta | null = null;
-  if (tipo === "b") r = { tipo: "botao", valor: arg };
-  else if (tipo === "s" && i.isStringSelectMenu()) r = { tipo: "menu", valores: { s: i.values } };
-  else if (tipo === "ok" && p) r = { tipo: "menu", valores: Object.fromEntries(Object.entries(p.escolhas).map(([k, v]) => [k, [v]])) };
+  if (tipo === "b") r = { tipo: "botao", valor: arg, lance };
+  else if (tipo === "s" && i.isStringSelectMenu()) r = { tipo: "menu", valores: { s: i.values }, lance };
+  else if (tipo === "ok" && p) r = { tipo: "menu", valores: Object.fromEntries(Object.entries(p.escolhas).map(([k, v]) => [k, [v]])), lance };
   else if (tipo === "m" && i.isStringSelectMenu()) {
     const nova = guardarEscolha(u, arg, i.values[0] ?? "");
     if (nova) return void (await i.editReply(edicao(await telaDoMinigame(nova, cor))));

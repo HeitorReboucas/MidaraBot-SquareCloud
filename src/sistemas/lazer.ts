@@ -28,7 +28,7 @@ import {
   PARTIDAS, RESULTADOS, RODADAS, donoDoJogo, guardarEscolha, iniciarPartida, jogoDa, margemDeErro, responder, segundosPorRodada, type Andamento, type Nivel,
   type Partida, type Resposta,
 } from "./minigames/motor.ts";
-import { idsDaDupla, telaDoMinigame, vezDe } from "./minigames/tela.ts";
+import { idsDaDupla, telaDoMinigame, tirarLance, vezDe } from "./minigames/tela.ts";
 import { registrarAcao } from "./missoes.ts";
 import { ienes } from "./mochila.ts";
 import { NECESSIDADES, necessidadesDe } from "./necessidades.ts";
@@ -404,7 +404,8 @@ export async function tratarDiversaoEmDupla(i: Interaction): Promise<boolean> {
   const id = "customId" in i ? i.customId : "";
   if (!id.startsWith("lazj:")) return false;
   if (!(i.isButton() || i.isStringSelectMenu())) return true;
-  const [, , de = "", tipo = "", arg = ""] = id.split(":");
+  const [semLance, lance] = tirarLance(id);
+  const [, , de = "", tipo = "", arg = ""] = semLance.split(":");
   const u = i.user.id;
   const soParaVoce = (frase: string, t: "info" | "bloqueio" = "info") => i.reply(cartao("aviso", [aviso(t, frase)], { efemera: true }));
   const para = duplaDaDiversao(de);
@@ -422,9 +423,9 @@ export async function tratarDiversaoEmDupla(i: Interaction): Promise<boolean> {
     return true;
   }
   let r: Resposta | null = null;
-  if (tipo === "b") r = { tipo: "botao", valor: arg };
-  else if (tipo === "s" && i.isStringSelectMenu()) r = { tipo: "menu", valores: { s: i.values } };
-  else if (tipo === "ok") r = { tipo: "menu", valores: Object.fromEntries(Object.entries(p.escolhas).map(([k, v]) => [k, [v]])) };
+  if (tipo === "b") r = { tipo: "botao", valor: arg, lance };
+  else if (tipo === "s" && i.isStringSelectMenu()) r = { tipo: "menu", valores: { s: i.values }, lance };
+  else if (tipo === "ok") r = { tipo: "menu", valores: Object.fromEntries(Object.entries(p.escolhas).map(([k, v]) => [k, [v]])), lance };
   if (!r) return true;
   await seguirEmDupla(i, responder(de, r), de, para, cor);
   return true;
