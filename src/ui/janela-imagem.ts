@@ -823,7 +823,10 @@ export async function desenharJanela(corNumero: number, v: VistaDaJanela, o: Ani
   const [fundoCru, meioCru, pertoCru, neveCru, fixoCru, molduraCru] = await Promise.all([
     cru(fundoPng), cru(meioPng), pertoPng ? cru(pertoPng) : null, nevePng ? cru(nevePng) : null, fixoPng ? cru(fixoPng) : null, cru(molduraPng),
   ]);
-  const quadros: Buffer[] = await Promise.all(Array.from({ length: N }, async (_, f) => {
+  // UM quadro por vez (27/11/2026): os 20 juntos (Promise.all) passavam de 300 MB de pico e a hospedagem (512 MB) matava o bot
+  // no 🪟 Olhar pela janela. Em série, cada quadro solta as camadas recortadas antes do próximo.
+  const quadros: Buffer[] = [];
+  for (let f = 0; f < N; f++) {
     const fase = f / N;
     // O meio anda uma volta por loop; o túnel (vão curto) anda vários, para o trem não parecer devagar.
     const voltas = tunel ? Math.max(1, Math.round(800 / TM)) : 1;
@@ -832,8 +835,8 @@ export async function desenharJanela(corNumero: number, v: VistaDaJanela, o: Ani
     if (neveCru) camadas.push(await recortar(neveCru, 0, TN - Math.round(fase * TN)));
     if (fixoCru) camadas.push(inteira(fixoCru));
     camadas.push(inteira(molduraCru));
-    return sharp(fundoCru.data, { raw: { width: L, height: A, channels: 4 } }).composite(camadas).png({ compressionLevel: 1 }).toBuffer();
-  }));
+    quadros.push(await sharp(fundoCru.data, { raw: { width: L, height: A, channels: 4 } }).composite(camadas).png({ compressionLevel: 1 }).toBuffer());
+  }
   const ms = DEMORA[v.janela];
   if (o.soltos) return { imagem: quadros[0]!, quadros: quadros.map((png) => ({ png, ms })) };
   const imagem = await sharp(quadros, { join: { animated: true } }).gif({ delay: ms, loop: 0, effort: 1, dither: 0 }).toBuffer();
