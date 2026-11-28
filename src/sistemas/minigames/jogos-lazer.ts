@@ -270,10 +270,10 @@ const patinacao: Jogo<Patinacao> = {
 /** Famílias de alvos parecidos (os prêmios da barraca): em cada rodada um é o alvo e os outros enganam. Só emoji com ARTE
  *  PRÓPRIA do bot e do MESMO sentido (pedido do dono, 27/11/2026: o 🦈 saía genérico; e 🐟 é o unajū, 🐠 o aquário), para o
  *  botão mostrar o que o nome diz. O teste confere. */
-export const FAMILIAS_DE_ALVO: readonly (readonly [string, string][])[] = [
-  [["🧸", "ursinho marrom"], ["🐻", "ursinho bege"], ["🦉", "coruja"], ["🦋", "borboleta"]],
-  [["🍩", "donut"], ["🧁", "cupcake"], ["🍡", "dango"], ["🍦", "sorvete"]],
-  [["🌸", "flor de sakura"], ["🌷", "tulipa"], ["🌹", "rosa vermelha"], ["💐", "buquê"]],
+export const FAMILIAS_DE_ALVO: readonly (readonly [string, string, "um" | "uma"][])[] = [
+  [["🧸", "ursinho marrom", "um"], ["🐻", "ursinho bege", "um"], ["🦉", "coruja", "uma"], ["🦋", "borboleta", "uma"]],
+  [["🍩", "donut", "um"], ["🧁", "cupcake", "um"], ["🍡", "dango", "um"], ["🍦", "sorvete", "um"]],
+  [["🌸", "flor de sakura", "uma"], ["🌷", "tulipa", "uma"], ["🌹", "rosa vermelha", "uma"], ["💐", "buquê", "um"]],
 ];
 export const ALVOS_POR_RODADA = 3;
 interface TiroAoAlvo { familia: number; alvo: number; grade: number[]; acertos: number }
@@ -302,13 +302,23 @@ const yumeland: Jogo<TiroAoAlvo> = {
       () => desenharBarraca({ alvo: emoji, nome, acertos: d.acertos, total: ALVOS_POR_RODADA }),
       `Tiro ao alvo: acerte só ${nome}. Acertou ${d.acertos} de ${ALVOS_POR_RODADA}.`,
       [texto(`🎯 **Alvo da rodada: ${emoji} ${nome}** ・ acertou ${d.acertos}/${ALVOS_POR_RODADA}`)],
-      // A barraca: 3 prateleiras de 4 alvos (os botões).
-      [0, 4, 8].map((i) => linha(...d.grade.slice(i, i + 4).map((g, k) => botao({ id: `mg:b:${i + k}`, rotulo: "", emoji: f[g]![0] })))),
+      // A barraca: 3 prateleiras de 4 alvos (os botões). O id leva o GIRO (quantos acertos já houve): enquanto a tela nova
+      // sobe, os botões antigos continuam clicáveis, e o clique neles cairia na grade já embaralhada (28/11/2026, o dono
+      // clicava no certo e perdia). Clique de um giro antigo é ignorado.
+      [0, 4, 8].map((i) => linha(...d.grade.slice(i, i + 4).map((g, k) => botao({ id: `mg:b:${d.acertos}-${i + k}`, rotulo: "", emoji: f[g]![0] })))),
+      `yumeland:${d.familia}:${d.alvo}:${d.acertos}`,
     );
   },
   julgar(d, r) {
-    const n = Number(umaDe(r, "b"));
-    if (d.grade[n] !== d.alvo) return { fim: true, certo: false, motivo: `Esse era um(a) ${FAMILIAS_DE_ALVO[d.familia]![d.grade[n] ?? 0]![1]}` };
+    const valor = umaDe(r, "b");
+    const [giro, casa] = valor.includes("-") ? valor.split("-").map(Number) : [d.acertos, Number(valor)];
+    if (giro !== d.acertos) return passo(d); // clique na barraca de antes do giro: só redesenha a de agora
+    const n = casa!;
+    if (d.grade[n] !== d.alvo) {
+      const [, nome, art] = FAMILIAS_DE_ALVO[d.familia]![d.grade[n] ?? 0]!;
+      const [, alvo, artAlvo] = FAMILIAS_DE_ALVO[d.familia]![d.alvo]!;
+      return { fim: true, certo: false, motivo: `Acertou ${art} ${nome}, e o alvo era ${artAlvo === "um" ? "o" : "a"} ${alvo}` };
+    }
     const acertos = d.acertos + 1;
     if (acertos >= ALVOS_POR_RODADA) return fim(true);
     // O alvo acertado vira outro prêmio e a barraca gira (tudo muda de lugar).

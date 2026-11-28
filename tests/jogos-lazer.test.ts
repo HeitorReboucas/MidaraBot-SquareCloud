@@ -148,6 +148,24 @@ test("🎡 Yumeland: 3 alvos no meio dos parecidos; a cada acerto a barraca gira
   }
 });
 
+test("🎡 Yumeland: clique num botão de antes do giro não conta (a tela nova ainda subia)", () => {
+  const k = "osaka_parque-yumeland";
+  for (let n = 1; n <= 20; n++) {
+    const d = jogo(k).sortear(semente(n)) as { alvo: number; grade: number[]; acertos: number };
+    const v = jogo(k).julgar(d, botao(`0-${d.grade.indexOf(d.alvo)}`), 0, ctx());
+    assert.ok(!v.fim);
+    const girou = v.dados as typeof d;
+    assert.equal(girou.acertos, 1);
+    // O clique seguinte ainda vem da barraca antiga (giro 0), num lugar que agora pode ser outro prêmio: nada muda.
+    const atrasado = jogo(k).julgar(girou, botao(`0-${d.grade.findIndex((g) => g !== d.alvo)}`), 0, ctx());
+    assert.ok(!atrasado.fim);
+    assert.deepEqual(atrasado.dados, girou);
+    // O erro diz o que acertou e qual era o alvo, com o artigo certo.
+    const errado = jogo(k).julgar(girou, botao(`1-${girou.grade.findIndex((g) => g !== girou.alvo)}`), 0, ctx());
+    assert.ok(errado.fim && !errado.certo && /^Acertou (um|uma) .+, e o alvo era (o|a) /.test(errado.motivo ?? ""), JSON.stringify(errado));
+  }
+});
+
 test("dupla na diversão: a partida fica com quem convidou, a vez alterna (1 e 3 dele, 2 de quem aceitou) e o XP dobra para os dois", async () => {
   E.ligarEconomia();
   const t0 = Date.UTC(2026, 10, 28, 15);
