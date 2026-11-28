@@ -1,5 +1,5 @@
 // /admin conta-admin <ação> (pedido do dono, 28/11/2026): marca uma conta da equipe como CONTA DE ADMIN
-// (src/sistemas/conta-admin.ts): em todas as cidades, dinheiro infinito sem mexer na economia, fora dos rankings,
+// (src/sistemas/conta-admin.ts): presente em toda cidade, dinheiro infinito sem mexer na economia, fora dos rankings,
 // sem limites nem requisitos, corpo sempre cheio, ficha fora do ✅・aprovação-de-fichas e aparência livre.
 
 import { MessageFlags } from "discord.js";
@@ -32,7 +32,7 @@ export const GRUPO_CONTA_ADMIN: Grupo = {
         const aparencia = await ajustarFichaDaContaAdmin(i.guild, u).catch((e) => (console.error("Conta de admin (ficha):", e), null));
         await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Conta de admin", acao: "Ligar", antes: "conta normal", depois: "conta de admin", motivo: motivoDoComando(i) });
         await feito(i, [
-          `<@${u}> agora é **conta de admin**: vê todas as cidades, gasta sem pagar, fica fora dos rankings e sem limites.`,
+          `<@${u}> agora é **conta de admin**: está presente em toda cidade, gasta sem pagar, fica fora dos rankings e sem limites.`,
           devolvido ? `O dinheiro que tinha (${ienes(devolvido)}) voltou para a reserva.` : null,
           aparencia ? `Aparência: ${aparencia}.` : null,
         ].filter(Boolean).join("\n"), "conta normal", "conta de admin");

@@ -1,6 +1,6 @@
 // CONTA DE ADMIN (pedido do dono, 28/11/2026): uma conta da equipe marcada por comando (`/admin conta-admin`) que
 // anda pelo servidor inteiro sem atrapalhar o jogo de ninguém:
-//   - vê TODAS as cidades e escolas e conta como "presente" em qualquer uma (viagem.ts → `cargosDeLocal`, `estaNaCidade`);
+//   - conta como "presente" em qualquer cidade (viagem.ts → `estaNaCidade`); VER as cidades já vem do cargo da equipe;
 //   - dinheiro infinito SEM quebrar a economia fechada: o que ela paga a um sistema (loja, passagem, obra, mensalidade...)
 //     sai de graça e nenhum Mi-Yen se move; o que ela paga a um JOGADOR sai da reserva; o que um jogador paga a ela vai para
 //     a reserva (economia.ts → `mover`). A auditoria continua batendo;

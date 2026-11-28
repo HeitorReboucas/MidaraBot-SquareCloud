@@ -646,8 +646,8 @@ Já funcionam (24/11/2026):
     do alerta no 🚨; ao encerrar, as duas mensagens são editadas (`Caso.abertura`) e o botão fica desativado.
 
 - **🛡️ Conta de admin** (`src/sistemas/conta-admin.ts`, `/admin conta-admin ligar|desligar|ver`, pedido do dono, 28/11/2026): conta da
-  equipe MARCADA por comando (coleção "contas-admin", em `PROTEGIDAS`). Vê **todas as cidades e escolas** e conta como presente em
-  qualquer uma (`cargosDeLocal`, `estaNaCidade` em viagem.ts; a bilheteria que ela abre vira o ponto de partida). **Dinheiro infinito
+  equipe MARCADA por comando (coleção "contas-admin", em `PROTEGIDAS`). Conta como **presente em qualquer cidade** (`estaNaCidade`
+  em viagem.ts; a bilheteria que ela abre vira o ponto de partida); VER as cidades já vem do cargo da equipe (o bot não dá todos os `loc_`). **Dinheiro infinito
   SEM quebrar a economia fechada** (`mover` em economia.ts): saldo lido = `SALDO_DE_ADMIN`, nada se grava nela; pagar a um sistema
   (loja, passagem, obra...) é de graça e nada se move; pagar a um JOGADOR sai da reserva; o que um jogador paga a ela vai para a reserva.
   Na loja não baixa estoque nem conta nas vendas (ações). Ligar devolve o dinheiro que tinha à reserva; desligar dá o inicial de

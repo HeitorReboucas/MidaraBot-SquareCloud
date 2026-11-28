@@ -11,8 +11,8 @@ const { CONTAS_ADMIN, SALDO_DE_ADMIN } = await import("../src/sistemas/conta-adm
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { mochilaDe } = await import("../src/sistemas/mochila.ts");
 const { ranking } = await import("../src/sistemas/banco.ts");
-const { cargosDeLocal, estaNaCidade } = await import("../src/sistemas/viagem.ts");
-const { CIDADES, ESCOLAS } = await import("../src/data/cidades.ts");
+const { estaNaCidade } = await import("../src/sistemas/viagem.ts");
+const { CIDADES } = await import("../src/data/cidades.ts");
 const N = await import("../src/sistemas/necessidades.ts");
 const { tierDe } = await import("../src/sistemas/celular/dados.ts");
 
@@ -58,11 +58,9 @@ test("dinheiro infinito sem criar Mi-Yen: loja de graça, jogador recebe da rese
   bate();
 });
 
-test("fora do ranking, em todas as cidades, corpo cheio, mochila sem limite e celular tier IV", () => {
+test("fora do ranking, presente em toda cidade, corpo cheio, mochila sem limite e celular tier IV", () => {
   assert.ok(!ranking().some((x) => x.usuario === "adm"));
   assert.ok(ranking().some((x) => x.usuario === "jog"));
-  const locais = cargosDeLocal("adm");
-  for (const r of [...CIDADES, ...ESCOLAS]) assert.ok(locais.includes(`loc_${r.chave}`), r.chave);
   assert.ok(CIDADES.every((c) => estaNaCidade("adm", c.chave)));
   assert.ok(!estaNaCidade("jog", "osaka"));
   N.gastarAgora("adm", 100_000);

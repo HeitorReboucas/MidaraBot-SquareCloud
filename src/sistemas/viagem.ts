@@ -357,8 +357,6 @@ export function pagarManutencao(u: string, modelo: string, agora = Date.now()): 
 
 /** Os cargos `loc_` que essa pessoa deve ter: a cidade e a escola dela (em trânsito, nenhum). */
 export function cargosDeLocal(u: string): string[] {
-  // Conta de admin: em todos os lugares ao mesmo tempo (todas as cidades e escolas).
-  if (ehContaAdmin(u)) return [...[...CIDADES, ...ESCOLAS].map((r) => `loc_${r.chave}`), "em_viagem"];
   const l = localDe(u);
   // Em trânsito: nenhuma cidade, só o 🚆 Em viagem (a categoria do chat da viagem).
   if (l.viagem) return ["em_viagem"];
