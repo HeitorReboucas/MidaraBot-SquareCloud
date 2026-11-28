@@ -31,6 +31,7 @@ import { sincronizarCelulares } from "./celular/cargo.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { IDADE_PARA_ALCOOL, TIER_DO_APP, taxaDaEntrega, comprar, conta, prateleira, tierDoCelular, type NaPrateleira, type Pagamento, type Via } from "./lojas.ts";
 import { MAX_QTD, formularioDeQuantidade, ienes, ienesPorExtenso, porExtenso, quantidadeDoFormulario } from "./mochila.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 const VIA: Record<string, Via> = { b: "balcao", a: "app" };
@@ -169,7 +170,7 @@ async function telaLojaNoApp(u: string, e: Empresa, cor: number, inicio = 0, rec
 /** A cor da cidade da loja em número (a imagem não conhece os nomes de cor). */
 const corDaLojaEmNumero = (e: Empresa) => { const c = corDa(e); return typeof c === "number" ? c : COR[c] ?? COR.personagens; };
 const webp = (b: Buffer, nome: string) => new AttachmentBuilder(b, { name: nome });
-const menorDeIdade = (u: string, p: NaPrateleira) => !!p.item.alcool && (FICHAS.pegar(u)?.idade ?? 0) < IDADE_PARA_ALCOOL;
+const menorDeIdade = (u: string, p: NaPrateleira) => !!p.item.alcool && !ehContaAdmin(u) && (FICHAS.pegar(u)?.idade ?? 0) < IDADE_PARA_ALCOOL;
 const saldosDaImagem = (u: string) => [
   { emoji: "💴", texto: ienes(saldoDe(`carteira:${u}`)) }, { emoji: "🏦", texto: ienes(saldoDe(`banco:${u}`)) },
 ];

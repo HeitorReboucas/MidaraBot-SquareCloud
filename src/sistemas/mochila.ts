@@ -34,6 +34,7 @@ import { racaPorChave } from "../data/racas.ts";
 import { anexoDaImagem, FICHAS } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
 import { atributoDe } from "./acessorios-dados.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 export interface Item {
   /** ID do catálogo (src/data/itens.ts). Itens antigos, de antes do catálogo, não têm: vão em "Outros". */
@@ -80,6 +81,7 @@ export const capacidade = (u: string, m: Mochila = mochilaDe(u)) =>
   ESPACO_BASE + ESPACO_POR_CORPO * (FICHAS.pegar(u) ? atributoDe(u, "corpo") : 0) + extraDaBolsa(m);
 /** Erro se a mochila nova passar do espaço E tiver ficado mais cheia que antes. */
 export function semEspaco(u: string, antes: Mochila, depois: Mochila): string | null {
+  if (ehContaAdmin(u)) return null; // conta de admin: mochila sem limite
   const usado = ocupado(depois);
   const cap = capacidade(u, depois);
   return usado > cap && usado > ocupado(antes) ? `A mochila de ${FICHAS.pegar(u)?.nome ?? "alguém"} não tem espaço: ficaria ${usado}/${cap}. 👜 Uma bolsa aumenta o espaço.` : null;

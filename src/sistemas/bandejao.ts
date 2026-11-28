@@ -15,6 +15,7 @@ import { FICHAS } from "./ficha/dados.ts";
 import { ienes } from "./mochila.ts";
 import { NECESSIDADES, necessidadesDe } from "./necessidades.ts";
 import { localDe } from "./viagem.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 export const CANAL_DO_BANDEJAO = "universidade_bandejão";
 /** Preço de estudante (antes do reajuste de +25%, como as outras tabelas). */
@@ -30,12 +31,13 @@ const erro = (e: string) => ({ ok: false as const, erro: e });
 
 export function comerNoBandejao(u: string, agora = Date.now()): Resultado {
   if (!FICHAS.pegar(u)) return erro("Você ainda não tem ficha aprovada.");
-  if (!estudando(u)) return erro("O bandejão é só para quem estuda: matricule-se pelo /celular → 💼 MiJobs → 🎓 Estudos.");
+  const admin = ehContaAdmin(u);
+  if (!estudando(u) && !admin) return erro("O bandejão é só para quem estuda: matricule-se pelo /celular → 💼 MiJobs → 🎓 Estudos.");
   const l = localDe(u);
-  if (l.viagem || l.cidade !== "tokyo") return erro("Você precisa estar em Tokyo, no campus da Universidade Seiran.");
+  if ((l.viagem || l.cidade !== "tokyo") && !admin) return erro("Você precisa estar em Tokyo, no campus da Universidade Seiran.");
   const hoje = REFEICOES.pegar(u);
   const n = hoje?.dia === dia(agora) ? hoje.n : 0;
-  if (n >= REFEICOES_POR_DIA) return erro(`Você já comeu ${REFEICOES_POR_DIA} vezes no bandejão hoje: volte amanhã.`);
+  if (n >= REFEICOES_POR_DIA && !admin) return erro(`Você já comeu ${REFEICOES_POR_DIA} vezes no bandejão hoje: volte amanhã.`);
   const de = saldoDe(`carteira:${u}`) >= PRECO_DO_BANDEJAO ? (`carteira:${u}` as const) : (`banco:${u}` as const);
   try {
     transacao(() => {

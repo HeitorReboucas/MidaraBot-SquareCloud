@@ -17,6 +17,7 @@ import { FICHAS } from "../ficha/dados.ts";
 import { IDADE_PARA_ALCOOL } from "../lojas.ts";
 import { MOCHILAS, ienes, mochilaDe, semEspaco, transferir } from "../mochila.ts";
 import { ANUNCIOS, anunciosAtivos, anunciosDe, avisoNaConversa, maxAnuncios, nomeDe, tierDe, type Anuncio } from "./dados.ts";
+import { ehContaAdmin } from "../conta-admin.ts";
 
 /** O MiMarket é do celular tier III. */
 export const TIER_DO_MARKET = 3;
@@ -67,7 +68,7 @@ export function comprarAnuncio(comprador: string, id: string, agora = Date.now()
   if (tierDe(comprador) < TIER_DO_MARKET) return { ok: false, erro: "Comprar pelo MiMarket pede um celular tier III ou melhor." };
   const c = itemPorId(a.item);
   if (!c) return { ok: false, erro: "Esse item não existe mais." };
-  if (c.alcool && f.idade < IDADE_PARA_ALCOOL) return { ok: false, erro: `Bebida alcoólica: só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.` };
+  if (c.alcool && f.idade < IDADE_PARA_ALCOOL && !ehContaAdmin(comprador)) return { ok: false, erro: `Bebida alcoólica: só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.` };
   const preco = a.preco;
   const qtd = a.qtd;
   try {

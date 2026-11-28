@@ -25,6 +25,7 @@ import { impedimento } from "./necessidades.ts";
 import { reajustado, reajustarTabela } from "../data/reajuste.ts";
 import { registrarAcao } from "./missoes.ts";
 import { efeitoDe } from "./tracos.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 export type Distancia = "perto" | "longe" | "muito";
 /** Transporte público ("trem", "onibus", "taxi") ou o MODELO de um veículo próprio (o ID do item). */
@@ -109,6 +110,12 @@ export const LOCAIS = colecao<Local>("localizacao");
 export const CIDADE_NATAL: ChaveCidade = "hanazono";
 /** Sem registro (nunca viajou): a cidade escolhida na ficha (pedido do dono); sem ficha, Hanazono. */
 export const localDe = (u: string): Local => LOCAIS.pegar(u) ?? { cidade: FICHAS.pegar(u)?.cidade ?? CIDADE_NATAL };
+/** Está nessa cidade agora (parado nela)? A conta de admin está em todas. */
+export const estaNaCidade = (u: string, cidade: string): boolean => {
+  if (ehContaAdmin(u)) return true;
+  const l = localDe(u);
+  return !l.viagem && l.cidade === cidade;
+};
 export const nomeDaCidade = (c: ChaveCidade) => CIDADES.find((x) => x.chave === c)?.nome ?? c;
 /** "📍 Em Tokyo" ou "🚆 Indo para Kyoto (chega <t:…:R>)". */
 export function ondeEsta(u: string): string {
@@ -350,6 +357,8 @@ export function pagarManutencao(u: string, modelo: string, agora = Date.now()): 
 
 /** Os cargos `loc_` que essa pessoa deve ter: a cidade e a escola dela (em trânsito, nenhum). */
 export function cargosDeLocal(u: string): string[] {
+  // Conta de admin: em todos os lugares ao mesmo tempo (todas as cidades e escolas).
+  if (ehContaAdmin(u)) return [...[...CIDADES, ...ESCOLAS].map((r) => `loc_${r.chave}`), "em_viagem"];
   const l = localDe(u);
   // Em trânsito: nenhuma cidade, só o 🚆 Em viagem (a categoria do chat da viagem).
   if (l.viagem) return ["em_viagem"];
@@ -379,6 +388,7 @@ export async function sincronizarLocalizacao(guild: Guild, so?: string[]): Promi
 /** O canal "<região>_<lugar>" é de uma região que a pessoa enxerga agora (a cidade onde está, ou a escola dessa cidade)?
  *  Serve para não marcar (#canal) um lugar que ela vê como "canal trancado". */
 export function enxergaCanal(u: string, chave: string): boolean {
+  if (ehContaAdmin(u)) return true;
   const l = localDe(u);
   if (l.viagem) return false;
   const regiao = chave.split("_")[0];

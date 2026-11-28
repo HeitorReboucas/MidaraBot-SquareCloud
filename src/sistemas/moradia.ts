@@ -25,7 +25,7 @@ import { cabeNoBau, comodosIniciais, espacoDoBau, maxMoradores, ocupadoNoBau, se
 import { SemSaldo, mover, saldoDaConta } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, mochilaDe, semEspaco, transferirVarias, type Item, type Mochila } from "./mochila.ts";
-import { localDe } from "./viagem.ts";
+import { estaNaCidade, localDe } from "./viagem.ts";
 import { matriculaAtiva } from "./estudos-dados.ts";
 import { cursoPorId } from "../data/estudos.ts";
 
@@ -96,7 +96,7 @@ export const ondeEMorador = (u: string) => MORADIAS_.todos().filter(([, m]) => m
 export const moraEm = (u: string, m: Moradia) => m.dono === u || m.moradores.includes(u);
 export const entraEm = (u: string, m: Moradia) => moraEm(u, m) || m.convidados.includes(u);
 /** Está na cidade da moradia agora (em viagem, não está em lugar nenhum). Só assim vê o canal, descansa e usa o baú. */
-export const naCidade = (u: string, m: Moradia) => { const l = localDe(u); return !l.viagem && l.cidade === m.cidade; };
+export const naCidade = (u: string, m: Moradia) => estaNaCidade(u, m.cidade);
 export const nomeDaMoradia = (m: Moradia) =>
   `${MORADIAS[m.tipo].emoji} ${MORADIAS[m.tipo].nome} de ${FICHAS.pegar(m.dono)?.nome ?? "alguém"}`;
 export const cidadeDe = (m: Moradia) => CIDADES_DE_MORADIA.find((c) => c.chave === m.cidade)?.nome ?? m.cidade;

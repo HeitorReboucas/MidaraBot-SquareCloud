@@ -41,6 +41,7 @@ import { nivelDe, progressoDe } from "./progresso.ts";
 import { cumpreExigencia, estudando, matriculaAtiva } from "./estudos-dados.ts";
 import { atributoDe } from "./acessorios-dados.ts";
 import { registrarAcao } from "./missoes.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 export interface Emprego {
   empresa: string;
@@ -151,10 +152,11 @@ export function empregoNa(u: string, empresa: string): { emp: Emprego; vaga: Vag
 export const trabalhaEm = (u: string, empresa: string) => !!empregoNa(u, empresa);
 /** Qual das duas vagas está com o turno aberto. */
 export const turnoAberto = (u: string): Vaga | null => (empregoDe(u)?.turno ? "principal" : empregoDe(u, "meio")?.turno ? "meio" : null);
-export const vagasLivres = (e: Empresa, cargo: number) => Math.max(0, cargosDe(e)[cargo]!.vagas - empregados(e.id, cargo).length);
+/** Vagas abertas no cargo (a conta de admin não ocupa vaga de ninguém). */
+export const vagasLivres = (e: Empresa, cargo: number) => Math.max(0, cargosDe(e)[cargo]!.vagas - empregados(e.id, cargo).filter(([u]) => !ehContaAdmin(u)).length);
 
 /** Tem um celular (qualquer tier) na mochila: o MiJobs é um app. */
-export const temCelular = (u: string) => mochilaDe(u).itens.some((x) => !!itemPorId(x.id)?.tier);
+export const temCelular = (u: string) => ehContaAdmin(u) || mochilaDe(u).itens.some((x) => !!itemPorId(x.id)?.tier);
 
 export interface Requisito { texto: string; ok: boolean }
 
@@ -186,6 +188,7 @@ export function podeContratar(u: string, e: Empresa, vaga: Vaga = "principal"): 
   if (vaga === "meio" && empregoDe(u, "meio")) return { ok: false, erro: "Você já tem um emprego de meio período (o máximo são dois)." };
   if (vaga === "meio" && empregoDe(u)?.empresa === e.id) return { ok: false, erro: "O meio período é em OUTRA empresa." };
   if (!temCelular(u)) return { ok: false, erro: "O MiJobs é um app: precisa de um celular na mochila." };
+  if (ehContaAdmin(u)) return { ok: true }; // conta de admin: sem requisito, sem vaga e sem orçamento
   if (!vagasLivres(e, 0)) return { ok: false, erro: "Não tem vaga aberta agora." };
   const falta = requisitos(u, e, 0).filter((r) => !r.ok);
   if (falta.length) return { ok: false, erro: `Falta: ${falta.map((r) => r.texto).join(", ")}.` };
@@ -242,7 +245,7 @@ export function baterPonto(u: string, agora = Date.now(), vaga: Vaga = "principa
     if (emp.turno) return { ok: false as const, erro: "Seu turno já está aberto." };
     if (turnoAberto(u)) return { ok: false as const, erro: "Feche o turno do outro emprego antes." };
     if (matriculaAtiva(u)?.aula) return { ok: false as const, erro: "Você está em aula: encerre a aula antes de bater o ponto." };
-    if (emp.diaDoTurno === hojeEmBrasilia(new Date(agora)).chave) return { ok: false as const, erro: "Você já fez o turno de hoje. Volte amanhã!" };
+    if (emp.diaDoTurno === hojeEmBrasilia(new Date(agora)).chave && !ehContaAdmin(u)) return { ok: false as const, erro: "Você já fez o turno de hoje. Volte amanhã!" };
     tabelaDa(vaga).gravar(u, { ...emp, turno: { inicio: agora, caracteres: 0, nivel: "mal" } });
     return { ok: true as const };
   });
@@ -260,7 +263,7 @@ export function resultadoDoPonto(u: string, nivel: Nivel): boolean {
 // ---------------- Entrevista (o minigame da empresa; 1 tentativa por empresa por dia) ----------------
 
 export const entrevistouHoje = (u: string, empresa: string, agora = Date.now()) =>
-  ENTREVISTAS.pegar(`${u}:${empresa}`)?.dia === hojeEmBrasilia(new Date(agora)).chave;
+  !ehContaAdmin(u) && ENTREVISTAS.pegar(`${u}:${empresa}`)?.dia === hojeEmBrasilia(new Date(agora)).chave;
 export const marcarEntrevista = (u: string, empresa: string, agora = Date.now()) =>
   ENTREVISTAS.gravar(`${u}:${empresa}`, { dia: hojeEmBrasilia(new Date(agora)).chave });
 
@@ -296,6 +299,7 @@ function somarFolha(empresa: string, valor: number, agora: number): void {
 
 /** Sobe de cargo se der: turnos, requisitos do próximo cargo e vaga. Devolve o cargo novo ou null. */
 function tentarPromover(u: string, emp: Emprego, vaga: Vaga = "principal"): Emprego | null {
+  if (ehContaAdmin(u)) return null; // conta de admin não sobe sozinha: não toma o cargo (nem o CEO) de ninguém
   const e = empresaPorId(emp.empresa);
   if (!e || emp.cargo >= (vaga === "meio" ? CARGO_MAXIMO_MEIO : indiceDoCeo(e))) return null;
   const proximo = emp.cargo + 1;

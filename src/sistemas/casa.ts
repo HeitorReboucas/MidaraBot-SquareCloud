@@ -34,6 +34,7 @@ import { PARTIDAS, TOLERANCIA_MS, iniciarPartida, margemDeErro, segundosPorRodad
 import { FICHAS } from "./ficha/dados.ts";
 import { atributoDe } from "./acessorios-dados.ts";
 import { registrarAcao } from "./missoes.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 export type Resultado = { ok: true; frase: string } | { ok: false; erro: string };
 const erro = (e: string) => ({ ok: false as const, erro: e });
@@ -517,7 +518,7 @@ export function regar(u: string, dono: string, tipo: TipoDeMoradia, agora = Date
   const p = paraUsar(u, dono, tipo, "horta");
   if ("erro" in p) return erro(p.erro);
   const hoje = hojeEmBrasilia(new Date(agora)).chave;
-  if (p.m.regadaEm === hoje) return erro("A horta já foi regada hoje. Volte amanhã!");
+  if (p.m.regadaEm === hoje && !ehContaAdmin(u)) return erro("A horta já foi regada hoje. Volte amanhã!");
   const ing = HORTA.ingredientes[i(p.nivel)];
   const rosas = HORTA.rosas[i(p.nivel)];
   const antes = mochilaDe(u);
@@ -543,7 +544,7 @@ export function treinar(u: string, dono: string, tipo: TipoDeMoradia, agora = Da
   if ("erro" in p) return erro(p.erro);
   const usos = USOS_DA_CASA.pegar(u) ?? {};
   const hoje = hojeEmBrasilia(new Date(agora)).chave;
-  if (usos.treino === hoje) return erro("Você já treinou hoje. O corpo precisa descansar!");
+  if (usos.treino === hoje && !ehContaAdmin(u)) return erro("Você já treinou hoje. O corpo precisa descansar!");
   const n = necessidadesDe(u, agora);
   if (vidaDe(n, vidaMaximaDe(u)) === 0) return erro("Você está 💫 inconsciente: trate-se antes de treinar.");
   if (energiaDe(n) < ENERGIA_PARA_TREINAR) return erro(`Treinar pede ⚡ ${ENERGIA_PARA_TREINAR} de energia (você tem ${Math.floor(energiaDe(n))}). Durma antes.`);

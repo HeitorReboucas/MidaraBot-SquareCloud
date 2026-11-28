@@ -645,6 +645,19 @@ Já funcionam (24/11/2026):
   - 🎫 **Ticket** (`ui/ticket-imagem.ts`, 1200×290): tipo, nº do caso, quem abriu e quando, ABERTO/ENCERRADO, no topo do tópico e
     do alerta no 🚨; ao encerrar, as duas mensagens são editadas (`Caso.abertura`) e o botão fica desativado.
 
+- **🛡️ Conta de admin** (`src/sistemas/conta-admin.ts`, `/admin conta-admin ligar|desligar|ver`, pedido do dono, 28/11/2026): conta da
+  equipe MARCADA por comando (coleção "contas-admin", em `PROTEGIDAS`). Vê **todas as cidades e escolas** e conta como presente em
+  qualquer uma (`cargosDeLocal`, `estaNaCidade` em viagem.ts; a bilheteria que ela abre vira o ponto de partida). **Dinheiro infinito
+  SEM quebrar a economia fechada** (`mover` em economia.ts): saldo lido = `SALDO_DE_ADMIN`, nada se grava nela; pagar a um sistema
+  (loja, passagem, obra...) é de graça e nada se move; pagar a um JOGADOR sai da reserva; o que um jogador paga a ela vai para a reserva.
+  Na loja não baixa estoque nem conta nas vendas (ações). Ligar devolve o dinheiro que tinha à reserva; desligar dá o inicial de
+  personagem novo. **Fora dos rankings** (MiBank, ships), não ocupa vaga e não é promovida sozinha (não toma cargo/CEO de ninguém),
+  **sem limites por dia** (turno, entrevista, aulas, vestibular, prova, lazer, bandejão, horta, treino, teto de RP, anti-spam do Chat),
+  **sem requisitos** (nível, atributo, idade 20+, celular = tier IV, diploma, orçamento, espaço da mochila) e **corpo sempre cheio**
+  (`necessidadesDe`, `gastarAgora`, `impedimento`). A ficha **sai do ✅・aprovação-de-fichas** e a aparência de outra obra **fica livre**
+  (sai do 🎭・aparências-em-uso); ao desligar, volta (a aparência só se ninguém pegou): `ajustarFichaDaContaAdmin` em ficha/analise.ts.
+  Afinidade (presentes/semana, teto do dia) continua com limite: mexe com o jogador do outro lado.
+
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
 
 ### Especificação do Midara (PDF "Sistemas Fundamentais", 25/11/2026)

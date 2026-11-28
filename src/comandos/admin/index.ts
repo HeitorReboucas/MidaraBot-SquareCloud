@@ -2,7 +2,7 @@
 // de 8000 caracteres (nomes + descrições + opções), e o /admin sozinho já estava no limite. Cada área tem o seu raiz,
 // e cada sistema é um GRUPO dentro da área dele (src/comandos/tipos.ts):
 //
-//   /admin           o personagem: ficha, aparencia, progresso, mochila, aniversario
+//   /admin           o personagem: ficha, aparencia, progresso, mochila, aniversario, premium, conta-admin
 //   /admin-economia  dinheiro e trabalho: banco, empresas, lojas, estudos
 //   /admin-mundo     o mundo do RP: moradia, viagem, celular, relacao
 //
@@ -24,12 +24,13 @@ import { GRUPO_VIAGEM } from "./viagem.ts";
 import { GRUPO_MORADIA } from "./moradia.ts";
 import { GRUPO_RELACAO } from "./relacao.ts";
 import { GRUPO_LAZER } from "./lazer.ts";
+import { GRUPO_CONTA_ADMIN } from "./conta-admin.ts";
 
 export const ADMIN: Comando = {
   nome: "admin",
   descricao: "Equipe: o personagem (ficha, aparência, progresso, mochila, aniversário)",
   soEquipe: true,
-  grupos: [GRUPO_FICHA, GRUPO_MOCHILA, GRUPO_APARENCIA, GRUPO_ANIVERSARIO, GRUPO_PROGRESSO, GRUPO_PREMIUM],
+  grupos: [GRUPO_FICHA, GRUPO_MOCHILA, GRUPO_APARENCIA, GRUPO_ANIVERSARIO, GRUPO_PROGRESSO, GRUPO_PREMIUM, GRUPO_CONTA_ADMIN],
 };
 
 export const ADMIN_ECONOMIA: Comando = {

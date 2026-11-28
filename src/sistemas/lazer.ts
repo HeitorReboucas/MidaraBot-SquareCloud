@@ -36,6 +36,7 @@ import { PROGRESSO, progressoDe } from "./progresso.ts";
 import { marcarEncontro } from "./relacionamentos.ts";
 import { lugarDoCanal } from "../mensagens/lugares.ts";
 import { localDe } from "./viagem.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 export type TipoDeLazer = "relaxar" | "diversao" | "noite";
 export interface Lazer { tipo: TipoDeLazer; preco: number; energia?: number; higiene?: number; xp?: number; horas?: number; vinte?: boolean }
@@ -82,6 +83,7 @@ const erro = (e: string) => ({ ok: false as const, erro: e });
 function podeEntrar(u: string, chave: string, l: Lazer, agora: number): string | null {
   const f = FICHAS.pegar(u);
   if (!f) return `${nomeDe(u)} não tem ficha aprovada.`;
+  if (ehContaAdmin(u)) return null; // conta de admin: em toda cidade, sem idade e sem limite por dia
   const local = localDe(u);
   if (local.viagem || local.cidade !== cidadeDo(chave)) return `${f.nome} não está nesta cidade agora.`;
   if (l.vinte && f.idade < IDADE_DA_NOITE) return `Aqui é só para quem tem ${IDADE_DA_NOITE} anos ou mais (${f.nome} não tem).`;

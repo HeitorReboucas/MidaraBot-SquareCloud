@@ -9,6 +9,7 @@ import { lerEstado } from "../../data/estado.ts";
 import { APARENCIAS, ATIVIDADE, FICHAS, GERAL, donoDe } from "./dados.ts";
 import { cartaoDeAparencia, dmDeInatividade } from "./telas.ts";
 import { edicao } from "../../ui/container.ts";
+import { ehContaAdmin } from "../conta-admin.ts";
 
 const DIA = 24 * 60 * 60 * 1000;
 export const DIAS_AVISO = 12;
@@ -72,7 +73,7 @@ export async function registrarMensagem(m: Message): Promise<void> {
 
   // Voltou depois de perder a aparência por inatividade?
   const f = FICHAS.pegar(m.author.id);
-  if (!f?.aparenciaLiberada || f.origem !== "obra" || !f.chavePersonagem || f.perdidaAvisada) return;
+  if (!f?.aparenciaLiberada || f.origem !== "obra" || !f.chavePersonagem || f.perdidaAvisada || ehContaAdmin(f.usuario)) return;
   if (!donoDe(f.chavePersonagem, f.usuario)) {
     APARENCIAS.gravar(f.chavePersonagem, { usuario: f.usuario, personagem: f.personagem ?? "", obra: f.obra ?? "", desde: new Date().toISOString() });
     FICHAS.gravar(f.usuario, { ...f, aparenciaLiberada: false });

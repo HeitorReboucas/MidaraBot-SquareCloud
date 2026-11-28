@@ -18,6 +18,7 @@ import { racaPorChave, type Atributos } from "../../data/racas.ts";
 import { APARENCIAS, ATIVIDADE, FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, donoDe, parecidosCom } from "./dados.ts";
 import { limparPartes, migrarGeneroAntigo, type DadosDoPersonagem, type Ficha, type Parte, type Rascunho } from "./regras.ts";
 import { avisoDeDecisao, cartaoDaAnalise, cartaoDaFichaAprovada, cartaoDoResultado, telaDoTopico, type DecisaoDaStaff } from "./telas.ts";
+import { ehContaAdmin } from "../conta-admin.ts";
 
 export type Resultado = { ok: true } | { ok: false; erro: string };
 
@@ -151,6 +152,12 @@ async function publicarFicha(guild: Guild, ficha: Ficha): Promise<void> {
   const resultado = await canalDe(guild, "aprovacao");
   if (!resultado) return;
   const velho = ficha.arquivoMsg ? await resultado.messages.fetch(ficha.arquivoMsg).catch(() => null) : null;
+  // Conta de admin (conta-admin.ts): a ficha não fica junto das aprovadas.
+  if (ehContaAdmin(ficha.usuario)) {
+    await velho?.delete().catch(() => {});
+    delete ficha.arquivoMsg;
+    return;
+  }
   const p = await cartaoDaFichaAprovada(ficha, paisDaFicha(ficha.usuario));
   const novo = velho ? await velho.edit(edicao(p)) : await resultado.send(p);
   ficha.arquivoMsg = novo.id;
@@ -329,7 +336,12 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
   if (antes?.chavePersonagem && antes.chavePersonagem !== ficha.chavePersonagem && APARENCIAS.pegar(antes.chavePersonagem)?.usuario === usuario) {
     APARENCIAS.apagar(antes.chavePersonagem);
   }
-  if (ficha.origem === "obra" && ficha.chavePersonagem) {
+  if (ficha.origem === "obra" && ficha.chavePersonagem && ehContaAdmin(usuario)) {
+    // Conta de admin: a aparência fica livre (fora do 🎭・aparências-em-uso) e não volta sozinha.
+    if (APARENCIAS.pegar(ficha.chavePersonagem)?.usuario === usuario) APARENCIAS.apagar(ficha.chavePersonagem);
+    ficha.aparenciaLiberada = true;
+    ficha.perdidaAvisada = true;
+  } else if (ficha.origem === "obra" && ficha.chavePersonagem) {
     if (antes?.chavePersonagem !== ficha.chavePersonagem || !APARENCIAS.pegar(ficha.chavePersonagem)) {
       APARENCIAS.gravar(ficha.chavePersonagem, { usuario, personagem: ficha.personagem ?? "", obra: ficha.obra ?? "", desde: new Date().toISOString() });
     }
@@ -402,3 +414,34 @@ export async function recusar(guild: Guild, usuario: string, staff: string, moti
   await fecharTopico(guild, r, { ...(await avisoDeDecisao(r, decisao)), allowedMentions: { users: [usuario] } });
   return { ok: true };
 }
+
+/**
+ * Conta de admin ligada ou desligada (/admin conta-admin): a ficha sai do (ou volta ao) ✅・aprovação-de-fichas e a
+ * aparência de outra obra fica livre (ou volta, se ninguém pegou). Devolve o que aconteceu com a aparência.
+ */
+export async function ajustarFichaDaContaAdmin(guild: Guild, usuario: string): Promise<string | null> {
+  const ficha = FICHAS.pegar(usuario);
+  if (!ficha) return null;
+  const f: Ficha = { ...ficha };
+  let aparencia: string | null = null;
+  if (f.origem === "obra" && f.chavePersonagem) {
+    if (ehContaAdmin(usuario)) {
+      if (APARENCIAS.pegar(f.chavePersonagem)?.usuario === usuario) APARENCIAS.apagar(f.chavePersonagem);
+      f.aparenciaLiberada = true;
+      f.perdidaAvisada = true;
+      aparencia = `${f.personagem ?? "a aparência"} ficou livre`;
+    } else if (!APARENCIAS.pegar(f.chavePersonagem)) {
+      APARENCIAS.gravar(f.chavePersonagem, { usuario, personagem: f.personagem ?? "", obra: f.obra ?? "", desde: new Date().toISOString() });
+      f.aparenciaLiberada = false;
+      f.perdidaAvisada = false;
+      aparencia = `${f.personagem ?? "a aparência"} voltou a ser sua`;
+    } else if (APARENCIAS.pegar(f.chavePersonagem)?.usuario !== usuario) {
+      aparencia = `${f.personagem ?? "a aparência"} já foi pega por outra pessoa: escolha outra em Editar ficha`;
+    }
+  }
+  await publicarFicha(guild, f);
+  FICHAS.gravar(usuario, f);
+  await atualizarListaDeAparencias(guild).catch((e) => console.error("Lista de aparências:", e));
+  return aparencia;
+}
+

@@ -14,6 +14,7 @@ import { itemPorId } from "../../data/itens.ts";
 import { FICHAS } from "../ficha/dados.ts";
 import { mochilaDe } from "../mochila.ts";
 import { somarAfinidade } from "../afinidade.ts";
+import { ehContaAdmin } from "../conta-admin.ts";
 
 /** Avisos do 🏠 MiHome (cobrança, despejo, hotel): a mesma coleção que moradia-telas.ts grava. */
 const AVISOS_DA_CASA = colecao<{ lista: { frase: string; em: number }[] }>("moradias-avisos");
@@ -53,7 +54,8 @@ export const POR_TIER = {
 export const TIER_DA_FOTO_NO_JORNAL = 3;
 
 /** O melhor celular da mochila (0: nenhum). */
-export const tierDe = (u: string) => Math.max(0, ...mochilaDe(u).itens.map((x) => itemPorId(x.id)?.tier ?? 0));
+/** Conta de admin: o melhor celular (tier IV), com ou sem celular na mochila. */
+export const tierDe = (u: string) => ehContaAdmin(u) ? 4 : Math.max(0, ...mochilaDe(u).itens.map((x) => itemPorId(x.id)?.tier ?? 0));
 export const podeUsar = (u: string, app: App) => tierDe(u) >= app.tier;
 
 /** Nome do personagem (ou um texto neutro). */

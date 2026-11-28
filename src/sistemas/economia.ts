@@ -18,6 +18,7 @@ import { banco, colecao, transacao } from "../data/banco.ts";
 import { empresaPorId } from "../data/empresas.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, ienes } from "./mochila.ts";
+import { SALDO_DE_ADMIN, ehContaAdmin } from "./conta-admin.ts";
 
 /** `investimento:<usuário>`: o dinheiro aplicado no MiBank (src/sistemas/investimentos.ts). */
 export type Conta = `carteira:${string}` | `banco:${string}` | `empresa:${string}` | `investimento:${string}` | "mibank";
@@ -71,7 +72,13 @@ const contaDe = (u: string): ContaBancaria => CONTAS.pegar(u) ?? { saldo: 0 };
 
 // ---------------- Saldos ----------------
 
+/** O dono da conta pessoal (carteira, conta ou investimento); null para reserva e caixas. */
+const donoDe = (c: Conta): string | null => (c === "mibank" || c.startsWith("empresa:") ? null : c.slice(c.indexOf(":") + 1));
+/** A conta é de uma conta de admin (conta-admin.ts): saldo "infinito", nada se grava nela. */
+const deAdmin = (c: Conta) => ehContaAdmin(donoDe(c));
+
 export function saldoDe(c: Conta): number {
+  if (deAdmin(c)) return SALDO_DE_ADMIN;
   if (c === "mibank") return ECONOMIA.pegar("reserva")?.saldo ?? 0;
   if (c.startsWith("empresa:")) return CAIXAS.pegar(c.slice(8))?.saldo ?? 0;
   if (c.startsWith("investimento:")) return investimentoDe(c.slice(13)).saldo;
@@ -103,6 +110,14 @@ export class SemSaldo extends Error {}
 export function mover(de: Conta, para: Conta, valor: number, tipo: TipoDeLancamento, descricao: string): void {
   if (!Number.isInteger(valor) || valor < 1) throw new SemSaldo("O valor precisa ser um número inteiro a partir de M¥ 1.");
   if (de === para) throw new SemSaldo("A origem e o destino são a mesma conta.");
+  // Conta de admin: nada entra nem sai dela. Com um JOGADOR do outro lado, a reserva faz a parte dela (o jogador recebe
+  // da reserva ou paga à reserva); com um sistema (reserva, caixa, outra conta de admin), nada se move.
+  const [admDe, admPara] = [deAdmin(de), deAdmin(para)];
+  if (admDe || admPara) {
+    const outro = admDe ? para : de;
+    if (deAdmin(outro) || !donoDe(outro)) return;
+    return mover(admDe ? "mibank" : de, admDe ? para : "mibank", valor, tipo, `${descricao} (conta de admin)`);
+  }
   transacao(() => {
     const tem = saldoDe(de);
     if (tem < valor) throw new SemSaldo(`Saldo insuficiente: tem ${ienes(tem)}.`);
@@ -141,6 +156,7 @@ export function ligarEconomia(): boolean {
 export function creditarPersonagem(usuario: string): boolean {
   return transacao(() => {
     const c = contaDe(usuario);
+    if (ehContaAdmin(usuario)) return false; // conta de admin não recebe o inicial (recebe ao deixar de ser admin)
     if (!FICHAS.pegar(usuario) || (c.recebeuInicial && c.versaoInicial === VERSAO_DO_INICIAL)) return false;
     // Quem recebeu os valores antigos ganha só a diferença (reajuste, uma vez).
     const ja = c.recebeuInicial ? POR_PERSONAGEM_ANTIGO : { carteira: 0, banco: 0, reserva: 0 };
@@ -209,7 +225,7 @@ export function escolherChave(usuario: string, texto: string): { ok: true; chave
 }
 
 export const chaveDe = (usuario: string) => contaDe(usuario).chave;
-export const saldoDaConta = (usuario: string) => contaDe(usuario).saldo;
+export const saldoDaConta = (usuario: string) => (ehContaAdmin(usuario) ? SALDO_DE_ADMIN : contaDe(usuario).saldo);
 
 // ---------------- Extrato e auditoria ----------------
 

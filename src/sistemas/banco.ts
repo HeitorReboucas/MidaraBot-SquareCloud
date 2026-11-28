@@ -34,6 +34,7 @@ import { telaInvestir } from "./investir-telas.ts";
 import { MINIMO, PRAZOS, SALARIOS_DE_LIMITE, cobrar, emprestimoDe, limiteDe, nomeSujo, pegar, quitar, simular, type Prazo } from "./emprestimos.ts";
 import { investimentoDe } from "./economia.ts";
 import { tierDe } from "./celular/dados.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 /** O que o MiBank libera por tier (pedido do dono, 25/11/2026): transferir no II, investir no II (poupança; o resto no III), ranking no IV. */
 export const TIER_PARA = { transferir: 2, investir: 2, ranking: 4 } as const;
@@ -146,6 +147,7 @@ const pctTexto = (x: number) => `${(x * 100).toLocaleString("pt-BR")}%`;
 /** Patrimônio em dinheiro de cada personagem (carteira + conta), do maior para o menor. */
 export function ranking(): { usuario: string; nome: string; total: number }[] {
   return FICHAS.todos()
+    .filter(([u]) => !ehContaAdmin(u)) // conta de admin fica fora do ranking (dinheiro infinito)
     .map(([u, f]) => ({ usuario: u, nome: f.nome, total: saldoDe(`carteira:${u}`) + saldoDaConta(u) }))
     .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome));
 }

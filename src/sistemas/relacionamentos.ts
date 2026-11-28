@@ -19,9 +19,10 @@ import { colecao, transacao } from "../data/banco.ts";
 import { afinidadeEntre, somarAfinidade, tirarAfinidade } from "./afinidade.ts";
 import { avisoNaConversa, publicarNoticia } from "./celular/dados.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { localDe } from "./viagem.ts";
+import { estaNaCidade, localDe } from "./viagem.ts";
 import { MOCHILAS, mochilaDe, remover } from "./mochila.ts";
 import { NECESSIDADES, necessidadesDe } from "./necessidades.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 export type Status = "amizade" | "interesse" | "namoro" | "noivado" | "casamento";
 export const STATUS: Record<Status, { nome: string; emoji: string; ordem: number; afinidade: number; romance: boolean; acao: string }> = {
@@ -181,7 +182,7 @@ export function rankingDeShips(n = 10): { a: string; b: string; torcida: number;
       const [a, b] = id.split(":") as [string, string];
       return { a, b, torcida: t.fas.length, nome: relacaoEntre(a, b)?.ship ?? nomeDoShip(a, b) };
     })
-    .filter((x) => x.torcida > 0 && FICHAS.pegar(x.a) && FICHAS.pegar(x.b))
+    .filter((x) => x.torcida > 0 && FICHAS.pegar(x.a) && FICHAS.pegar(x.b) && !ehContaAdmin(x.a) && !ehContaAdmin(x.b))
     .sort((x, y) => y.torcida - x.torcida)
     .slice(0, n);
 }
@@ -205,8 +206,7 @@ export function convidarEncontro(de: string, para: string, canal: string, lugar:
   if (de === para) return erro("Encontro é a dois.");
   // Os dois na cidade do lugar e parados: quem está longe (ou viajando) nem vê o canal.
   for (const x of [de, para]) {
-    const l = localDe(x);
-    if (l.viagem || l.cidade !== cidade) return erro(`${nomeDe(x)} não está nessa cidade agora: o encontro é num lugar onde os dois estão.`);
+    if (!estaNaCidade(x, cidade)) return erro(`${nomeDe(x)} não está nessa cidade agora: o encontro é num lugar onde os dois estão.`);
   }
   const atual = ENCONTROS.pegar(par(de, para));
   if (atual && atual.ate > agora) return erro("Vocês já têm um encontro marcado.");

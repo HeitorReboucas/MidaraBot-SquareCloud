@@ -71,6 +71,7 @@ import { regiaoPorChave, telaGuia, telaLugar, telaSecao } from "./guia.ts";
 import { SECOES, type SecaoDoGuia } from "../../data/guia.ts";
 import { registrarAcao } from "../missoes.ts";
 import { fotoDoMomento } from "../momentos.ts";
+import { ehContaAdmin } from "../conta-admin.ts";
 
 export { cartaoDoAnuncio, encerrarAnuncio } from "./market.ts";
 
@@ -803,6 +804,7 @@ const campoDaMensagem = () => new LabelBuilder().setLabel("Mensagem")
 /** Um envio a cada 2 s por pessoa (anti-spam). */
 const ultimoEnvio = new Map<string, number>();
 function rapidoDemais(u: string): boolean {
+  if (ehContaAdmin(u)) return false;
   const agora = Date.now();
   if (agora - (ultimoEnvio.get(u) ?? 0) < 2000) return true;
   ultimoEnvio.set(u, agora);

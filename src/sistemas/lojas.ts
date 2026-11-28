@@ -20,6 +20,7 @@ import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
 import { reajustado } from "../data/reajuste.ts";
 import { registrarAcao } from "./missoes.ts";
 import { efeitoDe } from "./tracos.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 export const PARTE_DA_LOJA = 0.7;
 export const TAXA_DO_APP = 0.1;
@@ -82,7 +83,7 @@ export function prateleira(empresa: string): NaPrateleira[] {
 }
 
 /** Maior tier de celular na mochila (0: nenhum). */
-export const tierDoCelular = (u: string) => Math.max(0, ...mochilaDe(u).itens.map((x) => itemPorId(x.id)?.tier ?? 0));
+export const tierDoCelular = (u: string) => ehContaAdmin(u) ? 4 : Math.max(0, ...mochilaDe(u).itens.map((x) => itemPorId(x.id)?.tier ?? 0));
 
 /** Quanto sai do bolso: preço × quantidade (+10% de entrega no app, arredondado para cima). */
 export function conta(empresa: string, id: string, qtd: number, via: Via, tier = TIER_DO_APP, u?: string) {
@@ -104,13 +105,14 @@ export function comprar(u: string, empresa: string, id: string, qtd: number, via
   if (!Number.isInteger(qtd) || qtd < 1) return { ok: false, erro: "Quantidade inválida." };
   const f = FICHAS.pegar(u);
   if (!f) return { ok: false, erro: "Você ainda não tem ficha aprovada." };
-  if (item.alcool && f.idade < IDADE_PARA_ALCOOL) return { ok: false, erro: `Bebida alcoólica só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.` };
-  if (via === "app" && tierDoCelular(u) < TIER_DO_APP) return { ok: false, erro: "O MiMarket pede um celular tier III ou IV." };
+  const admin = ehContaAdmin(u); // conta de admin: sem requisito, sem estoque e fora das vendas (não mexe nas ações)
+  if (item.alcool && f.idade < IDADE_PARA_ALCOOL && !admin) return { ok: false, erro: `Bebida alcoólica só para quem tem ${IDADE_PARA_ALCOOL} anos ou mais.` };
+  if (via === "app" && tierDoCelular(u) < TIER_DO_APP && !admin) return { ok: false, erro: "O MiMarket pede um celular tier III ou IV." };
   if (via === "app" && pagamento !== "banco") return { ok: false, erro: "Pelo app, o pagamento é só pela conta (MiBank)." };
   try {
     return transacao(() => {
       const tem = estoqueDe(loja, id);
-      if (tem < qtd) throw new Recusa(tem ? `Só tem **${tem}** em estoque.` : "Esgotado. Volta quando a loja repuser.");
+      if (tem < qtd && !admin) throw new Recusa(tem ? `Só tem **${tem}** em estoque.` : "Esgotado. Volta quando a loja repuser.");
       const { total, entrega, pagar } = conta(empresa, id, qtd, via, tierDoCelular(u), u);
       const de = `${pagamento}:${u}` as const;
       if (saldoDe(de) < pagar) throw new Recusa(`Saldo insuficiente na ${pagamento === "banco" ? "conta" : "carteira"}.`);
@@ -126,6 +128,7 @@ export function comprar(u: string, empresa: string, id: string, qtd: number, via
       const cheia = semEspaco(u, antes, r.mochila);
       if (cheia) throw new Recusa(cheia);
       MOCHILAS.gravar(u, r.mochila);
+      if (admin) return { ok: true as const, pago: pagar, entrega, qtd, item };
       gravarEstoque(empresa, id, tem - qtd);
       const mes = `${empresa}:${hojeEmBrasilia().chave.slice(0, 7)}`;
       const v = VENDAS.pegar(mes) ?? { total: 0, unidades: 0 };

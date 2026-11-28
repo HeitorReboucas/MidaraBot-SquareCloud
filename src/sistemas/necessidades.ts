@@ -33,6 +33,7 @@ import { barra } from "../ui/container.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
 import { efeitoDe } from "./tracos.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 export interface Necessidades {
   fome: number;
@@ -179,6 +180,7 @@ export function gastar(n: Necessidades, esforco: number, agora: number, vidaMax 
 
 /** Grava o gasto de uma atividade de alguém. */
 export function gastarAgora(usuario: string, esforco: number, agora = Date.now()): Necessidades {
+  if (ehContaAdmin(usuario)) return necessidadesDe(usuario, agora); // conta de admin não gasta o corpo nem suja acessório
   sujarAcessorios(usuario, esforco); // a mesma atividade suja os acessórios equipados
   return NECESSIDADES.gravar(usuario, gastar(necessidadesDe(usuario, agora), esforco, agora, vidaMaximaDe(usuario), efeitoDe(usuario).gasto));
 }
@@ -268,6 +270,7 @@ export function penalidade(n: Necessidades, vidaMax?: number, atributo?: ChaveAt
 
 /** O que impede alguém de trabalhar (ponto, entrevista) ou viajar agora, ou null. */
 export function impedimento(usuario: string, para: "trabalhar" | "viajar" | "estudar", agora = Date.now()): string | null {
+  if (ehContaAdmin(usuario)) return null;
   const n = necessidadesDe(usuario, agora);
   if (vidaDe(n, vidaMaximaDe(usuario)) === 0)
     return `Você está 💫 inconsciente (vida em 0): use um Curativo ou um Kit de primeiros socorros, ou descanse, antes de ${para}.`;
@@ -357,6 +360,8 @@ export function fraseDoBanho(r: Descanso): string {
 /** As necessidades de alguém AGORA (cria cheias na primeira vez). Não grava. */
 export function necessidadesDe(usuario: string, agora = Date.now()): Necessidades {
   const salvas = NECESSIDADES.pegar(usuario);
+  // Conta de admin: o corpo está sempre cheio (os buffs de comida continuam valendo).
+  if (ehContaAdmin(usuario)) return { buffXp: salvas?.buffXp, buffMinigame: salvas?.buffMinigame, ...novas(agora) };
   return salvas ? atualizar(salvas, agora) : novas(agora);
 }
 

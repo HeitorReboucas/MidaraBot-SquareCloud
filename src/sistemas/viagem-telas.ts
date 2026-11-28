@@ -30,9 +30,10 @@ import { FICHAS } from "./ficha/dados.ts";
 import { ienes } from "./mochila.ts";
 import { saldoDe } from "./economia.ts";
 import {
-  GRUPO_MAXIMO, MEIOS, MEIOS_PUBLICOS, MODELOS, aceitaGrupo, partirEmGrupo, PRECO_DO_PASSE, comprarPasse, cotar, cotarPara, distancia, manutencaoDe, localDe, nomeDaCidade, ondeEsta, pagarManutencao, parado, partir, passesDe, sincronizarLocalizacao, temPasse, veiculosDe,
+  GRUPO_MAXIMO, MEIOS, MEIOS_PUBLICOS, MODELOS, aceitaGrupo, partirEmGrupo, PRECO_DO_PASSE, comprarPasse, cotar, cotarPara, definirCidade, distancia, manutencaoDe, localDe, nomeDaCidade, ondeEsta, pagarManutencao, parado, partir, passesDe, sincronizarLocalizacao, temPasse, veiculosDe,
   type Meio, type Pagamento,
 } from "./viagem.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 /** O banner da categoria do veículo (pedido do dono): motos, carros e luxo. */
 const bannerDo = (m: Meio) => ({ moto: "motos", carro: "carros", aeronave: "luxo" } as Record<string, string>)[MEIOS[m]?.classe ?? ""] ?? null;
@@ -332,6 +333,7 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
     if (!c || Date.now() > c.expira) return void (await erro("Esse convite já acabou.")), true;
     if (!c.convidados.includes(u)) return void (await erro("Esse convite não é para você.")), true;
     const lu = localDe(u);
+    if (ehContaAdmin(u) && !lu.viagem) { definirCidade(u, localDe(c.motorista).cidade); lu.cidade = localDe(c.motorista).cidade; }
     if (lu.viagem || lu.cidade !== localDe(c.motorista).cidade) return void (await erro("Para embarcar, esteja na mesma cidade e parado(a).")), true;
     // No grupo, cada um diz como paga a SUA passagem (a cobrança é na partida, de todos juntos).
     const pg = (["carteira", "banco", "passe"] as const).find((x) => x === a2) ?? "carteira";
@@ -383,11 +385,15 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
   switch (acao) {
     case "b": {
       const cidade = a1 as ChaveCidade;
+      // Conta de admin está em toda cidade: a bilheteria que ela abre vira o ponto de partida.
+      if (ehContaAdmin(u) && !l.viagem && l.cidade !== cidade) { definirCidade(u, cidade); l.cidade = cidade; }
       if (l.cidade !== cidade) return void (await mostrar(cartao(cor, [aviso("bloqueio", `Essa bilheteria é de **${nomeDaCidade(cidade)}**, e você está em **${nomeDaCidade(l.cidade)}**.`)], { efemera: true }))), true;
       return void (await mostrar(await telaDestino(u, "b", cor))), true;
     }
     case "passe": {
       const cidade = a1 as ChaveCidade;
+      // Conta de admin está em toda cidade: a bilheteria que ela abre vira o ponto de partida.
+      if (ehContaAdmin(u) && !l.viagem && l.cidade !== cidade) { definirCidade(u, cidade); l.cidade = cidade; }
       if (l.cidade !== cidade) return void (await mostrar(cartao(cor, [aviso("bloqueio", `Essa bilheteria é de **${nomeDaCidade(cidade)}**, e você está em **${nomeDaCidade(l.cidade)}**.`)], { efemera: true }))), true;
       if (a2 !== "carteira" && a2 !== "banco") return void (await mostrar(await telaPasse(u, cidade, cor))), true;
       const r = comprarPasse(u, a2);

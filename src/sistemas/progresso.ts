@@ -25,6 +25,7 @@ import { TETO_DE_RP_POR_DIA, contagemDoDia, registrarAcao } from "./missoes.ts";
 import { rpNoCanal } from "./relacionamentos.ts";
 import { efeitoDe } from "./tracos.ts";
 import { fatorDoImpulso } from "./impulsos.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 export interface Progresso {
   /** XP total acumulado. */
@@ -185,7 +186,7 @@ export async function registrarRP(m: Message): Promise<{ canal: string; contados
   const xp = Math.round(ganho.xp * fator * (1 + (bonusDeXp(m.author.id, m.createdTimestamp) + (efeitoDe(m.author.id).xp ?? 0)) / 100)) * fatorDoImpulso(m.author.id, "xp", m.createdTimestamp);
   if (!xp) return null;
   // Teto do dia: passou, o RP segue valendo para turno, aula, RP juntos e encontros, só não dá XP (nem cansa).
-  if ((contagemDoDia(m.author.id, m.createdTimestamp).rp ?? 0) >= TETO_DE_RP_POR_DIA) {
+  if ((contagemDoDia(m.author.id, m.createdTimestamp).rp ?? 0) >= TETO_DE_RP_POR_DIA && !ehContaAdmin(m.author.id)) {
     PROGRESSO.gravar(m.author.id, { ...antes, ultima: m.createdTimestamp });
     rpNoCanal(m.author.id, m.channelId, m.createdTimestamp);
     return { canal, contados };

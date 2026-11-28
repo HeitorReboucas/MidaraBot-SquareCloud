@@ -36,8 +36,9 @@ import "./minigames/jogos-estudo.ts";
 import { iniciarPartida, passouNaEntrevista, type Nivel, type Partida } from "./minigames/motor.ts";
 import { ESFORCO, gastarAgora, impedimento } from "./necessidades.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
-import { localDe } from "./viagem.ts";
+import { estaNaCidade } from "./viagem.ts";
 import { registrarAcao } from "./missoes.ts";
+import { ehContaAdmin } from "./conta-admin.ts";
 
 export type Resultado = { ok: true } | { ok: false; erro: string };
 export type Pagamento = "carteira" | "banco";
@@ -53,8 +54,7 @@ export const escolaDo = (c: Curso) => ESCOLAS.find((e) => e.chave === c.escola)!
 /** A cidade onde fica a escola do curso (a Escola Técnica em Hanazono, a Universidade em Tokyo). */
 export const cidadeDaEscola = (c: Curso): ChaveCidade => CIDADES.find((x) => x.nome === escolaDo(c).local)!.chave;
 export function estaNaEscola(u: string, c: Curso): boolean {
-  const l = localDe(u);
-  return !l.viagem && l.cidade === cidadeDaEscola(c);
+  return estaNaCidade(u, cidadeDaEscola(c));
 }
 /** O canal (ou o canal-pai do tópico) é um lugar da escola do curso? */
 export function canalDaEscola(canal: string, c: Curso): boolean {
@@ -65,7 +65,7 @@ export const cursoDa = (m: Matricula) => cursoPorId(m.curso)!;
 export const valorDaMensalidade = (c: Curso, bolsa = 0) => Math.round(c.mensalidade * (1 - bolsa));
 export const aulasHoje = (m: Matricula, agora = Date.now()) => (m.diaDaAula === hoje(agora) ? m.aulasNoDia ?? 0 : 0);
 /** Aulas por dia: 2 para quem só estuda, 1 com o meio período. */
-export const limiteDeAulas = (u: string) => (empregoDe(u, "meio") ? AULAS_POR_DIA.comMeioPeriodo : AULAS_POR_DIA.soEstuda);
+export const limiteDeAulas = (u: string) => ehContaAdmin(u) ? Infinity : (empregoDe(u, "meio") ? AULAS_POR_DIA.comMeioPeriodo : AULAS_POR_DIA.soEstuda);
 
 // ---------------- Emprego: estudante é a profissão principal ----------------
 
@@ -98,7 +98,7 @@ export function aprovacaoDe(u: string, area: Area, agora = Date.now()): { em: nu
   const a = VESTIBULARES.pegar(`${u}:${area}`)?.aprovado;
   return a && agora - a.em < DIAS_DA_APROVACAO * DIA ? a : null;
 }
-export const fezVestibularHoje = (u: string, area: Area, agora = Date.now()) => VESTIBULARES.pegar(`${u}:${area}`)?.dia === hoje(agora);
+export const fezVestibularHoje = (u: string, area: Area, agora = Date.now()) => !ehContaAdmin(u) && VESTIBULARES.pegar(`${u}:${area}`)?.dia === hoje(agora);
 
 /** O que vale para o vestibular e para a matrícula (sem o pagamento nem a aprovação). */
 function podeEntrar(u: string, c: Curso): Resultado {
@@ -108,8 +108,8 @@ function podeEntrar(u: string, c: Curso): Resultado {
   if (m && !m.trancada) return { ok: false, erro: `Você já está matriculado(a) em ${cursoDa(m).nome}: um curso por vez.` };
   if (m?.trancada) return { ok: false, erro: m.curso === c.id ? "Sua matrícula neste curso está trancada: use Voltar a estudar." : `Sua matrícula em ${cursoDa(m).nome} está trancada: volte a ela ou desista antes de outro curso.` };
   if (concluiu(u, c.id)) return { ok: false, erro: `Você já concluiu ${c.nome}.` };
-  if (nivelDoPersonagem(u) < c.nivelMinimo) return { ok: false, erro: `${c.nome} pede nível ${c.nivelMinimo}.` };
-  if (c.pede && !concluiu(u, c.pede)) return { ok: false, erro: `${c.nome} pede o ${cursoPorId(c.pede)!.nome} concluído.` };
+  if (nivelDoPersonagem(u) < c.nivelMinimo && !ehContaAdmin(u)) return { ok: false, erro: `${c.nome} pede nível ${c.nivelMinimo}.` };
+  if (c.pede && !concluiu(u, c.pede) && !ehContaAdmin(u)) return { ok: false, erro: `${c.nome} pede o ${cursoPorId(c.pede)!.nome} concluído.` };
   const emprego = efeitoNoEmprego(u);
   if (emprego.tipo === "impede") return { ok: false, erro: emprego.erro };
   return { ok: true };
@@ -310,7 +310,7 @@ export function podeFazerProva(u: string, agora = Date.now()): Resultado {
   if (m.aulas < c.aulasPorPeriodo) return { ok: false, erro: `A prova vem depois das ${c.aulasPorPeriodo} aulas do período (${m.aulas} até agora).` };
   if (m.aula) return { ok: false, erro: "Encerre a aula antes da prova." };
   if (turnoAberto(u)) return { ok: false, erro: "Feche o turno do trabalho antes da prova." };
-  if (fezProvaHoje(m, agora)) return { ok: false, erro: "Você já fez a prova hoje. Estude e volte amanhã!" };
+  if (fezProvaHoje(m, agora) && !ehContaAdmin(u)) return { ok: false, erro: "Você já fez a prova hoje. Estude e volte amanhã!" };
   const impede = impedimento(u, "estudar", agora);
   return impede ? { ok: false, erro: impede } : { ok: true };
 }
