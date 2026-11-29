@@ -59,3 +59,11 @@ test("a cena da paisagem (arte do lote 44): a cidade nas pontas, o caminho pela 
   assert.equal(J.cenaDa("caminho", { distancia: "muito" }, "sapporo", true), "neve");
   assert.equal(J.cenaDa("tunel", { distancia: "muito" }, "sapporo", false), "tunel");
 });
+
+test("a estação pelo mês do Japão: inverno de dezembro a fevereiro", () => {
+  assert.equal(J.estacaoDa(new Date("2026-12-10T12:00:00Z")), "inverno");
+  assert.equal(J.estacaoDa(new Date("2027-02-27T12:00:00Z")), "inverno");
+  assert.equal(J.estacaoDa(new Date("2026-11-30T16:00:00Z")), "inverno"); // já é 1º de dezembro no Japão
+  assert.equal(J.estacaoDa(new Date("2026-11-29T12:00:00Z")), "resto");
+  assert.equal(J.estacaoDa(new Date("2027-03-01T12:00:00Z")), "resto");
+});

@@ -74,7 +74,14 @@ Já funcionam (24/11/2026):
   distância: bairro / arrozais e Fuji / mar, túnel do trem e neve de Sapporo, cidade de chegada), o céu pela hora de Brasília; a
   moldura é a de cada transporte (trem, ônibus, táxi com taxímetro, 4 carros, bicicleta, moto/viseira, helicóptero, jato). A arte
   do interior vem do lote 42 (`assets/janela/<nome>.png`, vidro transparente; o horizonte sai da janela da arte); sem ela, a
-  moldura desenhada por código.
+  moldura desenhada por código. **Céu e o que passa perto** (lote 47, pedido do dono, 29/11/2026: "faltam assets, sol, postes, estrada"):
+  sol, pôr do sol, lua e 3 nuvens em `assets/janela/ceu/`; poste de rua, mastro do trem, mureta e o chão da frente (trilho, rua,
+  estrada no caminho, beira-mar, neve) em `assets/janela/perto/`, tingidos pela hora como as paisagens; postes a cada 500 px; os fios
+  continuam por código. Sem a arte, o desenho de código.
+  **Ciclo do dia** (mesmo pedido): à noite ~55% das janelas da arte acendem (18% no pôr do sol; `acenderJanelas`: vidro azul fechado
+  pelo contorno, sorteado pela posição) e o interior escurece de leve (`TINTA_DE_DENTRO`). **Inverno** (dezembro a fevereiro no Japão,
+  `estacaoDa`; `VistaDaJanela.estacao` para o futuro chat do clima mandar): usa `fundo_/meio_<cena>_inverno` e o chão de neve quando
+  a arte existe (lote 48, pedido pronto; o Codex bateu no limite em 29/11), senão a de sempre.
   **🚆 Chat da viagem** (`src/sistemas/viagem-chat.ts`, pedido do dono, 27/11/2026: "um chat temporário para vocês durante a viagem"):
   ao partir (menos aeronave), o bot abre um **tópico privado** no 🚆・vagões (categoria 🚆 EM VIAGEM, perfil "viagem": só quem tem o
   cargo **🚆 Em viagem** vê; o bot dá e tira junto com os `loc_`, `cargosDeLocal`) com quem viaja junto; a janela vai PÚBLICA para

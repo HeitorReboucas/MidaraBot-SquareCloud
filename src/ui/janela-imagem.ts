@@ -56,6 +56,16 @@ export interface VistaDaJanela {
   taximetro?: string;
   /** Chegou na hora (aeronave): a barra cheia e "chegou". */
   chegou?: boolean;
+  /** A estação lá fora; sem ela, a do Japão hoje (`estacaoDa`). Para o futuro chat do clima mandar. */
+  estacao?: Estacao;
+}
+
+/** Inverno (dezembro a fevereiro no Japão, onde o RP se passa) ou o resto do ano. */
+export type Estacao = "inverno" | "resto";
+export function estacaoDa(quando: Date): Estacao {
+  // O mês no Japão (UTC+9).
+  const mes = new Date(quando.getTime() + 9 * 3600_000).getUTCMonth() + 1;
+  return mes === 12 || mes <= 2 ? "inverno" : "resto";
 }
 
 export interface Animacao { soltos?: boolean }
@@ -148,22 +158,28 @@ function luzDa(periodo: PeriodoDoDia, neve: boolean): Luz {
 // ---------------- Peças da paisagem ----------------
 
 /** Céu (estático): o degradê, o sol ou a lua, estrelas e nuvens. */
-function ceu(l: Luz, H: number, semente: string): string {
+function ceu(l: Luz, H: number, semente: string, a: ArtesDoCeu = { nuvens: [] }): string {
   const r = sorteador(`${semente}:ceu`);
   const partes = [
     `<defs><linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${l.ceu[0]}"/><stop offset="0.55" stop-color="${l.ceu[1]}"/><stop offset="1" stop-color="${l.ceu[2]}"/></linearGradient>
-      <radialGradient id="aura"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.75"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient></defs>`,
+      <radialGradient id="aura"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.75"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+      <radialGradient id="brasa"><stop offset="0" stop-color="#FFD3A0" stop-opacity="0.7"/><stop offset="0.45" stop-color="#FFC59A" stop-opacity="0.35"/><stop offset="1" stop-color="#FFB8A0" stop-opacity="0"/></radialGradient></defs>`,
     `<rect width="${L}" height="${A}" fill="url(#ceu)"/>`,
   ];
-  if (l.periodo === "dia") partes.push(`<circle cx="790" cy="96" r="90" fill="url(#aura)"/><circle cx="790" cy="96" r="36" fill="#FFF6CF"/>`);
-  if (l.periodo === "tarde") partes.push(`<circle cx="640" cy="${H - 34}" r="130" fill="#FFD3A0" opacity="0.45"/><circle cx="640" cy="${H - 34}" r="54" fill="#FFB27A"/>`);
+  if (l.periodo === "dia") partes.push(`<circle cx="790" cy="96" r="90" fill="url(#aura)"/>` + (a.sol ? imagem(a.sol, 790, 96, 104) : `<circle cx="790" cy="96" r="36" fill="#FFF6CF"/>`));
+  // O pôr do sol: o brilho em degradê (sem borda) e o sol mais alto, para aparecer acima da paisagem.
+  if (l.periodo === "tarde") partes.push(`<circle cx="640" cy="${H - 70}" r="200" fill="url(#brasa)"/>` + (a.solPoente ? imagem(a.solPoente, 640, H - 70, 130) : `<circle cx="640" cy="${H - 34}" r="54" fill="#FFB27A"/>`));
   if (l.periodo === "noite") {
     for (let k = 0; k < 70; k++) partes.push(`<circle cx="${(r() * L).toFixed(0)}" cy="${(r() * (H - 40)).toFixed(0)}" r="${(0.8 + r() * 1.6).toFixed(1)}" fill="#FFFFFF" opacity="${(0.4 + r() * 0.6).toFixed(2)}"/>`);
-    partes.push(`<circle cx="780" cy="92" r="60" fill="url(#aura)" opacity="0.5"/><path d="M780 58 a34 34 0 1 0 26 58 a28 28 0 1 1 -26 -58 z" fill="#FFF2CF"/>`);
+    partes.push(`<circle cx="780" cy="92" r="60" fill="url(#aura)" opacity="0.5"/>` + (a.lua ? imagem(a.lua, 780, 92, 84) : `<path d="M780 58 a34 34 0 1 0 26 58 a28 28 0 1 1 -26 -58 z" fill="#FFF2CF"/>`));
   }
   if (l.periodo !== "noite") {
-    const nuvem = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#FFFFFF" opacity="${l.periodo === "dia" ? 0.85 : 0.55}"><circle cx="0" cy="0" r="26"/><circle cx="30" cy="-12" r="32"/><circle cx="64" cy="-2" r="24"/><rect x="-10" y="-2" width="86" height="24" rx="12"/></g>`;
-    for (let k = 0; k < 4; k++) partes.push(nuvem(80 + k * 240 + r() * 80, 60 + r() * 90, 0.7 + r() * 0.6));
+    const nuvem = (x: number, y: number, s: number, k: number) => {
+      const arte = a.nuvens.length ? a.nuvens[k % a.nuvens.length]! : null;
+      if (arte) return `<g opacity="${l.periodo === "dia" ? 0.95 : 0.8}">${imagem(arte, x + 30, y, 150 * s)}</g>`;
+      return `<g transform="translate(${x} ${y}) scale(${s})" fill="#FFFFFF" opacity="${l.periodo === "dia" ? 0.85 : 0.55}"><circle cx="0" cy="0" r="26"/><circle cx="30" cy="-12" r="32"/><circle cx="64" cy="-2" r="24"/><rect x="-10" y="-2" width="86" height="24" rx="12"/></g>`;
+    };
+    for (let k = 0; k < 4; k++) partes.push(nuvem(80 + k * 240 + r() * 80, 60 + r() * 90, 0.7 + r() * 0.6, k));
   }
   return partes.join("");
 }
@@ -359,7 +375,7 @@ function faixaDoMeio(trecho: Trecho, cidade: string, v: VistaDaJanela, l: Luz, H
 /** O chão da frente (com a arte das paisagens): cobre da faixa do meio até a borda e corre junto com os postes, para nada
  *  parado aparecer embaixo (pedido do dono). Trilho (brita e dormentes), rua (grama e calçada), mar (a mureta da beira-mar:
  *  o mar fica do outro lado) e neve (o barranco). */
-export type ChaoDaFrente = "trilho" | "rua" | "mar" | "neve";
+export type ChaoDaFrente = "trilho" | "rua" | "estrada" | "mar" | "neve";
 function chaoDaFrente(tipo: ChaoDaFrente, l: Luz, dx: number, T: number, y0: number): string {
   const f = l.periodo === "noite" ? -0.55 : l.periodo === "tarde" ? -0.15 : 0;
   const c = (cor: string) => (f ? tom(cor, f) : cor);
@@ -372,7 +388,8 @@ function chaoDaFrente(tipo: ChaoDaFrente, l: Luz, dx: number, T: number, y0: num
       return `<rect x="${dx}" y="${y0}" width="${T}" height="${h}" fill="${c("#8C8178")}"/>${dormentes}${pedras}` +
         `<rect x="${dx}" y="${y0}" width="${T}" height="14" fill="${c(l.chao)}"/><rect x="${dx}" y="${y0 + 30}" width="${T}" height="7" fill="${c("#C9CDD6")}"/><rect x="${dx}" y="${y0 + 30}" width="${T}" height="2" fill="#FFFFFF" opacity="${f ? 0.2 : 0.6}"/>`;
     }
-    case "rua": {
+    case "rua":
+    case "estrada": {
       const tufos = Array.from({ length: 7 }, () => { const x = dx + r() * T; return `<path d="M${x.toFixed(0)} ${y0 + 16} l4 -12 l3 12 l4 -9 l3 9 z" fill="${c(tom(l.chao, -0.2))}"/>`; }).join("");
       return `<rect x="${dx}" y="${y0}" width="${T}" height="${h}" fill="${c("#C9C4BE")}"/><rect x="${dx}" y="${y0}" width="${T}" height="18" fill="${c(l.chao)}"/>${tufos}` +
         `<rect x="${dx}" y="${y0 + 18}" width="${T}" height="6" fill="${c("#E8E4DE")}"/><path d="M${dx + 2} ${y0 + 24} V${A} M${dx + T / 2} ${y0 + 24} V${A}" stroke="${c("#AFA9A2")}" stroke-width="3"/>`;
@@ -389,8 +406,10 @@ function chaoDaFrente(tipo: ChaoDaFrente, l: Luz, dx: number, T: number, y0: num
   }
 }
 
-function faixaDePerto(trecho: Trecho, janela: Janela, l: Luz, T: number, chao?: { y: number; tipo: ChaoDaFrente }): string {
-  const solo = (dx: number) => (chao ? chaoDaFrente(chao.tipo, l, dx, T, chao.y) : "");
+/** `a.chao` = o chão da frente vem da arte, numa camada própria (então aqui não se desenha o chão). */
+function faixaDePerto(trecho: Trecho, janela: Janela, l: Luz, T: number, chao?: { y: number; tipo: ChaoDaFrente }, a: ArtesDePerto = {}): string {
+  const solo = (dx: number) => (chao && !a.chao ? chaoDaFrente(chao.tipo, l, dx, T, chao.y) : "");
+  const fio = (x1: number, y: number, cai: number, w: number) => `<path d="M${x1} ${y} Q${x1 + T / 2} ${y + cai} ${x1 + T} ${y}" stroke="${l.fio}" stroke-width="${w}" fill="none"/>`;
   if (trecho === "tunel") {
     return repetir(T, (dx) => `<ellipse cx="${dx + T / 2}" cy="120" rx="58" ry="7" fill="#FFB65C" opacity="0.95"/><ellipse cx="${dx + T / 2}" cy="120" rx="90" ry="16" fill="#FF9A3C" opacity="0.25"/>`);
   }
@@ -398,18 +417,26 @@ function faixaDePerto(trecho: Trecho, janela: Janela, l: Luz, T: number, chao?: 
   if (janela === "trem") {
     return repetir(T, (dx) => {
       const x = dx + 40;
-      return solo(dx) + `<rect x="${x}" y="30" width="10" height="400" fill="${l.poste}"/><rect x="${x - 30}" y="46" width="70" height="8" fill="${l.poste}"/>` +
-        `<path d="M${x} 62 Q${x + T / 2} 96 ${x + T} 62" stroke="${l.fio}" stroke-width="3" fill="none"/><path d="M${x} 84 Q${x + T / 2} 110 ${x + T} 84" stroke="${l.fio}" stroke-width="2" fill="none"/>` +
+      // A arte do mastro (lote 47): o eixo a 16 px da esquerda, os isoladores do braço terminam em (86, 42).
+      const mastro = a.posteTrem
+        ? `<image href="${a.posteTrem.uri}" x="${x - 16}" y="30" width="${a.posteTrem.w}" height="${a.posteTrem.h}"/>` + fio(x + 86, 52, 40, 2.5) + fio(x + 70, 72, 48, 3)
+        : `<rect x="${x}" y="30" width="10" height="400" fill="${l.poste}"/><rect x="${x - 30}" y="46" width="70" height="8" fill="${l.poste}"/>` + fio(x, 62, 34, 3) + fio(x, 84, 26, 2);
+      return solo(dx) + mastro +
         (chao ? "" : `<rect x="${dx}" y="402" width="${T}" height="40" fill="${tom(l.poste, -0.2)}"/><path d="M${dx} 410 H${dx + T}" stroke="${tom(l.poste, 0.3)}" stroke-width="2" opacity="0.6"/>`);
     });
   }
-  // Rua: o poste de luz japonês com os fios e a mureta.
+  // Rua: o poste de concreto japonês com os fios e a mureta.
   return repetir(T, (dx) => {
     const x = dx + 60;
-    return solo(dx) + `<rect x="${x}" y="50" width="12" height="380" fill="${l.poste}"/><rect x="${x - 20}" y="80" width="52" height="7" fill="${l.poste}"/><rect x="${x + 12}" y="120" width="16" height="22" rx="4" fill="${tom(l.poste, 0.15)}"/>` +
-      `<path d="M${x} 84 Q${x + T / 2} 120 ${x + T} 84" stroke="${l.fio}" stroke-width="2.5" fill="none"/><path d="M${x} 98 Q${x + T / 2} 128 ${x + T} 98" stroke="${l.fio}" stroke-width="2" fill="none"/>` +
-      `<rect x="${dx}" y="388" width="${T}" height="9" fill="#E9EBF0" opacity="0.92"/><rect x="${dx}" y="400" width="${T}" height="9" fill="#D4D7DE" opacity="0.92"/>` +
-      `<rect x="${dx + 10}" y="384" width="8" height="40" fill="#BFC3CC"/><rect x="${dx + T / 2 + 10}" y="384" width="8" height="40" fill="#BFC3CC"/>`;
+    // A arte do poste (lote 47): o eixo a 44 px da esquerda; isoladores de cima em ±39 (y 67), o de baixo em −36 (y 112).
+    const poste = a.posteRua
+      ? `<image href="${a.posteRua.uri}" x="${x - 44}" y="50" width="${a.posteRua.w}" height="${a.posteRua.h}"/>` + fio(x - 39, 67, 62, 2.5) + fio(x + 39, 67, 54, 2.5) + fio(x - 36, 112, 50, 2)
+      : `<rect x="${x}" y="50" width="12" height="380" fill="${l.poste}"/><rect x="${x - 20}" y="80" width="52" height="7" fill="${l.poste}"/><rect x="${x + 12}" y="120" width="16" height="22" rx="4" fill="${tom(l.poste, 0.15)}"/>` + fio(x, 84, 36, 2.5) + fio(x, 98, 30, 2);
+    const mureta = a.mureta
+      ? Array.from({ length: Math.round(T / 100) }, (_, k) => `<image href="${a.mureta!.uri}" x="${dx + k * (T / Math.round(T / 100))}" y="380" width="${T / Math.round(T / 100)}" height="${a.mureta!.h}" preserveAspectRatio="none"/>`).join("")
+      : `<rect x="${dx}" y="388" width="${T}" height="9" fill="#E9EBF0" opacity="0.92"/><rect x="${dx}" y="400" width="${T}" height="9" fill="#D4D7DE" opacity="0.92"/>` +
+        `<rect x="${dx + 10}" y="384" width="8" height="40" fill="#BFC3CC"/><rect x="${dx + T / 2 + 10}" y="384" width="8" height="40" fill="#BFC3CC"/>`;
+    return solo(dx) + poste + mureta;
   });
 }
 
@@ -670,10 +697,144 @@ async function paisagem(nome: string, periodo: PeriodoDoDia): Promise<{ png: Buf
         .composite([{ input: { create: { width, height, channels: 3, background: tinta.cor } }, blend: "multiply" }]).removeAlpha().raw().toBuffer({ resolveWithObject: true });
       png = await sharp(data, { raw: info }).joinChannel(alfa, { raw: { width, height, channels: 1 } }).png().toBuffer();
     }
+    // Ao anoitecer e à noite, parte das janelas acende (por cima da tinta: a luz não escurece).
+    const acesas = nome.endsWith("_tunel") ? 0 : FRACAO_ACESA[periodo];
+    if (acesas > 0) png = await acenderJanelas(await base.png().toBuffer(), png, acesas, nome);
     r = { png, w: meta.width!, h: meta.height! };
   }
   PAISAGENS.set(chave, r);
   return r;
+}
+
+/** O interior do veículo pela hora: mais leve que lá fora (a cabine tem luz própria). */
+const TINTA_DE_DENTRO: Record<PeriodoDoDia, { brilho: number; cor: string } | null> = {
+  dia: null,
+  tarde: { brilho: 0.97, cor: "#FBE3D6" },
+  noite: { brilho: 0.72, cor: "#B9BEE6" },
+};
+
+/** Quantas janelas acendem em cada hora. */
+const FRACAO_ACESA: Record<PeriodoDoDia, number> = { dia: 0, tarde: 0.18, noite: 0.55 };
+
+/** Acende as janelas da arte: cada vidro (mancha azul-clara fechada pelo contorno) é sorteado pela posição, sempre o mesmo
+ *  (o loop não pisca); manchas grandes (o mar, um lago) ficam de fora. `original` = a arte de dia, `tingida` = a da hora. */
+async function acenderJanelas(original: Buffer, tingida: Buffer, fracao: number, semente: string): Promise<Buffer> {
+  const { data, info } = await sharp(original).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: W, height: H } = info;
+  const vidro = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const r = data[i * 4]!, g = data[i * 4 + 1]!, b = data[i * 4 + 2]!, a = data[i * 4 + 3]!;
+    if (a > 200 && b > 150 && b > r + 25 && g > r) vidro[i] = 1;
+  }
+  const saida = await sharp(tingida).ensureAlpha().raw().toBuffer();
+  const marca = new Int32Array(W * H);
+  const pilha: number[] = [];
+  const maior = W * H * 0.012;
+  for (let i = 0; i < W * H; i++) {
+    if (!vidro[i] || marca[i]) continue;
+    // Uma mancha: preenche e guarda os pixels.
+    const pixels: number[] = [];
+    pilha.push(i);
+    marca[i] = 1;
+    let minX = W, maxX = 0;
+    while (pilha.length) {
+      const p = pilha.pop()!;
+      pixels.push(p);
+      const x = p % W;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      for (const q of [p - 1, p + 1, p - W, p + W]) {
+        if (q < 0 || q >= W * H || marca[q] || !vidro[q]) continue;
+        if ((q === p - 1 && x === 0) || (q === p + 1 && x === W - 1)) continue;
+        marca[q] = 1;
+        pilha.push(q);
+      }
+    }
+    if (pixels.length < 12 || pixels.length > maior || maxX - minX > W * 0.2) continue;
+    const r = sorteador(`${semente}:luz:${Math.round(minX / 4)}:${Math.round(pixels[0]! / W / 4)}`);
+    if (r() >= fracao) continue;
+    // Tons quentes: a maioria amarela, algumas mais alaranjadas.
+    const [cr, cg, cb] = r() < 0.75 ? [255, 222, 140] : [255, 190, 120];
+    for (const p of pixels) {
+      const luz = 0.78 + (data[p * 4 + 1]! / 255) * 0.22;
+      saida[p * 4] = Math.round(cr * luz);
+      saida[p * 4 + 1] = Math.round(cg * luz);
+      saida[p * 4 + 2] = Math.round(cb * luz);
+    }
+  }
+  return sharp(saida, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer();
+}
+
+// ---------------- O céu e o que passa perto (Codex, lote 47) ----------------
+
+/** O sol, a lua e as nuvens: `assets/janela/ceu/<nome>.webp`. Os postes, a mureta e os chãos: `assets/janela/perto/`. */
+export const PASTA_DO_CEU = path.join(PASTA_DAS_PAISAGENS, "..", "ceu");
+export const PASTA_DE_PERTO = path.join(PASTA_DAS_PAISAGENS, "..", "perto");
+/** Uma peça pronta para entrar no SVG (data URI) ou numa camada (png). */
+interface Sprite { uri: string; png: Buffer; w: number; h: number }
+interface ArtesDoCeu { sol?: Sprite; solPoente?: Sprite; lua?: Sprite; nuvens: Sprite[] }
+interface ArtesDePerto { posteRua?: Sprite; posteTrem?: Sprite; mureta?: Sprite; chao?: Sprite }
+
+/** Uma peça centrada em (cx, cy), com o lado maior em `tamanho`. */
+function imagem(s: Sprite, cx: number, cy: number, tamanho: number): string {
+  const k = tamanho / Math.max(s.w, s.h);
+  const w = s.w * k;
+  const h = s.h * k;
+  return `<image href="${s.uri}" x="${(cx - w / 2).toFixed(0)}" y="${(cy - h / 2).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}"/>`;
+}
+
+/** Escurece pela hora como as paisagens (o que fica lá fora junto do chão). */
+async function tingir(png: Buffer, periodo: PeriodoDoDia, tabela = TINTA): Promise<Buffer> {
+  const tinta = tabela[periodo];
+  if (!tinta) return png;
+  const { width, height } = (await sharp(png).metadata()) as { width: number; height: number };
+  const alfa = await sharp(png).ensureAlpha().extractChannel(3).raw().toBuffer();
+  const { data, info } = await sharp(png).removeAlpha().modulate({ brightness: tinta.brilho })
+    .composite([{ input: { create: { width, height, channels: 3, background: tinta.cor } }, blend: "multiply" }]).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return sharp(data, { raw: info }).joinChannel(alfa, { raw: { width, height, channels: 1 } }).png().toBuffer();
+}
+
+const SPRITES = new Map<string, Sprite | null>();
+async function sprite(pasta: string, nome: string, periodo: PeriodoDoDia | null): Promise<Sprite | null> {
+  const chave = `${pasta}:${nome}:${periodo ?? "-"}`;
+  if (SPRITES.has(chave)) return SPRITES.get(chave)!;
+  const arquivo = path.join(pasta, `${nome}.webp`);
+  let r: Sprite | null = null;
+  if (existsSync(arquivo)) {
+    let png = await sharp(arquivo).ensureAlpha().png().toBuffer();
+    if (periodo) png = await tingir(png, periodo);
+    const m = await sharp(png).metadata();
+    r = { uri: `data:image/png;base64,${png.toString("base64")}`, png, w: m.width!, h: m.height! };
+  }
+  SPRITES.set(chave, r);
+  return r;
+}
+
+async function artesDoCeu(periodo: PeriodoDoDia): Promise<ArtesDoCeu> {
+  const [sol, solPoente, lua, ...nuvens] = await Promise.all([
+    sprite(PASTA_DO_CEU, "sol", null), sprite(PASTA_DO_CEU, "sol_poente", null), sprite(PASTA_DO_CEU, "lua", null),
+    // As nuvens tomam a cor do pôr do sol.
+    ...[1, 2, 3].map((k) => sprite(PASTA_DO_CEU, `nuvem_${k}`, periodo === "tarde" ? "tarde" : null)),
+  ]);
+  return { sol: sol ?? undefined, solPoente: solPoente ?? undefined, lua: lua ?? undefined, nuvens: nuvens.filter((n): n is Sprite => !!n) };
+}
+
+async function artesDePerto(periodo: PeriodoDoDia, chao?: ChaoDaFrente): Promise<ArtesDePerto> {
+  const [posteRua, posteTrem, mureta, ch] = await Promise.all([
+    sprite(PASTA_DE_PERTO, "poste_rua", periodo), sprite(PASTA_DE_PERTO, "poste_trem", periodo), sprite(PASTA_DE_PERTO, "mureta", periodo),
+    chao ? sprite(PASTA_DE_PERTO, `chao_${chao}`, periodo) : null,
+  ]);
+  return { posteRua: posteRua ?? undefined, posteTrem: posteTrem ?? undefined, mureta: mureta ?? undefined, chao: ch ?? undefined };
+}
+
+/** O chão da frente da arte, numa faixa que dá a volta em `TC` (a arte é desenhada com 1000 de largura). */
+async function faixaDoChao(chao: Sprite, y0: number, TC: number): Promise<Buffer> {
+  const tile = await sharp(chao.png).resize(TC, Math.round((chao.h * TC) / chao.w), { fit: "fill" }).png().toBuffer();
+  const voltas = Math.ceil((L + TC * 2) / TC);
+  const altura = Math.max(1, Math.min(Math.round((chao.h * TC) / chao.w), A - y0));
+  const corte = await sharp(tile).extract({ left: 0, top: 0, width: TC, height: altura }).png().toBuffer();
+  return sharp({ create: { width: voltas * TC, height: A, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite(Array.from({ length: voltas }, (_, k) => ({ input: corte, left: k * TC, top: y0 }))).png().toBuffer();
 }
 
 /** O túnel que corre: a parede é feita de vãos iguais (de nervura a nervura), então repete-se UM vão. O tamanho do vão sai
@@ -778,32 +939,45 @@ export async function desenharJanela(corNumero: number, v: VistaDaJanela, o: Ani
   await cartaoDoTrajeto(tm, v, 470);
   // A bicicleta é ao ar livre: a arte (guidão e cestinha embaixo) sobe um pouco para o cartão não esconder tudo.
   const subir = v.janela === "bicicleta" ? 80 : 0;
-  const base = arte
+  // O interior escurece pela hora (antes do cartão, que fica sempre legível).
+  const dentro = arte ? await tingir(arte.png, l.periodo, TINTA_DE_DENTRO) : null;
+  const base = arte && dentro
     ? subir ? await sharp({ create: { width: L, height: A, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-      .composite([{ input: await sharp(arte.png).extract({ left: 0, top: subir, width: L, height: A - subir }).png().toBuffer(), left: 0, top: 0 }]).png().toBuffer() : arte.png
+      .composite([{ input: await sharp(dentro).extract({ left: 0, top: subir, width: L, height: A - subir }).png().toBuffer(), left: 0, top: 0 }]).png().toBuffer() : dentro
     : await sharp(svgDe(m.svg)).png().toBuffer();
   const molduraPng = await sharp(base).composite([{ input: svgDe(tm.svg.join("")), left: 0, top: 0 }, ...tm.pecas]).png().toBuffer();
 
   // A paisagem: o fundo parado e as faixas que passam. Com a arte do lote 44 (paisagem do Codex), o fundo e a faixa do meio
   // vêm dela (tingidos pela hora); sem a arte, o desenho de código.
   const cena = v.janela === "jato" ? null : cenaDa(trecho, v, cidade, neve);
-  const fundoArte = cena ? await paisagem(`fundo_${cena}`, l.periodo) : null;
+  // No inverno, a versão com neve (lote 48) quando existe; senão a de sempre.
+  const estacao = v.estacao ?? estacaoDa(new Date());
+  const daEstacao = async (nome: string) => (estacao === "inverno" ? await paisagem(`${nome}_inverno`, l.periodo) : null) ?? paisagem(nome, l.periodo);
+  const fundoArte = cena ? await daEstacao(`fundo_${cena}`) : null;
   // O túnel (pedido do dono): só a parede do fundo, e ELA corre (emendada nas pontas); nada passa na frente.
   const tunel = cena === "tunel" && fundoArte ? await tunelQueCorre(fundoArte.png) : null;
-  const meioArte = cena && !tunel ? await paisagem(`meio_${cena}`, l.periodo) : null;
+  const meioArte = cena && !tunel ? await daEstacao(`meio_${cena}`) : null;
+  // O chão da cidade e da estrada fica branco no inverno quando a paisagem é a de neve.
+  const invernoNaArte = estacao === "inverno" && !!cena && existsSync(path.join(PASTA_DAS_PAISAGENS, `meio_${cena}_inverno.webp`));
   const TM = tunel ? tunel.w : meioArte ? larguraDaFaixa(meioArte) : 500;
-  const TP = 200;
+  // Postes a cada 500 (dois na tela); andam 1000 por volta, como antes.
+  const TP = 500;
   const TN = 280;
+  const ceuArte = await artesDoCeu(l.periodo);
   const fundo = v.janela === "jato"
-    ? ceu({ ...l, ceu: l.periodo === "dia" ? ["#3F8FDB", "#88C6F0", "#D3ECFA"] : l.ceu }, 300, semente)
-    : ceu(l, H, semente) + (fundoArte ? "" : horizonte(trecho, cidade, v, l, H, neve));
+    ? ceu({ ...l, ceu: l.periodo === "dia" ? ["#3F8FDB", "#88C6F0", "#D3ECFA"] : l.ceu }, 300, semente, ceuArte)
+    : ceu(l, H, semente, ceuArte) + (fundoArte ? "" : horizonte(trecho, cidade, v, l, H, neve));
   const fundoPng = fundoArte && !tunel
     ? await sharp(svgDe(fundo)).composite([await noHorizonte(fundoArte.png, H)]).png().toBuffer()
     : await sharp(svgDe(fundo)).png().toBuffer();
   const meioSvg = v.janela === "jato" ? nuvensDoJato(l, TM) : faixaDoMeio(trecho, cidade, v, l, H, TM, neve);
   // Com a arte, o chão da frente cobre o que ficaria parado embaixo da faixa do meio (e o mar fica atrás da mureta).
-  const chao = meioArte && v.janela !== "helicoptero" ? { y: H + 70, tipo: (cena === "mar" ? "mar" : cena === "neve" ? "neve" : v.janela === "trem" ? "trilho" : "rua") as ChaoDaFrente } : undefined;
-  const pertoSvg = tunel ? "" : faixaDePerto(trecho, v.janela, l, TP, chao);
+  const chao = meioArte && v.janela !== "helicoptero" ? { y: H + 70, tipo: (cena === "mar" ? "mar" : cena === "neve" ? "neve" : v.janela === "trem" ? "trilho" : invernoNaArte ? "neve" : trecho === "caminho" ? "estrada" : "rua") as ChaoDaFrente } : undefined;
+  // O lote 47: postes, mureta e o chão da frente em arte; o chão numa camada própria que dá a volta em TC (anda junto dos postes).
+  const pertoArte = tunel ? {} : await artesDePerto(l.periodo, chao?.tipo);
+  const TC = 1000;
+  const chaoPng = chao && pertoArte.chao ? await faixaDoChao(pertoArte.chao, chao.y, TC) : null;
+  const pertoSvg = tunel ? "" : faixaDePerto(trecho, v.janela, l, TP, chao, pertoArte);
   const meioPng = tunel ? tunel.faixa : meioArte
     ? await faixaDaArte(meioArte, H + 78)
     : await sharp(svgDe(`<g transform="translate(${TM} 0)">${meioSvg}</g>`, L + TM * 2, A)).png().toBuffer();
@@ -820,8 +994,8 @@ export async function desenharJanela(corNumero: number, v: VistaDaJanela, o: Ani
     raw: { width: L, height: A, channels: 4 }, left: 0, top: 0,
   });
   const inteira = (c: { data: Buffer }): Peca => ({ input: c.data, raw: { width: L, height: A, channels: 4 }, left: 0, top: 0 });
-  const [fundoCru, meioCru, pertoCru, neveCru, fixoCru, molduraCru] = await Promise.all([
-    cru(fundoPng), cru(meioPng), pertoPng ? cru(pertoPng) : null, nevePng ? cru(nevePng) : null, fixoPng ? cru(fixoPng) : null, cru(molduraPng),
+  const [fundoCru, meioCru, chaoCru, pertoCru, neveCru, fixoCru, molduraCru] = await Promise.all([
+    cru(fundoPng), cru(meioPng), chaoPng ? cru(chaoPng) : null, pertoPng ? cru(pertoPng) : null, nevePng ? cru(nevePng) : null, fixoPng ? cru(fixoPng) : null, cru(molduraPng),
   ]);
   // UM quadro por vez (27/11/2026): os 20 juntos (Promise.all) passavam de 300 MB de pico e a hospedagem (512 MB) matava o bot
   // no 🪟 Olhar pela janela. Em série, cada quadro solta as camadas recortadas antes do próximo.
@@ -831,7 +1005,9 @@ export async function desenharJanela(corNumero: number, v: VistaDaJanela, o: Ani
     // O meio anda uma volta por loop; o túnel (vão curto) anda vários, para o trem não parecer devagar.
     const voltas = tunel ? Math.max(1, Math.round(800 / TM)) : 1;
     const camadas: Peca[] = [await recortar(meioCru, TM + (Math.round(fase * TM * voltas) % TM), 0)];
-    if (pertoCru) camadas.push(await recortar(pertoCru, TP + (Math.round(fase * TP * 5) % TP), 0));
+    // O chão e os postes andam TC por volta.
+    if (chaoCru) camadas.push(await recortar(chaoCru, TC + (Math.round(fase * TC) % TC), 0));
+    if (pertoCru) camadas.push(await recortar(pertoCru, TP + (Math.round(fase * TC) % TP), 0));
     if (neveCru) camadas.push(await recortar(neveCru, 0, TN - Math.round(fase * TN)));
     if (fixoCru) camadas.push(inteira(fixoCru));
     camadas.push(inteira(molduraCru));
