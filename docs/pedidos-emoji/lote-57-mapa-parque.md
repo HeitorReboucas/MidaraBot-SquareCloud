@@ -135,3 +135,48 @@ confirmation. At the end, list the 2 file names you saved.
   `chao_quebrado.webp`. Fora dos objetos as duas são idênticas pixel a pixel (diferença média 2,9), então o bot traz da
   quebrada só os pixels do objeto que quebrou (cada pixel que muda é do objeto mais perto). Planta e lâmpadas (`luzes`)
   marcadas olhando a arte com a grade por cima.
+
+---
+
+## Lote 57c: a máquina sai do meio do gramado (29/11/2026)
+
+O dono: "a máquina de vendas sem sentido no meio, mas deixar ali vazio também não é solução". No lugar dela, uma mesa de
+piquenique (o gancho do canal: "Piquenique do clube depois da aula"); a máquina vai para a entrada, ao lado da trilha.
+
+```
+You are editing game map art for a Discord roleplay server set in modern-day Japan (slice of life, cozy, cute).
+The attached image is the top-down map of a small park, 1600 x 960, with its objects already painted in.
+You will make 2 images by EDITING it. Save both as PNG in `assets/mapas/_bruto/parque-das-cerejeiras/`.
+Do not write or change anything outside that folder.
+
+## Rules for both images
+- Keep the attached image EXACTLY as it is: same size (1600 x 960), same framing, same trees, pond, bridge, path, swing set,
+  sandbox, benches, lamp posts, stone lanterns, bushes, trash bins, grass and colors. Only make the changes below.
+  Nothing else moves, nothing is redrawn, nothing is cropped or zoomed.
+- New things must look PAINTED INTO the scene: same brush, line weight, detail and lighting (light from the upper left, soft
+  shadows to the lower right, grass and petals touching their bases). Bright daytime, lights off. No people, no animals,
+  no text, no grid.
+
+## Image 1: `chao_v2.png`
+1. REMOVE the mint drink vending machine that stands alone on the grass (around x 755, y 740) and paint plain grass with a
+   few small flowers and petals where it was, matching the lawn around it.
+2. In that same open lawn, centered near (760, 760), paint a wooden picnic table with its two attached benches (light wood),
+   seen from above at the same 3/4 angle as the other objects, with a small woven picnic basket and a folded checkered
+   cloth on the table. About as wide as two park benches side by side.
+3. MOVE the vending machine to the park entrance at the bottom left: paint the same mint-and-white drink vending machine
+   standing on the grass right beside the stone path, near (420, 860), its front facing the path (toward the left/up),
+   about the same size it had before. Keep the lamp post at (300, 800) as it is.
+
+## Image 2: `chao_v2_quebrado.png`
+Edit IMAGE 1 (not the original): keep EVERYTHING identical pixel for pixel, except that these objects are broken in place:
+- every bench (also the picnic table and its benches): planks split and sagging, a plank fallen on the grass, splinters;
+- the 2 stone lanterns: toppled, top pieces on the ground beside the base, cracked, a little rubble;
+- the 2 trash bins: knocked over and dented, lid off, some paper litter;
+- the vending machine: glass cracked like a spider web, body dented, a few cans on the ground, panel dark;
+- the 3 bushes: slashed down to ragged stumps with cut leaves around.
+The 3 lamp posts stay intact. Trees, pond, bridge, path, swing set, sandbox, grass and flowers stay exactly the same.
+
+## MANDATORY: finish the whole list
+Generate BOTH images, Image 2 by editing Image 1, before you answer. Do not stop after the first, do not ask for
+confirmation. At the end, list the 2 file names you saved.
+```
