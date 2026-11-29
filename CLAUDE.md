@@ -164,7 +164,11 @@ Já funcionam (24/11/2026):
   patinação o aluguel, Yumeland a bilheteria, bar o drinque do cliente, cinema a sessão, todos `pedidoDoJeitoDele`; 🪩 clube = **a
   porta**: idade 20+, roupa e lista VIP, nascimento a calcular no cargo do meio e nome parecido na lista no topo). Cenários do
   lote 52 no ar. **Opcional da noite** (mesmo pedido): no bar 🍸 "O seu drinque" (o barman dita pelo gosto) e no clube 🪩 "Siga a batida"
-  (decorar os passos do DJ, a tela do fliperama com `tema`), chave `<lugar>:drinque|batida` (`OPCIONAIS_DA_NOITE`); quem entrou hoje
+  (decorar os passos do DJ, a tela do fliperama com `tema`). **O drinque se monta na tela** (pedido do dono, 29/11/2026: "tipo
+  Picrew"): no bar (trabalho e opcional), o copo no balcão muda a cada escolha (`src/ui/drinque-imagem.ts`: o serviço troca o copo e o
+  gelo, base e mistura pintam o líquido, a mistura põe a guarnição de `assets/minigames/sprites/guarnicao_*.png`); a cena sem o copo
+  fica guardada por rodada e só o copo é colado (`objeto`/`chaveDaBase` no balcão). O opcional tem o **Bartender Yoru**
+  (`clientes/barman.png`) e um drinque da casa com nome por rodada, chave `<lugar>:drinque|batida` (`OPCIONAIS_DA_NOITE`); quem entrou hoje
   joga UMA vez (`comecarOpcional`) e o placar soma `BONUS_DO_OPCIONAL` (5/3/1/0 pontos) ao +% de XP da entrada; não jogar não tira
   nada. Botão no ingresso e no cartão fixado. Pelo tipo:
   🧖 **Relaxar** (onsen, mirante, aquário, zoológico) recupera energia e higiene; 🎮 **Diversão** (karaokê, boliche, fliperama,

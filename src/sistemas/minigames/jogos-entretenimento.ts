@@ -15,6 +15,7 @@ import { embaralhar, escolher, registrarJogos, type Jogo } from "./motor.ts";
 import { comCena, outroNome, retratoDoNome, umaDe } from "./jogos.ts";
 import { pedidoDoJeitoDele, type CampoDoPedido } from "./jogos-atendimento.ts";
 import { desenharBalcao } from "../../ui/minigame-cenas.ts";
+import { desenharDrinque } from "../../ui/drinque-imagem.ts";
 import { emojiPeloNome } from "../../data/emojis.ts";
 
 const negrito = (n: string) => `**${n.toLowerCase()}**`;
@@ -255,6 +256,10 @@ const yumeland = pedidoDoJeitoDele({
 
 // ---------------- 🍸 Bar Midnight Rose: o drinque do cliente ----------------
 
+/** O copo no balcão, montado com o que já foi escolhido (src/ui/drinque-imagem.ts): serve ao trabalho e ao drinque de quem visita. */
+export const drinqueNoBalcao = (e: Readonly<Record<string, string>>) =>
+  desenharDrinque({ ...(e.base ? { base: e.base } : {}), ...(e.mistura ? { mistura: e.mistura } : {}), ...(e.servico ? { servico: e.servico } : {}) });
+
 /** A base, a mistura e o serviço do bar: os mesmos no trabalho e no drinque de quem visita (jogos-lazer.ts). */
 export const CAMPOS_DO_BAR: readonly CampoDoPedido[] = [
   { chave: "base", espera: "🥃 Base", principal: true, diz: (n) => (n === "Sem álcool" ? "**sem álcool**" : `de ${negrito(n)}`), opcoes: [
@@ -281,7 +286,7 @@ export const CAMPOS_DO_BAR: readonly CampoDoPedido[] = [
 const bar = pedidoDoJeitoDele({
   nome: "O drinque do cliente", instrucao: "Prepare o drinque do jeito que o cliente pediu. Ele nem sempre diz o nome: leia as notas da carta.",
   abre: "Boa noite. Me vê um drinque?", servir: ["Servir o drinque", "🍸"], verbo: "Pode ser", cena: { emoji: "🍸", quadro: "Carta do bar", cor: "#C28FB8", cenario: "bar" },
-  campos: CAMPOS_DO_BAR,
+  campos: CAMPOS_DO_BAR, objeto: drinqueNoBalcao,
 });
 
 // ---------------- 🎬 Cinema Starlight: a sessão ----------------

@@ -162,6 +162,7 @@ test("balcão ilustrado: todo cenário e todo retrato de cliente usado existe no
   for (const n of NOMES) assert.ok(existsSync(pasta(`clientes/${retratoDoNome(n)}.png`)), `retrato de ${n}`);
   for (const t of ["tecnica_patinacao", "tecnico_patinacao", "barman"]) assert.ok(existsSync(pasta(`clientes/${t}.png`)), t);
   assert.ok(existsSync(pasta("sprites/pino.png")), "o pino do boliche");
+  for (const g of ["limao", "yuzu", "pessego", "folha"]) assert.ok(existsSync(pasta(`sprites/guarnicao_${g}.png`)), `guarnição ${g} do drinque`);
 });
 
 test("🏪 konbini (validade): marcar todos os vencidos e só eles; 'nenhum' quando não há; 6/8/10 produtos; no topo, o 'vence hoje' não está vencido", () => {

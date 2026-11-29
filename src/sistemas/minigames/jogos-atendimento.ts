@@ -50,6 +50,8 @@ export interface CenaDoPedido { emoji: string; quadro: string; cor: string; cena
 export function pedidoDoJeitoDele(o: {
   nome: string; instrucao: string; abre: string | ((extra: string) => string); campos: readonly CampoDoPedido[]; servir: [string, string]; cena: CenaDoPedido; verbo?: string;
   falante?: { nome: string; retrato: string }; extras?: readonly string[]; quadro?: (extra: string) => string; rodape?: string; errado?: string;
+  /** Uma peça no balcão que muda com o que já foi escolhido nos menus (o drinque sendo montado): a cena redesenha a cada escolha. */
+  objeto?: (escolhas: Readonly<Record<string, string>>) => Promise<Buffer>;
 }): Jogo<PedidoFalado> {
   const abre = (d: PedidoFalado) => (typeof o.abre === "function" ? o.abre(d.extra ?? "") : o.abre);
   return {
@@ -84,7 +86,10 @@ export function pedidoDoJeitoDele(o: {
         return itens.length ? [{ titulo: rotulo(c.espera), emoji: c.espera.split(" ")[0]!, itens }] : [];
       });
       return comCena(
-        () => desenharBalcao({ lugar, cliente: quem, pessoa: o.falante?.retrato ?? retratoDoNome(d.cliente), fala, notas, ...(o.rodape ? { rodape: o.rodape } : {}) }),
+        async () => desenharBalcao({
+          lugar, cliente: quem, pessoa: o.falante?.retrato ?? retratoDoNome(d.cliente), fala, notas, ...(o.rodape ? { rodape: o.rodape } : {}),
+          ...(o.objeto ? { objeto: await o.objeto(ctx.escolhas), chaveDaBase: `${o.nome}:${JSON.stringify(d)}` } : {}),
+        }),
         `${quem} pede: ${fala.replace(/\*\*/g, "")} ・ ${notas.map((s) => `${s.titulo}: ${s.itens.map((i) => `${i.nome} (${i.nota})`).join(", ")}`).join(" ・ ")}`,
         [texto(`💬 **${quem}:** "${fala}"\n-# A nota de cada opção (no menu) diz para que ela serve.`)],
         [
@@ -93,7 +98,7 @@ export function pedidoDoJeitoDele(o: {
           })))),
           linha(botao({ id: "mg:ok", rotulo: o.servir[0], emoji: o.servir[1], estilo: ButtonStyle.Success, desativado: !pronto })),
         ],
-        `${o.nome}:${JSON.stringify(d)}`,
+        `${o.nome}:${JSON.stringify(d)}${o.objeto ? `:${JSON.stringify(ctx.escolhas)}` : ""}`,
       );
     },
     julgar(d, r) {

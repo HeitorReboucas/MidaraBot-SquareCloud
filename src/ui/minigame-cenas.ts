@@ -209,6 +209,17 @@ export interface BalcaoDoPedido {
   rodape?: string;
   /** false: o balão é uma anotação (a queixa na ficha da triagem), sem as aspas de fala. */
   aspas?: boolean;
+  /** Uma peça em cima do balcão, entre quem fala e o quadro (o drinque sendo montado, src/ui/drinque-imagem.ts). */
+  objeto?: Buffer;
+  /** Com `objeto`: a cena SEM ele fica guardada por esta chave, e a próxima escolha só cola o objeto por cima (rápido). */
+  chaveDaBase?: string;
+}
+
+/** As cenas do balcão sem o objeto (as últimas 30), para a escolha seguinte só colar o copo. */
+const BASES_DO_BALCAO = new Map<string, { img: Buffer; meio: number; pe: number }>();
+async function colarObjeto(b: { img: Buffer; meio: number; pe: number }, objeto: Buffer): Promise<Buffer> {
+  const m = await sharp(objeto).metadata();
+  return sharp(b.img).composite([{ input: objeto, left: Math.max(0, b.meio - Math.round((m.width ?? 0) / 2)), top: Math.max(0, b.pe - (m.height ?? 0)) }]).webp({ quality: 90 }).toBuffer();
 }
 
 // O BALCÃO ILUSTRADO (pedido do dono, 27/11/2026: "tá meio feio as telas"): o cenário da loja (arte do Codex, lote 43, em
@@ -216,6 +227,8 @@ export interface BalcaoDoPedido {
 // chibi com rosto para os clientes dos minigames), o balão da fala com a plaquinha do nome e o quadro num cartão com a cor da
 // loja. Sem o cenário, o balcão desenhado em código (`desenharBalcaoSimples`).
 export async function desenharBalcao(d: BalcaoDoPedido): Promise<Buffer> {
+  const guardada = d.objeto && d.chaveDaBase ? BASES_DO_BALCAO.get(d.chaveDaBase) : undefined;
+  if (guardada) return colarObjeto(guardada, d.objeto!);
   const cenario = arquivoDe("cenarios", d.lugar.cenario, "webp");
   if (!cenario) return desenharBalcaoSimples(d);
   const t = nova(d.lugar.cor);
@@ -289,7 +302,15 @@ export async function desenharBalcao(d: BalcaoDoPedido): Promise<Buffer> {
     await escrever(t, d.rodape, 21, escuro, bx + 20, by + ba + 52, Math.min(bl, 420) - 40);
   }
   // Monta: o cenário, a camada SVG (quadro, balão), o cliente e os textos.
-  return fecharNoCenario(t, A, d.lugar.cenario!, "", "", cliente ? [{ input: cliente, left: cx, top: cy }] : []);
+  const img = await fecharNoCenario(t, A, d.lugar.cenario!, "", "", cliente ? [{ input: cliente, left: cx, top: cy }] : []);
+  if (!d.objeto) return img;
+  // O objeto no balcão: centrado no vão entre o cliente e o quadro, com o pé na linha do balcão.
+  const base = { img, meio: Math.round((cx + lado * 0.78 + qx) / 2), pe: balcao + 34 };
+  if (d.chaveDaBase) {
+    BASES_DO_BALCAO.set(d.chaveDaBase, base);
+    if (BASES_DO_BALCAO.size > 30) BASES_DO_BALCAO.delete(BASES_DO_BALCAO.keys().next().value!);
+  }
+  return colarObjeto(base, d.objeto);
 }
 
 /** O balcão desenhado em código (sem o cenário ilustrado). */

@@ -22,7 +22,7 @@ import { comCena, entre, fim, grade, passo, umaDe } from "./jogos.ts";
 import { emojiPeloNome } from "../../data/emojis.ts";
 import { desenharBalcao, desenharBarraca, desenharFliperama, desenharKaraoke, desenharPista } from "../../ui/minigame-cenas.ts";
 import { pedidoDoJeitoDele } from "./jogos-atendimento.ts";
-import { CAMPOS_DO_BAR } from "./jogos-entretenimento.ts";
+import { CAMPOS_DO_BAR, drinqueNoBalcao } from "./jogos-entretenimento.ts";
 
 const comDono = <D>(j: Jogo<D>, nome: string, emoji: string, atributo: "corpo" | "destreza" | "mental" | "social"): Jogo => ({ ...(j as Jogo), dono: { nome, emoji, atributo } });
 /** Sorteia um índice diferente do da rodada anterior (para não repetir a mesma situação). */
@@ -349,7 +349,7 @@ const drinque = pedidoDoJeitoDele({
   abre: (nome) => `Hoje quem prepara é você! O drinque da casa é o **${nome}**.`, servir: ["Provar o drinque", "🍸"], verbo: "Vai",
   cena: { emoji: "🍸", quadro: "Seu drinque", cor: "#A98BD8", cenario: "bar" },
   falante: { nome: "Bartender Yoru", retrato: "barman" }, extras: NOMES_DOS_DRINQUES,
-  quadro: (nome) => `Seu drinque: ${nome}`, errado: "esse não é o drinque da casa",
+  quadro: (nome) => `Seu drinque: ${nome}`, errado: "esse não é o drinque da casa", objeto: drinqueNoBalcao,
   campos: CAMPOS_DO_BAR.map((c) => ({ ...c, opcoes: c.opcoes.map((o) => ({ ...o, frases: COMO_O_BARMAN_DIZ[o.nome] })) })),
 });
 
