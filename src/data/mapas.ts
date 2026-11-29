@@ -1,8 +1,8 @@
-// MAPAS DOS CANAIS (pedido do dono, 29/11/2026; PROTÓTIPO: só o 🌸 Parque das Cerejeiras, para o dono ver antes dos outros).
-// Cada canal de RP tem o SEU chão pintado (Codex, `assets/mapas/<canal>/chao.webp`, 1600 × 960 = 20 × 12 casas), uma arte só:
-// a hora tinge por código. O que fica em cima do chão são OBJETOS do catálogo, iguais em todos os mapas
-// (`assets/mapas/objetos/<sprite>.png`, lote 57); os destrutíveis têm a versão quebrada, trocada no lugar.
-// Os personagens entram como token com a aparência da ficha.
+// MAPAS DOS CANAIS (pedido do dono, 29/11/2026). Cada canal de RP tem a SUA cena pintada pelo Codex (`assets/mapas/<canal>/
+// chao.webp`, 1600 × 960 = 20 × 12 casas) com os objetos DENTRO da pintura (figurinha colada por código o dono recusou: "ctrl c
+// ctrl v"), e a mesma cena editada com os destrutíveis quebrados (`chao_quebrado.webp`). Uma arte só: a hora tinge por código.
+// A planta diz o que cada casa é e onde está cada objeto; os personagens entram como token com a aparência da ficha.
+// Moradia de jogador (tópico, canal ou fórum privado) fica sem mapa por enquanto (pedido do dono).
 
 /** O que a casa do CHÃO é (o que está pintado nele). */
 export type Terreno = "livre" | "bloqueia" | "agua" | "dificil";
@@ -10,38 +10,51 @@ export type Terreno = "livre" | "bloqueia" | "agua" | "dificil";
 export interface ObjetoDoMapa {
   nome: string;
   emoji: string;
-  /** Arquivo em assets/mapas/objetos/ (sem .png). */
-  sprite: string;
-  /** A versão quebrada (só os destrutíveis). */
-  quebrado?: string;
-  /** Pontos de vida (só os destrutíveis). */
+  /** Pontos de vida: só os destrutíveis têm (quebrado, vira entulho = terreno difícil). */
   vida?: number;
-  /** Ninguém passa pela casa (quebrado, o destrutível vira terreno difícil: entulho). */
+  /** Ninguém passa pela casa. */
   bloqueia: boolean;
   /** Quanto protege quem está atrás. */
   cobertura: "nenhuma" | "meia" | "total";
-  /** Altura do desenho em casas (a base ocupa uma casa; o alto passa por cima da casa de trás). */
+  /** Altura do objeto em casas (onde a lâmpada fica, quando não marcada na arte, e o bloco de mapa sem arte). */
   altura: number;
-  /** Largura máxima do desenho em casas. */
+  /** Largura em casas. */
   largura?: number;
   /** Luz que acende ao anoitecer (raio em casas). Quebrado, apaga. */
   luz?: { raio: number; cor: string };
 }
 
 export const OBJETOS = {
-  banco: { nome: "Banco", emoji: "🪑", sprite: "obj_banco", quebrado: "obj_banco_quebrado", vida: 20, bloqueia: true, cobertura: "meia", altura: 0.95, largura: 1.2 },
-  poste: { nome: "Poste", emoji: "💡", sprite: "obj_poste", bloqueia: true, cobertura: "nenhuma", altura: 2.1, largura: 0.8, luz: { raio: 2.8, cor: "#FFD98A" } },
-  lanterna: { nome: "Lanterna de pedra", emoji: "🏮", sprite: "obj_lanterna_pedra", quebrado: "obj_lanterna_pedra_quebrada", vida: 40, bloqueia: true, cobertura: "meia", altura: 1.3, largura: 0.9, luz: { raio: 1.7, cor: "#FFB877" } },
-  lixeira: { nome: "Lixeira", emoji: "🗑️", sprite: "obj_lixeira", quebrado: "obj_lixeira_amassada", vida: 10, bloqueia: true, cobertura: "meia", altura: 0.9, largura: 0.85 },
-  maquina: { nome: "Máquina de bebidas", emoji: "🥤", sprite: "obj_maquina_bebidas", quebrado: "obj_maquina_bebidas_quebrada", vida: 60, bloqueia: true, cobertura: "total", altura: 1.75, largura: 1.05, luz: { raio: 1.6, cor: "#D9FFF1" } },
-  arbusto: { nome: "Arbusto", emoji: "🌳", sprite: "obj_arbusto", quebrado: "obj_arbusto_cortado", vida: 15, bloqueia: true, cobertura: "meia", altura: 1.05, largura: 1.15 },
-  piquenique: { nome: "Mesa de piquenique", emoji: "🧺", sprite: "obj_piquenique", quebrado: "obj_piquenique_quebrada", vida: 30, bloqueia: true, cobertura: "meia", altura: 1.1, largura: 2 },
+  banco: { nome: "Banco", emoji: "🪑", vida: 20, bloqueia: true, cobertura: "meia", altura: 0.95, largura: 1.2 },
+  poste: { nome: "Poste", emoji: "💡", bloqueia: true, cobertura: "nenhuma", altura: 2.1, largura: 0.8, luz: { raio: 2.8, cor: "#FFD98A" } },
+  lanterna: { nome: "Lanterna de pedra", emoji: "🏮", vida: 40, bloqueia: true, cobertura: "meia", altura: 1.3, largura: 0.9, luz: { raio: 1.7, cor: "#FFB877" } },
+  lixeira: { nome: "Lixeira", emoji: "🗑️", vida: 10, bloqueia: true, cobertura: "meia", altura: 0.9, largura: 0.85 },
+  maquina: { nome: "Máquina de bebidas", emoji: "🥤", vida: 60, bloqueia: true, cobertura: "total", altura: 1.75, largura: 1.05, luz: { raio: 1.6, cor: "#D9FFF1" } },
+  arbusto: { nome: "Arbusto", emoji: "🌳", vida: 15, bloqueia: true, cobertura: "meia", altura: 1.05, largura: 1.15 },
+  piquenique: { nome: "Mesa de piquenique", emoji: "🧺", vida: 30, bloqueia: true, cobertura: "meia", altura: 1.1, largura: 2 },
+  prateleira: { nome: "Prateleira", emoji: "🗄️", vida: 40, bloqueia: true, cobertura: "total", altura: 1.4 },
+  geladeira: { nome: "Geladeira", emoji: "🧊", vida: 50, bloqueia: true, cobertura: "total", altura: 1.6 },
+  mesa: { nome: "Mesa", emoji: "🪵", vida: 20, bloqueia: true, cobertura: "meia", altura: 0.9 },
+  cadeira: { nome: "Cadeira", emoji: "🪑", vida: 5, bloqueia: false, cobertura: "nenhuma", altura: 0.8 },
+  bicicleta: { nome: "Bicicleta", emoji: "🚲", vida: 10, bloqueia: true, cobertura: "nenhuma", altura: 0.9 },
+  vaso: { nome: "Vaso", emoji: "🪴", vida: 8, bloqueia: true, cobertura: "meia", altura: 0.9 },
+  guardasol: { nome: "Guarda-sol", emoji: "⛱️", vida: 10, bloqueia: false, cobertura: "nenhuma", altura: 1.6 },
+  barraca: { nome: "Barraca", emoji: "🍧", vida: 40, bloqueia: true, cobertura: "total", altura: 1.5 },
+  lavadora: { nome: "Máquina de lavar", emoji: "🧺", vida: 50, bloqueia: true, cobertura: "total", altura: 1.2 },
+  carro: { nome: "Carro", emoji: "🚗", vida: 80, bloqueia: true, cobertura: "total", altura: 1.2, largura: 2 },
+  objeto: { nome: "Objeto", emoji: "📦", vida: 15, bloqueia: true, cobertura: "meia", altura: 1 },
 } satisfies Record<string, ObjetoDoMapa>;
 export type ChaveDoObjeto = keyof typeof OBJETOS;
+/** O objeto pelo tipo largo (com os campos opcionais), para ler largura e luz sem estreitar. */
+export const objetoDe = (k: ChaveDoObjeto): ObjetoDoMapa => OBJETOS[k];
 
 /** Letras da planta: as do chão e as dos objetos (o objeto fica em cima de chão livre). */
 const TERRENO_DA_LETRA: Record<string, Terreno> = { ".": "livre", "=": "livre", "#": "bloqueia", "~": "agua", ",": "dificil" };
-const OBJETO_DA_LETRA: Record<string, ChaveDoObjeto> = { b: "banco", p: "poste", l: "lanterna", x: "lixeira", m: "maquina", a: "arbusto", t: "piquenique" };
+const OBJETO_DA_LETRA: Record<string, ChaveDoObjeto> = {
+  b: "banco", p: "poste", l: "lanterna", x: "lixeira", m: "maquina", a: "arbusto", t: "piquenique", e: "prateleira",
+  g: "geladeira", d: "mesa", c: "cadeira", k: "bicicleta", v: "vaso", u: "guardasol", s: "barraca", w: "lavadora",
+  r: "carro", o: "objeto",
+};
 
 export interface MapaDoCanal {
   /** Nome do canal (chave do lugar em cidades.ts). */
@@ -58,7 +71,7 @@ export interface MapaDoCanal {
    *  `pe` é o centro da poça no chão. Sem isso, o centro da casa e a altura do objeto. */
   luzes?: Readonly<Record<string, { cabeca: readonly [number, number]; pe: readonly [number, number] }>>;
   /** 12 linhas de 20 letras: . livre ・ = ponte (livre) ・ # bloqueia (árvore, parede) ・ ~ água ・ , difícil (areia, mato)
-   *  ・ objetos: b banco, p poste, l lanterna de pedra, x lixeira, m máquina de bebidas, a arbusto, t mesa de piquenique. */
+   *  ・ objetos: as letras de OBJETO_DA_LETRA (b banco, p poste, e prateleira, g geladeira, k bicicleta, u guarda-sol...). */
   planta: readonly string[];
 }
 
@@ -97,6 +110,58 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "........t#.#..#,,,.#",
       "...pm..........,,,.#",
       "...................#",
+    ],
+  },
+  "konbini-24h": {
+    canal: "konbini-24h",
+    nome: "Konbini 24h",
+    emoji: "🏪",
+    interior: true,
+    pintado: true,
+    // Lote 58: geladeiras no fundo (só as duas que racham na arte quebram: F3 e M3), 3 corredores de prateleira (o centro de
+    // cada um é o objeto, o resto é #), revistas e caixa eletrônico à esquerda, balcão em L à direita com oden, frango e a
+    // cafeteira (Q3), a vitrine com a porta automática (J e K) e a calçada com banco, 2 lixeiras e 2 bicicletas.
+    planta: [
+      "####################",
+      "#..############..###",
+      "##.##g######g###o###",
+      "###.##..##.##.#....#",
+      "###.##..##.##.##.###",
+      "##..e#..e#.e#.######",
+      "#o..##..##.##.######",
+      "##..##..##.##......#",
+      "#########..#########",
+      "#########..#########",
+      "##.##.xx......#kk.##",
+      "....................",
+    ],
+  },
+  "praia-de-hanazono": {
+    canal: "praia-de-hanazono",
+    nome: "Praia de Hanazono",
+    emoji: "🏖️",
+    interior: false,
+    pintado: true,
+    luzes: {
+      F11: { cabeca: [458, 680], pe: [458, 885] },
+      N11: { cabeca: [1053, 680], pe: [1053, 885] },
+    },
+    // Lote 58: o mar em cima (o píer de madeira em R e S entra nele), pedras à esquerda, a barraca de raspadinha com o
+    // isopor (B8), a rede de vôlei no chão da linha 8 (J8 quebra), a cadeira do salva-vidas (O7), 3 guarda-sóis e 2
+    // espreguiçadeiras, e embaixo a mureta com a escada (H a L) até o calçadão, com postes, vasos e um banco.
+    planta: [
+      "~~~~~~~~~~~~~~~~~==~",
+      "~~~~~~~~~~~~~~~~~==~",
+      "##~#~~~~~~~~~~~~~==~",
+      "###..............==.",
+      "...........u.....==.",
+      ".....u......c.##....",
+      "####..........o#....",
+      "#s###..##o##....cu..",
+      "####.......#........",
+      "#######.....########",
+      "####vp#.....#pv#b#v#",
+      "....................",
     ],
   },
 };

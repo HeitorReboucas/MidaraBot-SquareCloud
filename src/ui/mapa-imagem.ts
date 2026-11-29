@@ -12,11 +12,10 @@ import { sorteador, tom } from "./banner.ts";
 import { escrever, linhaQueCabe, recorte, type Peca } from "./celular-kit.ts";
 import { tingir, type PeriodoDoDia } from "./janela-imagem.ts";
 import { PAD, cabecalho, fechar, novaTela } from "./painel-kit.ts";
-import { COLUNAS, LINHAS, OBJETOS, casasDo, nomeDaCasa, type CasaDoMapa, type MapaDoCanal } from "../data/mapas.ts";
+import { COLUNAS, LINHAS, OBJETOS, casasDo, objetoDe, nomeDaCasa, type CasaDoMapa, type MapaDoCanal } from "../data/mapas.ts";
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const PASTA_DOS_MAPAS = path.join(RAIZ, "assets", "mapas");
-const PASTA_DOS_OBJETOS = path.join(PASTA_DOS_MAPAS, "objetos");
 
 /** Lado da casa na imagem final. */
 export const CASA = 54;
@@ -74,7 +73,7 @@ async function cenasPintadas(m: MapaDoCanal): Promise<CenasPintadas | null> {
     const W = LARGURA_DO_MAPA, H = ALTURA_DO_MAPA;
     const ler = (f: string) => sharp(f).resize(W, H, { fit: "cover" }).removeAlpha().raw().toBuffer();
     const [a, quebrada] = await Promise.all([ler(inteira), ler(arquivo)]);
-    const alvos = casasDo(m).filter((c) => c.objeto && "quebrado" in OBJETOS[c.objeto]);
+    const alvos = casasDo(m).filter((c) => c.objeto && "vida" in OBJETOS[c.objeto]);
     const dono = new Int16Array(W * H).fill(-1);
     for (let i = 0; i < W * H; i++) {
       const d = Math.abs(a[i * 3]! - quebrada[i * 3]!) + Math.abs(a[i * 3 + 1]! - quebrada[i * 3 + 1]!) + Math.abs(a[i * 3 + 2]! - quebrada[i * 3 + 2]!);
@@ -85,8 +84,8 @@ async function cenasPintadas(m: MapaDoCanal): Promise<CenasPintadas | null> {
         const dist = (x - c.col - 0.5) ** 2 + (y - c.lin - 0.5) ** 2;
         if (dist < menor) { menor = dist; melhor = k; }
       });
-      // Longe de todo objeto (mais de 2 casas): ruído da edição, fica a cena de sempre.
-      if (menor <= 4) dono[i] = melhor;
+      // Longe de todo objeto (mais de 3 casas): ruído da edição, fica a cena de sempre.
+      if (menor <= 9) dono[i] = melhor;
     }
     r = { quebrada, dono, objetos: alvos.map((c) => nomeDaCasa(c.col, c.lin)) };
   }
@@ -114,16 +113,6 @@ async function remendosQuebrados(m: MapaDoCanal, quebrados: ReadonlySet<string>)
   return [{ input: await sharp(px, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer(), left: 0, top: 0 }];
 }
 
-const SPRITES = new Map<string, Buffer | null>();
-async function spriteDoObjeto(nome: string): Promise<Buffer | null> {
-  if (SPRITES.has(nome)) return SPRITES.get(nome)!;
-  const arquivo = path.join(PASTA_DOS_OBJETOS, `${nome}.png`);
-  // Sem trim aqui: o inteiro e o quebrado foram recortados com a MESMA caixa, para trocar no lugar.
-  const r = existsSync(arquivo) ? await sharp(arquivo).ensureAlpha().png().toBuffer() : null;
-  SPRITES.set(nome, r);
-  return r;
-}
-
 /** Onde o objeto da casa fica desenhado (a base perto do pé da casa, com um tremido fixo pela posição). */
 function pePorCasa(c: CasaDoMapa): { cx: number; base: number; escala: number } {
   const r = sorteador(`obj:${c.col}:${c.lin}`);
@@ -133,19 +122,12 @@ function pePorCasa(c: CasaDoMapa): { cx: number; base: number; escala: number } 
 async function objetos(m: MapaDoCanal, quebrados: ReadonlySet<string>): Promise<Peca[]> {
   const pecas: Peca[] = [];
   for (const c of casasDo(m).filter((c) => c.objeto)) {
-    const o = OBJETOS[c.objeto!];
-    const quebrou = "quebrado" in o && quebrados.has(nomeDaCasa(c.col, c.lin));
-    const nome = quebrou ? (o as { quebrado: string }).quebrado : o.sprite;
+    const o = objetoDe(c.objeto!);
+    const quebrou = "vida" in o && quebrados.has(nomeDaCasa(c.col, c.lin));
     const p = pePorCasa(c);
-    const png = await spriteDoObjeto(nome);
-    let img: Buffer;
-    if (png) {
-      img = await sharp(png).resize(Math.round((o.largura ?? 1) * CASA * p.escala), Math.round(o.altura * CASA * p.escala), { fit: "inside" }).png().toBuffer();
-    } else {
-      // Sem a arte: um bloco na cor do tipo.
-      const a = Math.round(o.altura * CASA * 0.8), l = Math.round((o.largura ?? 1) * CASA * 0.7);
-      img = await sharp(Buffer.from(`<svg width="${l}" height="${a}" xmlns="http://www.w3.org/2000/svg"><rect width="${l}" height="${a}" rx="8" fill="${quebrou ? "#B9A99A" : "#E7C9A0"}" stroke="#6E5A48" stroke-width="3"/></svg>`)).png().toBuffer();
-    }
+    // Mapa ainda sem a cena pintada: um bloco no lugar do objeto (a figurinha colada o dono recusou, 29/11/2026).
+    const a = Math.round(o.altura * CASA * 0.8), l = Math.round((o.largura ?? 1) * CASA * 0.7);
+    const img = await sharp(Buffer.from(`<svg width="${l}" height="${a}" xmlns="http://www.w3.org/2000/svg"><rect width="${l}" height="${a}" rx="8" fill="${quebrou ? "#B9A99A" : "#E7C9A0"}" stroke="#6E5A48" stroke-width="3"/></svg>`)).png().toBuffer();
     const { width: w, height: h } = (await sharp(img).metadata()) as { width: number; height: number };
     const left = Math.round(p.cx - w / 2), top = Math.round(p.base - h);
     // O que passa da borda do mapa é cortado (o sharp recusa peça fora da imagem).
@@ -166,18 +148,19 @@ function luzesDo(m: MapaDoCanal, quebrados: ReadonlySet<string>): Luz[] {
   const luzes: Luz[] = [];
   for (const c of casasDo(m)) {
     if (!c.objeto) continue;
-    const o: (typeof OBJETOS)[keyof typeof OBJETOS] = OBJETOS[c.objeto];
-    if (!("luz" in o) || ("quebrado" in o && quebrados.has(nomeDaCasa(c.col, c.lin)))) continue;
+    const o = objetoDe(c.objeto);
+    const luz = o.luz;
+    if (!luz || (o.vida !== undefined && quebrados.has(nomeDaCasa(c.col, c.lin)))) continue;
     // Na cena pintada, o ponto marcado na arte (1600 de largura → a do mapa).
     const marcada = m.luzes?.[nomeDaCasa(c.col, c.lin)];
     if (marcada) {
       const k = LARGURA_DO_MAPA / 1600;
-      luzes.push({ x: marcada.pe[0] * k, y: marcada.pe[1] * k - CASA * 0.1, raio: o.luz.raio * CASA, cor: o.luz.cor, topo: { x: marcada.cabeca[0] * k, y: marcada.cabeca[1] * k } });
+      luzes.push({ x: marcada.pe[0] * k, y: marcada.pe[1] * k - CASA * 0.1, raio: luz.raio * CASA, cor: luz.cor, topo: { x: marcada.cabeca[0] * k, y: marcada.cabeca[1] * k } });
       continue;
     }
     const p = pePorCasa(c);
     // A poça no chão, um pouco à frente da base; o brilho na lâmpada (o alto do desenho).
-    luzes.push({ x: p.cx, y: p.base - CASA * 0.1, raio: o.luz.raio * CASA, cor: o.luz.cor, topo: { x: p.cx, y: p.base - o.altura * CASA * p.escala * 0.86 } });
+    luzes.push({ x: p.cx, y: p.base - CASA * 0.1, raio: luz.raio * CASA, cor: luz.cor, topo: { x: p.cx, y: p.base - o.altura * CASA * p.escala * 0.86 } });
   }
   return luzes;
 }
@@ -265,7 +248,7 @@ function grade(m: MapaDoCanal, periodo: PeriodoDoDia, tatico: boolean, quebrados
     // O objeto de pé: um aro em volta da base (laranja quebra, vermelho é fixo).
     for (const c of casasDo(m)) {
       if (tipoNaLuta(c, quebrados) !== "objeto") continue;
-      const o = OBJETOS[c.objeto!];
+      const o = objetoDe(c.objeto!);
       partes.push(`<ellipse cx="${(c.col + 0.5) * CASA}" cy="${(c.lin + 0.78) * CASA}" rx="${CASA * 0.44}" ry="${CASA * 0.2}" fill="none" stroke="${"vida" in o ? "#F08A3C" : "#C2415B"}" stroke-width="3.5"/>`);
     }
   }
