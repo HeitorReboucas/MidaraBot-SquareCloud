@@ -202,7 +202,7 @@ export async function telaMesa(id: string, m: Mesa): Promise<Payload> {
     sub: revisao ? `${na} ⇄ ${nb} ・ confiram tudo e confirmem` : `${na} ⇄ ${nb} ・ cada um põe o que oferece em Minha oferta`,
   });
   return {
-    ...cartao("personagens", [
+    ...cartao("comunidade", [
       texto(`-# 🤝 <@${m.a}> ⇄ <@${m.b}>`),
       img.filho,
       rodape(`Só ${na} e ${nb} mexem ・ fecha sozinha depois de ${INATIVA_MS / 60000} min parada`, "fofo", id),
@@ -230,7 +230,7 @@ export async function telaMinhaOferta(id: string, m: Mesa, quem: string, recado?
   const minha = ofertaDe(m, quem);
   const paraPor = opcoesParaPor(mochilaDe(quem), minha);
   const img = await imagemDaMesa(m, { titulo: "O que você põe na mesa?", sub: `Troca com ${outro} ・ cada mudança desmarca os prontos`, voce: quem });
-  return cartao("personagens", [
+  return cartao("comunidade", [
     img.filho,
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),

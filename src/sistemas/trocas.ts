@@ -103,7 +103,7 @@ async function presenteNoCanal(id: string, o: Oferta): Promise<Payload> {
     titulo: "Um presente para você!", sub: `${nomeDoPersonagem(o.de)} → ${nomeDoPersonagem(o.para)}`,
     chips: [{ emoji: "⏳", texto: `vale ${VALIDADE_MS / 60000} min` }],
   });
-  const p = cartao("personagens", [
+  const p = cartao("comunidade", [
     texto(`<@${o.para}>, <@${o.de}> quer te dar um presente ${kaomoji("amor", id)}`),
     img.filho,
     rodape(`Só ${nomeDoPersonagem(o.para)} aceita ・ quem deu pode desistir em Recusar`, "fofo", id),

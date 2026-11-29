@@ -154,7 +154,7 @@ async function telaConfirmar(u: string, e: Empresa): Promise<Payload> {
   const c = cargosDe(e)[0];
   const jogo = jogoDa(e.id);
   const feita = entrevistouHoje(u, e.id);
-  return cartao("personagens", [
+  return cartao("economia", [
     barraDoApp("MiJobs", "entrevista"),
     tituloComIcone(await a.icone(e.emoji), e.emoji, `Entrevista na ${e.nome}`, `Vaga de ${c.nome} ・ ${ienes(c.salario)} por turno`, "brilho"),
     divisoria(),
@@ -233,7 +233,7 @@ async function telaEmprego(u: string, cor: number, recado?: Recado, vaga: Vaga =
 async function telaDemissao(u: string, vaga: Vaga): Promise<Payload> {
   const a = anexos();
   const e = empresaPorId(empregoDe(u, vaga)?.empresa);
-  return cartao("personagens", [
+  return cartao("economia", [
     barraDoApp("MiJobs"),
     tituloComIcone(await a.icone("🚪"), "🚪", `Sair da ${e?.nome ?? "empresa"}?`, "Os turnos nela não voltam se você entrar de novo", "brilho"),
     divisoria(),

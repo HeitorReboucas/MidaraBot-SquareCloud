@@ -25,8 +25,8 @@ export interface Bloco {
 /** Grupos do menu, na ordem em que aparecem; cada um com a cor dos seus guias. */
 export const GRUPOS = [
   { id: "comeco", titulo: "Começo", emoji: "🌸", cor: 0xf06ba8 },
-  { id: "personagem", titulo: "Personagem", emoji: "🧸", cor: 0xd9659f },
-  { id: "economia", titulo: "Economia", emoji: "💴", cor: 0xe58bd8 },
+  { id: "personagem", titulo: "Personagem", emoji: "🧸", cor: 0xa98bd9 },
+  { id: "economia", titulo: "Economia", emoji: "💴", cor: 0x8fb07a },
   { id: "mundo", titulo: "Mundo", emoji: "🗺️", cor: 0xb58cf0 },
   { id: "social", titulo: "Social", emoji: "💬", cor: 0xff8fc7 },
 ] as const;

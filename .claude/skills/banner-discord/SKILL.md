@@ -1,9 +1,9 @@
 ---
 name: banner-discord
-description: Gera banners de capa rosa/kawaii (1200x300, estética Amino — poá, renda, costura tracejada, sakuras, brilhos, medalhão com laço e o emoji em arte Twemoji, título com japonês) para as mensagens do bot do servidor de RP no Japão moderno, usando só sharp. Usar quando pedirem banner, capa, cabeçalho ou "imagem com título" para boas-vindas, regras, guia, cidades, sistemas, eventos, ficha aprovada, nível ou qualquer porta do servidor.
+description: Gera banners de capa kawaii em pastéis (rosa na marca, uma cor por assunto) (1200x300, estética Amino — poá, renda, costura tracejada, sakuras, brilhos, medalhão com laço e o emoji em arte Twemoji, título com japonês) para as mensagens do bot do servidor de RP no Japão moderno, usando só sharp. Usar quando pedirem banner, capa, cabeçalho ou "imagem com título" para boas-vindas, regras, guia, cidades, sistemas, eventos, ficha aprovada, nível ou qualquer porta do servidor.
 ---
 
-# Banner de capa rosa/Amino
+# Banner de capa kawaii/Amino
 
 Técnica: **SVG para o fundo e os enfeites + texto desenhado pelo sharp com fonte própria +
 `composite`**. Só depende de `sharp` (sem canvas, sem navegador). O código é
@@ -50,6 +50,12 @@ dono não gostou do escuro no Tokyo.
 | `neve` | Sapporo, inverno, fim de ano | branco-azulado → rosa, texto índigo |
 
 A `cor` de cada banner (costura, laço, pétalas, rótulo) é **a mesma `COR` do container** embaixo.
+
+**Uma cor por assunto** (pedido do dono, 29/11/2026): o rosa é a MARCA e fica na porta de entrada (`info`: boas-vindas,
+regras, guia, anúncios, atualização), em Hanazono e no que é carinho (`comunidade`: presente, troca). Cada sistema tem o
+seu pastel: `central` menta, `personagens` lilás (ficha, raças), `banco` verde-água, `economia` sálvia (trabalho, lojas,
+pontos), `veiculos` pêssego, `staff` azul-acinzentado; cidades pela identidade (Tokyo neon lilás, Kyoto vermelho do torii).
+Banner novo: use a cor do assunto dele, nunca rosa por padrão.
 
 ## Fluxo
 

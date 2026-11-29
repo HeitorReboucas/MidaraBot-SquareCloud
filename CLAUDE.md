@@ -762,7 +762,10 @@ e títulos.
 **Telas novas: pastéis variados e unissex** (pedido do dono, 27/11/2026: "mais unissex, mantendo o tom pastel, mas sem ser
 tudo rosa"). Toda tela, cena ou arte NOVA usa pastéis variados (menta, azul-bebê, lilás, pêssego, amarelo-manteiga,
 verde-sálvia, creme), escolhidos pelo assunto ou lugar; o rosa vira um dos tons ou detalhe, não o fundo e a moldura de
-tudo. O traço, os enfeites e a suavidade continuam. As telas antigas só mudam se o dono pedir.
+tudo. O traço, os enfeites e a suavidade continuam. As telas antigas só mudam se o dono pedir. **Banners e barras dos containers** (29/11/2026, pedido do dono): o rosa
+é a MARCA, na porta de entrada (`info`), em Hanazono e no carinho (`comunidade`); cada sistema tem a sua cor em `COR`
+(`src/ui/container.ts`): central menta, personagens lilás, banco verde-água, economia sálvia, veículos pêssego, staff
+azul-acinzentado, Tokyo neon lilás, Kyoto vermelho do torii. A cartela de cores tem fundo neutro.
 
 **Como isso vira código** (o kit aplica sozinho; não reinvente por tela):
 - `src/ui/enfeites.ts` guarda os enfeites (molduras, divisórias, cabeçalhos por módulo, kaomojis, rodapés).

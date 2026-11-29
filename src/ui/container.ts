@@ -36,21 +36,25 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const PASTA_BANNERS = path.join(RAIZ, "assets", "banners");
 
 // ---------------- Cores (barra lateral do container) ----------------
-// Uma cor por SISTEMA ou CIDADE, toda dentro da família rosa. Quem chama escolhe
-// o contexto, nunca o hex. Banner e container da mesma tela usam a mesma cor.
+// Uma cor por SISTEMA ou CIDADE. O rosa é a MARCA (a porta de entrada: boas-vindas, regras, guia, anúncios;
+// Hanazono, presentes, romance); cada sistema tem o seu pastel (pedido do dono, 29/11/2026: unissex, sem ser tudo
+// rosa). Quem chama escolhe o contexto, nunca o hex. Banner e container da mesma tela usam a mesma cor.
 
 export const COR = {
   // Categorias gerais
   info: 0xf06ba8, // boas-vindas, regras, guia, anúncios
   comunidade: 0xff8fc7, // chats, apresentações
-  central: 0xe58bd8, // sistemas: suporte, cargos, cores, níveis, sugestões, aniversários
-  personagens: 0xd9659f, // fichas, aprovação, relações
+  central: 0x5fbf9a, // menta: sistemas: suporte, cargos, cores, níveis, sugestões, aniversários
+  personagens: 0xa98bd9, // lilás: fichas, aprovação, raças
   eventos: 0xff6f91, // calendário, festivais
   voz: 0xc39bea, // canais de voz
-  staff: 0xa8577f, // equipe, moderação, logs
-  // Cidades (a identidade de cada uma, ainda rosada)
-  tokyo: 0xff4fa3, // neon
-  kyoto: 0xe85d7e, // torii rosado
+  staff: 0x7c8da6, // azul-acinzentado: equipe, moderação, logs
+  banco: 0x5fa8a0, // verde-água: MiBank
+  economia: 0x8fb07a, // sálvia: trabalho, lojas, pontos
+  veiculos: 0xf0a27a, // pêssego: motos, carros, aeronaves
+  // Cidades (a identidade de cada uma)
+  tokyo: 0x9b7fe0, // neon lilás
+  kyoto: 0xe0704f, // vermelho do torii
   osaka: 0xff8a7a, // coral de festa
   yokohama: 0xb58cf0, // lavanda da baía
   sapporo: 0xa9b8f5, // lilás de neve

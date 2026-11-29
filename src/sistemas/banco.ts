@@ -249,7 +249,7 @@ async function telaConfirmarTransferencia(de: string, para: string, chave: strin
   const a = anexos();
   const ordem = randomUUID();
   ORDENS.gravar(ordem, { de, para, valor, criada: Date.now() });
-  return cartao("personagens", [
+  return cartao("banco", [
     barraDoPay(),
     tituloComIcone(await retratoDe(a, para, "💸"), "💸", `Transferir para ${nome(para)}?`, `Chave ${chave} ・ <@${para}>`, "brilho"),
     divisoria(),
@@ -263,7 +263,7 @@ async function telaConfirmarTransferencia(de: string, para: string, chave: strin
 
 async function telaConfirmarChave(chave: string): Promise<Payload> {
   const a = anexos();
-  return cartao("personagens", [
+  return cartao("banco", [
     barraDoPay(),
     tituloComIcone(await a.icone("🔑"), "🔑", `Sua chave será "${chave}"?`, "Quem souber a chave pode te transferir", "brilho"),
     divisoria(),

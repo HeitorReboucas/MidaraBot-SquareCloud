@@ -38,7 +38,7 @@ export async function telaMontagem(de: string, m: Montagem, recado?: Recado): Pr
     sub: itens.length ? `${itens.length} ${itens.length === 1 ? "coisa" : "coisas"} no embrulho` : "O embrulho está vazio",
     chips: m.bilhete ? [{ emoji: "💌", texto: "com bilhete" }] : [],
   });
-  return cartao("personagens", [
+  return cartao("comunidade", [
     img.filho,
     recado ? aviso(recado.tipo, recado.frase) : null,
     rodape(`Nada sai da sua mochila até ${outro} aceitar`, "fofo", de),

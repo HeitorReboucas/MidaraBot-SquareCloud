@@ -28,7 +28,7 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   // Capa das páginas do /guia, uma por grupo (src/guias/guia.ts, GRUPOS; a cor é a mesma do grupo).
   guia_comeco: { rotulo: "Guia de Midara", titulo: "Começo", jp: "はじめに", resumo: "Ficha, raças, primeiros passos e comandos.", cor: "info", emoji: "🌸" },
   guia_personagem: { rotulo: "Guia de Midara", titulo: "Personagem", jp: "キャラクター", resumo: "XP e níveis, o corpo e a mochila.", cor: "personagens", emoji: "🧸" },
-  guia_economia: { rotulo: "Guia de Midara", titulo: "Economia", jp: "経済", resumo: "MiBank, empregos, lojas e estudos.", cor: "central", emoji: "💴" },
+  guia_economia: { rotulo: "Guia de Midara", titulo: "Economia", jp: "経済", resumo: "MiBank, empregos, lojas e estudos.", cor: "economia", emoji: "💴" },
   guia_mundo: { rotulo: "Guia de Midara", titulo: "Mundo", jp: "世界", resumo: "Cidades, viagem, moradia, cozinha e celular.", cor: "yokohama", emoji: "🗺️" },
   guia_social: { rotulo: "Guia de Midara", titulo: "Social", jp: "つながり", resumo: "Chat, Gram, Match, jornal e aniversários.", cor: "comunidade", emoji: "💬" },
   anuncios: { rotulo: "Novidades", titulo: "Anúncios", jp: "お知らせ", resumo: "Tudo o que acontece na cidade passa por aqui.", cor: "info", emoji: "📢" },
@@ -47,20 +47,20 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   fichas: { rotulo: "Personagens", titulo: "Criação de Fichas", jp: "キャラ", resumo: "Dê vida a quem vai morar na cidade.", cor: "personagens", emoji: "📝" },
   aparencias: { rotulo: "Personagens", titulo: "Aparências em Uso", jp: "外見", resumo: "Cada personagem de outra obra tem um dono só.", cor: "personagens", emoji: "🎭" },
   // Economia: o MiJobs (/celular → 💼), 25/11/2026.
-  trabalho: { rotulo: "MiJobs", titulo: "Trabalho", jp: "仕事", resumo: "Vagas, crachá e o ponto do dia.", cor: "personagens", emoji: "💼" },
+  trabalho: { rotulo: "MiJobs", titulo: "Trabalho", jp: "仕事", resumo: "Vagas, crachá e o ponto do dia.", cor: "economia", emoji: "💼" },
   // Economia: o painel do banco (/celular → 💳 MiBank), 25/11/2026. Estilo cartão (é um cartão de banco).
-  banco: { rotulo: "Banco central", titulo: "MiBank", jp: "銀行", resumo: "Sua conta, sua chave e o extrato.", cor: "personagens", emoji: "🏦" },
+  banco: { rotulo: "Banco central", titulo: "MiBank", jp: "銀行", resumo: "Sua conta, sua chave e o extrato.", cor: "banco", emoji: "🏦" },
   // Progressão: a tela de distribuir pontos de atributo (/perfil → Distribuir pontos), 25/11/2026.
-  pontos: { rotulo: "Progressão", titulo: "Pontos de Atributo", jp: "能力", resumo: "A cada 3 níveis, um passo além.", cor: "personagens", emoji: "✨" },
+  pontos: { rotulo: "Progressão", titulo: "Pontos de Atributo", jp: "能力", resumo: "A cada 3 níveis, um passo além.", cor: "economia", emoji: "✨" },
   // Economia, etapa 3: as lojas (balcão no canal e o app MiMarket pelo /celular → 🛒), 25/11/2026.
-  lojas: { rotulo: "MiMarket", titulo: "Lojas", jp: "お店", resumo: "Compre no balcão ou receba em casa.", cor: "personagens", emoji: "🛒" },
+  lojas: { rotulo: "MiMarket", titulo: "Lojas", jp: "お店", resumo: "Compre no balcão ou receba em casa.", cor: "economia", emoji: "🛒" },
   // Veículos (pedido do dono, 25/11/2026): um banner por categoria, nas telas de viagem e nas concessionárias.
-  motos: { rotulo: "Moto Kaze", titulo: "Motos", jp: "バイク", resumo: "Vento no rosto, de scooter a esportiva.", cor: "personagens", emoji: "🏍️" },
-  carros: { rotulo: "Minato Motors", titulo: "Carros", jp: "車", resumo: "Do compacto ao esportivo de luxo.", cor: "personagens", emoji: "🚗" },
-  luxo: { rotulo: "Hangar Haneda", titulo: "Luxo", jp: "ラグジュアリー", resumo: "Helicóptero e jato: chega na hora.", cor: "personagens", emoji: "🚁" },
+  motos: { rotulo: "Moto Kaze", titulo: "Motos", jp: "バイク", resumo: "Vento no rosto, de scooter a esportiva.", cor: "veiculos", emoji: "🏍️" },
+  carros: { rotulo: "Minato Motors", titulo: "Carros", jp: "車", resumo: "Do compacto ao esportivo de luxo.", cor: "veiculos", emoji: "🚗" },
+  luxo: { rotulo: "Hangar Haneda", titulo: "Luxo", jp: "ラグジュアリー", resumo: "Helicóptero e jato: chega na hora.", cor: "veiculos", emoji: "🚁" },
   // Mochila: presentes (/dar) e a mesa de troca (/trocar), 25/11/2026.
-  dar: { rotulo: "Mochila", titulo: "Presente", jp: "贈り物", resumo: "Um carinho da sua mochila para alguém.", cor: "personagens", emoji: "🎊" },
-  trocar: { rotulo: "Mochila", titulo: "Mesa de Troca", jp: "交換", resumo: "Montem juntos, confiram e troquem.", cor: "personagens", emoji: "🤝" },
+  dar: { rotulo: "Mochila", titulo: "Presente", jp: "贈り物", resumo: "Um carinho da sua mochila para alguém.", cor: "comunidade", emoji: "🎊" },
+  trocar: { rotulo: "Mochila", titulo: "Mesa de Troca", jp: "交換", resumo: "Montem juntos, confiram e troquem.", cor: "comunidade", emoji: "🤝" },
 
   // ---- Ficha: um banner por capítulo (como o livro da ficha do Umamusume) e os momentos ----
   // A ordem e o "Capítulo N de 9" seguem ETAPAS (src/sistemas/ficha/regras.ts).
