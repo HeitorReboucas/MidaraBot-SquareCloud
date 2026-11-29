@@ -1020,6 +1020,54 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "###.................",
     ],
   },
+  "redação-midara-shimbun": {
+    canal: "redação-midara-shimbun",
+    nome: "Redação Midara Shimbun",
+    emoji: "📢",
+    interior: true,
+    pintado: true,
+    // Lote 60: 6 mesas de redator (terreno difícil; E5 e I8 quebram, com papel voando pela sala), o mural de
+    // cortiça com fios vermelhos (B6), a sala de vidro do editor no alto à direita (porta P5), os arquivos (C11 tomba), a
+    // copiadora, o bebedouro (T8), o cantinho do café (R11) e a porta embaixo (I a K).
+    planta: [
+      "####################",
+      "####################",
+      "######.###.###.#####",
+      "##.............#.###",
+      "##..y,..,,.,,,...,,#",
+      "#o..,,..,,.,,,.#####",
+      "##..............##.#",
+      "##.,,,..y,..,,..###o",
+      "##.,,,..,,..,,..####",
+      "##..............####",
+      "##o#..........###o##",
+      "########...#########",
+    ],
+  },
+  "karaokê-utahime": {
+    canal: "karaokê-utahime",
+    nome: "Karaokê Utahime",
+    emoji: "🎤",
+    interior: true,
+    pintado: true,
+    // Lote 60: 3 cabines (rosa B a F, verde H a M, lilás O a S; as paredes entre elas em G e N) com sofá em U
+    // (terreno difícil) e a mesinha de bebidas e microfones (D5, K5, Q5 quebram), a TV da verde trinca (K2), as portas na
+    // linha 8 (D, K, Q), o corredor com a recepção, a estante de pandeiros e maracas (M10) e os banquinhos.
+    planta: [
+      "####################",
+      "##########o#########",
+      "####################",
+      "#,,,,,#,,,,,,#,,,,,#",
+      "#,.y,,#,.,y.,#,,y,,#",
+      "#,.,,,#,.,,.,#,,,,,#",
+      "#,.,,,#,..,.,#,.,.,#",
+      "###.######.#####.###",
+      "#..................#",
+      "#,,...######o#....##",
+      "#,,...########..,,##",
+      "#..................#",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
