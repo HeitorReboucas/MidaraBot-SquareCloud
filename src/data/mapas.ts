@@ -811,13 +811,13 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       L10: { cabeca: [947,760], pe: [947,880] },
     },
     // Lote 60: o vagão parado em cima (bancos = terreno difícil, o corredor na linha 3, as portas abertas F/G e O/P,
-    // as janelas que trincam D4, I4, M4, R4 e as alças N2), a plataforma livre com 2 pilares e floreiras, e no fundo a
+    // as janelas que trincam D4, I4, M4, Q4 e as alças N2), a plataforma livre com 2 pilares e floreiras, e no fundo a
     // escada rolante (B, C), o mapa de linhas (I10), 2 bancos (G11, J11), a máquina (L10), a lixeira (N11) e a escada (R, S).
     planta: [
       "####################",
       "##,,,,,,,,,,,h,,,,##",
       "##................##",
-      "###o#..#o###o#..#o##",
+      "###o#..#o###o#..o###",
       "....................",
       "...#............#...",
       ".#.#............#.#.",
