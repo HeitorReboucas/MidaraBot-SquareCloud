@@ -43,6 +43,7 @@ export const OBJETOS = {
   lavadora: { nome: "Máquina de lavar", emoji: "🧺", vida: 50, bloqueia: true, cobertura: "total", altura: 1.2 },
   carro: { nome: "Carro", emoji: "🚗", vida: 80, bloqueia: true, cobertura: "total", altura: 1.2, largura: 2 },
   carteira: { nome: "Carteira", emoji: "🪑", vida: 15, bloqueia: false, cobertura: "meia", altura: 0.9 },
+  mesaBaixa: { nome: "Mesa", emoji: "🪵", vida: 20, bloqueia: false, cobertura: "meia", altura: 0.9 },
   objeto: { nome: "Objeto", emoji: "📦", vida: 15, bloqueia: true, cobertura: "meia", altura: 1 },
 } satisfies Record<string, ObjetoDoMapa>;
 export type ChaveDoObjeto = keyof typeof OBJETOS;
@@ -54,7 +55,7 @@ const TERRENO_DA_LETRA: Record<string, Terreno> = { ".": "livre", "=": "livre", 
 const OBJETO_DA_LETRA: Record<string, ChaveDoObjeto> = {
   b: "banco", p: "poste", l: "lanterna", x: "lixeira", m: "maquina", a: "arbusto", t: "piquenique", e: "prateleira",
   g: "geladeira", d: "mesa", c: "cadeira", k: "bicicleta", v: "vaso", u: "guardasol", s: "barraca", w: "lavadora",
-  r: "carro", o: "objeto", q: "carteira",
+  r: "carro", o: "objeto", q: "carteira", y: "mesaBaixa",
 };
 
 export interface MapaDoCanal {
@@ -474,6 +475,54 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "####...............#",
       "####...............#",
       "####################",
+    ],
+  },
+  "biblioteca-escolar": {
+    canal: "biblioteca-escolar",
+    nome: "Biblioteca Escolar",
+    emoji: "📚",
+    interior: true,
+    pintado: true,
+    // Lote 59: estantes nas paredes, 3 estantes altas no meio (H5, L5, P5; só elas e o balcão bloqueiam), a mesa
+    // de leitura junto às janelas (D5, terreno difícil, como o sofá) com cadeiras, o porta-revistas (G10), o globo (H10),
+    // o balcão da bibliotecária, o carrinho de devolução (R10) e a porta embaixo (J e K).
+    planta: [
+      "####################",
+      "####################",
+      "##.,..##..##..##...#",
+      "##c,c.##..##..##...#",
+      "##.y..#e..#e..#e...#",
+      "##c,c.##..##..##...#",
+      "##.,..##..##..##...#",
+      "##.,..............##",
+      "##.................#",
+      "##,,,.oo...######o##",
+      "#.,,,......#####.###",
+      "#########..#########",
+    ],
+  },
+  "laboratório-de-ciências": {
+    canal: "laboratório-de-ciências",
+    nome: "Laboratório de Ciências",
+    emoji: "🧪",
+    interior: true,
+    pintado: true,
+    // Lote 59: 4 bancadas (D e E, H e I, L e M, P e Q; terreno difícil, a vidraria em cima quebra: D7, H7, L7, P7)
+    // com banquinhos, o armário de vidro (G3), a bancada do professor e a capela no fundo, o esqueleto (S4), o chuveiro de
+    // emergência, os armários da direita, o carrinho e a porta embaixo à direita.
+    planta: [
+      "####################",
+      "####################",
+      "######o#######....##",
+      "###.##########....o#",
+      "#..,,..,,..,,..,,..#",
+      "#..,,..,,..,,..,,..#",
+      "#..y,..y,..y,..y,.##",
+      "#..,,..,,..,,..,,.##",
+      "#..,,..,,..,,..,,.##",
+      "#..,,..,,..,,..,,..#",
+      "#...............#..#",
+      "#################..#",
     ],
   },
 };
