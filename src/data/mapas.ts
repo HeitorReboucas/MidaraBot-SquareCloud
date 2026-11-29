@@ -1170,6 +1170,62 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "########....########",
     ],
   },
+  "estação-de-umeda": {
+    canal: "estação-de-umeda",
+    nome: "Estação de Umeda",
+    emoji: "🚉",
+    interior: true,
+    pintado: true,
+    luzes: {
+      P3: { cabeca: [1245,175], pe: [1245,290] },
+    },
+    // Lote 61: os corredores em cruz (saídas à esquerda, à direita, embaixo em J/K e a escada no alto à direita), as
+    // catracas (I a M) para as plataformas, a padaria (C3), o guarda-volumes (O3) e a máquina (P3), 4 pilares com vasos, 4
+    // bancos (só os de cima G6 e N6 quebram), a loja de lembranças (C11) e a conveniência (fixa).
+    planta: [
+      "#####.##.....####...",
+      "######.#.....####.#.",
+      "##s####.#####o#m#...",
+      "#####...............",
+      "#....##........##...",
+      ".....#b#....#b##....",
+      "....................",
+      "#....##........##..#",
+      "#....##.##..##.##..#",
+      "####.##........##.##",
+      "##o#............#..#",
+      "#########..#########",
+    ],
+  },
+  "avenida-midosuji": {
+    canal: "avenida-midosuji",
+    nome: "Avenida Midōsuji",
+    emoji: "🏙️",
+    interior: false,
+    pintado: true,
+    luzes: {
+      F3: { cabeca: [415,175], pe: [415,390] },
+      P2: { cabeca: [1200,45], pe: [1200,270] },
+      Q7: { cabeca: [1265,490], pe: [1265,760] },
+    },
+    // Lote 61: a avenida de 4 faixas (G a J e L a N, andável) com o canteiro do meio (K, terreno difícil), as calçadas
+    // com os ginkgos em canteiros, as vitrines de grife (B2 e T5 trincam), a escultura (D4), o banco (D7), a banca de flores
+    // (C10), o táxi branco (H7), o ponto de ônibus (Q4), o banco (R9) e 3 postes.
+    planta: [
+      "#.........,........#",
+      "#o........,....p...#",
+      "#....p....,...#....#",
+      "#..#..#...,.....o..#",
+      "#.........,........o",
+      "#.........,........#",
+      "#..b...r..,...#.p..#",
+      "#.........,........#",
+      "#....#....,....#.b.#",
+      "#.s.......,........#",
+      "#.........,........#",
+      "#.........,........#",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
