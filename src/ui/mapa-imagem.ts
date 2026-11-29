@@ -224,7 +224,7 @@ async function mancha(casas: readonly CasaDoMapa[], tipo: TipoNaLuta): Promise<B
     if (!f) continue;
     const borda = Math.min(1, Math.abs(forma[i]! - contorno[i]!) / 60);
     const x = i % W, y = (i / W) | 0;
-    const corpo = listra ? ((x + y) % 14 < 5 ? 0.5 : 0.12) : 0.3;
+    const corpo = listra ? ((x + y) % 14 < 5 ? 0.5 : 0.12) : tipo === "dificil" ? 0.42 : 0.3;
     px[i * 4] = n >> 16; px[i * 4 + 1] = (n >> 8) & 255; px[i * 4 + 2] = n & 255;
     px[i * 4 + 3] = Math.round(255 * f * Math.max(corpo, borda * 0.9));
   }

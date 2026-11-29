@@ -164,6 +164,88 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "....................",
     ],
   },
+  "ruas-residenciais": {
+    canal: "ruas-residenciais",
+    nome: "Ruas Residenciais",
+    emoji: "🌆",
+    interior: false,
+    pintado: true,
+    // Só a máquina de bebidas acende à noite (rua de bairro sem poste de luz, só os de fiação).
+    luzes: { O5: { cabeca: [1137, 300], pe: [1137, 440] } },
+    // Lote 58: cruzamento em + (a rua de cima é I a K, a de baixo H a L; a de lado, linhas 7 e 8), as calçadas das linhas 6,
+    // os quatro quarteirões com casas, quintais e muros (#), e na frente dos muros: 2 bicicletas, vasos, o espelho convexo
+    // (L5), a máquina (O5), a caixa de correio (T4), a cerca viva (C9) e o ponto de lixo com rede (E10). O Jizō não quebra.
+    planta: [
+      "########...#########",
+      "########...#########",
+      "########...#########",
+      "########...########o",
+      "#k#k##v#...o#vm####v",
+      ".......#.......#....",
+      "....................",
+      "....................",
+      "##a####.....########",
+      "####o##.....########",
+      "#####v#.....########",
+      "#######.....########",
+    ],
+  },
+  "estação-de-hanazono": {
+    canal: "estação-de-hanazono",
+    nome: "Estação de Hanazono",
+    emoji: "🚉",
+    interior: false,
+    pintado: true,
+    luzes: {
+      C4: { cabeca: [182, 190], pe: [182, 330] },
+      R4: { cabeca: [1422, 190], pe: [1422, 330] },
+      B11: { cabeca: [133, 680], pe: [133, 840] },
+      S11: { cabeca: [1507, 650], pe: [1507, 840] },
+      D4: { cabeca: [292, 260], pe: [292, 330] },
+    },
+    // Lote 58: o mar e a cerca em cima, os trilhos (linha 2, difícil), a plataforma (linhas 3 e 4) com 3 bancos, a
+    // máquina (D4) e o quadro de horários (P4), a escada à esquerda (D e E) e o prédio com as catracas no meio (I a K)
+    // descendo para a praça: barraca de taiyaki (C7), floreiras, 3 bicicletas, o ponto de ônibus (E10), o relógio (L11),
+    // o ponto de táxi à direita e a rua embaixo.
+    planta: [
+      "####################",
+      ",,,,,,,,,,,,,,,,,,,,",
+      "....................",
+      "..pm.b#..b.#b#.o#p..",
+      "##...###...#########",
+      "###..###...#########",
+      "##s#..##...###.#####",
+      "v###..vv...vv..kkk.#",
+      "#..................#",
+      "#..#o#.#v...v#.....#",
+      "#p.........#......p#",
+      "##.................#",
+    ],
+  },
+  "lavanderia-bolhas": {
+    canal: "lavanderia-bolhas",
+    nome: "Lavanderia Bolhas",
+    emoji: "🧺",
+    interior: true,
+    pintado: true,
+    // Lote 58: 6 lavadoras no fundo (só H3 e L3 racham na arte), as secadoras empilhadas à direita, a máquina de sabão (D3),
+    // a pia e o balcão de dobrar à esquerda, a prateleira de mangá (J5), os 2 carrinhos (F6, O5), a mesa (J7) e as 4
+    // cadeiras pastel; a vitrine com a porta (I a L) e a calçada com o vaso e a bicicleta.
+    planta: [
+      "####################",
+      "####################",
+      "###o###w###w########",
+      "####.............###",
+      "###..#.##o####o..###",
+      "###..o#########..###",
+      "###...###d###.#..###",
+      "###....######.#..###",
+      "###....cc.c.c......#",
+      "########....########",
+      "########....########",
+      "#.....#......####..#",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
