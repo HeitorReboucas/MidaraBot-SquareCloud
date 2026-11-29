@@ -972,6 +972,54 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#########..#########",
     ],
   },
+  "bubble-tea-momo": {
+    canal: "bubble-tea-momo",
+    nome: "Bubble Tea Momo",
+    emoji: "🧋",
+    interior: true,
+    pintado: true,
+    // Lote 60: o balcão no fundo (os liquidificadores F5 e os potes de tapioca K5 caem, com as pérolas no chão), o
+    // mural de polaroides (R3), a lixeira (S5), a corda da fila (terreno difícil), o balcão da janela com banquetas (difícil),
+    // 3 mesinhas (as de baixo R7 e R9 quebram) e a porta de vidro (I a K).
+    planta: [
+      "####################",
+      "####################",
+      "#################o##",
+      "##############.,,,##",
+      "##,.#o####o###.,,,x#",
+      "##,................#",
+      "##,...,,,,,,....,y,#",
+      "##,.............,,,#",
+      "##,.............,y,#",
+      "##,.............,,,#",
+      "#....###...###.....#",
+      "########...#########",
+    ],
+  },
+  "hangar-haneda": {
+    canal: "hangar-haneda",
+    nome: "Hangar Haneda",
+    emoji: "🛫",
+    interior: true,
+    pintado: true,
+    // Lote 60: o jato (fuselagem e motores bloqueiam; passa por baixo das asas; a escada N9 é andável, o tapete
+    // vermelho N10 rasga), o helicóptero no heliponto (só o corpo bloqueia), e na parede do fundo a bancada, as caixas de
+    // ferramentas (H4, I4), o carrinho de combustível (J4), as poltronas (L4) e o monitor (P4); o portão aberto embaixo.
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "#######ooo#o###o####",
+      "##............#...##",
+      "##...#.......##...##",
+      "##..##......###...##",
+      "##..##.....###....##",
+      "###........##....###",
+      "###........#.h...###",
+      "###..............###",
+      "###.................",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
