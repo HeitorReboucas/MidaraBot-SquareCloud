@@ -62,7 +62,7 @@ export const EMOJIS: Record<string, readonly string[]> = {
   moradia: ["🏠", "🏡", "🏨"],
   servicos: ["🏢"],
   estudo: ["📖", "📚", "🧪", "🎼", "🔬", "🏛️", "🎸"],
-  esporte: ["🏀", "⚽", "🏊", "🏟️"],
+  esporte: ["🏀", "⚽", "🏊", "🏟️", "🥋"],
 
   // Kit mínimo do TEXTO das mensagens (os que mais se repetem). O resto do texto fica Unicode.
   sucesso: ["✅", "👍"],

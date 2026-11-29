@@ -220,3 +220,22 @@ BREAKABLE (Image 2): the kickboard rack knocked over with kickboards floating in
 folding table tipped; the benches split; the teacher's chair knocked over; a lane rope snapped and drifting. The pool, water,
 starting blocks, deck, fence, building and showers stay intact.
 ```
+
+## 🥋 clube-de-kendo
+
+```
+Folder: `assets/mapas/_bruto/clube-de-kendo/`
+THE PLACE: a traditional kendo dojo of a school club, seen from above with the roof removed (a cutaway). Polished light
+wooden floor boards across the whole room (the practice area), with a thin border of walls.
+- Top wall: a small kamidana shelf with a little wooden shrine, a framed calligraphy scroll (brush strokes only, no
+  readable characters) and two potted pines.
+- Left wall: a rack of bamboo shinai swords and wooden bokken; a long low bench.
+- Right wall: a row of 6 kendo armor sets (bogu: dark blue helmets with metal grilles, breastplates, gloves) neatly placed
+  on low shelves, and a tall drum (taiko) on a stand in the corner.
+- Bottom: the entrance with sliding wooden doors and a step where shoes are left (a few pairs of shoes), a water kettle
+  with cups on a low table, a hanging towel rack.
+- The middle of the floor stays EMPTY (open practice space), with only faint tape lines marking the match area.
+BREAKABLE (Image 2): the shinai rack knocked over with swords scattered; three armor sets tumbled off the shelves; the
+low bench split; the water kettle and cups knocked over with a puddle; the taiko drum skin torn and the stand toppled;
+one sliding door panel broken. The walls, floor, kamidana, scroll and potted pines stay intact.
+```

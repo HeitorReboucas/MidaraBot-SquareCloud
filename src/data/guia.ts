@@ -60,7 +60,7 @@ export const SECAO_DO_LUGAR: Record<string, SecaoDoGuia> = {
   "colegio_portão-da-escola": "turismo", "colegio_sala-de-aula": "estudo", "colegio_corredores": "lazer",
   "colegio_pátio-escolar": "lazer", "colegio_terraço-da-escola": "lazer", "colegio_biblioteca-escolar": "estudo",
   "colegio_laboratório-de-ciências": "estudo", "colegio_sala-de-artes": "estudo", "colegio_sala-de-música": "estudo",
-  "colegio_quadra-coberta": "lazer", "colegio_campo-esportivo": "lazer", "colegio_refeitório": "comida",
+  "colegio_quadra-coberta": "lazer", "colegio_campo-esportivo": "lazer", "colegio_clube-de-kendo": "lazer", "colegio_refeitório": "comida",
   "colegio_enfermaria": "servicos", "colegio_conselho-estudantil": "servicos", "colegio_piscina-da-escola": "lazer",
   // Universidade Seiran
   "universidade_campus-central": "turismo", "universidade_auditório": "estudo", "universidade_salas-de-aula": "estudo",

@@ -525,6 +525,30 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#################..#",
     ],
   },
+  "sala-de-artes": {
+    canal: "sala-de-artes",
+    nome: "Sala de Artes",
+    emoji: "🎨",
+    interior: true,
+    pintado: true,
+    // Lote 59: 6 cavaletes com telas em roda (H5, M5, E7, O6, G9, M10), a mesa de natureza-morta com o busto (J7,
+    // terreno difícil), a pia e a prateleira de tintas no fundo, o secador de telas (R3), estantes e o torno de cerâmica
+    // nas laterais, as janelas à esquerda.
+    planta: [
+      "####################",
+      "#############o######",
+      "#######..########o##",
+      "###..............###",
+      "###....o....o......#",
+      "###...........o....#",
+      "###.o...,y,,.......#",
+      "###.....,,,,.......#",
+      "###...o..........###",
+      "##..........o....###",
+      "##.................#",
+      "##..................",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */

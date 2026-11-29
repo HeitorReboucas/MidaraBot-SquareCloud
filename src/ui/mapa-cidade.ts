@@ -58,7 +58,7 @@ export const PINOS_DA_CIDADE: Record<string, Record<string, [number, number]>> =
     "portão-da-escola": [265, 690], "sala-de-aula": [370, 170], "corredores": [260, 280], "pátio-escolar": [490, 310],
     "terraço-da-escola": [740, 150], "biblioteca-escolar": [135, 330], "laboratório-de-ciências": [580, 120], "sala-de-artes": [710, 300],
     "sala-de-música": [475, 110], "quadra-coberta": [970, 180], "campo-esportivo": [900, 540], "refeitório": [480, 470],
-    "enfermaria": [135, 425], "conselho-estudantil": [1070, 360], "piscina-da-escola": [510, 580],
+    "enfermaria": [135, 425], "conselho-estudantil": [1070, 360], "piscina-da-escola": [510, 580], "clube-de-kendo": [150, 160],
   },
   universidade: {
     "campus-central": [600, 150], "auditório": [185, 120], "salas-de-aula": [920, 90], "biblioteca-central": [210, 360],
