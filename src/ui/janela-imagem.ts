@@ -793,7 +793,7 @@ function imagem(s: Sprite, cx: number, cy: number, tamanho: number): string {
 }
 
 /** Escurece pela hora como as paisagens (o que fica lá fora junto do chão). */
-async function tingir(png: Buffer, periodo: PeriodoDoDia, tabela = TINTA): Promise<Buffer> {
+export async function tingir(png: Buffer, periodo: PeriodoDoDia, tabela = TINTA): Promise<Buffer> {
   const tinta = tabela[periodo];
   if (!tinta) return png;
   const { width, height } = (await sharp(png).metadata()) as { width: number; height: number };
