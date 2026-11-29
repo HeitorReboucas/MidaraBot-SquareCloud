@@ -160,7 +160,7 @@ test("balcão ilustrado: todo cenário e todo retrato de cliente usado existe no
     assert.ok(existsSync(pasta(`cenarios/${c}.webp`)), `cenário ${c}`);
   }
   for (const n of NOMES) assert.ok(existsSync(pasta(`clientes/${retratoDoNome(n)}.png`)), `retrato de ${n}`);
-  for (const t of ["tecnica_patinacao", "tecnico_patinacao"]) assert.ok(existsSync(pasta(`clientes/${t}.png`)), t);
+  for (const t of ["tecnica_patinacao", "tecnico_patinacao", "barman"]) assert.ok(existsSync(pasta(`clientes/${t}.png`)), t);
   assert.ok(existsSync(pasta("sprites/pino.png")), "o pino do boliche");
 });
 

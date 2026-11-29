@@ -5,6 +5,7 @@
 //   npm run montar:seco   # não fala com o Discord: monta e mede todas as mensagens
 //   npm run montar        # cria/edita tudo no servidor do DISCORD_GUILD_ID
 //   npm run montar -- --mensagens   # só reposta/edita as mensagens fixas
+//   npm run montar -- --mensagens --so=tokyo_bar-midnight-rose,tokyo_clube-neon-heart   # só as desses canais (chaves)
 //
 // Idempotente: os ids criados ficam em dados/estado.json; rodar de novo EDITA
 // cargos, canais e mensagens em vez de duplicar. Nada que não foi criado por
@@ -37,6 +38,8 @@ import { edicao, foraDosLimitesV2, medirV2, type MedidaV2 } from "../src/ui/cont
 
 const seco = process.argv.includes("--seco");
 const soMensagens = process.argv.includes("--mensagens");
+/** `--so=a,b`: mexe só nas mensagens fixas desses canais (chaves de estrutura.ts). */
+const soCanais = new Set((process.argv.find((a) => a.startsWith("--so="))?.slice(5) ?? "").split(",").filter(Boolean));
 
 const estado: Estado = existsSync(ARQUIVO_ESTADO)
   ? JSON.parse(readFileSync(ARQUIVO_ESTADO, "utf8"))
@@ -436,6 +439,7 @@ try {
   let fixadas = 0;
   const problemas = await montarMensagens(ctx, async (def, payloads) => {
     if (!payloads.length) return;
+    if (soCanais.size && !soCanais.has(def.chave)) return;
     const idDoCanal = estado.canais[def.chave];
     const ch = idDoCanal ? await guild.channels.fetch(idDoCanal).catch(() => null) : null;
     if (!ch) return console.warn(`  ! canal ${def.nome} não encontrado`);

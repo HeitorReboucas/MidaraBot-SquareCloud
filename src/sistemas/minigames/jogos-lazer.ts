@@ -345,9 +345,11 @@ const COMO_O_BARMAN_DIZ: Readonly<Record<string, readonly string[]>> = {
 };
 export const NOMES_DOS_DRINQUES = ["Rosa da meia-noite", "Neon de Shibuya", "Brisa de yuzu", "Lua de Tokyo", "Pétala de sakura", "Último trem"] as const;
 const drinque = pedidoDoJeitoDele({
-  nome: "O seu drinque", instrucao: "O barman dita o drinque da casa pelo **gosto**: ache cada parte nas notas da carta e monte você mesmo(a).",
-  abre: "Hoje quem prepara é você! O drinque da casa:", servir: ["Provar o drinque", "🍸"], verbo: "Vai",
-  cena: { emoji: "🍸", quadro: "Carta do bar", cor: "#C28FB8", cenario: "bar" },
+  nome: "O seu drinque", instrucao: "Hoje é você atrás do balcão! O bartender dita o drinque da casa pelo **gosto**: ache cada parte nas notas da carta e monte.",
+  abre: (nome) => `Hoje quem prepara é você! O drinque da casa é o **${nome}**.`, servir: ["Provar o drinque", "🍸"], verbo: "Vai",
+  cena: { emoji: "🍸", quadro: "Seu drinque", cor: "#A98BD8", cenario: "bar" },
+  falante: { nome: "Bartender Yoru", retrato: "barman" }, extras: NOMES_DOS_DRINQUES,
+  quadro: (nome) => `Seu drinque: ${nome}`, errado: "esse não é o drinque da casa",
   campos: CAMPOS_DO_BAR.map((c) => ({ ...c, opcoes: c.opcoes.map((o) => ({ ...o, frases: COMO_O_BARMAN_DIZ[o.nome] })) })),
 });
 

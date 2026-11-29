@@ -33,7 +33,8 @@ export interface CampoDoPedido { chave: string; espera: string; opcoes: readonly
 const umDe = (n: string, art: "um" | "uma" | "uns") => `${art} **${n.toLowerCase()}**`;
 /** "no papel de presente", "na caixa com laço", "nos óculos". */
 const noDe = (n: string, art: "um" | "uma" | "uns") => `${art === "uma" ? "na" : art === "uns" ? "nos" : "no"} **${n.toLowerCase()}**`;
-export interface PedidoFalado { alvo: Record<string, string>; indiretas: Record<string, string>; cliente: string }
+/** `extra`: um nome sorteado por rodada para a fala e o quadro (o drinque da casa de quem visita o bar). */
+export interface PedidoFalado { alvo: Record<string, string>; indiretas: Record<string, string>; cliente: string; extra?: string }
 
 /** Quantas partes o cliente pede de jeito indireto: 1 no primeiro cargo, +1 por nível de dificuldade. */
 export const indiretasPara = (dificuldade = 0) => 1 + dificuldade;
@@ -41,8 +42,16 @@ export const indiretasPara = (dificuldade = 0) => 1 + dificuldade;
 /** O lugar na cena: o emoji e o título do quadro, e a cor. */
 export interface CenaDoPedido { emoji: string; quadro: string; cor: string; cenario: string }
 
-/** `verbo`: como a fala apresenta o que é dito direto (padrão "Quero"; o barman que dita a receita diz "Vai"). */
-export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: string; campos: readonly CampoDoPedido[]; servir: [string, string]; cena: CenaDoPedido; verbo?: string }): Jogo<PedidoFalado> {
+/**
+ * `verbo`: como a fala apresenta o que é dito direto (padrão "Quero"; o barman que dita a receita diz "Vai").
+ * Para quando é VOCÊ do outro lado do balcão (o drinque de quem visita o bar): `falante` fixo (nome e retrato) no lugar do
+ * cliente sorteado, `extras` (um nome sorteado por rodada, que `abre` e `quadro` recebem), `rodape` e `errado` (a frase do erro).
+ */
+export function pedidoDoJeitoDele(o: {
+  nome: string; instrucao: string; abre: string | ((extra: string) => string); campos: readonly CampoDoPedido[]; servir: [string, string]; cena: CenaDoPedido; verbo?: string;
+  falante?: { nome: string; retrato: string }; extras?: readonly string[]; quadro?: (extra: string) => string; rodape?: string; errado?: string;
+}): Jogo<PedidoFalado> {
+  const abre = (d: PedidoFalado) => (typeof o.abre === "function" ? o.abre(d.extra ?? "") : o.abre);
   return {
     nome: o.nome,
     instrucao: o.instrucao,
@@ -60,20 +69,22 @@ export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: st
         alvo[c.chave] = op.nome;
         if (indiretos.has(c.chave)) indiretas[c.chave] = escolher(op.frases!, sorte);
       }
-      return { alvo, indiretas, cliente: outroNome(sorte, antes?.cliente) };
+      const extra = o.extras ? escolher(o.extras.filter((x) => x !== antes?.extra), sorte) : undefined;
+      return { alvo, indiretas, cliente: o.falante?.nome ?? outroNome(sorte, antes?.cliente), ...(extra ? { extra } : {}) };
     },
     corpo(d, ctx) {
       const diretos = o.campos.filter((c) => !d.indiretas[c.chave]).map((c) => c.diz(d.alvo[c.chave]!, c.opcoes.find((x) => x.nome === d.alvo[c.chave])?.art ?? "um"));
-      const fala = [o.abre, diretos.length ? `${o.verbo ?? "Quero"} ${diretos.join(", ")}.` : "", ...o.campos.flatMap((c) => d.indiretas[c.chave] ?? [])].filter(Boolean).join(" ");
+      const fala = [abre(d), diretos.length ? `${o.verbo ?? "Quero"} ${diretos.join(", ")}.` : "", ...o.campos.flatMap((c) => d.indiretas[c.chave] ?? [])].filter(Boolean).join(" ");
       const pronto = o.campos.every((c) => ctx.escolhas[c.chave]);
-      const quem = primeiroNome(d.cliente);
+      const quem = o.falante ? o.falante.nome : primeiroNome(d.cliente);
+      const lugar = o.quadro ? { ...o.cena, quadro: o.quadro(d.extra ?? "") } : o.cena;
       // O quadro mostra o que tem nota (é ela que resolve o pedido indireto).
       const notas = o.campos.flatMap((c) => {
         const itens = c.opcoes.flatMap((x) => (x.nota ? [{ nome: x.nome, nota: x.nota }] : []));
         return itens.length ? [{ titulo: rotulo(c.espera), emoji: c.espera.split(" ")[0]!, itens }] : [];
       });
       return comCena(
-        () => desenharBalcao({ lugar: o.cena, cliente: quem, pessoa: retratoDoNome(d.cliente), fala, notas }),
+        () => desenharBalcao({ lugar, cliente: quem, pessoa: o.falante?.retrato ?? retratoDoNome(d.cliente), fala, notas, ...(o.rodape ? { rodape: o.rodape } : {}) }),
         `${quem} pede: ${fala.replace(/\*\*/g, "")} ・ ${notas.map((s) => `${s.titulo}: ${s.itens.map((i) => `${i.nome} (${i.nota})`).join(", ")}`).join(" ・ ")}`,
         [texto(`💬 **${quem}:** "${fala}"\n-# A nota de cada opção (no menu) diz para que ela serve.`)],
         [
@@ -87,7 +98,7 @@ export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: st
     },
     julgar(d, r) {
       const errado = o.campos.find((c) => umaDe(r, c.chave) !== d.alvo[c.chave]);
-      return errado ? { fim: true, certo: false, motivo: `${rotulo(errado.espera)}: não era isso que ${primeiroNome(d.cliente)} pediu` } : { fim: true, certo: true };
+      return errado ? { fim: true, certo: false, motivo: `${rotulo(errado.espera)}: ${o.errado ?? `não era isso que ${primeiroNome(d.cliente)} pediu`}` } : { fim: true, certo: true };
     },
   };
 }
