@@ -1,5 +1,6 @@
 // Cartela visual das cores de nome (painel de cores): 16 amostras com nome e
-// HEX, no mesmo fundo pastel dos banners. Vai como imagem no container do #cores.
+// HEX, num fundo NEUTRO (creme e cinza bem claro: pedido do dono, 29/11/2026, para as cores
+// frias e as neutras aparecerem como são). Vai como imagem no container do #cores.
 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,8 +38,8 @@ export async function desenharPaleta(cores: readonly { nome: string; hex: number
     const y = TOPO + Math.floor(i / COLUNAS) * (CARTAO_A + GAP);
     return `<g>
       <rect x="${x}" y="${y}" width="${CARTAO_L}" height="${CARTAO_A}" rx="24" fill="#FFFFFF" opacity="0.92"/>
-      <rect x="${x + 6}" y="${y + 6}" width="${CARTAO_L - 12}" height="${CARTAO_A - 12}" rx="19" fill="none" stroke="#F7A1C4" stroke-width="2" stroke-dasharray="6 5"/>
-      <circle cx="${x + 50}" cy="${y + CARTAO_A / 2}" r="29" fill="${hex(c.hex)}" stroke="#6E1D47" stroke-opacity="0.18" stroke-width="3"/>
+      <rect x="${x + 6}" y="${y + 6}" width="${CARTAO_L - 12}" height="${CARTAO_A - 12}" rx="19" fill="none" stroke="#D6D3CC" stroke-width="2" stroke-dasharray="6 5"/>
+      <circle cx="${x + 50}" cy="${y + CARTAO_A / 2}" r="29" fill="${hex(c.hex)}" stroke="#3F3F46" stroke-opacity="0.18" stroke-width="3"/>
       <circle cx="${x + 41}" cy="${y + CARTAO_A / 2 - 10}" r="7" fill="#FFFFFF" opacity="0.55"/>
     </g>`;
   });
@@ -46,7 +47,7 @@ export async function desenharPaleta(cores: readonly { nome: string; hex: number
   const fundo = Buffer.from(`<svg width="${L}" height="${A}" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#FFF3F8"/><stop offset="0.5" stop-color="#FFD9EA"/><stop offset="1" stop-color="#F4DDFF"/>
+        <stop offset="0" stop-color="#FBF8F2"/><stop offset="0.5" stop-color="#F1EFEA"/><stop offset="1" stop-color="#E9EBEE"/>
       </linearGradient>
       <pattern id="po" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
         <circle cx="7" cy="7" r="2.6" fill="#FFFFFF" opacity="0.6"/><circle cx="22" cy="22" r="2.6" fill="#FFFFFF" opacity="0.6"/>
@@ -62,10 +63,10 @@ export async function desenharPaleta(cores: readonly { nome: string; hex: number
   for (const [i, c] of cores.entries()) {
     const x = x0 + (i % COLUNAS) * (CARTAO_L + GAP);
     const y = TOPO + Math.floor(i / COLUNAS) * (CARTAO_A + GAP);
-    let nome = await texto(c.nome, 26, "#6E1D47");
+    let nome = await texto(c.nome, 26, "#3F3F46");
     const livre = CARTAO_L - 94 - 16;
-    if (nome.w > livre) nome = await texto(c.nome, Math.floor((26 * livre) / nome.w), "#6E1D47");
-    const codigo = await texto(hexTexto(c.hex), 20, "#94557A");
+    if (nome.w > livre) nome = await texto(c.nome, Math.floor((26 * livre) / nome.w), "#3F3F46");
+    const codigo = await texto(hexTexto(c.hex), 20, "#7A7A85");
     const bloco = nome.h + 4 + codigo.h;
     const ty = y + Math.round((CARTAO_A - bloco) / 2);
     camadas.push({ input: nome.input, left: x + 94, top: ty }, { input: codigo.input, left: x + 94, top: ty + nome.h + 4 });
