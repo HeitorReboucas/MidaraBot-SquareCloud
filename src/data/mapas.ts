@@ -1261,7 +1261,7 @@ export const MAPAS: Record<string, MapaDoCanal> = {
     interior: true,
     pintado: true,
     // Lote 61: a cozinha aberta no fundo, o balcão em L (E a O e a perna em P), as banquetas (não bloqueiam;
-    // D5, F6, H6, J6, L6, N6, P8 caem), a mesinha de 2 lugares (C10), a máquina de tíquete (M9), a água (O10) e a
+    // D5, F6, H6, J6, L6, N6, P8 caem), a mesinha de 2 lugares (C10), a máquina de tíquete (N9), a água (O10) e a
     // entrada com o noren (I a K).
     planta: [
       "####################",
@@ -1272,7 +1272,7 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "##...c.c.c.c.c.#..##",
       "##.............#...#",
       "##.............c...#",
-      "#...........o......#",
+      "#...........#o.....#",
       "#,y,,.......##o#...#",
       "#......#...##.#....#",
       "########...#########",
