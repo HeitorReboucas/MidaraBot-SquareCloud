@@ -1278,6 +1278,30 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "########...#########",
     ],
   },
+  "lanchonete-yume": {
+    canal: "lanchonete-yume",
+    nome: "Lanchonete Yume",
+    emoji: "🍔",
+    interior: true,
+    pintado: true,
+    // Lote 61: 4 cabines de bancos vermelhos junto às janelas (terreno difícil; as mesas F4 e M4 quebram), a jukebox
+    // (C4), o balcão comprido com a máquina de milkshake (J6), as tortas e a chapa (fixos), as banquetas (não bloqueiam;
+    // I9, K9, L9, N9, P9, Q9 caem), o aparador de temperos, a máquina de chiclete (M10) e a porta (I a K).
+    planta: [
+      "####################",
+      "####################",
+      "####,,,.,,,,,,.,,,.#",
+      "##o#,y,.,,,,y,.,,,.#",
+      "#..............###.#",
+      "#####...#o########.#",
+      "#####..#############",
+      "##.....#############",
+      "##......c.cc.c.cc..#",
+      "########...#o#######",
+      "########...#########",
+      "########...#########",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
