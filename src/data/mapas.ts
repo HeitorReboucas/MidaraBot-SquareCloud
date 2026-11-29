@@ -828,6 +828,78 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#...#...............",
     ],
   },
+  "shopping-hoshizora": {
+    canal: "shopping-hoshizora",
+    nome: "Shopping Hoshizora",
+    emoji: "🛍️",
+    interior: true,
+    pintado: true,
+    // Lote 60: as escadas rolantes no alto (H/I e L/M, saídas), as vitrines que trincam (E3 roupas, S3 sapatos), a
+    // fonte no meio, 4 bancos (F5, O5, G9, N9), as palmeiras (G3, N3, A6, T6, A11, T11), a barraca de crepe e a loja de
+    // brinquedos (fixas), o carrinho de acessórios (C10), o balcão de informações (R10) e o guarda-corpo do vão embaixo.
+    planta: [
+      "#######..##..#######",
+      "#######..##..#######",
+      "####o#v..##..v####o#",
+      "######........######",
+      "####.b,......,b.####",
+      "v###....####....###v",
+      "####....####....####",
+      "####....,,,,....####",
+      ".....,b......b,.....",
+      "##s#...........##o##",
+      "v##............####v",
+      "#....###########...#",
+    ],
+  },
+  "boutique-harajuku": {
+    canal: "boutique-harajuku",
+    nome: "Boutique Harajuku",
+    emoji: "👗",
+    interior: true,
+    pintado: true,
+    // Lote 60: araras nas paredes, o espelho de camarim (I2), a mesa de suéteres e laços (I4, terreno difícil), 2
+    // araras redondas no meio (H7, M7), os provadores, o sofá e a mesinha (difíceis), o caixa à esquerda e, na vitrine, os
+    // manequins (E11) e os chapéus e bolsas (P11); a porta no meio embaixo.
+    planta: [
+      "####################",
+      "########o###########",
+      "###.######.#########",
+      "##....,,y,,#########",
+      "##....,,,,,.....,,,#",
+      "##.....#....#...,,,#",
+      "##....#o#..#o#...,,#",
+      "#####..#....#......#",
+      "#####..............#",
+      "#########...########",
+      "####o####...###o####",
+      "####.............###",
+    ],
+  },
+  "cosméticos-miyu": {
+    canal: "cosméticos-miyu",
+    nome: "Cosméticos Miyu",
+    emoji: "💄",
+    interior: true,
+    pintado: true,
+    // Lote 60: prateleiras espelhadas nas paredes, a bancada de maquiagem no alto à direita (as banquetas Q4 e R4
+    // caem), 2 ilhas de testers (G6, M6), o pedestal de perfumes (F9), o carrinho de cestinhas (M9), o caixa (fixo) e a
+    // porta de vidro (J e K).
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "##.............#cc.#",
+      "##.................#",
+      "##..##o#..##o##....#",
+      "##..####..#####....#",
+      "#..................#",
+      "#...#o......o#####.#",
+      "#...##......######.#",
+      "#########..#########",
+      "#.###..........###.#",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
