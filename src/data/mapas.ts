@@ -329,6 +329,31 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       ".................#~~",
     ],
   },
+  "casas-de-hanazono": {
+    canal: "casas-de-hanazono",
+    nome: "Casas de Hanazono",
+    emoji: "🏡",
+    interior: false,
+    pintado: true,
+    luzes: { H7: { cabeca: [633, 365], pe: [633, 560] } },
+    // Lote 58 (o canal público do bairro; as casas dos jogadores ficam sem mapa): a rua sem saída de pedra (I a K, com o
+    // retorno no alto), 4 casas com quintal (#), hortênsias (a), vasos (v), o varal (F7), a bicicleta (E8), o triciclo (L8),
+    // o carro (P7), o espelho (M5), o portão que cai (O10), o ponto de lixo (H10) e um poste de luz (H7).
+    planta: [
+      "#####....###########",
+      "#####..a.#vv########",
+      "####v.###.....#a#...",
+      "..a..##........##...",
+      "...a###.....o...####",
+      "####.........#..####",
+      "####.o.p....#a#r####",
+      "####k.#....k#.##v###",
+      "#v##.##.....#.....v#",
+      "#a###.#o....##o#.a##",
+      "#####.##....########",
+      "##.................#",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
