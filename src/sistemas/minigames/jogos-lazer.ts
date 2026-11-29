@@ -355,7 +355,7 @@ const drinque = pedidoDoJeitoDele({
 export const PASSOS: readonly [string, string][] = [
   ["🙌", "Mãos pro alto"], ["👏", "Palma"], ["💃", "Giro"], ["🦶", "Pisão"], ["🕺", "Pose"], ["✌️", "Paz"],
 ];
-const TEMA_DO_DJ = { cenario: "clube", icone: "🎧", vendo: "O DJ SOLTOU A BATIDA!", vez: "SUA VEZ: SIGA A BATIDA", cor: "#B79BFF", fundo: "#2E2250", tela: "#150F2E" };
+const TEMA_DO_DJ = { cenario: "clube", icone: "rp:fones_de_dj", vendo: "O DJ SOLTOU A BATIDA!", vez: "SUA VEZ: SIGA A BATIDA", cor: "#B79BFF", fundo: "#2E2250", tela: "#150F2E" };
 const batida: Jogo<Combo> = {
   nome: "Siga a batida",
   segundosExtra: 10,
@@ -379,7 +379,7 @@ const batida: Jogo<Combo> = {
     }
     const barra = combo.map((g, n) => (n < d.feitos ? PASSOS[g]![0] : "▫️")).join(" ");
     return comCena(cena, `Siga a batida: ${d.feitos} de ${combo.length} passos.`,
-      [texto(`🪩 **Sua dança:** ${barra}`)],
+      [texto(`🎶 **Sua dança:** ${barra}`)],
       grade(PASSOS.map(([e, nome], n) => botao({ id: `mg:b:${n}`, rotulo: nome, emoji: e }))));
   },
   julgar(d, r, _agora, ctx) {
@@ -400,7 +400,7 @@ export const OPCIONAIS_DA_NOITE: Readonly<Record<string, string>> = {
 
 export const JOGOS_DE_LAZER: Record<string, Jogo> = {
   "tokyo_bar-midnight-rose:drinque": comDono(drinque, "Bar Midnight Rose", "🍸", "destreza"),
-  "tokyo_clube-neon-heart:batida": comDono(batida, "Clube Neon Heart", "🪩", "social"),
+  "tokyo_clube-neon-heart:batida": comDono(batida, "Clube Neon Heart", "🎶", "social"),
   "tokyo_karaokê-utahime": comDono(karaoke, "Karaokê Utahime", "🎤", "social"),
   "osaka_boliche-strike": comDono(boliche, "Boliche Strike", "🎳", "corpo"),
   "osaka_fliperama-game-center": comDono(fliperama, "Fliperama Game Center", "🕹️", "destreza"),

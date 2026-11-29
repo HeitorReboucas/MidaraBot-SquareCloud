@@ -72,7 +72,7 @@ export const BONUS_DO_OPCIONAL: Record<Nivel, number> = { excelente: 5, bom: 3, 
 /** O nome e o emoji do botão do opcional, por lugar. */
 export const BOTAO_DO_OPCIONAL: Readonly<Record<string, { rotulo: string; emoji: string }>> = {
   "tokyo_bar-midnight-rose": { rotulo: "Preparar seu drinque", emoji: "🍸" },
-  "tokyo_clube-neon-heart": { rotulo: "Seguir a batida do DJ", emoji: "🪩" },
+  "tokyo_clube-neon-heart": { rotulo: "Seguir a batida do DJ", emoji: "🎶" },
 };
 /** Quem já jogou o opcional hoje: id = `${u}:${lugar}`. */
 const OPCIONAIS = colecao<{ dia: string }>("lazer-opcionais");

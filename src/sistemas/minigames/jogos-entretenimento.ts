@@ -15,6 +15,7 @@ import { embaralhar, escolher, registrarJogos, type Jogo } from "./motor.ts";
 import { comCena, outroNome, retratoDoNome, umaDe } from "./jogos.ts";
 import { pedidoDoJeitoDele, type CampoDoPedido } from "./jogos-atendimento.ts";
 import { desenharBalcao } from "../../ui/minigame-cenas.ts";
+import { emojiPeloNome } from "../../data/emojis.ts";
 
 const negrito = (n: string) => `**${n.toLowerCase()}**`;
 const primeiroNome = (nome: string) => nome.split(" ")[1] ?? nome;
@@ -49,7 +50,7 @@ const onsen = pedidoDoJeitoDele({
 
 const mirante = pedidoDoJeitoDele({
   nome: "O passeio no mirante", instrucao: "Venda o bilhete, indique o ponto da vista e o aluguel certos para o visitante (veja as notas).",
-  abre: "Oi! Quero subir o Moiwa.", servir: ["Entregar o bilhete", "🎫"], cena: { emoji: "🌄", quadro: "Teleférico e mirante", cor: "#8AA9D6", cenario: "mirante" },
+  abre: "Oi! Quero subir o Moiwa.", servir: ["Entregar o bilhete", "🎫"], cena: { emoji: "🌌", quadro: "Teleférico e mirante", cor: "#8AA9D6", cenario: "mirante" },
   campos: [
     { chave: "bilhete", espera: "🚡 Bilhete", diz: (n) => `bilhete ${negrito(n)}`, opcoes: [
       { nome: "Ida e volta" },
@@ -74,7 +75,7 @@ const mirante = pedidoDoJeitoDele({
 
 const aquario = pedidoDoJeitoDele({
   nome: "A hora da ração", instrucao: "A veterinária passa a tarefa do jeito dela: ache o animal, a ração e a hora pelas notas do quadro.",
-  abre: "Oi! Tarefa da vez.", servir: ["Dar a ração", "🐟"], verbo: "Anote:", cena: { emoji: "🐠", quadro: "Quadro dos tratadores", cor: "#6FB7D9", cenario: "aquario" },
+  abre: "Oi! Tarefa da vez.", servir: ["Dar a ração", emojiPeloNome("racao_de_peixe", "🐟")], verbo: "Anote:", cena: { emoji: "🐠", quadro: "Quadro dos tratadores", cor: "#6FB7D9", cenario: "aquario" },
   campos: [
     { chave: "animal", espera: "🐠 Animal", principal: true, diz: (n) => `a vez dos ${negrito(n)}`, opcoes: [
       { nome: "Pinguins", nota: "Andam de fraque", frases: ["Comece pelos que andam de fraque.", "Primeiro os que não voam mas nadam rápido."] },
@@ -101,9 +102,9 @@ const aquario = pedidoDoJeitoDele({
 
 const zoologico = pedidoDoJeitoDele({
   nome: "O recinto do dia", instrucao: "A veterinária passa a tarefa: o animal, a comida e o brinquedo certos (veja as notas).",
-  abre: "Oi! Tarefa do recinto.", servir: ["Abrir o recinto", "🗝️"], verbo: "Anote:", cena: { emoji: "🦁", quadro: "Quadro dos tratadores", cor: "#A8C98A", cenario: "zoologico" },
+  abre: "Oi! Tarefa do recinto.", servir: ["Abrir o recinto", "🗝️"], verbo: "Anote:", cena: { emoji: "🦒", quadro: "Quadro dos tratadores", cor: "#A8C98A", cenario: "zoologico" },
   campos: [
-    { chave: "animal", espera: "🦁 Animal", principal: true, diz: (n) => `o recinto do ${negrito(n)}`, opcoes: [
+    { chave: "animal", espera: "🦒 Animal", principal: true, diz: (n) => `o recinto do ${negrito(n)}`, opcoes: [
       { nome: "Urso-polar", nota: "O branco que nada no gelo", frases: ["Cuide do branco que adora nadar no gelo."] },
       { nome: "Panda-vermelho", nota: "Rabo listrado, nas árvores", frases: ["O de rabo listrado que mora nas árvores."] },
       { nome: "Leão", nota: "Rei da savana, dorme o dia todo", frases: ["O rei que dorme o dia inteiro."] },
@@ -370,7 +371,7 @@ const porta: Jogo<NaPorta> = {
       ] },
     ];
     return comCena(
-      () => desenharBalcao({ lugar: { emoji: "🪩", quadro: "Porta do Neon Heart", cor: "#8E7CD6", cenario: "clube" }, cliente: quem, pessoa: retratoDoNome(d.cliente), fala: d.diz, notas }),
+      () => desenharBalcao({ lugar: { emoji: "🎶", quadro: "Porta do Neon Heart", cor: "#8E7CD6", cenario: "clube" }, cliente: quem, pessoa: retratoDoNome(d.cliente), fala: d.diz, notas }),
       `${quem} na porta: "${d.diz}" ・ ${doc} ・ roupa: ${d.roupa} ・ lista VIP: ${d.lista.join(", ")}`,
       [
         texto(`💬 **${quem}:** "${d.diz}"`),

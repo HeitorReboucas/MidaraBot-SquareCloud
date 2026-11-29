@@ -279,7 +279,7 @@ export const LAZER: Guia = {
           "No cartão fixado do lugar: **🎟️ Entrar** (da carteira; sem dinheiro nela, da conta). Precisa estar na cidade.",
           "**💞 Em dupla**: convide alguém que está na mesma cidade; a pessoa **aceita** no canal, você paga as duas entradas e o efeito **dobra** para os dois. Na diversão, o jogo abre **no canal, para os dois**: você joga as rodadas 1 e 3, quem aceitou a 2, e vale o melhor tempo dos dois. Trocando RP ali depois, vira **encontro**.",
           `Uma entrada por dia em cada lugar. Bar e clube: só ${num(IDADE_DA_NOITE)}+.`,
-          `**Opcional da noite**: no bar (🍸 fazer o seu drinque) e no clube (🪩 seguir a batida do DJ), quem já entrou hoje pode jogar uma vez, se quiser: Excelente soma **+${num(BONUS_DO_OPCIONAL.excelente)}%**, Bom +${num(BONUS_DO_OPCIONAL.bom)}%, Raspando +${num(BONUS_DO_OPCIONAL.raspando)}% ao XP de RP da entrada. Não jogar não tira nada.`,
+          `**Opcional da noite**: no bar (🍸 fazer o seu drinque) e no clube (🎶 seguir a batida do DJ), quem já entrou hoje pode jogar uma vez, se quiser: Excelente soma **+${num(BONUS_DO_OPCIONAL.excelente)}%**, Bom +${num(BONUS_DO_OPCIONAL.bom)}%, Raspando +${num(BONUS_DO_OPCIONAL.raspando)}% ao XP de RP da entrada. Não jogar não tira nada.`,
           `Todo lugar de lazer é também uma **empresa**: dá para trabalhar lá (💼 MiJobs), e ${num(Math.round(PARTE_DA_LOJA * 100))}% da entrada vai para o caixa dela.`,
         ]),
       },

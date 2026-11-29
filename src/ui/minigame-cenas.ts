@@ -31,6 +31,8 @@ export const ARTE_DA_CENA: Readonly<Record<string, string>> = {
   "🥛": "leite", "🍯": "calda", "🥤": "copo_tamanho", "📏": "tamanho_do_bolo", "🌀": "giro",
   // 🍓 e 🍑 são emojis de cargo de cor (ficam Unicode no servidor): a arte deles entra só aqui, na cena (lote 50).
   "🍓": "morango", "🍑": "pessego", "🏛️": "coluna_romana",
+  // Lote 53 (lazer-emprego): o Unicode já tinha a arte de outra coisa (lupa de joalheiro, MiCoin, isotônico, energético).
+  "🔭": "binoculo", "🪙": "ficha_de_fliperama", "🧊": "gelo", "⚡": "fura_fila",
 };
 async function porIcone(t: Tela, emoji: string, lado: number, x: number, y: number): Promise<void> {
   const nome = emoji.startsWith("rp:") ? emoji.slice(3) : ARTE_DA_CENA[emoji];
