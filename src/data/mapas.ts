@@ -696,6 +696,54 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "######........######",
     ],
   },
+  "piscina-da-escola": {
+    canal: "piscina-da-escola",
+    nome: "Piscina da Escola",
+    emoji: "🏊",
+    interior: false,
+    pintado: true,
+    // Lote 59: a piscina de 25 m (água, D a R nas linhas 5 a 8) com os blocos de largada à esquerda, e no deck de cima
+    // os bancos (E4, N4), a cadeira do professor (H4), o suporte de pranchas (J4: as pranchas vão parar na água), a tenda
+    // com a mesa (Q4); embaixo, os chuveirinhos, o portão e o vestiário.
+    planta: [
+      "####################",
+      "####################",
+      "##.....####........#",
+      "##..b##o#o###b##o###",
+      "#.#~~~~~~~~~~~~~~~.#",
+      "#.#~~~~~~~~~~~~~~~.#",
+      "#.#~~~~~~~~~~~~~~~.#",
+      "#.#~~~~~~~~~~~~~~~.#",
+      "#...................",
+      "#......#############",
+      "#......#############",
+      "#......#############",
+    ],
+  },
+  "clube-de-kendo": {
+    canal: "clube-de-kendo",
+    nome: "Clube de Kendo",
+    emoji: "🥋",
+    interior: true,
+    pintado: true,
+    // Lote 59 (canal novo, pedido do dono): o piso de treino livre no meio, o kamidana e o pergaminho no alto, o
+    // suporte de shinai e bokken (C4), o banco (B8), as armaduras nas prateleiras da direita (R8 caem), o taiko (R3), a
+    // chaleira (C11) e a porta de correr da entrada (J11, não bloqueia).
+    planta: [
+      "####################",
+      "####################",
+      "###....#.....#...o##",
+      "##o.............####",
+      "###.............####",
+      "###.............####",
+      "###.............####",
+      "#b..............#o##",
+      "##.................#",
+      "#..................#",
+      "##y####..h...#######",
+      "#######......#######",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */

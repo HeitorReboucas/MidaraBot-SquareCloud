@@ -239,3 +239,8 @@ BREAKABLE (Image 2): the shinai rack knocked over with swords scattered; three a
 low bench split; the water kettle and cups knocked over with a puddle; the taiko drum skin torn and the stand toppled;
 one sliding door panel broken. The walls, floor, kamidana, scroll and potted pines stay intact.
 ```
+
+## Falta: ícone próprio do 🥋 Clube de Kendo
+
+O 🥋 está no grupo `esporte` de `src/data/emojis.ts` (arte `rp_esporte`, uma bola de vôlei) só para o canal novo ter ícone.
+Pedir ao Codex um `rp_kendo` (um shinai cruzado com o men, a máscara do kendo, ou um bogu) e trocar o 🥋 para ele.
