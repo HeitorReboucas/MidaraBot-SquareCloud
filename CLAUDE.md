@@ -81,7 +81,9 @@ Já funcionam (24/11/2026):
   **Ciclo do dia** (mesmo pedido): à noite ~55% das janelas da arte acendem (18% no pôr do sol; `acenderJanelas`: vidro azul fechado
   pelo contorno, sorteado pela posição) e o interior escurece de leve (`TINTA_DE_DENTRO`). **Inverno** (dezembro a fevereiro no Japão,
   `estacaoDa`; `VistaDaJanela.estacao` para o futuro chat do clima mandar): usa `fundo_/meio_<cena>_inverno` e o chão de neve quando
-  a arte existe (lote 48, pedido pronto; o Codex bateu no limite em 29/11), senão a de sempre.
+  a arte existe, senão a de sempre. As de inverno de hoje saem das artes do lote 44 por script (`npm run inverno` =
+  `scripts/gerar-inverno.ts`: cerejeira e verde viram neve, neve nos topos; não sobrescreve sem `--refazer`); o pedido ao Codex
+  (lote 48) está pronto para trocar por arte própria.
   **🚆 Chat da viagem** (`src/sistemas/viagem-chat.ts`, pedido do dono, 27/11/2026: "um chat temporário para vocês durante a viagem"):
   ao partir (menos aeronave), o bot abre um **tópico privado** no 🚆・vagões (categoria 🚆 EM VIAGEM, perfil "viagem": só quem tem o
   cargo **🚆 Em viagem** vê; o bot dá e tira junto com os `loc_`, `cargosDeLocal`) com quem viaja junto; a janela vai PÚBLICA para

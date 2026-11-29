@@ -5,6 +5,10 @@ floridas (primavera/verão); no inverno do Japão (dezembro a fevereiro) a janel
 árvores sem folhas e o Fuji branco. Mesma composição da versão de sempre, para o horizonte e a faixa caírem no mesmo lugar.
 Sapporo, neve e o túnel não ganham versão (já são de inverno, ou não têm estação).
 
+**Estado (29/11/2026):** o Codex bateu no limite de uso; o dono quis as imagens já, então as 16 saíram por script
+(`npm run inverno`) a partir das artes do lote 44. Para trocar pelas do Codex: rodar este pedido, recortar o verde, cortar a
+faixa para emendar e gravar por cima dos `_inverno.webp`.
+
 | arquivo | base |
 |---|---|
 | paisagem/fundo_<cena>_inverno, meio_<cena>_inverno | `_bruto/fundo_<cena>.png`, `_bruto/meio_<cena>.png` |

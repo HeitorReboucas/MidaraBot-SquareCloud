@@ -21,7 +21,8 @@
     "trailer:cidade": "node scripts/trailer/cidade.ts",
     "anuncio": "node --env-file=.env scripts/anunciar-atualizacao.ts",
     "atividade": "node scripts/montar-atividade.ts",
-    "atividade:demo": "node scripts/atividade-demo.ts"
+    "atividade:demo": "node scripts/atividade-demo.ts",
+    "inverno": "node scripts/gerar-inverno.ts"
   },
   "dependencies": {
     "@twemoji/svg": "^15.0.0",
