@@ -1226,6 +1226,58 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#.........,........#",
     ],
   },
+  "rua-de-dotonbori": {
+    canal: "rua-de-dotonbori",
+    nome: "Rua de Dotonbori",
+    emoji: "🍢",
+    interior: false,
+    pintado: true,
+    luzes: {
+      A4: { cabeca: [52,190], pe: [52,310] },
+      T4: { cabeca: [1550,185], pe: [1550,310] },
+    },
+    // Lote 61: o canal (linhas 2 e 3, água) com a ponte em arco (E e F), o calçadão com 2 postes e o banco que
+    // quebra (J4), as barracas: carrinho (B6), takoyaki (H6), kushikatsu (fixa), carrinho de frutas (S7), as mesas de pé
+    // (terreno difícil; E6, O5, P6, P7), as caixas (F7, N7) e as lojas embaixo com o caranguejo, o polvo e o baiacu (I10 cai).
+    planta: [
+      "##.##..#....#..##.#.",
+      "~~~~==~~~~~~~~~~~~~~",
+      "~~~~==~~~~~~~~~~~~~~",
+      "p......#.b...#..#..p",
+      ".##...####.##.y..###",
+      ".s#.y.#s##.##..y.##.",
+      ".....o####.##o.y.#s#",
+      "..................#.",
+      "####################",
+      "########o###########",
+      "####################",
+      "####################",
+    ],
+  },
+  "ramen-kuidaore": {
+    canal: "ramen-kuidaore",
+    nome: "Ramen Kuidaore",
+    emoji: "🍜",
+    interior: true,
+    pintado: true,
+    // Lote 61: a cozinha aberta no fundo, o balcão em L (E a O e a perna em P), as banquetas (não bloqueiam;
+    // D5, F6, H6, J6, L6, N6, P8 caem), a mesinha de 2 lugares (C10), a máquina de tíquete (M9), a água (O10) e a
+    // entrada com o noren (I a K).
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "##..############..##",
+      "##.c############..##",
+      "##...c.c.c.c.c.#..##",
+      "##.............#...#",
+      "##.............c...#",
+      "#...........o......#",
+      "#,y,,.......##o#...#",
+      "#......#...##.#....#",
+      "########...#########",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
