@@ -1122,6 +1122,54 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "####################",
     ],
   },
+  "bar-midnight-rose": {
+    canal: "bar-midnight-rose",
+    nome: "Bar Midnight Rose",
+    emoji: "🍸",
+    interior: true,
+    pintado: true,
+    // Lote 60: as garrafas na parede (J2 caem e quebram), o balcão de mármore com 6 banquetas (difíceis; G5 e L5
+    // caem), o palco com o piano (fixo) e o microfone (S5), 3 mesinhas com poltronas (difíceis; E7 e P7 quebram), o
+    // pedestal de rosas (B10), o cabideiro e a porta embaixo (J e K).
+    planta: [
+      "####################",
+      "#########o##########",
+      "###############..###",
+      "##############...#.#",
+      "##.#,,c,,,,c,,....h#",
+      "#..................#",
+      "#.,,y,..,,,,..,y,,.#",
+      "#.,,,,..,,,,..,,,,.#",
+      "##.................#",
+      "#o......#..##......#",
+      "#########..#########",
+      "#########..#########",
+    ],
+  },
+  "clube-neon-heart": {
+    canal: "clube-neon-heart",
+    nome: "Clube Neon Heart",
+    emoji: "🎶",
+    interior: true,
+    pintado: true,
+    // Lote 60: a pista livre no meio, o palco do DJ no alto (a caixa de som G3 e os toca-discos K3 caem), o canto VIP
+    // com o sofá curvo (difícil) e a mesinha (D7), o bar à direita com as banquetas (P5, P8), as cordas de veludo (H11, M11,
+    // não bloqueiam) e a entrada embaixo (I a L).
+    planta: [
+      "####################",
+      "####################",
+      "###..#o###o####..###",
+      "####....#####...#.##",
+      "#,,,#..........c#.##",
+      "#,,.#...........#.##",
+      "#,,y............#.##",
+      "#,,,,..........c#.##",
+      "####............####",
+      "####...............#",
+      "##..##.h....h.##...#",
+      "########....########",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
