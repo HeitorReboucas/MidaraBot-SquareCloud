@@ -1068,6 +1068,60 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#..................#",
     ],
   },
+  "cinema-starlight": {
+    canal: "cinema-starlight",
+    nome: "Cinema Starlight",
+    emoji: "🎬",
+    interior: true,
+    pintado: true,
+    // Lote 60: o balcão de doces no fundo (a pipoqueira H3 trinca), os cartazes (Q2 e A9 caem), a máquina de pelúcia
+    // (C6), 2 sofás de veludo (F6, D8), a corda da fila (terreno difícil; K6 cai), o boneco do herói (P5), as portas de
+    // cortina das salas à direita (R e S), a bilheteria (fixa) e a entrada embaixo (I a L).
+    planta: [
+      "####################",
+      "################o###",
+      "#######o############",
+      "###.#.#########....#",
+      "###.....,,,,,..o...#",
+      "##o.,b#.,,h,,....###",
+      "###................#",
+      "##,b,...####.......#",
+      "o#......####.......#",
+      "##.....######......#",
+      "#......##..##......#",
+      "########....########",
+    ],
+  },
+  "ruas-de-shinjuku": {
+    canal: "ruas-de-shinjuku",
+    nome: "Ruas de Shinjuku",
+    emoji: "🌃",
+    interior: false,
+    pintado: true,
+    luzes: {
+      B6: { cabeca: [120,210], pe: [120,450] },
+      R6: { cabeca: [1398,265], pe: [1398,450] },
+      T11: { cabeca: [1540,585], pe: [1540,870] },
+      N10: { cabeca: [1112,735], pe: [1112,860] },
+    },
+    // Lote 60: a rua molhada no meio (linhas 7 e 8) com as calçadas, o fliperama e o balcão de ramen no alto (os
+    // banquinhos H5 a J5 são difíceis), o beco subindo em K e L, a barraca de comida (C10), as caixas de cerveja (F11), a
+    // placa (M11), a máquina de bebidas (N10), 2 bicicletas (P11, R11), 3 postes e os frades de pedra.
+    planta: [
+      "##########..########",
+      "##########..########",
+      "##########..########",
+      "##########..########",
+      "#######,,,..########",
+      ".p...#......#....p..",
+      "....................",
+      "....................",
+      "#......#.......#.#..",
+      "##s#########.m######",
+      "#####o######o##k#k#p",
+      "####################",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
