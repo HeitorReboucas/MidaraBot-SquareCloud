@@ -105,6 +105,15 @@ function temNeve(v: VistaDaJanela, trecho: Trecho): boolean {
   return (v.destino.chave === "sapporo" && v.progresso > 0.55) || (v.origem.chave === "sapporo" && v.progresso < 0.45);
 }
 
+/** Para que lado o veículo anda, pela arte da janela (29/11/2026, o dono viu a paisagem passando ao contrário): nos carros o
+ *  retrovisor e o painel ficam à esquerda, no táxi o banco da frente, e no trem a poltrona aparece de frente, virada para a
+ *  esquerda. Então eles vão para a ESQUERDA e a paisagem passa da esquerda para a direita. Nas outras a arte não mostra a
+ *  frente e fica como sempre foi (o veículo vai para a direita). Arte nova de janela: confira para onde fica a frente. */
+const VAI_PARA_A_ESQUERDA: ReadonlySet<Janela> = new Set<Janela>(["trem", "taxi", "compacto", "carro", "luxo"]);
+export function sentidoDaJanela(j: Janela): "esquerda" | "direita" {
+  return VAI_PARA_A_ESQUERDA.has(j) ? "esquerda" : "direita";
+}
+
 /** Quanto tempo cada quadro fica: o transporte rápido passa mais depressa. */
 const DEMORA: Record<Janela, number> = {
   trem: 60, onibus: 85, taxi: 70, compacto: 75, carro: 70, minivan: 80, luxo: 45,
@@ -1000,14 +1009,17 @@ export async function desenharJanela(corNumero: number, v: VistaDaJanela, o: Ani
   // UM quadro por vez (27/11/2026): os 20 juntos (Promise.all) passavam de 300 MB de pico e a hospedagem (512 MB) matava o bot
   // no 🪟 Olhar pela janela. Em série, cada quadro solta as camadas recortadas antes do próximo.
   const quadros: Buffer[] = [];
+  // Quanto a faixa já andou → onde recortar: a paisagem corre para trás do veículo (para a esquerda, a vista anda para a direita).
+  const aEsquerda = sentidoDaJanela(v.janela) === "esquerda";
+  const corte = (T: number, andou: number) => aEsquerda ? T - (andou % T) : T + (andou % T);
   for (let f = 0; f < N; f++) {
     const fase = f / N;
     // O meio anda uma volta por loop; o túnel (vão curto) anda vários, para o trem não parecer devagar.
     const voltas = tunel ? Math.max(1, Math.round(800 / TM)) : 1;
-    const camadas: Peca[] = [await recortar(meioCru, TM + (Math.round(fase * TM * voltas) % TM), 0)];
+    const camadas: Peca[] = [await recortar(meioCru, corte(TM, Math.round(fase * TM * voltas)), 0)];
     // O chão e os postes andam TC por volta.
-    if (chaoCru) camadas.push(await recortar(chaoCru, TC + (Math.round(fase * TC) % TC), 0));
-    if (pertoCru) camadas.push(await recortar(pertoCru, TP + (Math.round(fase * TC) % TP), 0));
+    if (chaoCru) camadas.push(await recortar(chaoCru, corte(TC, Math.round(fase * TC)), 0));
+    if (pertoCru) camadas.push(await recortar(pertoCru, corte(TP, Math.round(fase * TC)), 0));
     if (neveCru) camadas.push(await recortar(neveCru, 0, TN - Math.round(fase * TN)));
     if (fixoCru) camadas.push(inteira(fixoCru));
     camadas.push(inteira(molduraCru));

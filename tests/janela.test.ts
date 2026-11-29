@@ -31,6 +31,12 @@ test("a paisagem segue o ponto da viagem", () => {
   assert.equal(J.trechoDa({ janela: "jato", distancia: "muito", progresso: 0 }), "destino");
 });
 
+test("a paisagem passa para trás do veículo (a frente pela arte da janela)", () => {
+  // Retrovisor/painel à esquerda nos carros, banco da frente à esquerda no táxi, poltrona virada para a esquerda no trem.
+  for (const j of ["trem", "taxi", "compacto", "carro", "luxo"] as const) assert.equal(J.sentidoDaJanela(j), "esquerda", j);
+  for (const j of ["onibus", "minivan", "bicicleta", "moto", "jato"] as const) assert.equal(J.sentidoDaJanela(j), "direita", j);
+});
+
 test("o céu pela hora de Brasília", () => {
   assert.equal(J.periodoDa(12), "dia");
   assert.equal(J.periodoDa(18), "tarde");
