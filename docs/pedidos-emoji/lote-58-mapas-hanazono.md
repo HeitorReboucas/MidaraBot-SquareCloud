@@ -18,7 +18,8 @@ The attached image is an approved map from the same game (a park). Match it EXAC
 map seen from above with a slight 3/4 tilt (you see the tops of things and a little of their front), soft anime painting,
 clean lines, soft cel shading, light from the upper left with soft shadows to the lower right, soft varied pastels.
 Scale: the map is a 20 x 12 grid of 80 px squares (the grid is NOT drawn); a person standing would fit in about one square,
-a park bench is about 1.5 squares long. Every object is painted INTO the scene (shadows and ground touching its base), each
+a park bench is about 1.5 squares long. Big furniture (desks, tables, shelves, benches, beds) sits on whole
+squares, and walkways between rows of furniture are at least one full square (80 px) wide. Every object is painted INTO the scene (shadows and ground touching its base), each
 one a little different (angles, sizes), never the same copy pasted twice.
 Bright neutral daytime light (the game tints it for night by code), lamps and screens OFF. No people, no animals, no text,
 no letters, no numbers, no logos, no signs with writing, no watermark, NO grid lines.

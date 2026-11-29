@@ -354,6 +354,78 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "##.................#",
     ],
   },
+  "portão-da-escola": {
+    canal: "portão-da-escola",
+    nome: "Portão da Escola",
+    emoji: "🏫",
+    interior: false,
+    pintado: true,
+    // Lote 59: o genkan no alto (armários de sapato; os da direita M2 e O2 e o porta-guarda-chuva N3 quebram),
+    // as portas de vidro (I a L), o pátio de pedra com 4 cerejeiras em canteiros, 2 bancos (H6, L8), o canteiro de flores
+    // (C6), o bicicletário (5 bicicletas), a guarita (C9), o portão aberto (I a L) e a calçada.
+    planta: [
+      "#########.##########",
+      "#########...o#o#####",
+      "########....#o######",
+      "########....########",
+      "...#..#.....#..#####",
+      ".#a##.#b....#..kkkkk",
+      ".####...............",
+      "#####......b......##",
+      "##o##.#......#.#####",
+      "########....########",
+      "########....########",
+      "....................",
+    ],
+  },
+  "sala-de-aula": {
+    canal: "sala-de-aula",
+    nome: "Sala de Aula",
+    emoji: "📖",
+    interior: true,
+    pintado: true,
+    // Lote 59: a lousa e o tablado no fundo (a mesa do professor, o púlpito K4 quebra), 6 fileiras de carteiras
+    // (F, H, J, L, N e P; as que racham na arte: J6, L7, H8, L8) com os corredores entre elas, as janelas à esquerda (B4
+    // trinca), as duas portas à direita, os cubículos e o mural embaixo, o vaso (C11) e o armário da limpeza (Q11).
+    planta: [
+      "####################",
+      "####################",
+      "#######........###.#",
+      "#o#.###...o#...#...#",
+      "##...#.#.#.#.#.#...#",
+      "##...#.#.d.#.#.#...#",
+      "#....#.#.#.d.#.#....",
+      "#....#.d.#.d.#.#....",
+      "#....#.#.#.#.#.#....",
+      "#....#.#.#.#.#.#...#",
+      "#.v.###########.o#.#",
+      "#.#.##############.#",
+    ],
+  },
+  "corredores": {
+    canal: "corredores",
+    nome: "Corredores",
+    emoji: "🚪",
+    interior: true,
+    pintado: true,
+    // Lote 59: o corredor de lado a lado (linhas 5 a 9) com o outro subindo (I a M, com a escada em L e M), as portas
+    // das salas, o mural (E4), o bebedouro, os troféus (P4), os armários (O8 quebra), o banco (I8), o carrinho do festival
+    // (S8), vasos e a parede de janelas para o mar embaixo.
+    planta: [
+      "########.....#######",
+      "########v....#######",
+      "#######v.....#######",
+      "####o###.....v#o####",
+      "......##.....####...",
+      "....................",
+      "....................",
+      "v#####v.b#.v##o###o#",
+      "....................",
+      "####################",
+      "####################",
+      "v#################v#",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
