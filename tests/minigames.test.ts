@@ -8,6 +8,7 @@ const M = await import("../src/sistemas/minigames/motor.ts");
 const JOGOS_MOD = await import("../src/sistemas/minigames/jogos.ts");
 const { JOGOS, respostaDe, mesmoConjunto, normalizar, FOLGA_DO_FORNO_MS } = JOGOS_MOD;
 const { JOGOS_DE_ATENDIMENTO } = await import("../src/sistemas/minigames/jogos-atendimento.ts");
+const { JOGOS_DE_ENTRETENIMENTO } = await import("../src/sistemas/minigames/jogos-entretenimento.ts");
 const { EMPRESAS } = await import("../src/data/empresas.ts");
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { telaDoMinigame } = await import("../src/sistemas/minigames/tela.ts");
@@ -21,11 +22,11 @@ const ctx = (inicio = 0) => ({ rodada: 0, inicio, prazo: inicio + 30_000, escolh
 const botao = (valor: string) => ({ tipo: "botao" as const, valor });
 
 test("toda empresa (as 16 e as lojas) tem jogo, e toda tela cabe nos limites do Discord", async () => {
-  assert.deepEqual(Object.keys({ ...JOGOS, ...JOGOS_DE_ATENDIMENTO }).sort(), EMPRESAS.map((e) => e.id).sort());
-  assert.equal(Object.keys(JOGOS).filter((k) => k in JOGOS_DE_ATENDIMENTO).length, 0, "nenhum jogo em dois lugares");
+  assert.deepEqual(Object.keys({ ...JOGOS, ...JOGOS_DE_ATENDIMENTO, ...JOGOS_DE_ENTRETENIMENTO }).sort(), EMPRESAS.map((e) => e.id).sort());
+  assert.equal(Object.keys(JOGOS).filter((k) => k in JOGOS_DE_ATENDIMENTO || k in JOGOS_DE_ENTRETENIMENTO).length, 0, "nenhum jogo em dois lugares");
   for (const e of EMPRESAS) {
     ficha(`t-${e.id}`, 5);
-    for (const dificuldade of e.id in JOGOS_DE_ATENDIMENTO ? [0, 1, 2] : [0]) {
+    for (const dificuldade of e.id in JOGOS_DE_ATENDIMENTO || e.id in JOGOS_DE_ENTRETENIMENTO ? [0, 1, 2] : [0]) {
       const p = M.iniciarPartida(`t-${e.id}`, e.id, "turno", Date.now(), Math.random, 0, dificuldade)!;
       const tela = await telaDoMinigame(p, 0xd9659f);
       assert.deepEqual(foraDosLimitesV2(medirV2(tela.components)), [], `${e.id} (dificuldade ${dificuldade})`);

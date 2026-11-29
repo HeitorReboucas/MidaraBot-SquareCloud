@@ -445,21 +445,26 @@ export async function desenharKaraoke(d: TelaDoKaraoke): Promise<Buffer> {
 
 // ---------------- 🕹️ Fliperama: a tela do chefão ----------------
 
-export interface TelaDoFliperama { combo: readonly string[]; vendo: boolean; feitos: number; rodada: number }
+/** `tema`: a mesma tela de "decore e repita" em outro lugar (a mesa do DJ do clube): cenário, ícone de cima, títulos e cores. */
+export interface TemaDaSequencia { cenario: string; icone: string; vendo: string; vez: string; cor: string; fundo: string; tela: string }
+export interface TelaDoFliperama { combo: readonly string[]; vendo: boolean; feitos: number; rodada: number; tema?: TemaDaSequencia; unidade?: string }
+
+const TEMA_DO_FLIPERAMA: TemaDaSequencia = { cenario: "fliperama", icone: "rp:chefao", vendo: "O CHEFÃO FEZ O COMBO!", vez: "SUA VEZ: REPITA O COMBO", cor: "#7CE0C3", fundo: "#4A2F6E", tela: "#0F1030" };
 
 export async function desenharFliperama(d: TelaDoFliperama): Promise<Buffer> {
   const A = 520;
-  const t = nova("#7CE0C3");
+  const tema = d.tema ?? TEMA_DO_FLIPERAMA;
+  const t = nova(tema.cor);
   // Com o game center ilustrado, a tela fica menor para ele aparecer em volta.
-  const [tx, tl] = temCenario("fliperama") ? [170, 860] : [90, 1020];
+  const [tx, tl] = temCenario(tema.cenario) ? [170, 860] : [90, 1020];
   const ty = 50, ta = 420;
   t.svg.push(
     `<rect x="${tx - 20}" y="${ty - 20}" width="${tl + 40}" height="${ta + 40}" rx="30" fill="#2B2B48"/>`,
-    `<rect x="${tx}" y="${ty}" width="${tl}" height="${ta}" rx="16" fill="#0F1030"/>`,
+    `<rect x="${tx}" y="${ty}" width="${tl}" height="${ta}" rx="16" fill="${tema.tela}"/>`,
     ...Array.from({ length: Math.floor(ta / 6) }, (_, n) => `<rect x="${tx}" y="${ty + n * 6}" width="${tl}" height="2" fill="#FFFFFF" opacity="0.035"/>`),
   );
-  await porIcone(t, "rp:chefao", 96, tx + tl / 2 - 48, ty + 22);
-  await centrado(t, d.vendo ? "O CHEFÃO FEZ O COMBO!" : "SUA VEZ: REPITA O COMBO", 30, d.vendo ? "#FF7AC0" : "#7CE0C3", tx + tl / 2, ty + 130, tl - 80);
+  await porIcone(t, tema.icone, 96, tx + tl / 2 - 48, ty + 22);
+  await centrado(t, d.vendo ? tema.vendo : tema.vez, 30, d.vendo ? "#FF7AC0" : tema.cor, tx + tl / 2, ty + 130, tl - 80);
   // As casas do combo: na hora de ver, os golpes; depois, o que já acertou e "?" no resto.
   const n = d.combo.length, lado = Math.min(110, Math.floor((tl - 80 - (n - 1) * 16) / n));
   const x0 = tx + (tl - (n * lado + (n - 1) * 16)) / 2, y0 = ty + 200;
@@ -470,8 +475,8 @@ export async function desenharFliperama(d: TelaDoFliperama): Promise<Buffer> {
     if (d.vendo || feito) await porIcone(t, d.combo[i]!, lado * 0.66, x + lado * 0.17, y0 + lado * 0.17);
     else await centrado(t, "?", Math.round(lado * 0.5), "#6E70B8", x + lado / 2, y0 + lado * 0.2);
   }
-  await centrado(t, `RODADA ${d.rodada + 1} ・ ${n} GOLPES`, 22, "#B8B9E6", tx + tl / 2, ty + ta - 50);
-  return fecharNoCenario(t, A, "fliperama", `<rect width="${L}" height="${A}" rx="36" fill="#4A2F6E"/>` + moldura(A, "#7CE0C3", 0.6));
+  await centrado(t, `RODADA ${d.rodada + 1} ・ ${n} ${d.unidade ?? "GOLPES"}`, 22, "#B8B9E6", tx + tl / 2, ty + ta - 50);
+  return fecharNoCenario(t, A, tema.cenario, `<rect width="${L}" height="${A}" rx="36" fill="${tema.fundo}"/>` + moldura(A, tema.cor, 0.6));
 }
 
 // ---------------- 🎡 Yumeland: a barraca de tiro ao alvo ----------------

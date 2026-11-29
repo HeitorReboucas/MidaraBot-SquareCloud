@@ -155,7 +155,8 @@ test("balcão ilustrado: todo cenário e todo retrato de cliente usado existe no
     "boliche", "karaoke", "fliperama", "yumeland", "hangar",
     "konbini", "pet_shop", "brinquedos", "games", "lanchonete", "izakaya", "restaurante", "ramen", "hotel", "banco", "farmacia", "hospital",
     "shopping", "mercado", "estacao", "academia", "concessionaria", "motokaze",
-    "escola", "jornal", "universidade", "livraria", "sushi", "padaria", "chocolateria", "doceria", "delegacia", "prefeitura", "salao"]) {
+    "escola", "jornal", "universidade", "livraria", "sushi", "padaria", "chocolateria", "doceria", "delegacia", "prefeitura", "salao",
+    "onsen", "mirante", "aquario", "zoologico", "bar", "clube", "cinema"]) {
     assert.ok(existsSync(pasta(`cenarios/${c}.webp`)), `cenário ${c}`);
   }
   for (const n of NOMES) assert.ok(existsSync(pasta(`clientes/${retratoDoNome(n)}.png`)), `retrato de ${n}`);

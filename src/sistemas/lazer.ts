@@ -1,8 +1,12 @@
 // LAZER (pedido do dono, 27/11/2026: os lugares que eram só cenário ganham mecânica). O cartão fixado do lugar vende a
-// ENTRADA (carteira; sem dinheiro nela, a conta), que vai para a reserva do MiBank (um sumidouro da economia). Pelo tipo:
+// ENTRADA (carteira; sem dinheiro nela, a conta). Desde 29/11/2026 (pedido do dono) cada lugar é uma EMPRESA (src/data/empresas.ts,
+// com emprego e minigame de turno em jogos-entretenimento.ts): a entrada vai 70% para o CAIXA dela e 30% para a reserva, como nas
+// lojas. Pelo tipo:
 //   - 🧖 RELAXAR (onsen, mirante, aquário, zoológico): recupera energia e higiene na hora.
 //   - 🎮 DIVERSÃO (karaokê, boliche, fliperama, patinação, Yumeland): um minigame curto (jogos-lazer.ts); o placar dá XP.
-//   - 🌙 NOITE (bar, clube, cinema): +% de XP de RP por algumas horas (vale o efeito mais forte, como a comida).
+//   - 🌙 NOITE (bar, clube, cinema): +% de XP de RP por algumas horas (vale o efeito mais forte, como a comida). No bar e no
+//     clube há um minigame OPCIONAL (pedido do dono, 29/11/2026): 🍸 fazer o seu drinque e 🪩 seguir a batida do DJ; uma vez
+//     por dia, depois de entrar, e o placar soma ao +% (`BONUS_DO_OPCIONAL`). Não jogar não tira nada.
 // EM DUPLA (com alguém que está na mesma cidade): é um CONVITE no canal que a outra pessoa aceita (pedido do dono, 27/11/2026:
 // encontro com a confirmação dos dois). Aceito: quem convidou paga as duas entradas, o efeito DOBRA para os dois e fica marcado
 // um ENCONTRO ali; a afinidade só sobe quando os dois trocam RP no lugar (relacionamentos.ts). O convite vira o 🎟️ ingresso dos
@@ -21,8 +25,10 @@ import { desenharPlacar } from "../ui/minigame-cenas.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
+import { empresaDoCanal } from "../data/empresas.ts";
+import { PARTE_DA_LOJA } from "./lojas.ts";
 import { FICHAS, caminhoDaImagem } from "./ficha/dados.ts";
-import "./minigames/jogos-lazer.ts";
+import { OPCIONAIS_DA_NOITE } from "./minigames/jogos-lazer.ts";
 import { atributoDe } from "./acessorios-dados.ts";
 import {
   PARTIDAS, RESULTADOS, RODADAS, donoDoJogo, guardarEscolha, iniciarPartida, jogoDa, margemDeErro, responder, segundosPorRodada, type Andamento, type Nivel,
@@ -61,10 +67,19 @@ export const LAZERES: Record<string, Lazer> = {
 /** XP da diversão pelo placar do minigame (em dupla, o dobro). */
 export const XP_DA_DIVERSAO: Record<Nivel, number> = { excelente: 80, bom: 50, raspando: 20, mal: 0 };
 export const IDADE_DA_NOITE = 20;
+/** O minigame opcional da noite (bar e clube): quantos pontos de % o placar soma ao XP de RP da entrada. */
+export const BONUS_DO_OPCIONAL: Record<Nivel, number> = { excelente: 5, bom: 3, raspando: 1, mal: 0 };
+/** O nome e o emoji do botão do opcional, por lugar. */
+export const BOTAO_DO_OPCIONAL: Readonly<Record<string, { rotulo: string; emoji: string }>> = {
+  "tokyo_bar-midnight-rose": { rotulo: "Preparar seu drinque", emoji: "🍸" },
+  "tokyo_clube-neon-heart": { rotulo: "Seguir a batida do DJ", emoji: "🪩" },
+};
+/** Quem já jogou o opcional hoje: id = `${u}:${lugar}`. */
+const OPCIONAIS = colecao<{ dia: string }>("lazer-opcionais");
 
 const USOS = colecao<{ dia: string }>("lazer-usos");
 /** A diversão em andamento (o prêmio sai no fim do minigame): id = quem joga. */
-const DIVERSOES = colecao<{ chave: string; dupla?: string; em?: number }>("lazer-partidas");
+const DIVERSOES = colecao<{ chave: string; dupla?: string; em?: number; opcional?: boolean }>("lazer-partidas");
 /** Partida de diversão aberta há mais que isso é largada: não segura a próxima. */
 const PARTIDA_LARGADA_MS = 30 * 60 * 1000;
 const nomeDe = (u: string) => FICHAS.pegar(u)?.nome ?? "alguém";
@@ -91,11 +106,16 @@ function podeEntrar(u: string, chave: string, l: Lazer, agora: number): string |
   return null;
 }
 
-/** Paga da carteira; sem dinheiro nela, da conta. Devolve de onde saiu. */
+/** Paga da carteira; sem dinheiro nela, da conta: 70% para o caixa da empresa do lugar, o resto para a reserva. */
 function pagar(u: string, valor: number, chave: string): "carteira" | "conta" {
   const naCarteira = saldoDe(`carteira:${u}`) >= valor;
-  const de = naCarteira ? `carteira:${u}` : `banco:${u}`;
-  mover(de as `carteira:${string}`, "mibank", valor, "compra", `Lazer: ${chave}`);
+  const de = (naCarteira ? `carteira:${u}` : `banco:${u}`) as `carteira:${string}`;
+  // Confere o total antes: a 1ª parte não pode passar e a 2ª falhar (a transação desfaz, mas o erro certo é "sem dinheiro").
+  if (saldoDe(de) < valor) throw new SemSaldo(`Sem saldo para a entrada: ${chave}`);
+  const e = empresaDoCanal(chave);
+  const parte = e ? Math.round(valor * PARTE_DA_LOJA) : 0;
+  if (e && parte > 0) mover(de, `empresa:${e.id}`, parte, "compra", `Entrada: ${e.nome}`);
+  if (valor - parte > 0) mover(de, "mibank", valor - parte, "compra", e ? `Entrada (parte do MiBank): ${e.nome}` : `Lazer: ${chave}`);
   return naCarteira ? "carteira" : "conta";
 }
 
@@ -184,11 +204,47 @@ export function responderDupla(de: string, para: string, chave: string, aceitou:
   return { ...r, frase: `${r.frase} ${encontro}`, encontro };
 }
 
-/** Fim do minigame de diversão: XP pelo placar (em dupla, o dobro para os dois). Devolve a frase. */
-export function premioDaDiversao(u: string, nivel: Nivel): { frase: string; xp: number } {
+/**
+ * Pode jogar o opcional da noite aqui? Precisa ter entrado HOJE (sozinho ou em dupla) e não ter jogado ainda. Devolve o erro,
+ * ou null.
+ */
+export function podeJogarOpcional(u: string, chave: string, agora = Date.now()): string | null {
+  if (!OPCIONAIS_DA_NOITE[chave]) return "Aqui não tem jogo opcional.";
+  if (!FICHAS.pegar(u)) return "Você não tem ficha aprovada.";
+  if (USOS.pegar(`${u}:${chave}`)?.dia !== dia(agora)) return "Primeiro compre a entrada (ou entre em dupla): o jogo é para quem está aqui hoje.";
+  if (!ehContaAdmin(u) && OPCIONAIS.pegar(`${u}:${chave}`)?.dia === dia(agora)) return "Você já jogou aqui hoje: volte amanhã.";
+  const aberta = DIVERSOES.pegar(u);
+  if (aberta && agora - (aberta.em ?? 0) < PARTIDA_LARGADA_MS) return "Você já tem um jogo aberto: termine ele antes.";
+  return null;
+}
+
+/** Começa o opcional da noite (a vez do dia já conta: largar no meio não devolve). */
+export function comecarOpcional(u: string, chave: string, agora = Date.now()): Partida | { erro: string } {
+  const e = podeJogarOpcional(u, chave, agora);
+  if (e) return { erro: e };
+  const p = iniciarPartida(u, OPCIONAIS_DA_NOITE[chave]!, "lazer", agora);
+  if (!p) return { erro: "O jogo deste lugar não abriu." };
+  OPCIONAIS.gravar(`${u}:${chave}`, { dia: dia(agora) });
+  DIVERSOES.gravar(u, { chave, em: agora, opcional: true });
+  return p;
+}
+
+/** O prêmio do opcional: soma os pontos de % ao XP de RP que está valendo (o da entrada). */
+function premioDoOpcional(u: string, nivel: Nivel, agora: number): { frase: string; xp: number; rotulo?: string; sub?: string } {
+  const pontos = BONUS_DO_OPCIONAL[nivel];
+  const n = necessidadesDe(u, agora);
+  const atual = n.buffXp && n.buffXp.ate > agora ? n.buffXp : undefined;
+  if (!pontos || !atual) return { frase: pontos ? "O efeito da entrada já tinha acabado: nada a somar." : "Dessa vez não deu: o efeito da entrada fica como estava.", xp: 0, rotulo: "Sem bônus", sub: "o efeito da entrada continua" };
+  NECESSIDADES.gravar(u, { ...n, buffXp: { ...atual, valor: atual.valor + pontos } });
+  return { frase: `+${pontos}% no XP de RP: agora +${atual.valor + pontos}% até o efeito acabar.`, xp: 0, rotulo: `+${pontos}% de XP`, sub: `agora +${atual.valor + pontos}% de XP de RP` };
+}
+
+/** Fim do minigame de diversão: XP pelo placar (em dupla, o dobro para os dois). Devolve a frase. No opcional da noite, o +%. */
+export function premioDaDiversao(u: string, nivel: Nivel, agora = Date.now()): { frase: string; xp: number; rotulo?: string; sub?: string } {
   const d = DIVERSOES.pegar(u);
   if (!d) return { frase: "O jogo acabou.", xp: 0 };
   DIVERSOES.apagar(u);
+  if (d.opcional) return premioDoOpcional(u, nivel, agora);
   const xp = XP_DA_DIVERSAO[nivel] * (d.dupla ? 2 : 1);
   for (const x of d.dupla ? [u, d.dupla] : [u]) if (xp) PROGRESSO.gravar(x, { ...progressoDe(x), xp: progressoDe(x).xp + xp });
   return { frase: xp ? `+${xp} XP${d.dupla ? ` para você e ${nomeDe(d.dupla)}` : ""}!` : "Dessa vez não deu: sem XP. Amanhã tem mais!", xp };
@@ -198,17 +254,18 @@ export function premioDaDiversao(u: string, nivel: Nivel): { frase: string; xp: 
 const CENARIO_DA_DIVERSAO: Record<string, string> = {
   "tokyo_karaokê-utahime": "karaoke", "osaka_boliche-strike": "boliche", "osaka_fliperama-game-center": "fliperama",
   "sapporo_pista-de-patinação": "pista_de_gelo", "osaka_parque-yumeland": "yumeland",
+  "tokyo_bar-midnight-rose:drinque": "bar", "tokyo_clube-neon-heart:batida": "clube",
 };
 
 /** O 🏆 placar do fim em imagem (src/ui/minigame-cenas.ts); null se o desenho falhar (fica o texto). */
-export async function telaDoPlacar(cor: number, a: Extract<Andamento, { estado: "fim" }>, premio: { frase: string; xp: number }, dupla?: readonly [string, string], efemera = true): Promise<Payload | null> {
+export async function telaDoPlacar(cor: number, a: Extract<Andamento, { estado: "fim" }>, premio: { frase: string; xp: number; rotulo?: string; sub?: string }, dupla?: readonly [string, string], efemera = true): Promise<Payload | null> {
   const res = RESULTADOS[a.nivel];
   const dono = donoDoJogo(a.empresa);
   const rodadas = a.resultados ?? Array.from({ length: RODADAS }, (_, n) => n < a.acertos);
   try {
     const png = await desenharPlacar({
       jogo: jogoDa(a.empresa)?.nome ?? "Diversão", emoji: dono?.emoji ?? "🎮", nota: res.nome, emojiDaNota: res.emoji, rodadas,
-      premio: premio.xp ? `+${premio.xp} XP` : "Sem XP", sub: premio.xp ? (dupla ? "para cada um dos dois" : "de experiência") : "amanhã tem mais!",
+      premio: premio.rotulo ?? (premio.xp ? `+${premio.xp} XP` : "Sem XP"), sub: premio.sub ?? (premio.xp ? (dupla ? "para cada um dos dois" : "de experiência") : "amanhã tem mais!"),
       ...(dupla ? { dupla } : {}), cenario: CENARIO_DA_DIVERSAO[a.empresa],
     });
     return cartao(cor, [
@@ -289,11 +346,22 @@ async function telaDoIngresso(u: string, chave: string, r: Extract<Entrada, { ok
       publico && par ? texto(`💞 **${nomeDe(par)}** aceitou entrar em dupla com **${nomeDe(u)}**.`) : null,
       imagem("attachment://ingresso.webp", alt.slice(0, 1000)),
       r.encontro ? texto(`-# ${r.encontro}`) : null,
+      ...linhaDoOpcional(chave, par),
     ], { anexos: [new AttachmentBuilder(png, { name: "ingresso.webp" })], efemera: !publico });
   } catch (e) {
     console.error("Ingresso do lazer:", e);
     return null;
   }
+}
+
+/** O convite para o opcional da noite (bar e clube), embaixo do ingresso. */
+function linhaDoOpcional(chave: string, par?: string) {
+  const b = BOTAO_DO_OPCIONAL[chave];
+  if (!b) return [];
+  return [
+    texto(`-# ${b.emoji} Opcional: jogue uma vez hoje e some até +${BONUS_DO_OPCIONAL.excelente}% ao XP de RP${par ? " (cada um joga o seu)" : ""}. Não jogar não tira nada.`),
+    linha(botao({ id: `lazer:op:${chave}`, rotulo: `${b.rotulo} (opcional)`, emoji: b.emoji })),
+  ];
 }
 
 /** Trata `lazer:*`. Devolve true se era nosso. */
@@ -359,6 +427,14 @@ export async function tratarLazer(i: Interaction): Promise<boolean> {
     await i.editReply(edicao(cartao(cor, [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true })));
     return true;
   }
+  // O opcional da noite: sempre numa efêmera nova (o botão pode estar no ingresso público da dupla ou no cartão fixado).
+  if (acao === "op" && i.isButton()) {
+    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    const cor = await corDoUsuario(i.guild, u);
+    const p = comecarOpcional(u, chave);
+    if ("erro" in p) return void (await i.editReply(edicao(cartao(cor, [aviso("erro", p.erro)], { efemera: true })))), true;
+    return void (await i.editReply(edicao(await telaDoMinigame(p, cor)))), true;
+  }
   const publico = i.isButton() && !i.message.flags.has(MessageFlags.Ephemeral);
   if (publico) await i.deferReply({ flags: MessageFlags.Ephemeral });
   else await i.deferUpdate();
@@ -380,6 +456,7 @@ export async function tratarLazer(i: Interaction): Promise<boolean> {
 export const botoesDoLazer = (chave: string) => linha(
   botao({ id: `lazer:ir:${chave}`, rotulo: `Entrar (${ienes(LAZERES[chave]!.preco)})`, emoji: "🎟️", estilo: ButtonStyle.Primary }),
   botao({ id: `lazer:dupla:${chave}`, rotulo: "Em dupla", emoji: "💞" }),
+  ...(BOTAO_DO_OPCIONAL[chave] ? [botao({ id: `lazer:op:${chave}`, rotulo: BOTAO_DO_OPCIONAL[chave]!.rotulo, emoji: BOTAO_DO_OPCIONAL[chave]!.emoji })] : []),
 );
 
 // ---------------- 👫 Diversão em dupla (mensagem pública, os dois jogam) ----------------

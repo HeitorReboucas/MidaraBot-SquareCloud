@@ -31,14 +31,16 @@ test("todo lugar de lazer existe numa cidade e toda diversão tem minigame", () 
   }
 });
 
-test("relaxar: paga para a reserva, recupera energia e higiene, uma vez por dia, só na cidade", () => {
+test("relaxar: paga ao caixa do lugar (70%) e à reserva, recupera energia e higiene, uma vez por dia, só na cidade", () => {
   LOCAIS.gravar("a", { cidade: "tokyo" });
   assert.match((L.entrar("a", "sapporo_onsen-jōzankei", undefined, t0) as { erro: string }).erro, /cidade/);
   LOCAIS.gravar("a", { cidade: "sapporo" });
   NECESSIDADES.gravar("a", { fome: 100, sede: 100, energia: 10, higiene: 10, em: t0 });
-  const reserva = E.saldoDe("mibank");
+  const reserva = E.saldoDe("mibank"), caixa = E.saldoDe("empresa:onsen");
   assert.ok(L.entrar("a", "sapporo_onsen-jōzankei", undefined, t0).ok);
-  assert.equal(E.saldoDe("mibank"), reserva + L.LAZERES["sapporo_onsen-jōzankei"]!.preco);
+  const preco = L.LAZERES["sapporo_onsen-jōzankei"]!.preco, parte = Math.round(preco * 0.7);
+  assert.equal(E.saldoDe("empresa:onsen"), caixa + parte, "70% para o caixa do onsen");
+  assert.equal(E.saldoDe("mibank"), reserva + preco - parte, "o resto para a reserva");
   const n = necessidadesDe("a", t0);
   assert.equal(n.energia, 60);
   assert.equal(n.higiene, 70);
@@ -108,4 +110,36 @@ test("diversão: uma partida aberta não é apagada por outra entrada", () => {
   assert.match((L.entrar("a", "osaka_boliche-strike", undefined, t + 1000) as { erro: string }).erro, /jogo de diversão aberto/);
   L.premioDaDiversao("a", "bom");
   assert.ok(L.entrar("a", "osaka_boliche-strike", undefined, t + 2000).ok, "terminou: pode outra");
+});
+
+test("todo lugar de lazer é uma empresa (emprego e caixa), com jogo de turno próprio", async () => {
+  const { empresaDoCanal } = await import("../src/data/empresas.ts");
+  await import("../src/sistemas/minigames/jogos-entretenimento.ts");
+  for (const chave of Object.keys(L.LAZERES)) {
+    const e = empresaDoCanal(chave);
+    assert.ok(e, `${chave} não é empresa`);
+    assert.ok(jogoDa(e.id), `${e.id} sem jogo de turno`);
+    assert.notEqual(jogoDa(e.id), jogoDa(chave), `${e.id}: o jogo do turno não é o de quem visita`);
+  }
+});
+
+test("opcional da noite: só depois de entrar, uma vez por dia, e o placar soma ao +% de XP", async () => {
+  const M = await import("../src/sistemas/minigames/motor.ts");
+  ficha("noite", 25); E.creditarPersonagem("noite"); E.mover("mibank", "banco:noite", 5_000, "admin", "teste");
+  LOCAIS.gravar("noite", { cidade: "tokyo" });
+  NECESSIDADES.gravar("noite", { fome: 100, sede: 100, energia: 100, higiene: 100, em: t0 });
+  const bar = "tokyo_bar-midnight-rose";
+  assert.match(L.podeJogarOpcional("noite", bar, t0)!, /entrada/, "sem entrada, sem jogo");
+  assert.match(L.podeJogarOpcional("noite", "tokyo_cinema-starlight", t0)!, /opcional/, "o cinema não tem opcional");
+  assert.ok(L.entrar("noite", bar, undefined, t0).ok);
+  const antes = necessidadesDe("noite", t0).buffXp!.valor;
+  const p = L.comecarOpcional("noite", bar, t0);
+  assert.ok(!("erro" in p) && p.empresa === `${bar}:drinque`);
+  assert.match(L.podeJogarOpcional("noite", bar, t0 + 1000)!, /aberto|hoje/);
+  M.PARTIDAS.apagar("noite");
+  const premio = L.premioDaDiversao("noite", "excelente", t0 + 2000);
+  assert.equal(necessidadesDe("noite", t0 + 2000).buffXp!.valor, antes + L.BONUS_DO_OPCIONAL.excelente);
+  assert.equal(premio.xp, 0, "o opcional não dá XP direto");
+  assert.match(L.podeJogarOpcional("noite", bar, t0 + 3000)!, /hoje/, "uma vez por dia");
+  bate();
 });

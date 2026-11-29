@@ -41,7 +41,8 @@ export const indiretasPara = (dificuldade = 0) => 1 + dificuldade;
 /** O lugar na cena: o emoji e o título do quadro, e a cor. */
 export interface CenaDoPedido { emoji: string; quadro: string; cor: string; cenario: string }
 
-export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: string; campos: readonly CampoDoPedido[]; servir: [string, string]; cena: CenaDoPedido }): Jogo<PedidoFalado> {
+/** `verbo`: como a fala apresenta o que é dito direto (padrão "Quero"; o barman que dita a receita diz "Vai"). */
+export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: string; campos: readonly CampoDoPedido[]; servir: [string, string]; cena: CenaDoPedido; verbo?: string }): Jogo<PedidoFalado> {
   return {
     nome: o.nome,
     instrucao: o.instrucao,
@@ -63,7 +64,7 @@ export function pedidoDoJeitoDele(o: { nome: string; instrucao: string; abre: st
     },
     corpo(d, ctx) {
       const diretos = o.campos.filter((c) => !d.indiretas[c.chave]).map((c) => c.diz(d.alvo[c.chave]!, c.opcoes.find((x) => x.nome === d.alvo[c.chave])?.art ?? "um"));
-      const fala = [o.abre, diretos.length ? `Quero ${diretos.join(", ")}.` : "", ...o.campos.flatMap((c) => d.indiretas[c.chave] ?? [])].filter(Boolean).join(" ");
+      const fala = [o.abre, diretos.length ? `${o.verbo ?? "Quero"} ${diretos.join(", ")}.` : "", ...o.campos.flatMap((c) => d.indiretas[c.chave] ?? [])].filter(Boolean).join(" ");
       const pronto = o.campos.every((c) => ctx.escolhas[c.chave]);
       const quem = primeiroNome(d.cliente);
       // O quadro mostra o que tem nota (é ela que resolve o pedido indireto).

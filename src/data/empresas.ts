@@ -166,7 +166,22 @@ export const EMPRESAS: readonly Empresa[] = [
   empresa("galeria", "Galeria Midōsuji", "💎", "comercio", "osaka_avenida-midosuji", "social", "As grifes de luxo da avenida, peça por peça.", ["Vendedor(a)", "Consultor(a) de luxo", "Gerente da galeria", "Diretor(a) (CEO)"]),
   empresa("lavanderia", "Lavanderia Bolhas", "🧺", "comercio", "hanazono_lavanderia-bolhas", "destreza", "Máquinas girando e acessórios como novos.", ["Atendente", "Passador(a)", "Gerente", "Dono(a) (CEO)"]),
   empresa("brinquedos", "Brinquedos Kuma", "🧸", "comercio", "osaka_brinquedos-kuma", "social", "Prateleiras coloridas e ursos de todos os tamanhos.", ["Repositor(a)", "Vendedor(a)", "Gerente", "Dono(a) (CEO)"]),
+  // ---- Lazer (pedido do dono, 29/11/2026): os 12 lugares de lazer viram empresas; a entrada vai para o caixa (70%, como as lojas) ----
+  empresa("onsen", "Onsen Jōzankei", "♨️", "comercio", "sapporo_onsen-jōzankei", "social", "Banhos quentes, yukatas dobradas e hóspedes relaxados.", ["Atendente", "Recepcionista", "Gerente", "Dono(a) (CEO)"]),
+  empresa("mirante", "Mirante Moiwa", "🌄", "comercio", "sapporo_mirante-moiwa", "mental", "Teleférico, vista da cidade e o sino dos namorados.", ["Bilheteiro(a)", "Guia", "Supervisor(a)", "Diretor(a) (CEO)"]),
+  empresa("aquario", "Aquário Umi no Hoshi", "🐠", "comercio", "yokohama_aquário-umi-no-hoshi", "mental", "Tanques gigantes, ração na hora certa e visitantes encantados.", ["Monitor(a)", "Tratador(a)@t", "Tratador(a)-chefe@t", "Curador(a)", "Diretor(a) (CEO)"]),
+  empresa("zoologico", "Zoológico Maruyama", "🦁", "comercio", "sapporo_zoológico-maruyama", "corpo", "Recintos limpos, comida certa e bichos felizes.", ["Ajudante", "Tratador(a)@t", "Tratador(a)-chefe@t", "Diretor(a) (CEO)"]),
+  empresa("karaoke", "Karaokê Utahime", "🎤", "comercio", "tokyo_karaokê-utahime", "social", "Salas de todos os tamanhos e microfone até o primeiro trem.", ["Atendente", "Supervisor(a)", "Gerente", "Dono(a) (CEO)"]),
+  empresa("boliche", "Boliche Strike", "🎳", "comercio", "osaka_boliche-strike", "destreza", "Sapatos, bolas e pistas sempre lisinhas.", ["Atendente", "Mecânico(a) de pista@t", "Gerente", "Dono(a) (CEO)"]),
+  empresa("fliperama", "Fliperama Game Center", "🕹️", "comercio", "osaka_fliperama-game-center", "destreza", "Fichas, máquinas piscando e pelúcias no pegador.", ["Atendente", "Técnico(a) de máquinas@t", "Gerente", "Dono(a) (CEO)"]),
+  empresa("patinacao", "Pista de Patinação", "⛸️", "comercio", "sapporo_pista-de-patinação", "corpo", "Patins no tamanho certo e gelo bem cuidado.", ["Atendente de pista", "Instrutor(a)@t", "Gerente", "Dono(a) (CEO)"]),
+  empresa("yumeland", "Parque Yumeland", "🎡", "comercio", "osaka_parque-yumeland", "social", "Bilheteria, filas e a roda-gigante ao pôr do sol.", ["Monitor(a) de brinquedo", "Atendente", "Supervisor(a)", "Gerente", "Diretor(a) (CEO)"]),
+  empresa("bar", "Bar Midnight Rose", "🍸", "comercio", "tokyo_bar-midnight-rose", "destreza", "Coqueteleira, gelo certo e conversa baixa no balcão.", ["Garçom/Garçonete", "Bartender@t", "Bartender-chefe@t", "Gerente", "Dono(a) (CEO)"]),
+  empresa("clube", "Clube Neon Heart", "🪩", "comercio", "tokyo_clube-neon-heart", "social", "A porta, a lista VIP e a pista cheia até de manhã.", ["Segurança", "Promoter", "DJ@t", "Gerente", "Dono(a) (CEO)"]),
+  empresa("cinema", "Cinema Starlight", "🎬", "comercio", "tokyo_cinema-starlight", "mental", "Bilheteria, pipoca e a sessão das dez lotada.", ["Bilheteiro(a)", "Projecionista@t", "Gerente", "Dono(a) (CEO)"]),
 ];
+/** A empresa de um canal de RP (o lugar de lazer vende a entrada para o caixa dela). */
+export const empresaDoCanal = (canal: string) => EMPRESAS.find((e) => e.canal === canal) ?? null;
 
 export const empresaPorId = (id: string | null | undefined) => EMPRESAS.find((e) => e.id === id) ?? null;
 

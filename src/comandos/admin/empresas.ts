@@ -129,7 +129,7 @@ function jogosParaTestar(): { name: string; value: string }[] {
   });
   const empresas = EMPRESAS.filter((e) => jogoDa(e.id)).map((e) => ({ name: `${e.emoji} ${jogoDa(e.id)!.nome}: entrevista/ponto (${e.nome})`, value: e.id }));
   const cozinha = Object.keys(JOGOS_DA_COZINHA).map((id) => ({ name: `🍳 ${jogoDa(id)!.nome}: cozinhar com capricho (Cozinha de casa)`, value: id }));
-  const lazer = Object.keys(JOGOS_DE_LAZER).map((id) => ({ name: `🎟️ ${jogoDa(id)!.nome}: diversão (${donoDoJogo(id)!.nome})`, value: id }));
+  const lazer = Object.keys(JOGOS_DE_LAZER).map((id) => ({ name: `🎟️ ${jogoDa(id)!.nome}: ${id.includes(":") ? "opcional da noite" : "diversão"} (${donoDoJogo(id)!.nome})`, value: id }));
   // A cozinha primeiro: o menu do Discord só mostra 25 e as receitas ficavam de fora.
   return [...cozinha, ...cursos, ...lazer, ...empresas];
 }

@@ -21,6 +21,8 @@ import { embaralhar, escolher, registrarJogos, type Jogo, type Sorte } from "./m
 import { comCena, entre, fim, grade, passo, umaDe } from "./jogos.ts";
 import { emojiPeloNome } from "../../data/emojis.ts";
 import { desenharBalcao, desenharBarraca, desenharFliperama, desenharKaraoke, desenharPista } from "../../ui/minigame-cenas.ts";
+import { pedidoDoJeitoDele } from "./jogos-atendimento.ts";
+import { CAMPOS_DO_BAR } from "./jogos-entretenimento.ts";
 
 const comDono = <D>(j: Jogo<D>, nome: string, emoji: string, atributo: "corpo" | "destreza" | "mental" | "social"): Jogo => ({ ...(j as Jogo), dono: { nome, emoji, atributo } });
 /** Sorteia um índice diferente do da rodada anterior (para não repetir a mesma situação). */
@@ -330,7 +332,75 @@ const yumeland: Jogo<TiroAoAlvo> = {
   },
 };
 
+// ---------------- 🌙 Os OPCIONAIS da noite (pedido do dono, 29/11/2026) ----------------
+// Quem já entrou no bar ou no clube pode jogar UMA vez no dia, se quiser: o placar AUMENTA o +% de XP de RP da entrada
+// (lazer.ts, `BONUS_DO_OPCIONAL`); não jogar, ou ir mal, deixa o efeito normal. A chave é "<lugar>:<jogo>".
+
+/** 🍸 O seu drinque: o barman dita o drinque da casa pelo GOSTO e você monta (os mesmos ingredientes do trabalho no bar). */
+const COMO_O_BARMAN_DIZ: Readonly<Record<string, readonly string[]>> = {
+  "Gim": ["A base tem gosto de ervas."], "Uísque japonês": ["A base é amadeirada, de barril."], "Saquê": ["A base é o destilado de arroz."],
+  "Sem álcool": ["Esse vai sem nada de álcool."], "Tônica": ["Termina amarguinho."], "Soda de yuzu": ["É bem cítrico."],
+  "Xarope de pêssego": ["É docinho."], "Chá verde": ["É herbal, sem açúcar."], "Pedra grande": ["Vai com o gelo que não deixa aguado."],
+  "Gelo picado": ["Tem que ficar o mais gelado possível."], "Taça gelada": ["Vai numa taça gelada, sem pedra dentro."],
+};
+export const NOMES_DOS_DRINQUES = ["Rosa da meia-noite", "Neon de Shibuya", "Brisa de yuzu", "Lua de Tokyo", "Pétala de sakura", "Último trem"] as const;
+const drinque = pedidoDoJeitoDele({
+  nome: "O seu drinque", instrucao: "O barman dita o drinque da casa pelo **gosto**: ache cada parte nas notas da carta e monte você mesmo(a).",
+  abre: "Hoje quem prepara é você! O drinque da casa:", servir: ["Provar o drinque", "🍸"], verbo: "Vai",
+  cena: { emoji: "🍸", quadro: "Carta do bar", cor: "#C28FB8", cenario: "bar" },
+  campos: CAMPOS_DO_BAR.map((c) => ({ ...c, opcoes: c.opcoes.map((o) => ({ ...o, frases: COMO_O_BARMAN_DIZ[o.nome] })) })),
+});
+
+/** 🪩 Siga a batida: o DJ solta a sequência de passos; decore e repita (cresce 4, 5, 6, como o combo do fliperama). */
+export const PASSOS: readonly [string, string][] = [
+  ["🙌", "Mãos pro alto"], ["👏", "Palma"], ["💃", "Giro"], ["🦶", "Pisão"], ["🕺", "Pose"], ["✌️", "Paz"],
+];
+const TEMA_DO_DJ = { cenario: "clube", icone: "🎧", vendo: "O DJ SOLTOU A BATIDA!", vez: "SUA VEZ: SIGA A BATIDA", cor: "#B79BFF", fundo: "#2E2250", tela: "#150F2E" };
+const batida: Jogo<Combo> = {
+  nome: "Siga a batida",
+  segundosExtra: 10,
+  instrucao: "O DJ mostra a sequência de passos: **decore**. Depois ela some e você dança, passo por passo. A cada rodada cresce.",
+  sortear(sorte) {
+    const combo: number[] = [];
+    while (combo.length < tamanhoDoCombo(2)) {
+      const g = Math.floor(sorte() * PASSOS.length);
+      if (g !== combo.at(-1)) combo.push(g);
+    }
+    return { combo, vendo: true, feitos: 0 };
+  },
+  corpo(d, ctx) {
+    const combo = d.combo.slice(0, tamanhoDoCombo(ctx.rodada));
+    const cena = () => desenharFliperama({ combo: combo.map((g) => PASSOS[g]![0]), vendo: d.vendo, feitos: d.feitos, rodada: ctx.rodada, tema: TEMA_DO_DJ, unidade: "PASSOS" });
+    if (d.vendo) {
+      return comCena(cena, `O DJ soltou a batida: ${combo.map((g) => PASSOS[g]![1]).join(", ")}.`,
+        [texto(`🎧 **A batida (${combo.length} passos):**
+# ${combo.map((g) => PASSOS[g]![0]).join(" ")}`)],
+        [linha(botao({ id: "mg:b:pronto", rotulo: "Decorei! Dançar", emoji: "🧠", estilo: ButtonStyle.Primary }))]);
+    }
+    const barra = combo.map((g, n) => (n < d.feitos ? PASSOS[g]![0] : "▫️")).join(" ");
+    return comCena(cena, `Siga a batida: ${d.feitos} de ${combo.length} passos.`,
+      [texto(`🪩 **Sua dança:** ${barra}`)],
+      grade(PASSOS.map(([e, nome], n) => botao({ id: `mg:b:${n}`, rotulo: nome, emoji: e }))));
+  },
+  julgar(d, r, _agora, ctx) {
+    const v = umaDe(r, "b");
+    if (d.vendo) return v === "pronto" ? passo({ ...d, vendo: false }) : passo(d);
+    if (v === "pronto") return passo(d);
+    const combo = d.combo.slice(0, tamanhoDoCombo(ctx.rodada));
+    if (Number(v) !== combo[d.feitos]) return { fim: true, certo: false, motivo: `O passo ${d.feitos + 1} era ${PASSOS[combo[d.feitos]!]![1].toLowerCase()}` };
+    return d.feitos + 1 >= combo.length ? fim(true) : passo({ ...d, feitos: d.feitos + 1 });
+  },
+};
+
+/** Os opcionais da noite: a chave do jogo de cada lugar. */
+export const OPCIONAIS_DA_NOITE: Readonly<Record<string, string>> = {
+  "tokyo_bar-midnight-rose": "tokyo_bar-midnight-rose:drinque",
+  "tokyo_clube-neon-heart": "tokyo_clube-neon-heart:batida",
+};
+
 export const JOGOS_DE_LAZER: Record<string, Jogo> = {
+  "tokyo_bar-midnight-rose:drinque": comDono(drinque, "Bar Midnight Rose", "🍸", "destreza"),
+  "tokyo_clube-neon-heart:batida": comDono(batida, "Clube Neon Heart", "🪩", "social"),
   "tokyo_karaokê-utahime": comDono(karaoke, "Karaokê Utahime", "🎤", "social"),
   "osaka_boliche-strike": comDono(boliche, "Boliche Strike", "🎳", "corpo"),
   "osaka_fliperama-game-center": comDono(fliperama, "Fliperama Game Center", "🕹️", "destreza"),

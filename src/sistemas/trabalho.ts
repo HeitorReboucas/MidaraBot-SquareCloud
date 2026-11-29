@@ -41,7 +41,7 @@ import { fimDoEstudo, linhaDosEstudos } from "./estudos-telas.ts";
 import { servirPrato } from "./casa.ts";
 import { telaDoPratoPronto } from "./casa-telas.ts";
 import { atributoDe } from "./acessorios-dados.ts";
-import { LAZERES, XP_DA_DIVERSAO, premioDaDiversao, telaDoPlacar } from "./lazer.ts";
+import { BONUS_DO_OPCIONAL, LAZERES, XP_DA_DIVERSAO, premioDaDiversao, telaDoPlacar } from "./lazer.ts";
 import { JOGOS_DE_ESTUDO } from "./minigames/jogos-estudo.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
@@ -331,7 +331,9 @@ function fimDoTeste(a: Extract<Andamento, { estado: "fim" }>): Payload {
   const res = RESULTADOS[a.nivel];
   const dono = donoDoJogo(a.empresa);
   const placar = `${res.emoji} **${res.nome}** (${a.acertos}/3).`;
-  const valeria = LAZERES[a.empresa]
+  const valeria = a.empresa.includes(":") && LAZERES[a.empresa.split(":")[0]!]
+    ? `No opcional da noite, somaria **+${BONUS_DO_OPCIONAL[a.nivel]}%** ao XP de RP da entrada.`
+    : LAZERES[a.empresa]
     ? `No lazer, daria **+${XP_DA_DIVERSAO[a.nivel]} XP** (em dupla, o dobro para os dois).`
     : JOGOS_DE_ESTUDO[a.empresa]
       ? "No vestibular e na prova, Bom ou mais passa (Excelente no vestibular ganha bolsa de 50%)."

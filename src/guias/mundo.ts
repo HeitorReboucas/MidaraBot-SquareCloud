@@ -1,6 +1,8 @@
 // Guias do mundo: cidades, viagem, moradia e celular.
 
-import { IDADE_DA_NOITE, LAZERES, TIPOS_DE_LAZER, textoDoEfeito, type TipoDeLazer } from "../sistemas/lazer.ts";
+import { BONUS_DO_OPCIONAL, IDADE_DA_NOITE, LAZERES, TIPOS_DE_LAZER, textoDoEfeito, type TipoDeLazer } from "../sistemas/lazer.ts";
+import { OPCIONAIS_DA_NOITE } from "../sistemas/minigames/jogos-lazer.ts";
+import { PARTE_DA_LOJA } from "../sistemas/lojas.ts";
 import { jogoDa } from "../sistemas/minigames/motor.ts";
 import { CIDADES, ESCOLAS, type ChaveCidade } from "../data/cidades.ts";
 import { COMODOS, HORAS_DE_OBRA, PLANTAS, TIPOS_DE_COMODO, efeitoDoNivel } from "../data/comodos.ts";
@@ -277,6 +279,8 @@ export const LAZER: Guia = {
           "No cartão fixado do lugar: **🎟️ Entrar** (da carteira; sem dinheiro nela, da conta). Precisa estar na cidade.",
           "**💞 Em dupla**: convide alguém que está na mesma cidade; a pessoa **aceita** no canal, você paga as duas entradas e o efeito **dobra** para os dois. Na diversão, o jogo abre **no canal, para os dois**: você joga as rodadas 1 e 3, quem aceitou a 2, e vale o melhor tempo dos dois. Trocando RP ali depois, vira **encontro**.",
           `Uma entrada por dia em cada lugar. Bar e clube: só ${num(IDADE_DA_NOITE)}+.`,
+          `**Opcional da noite**: no bar (🍸 fazer o seu drinque) e no clube (🪩 seguir a batida do DJ), quem já entrou hoje pode jogar uma vez, se quiser: Excelente soma **+${num(BONUS_DO_OPCIONAL.excelente)}%**, Bom +${num(BONUS_DO_OPCIONAL.bom)}%, Raspando +${num(BONUS_DO_OPCIONAL.raspando)}% ao XP de RP da entrada. Não jogar não tira nada.`,
+          `Todo lugar de lazer é também uma **empresa**: dá para trabalhar lá (💼 MiJobs), e ${num(Math.round(PARTE_DA_LOJA * 100))}% da entrada vai para o caixa dela.`,
         ]),
       },
       ...(Object.keys(TIPOS_DE_LAZER) as TipoDeLazer[]).map((t) => ({
@@ -285,7 +289,8 @@ export const LAZER: Guia = {
         texto: lista(Object.entries(LAZERES).filter(([, l]) => l.tipo === t).map(([chave, l]) => {
           const x = lugar(chave);
           const jogo = l.tipo === "diversao" ? jogoDa(chave) : null;
-          return `${x.lugar?.emoji ?? "🎟️"} **${x.lugar?.titulo ?? chave}** (${x.cidade}) · ${my(l.preco)} · ${jogo ? `🎮 ${jogo.nome}: ` : ""}${textoDoEfeito(l)}`;
+          const opcional = OPCIONAIS_DA_NOITE[chave] ? jogoDa(OPCIONAIS_DA_NOITE[chave]!) : null;
+          return `${x.lugar?.emoji ?? "🎟️"} **${x.lugar?.titulo ?? chave}** (${x.cidade}) · ${my(l.preco)} · ${jogo ? `🎮 ${jogo.nome}: ` : ""}${textoDoEfeito(l)}${opcional ? ` · opcional: ${opcional.nome}` : ""}`;
         })),
       })),
     ];

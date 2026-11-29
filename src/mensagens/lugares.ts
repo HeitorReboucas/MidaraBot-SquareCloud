@@ -18,7 +18,7 @@ import { CANAL_DO_DORMITORIO, CANAL_DOS_QUARTOS, MAX_NOITES, QUARTOS } from "../
 import type { Ctx } from "./tipos.ts";
 import { CANAL_DA_LAVANDERIA, PRECO_DA_LIMPEZA } from "../sistemas/acessorios.ts";
 import { CANAL_DO_BANDEJAO, PRECO_DO_BANDEJAO, REFEICAO_DO_BANDEJAO, REFEICOES_POR_DIA } from "../sistemas/bandejao.ts";
-import { IDADE_DA_NOITE, LAZERES, TIPOS_DE_LAZER, botoesDoLazer, textoDoEfeito } from "../sistemas/lazer.ts";
+import { BONUS_DO_OPCIONAL, BOTAO_DO_OPCIONAL, IDADE_DA_NOITE, LAZERES, TIPOS_DE_LAZER, botoesDoLazer, textoDoEfeito } from "../sistemas/lazer.ts";
 
 const ORNAMENTOS_DO_LUGAR = ["sakura", "estrela", "flor", "coracao", "brilho", "fita", "nuvem", "borboleta"] as const;
 const MARCADORES_DO_LUGAR = ["coracao", "flor", "fita", "estrela", "sakura"] as const;
@@ -89,6 +89,7 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     lazer ? secao(TIPOS_DE_LAZER[lazer.tipo].emoji, `Lazer: ${TIPOS_DE_LAZER[lazer.tipo].nome.toLowerCase()}`, [
       `🎟️ Entrada **${ienes(lazer.preco)}**: ${textoDoEfeito(lazer)}`,
       "💞 Em dupla: convide alguém desta cidade; quando a pessoa aceitar, o efeito dobra para os dois, e trocando RP aqui vira encontro",
+      ...(BOTAO_DO_OPCIONAL[chave] ? [`${BOTAO_DO_OPCIONAL[chave]!.emoji} Opcional, depois de entrar: **${BOTAO_DO_OPCIONAL[chave]!.rotulo.toLowerCase()}** uma vez por dia e somar até +${BONUS_DO_OPCIONAL.excelente}% ao XP de RP`] : []),
     ], `Uma entrada por dia${lazer.vinte ? ` ・ só ${IDADE_DA_NOITE}+` : ""}`) : null,
     lavanderia ? divisoria() : null,
     lavanderia ? secao("🧺", "Lavar acessórios", `Os acessórios equipados sujos saem limpos: ${ienes(PRECO_DA_LIMPEZA)} por peça, da carteira ou da conta.`) : null,

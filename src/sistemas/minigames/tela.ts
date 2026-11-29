@@ -6,6 +6,7 @@ import { ATRIBUTOS } from "../../data/racas.ts";
 import { aviso, cartao, divisoria, texto, type Payload, type TipoAviso } from "../../ui/container.ts";
 import "./jogos.ts";
 import "./jogos-atendimento.ts";
+import "./jogos-entretenimento.ts";
 import "./jogos-estudo.ts";
 import "./jogos-cozinha.ts";
 import { RODADAS, contexto, donoDoJogo, instrucaoDe, jogoDa, margemDeErro, segundosPorRodada, type Modo, type Partida } from "./motor.ts";

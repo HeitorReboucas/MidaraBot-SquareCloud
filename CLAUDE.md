@@ -157,7 +157,16 @@ Já funcionam (24/11/2026):
   bebidas e 17 presentes novos, nas lojas que combinam; os buffs só nos caros (pêssego, melão premium, caranguejo, unajū, katsu
   sando, matcha e sakura latte, café coado). Arte no ar (lote 34, 27/11/2026).
 - **🎟️ Lazer** (`src/sistemas/lazer.ts`, jogos em `minigames/jogos-lazer.ts`; pedido do dono, 27/11/2026: os lugares que eram só cenário
-  ganham mecânica). O cartão fixado de 12 lugares vende a ENTRADA (carteira, senão a conta; vai para a reserva: sumidouro). Pelo tipo:
+  ganham mecânica). O cartão fixado de 12 lugares vende a ENTRADA (carteira, senão a conta). **Os 12 são EMPRESAS** (pedido do dono,
+  29/11/2026; `empresaDoCanal`): emprego pelo MiJobs, a entrada vai **70% para o caixa** e 30% para a reserva (como as lojas), e cada
+  um tem o seu minigame de TURNO com cena no balcão (`minigames/jogos-entretenimento.ts`, chave = id da empresa: onsen o banho certo,
+  mirante o passeio, aquário a hora da ração, zoológico o recinto, karaokê a sala, boliche o balcão, fliperama a troca de fichas,
+  patinação o aluguel, Yumeland a bilheteria, bar o drinque do cliente, cinema a sessão, todos `pedidoDoJeitoDele`; 🪩 clube = **a
+  porta**: idade 20+, roupa e lista VIP, nascimento a calcular no cargo do meio e nome parecido na lista no topo). Cenários do
+  lote 52 no ar. **Opcional da noite** (mesmo pedido): no bar 🍸 "O seu drinque" (o barman dita pelo gosto) e no clube 🪩 "Siga a batida"
+  (decorar os passos do DJ, a tela do fliperama com `tema`), chave `<lugar>:drinque|batida` (`OPCIONAIS_DA_NOITE`); quem entrou hoje
+  joga UMA vez (`comecarOpcional`) e o placar soma `BONUS_DO_OPCIONAL` (5/3/1/0 pontos) ao +% de XP da entrada; não jogar não tira
+  nada. Botão no ingresso e no cartão fixado. Pelo tipo:
   🧖 **Relaxar** (onsen, mirante, aquário, zoológico) recupera energia e higiene; 🎮 **Diversão** (karaokê, boliche, fliperama,
   patinação, Yumeland) abre um minigame no modo "lazer" do motor e o placar dá XP (Excelente 80 ... Mal 0); 🌙 **Noite** (bar,
   clube, cinema) dá +% de XP de RP por horas (vale o mais forte). **Em dupla** (com alguém na mesma cidade): paga as duas entradas,
