@@ -744,6 +744,90 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#######......#######",
     ],
   },
+  "estação-de-shibuya": {
+    canal: "estação-de-shibuya",
+    nome: "Estação de Shibuya",
+    emoji: "🚉",
+    interior: false,
+    pintado: true,
+    luzes: {
+      T5: { cabeca: [1525,370], pe: [1525,480] },
+    },
+    // Lote 60: a frente da estação com as catracas (H a L) e o saguão atrás, as máquinas de bilhete, a estátua do
+    // cachorro (J6, fixa), 2 bancos redondos em volta das árvores (F7, N7), o guarda-volumes (C4), a cabine telefônica (B8),
+    // o quiosque (Q5), a máquina de bebidas (T5), 3 bicicletas, os frades de pedra e a faixa de pedestres embaixo.
+    planta: [
+      "####################",
+      "######.......#######",
+      "######.......#.#####",
+      "##o#...........#####",
+      "####...........#s##m",
+      "#........#.....#####",
+      "###.#b#.###.#b#....#",
+      "#o#.,,,..,..,,,...##",
+      "###.#..#...#..#kkk##",
+      "#..................#",
+      "....................",
+      "....................",
+    ],
+  },
+  "cruzamento-de-shibuya": {
+    canal: "cruzamento-de-shibuya",
+    nome: "Cruzamento de Shibuya",
+    emoji: "🚦",
+    interior: false,
+    pintado: true,
+    luzes: {
+      F3: { cabeca: [423,95], pe: [423,240] },
+      O3: { cabeca: [1165,80], pe: [1165,235] },
+      E10: { cabeca: [353,650], pe: [353,800] },
+      P10: { cabeca: [1257,650], pe: [1257,805] },
+    },
+    // Lote 60: o cruzamento em X (as ruas e as faixas todas andáveis), os prédios nos cantos, o koban no alto à
+    // direita, o semáforo que entorta (G3), o painel (E3) e a floreira (D4), o táxi amarelo (B6), a carrocinha de crepe (D10),
+    // o vaso (F11), o painel (O11), o banco (Q11), 4 postes e as grades das calçadas.
+    planta: [
+      "######.......#.#####",
+      "####.........#.#####",
+      "####opo......#p#####",
+      "###v.#........##.###",
+      "....................",
+      "#r#..............###",
+      "....................",
+      "###..............###",
+      "#.#..#........#..###",
+      "#.#sp..........p.###",
+      "#.###v#......#o.b###",
+      "#.....#......##...##",
+    ],
+  },
+  "metrô-de-tóquio": {
+    canal: "metrô-de-tóquio",
+    nome: "Metrô de Tóquio",
+    emoji: "🚇",
+    interior: true,
+    pintado: true,
+    luzes: {
+      L10: { cabeca: [947,760], pe: [947,880] },
+    },
+    // Lote 60: o vagão parado em cima (bancos = terreno difícil, o corredor na linha 3, as portas abertas F/G e O/P,
+    // as janelas que trincam D4, I4, M4, R4 e as alças N2), a plataforma livre com 2 pilares e floreiras, e no fundo a
+    // escada rolante (B, C), o mapa de linhas (I10), 2 bancos (G11, J11), a máquina (L10), a lixeira (N11) e a escada (R, S).
+    planta: [
+      "####################",
+      "##,,,,,,,,,,,h,,,,##",
+      "##................##",
+      "###o#..#o###o#..#o##",
+      "....................",
+      "...#............#...",
+      ".#.#............#.#.",
+      "....................",
+      "#..##############..#",
+      "#..#####o##m#####..#",
+      "#..##,b,,b,##x###..#",
+      "#...#...............",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
