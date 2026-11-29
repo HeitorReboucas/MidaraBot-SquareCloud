@@ -42,6 +42,7 @@ export const OBJETOS = {
   barraca: { nome: "Barraca", emoji: "🍧", vida: 40, bloqueia: true, cobertura: "total", altura: 1.5 },
   lavadora: { nome: "Máquina de lavar", emoji: "🧺", vida: 50, bloqueia: true, cobertura: "total", altura: 1.2 },
   carro: { nome: "Carro", emoji: "🚗", vida: 80, bloqueia: true, cobertura: "total", altura: 1.2, largura: 2 },
+  carteira: { nome: "Carteira", emoji: "🪑", vida: 15, bloqueia: false, cobertura: "meia", altura: 0.9 },
   objeto: { nome: "Objeto", emoji: "📦", vida: 15, bloqueia: true, cobertura: "meia", altura: 1 },
 } satisfies Record<string, ObjetoDoMapa>;
 export type ChaveDoObjeto = keyof typeof OBJETOS;
@@ -53,7 +54,7 @@ const TERRENO_DA_LETRA: Record<string, Terreno> = { ".": "livre", "=": "livre", 
 const OBJETO_DA_LETRA: Record<string, ChaveDoObjeto> = {
   b: "banco", p: "poste", l: "lanterna", x: "lixeira", m: "maquina", a: "arbusto", t: "piquenique", e: "prateleira",
   g: "geladeira", d: "mesa", c: "cadeira", k: "bicicleta", v: "vaso", u: "guardasol", s: "barraca", w: "lavadora",
-  r: "carro", o: "objeto",
+  r: "carro", o: "objeto", q: "carteira",
 };
 
 export interface MapaDoCanal {
@@ -385,19 +386,20 @@ export const MAPAS: Record<string, MapaDoCanal> = {
     interior: true,
     pintado: true,
     // Lote 59: a lousa e o tablado no fundo (a mesa do professor, o púlpito K4 quebra), 6 fileiras de carteiras
-    // (F, H, J, L, N e P; as que racham na arte: J6, L7, H8, L8) com os corredores entre elas, as janelas à esquerda (B4
+    // (F, H, J, L, N e P; as que racham na arte: J6, L7, H8, L8). Pedido do dono: carteira NÃO é parede, é terreno difícil
+    // com meia cobertura (passa por cima/entre elas), as janelas à esquerda (B4
     // trinca), as duas portas à direita, os cubículos e o mural embaixo, o vaso (C11) e o armário da limpeza (Q11).
     planta: [
       "####################",
       "####################",
       "#######........###.#",
       "#o#.###...o#...#...#",
-      "##...#.#.#.#.#.#...#",
-      "##...#.#.d.#.#.#...#",
-      "#....#.#.#.d.#.#....",
-      "#....#.d.#.d.#.#....",
-      "#....#.#.#.#.#.#....",
-      "#....#.#.#.#.#.#...#",
+      "##...,.,.,.,.,.,...#",
+      "##...,.,.q.,.,.,...#",
+      "#....,.,.,.q.,.,....",
+      "#....,.q.,.q.,.,....",
+      "#....,.,.,.,.,.,....",
+      "#....,.,.,.,.,.,...#",
       "#.v.###########.o#.#",
       "#.#.##############.#",
     ],
@@ -424,6 +426,54 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "####################",
       "####################",
       "v#################v#",
+    ],
+  },
+  "pátio-escolar": {
+    canal: "pátio-escolar",
+    nome: "Pátio Escolar",
+    emoji: "🌷",
+    interior: false,
+    pintado: true,
+    // Lote 59: a árvore grande no meio com o banco redondo (fixos), a estufa (C8), os canteiros do clube de
+    // jardinagem (O3, Q3, P5) com a mangueira (S5), 3 bancos (F5, P6, J11), floreiras (R9, F11, Q11), o bebedouro, os
+    // caminhos de tijolo e os prédios nas bordas.
+    planta: [
+      "####################",
+      "####..##....########",
+      "####.........#a#a###",
+      "###..........#######",
+      "##...b........#a##o#",
+      "#####....##....b...#",
+      "#####...####.......#",
+      "##o##....##.........",
+      "#####.........###v##",
+      "##................##",
+      "###..v#..b#.....v###",
+      "###.................",
+    ],
+  },
+  "terraço-da-escola": {
+    canal: "terraço-da-escola",
+    nome: "Terraço da Escola",
+    emoji: "🌤️",
+    interior: false,
+    pintado: true,
+    // Lote 59: a cerca de arame em volta (o pedaço que rasga é F3) com a vista da cidade e do mar, o banco de tábua
+    // (J4), as carteiras (I7, L7) e cadeiras velhas, o ar-condicionado (R6), a caixa d'água, a casinha da escada embaixo à
+    // esquerda e as poças.
+    planta: [
+      "####################",
+      "####################",
+      "#####o##############",
+      "#..###..#b#.....##.#",
+      "#..............#####",
+      "#........c.......o##",
+      "####...cd..dc....###",
+      "####.....c.........#",
+      "####...............#",
+      "####...............#",
+      "####...............#",
+      "####################",
     ],
   },
 };
