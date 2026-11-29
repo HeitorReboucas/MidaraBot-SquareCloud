@@ -900,6 +900,78 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#.###..........###.#",
     ],
   },
+  "salão-bijou": {
+    canal: "salão-bijou",
+    nome: "Salão Bijou",
+    emoji: "💇",
+    interior: true,
+    pintado: true,
+    // Lote 60: 4 estações com espelho (H3 e K3 trincam) e as cadeiras de veludo (terreno difícil), os 2 lavatórios à
+    // esquerda, o carrinho de escovas e secadores (F7), a recepção (fixa), o sofá e a mesinha de revistas (O9), a planta (S8)
+    // e a porta de vidro (J e K).
+    planta: [
+      "####################",
+      "####################",
+      "#######o##o#########",
+      "#####..,..,..,..,..#",
+      "###,...,..,..,..,..#",
+      "##,,.#............##",
+      "##,.#o.......,,,,.##",
+      "##,,.#............v#",
+      "#.....#####..,y,,..#",
+      "#.....#####........#",
+      "#########..#########",
+      "#########..#########",
+    ],
+  },
+  "games-de-akihabara": {
+    canal: "games-de-akihabara",
+    nome: "Games de Akihabara",
+    emoji: "🎮",
+    interior: true,
+    pintado: true,
+    // Lote 60: consoles e jogos nas paredes, a TV de demonstração (E4) com os banquinhos (difíceis), a vitrine de
+    // figures (D8), 2 estantes no meio (a da direita L6 tomba), o balcão, as máquinas de gashapon (O9 e P9 caem) e a porta
+    // de vidro (J e K).
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "####o#.##..##.######",
+      "######.##..##.######",
+      "##..,,.##..e#.######",
+      "######.##..##.....##",
+      "###o##.##..##.######",
+      "######.##..##.oo##.#",
+      "#########..#########",
+      "#########..#########",
+      "#########..#########",
+    ],
+  },
+  "cafeteria-sakura": {
+    canal: "cafeteria-sakura",
+    nome: "Cafeteria Sakura",
+    emoji: "☕",
+    interior: true,
+    pintado: true,
+    // Lote 60: o balcão no fundo com a vitrine de bolos (O4 trinca), o banco estofado junto à janela (B e C,
+    // difícil), 6 mesinhas com cadeiras (terreno difícil; as que quebram: K6, F9, O9), a estante (S5 tomba), a planta (S9)
+    // e a porta embaixo (J e K).
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "##############o#####",
+      "#,,...............e#",
+      "#,,.,,,..,y,.,,,..##",
+      "#,,...............##",
+      "#,,................#",
+      "#,,.,y,..,,,.,y,..v#",
+      "#,,...............##",
+      "#########..#########",
+      "#########..#########",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
