@@ -648,6 +648,54 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "########....########",
     ],
   },
+  "enfermaria": {
+    canal: "enfermaria",
+    nome: "Enfermaria",
+    emoji: "🩹",
+    interior: true,
+    pintado: true,
+    // Lote 59: 3 camas à direita (terreno difícil; as cortinas R3, R6, R9 rasgam), o armário de remédios (D4), a
+    // balança (F5), o sofá de espera (K5), a pia, a mesa da enfermeira (E9) com a cadeira (E11), o carrinho e a porta
+    // aberta embaixo à esquerda.
+    planta: [
+      "####################",
+      "####################",
+      "###############,,h,#",
+      "###o#.#.,,,,#..,,,,#",
+      "#.###o#.,,y,#.....##",
+      "##.............,,h,#",
+      "##.............,,,,#",
+      "#.................##",
+      "#..,y,,........,,h,#",
+      "#..,,,,...,,...,,,,#",
+      "#...c.,...,,.......#",
+      "#.##################",
+    ],
+  },
+  "conselho-estudantil": {
+    canal: "conselho-estudantil",
+    nome: "Sala do Conselho Estudantil",
+    emoji: "📋",
+    interior: true,
+    pintado: true,
+    // Lote 59: a mesa da presidente sob a janela (L4: o abajur cai), o arquivo que tomba (C4), a mesa de reunião
+    // (J8, terreno difícil) com 8 cadeiras, a mesinha de chá (R7), as caixas de enfeite do festival (R10), a lousa com
+    // post-its, a estante e o frigobar.
+    planta: [
+      "####################",
+      "####################",
+      "#######........###.#",
+      "##o####,,,,y,#.#####",
+      "#######,,,,,,#.#####",
+      "###....c..c.c......#",
+      "###...,,,,,,,,..,y,#",
+      "###..c,,,y,,,,c..,,#",
+      "###...,,,,,,,,.....#",
+      "###....c.c..c...#o##",
+      "##..............####",
+      "######........######",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
