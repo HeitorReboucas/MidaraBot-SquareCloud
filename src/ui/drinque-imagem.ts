@@ -42,7 +42,7 @@ const COPOS: Readonly<Record<string, Copo>> = {
 };
 
 /** Mistura duas cores (#RRGGBB) na proporção `t` da segunda. */
-function misturar(a: string, b: string, t: number): string {
+export function misturar(a: string, b: string, t: number): string {
   const p = (c: string, i: number) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
   return "#" + [0, 1, 2].map((i) => Math.round(p(a, i) * (1 - t) + p(b, i) * t).toString(16).padStart(2, "0")).join("");
 }

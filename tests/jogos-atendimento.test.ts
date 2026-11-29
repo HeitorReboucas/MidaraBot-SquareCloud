@@ -165,6 +165,27 @@ test("balcão ilustrado: todo cenário e todo retrato de cliente usado existe no
   for (const g of ["limao", "yuzu", "pessego", "folha"]) assert.ok(existsSync(pasta(`sprites/guarnicao_${g}.png`)), `guarnição ${g} do drinque`);
 });
 
+test("montar vendo (bubble tea, cafeteria, confeitaria, ramen, floricultura): cada opção muda a peça no balcão e a arte existe", async () => {
+  const { existsSync } = await import("node:fs");
+  const { createHash } = await import("node:crypto");
+  const { MONTAGEM_DO_PEDIDO, ARTES_DA_MONTAGEM } = await import("../src/ui/montagem-imagem.ts");
+  for (const a of ARTES_DA_MONTAGEM) assert.ok(existsSync(new URL(`../assets/minigames/sprites/${a}.png`, import.meta.url)), `peça ${a}`);
+  for (const [id, desenhar] of Object.entries(MONTAGEM_DO_PEDIDO)) {
+    const campos = A.CAMPOS_DO_PEDIDO.get(jogo(id) as Parameters<typeof A.CAMPOS_DO_PEDIDO.get>[0])!;
+    assert.ok(campos, id);
+    const primeiras = Object.fromEntries(campos.map((c) => [c.chave, c.opcoes[0]!.nome]));
+    for (const c of campos) {
+      const vistos = new Map<string, string>();
+      for (const o of c.opcoes) {
+        const png = await desenhar({ ...primeiras, [c.chave]: o.nome });
+        const h = createHash("sha1").update(png).digest("hex");
+        assert.ok(!vistos.has(h), `${id}: ${c.chave} "${o.nome}" sai igual a "${vistos.get(h)}"`);
+        vistos.set(h, o.nome);
+      }
+    }
+  }
+});
+
 test("🏪 konbini (validade): marcar todos os vencidos e só eles; 'nenhum' quando não há; 6/8/10 produtos; no topo, o 'vence hoje' não está vencido", () => {
   const j = jogo("konbini");
   const marca = (v: string[]) => ({ tipo: "menu" as const, valores: { s: v } });

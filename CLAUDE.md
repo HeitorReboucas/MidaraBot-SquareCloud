@@ -167,7 +167,13 @@ Já funcionam (24/11/2026):
   (decorar os passos do DJ, a tela do fliperama com `tema`). **O drinque se monta na tela** (pedido do dono, 29/11/2026: "tipo
   Picrew"): no bar (trabalho e opcional), o copo no balcão muda a cada escolha (`src/ui/drinque-imagem.ts`: o serviço troca o copo e o
   gelo, base e mistura pintam o líquido, a mistura põe a guarnição de `assets/minigames/sprites/guarnicao_*.png`); a cena sem o copo
-  fica guardada por rodada e só o copo é colado (`objeto`/`chaveDaBase` no balcão). O opcional tem o **Bartender Yoru**
+  fica guardada por rodada e só o copo é colado (`objeto`/`chaveDaBase` no balcão). **Montar vendo no trabalho também** (pedido do dono, 29/11/2026:
+  "da pra colocar isso no trabalho"; `src/ui/montagem-imagem.ts`, `objeto` no molde): 🧋 bubble tea (chá e sabor pintam o copo,
+  pérolas no fundo, completo = selado com canudo), ☕ cafeteria (o tamanho troca xícara/caneca/copo de vidro, a bebida a cor, o leite a
+  espuma, a calda por cima), 🍰 confeitaria (andares pelo tamanho, massa com recheio em faixas, cobertura que escorre, frutas no topo),
+  🍜 ramen (caldo, massa pela grossura, cobertura) e 💐 floricultura (a flor e o embrulho). Peças com forma própria (7 flores, 4
+  coberturas do ramen, 2 frutas do bolo) em `assets/minigames/sprites/` (lote 56); o teste confere que cada opção muda a peça.
+  Os outros do molde (lanchonete, restaurante, izakaya, galeria, boutique...) o dono pode pedir depois. O opcional tem o **Bartender Yoru**
   (`clientes/barman.png`) e um drinque da casa com nome por rodada, chave `<lugar>:drinque|batida` (`OPCIONAIS_DA_NOITE`); quem entrou hoje
   joga UMA vez (`comecarOpcional`) e o placar soma `BONUS_DO_OPCIONAL` (5/3/1/0 pontos) ao +% de XP da entrada; não jogar não tira
   nada. Botão no ingresso e no cartão fixado. Pelo tipo:

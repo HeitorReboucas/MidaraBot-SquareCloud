@@ -216,9 +216,14 @@ export interface BalcaoDoPedido {
 }
 
 /** As cenas do balcão sem o objeto (as últimas 30), para a escolha seguinte só colar o copo. */
-const BASES_DO_BALCAO = new Map<string, { img: Buffer; meio: number; pe: number }>();
-async function colarObjeto(b: { img: Buffer; meio: number; pe: number }, objeto: Buffer): Promise<Buffer> {
-  const m = await sharp(objeto).metadata();
+const BASES_DO_BALCAO = new Map<string, { img: Buffer; meio: number; pe: number; vao: number }>();
+/** Cola o objeto no vão; se ele não cabe (cardápio comprido deixa o vão estreito), encolhe. */
+async function colarObjeto(b: { img: Buffer; meio: number; pe: number; vao: number }, objeto: Buffer): Promise<Buffer> {
+  let m = await sharp(objeto).metadata();
+  if ((m.width ?? 0) > b.vao) {
+    objeto = await sharp(objeto).resize({ width: Math.round(b.vao) }).png().toBuffer();
+    m = await sharp(objeto).metadata();
+  }
   return sharp(b.img).composite([{ input: objeto, left: Math.max(0, b.meio - Math.round((m.width ?? 0) / 2)), top: Math.max(0, b.pe - (m.height ?? 0)) }]).webp({ quality: 90 }).toBuffer();
 }
 
@@ -305,7 +310,8 @@ export async function desenharBalcao(d: BalcaoDoPedido): Promise<Buffer> {
   const img = await fecharNoCenario(t, A, d.lugar.cenario!, "", "", cliente ? [{ input: cliente, left: cx, top: cy }] : []);
   if (!d.objeto) return img;
   // O objeto no balcão: centrado no vão entre o cliente e o quadro, com o pé na linha do balcão.
-  const base = { img, meio: Math.round((cx + lado * 0.78 + qx) / 2), pe: balcao + 34 };
+  const esquerda = cx + lado * 0.8, direita = qx - 14;
+  const base = { img, meio: Math.round((esquerda + direita) / 2), pe: balcao + 34, vao: Math.max(160, direita - esquerda) };
   if (d.chaveDaBase) {
     BASES_DO_BALCAO.set(d.chaveDaBase, base);
     if (BASES_DO_BALCAO.size > 30) BASES_DO_BALCAO.delete(BASES_DO_BALCAO.keys().next().value!);

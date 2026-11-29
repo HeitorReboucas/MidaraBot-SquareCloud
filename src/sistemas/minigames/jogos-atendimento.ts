@@ -11,6 +11,8 @@
 //     descreve o tecido.
 // Cada um desenha a CENA em imagem (src/ui/minigame-cenas.ts, pedido do dono no mesmo dia): o balcão com a pessoa, o balão da
 // fala e o quadro (cardápio, tabela da casa), ou a prancheta do hangar; os menus e botões ficam embaixo.
+// Bubble tea, cafeteria, confeitaria, ramen e floricultura MONTAM o pedido no balcão a cada escolha (`objeto`,
+// src/ui/montagem-imagem.ts; pedido do dono, 29/11/2026, como o drinque do bar).
 // Os jogos se registram no motor como os de jogos.ts (a chave é o id da empresa).
 
 import { ButtonStyle } from "discord.js";
@@ -18,6 +20,7 @@ import { botao, linha, menu, texto } from "../../ui/container.ts";
 import { embaralhar, escolher, registrarJogos, type Jogo, type Sorte } from "./motor.ts";
 import { comCena, entre, mesmoConjunto, outroNome, respostaDe, retratoDoNome, umaDe } from "./jogos.ts";
 import { desenharBalcao, desenharPrancheta, desenharPrateleira } from "../../ui/minigame-cenas.ts";
+import { desenharBolo, desenharBubbleTea, desenharBuque, desenharCafe, desenharRamen } from "../../ui/montagem-imagem.ts";
 
 const rotulo = (espera: string) => espera.replace(/^\S+\s/, "");
 const primeiroNome = (nome: string) => nome.split(" ")[1] ?? nome;
@@ -53,6 +56,15 @@ export function pedidoDoJeitoDele(o: {
   /** Uma peça no balcão que muda com o que já foi escolhido nos menus (o drinque sendo montado): a cena redesenha a cada escolha. */
   objeto?: (escolhas: Readonly<Record<string, string>>) => Promise<Buffer>;
 }): Jogo<PedidoFalado> {
+  const jogo = moldeDoPedido(o);
+  CAMPOS_DO_PEDIDO.set(jogo, o.campos);
+  return jogo;
+}
+
+/** Os menus de cada jogo do molde (o teste da montagem percorre as opções). */
+export const CAMPOS_DO_PEDIDO = new WeakMap<Jogo<PedidoFalado>, readonly CampoDoPedido[]>();
+
+function moldeDoPedido(o: Parameters<typeof pedidoDoJeitoDele>[0]): Jogo<PedidoFalado> {
   const abre = (d: PedidoFalado) => (typeof o.abre === "function" ? o.abre(d.extra ?? "") : o.abre);
   return {
     nome: o.nome,
@@ -112,7 +124,7 @@ export function pedidoDoJeitoDele(o: {
 
 const cafeteria = pedidoDoJeitoDele({
   nome: "O café do cliente", instrucao: "Monte o café do jeito que o cliente pediu. Ele nem sempre diz o nome: leia as notas do cardápio.",
-  abre: "Oi, bom dia!", servir: ["Servir", "☕"], cena: { emoji: "☕", quadro: "Cardápio da casa", cor: "#D9905F", cenario: "cafeteria" },
+  abre: "Oi, bom dia!", servir: ["Servir", "☕"], cena: { emoji: "☕", quadro: "Cardápio da casa", cor: "#D9905F", cenario: "cafeteria" }, objeto: desenharCafe,
   campos: [
     { chave: "base", espera: "☕ Bebida", diz: (n) => `um **${n.toLowerCase()}**`, opcoes: [
       { nome: "Latte", nota: "Café e leite vaporizado: o mais suave", frases: ["Quero o mais suave, só café e leite vaporizado."] },
@@ -142,7 +154,7 @@ const cafeteria = pedidoDoJeitoDele({
 
 const bubbleTea = pedidoDoJeitoDele({
   nome: "O bubble tea do pedido", instrucao: "Prepare o bubble tea do jeito que a pessoa pediu. Leia as notas do cardápio.",
-  abre: "Oi! Um bubble tea, por favor.", servir: ["Selar o copo", "🧋"], cena: { emoji: "🧋", quadro: "Cardápio do bubble tea", cor: "#B98AD6", cenario: "bubble_tea" },
+  abre: "Oi! Um bubble tea, por favor.", servir: ["Selar o copo", "🧋"], cena: { emoji: "🧋", quadro: "Cardápio do bubble tea", cor: "#B98AD6", cenario: "bubble_tea" }, objeto: desenharBubbleTea,
   campos: [
     { chave: "cha", espera: "🍵 Chá", diz: (n) => (n === "Só leite" ? "**só leite, sem chá**" : `chá **${n.toLowerCase()}**`), opcoes: [
       { nome: "Preto", nota: "O mais encorpado", frases: ["Quero o chá mais encorpado."] },
@@ -170,7 +182,7 @@ const bubbleTea = pedidoDoJeitoDele({
 
 const confeitaria = pedidoDoJeitoDele({
   nome: "A encomenda", instrucao: "Anote a encomenda do bolo. O tamanho sai do número de pessoas: veja quantas cada um serve.",
-  abre: "Oi! Queria encomendar um bolo.", servir: ["Anotar a encomenda", "📝"], cena: { emoji: "🍰", quadro: "Encomendas", cor: "#E58FA8", cenario: "confeitaria" },
+  abre: "Oi! Queria encomendar um bolo.", servir: ["Anotar a encomenda", "📝"], cena: { emoji: "🍰", quadro: "Encomendas", cor: "#E58FA8", cenario: "confeitaria" }, objeto: desenharBolo,
   campos: [
     { chave: "massa", espera: "🍰 Massa", diz: (n) => `massa de **${n.toLowerCase()}**`, opcoes: [
       { nome: "Pão de ló" }, { nome: "Chocolate" }, { nome: "Baunilha" },
@@ -195,7 +207,7 @@ const confeitaria = pedidoDoJeitoDele({
 
 const floricultura = pedidoDoJeitoDele({
   nome: "Linguagem das flores", instrucao: "Cada flor quer dizer uma coisa (veja a nota): monte o buquê certo para o momento do cliente.",
-  abre: "Boa tarde! Queria um buquê.", servir: ["Entregar o buquê", "💐"], cena: { emoji: "💐", quadro: "A linguagem das flores", cor: "#7DB86C", cenario: "floricultura" },
+  abre: "Boa tarde! Queria um buquê.", servir: ["Entregar o buquê", "💐"], cena: { emoji: "💐", quadro: "A linguagem das flores", cor: "#7DB86C", cenario: "floricultura" }, objeto: desenharBuque,
   campos: [
     { chave: "flor", espera: "💐 Flor", principal: true, diz: (n) => `**${n.toLowerCase()}**`, opcoes: [
       { nome: "Rosas vermelhas", nota: "Amor", frases: ["Vou me declarar hoje à noite!", "É o nosso aniversário de namoro."] },
@@ -522,7 +534,7 @@ const games = pedidoDoJeitoDele({
 
 const ramen = pedidoDoJeitoDele({
   nome: "A tigela do cliente", instrucao: "Monte o ramen do jeito que o cliente gosta: caldo, massa e cobertura (veja as notas).",
-  abre: "Boa noite! Um ramen, por favor.", servir: ["Servir a tigela", "🍜"], cena: { emoji: "🍜", quadro: "Do jeito da casa", cor: "#C98A62", cenario: "ramen" },
+  abre: "Boa noite! Um ramen, por favor.", servir: ["Servir a tigela", "🍜"], cena: { emoji: "🍜", quadro: "Do jeito da casa", cor: "#C98A62", cenario: "ramen" }, objeto: desenharRamen,
   campos: [
     { chave: "caldo", espera: "🍲 Caldo", principal: true, diz: (n) => `caldo **${n.toLowerCase()}**`, opcoes: [
       { nome: "Shoyu", nota: "Molho de soja, o clássico", frases: ["O clássico de Tóquio, por favor."] },
