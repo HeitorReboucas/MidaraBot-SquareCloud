@@ -312,7 +312,8 @@
     "chegadas": "1575766414890106981",
     "partidas": "1575766416609509406",
     "vagoes": "1575898854371491881",
-    "staff_pagamentos": "1575933550577061888"
+    "staff_pagamentos": "1575933550577061888",
+    "colegio_clube-de-kendo": "1576679582814314506"
   },
   "mensagens": {
     "boas_vindas": [
@@ -745,6 +746,9 @@
     ],
     "staff_pagamentos": [
       "1575934290464866304"
+    ],
+    "colegio_clube-de-kendo": [
+      "1576680085782528242"
     ]
   }
 }

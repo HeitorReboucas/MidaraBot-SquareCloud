@@ -44,6 +44,7 @@ export const OBJETOS = {
   carro: { nome: "Carro", emoji: "🚗", vida: 80, bloqueia: true, cobertura: "total", altura: 1.2, largura: 2 },
   carteira: { nome: "Carteira", emoji: "🪑", vida: 15, bloqueia: false, cobertura: "meia", altura: 0.9 },
   mesaBaixa: { nome: "Mesa", emoji: "🪵", vida: 20, bloqueia: false, cobertura: "meia", altura: 0.9 },
+  obstaculo: { nome: "Obstáculo baixo", emoji: "🚧", vida: 8, bloqueia: false, cobertura: "nenhuma", altura: 0.7 },
   objeto: { nome: "Objeto", emoji: "📦", vida: 15, bloqueia: true, cobertura: "meia", altura: 1 },
 } satisfies Record<string, ObjetoDoMapa>;
 export type ChaveDoObjeto = keyof typeof OBJETOS;
@@ -55,7 +56,7 @@ const TERRENO_DA_LETRA: Record<string, Terreno> = { ".": "livre", "=": "livre", 
 const OBJETO_DA_LETRA: Record<string, ChaveDoObjeto> = {
   b: "banco", p: "poste", l: "lanterna", x: "lixeira", m: "maquina", a: "arbusto", t: "piquenique", e: "prateleira",
   g: "geladeira", d: "mesa", c: "cadeira", k: "bicicleta", v: "vaso", u: "guardasol", s: "barraca", w: "lavadora",
-  r: "carro", o: "objeto", q: "carteira", y: "mesaBaixa",
+  r: "carro", o: "objeto", q: "carteira", y: "mesaBaixa", h: "obstaculo",
 };
 
 export interface MapaDoCanal {
@@ -547,6 +548,104 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "##..........o....###",
       "##.................#",
       "##..................",
+    ],
+  },
+  "sala-de-música": {
+    canal: "sala-de-música",
+    nome: "Sala de Música",
+    emoji: "🎼",
+    interior: true,
+    pintado: true,
+    // Lote 59: o piano de cauda (fixo) à esquerda, os estojos (G4, N4: o violino quebra), a bateria no tablado (R5),
+    // a meia-lua de cadeiras e estantes de partitura (c; não bloqueiam), as estantes de instrumentos à direita e os
+    // bancos baixos embaixo (terreno difícil).
+    planta: [
+      "####################",
+      "####################",
+      "#####.#########.#.##",
+      "#####.o######o#.##.#",
+      "#####.##........#o.#",
+      "#####.............##",
+      "#....c........c...##",
+      "#.....c......c....##",
+      "#.......c..c......##",
+      "#........c........##",
+      "#####.,,,.#.,,,...#.",
+      "#####.,,,.#.,,,...#.",
+    ],
+  },
+  "quadra-coberta": {
+    canal: "quadra-coberta",
+    nome: "Quadra Coberta",
+    emoji: "🏀",
+    interior: true,
+    pintado: true,
+    // Lote 59: a quadra de madeira com as duas cestas, a rede de vôlei na coluna K (terreno difícil, passa por baixo;
+    // K6 rasga), as arquibancadas no alto (difícil) e, junto da parede de baixo, o carrinho de bolas (E12), o palco com as
+    // escadinhas, os colchões (O12) e o placar (R12).
+    planta: [
+      "####################",
+      "####,,,,,,,,,,,,####",
+      "##........#........#",
+      "#.........,........#",
+      "#.........,........#",
+      "#.........o........#",
+      "#.........,........#",
+      "#.........,........#",
+      "#.........#........#",
+      "####################",
+      "####################",
+      "#...o#.#####.#o##o##",
+    ],
+  },
+  "campo-esportivo": {
+    canal: "campo-esportivo",
+    nome: "Campo Esportivo",
+    emoji: "⚽",
+    interior: false,
+    pintado: true,
+    // Lote 59: o campo de terra batida com a pista em volta (tudo andável), o gol da esquerda que cai (C6) e o da
+    // direita (fixo), as barreiras (G9, I9, K9) e os cones (P9) na pista (não bloqueiam), o carrinho de cal (M9), a
+    // arquibancada de degraus, a casinha de equipamento (a porta C11 entorta), as torneiras e a cerca com o mar no alto.
+    planta: [
+      "####################",
+      "####################",
+      "##.................#",
+      "#..................#",
+      "....................",
+      "..o..............#..",
+      "....................",
+      "....................",
+      "#.....h.h.h.o..h...#",
+      "####.............###",
+      "##o#.............###",
+      "####################",
+    ],
+  },
+  "refeitório": {
+    canal: "refeitório",
+    nome: "Refeitório",
+    emoji: "🍱",
+    interior: true,
+    pintado: true,
+    luzes: {
+      R4: { cabeca: [1392,210], pe: [1392,350] },
+    },
+    // Lote 59: o balcão de comida no fundo (o yakisoba-pan N4 cai), o chá e a água (E4), a máquina de bebidas (R4),
+    // 4 mesas compridas com bancos (terreno difícil; as que quebram: F6 e O10) e a porta embaixo (I a L).
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "####o########o###m##",
+      "######...........#.#",
+      "#.,,,y,,,..,,,,,,,.#",
+      "#..,,,,,,...,,,,,,.#",
+      "#..................#",
+      "..,,,,,,,..,,,,,,,..",
+      "#.,,,,,,,..,,,y,,,..",
+      "...,,,,,....,,,,,,..",
+      "########....########",
     ],
   },
 };
