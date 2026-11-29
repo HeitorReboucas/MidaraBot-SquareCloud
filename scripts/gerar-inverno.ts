@@ -33,8 +33,11 @@ async function inverno(arquivo: string, saida: string): Promise<void> {
     if (data[i + 3]! < 10) continue;
     const [h, s, v] = hsv(data[i]!, data[i + 1]!, data[i + 2]!);
     if (v < 0.35) continue; // contorno e sombras fortes ficam
-    // Rosa de cerejeira tem mais azul que verde; o vermelho (torii, tijolo, telhado) e a madeira não.
-    const rosa = (h >= 300 || h <= 15) && s > 0.04 && v > 0.6 && data[i + 2]! >= data[i + 1]! && data[i]! > data[i + 1]! + 8;
+    // Rosa de cerejeira tem mais azul que verde e é claro (pouca saturação); o vermelho (torii, tijolo, telhado, toldo) é
+    // saturado e quase sem azul a mais (o rosa forte da flor tem); o cinza rosado (prédio) tem pouca saturação.
+    const azulDoRosa = data[i + 2]! - data[i + 1]!;
+    const rosa = (h >= 300 || h <= 15) && s > 0.1 && v > 0.6 && azulDoRosa >= 0 && data[i]! > data[i + 1]! + 8 &&
+      (s < 0.5 || azulDoRosa > 20);
     const verde = h >= 65 && h <= 170 && s > 0.18;
     if (!rosa && !verde) continue;
     const t = Math.min(1, (v - 0.35) / 0.55);
@@ -47,7 +50,12 @@ async function inverno(arquivo: string, saida: string): Promise<void> {
   // 2) Neve nos topos: descendo cada coluna, onde o céu (transparente) encontra a arte, pula o contorno escuro e pinta
   //    uma camada branca; a linha de baixo da camada ganha a sombra azul. Só em superfície quase deitada (os vizinhos têm
   //    o topo na mesma altura), para não escorrer pelas paredes.
-  const camada = Math.max(4, Math.round(H * 0.028));
+  // Camada fina e irregular (ondula pela coluna), para parecer neve e não um contorno branco.
+  const base = Math.max(3, Math.round(H * 0.016));
+  const camadaEm = (x: number) =>
+    Math.max(2, Math.round(base * (0.55 + 0.25 * Math.sin(x * 0.11) + 0.2 * Math.sin(x * 0.037 + 1.7))));
+  // Azulado (mar, vidro, prédio distante) não junta neve: senão o horizonte do mar vira uma faixa e o skyline ganha chapéus.
+  const azulado = (j: number) => original[j + 2]! > original[j]! + 15;
   const topoEm = (x: number, y0: number) => {
     for (let y = y0 - 3; y <= y0 + 3; y++) {
       if (y < 1 || y >= H) continue;
@@ -56,12 +64,14 @@ async function inverno(arquivo: string, saida: string): Promise<void> {
     return false;
   };
   for (let x = 2; x < W - 2; x++) {
+    const camada = camadaEm(x);
     for (let y = 1; y < H - camada - 4; y++) {
       const i = px(x, y);
       if (!(original[i + 3]! > 128 && original[px(x, y - 1) + 3]! <= 128)) continue;
       if (!topoEm(x - 2, y) || !topoEm(x + 2, y)) continue;
       let yy = y;
       while (yy < y + 6 && yy < H && lum(px(x, yy)) < 95) yy++;
+      if (yy < H && azulado(px(x, yy))) continue;
       for (let k = 0; k < camada && yy + k < H; k++) {
         const j = px(x, yy + k);
         if (original[j + 3]! <= 128 || lum(j) < 70) break; // outro contorno: para
