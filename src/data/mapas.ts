@@ -246,6 +246,89 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#.....#......####..#",
     ],
   },
+  "farmácia-hanazono": {
+    canal: "farmácia-hanazono",
+    nome: "Farmácia Hanazono",
+    emoji: "💊",
+    interior: true,
+    pintado: true,
+    // Lote 58: o balcão de remédios e a cabine de consulta no fundo, prateleiras nas paredes, a mesa de testes com o espelho
+    // (C6), 3 corredores (F6, J6, M6), o caixa à direita, o medidor de pressão (S7), o cesto de cestinhas (B9), a vitrine
+    // com a porta (I a K) e o carrinho de promoção na calçada (N12).
+    planta: [
+      "####################",
+      "####################",
+      "##############.#####",
+      "##...##.##..##..####",
+      "####.##.##..##..####",
+      "##o#.e#.#e..e#..####",
+      "####.##.##..##....o#",
+      "##...##.##..##...###",
+      ".o..................",
+      "########...#########",
+      "########...#########",
+      "#...........#o....##",
+    ],
+  },
+  "prefeitura-de-hanazono": {
+    canal: "prefeitura-de-hanazono",
+    nome: "Prefeitura de Hanazono",
+    emoji: "🏢",
+    interior: true,
+    pintado: true,
+    luzes: {
+      D11: { cabeca: [252, 775], pe: [252, 850] },
+      Q11: { cabeca: [1272, 775], pe: [1272, 850] },
+    },
+    // Lote 58: os 4 guichês no fundo, o mural (B5) e o porta-folhetos (B7) à esquerda, a máquina de senha (E6), 6 bancos de
+    // espera (H e L, linhas 6 a 8), o bebedouro (R4) e o vaso (S4), a mesa de formulários (Q6) com 2 cadeiras, o cantinho
+    // infantil, a porta (I a K) e a praça com canteiros, 2 postes e o relógio.
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "##.##############ov#",
+      "#o.#................",
+      "##..o.#b#.#b#..#d###",
+      "#o#.#.#b#.#b#...c.c#",
+      "####..#b#.#b#...####",
+      "....................",
+      "########...#########",
+      "###p####...#####p.##",
+      "##................##",
+    ],
+  },
+  "apartamentos-hanazono": {
+    canal: "apartamentos-hanazono",
+    nome: "Apartamentos Hanazono",
+    emoji: "🏠",
+    interior: false,
+    pintado: true,
+    luzes: {
+      E10: { cabeca: [360, 620], pe: [360, 805] },
+      J3: { cabeca: [745, 185], pe: [745, 262] },
+      N3: { cabeca: [1100, 185], pe: [1100, 262] },
+      F10: { cabeca: [447, 690], pe: [447, 805] },
+    },
+    // Lote 58 (a parte PÚBLICA do prédio; as moradias dos jogadores ficam sem mapa): o saguão na linha 3 (elevador, caixas de
+    // correio, escada), a porta de vidro (L a N), o pátio com 2 bancos (F6, G7), canteiros e árvores (J7, M5, N9, B8), o
+    // barquinho de mola (B6), 4 bicicletas no bicicletário, a casinha do lixo (S9), o poste e a máquina na calçada e o
+    // canal no canto de baixo.
+    planta: [
+      "####################",
+      "####################",
+      "####.....p...p###..#",
+      "###########...######",
+      "#...........v#.#####",
+      "#o...b#..#..##.kkkk#",
+      ".....#b.#v..........",
+      "#v##.........#..####",
+      "####........#v.###o#",
+      "....pm..............",
+      "#..............#####",
+      ".................#~~",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
