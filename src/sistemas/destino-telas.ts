@@ -13,6 +13,7 @@
 //      dest:cofre (menu: resgatar um Destino pago do personagem anterior, permanentes.ts)
 
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
+import { girando, revelarEDepois } from "./revelacao.ts";
 import { transacao } from "../data/banco.ts";
 import {
   DESTINOS, FRAGMENTOS_POR_ROLL, ORDEM_DAS_RARIDADES, PRECO_DO_PACOTE, PRECO_DO_ROLL, PRECO_DO_SLOT, RARIDADES, RARIDADES_COM_PITY,
@@ -364,14 +365,10 @@ export async function tratarDestino(i: Interaction): Promise<boolean> {
     await i.deferUpdate();
     const r = revelarNascimento(u);
     if (!r.ok) return void (await i.editReply(edicao(await telaDestinos(u, cor, { tipo: "erro", frase: r.erro })))), true;
-    const gif = await revelacaoDe([r.destino], "O seu Destino de nascimento...");
     const frase = `O seu Destino é **${r.destino.emoji} ${r.destino.nome}** (${RARIDADES[r.destino.raridade].nome})!`;
-    const seguir = faltamDotesDeNascimento(u)
-      ? botao({ id: "dote:nascer", rotulo: "Agora os 2 Dotes", emoji: "🧩", estilo: ButtonStyle.Success })
-      : botao({ id: "dest:meu", rotulo: "Ver o meu Destino", emoji: "📜", estilo: ButtonStyle.Success });
-    if (gif) {
-      await i.editReply(edicao(cartao(cor, [imagem("attachment://revelacao.gif", frase), texto(`${frase}\n${r.destino.texto}`), linha(seguir)], { anexos: [new AttachmentBuilder(gif, { name: "revelacao.gif" })], efemera: true, modulo: "destino" })));
-    } else await i.editReply(edicao(await telaMeuDestino(u, cor, true, { tipo: "sucesso", frase })));
+    // Primeiro o GIF sozinho, depois a carta (o botão dos 2 Dotes de nascimento está nela). revelacao.ts
+    const [, gif] = await Promise.all([girando(i, cor, "O seu Destino de nascimento..."), revelacaoDe([r.destino], "O seu Destino de nascimento...")]);
+    await revelarEDepois(i, cor, gif, frase, telaMeuDestino(u, cor, true, { tipo: "sucesso", frase }));
     return true;
   }
 
@@ -381,8 +378,9 @@ export async function tratarDestino(i: Interaction): Promise<boolean> {
     await i.deferUpdate();
     const r = rolarDestinos(u, pag);
     if (!r.ok) return void (await i.editReply(edicao(await telaDestinos(u, cor, { tipo: "erro", frase: r.erro })))), true;
-    const gif = await revelacaoDe(r.opcoes);
-    await i.editReply(edicao(await telaPendente(u, cor, undefined, gif)));
+    // Primeiro o GIF sozinho, depois a escolha (pedido do dono: "nunca os 2 juntos"; revelacao.ts).
+    const [, gif] = await Promise.all([girando(i, cor, r.opcoes.length > 1 ? "Dez estrelas caindo..." : "O destino está se escrevendo..."), revelacaoDe(r.opcoes)]);
+    await revelarEDepois(i, cor, gif, `Revelação: ${r.opcoes.map((d) => d.nome).join(", ")}`, telaPendente(u, cor));
     return true;
   }
   if (acao === "d" || acao === "dp" || acao === "dps") {

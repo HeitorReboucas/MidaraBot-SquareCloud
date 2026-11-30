@@ -515,7 +515,7 @@ export async function animarRevelacao(rv: Revelacao): Promise<Buffer | null> {
     for (let q = 0; q < total; q += 8) quadros.push(...(await Promise.all(Array.from({ length: Math.min(8, total - q) }, (_, n) => quadro(q + n)))));
     // Cada quadro dura 70 ms; o último fica 4 s (o GIF toca uma vez).
     const delay = quadros.map((_, i) => (i === quadros.length - 1 ? 4000 : 70));
-    return await sharp(quadros, { join: { animated: true } }).gif({ delay, loop: 1, effort: 1, dither: 0 }).toBuffer();
+    return await sharp(quadros, { join: { animated: true } }).gif({ delay, loop: 1, effort: 1, dither: 0, colours: 128 }).toBuffer();
   } catch (e) {
     console.error("Animação do Destino:", e);
     return null;
@@ -625,7 +625,7 @@ export async function animarPacote(cartas: readonly CartaNaTela[], melhor: numbe
     const quadros: Buffer[] = [];
     for (let q = 0; q < total; q += 8) quadros.push(...(await Promise.all(Array.from({ length: Math.min(8, total - q) }, (_, n) => quadro(q + n)))));
     const delay = quadros.map((_, i) => (i === quadros.length - 1 ? 4000 : 70));
-    return await sharp(quadros, { join: { animated: true } }).gif({ delay, loop: 1, effort: 1, dither: 0 }).toBuffer();
+    return await sharp(quadros, { join: { animated: true } }).gif({ delay, loop: 1, effort: 1, dither: 0, colours: 128 }).toBuffer();
   } catch (e) {
     console.error("Animação do pacote de Destinos:", e);
     return null;

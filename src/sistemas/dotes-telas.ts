@@ -12,6 +12,7 @@
 //      dote:ess | dote:nascer | dote:nasc (menu) | dote:resortear
 
 import { AttachmentBuilder, ButtonStyle, ContainerBuilder, MessageFlags, type Interaction } from "discord.js";
+import { girando, revelarEDepois } from "./revelacao.ts";
 import { animarRevelacao } from "../ui/destino-imagem.ts";
 import { colecao, transacao } from "../data/banco.ts";
 import {
@@ -308,20 +309,16 @@ export async function tratarDotes(i: Interaction): Promise<boolean> {
       const r = abrirCaixa(u);
       if (!r.ok) return void (await i.editReply(edicao(await telaDotes(u, cor, ruim(r.erro))))), true;
       if (r.escolha) return void (await i.editReply(edicao(await telaEscolha(u, cor, ok("Filho da Fortuna: a caixa abriu 2. Fique com 1."))))), true;
-      const tela = edicao(await telaDotes(u, cor, r.repetido
-        ? { tipo: "info", frase: `Saiu **${r.dote!.emoji} ${r.dote!.nome}**, que você já tem: virou 1 Essência.` }
-        : ok(`Saiu **${r.dote!.emoji} ${r.dote!.nome}**! Ele entrou na sua coleção.`)));
       // A caixa abrindo em GIF (pedido do dono, 30/11/2026: "tudo gacha podia ter animação"): o brilho pelo custo do Dote.
+      // Primeiro o GIF sozinho, depois a tela dos Dotes com o recado ("nunca os 2 juntos"; revelacao.ts).
       const d = r.dote!;
-      const gif = await animarRevelacao({
+      const [, gif] = await Promise.all([girando(i, cor, "A caixa está abrindo..."), animarRevelacao({
         emoji: d.emoji, nome: d.nome, raridade: d.custo >= 4 ? "epico" : d.custo === 3 ? "raro" : "incomum", selo: `${d.custo} PD`,
         antes: "A caixa está abrindo...", titulo: r.repetido ? "REPETIDO: +1 ESSÊNCIA" : `${d.nome.toUpperCase()}!`, sub: CATEGORIAS_DE_DOTE[d.categoria].nome,
-      });
-      if (gif) {
-        tela.components = [new ContainerBuilder().setAccentColor(cor).addMediaGalleryComponents(imagem("attachment://caixa.gif", `A Caixa de Dotes abriu: ${d.nome}`)), ...tela.components];
-        tela.files = [new AttachmentBuilder(gif, { name: "caixa.gif" }), ...(tela.files ?? [])];
-      }
-      await i.editReply(tela);
+      })]);
+      await revelarEDepois(i, cor, gif, `A Caixa de Dotes abriu: ${d.nome}`, telaDotes(u, cor, r.repetido
+        ? { tipo: "info", frase: `Saiu **${d.emoji} ${d.nome}**, que você já tem: virou 1 Essência.` }
+        : ok(`Saiu **${d.emoji} ${d.nome}**! Ele entrou na sua coleção.`)), "caixa.gif");
       return true;
     }
     case "ess": {

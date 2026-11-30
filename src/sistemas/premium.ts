@@ -11,7 +11,8 @@
 //
 // IDs: prem:abrir | prem:r:<raca|potencial|atributo> | prem:attr (menu do atributo) | prem:d:<novo|atual>
 
-import { AttachmentBuilder, ButtonStyle, ContainerBuilder, MessageFlags, type Interaction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, MessageFlags, type ButtonInteraction, type Interaction, type StringSelectMenuInteraction } from "discord.js";
+import { girando, revelarEDepois } from "./revelacao.ts";
 import { desenharFolheto, type Folheto } from "../ui/folheto-imagem.ts";
 import { animarRevelacao } from "../ui/destino-imagem.ts";
 import { botaoDoGuia } from "../guias/atalho.ts";
@@ -501,14 +502,10 @@ export async function tratarPremium(i: Interaction): Promise<boolean> {
     await i.deferUpdate();
     const r = rolarPremium(u, tipo, atributo);
     if (!r.ok) return trocar(telaSecao(u, secaoDo(tipo), { tipo: "erro", frase: r.erro }));
-    // A revelação (GIF) em cima e o ATUAL × NOVO embaixo.
-    const [gif, tela] = await Promise.all([revelacaoDoRoll(u), telaPremium(u)]);
-    const p = edicao(tela);
-    if (gif) {
-      p.components = [new ContainerBuilder().setAccentColor(COR.personagens).addMediaGalleryComponents(imagem("attachment://revelacao.gif", "A revelação do roll")), ...p.components];
-      p.files = [webp(gif, "revelacao.gif"), ...(p.files ?? [])];
-    }
-    await i.editReply(p);
+    // Primeiro o GIF sozinho, depois o ATUAL × NOVO (pedido do dono: "nunca os 2 juntos"; revelacao.ts).
+    const clique = i as ButtonInteraction | StringSelectMenuInteraction;
+    const [, gif] = await Promise.all([girando(clique, COR.personagens, "Sorteando..."), revelacaoDoRoll(u)]);
+    await revelarEDepois(clique, COR.personagens, gif, "A revelação do roll", telaPremium(u));
   };
   if (acao === "r") {
     if (!ehProduto(arg ?? "")) return true;

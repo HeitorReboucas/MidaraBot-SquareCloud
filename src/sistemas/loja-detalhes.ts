@@ -7,7 +7,9 @@
 //   🎲 Potencial e 🎫 Bilhetes: o que fazem, com os números.
 // Tudo em IMAGEM (pedido do dono, 30/11/2026): Destinos, Dotes, potencial e bilhetes no FOLHETO (ui/folheto-imagem.ts), com
 // os menus e botões embaixo; se o desenho falhar, volta o texto.
-// Daqui a pessoa vai direto para a tela de rolar (🌠 Destinos, 🧩 Dotes, /premium) e para o guia.
+// TODA tela de detalhe termina IGUAL (pedido do dono, 30/11/2026: "tem tela que dá pra comprar direto e outras não, vamos
+// padronizar"): o botão verde leva à tela onde aquilo se COMPRA (🌠 Destinos, 🧩 Dotes, e as seções 🧬/🎲/🎫 do /premium, com
+// saldo, vales e preço), depois ↩️ (só nas telas de dentro) e o ❓ guia; embaixo, o menu "Ver outro…". `rodape` monta isso.
 //
 // IDs: lojad:menu (menu do painel) | lojad:v:<destino|dotes|raca|potencial|bilhetes> | lojad:d (menu: um Destino)
 //      lojad:c (menu: uma categoria de Dote)
@@ -47,6 +49,23 @@ const n = (x: number) => x.toLocaleString("pt-BR");
 const pct = (x: number) => `${x.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
 const voltar = (a: Assunto, rotulo: string, emoji: string) => botao({ id: `lojad:v:${a}`, rotulo, emoji });
 const outros = (agora: Assunto) => menu("lojad:menu", "🔎 Ver outro…", ASSUNTOS.filter((a) => a.valor !== agora).map((a) => ({ ...a })));
+/** O botão verde de cada assunto: abre a tela onde ele se compra (a mesma do /premium, com saldo e vales). */
+const COMPRAR: Record<Assunto, { id: string; rotulo: string; emoji: string }> = {
+  destino: { id: "dest:inicio", rotulo: "Rolar Destinos", emoji: "🌠" },
+  dotes: { id: "dote:ver", rotulo: "Abrir a Caixa de Dotes", emoji: "🧩" },
+  raca: { id: "prem:sec:raca", rotulo: "Rolar raça", emoji: "🧬" },
+  potencial: { id: "prem:sec:pot", rotulo: "Rolar potencial", emoji: "🎲" },
+  bilhetes: { id: "prem:sec:bil", rotulo: "Comprar bilhetes", emoji: "🎫" },
+};
+const GUIA: Record<Assunto, string> = { destino: "destinos", dotes: "dotes", raca: "racas", potencial: "premium", bilhetes: "premium" };
+/** O fim padrão de toda tela de detalhe: [comprar] [↩️ voltar, se for tela de dentro] [❓ guia] e o menu "Ver outro…". */
+const rodape = (a: Assunto, volta?: ReturnType<typeof botao>): Filho[] => {
+  const c = COMPRAR[a];
+  return [
+    linha(botao({ ...c, estilo: ButtonStyle.Success }), ...(volta ? [volta] : []), botaoDoGuia(GUIA[a], `lojad:v:${a}`)),
+    outros(a),
+  ];
+};
 const tela = (filhos: readonly Filho[], anexos: AttachmentBuilder[] = []) => cartao(COR_DA_LOJA, filhos, { efemera: true, modulo: "premium", anexos });
 
 /**
@@ -112,8 +131,7 @@ async function telaDosDestinos(): Promise<Payload> {
   ], [
     menu("lojad:d", `🟢🔵 Ver um Destino: Incomum e Raro (${comuns.length})`, comuns.map(opcao)),
     menu("lojad:d:2", `🟣🟡🔴 Ver um Destino: Épico, Lendário e Mítico (${raros.length})`, raros.map(opcao)),
-    linha(botao({ id: "dest:inicio", rotulo: "Rolar Destinos", emoji: "🌠", estilo: ButtonStyle.Success }), botaoDoGuia("destinos", "lojad:v:destino")),
-    outros("destino"),
+    ...rodape("destino"),
   ]);
 }
 
@@ -128,7 +146,7 @@ async function telaDeUmDestino(chave: string): Promise<Payload> {
   });
   return tela([
     imagem("attachment://destino.webp", `${d.nome} (${RARIDADES[d.raridade].nome}): ${d.texto}`.slice(0, 1000)),
-    linha(voltar("destino", "Todos os Destinos", "↩️"), botao({ id: "dest:inicio", rotulo: "Rolar Destinos", emoji: "🌠", estilo: ButtonStyle.Success })),
+    ...rodape("destino", voltar("destino", "Todos os Destinos", "↩️")),
   ], [new AttachmentBuilder(png, { name: "destino.webp" })]);
 }
 
@@ -164,8 +182,7 @@ async function telaDosDotes(): Promise<Payload> {
     texto(`Dotes são talentos que o personagem coleciona e equipa: até **${n(MAXIMO_DE_DOTES)} ao mesmo tempo**, cada um custando PD (pontos de Dote, que sobem com o nível).`),
   ], [
     menu("lojad:c", "📂 Ver os Dotes de uma categoria", CATEGORIAS.map(([c, x]) => ({ valor: c, rotulo: x.nome, emoji: x.emoji, descricao: `${dotesDa(c).length} Dotes, com o efeito e o custo de cada um` }))),
-    linha(botao({ id: "dote:ver", rotulo: "Meus Dotes e a Caixa", emoji: "🧩", estilo: ButtonStyle.Success }), botaoDoGuia("dotes", "lojad:v:dotes")),
-    outros("dotes"),
+    ...rodape("dotes"),
   ]);
 }
 
@@ -178,7 +195,7 @@ async function telaDeUmaCategoria(cat: CategoriaDeDote): Promise<Payload> {
   return tela([
     imagem("attachment://dotes.webp", `${c.nome}: ${lista_.map((x) => `${x.nome} (${x.custo} PD): ${x.texto}`).join(" ")}`.slice(0, 1000)),
     menu("lojad:c", "📂 Ver outra categoria", CATEGORIAS.filter(([k]) => k !== cat).map(([k, x]) => ({ valor: k, rotulo: x.nome, emoji: x.emoji }))),
-    linha(voltar("dotes", "Dotes", "↩️"), botao({ id: "dote:ver", rotulo: "Meus Dotes e a Caixa", emoji: "🧩", estilo: ButtonStyle.Success })),
+    ...rodape("dotes", voltar("dotes", "Todos os Dotes", "↩️")),
   ], [new AttachmentBuilder(png, { name: "dotes.webp" })]);
 }
 
@@ -193,8 +210,7 @@ async function telaDasRacas(): Promise<Payload> {
     return tela([
       imagem("attachment://racas.webp", RACAS.map((r) => `${r.nome}: ${pct(r.chance)} → ${pct(premium[r.chave] ?? r.chance)}; ${r.vantagens.map((v) => `${v.nome} (${v.texto})`).join(", ")}; ${r.desvantagem.nome} (${r.desvantagem.texto})`).join(". ").slice(0, 1000)),
       texto(`-# ${PRODUTOS.raca.emoji} **${PRODUTOS.raca.nome}**: chances normais ・ ${PRODUTOS.raca_premium.emoji} **${PRODUTOS.raca_premium.nome}**: Humano cai para ${pct(premium.humano ?? 0)}. Você escolhe a nova ou a atual; raça nova devolve todos os pontos e a idade entra na faixa dela.`),
-      linha(botao({ id: "prem:abrir", rotulo: "Abrir o /premium", emoji: "💎", estilo: ButtonStyle.Success }), botaoDoGuia("racas", "lojad:v:raca")),
-      outros("raca"),
+      ...rodape("raca"),
     ], [new AttachmentBuilder(png, { name: "racas.webp" })]);
   } catch (e) {
     console.error("Loja (raças em imagem):", e);
@@ -207,8 +223,7 @@ async function telaDasRacas(): Promise<Payload> {
       ...r.vantagens.map((v) => `${v.emoji} ${v.nome}: ${v.texto}`),
       `⚠️ ${r.desvantagem.nome}: ${r.desvantagem.texto}`,
     ].join("\n"))),
-    linha(botao({ id: "prem:abrir", rotulo: "Abrir o /premium", emoji: "💎", estilo: ButtonStyle.Success }), botaoDoGuia("racas", "lojad:v:raca")),
-    outros("raca"),
+    ...rodape("raca"),
   ]);
 }
 
@@ -239,8 +254,7 @@ async function telaDoPotencial(): Promise<Payload> {
     secao(PRODUTOS.potencial.emoji, `${PRODUTOS.potencial.nome} ・ 💎 ${n(PRODUTOS.potencial.preco)}`, `${PRODUTOS.potencial.texto}.`),
     secao(PRODUTOS.atributo.emoji, `${PRODUTOS.atributo.nome} ・ 💎 ${n(PRODUTOS.atributo.preco)}`, `${PRODUTOS.atributo.texto}.`),
   ], [
-    linha(botao({ id: "prem:abrir", rotulo: "Abrir o /premium", emoji: "💎", estilo: ButtonStyle.Success }), botaoDoGuia("premium", "lojad:v:potencial")),
-    outros("potencial"),
+    ...rodape("potencial"),
   ]);
 }
 
@@ -271,8 +285,7 @@ async function telaDosBilhetes(): Promise<Payload> {
     divisoria(),
     ...bilhetes.map(({ it, preco }) => secao(it.emoji, `${it.nome} ・ 💎 ${n(preco)}`, `${it.efeito}.`)),
   ], [
-    linha(botao({ id: "prem:abrir", rotulo: "Abrir o /premium", emoji: "💎", estilo: ButtonStyle.Success }), botaoDoGuia("premium", "lojad:v:bilhetes")),
-    outros("bilhetes"),
+    ...rodape("bilhetes"),
   ]);
 }
 
