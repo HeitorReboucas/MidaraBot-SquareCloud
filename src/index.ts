@@ -31,6 +31,8 @@ import { tratarMontagem } from "./sistemas/montagem.ts";
 import { tratarMesa } from "./sistemas/mesa.ts";
 import { tratarPontos } from "./sistemas/pontos.ts";
 import { tratarPremium } from "./sistemas/premium.ts";
+import { tratarDestino } from "./sistemas/destino-telas.ts";
+import { tratarDotes } from "./sistemas/dotes-telas.ts";
 import { pagarConquistasAntigas } from "./sistemas/missoes.ts";
 import { tratarBanco } from "./sistemas/banco.ts";
 import { tratarInvestir } from "./sistemas/investir-telas.ts";
@@ -65,7 +67,8 @@ import { pegarTrava } from "./sistemas/instancia.ts";
 import { ligarAtividade } from "./atividade/servidor.ts";
 import { tratarDiversaoEmDupla, tratarLazer } from "./sistemas/lazer.ts";
 import { tratarBandejao } from "./sistemas/bandejao.ts";
-import { tratarPagamento } from "./sistemas/pagamentos.ts";
+import { rotinaDosPagamentos, tratarPagamento } from "./sistemas/pagamentos.ts";
+import { aoAvisoDeBoost, aoMudarBooster, contarBoostersAtuais, garantirCanalDeBoosts } from "./sistemas/boosts.ts";
 import { aoEntrar, aoSair } from "./sistemas/entradas.ts";
 import { avisarSubidaDeNivel } from "./sistemas/aviso-de-nivel.ts";
 
@@ -169,6 +172,13 @@ client.once(Events.ClientReady, async (c) => {
   const rodarMoradias = () => rotinaDasMoradias(guild).catch((e) => console.error("Moradias:", e));
   await rodarMoradias();
   setInterval(rodarMoradias, DEZ_MINUTOS);
+  // 🚀 Boosts: o 🚀・boosts recebe os avisos de boost do Discord (se o servidor não tem canal de sistema) e quem já impulsiona é contado.
+  await garantirCanalDeBoosts(guild).catch((e) => console.error("Boosts (canal de sistema):", e));
+  void contarBoostersAtuais(guild).catch((e) => console.error("Boosts (contagem):", e));
+  // 💳 Pix da Onyra (Mercado Pago): de minuto em minuto, os abertos pagos são creditados e os vencidos fecham.
+  const rodarPagamentos = () => rotinaDosPagamentos(guild).catch((e) => console.error("Pagamentos:", e));
+  await rodarPagamentos();
+  setInterval(rodarPagamentos, 60 * 1000);
   // MiFans: assinaturas vencidas renovam (ou acabam, e a pessoa sai do tópico).
   const rodarFans = () => rotinaDoFans(guild).catch((e) => console.error("MiFans:", e));
   await rodarFans();
@@ -215,6 +225,8 @@ client.once(Events.ClientReady, async (c) => {
 });
 
 client.on(Events.MessageCreate, (m) => {
+  // 🚀 Aviso de boost do Discord: vira o cartão do 🚀・boosts (boosts.ts).
+  aoAvisoDeBoost(m).catch((e) => console.error("Boosts:", e));
   registrarMensagem(m).catch((e) => console.error("Atividade:", e));
   registrarRP(m)
     .then((r) => {
@@ -227,6 +239,7 @@ client.on(Events.MessageCreate, (m) => {
 
 client.on(Events.GuildMemberAdd, (m) => { aoEntrar(m).catch((e) => console.error("Entrada:", e)); });
 client.on(Events.GuildMemberRemove, (m) => { aoSair(m).catch((e) => console.error("Saída:", e)); });
+client.on(Events.GuildMemberUpdate, (antes, depois) => { aoMudarBooster(antes, depois).catch((e) => console.error("Boosts:", e)); });
 
 client.on(Events.InteractionCreate, async (interaction) => {
   try {
@@ -247,6 +260,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarPontos(interaction)) return;
     if (await tratarPagamento(interaction)) return;
     if (await tratarPremium(interaction)) return;
+    if (await tratarDestino(interaction)) return;
+    if (await tratarDotes(interaction)) return;
     if (await tratarBanco(interaction)) return;
     if (await tratarInvestir(interaction)) return;
     if (await tratarTrabalho(interaction)) return;

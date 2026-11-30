@@ -32,6 +32,8 @@ export const PROTEGIDAS = new Set([
   "lancamentos", "registros", "economia", "caixas", "migracoes", "cotacoes", "noticias", "empresas-abertas", "paineis-lojas",
   "moradias-categorias", "geral", "repasses", "folha", "lojas-config", "vendas", "reposicoes", "instancia", "premium", "pagamentos", "pagamentos-compradores", "premium-config",
   "contas-admin", // a marca de conta de admin (conta-admin.ts): resetar o personagem não tira
+  "destino-conta", "dotes-conta", // pity, Fragmentos, Arquivo e Essência (destino.ts, dotes.ts): pagos com Onyra, são da CONTA
+  "boosters", // os boosts contados da PESSOA (boosts.ts): base das recompensas de booster
   "recepcao", // quando a PESSOA entrou e saiu do servidor (não é do personagem: o "De volta" da recepção)
 ]);
 /**

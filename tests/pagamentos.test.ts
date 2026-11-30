@@ -35,3 +35,63 @@ test("a tabela dos pacotes cabe no container", async () => {
   const t = G.telaDosPacotes("ana");
   assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);
 });
+
+test("Pix do Mercado Pago: credita só aprovado com o valor certo; vence depois do prazo; estorno avisa uma vez", () => {
+  const agora = 1_000_000_000_000;
+  const p = { usuario: "cai", pacote: "p650" as const, status: "aberto" as const, abertoEm: agora, mp: "123", expiraEm: agora + 30 * 60_000 };
+  assert.equal(G.decidir(p, { status: "approved", valor: 11.9 }, agora), "creditar");
+  assert.equal(G.decidir(p, { status: "approved", valor: 5.9 }, agora), "esperar", "valor errado não credita");
+  assert.equal(G.decidir(p, { status: "pending", valor: 11.9 }, agora), "esperar");
+  assert.equal(G.decidir(p, { status: "pending", valor: 11.9 }, agora + 31 * 60_000), "esperar", "folga de 2 min");
+  assert.equal(G.decidir(p, { status: "pending", valor: 11.9 }, agora + 33 * 60_000), "fechar");
+  assert.equal(G.decidir(p, { status: "cancelled", valor: 11.9 }, agora), "fechar");
+  const pago = { ...p, status: "pago" as const };
+  assert.equal(G.decidir(pago, { status: "approved", valor: 11.9 }, agora), "esperar");
+  assert.equal(G.decidir(pago, { status: "refunded", valor: 11.9 }, agora), "estorno");
+  assert.equal(G.decidir({ ...pago, estornado: true }, { status: "refunded", valor: 11.9 }, agora), "esperar");
+});
+
+test("Pix automático: confirmar pelo Mercado Pago credita uma vez; vencido não credita", () => {
+  G.PAGAMENTOS.gravar("t4", { usuario: "dani", pacote: "p300", status: "aberto", abertoEm: Date.now(), mp: "9" });
+  assert.ok(G.confirmarPagamento("t4", G.AUTOMATICO).ok);
+  assert.equal(G.confirmarPagamento("t4", G.AUTOMATICO).ok, false);
+  assert.equal(gemasDe("dani"), 300 * G.BONUS_DA_PRIMEIRA);
+  G.PAGAMENTOS.gravar("t5", { usuario: "eli", pacote: "p300", status: "aberto", abertoEm: Date.now(), mp: "10" });
+  const r = G.recusarPagamento("t5", G.AUTOMATICO, "O Pix venceu sem pagamento.", Date.now(), "expirado");
+  assert.ok(r.ok && r.p.status === "expirado");
+  assert.equal(G.confirmarPagamento("t5", G.AUTOMATICO).ok, false);
+  assert.equal(gemasDe("eli"), 0);
+});
+
+test("assinatura do aviso do Mercado Pago e a data no horário de Brasília", async () => {
+  const { assinaturaValida, dataDoMP } = await import("../src/sistemas/mercadopago.ts");
+  const { createHmac } = await import("node:crypto");
+  const v1 = createHmac("sha256", "segredo").update("id:123;request-id:abc;ts:1700;").digest("hex");
+  assert.ok(assinaturaValida(`ts=1700,v1=${v1}`, "abc", "123", "segredo"));
+  assert.equal(assinaturaValida(`ts=1700,v1=${v1}`, "abc", "124", "segredo"), false);
+  assert.equal(assinaturaValida(undefined, "abc", "123", "segredo"), false);
+  assert.ok(assinaturaValida(undefined, undefined, "123", undefined), "sem segredo configurado, aceita (a API é consultada)");
+  assert.equal(dataDoMP(Date.UTC(2026, 10, 30, 18, 0, 0)), "2026-11-30T15:00:00.000-03:00");
+});
+
+test("o painel da loja premium cabe no container", async () => {
+  const { medirV2, foraDosLimitesV2 } = await import("../src/ui/container.ts");
+  const { LOJA } = await import("../src/mensagens/loja.ts");
+  const ctx = { c: (k: string) => `<#${k}>`, r: (k: string) => `<@&${k}>` };
+  for (const fn of Object.values(LOJA)) {
+    const t = await fn(ctx);
+    assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);
+  }
+});
+
+test("boosts: cada aviso soma um; parar de impulsionar zera os ativos e guarda o total", async () => {
+  const B = await import("../src/sistemas/boosts.ts");
+  assert.equal(B.contarBoost("fe", 1).ativos, 1);
+  const dois = B.contarBoost("fe", 2);
+  assert.equal(dois.ativos, 2);
+  assert.equal(dois.desde, 1, "desde o primeiro");
+  const parou = B.pararDeImpulsionar("fe");
+  assert.equal(parou.ativos, 0);
+  assert.equal(parou.total, 2);
+  assert.equal(parou.desde, null);
+});

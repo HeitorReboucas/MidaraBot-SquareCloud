@@ -642,6 +642,16 @@ Já funcionam (24/11/2026):
   dificuldade (dias até ela; topo de escada 200, nível 50 = 250) e pelos gastos (CEO, mansão, milhão 300); tudo ≈ 7.840. Paga **uma vez
   por pessoa, para sempre** (`pagas`, na coleção protegida: reset e troca não pagam de novo); as já ganhas foram pagas ao ligar
   (`pagarConquistasAntigas`). Conquista nova precisa de valor na tabela (o teste confere). **Bilhetes 2×** (pedido do dono, 27/11/2026; `ITENS_DA_LOJA` em premium.ts, 💎 250 cada, `src/sistemas/impulsos.ts`): 🌟 Bilhete 2× XP e 💴 Bilhete 2× Ganhos (o nome não pode ter "Mi-Yens": regra do dinheiro) vão para a MOCHILA e a pessoa ATIVA quando quiser (⏫ Ativar na ficha do item): 24 h, outro igual soma +24 h. 2× XP dobra o XP de RP (o teto de 25 mensagens continua) e o das missões; 2× Ganhos dobra o salário do turno e os Mi-Yens das missões, o extra saindo da RESERVA (sem reserva, só o normal). **Missões** também dão Onyra, valor BAIXO (pedido do dono): 10 na do dia e 50 na da semana (`ONYRA_DA_MISSAO`; era 2/10), no 🎁 Resgatar.
+  **💳 Comprar Onyra por Pix na hora** (pedido do dono, 30/11/2026; `src/sistemas/pagamentos.ts` + `mercadopago.ts`): 5 pacotes (R$ 5,90 a
+  89,90, 1ª compra em dobro); cada pedido gera um Pix NOVO no **Mercado Pago** (valor exato, vence em 30 min) num tópico privado do
+  💎・loja-premium, e a Onyra cai SOZINHA: o Mercado Pago avisa no site do bot (`POST /mercadopago` em atividade/servidor.ts) e a rotina
+  de 1 min confere os abertos; o bot SEMPRE consulta a API antes de creditar (`decidir`: aprovado + valor certo; vencido/cancelado fecha;
+  estorno depois de pago só avisa a equipe no 💳・pagamentos). 🔄 "Já paguei" confere na hora. Sem `MERCADOPAGO_ACCESS_TOKEN` (ou se a API
+  falhar), volta o Pix fixo conferido pela equipe. `.env`: `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_PUBLIC_KEY`, `MERCADOPAGO_WEBHOOK_URL`
+  e (opcional) `MERCADOPAGO_WEBHOOK_SECRET`. Categoria **💎 LOJA** (depois da CENTRAL): 💎・loja-premium (painel fixado + tópicos),
+  🚀・boosts (cartão de cada boost, `src/sistemas/boosts.ts`: o canal de sistema do servidor aponta para cá só com os avisos de boost, o
+  bot troca a mensagem do Discord pelo cartão e CONTA os boosts de cada pessoa na coleção protegida "boosters"; o Discord não avisa
+  quando alguém tira só um de vários boosts) e 🎁・recompensas-booster (ainda descrito: recompensas por 1, 2 e 3+ boosts, proposta com o dono).
 
 - **Mais telas em imagem** (pedido do dono, 27/11/2026: "faça todos"; todas deitadas, 1200 de largura, kit `painel-kit.ts`; o
   arquivo de `src/ui/` recebe os dados prontos e não lê sistema; desenho que falha volta à tela de texto onde é mensagem de canal):

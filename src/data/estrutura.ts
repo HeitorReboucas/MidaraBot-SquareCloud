@@ -236,6 +236,16 @@ export const CATEGORIAS: Categoria[] = [
     // O dono pode mudar de categoria à mão (25/11/2026): categoriaLivre, o montar não traz de volta.
     canal("comandos", "🤖", "comandos", "Use os comandos do bot aqui (digite /). 📌 Lista nos fixados.", { perfil: "aberto", categoriaLivre: true }),
   ]),
+  // Loja (pedido do dono, 30/11/2026): a Onyra por Pix na hora (Mercado Pago, src/sistemas/pagamentos.ts; o tópico de cada
+  // pagamento abre aqui) e as recompensas de quem impulsiona o servidor (ainda descritas: a proposta está com o dono).
+  categoria("loja", "💎", "LOJA", "お店", "leitura", [
+    div("loja", "Onyra"),
+    canal("loja_premium", "💎", "loja-premium", "Compre Onyra por Pix (cai na hora) e veja o que ela compra. 📌 Painel nos fixados.", { perfil: "ticket" }),
+    div("loja", "Boosters"),
+    // Cada boost vira um cartão aqui (src/sistemas/boosts.ts; o canal de sistema do servidor aponta para cá, só com os avisos de boost).
+    canal("boosts", "🚀", "boosts", "Cada boost do servidor aparece aqui. Obrigado a quem impulsiona ♡"),
+    canal("recompensas_boost", "🎁", "recompensas-booster", "Quem impulsiona o servidor ganha presentes. 📌 Como vai funcionar nos fixados."),
+  ]),
   categoria("personagens", "💌", "PERSONAGENS", "人物", "aberto", [
     // Ficha por botões (src/sistemas/ficha/): o membro não posta aqui, só no tópico privado dele.
     div("personagens", "Fichas"),

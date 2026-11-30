@@ -15,11 +15,14 @@
 //   POST /api/comecar          a tela inicial: Começar ({ com?: id } chama alguém da sala para cozinhar junto)
 //   POST /api/jogar            um clique ({ valor }), julgado pelo motor dos minigames
 //   GET  /api/imagem/<id>      o prato pronto do fim
+//   POST /mercadopago          o aviso de pagamento do Mercado Pago (o Pix da Onyra; src/sistemas/pagamentos.ts)
 //
 // Precisa no ambiente: DISCORD_CLIENT_ID e DISCORD_CLIENT_SECRET (OAuth2 do Developer Portal). Porta: PORT (a Square
 // Cloud define), senão ATIVIDADE_PORTA, senão 80. ATIVIDADE_DEMO=1 (só no `npm run atividade:demo`) libera o login de
 // mentira "demo" (e "demo:<nome>", outra pessoa de mentira, para testar a dupla em duas abas).
 
+import { avisoDoMercadoPago } from "../sistemas/pagamentos.ts";
+import { assinaturaValida } from "../sistemas/mercadopago.ts";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
@@ -208,6 +211,20 @@ export async function atender(req: IncomingMessage, res: ServerResponse): Promis
   if (metodo === "GET" && caminho.startsWith("/arte/")) {
     const b = await arte(caminho, url.searchParams);
     return b ? enviar(res, 200, b, "image/webp", "public, max-age=86400") : enviar(res, 404, "sem arte", "text/plain");
+  }
+
+  // 💳 O aviso do Mercado Pago (pagamentos.ts): responde 200 na hora e confere depois. O aviso não é prova: o bot consulta a API.
+  if (caminho === "/mercadopago" && metodo === "POST") {
+    const corpo = (await lerCorpo(req).catch(() => null)) as { type?: unknown; topic?: unknown; data?: { id?: unknown } } | null;
+    const tipo = String(corpo?.type ?? corpo?.topic ?? url.searchParams.get("type") ?? url.searchParams.get("topic") ?? "");
+    const id = String(corpo?.data?.id ?? url.searchParams.get("data.id") ?? url.searchParams.get("id") ?? "");
+    const h = (n: string) => { const v = req.headers[n]; return Array.isArray(v) ? v[0] : v; };
+    if (tipo === "payment" && id && !assinaturaValida(h("x-signature"), h("x-request-id"), url.searchParams.get("data.id") ?? id)) {
+      return json(res, 401, { erro: "assinatura" });
+    }
+    json(res, 200, { ok: true });
+    if (tipo === "payment" && id) avisoDoMercadoPago(id).catch((e) => console.error("Mercado Pago (aviso):", e));
+    return;
   }
 
   if (caminho === "/api/config" && metodo === "GET") {

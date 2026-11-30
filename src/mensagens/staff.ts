@@ -85,10 +85,10 @@ export const STAFF: Record<string, Fixa> = {
   staff_pagamentos: () =>
     tela("staff", ["💳", "Pagamentos", "Os pedidos de Onyra", "fita"], [
       secao("📲", "Como funciona", lista([
-        "A pessoa escolhe o pacote no **/premium → 💳 Comprar Onyra** e o bot abre um tópico privado no 🎫 suporte com o Pix",
-        "Cada pedido aparece aqui (aberto, pago ou recusado) e se atualiza sozinho",
-        "Confira o comprovante no tópico e aperte **✅ Confirmar pagamento** (credita a Onyra, a 1ª compra vem em dobro) ou **✖️ Recusar** (com motivo)",
-        "O QR do Pix: **/admin premium pix** (fica só no servidor, fora do Git)",
+        "A pessoa escolhe o pacote no 💎 loja-premium ou no **/premium → 💳 Comprar Onyra** e o bot abre um tópico privado com um **Pix só dela** (Mercado Pago, vale 30 min)",
+        "Pagou, a Onyra cai **sozinha** (a 1ª compra vem em dobro) e o tópico fecha. Pix não pago vence e fecha sozinho",
+        "Cada pedido aparece aqui (aberto, pago, vencido ou recusado) e se atualiza sozinho; estorno ou contestação do Mercado Pago chega aqui como aviso",
+        "Os botões **✅ Confirmar** e **✖️ Cancelar** do tópico ficam para emergência. Se o Mercado Pago cair na hora de gerar, vai o Pix fixo (**/admin premium pix**) e aí a equipe confere o comprovante",
       ], "coracao"), "Tudo também vai para o 📋 logs."),
     ]),
 

@@ -4,7 +4,14 @@
 // manda o comprovante no tópico; a equipe confere e aperta ✅ Confirmar (credita a Onyra, 📋 logs) ou ✖️ Recusar (com motivo).
 // Primeira compra confirmada de cada pessoa vem com Onyra em DOBRO. Um pagamento aberto por pessoa.
 //
-// IDs: prem:loja (tabela, em premium.ts) | pag:pacote (menu) | pag:ok:<topico> | pag:nao:<topico> | pagform:nao:<topico> (motivo)
+// 30/11/2026 (pedido do dono: "Pix na hora"): com o MERCADOPAGO_ACCESS_TOKEN, cada pedido gera um Pix NOVO no Mercado Pago
+// (mercadopago.ts), com o valor exato e prazo de 30 min, e a Onyra cai SOZINHA: o Mercado Pago avisa no site do bot e a rotina
+// de 1 min pergunta os abertos (`conferirNoMercadoPago`, o mesmo caminho dos dois). Sem comprovante e sem a equipe. O tópico
+// abre no 💎・loja-premium (categoria 💎 LOJA; sem ele, no 🎫・suporte). Se o Mercado Pago falhar na hora de gerar, cai no
+// Pix fixo conferido pela equipe, como antes. Os botões da equipe continuam como saída de emergência.
+//
+// IDs: prem:loja (tabela, em premium.ts) | pag:pacote (menu) | pag:ver:<topico> (Já paguei) | pag:ok:<topico> | pag:nao:<topico>
+// | pagform:nao:<topico> (motivo)
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -17,16 +24,17 @@ import { lerEstado } from "../data/estado.ts";
 import { aviso, botao, cartao, divisoria, imagem, linha, menu, secao, texto, titulo, type Payload } from "../ui/container.ts";
 import { lista } from "../ui/enfeites.ts";
 import { ehEquipe } from "./equipe.ts";
+import { cancelarPix, consultarPagamento, criarPix, mercadoPagoLigado } from "./mercadopago.ts";
 import { PREMIUM } from "./onyra.ts";
 import { registrar } from "./registro.ts";
 
 /** Os pacotes (pedido do dono: acessível para a maioria e ainda nichado; preços em reais, pagos por Pix). */
 export const PACOTES = [
-  { id: "p300", onyra: 300, preco: "R$ 5,90" },
-  { id: "p650", onyra: 650, preco: "R$ 11,90" },
-  { id: "p1400", onyra: 1_400, preco: "R$ 22,90" },
-  { id: "p3000", onyra: 3_000, preco: "R$ 44,90" },
-  { id: "p6500", onyra: 6_500, preco: "R$ 89,90" },
+  { id: "p300", onyra: 300, valor: 5.9, preco: "R$ 5,90" },
+  { id: "p650", onyra: 650, valor: 11.9, preco: "R$ 11,90" },
+  { id: "p1400", onyra: 1_400, valor: 22.9, preco: "R$ 22,90" },
+  { id: "p3000", onyra: 3_000, valor: 44.9, preco: "R$ 44,90" },
+  { id: "p6500", onyra: 6_500, valor: 89.9, preco: "R$ 89,90" },
 ] as const;
 export type IdDoPacote = (typeof PACOTES)[number]["id"];
 export const pacotePorId = (id: string) => PACOTES.find((p) => p.id === id) ?? null;
@@ -34,11 +42,19 @@ export const pacotePorId = (id: string) => PACOTES.find((p) => p.id === id) ?? n
 export const BONUS_DA_PRIMEIRA = 2;
 
 export interface Pagamento {
-  usuario: string; pacote: IdDoPacote; status: "aberto" | "pago" | "recusado"; abertoEm: number;
+  usuario: string; pacote: IdDoPacote; status: "aberto" | "pago" | "recusado" | "expirado"; abertoEm: number;
   /** Mensagens que o bot edita: a abertura no tópico e o log no 💳・pagamentos. */
   abertura?: string; log?: string;
+  /** `por` = quem confirmou (id da equipe) ou AUTOMATICO (o Pix do Mercado Pago). */
   por?: string; em?: number; onyra?: number; motivo?: string;
+  /** Pix do Mercado Pago: o id do pagamento lá, o copia e cola e quando vence. */
+  mp?: string; copiaECola?: string; expiraEm?: number;
+  /** O Mercado Pago devolveu o dinheiro depois de creditado (estorno ou contestação): a equipe já foi avisada. */
+  estornado?: boolean;
 }
+/** `por` de quem confirmou sozinho: o Pix do Mercado Pago. */
+export const AUTOMATICO = "mercadopago";
+const quem = (por?: string) => por === AUTOMATICO ? "Pix automático (Mercado Pago)" : `<@${por}>`;
 /** id = o tópico. Coleção em PROTEGIDAS (reset.ts): é registro de dinheiro real. */
 export const PAGAMENTOS = colecao<Pagamento>("pagamentos");
 const compradores = colecao<{ compras: number }>("pagamentos-compradores");
@@ -72,10 +88,27 @@ export function confirmarPagamento(topico: string, quem: string, agora = Date.no
     return { ok: true as const, p: novo };
   });
 }
-export function recusarPagamento(topico: string, quem: string, motivo: string, agora = Date.now()): Resultado<{ p: Pagamento }> {
-  const p = PAGAMENTOS.pegar(topico);
-  if (!p || p.status !== "aberto") return { ok: false, erro: "Esse pagamento já foi resolvido." };
-  return { ok: true, p: PAGAMENTOS.gravar(topico, { ...p, status: "recusado", por: quem, em: agora, motivo }) };
+export function recusarPagamento(topico: string, quem: string, motivo: string, agora = Date.now(), status: "recusado" | "expirado" = "recusado"): Resultado<{ p: Pagamento }> {
+  return transacao(() => {
+    const p = PAGAMENTOS.pegar(topico);
+    if (!p || p.status !== "aberto") return { ok: false as const, erro: "Esse pagamento já foi resolvido." };
+    return { ok: true as const, p: PAGAMENTOS.gravar(topico, { ...p, status, por: quem, em: agora, motivo }) };
+  });
+}
+
+/**
+ * O que fazer com um Pix do Mercado Pago, pelo que a API respondeu: creditar (aprovado e com o valor certo), fechar (recusado,
+ * cancelado, vencido), avisar o estorno ou esperar. Função pura, para o teste: quem chama já consultou a API.
+ */
+export function decidir(p: Pagamento, mp: { status: string; valor: number }, agora = Date.now()): "creditar" | "fechar" | "estorno" | "esperar" {
+  const pac = pacotePorId(p.pacote);
+  if (p.status === "pago") return (mp.status === "refunded" || mp.status === "charged_back") && !p.estornado ? "estorno" : "esperar";
+  if (p.status !== "aberto" || !pac) return "esperar";
+  if (mp.status === "approved") return Math.abs(mp.valor - pac.valor) < 0.005 ? "creditar" : "esperar";
+  if (mp.status === "rejected" || mp.status === "cancelled" || mp.status === "refunded" || mp.status === "charged_back") return "fechar";
+  // Pendente depois do prazo (+2 min de folga para um pagamento do último segundo chegar): vence.
+  if (p.expiraEm && agora > p.expiraEm + 2 * 60 * 1000) return "fechar";
+  return "esperar";
 }
 
 // ---------------- Telas ----------------
@@ -84,52 +117,66 @@ export function recusarPagamento(topico: string, quem: string, motivo: string, a
 export function telaDosPacotes(u: string): Payload {
   const primeira = ehPrimeiraCompra(u);
   return cartao("personagens", [
-    titulo("💳", "Comprar Onyra", "Pagamento por Pix, conferido pela equipe", "brilho"),
+    titulo("💳", "Comprar Onyra", mercadoPagoLigado() ? "Pix na hora: a Onyra cai sozinha" : "Pagamento por Pix, conferido pela equipe", "brilho"),
     divisoria(),
     secao("💎", "Pacotes", lista(PACOTES.map((p) => `💎 **${p.onyra.toLocaleString("pt-BR")}** ・ **${p.preco}**`), "coracao")),
     primeira ? aviso("info", `Primeira compra: a Onyra vem em **dobro** (×${BONUS_DA_PRIMEIRA}).`) : null,
-    texto("-# Escolha o pacote: o bot abre um tópico privado com você e a equipe, com o Pix. Pague, mande o comprovante lá e a equipe credita. Onyra não vira dinheiro nem se transfere."),
+    texto(mercadoPagoLigado()
+      ? "-# Escolha o pacote: o bot abre um tópico privado com um Pix só seu (QR e copia e cola, vale 30 min). Pagou, a Onyra cai sozinha em segundos. Onyra não vira dinheiro nem se transfere."
+      : "-# Escolha o pacote: o bot abre um tópico privado com você e a equipe, com o Pix. Pague, mande o comprovante lá e a equipe credita. Onyra não vira dinheiro nem se transfere."),
     menu("pag:pacote", "💳 Escolha o pacote", PACOTES.map((p) => ({
       valor: p.id, rotulo: `💎 ${p.onyra.toLocaleString("pt-BR")} por ${p.preco}`, emoji: "💎",
-      descricao: primeira ? `Primeira compra: vem 💎 ${(p.onyra * BONUS_DA_PRIMEIRA).toLocaleString("pt-BR")}` : "Pago por Pix",
+      descricao: primeira ? `Primeira compra: vem 💎 ${(p.onyra * BONUS_DA_PRIMEIRA).toLocaleString("pt-BR")}` : mercadoPagoLigado() ? "Pix na hora" : "Pago por Pix",
     }))),
   ], { efemera: true, modulo: "premium" });
 }
 
-const SITUACAO = { aberto: "⏳ Esperando o pagamento", pago: "✅ Pago e creditado", recusado: "✖️ Recusado" } as const;
+const SITUACAO = { aberto: "⏳ Esperando o pagamento", pago: "✅ Pago e creditado", recusado: "✖️ Recusado", expirado: "⌛ Pix vencido" } as const;
+const tipoDoCartao = (p: Pagamento) => p.status === "pago" ? "sucesso" as const : p.status === "aberto" ? "personagens" as const : "aviso" as const;
 
 function cartaoDoTopico(topico: string, p: Pagamento, comPix: boolean): Payload {
   const pac = pacotePorId(p.pacote)!;
-  const copia = CONFIG.pegar("pix")?.copiaECola;
+  const auto = Boolean(p.mp);
+  const copia = auto ? p.copiaECola : CONFIG.pegar("pix")?.copiaECola;
   const fechado = p.status !== "aberto";
-  return cartao(p.status === "pago" ? "sucesso" : p.status === "recusado" ? "aviso" : "personagens", [
+  return cartao(tipoDoCartao(p), [
     titulo("💳", `Pagamento #${topico.slice(-5)}`, SITUACAO[p.status], "fita"),
     texto(`<@${p.usuario}>, você pediu **💎 ${pac.onyra.toLocaleString("pt-BR")}** por **${pac.preco}**.${ehPrimeiraCompra(p.usuario) && !fechado ? ` Como é a sua primeira compra, vem em dobro: **💎 ${(pac.onyra * BONUS_DA_PRIMEIRA).toLocaleString("pt-BR")}**.` : ""}`),
-    !fechado ? secao("📲", "Como pagar", lista([
+    !fechado && auto ? secao("📲", "Como pagar", lista([
+      "No app do seu banco: **Pix → Ler QR code** ou **Pix copia e cola**, com o código abaixo",
+      `O valor já vem certo: **${pac.preco}**`,
+      "Pagou? A Onyra cai **sozinha** em alguns segundos e este tópico fecha. Não precisa mandar comprovante",
+      `Este Pix vence <t:${Math.floor((p.expiraEm ?? 0) / 1000)}:R>: depois disso, peça outro pelo /premium`,
+    ], "coracao")) : null,
+    !fechado && !auto ? secao("📲", "Como pagar", lista([
       `Pague **${pac.preco}** por Pix${comPix ? " (QR abaixo)" : ": a equipe manda o Pix aqui"}`,
       "Mande o **comprovante** (print) neste tópico",
       "A equipe confere e credita a Onyra (pode levar um tempinho)",
     ], "coracao")) : null,
     !fechado && comPix ? imagem("attachment://pix.png", "QR do Pix") : null,
     !fechado && copia ? texto(`-# Pix copia e cola:\n\`\`\`${copia}\`\`\``) : null,
-    p.status === "pago" ? aviso("sucesso", `Creditado: **💎 ${(p.onyra ?? 0).toLocaleString("pt-BR")}** por <@${p.por}>. Obrigado por apoiar o servidor! Use no /premium.`) : null,
-    p.status === "recusado" ? aviso("erro", `Recusado por <@${p.por}>: ${p.motivo}`) : null,
+    p.status === "pago" ? aviso("sucesso", `Creditado: **💎 ${(p.onyra ?? 0).toLocaleString("pt-BR")}** por ${quem(p.por)}. Obrigado por apoiar o servidor! Use no /premium.`) : null,
+    p.status === "recusado" ? aviso("erro", `Recusado por ${quem(p.por)}: ${p.motivo}`) : null,
+    p.status === "expirado" ? aviso("aviso", `${p.motivo} Quer ainda? Peça outro pelo /premium.`) : null,
+    !fechado && auto ? linha(botao({ id: `pag:ver:${topico}`, rotulo: "Já paguei: conferir agora", emoji: "🔄", estilo: ButtonStyle.Primary })) : null,
     linha(
       botao({ id: `pag:ok:${topico}`, rotulo: "Confirmar pagamento (equipe)", emoji: "✅", estilo: ButtonStyle.Success, desativado: fechado }),
-      botao({ id: `pag:nao:${topico}`, rotulo: "Recusar (equipe)", emoji: "✖️", estilo: ButtonStyle.Danger, desativado: fechado }),
+      botao({ id: `pag:nao:${topico}`, rotulo: auto ? "Cancelar (equipe)" : "Recusar (equipe)", emoji: "✖️", estilo: ButtonStyle.Danger, desativado: fechado }),
     ),
   ], { efemera: false });
 }
 
 function cartaoDoLog(topico: string, p: Pagamento): Payload {
   const pac = pacotePorId(p.pacote)!;
-  return cartao(p.status === "pago" ? "sucesso" : p.status === "recusado" ? "aviso" : "staff", [
+  return cartao(p.status === "aberto" ? "staff" : tipoDoCartao(p), [
     titulo("💳", `Pagamento #${topico.slice(-5)}`, SITUACAO[p.status], null),
     texto([
       `**Quem:** <@${p.usuario}> ・ **Pacote:** 💎 ${pac.onyra.toLocaleString("pt-BR")} por **${pac.preco}** ・ **Tópico:** <#${topico}>`,
-      `**Pedido:** <t:${Math.floor(p.abertoEm / 1000)}:f>`,
-      p.status === "pago" ? `**Creditado:** 💎 ${(p.onyra ?? 0).toLocaleString("pt-BR")} por <@${p.por}> em <t:${Math.floor((p.em ?? 0) / 1000)}:f>` : null,
-      p.status === "recusado" ? `**Recusado** por <@${p.por}> em <t:${Math.floor((p.em ?? 0) / 1000)}:f>: ${p.motivo}` : null,
+      `**Pedido:** <t:${Math.floor(p.abertoEm / 1000)}:f> ・ ${p.mp ? `**Pix automático** (Mercado Pago nº ${p.mp})` : "**Pix fixo** (a equipe confere)"}`,
+      p.status === "pago" ? `**Creditado:** 💎 ${(p.onyra ?? 0).toLocaleString("pt-BR")} por ${quem(p.por)} em <t:${Math.floor((p.em ?? 0) / 1000)}:f>` : null,
+      p.status === "recusado" ? `**Recusado** por ${quem(p.por)} em <t:${Math.floor((p.em ?? 0) / 1000)}:f>: ${p.motivo}` : null,
+      p.status === "expirado" ? `**Vencido** em <t:${Math.floor((p.em ?? 0) / 1000)}:f>: ${p.motivo}` : null,
+      p.estornado ? "⚠️ **O Mercado Pago devolveu este pagamento** (estorno ou contestação). A Onyra NÃO foi tirada: veja com /admin premium tirar." : null,
     ].filter(Boolean).join("\n")),
   ]);
 }
@@ -153,11 +200,81 @@ async function fechar(guild: Guild, topico: string, p: Pagamento) {
   const log = await canalDoLog(guild);
   if (log?.isTextBased() && p.log) await log.messages.edit(p.log, cartaoDoLog(topico, p)).catch(() => {});
   if (t?.isThread()) {
-    await t.send(cartao(p.status === "pago" ? "sucesso" : "aviso", [aviso(p.status === "pago" ? "sucesso" : "erro", p.status === "pago" ? `💎 ${(p.onyra ?? 0).toLocaleString("pt-BR")} creditados. Obrigado! ♡` : `Pagamento recusado: ${p.motivo}`)])).catch(() => {});
+    const fim = p.status === "pago" ? aviso("sucesso", `💎 ${(p.onyra ?? 0).toLocaleString("pt-BR")} creditados. Obrigado! ♡`)
+      : p.status === "expirado" ? aviso("aviso", `${p.motivo} Quer ainda? Peça outro pelo /premium.`)
+      : aviso("erro", `Pagamento recusado: ${p.motivo}`);
+    await t.send(cartao(tipoDoCartao(p), [fim])).catch(() => {});
     await t.setLocked(true).catch(() => {});
     await t.setArchived(true).catch(() => {});
   }
 }
+
+// ---------------- Mercado Pago ----------------
+
+/** O servidor (o site do bot recebe o aviso do Mercado Pago sem interação: precisa saber onde fechar o tópico). */
+let servidorDoBot: Guild | null = null;
+/** Pedidos sendo conferidos agora (o aviso e a rotina podem chegar juntos). */
+const conferindo = new Set<string>();
+
+/** Pergunta ao Mercado Pago como está o Pix deste pedido e age: credita, fecha, avisa o estorno ou espera. Devolve o pedido depois. */
+export async function conferirNoMercadoPago(guild: Guild, topico: string, agora = Date.now()): Promise<Pagamento | null> {
+  const p = PAGAMENTOS.pegar(topico);
+  if (!p?.mp || conferindo.has(topico)) return p;
+  conferindo.add(topico);
+  try {
+    const mp = await consultarPagamento(p.mp);
+    if (mp.referencia && mp.referencia !== topico) return p; // não é deste pedido
+    const pac = pacotePorId(p.pacote)!;
+    const acao = decidir(p, mp, agora);
+    if (acao === "creditar") {
+      const r = confirmarPagamento(topico, AUTOMATICO, agora);
+      if (!r.ok) return PAGAMENTOS.pegar(topico);
+      await registrar(guild, { quem: guild.client.user.id, alvo: r.p.usuario, sistema: "Premium", acao: "Pix pago (automático)", antes: `pedido de 💎 ${pac.onyra} (${pac.preco})`, depois: `+💎 ${r.p.onyra}`, motivo: `Mercado Pago nº ${p.mp}, tópico #${topico.slice(-5)}` });
+      await fechar(guild, topico, r.p);
+      return r.p;
+    }
+    if (acao === "fechar") {
+      const motivo = mp.status === "pending" ? "O Pix venceu sem pagamento." : `O Mercado Pago marcou o Pix como "${mp.status}".`;
+      const r = recusarPagamento(topico, AUTOMATICO, motivo, agora, "expirado");
+      if (!r.ok) return PAGAMENTOS.pegar(topico);
+      if (mp.status === "pending") await cancelarPix(p.mp);
+      await fechar(guild, topico, r.p);
+      return r.p;
+    }
+    if (acao === "estorno") {
+      const novo = PAGAMENTOS.gravar(topico, { ...p, estornado: true });
+      const log = await canalDoLog(guild);
+      if (log?.isTextBased() && p.log) await log.messages.edit(p.log, cartaoDoLog(topico, novo)).catch(() => {});
+      if (log?.isSendable()) await log.send(cartao("aviso", [aviso("aviso", `O Mercado Pago **devolveu** o pagamento de <@${p.usuario}> (💎 ${p.onyra ?? 0}, tópico <#${topico}>): ${mp.status}. A Onyra continua com a pessoa: decida e use /admin premium tirar se for o caso.`)])).catch(() => {});
+      return novo;
+    }
+    return p;
+  } finally {
+    conferindo.delete(topico);
+  }
+}
+
+/** O aviso do Mercado Pago (POST /mercadopago): só olha pedidos NOSSOS (o id tem que estar num pedido); o resto é ignorado. */
+export async function avisoDoMercadoPago(idDoMP: string): Promise<void> {
+  const guild = servidorDoBot;
+  if (!guild || !/^\d{1,20}$/.test(idDoMP)) return;
+  const achado = PAGAMENTOS.todos().find(([, p]) => p.mp === idDoMP && (p.status === "aberto" || (p.status === "pago" && !p.estornado)));
+  if (achado) await conferirNoMercadoPago(guild, achado[0]);
+}
+
+/** Rotina de 1 min: pergunta os Pix abertos (cobre o aviso que não chegou) e fecha os vencidos. */
+export async function rotinaDosPagamentos(guild: Guild, agora = Date.now()): Promise<void> {
+  servidorDoBot = guild;
+  if (!mercadoPagoLigado()) return;
+  for (const [topico, p] of PAGAMENTOS.todos()) {
+    if (p.status !== "aberto" || !p.mp) continue;
+    await conferirNoMercadoPago(guild, topico, agora).catch((e) => console.error(`Pagamento ${topico}:`, e));
+  }
+}
+
+/** Onde os tópicos de pagamento abrem: o 💎・loja-premium; sem ele, o 🎫・suporte. */
+const canalDosTopicos = () => lerEstado().canais.loja_premium ?? lerEstado().canais.suporte;
+const ultimaConferida = new Map<string, number>();
 
 /** Trata `pag:*` e `pagform:*`. Devolve true se era nosso. */
 export async function tratarPagamento(i: Interaction): Promise<boolean> {
@@ -175,24 +292,54 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
     const aberto = PAGAMENTOS.todos().find(([, p]) => p.usuario === i.user.id && p.status === "aberto");
     if (aberto) return void (await i.reply(erro(`Você já tem um pagamento aberto: <#${aberto[0]}>.`))), true;
     await i.deferReply({ flags: MessageFlags.Ephemeral });
-    const suporte = lerEstado().canais.suporte;
-    const canal = suporte ? await guild.channels.fetch(suporte).catch(() => null) : null;
-    if (!canal || canal.type !== ChannelType.GuildText) return void (await i.editReply(erro("Não encontrei o canal de suporte. Avise a equipe."))), true;
+    servidorDoBot = guild;
+    const onde = canalDosTopicos();
+    const canal = onde ? await guild.channels.fetch(onde).catch(() => null) : null;
+    if (!canal || canal.type !== ChannelType.GuildText) return void (await i.editReply(erro("Não encontrei o canal da loja. Avise a equipe."))), true;
     const t = await canal.threads.create({
       name: `💳 Pagamento · ${i.user.username}`.slice(0, 100), type: ChannelType.PrivateThread, invitable: false,
       autoArchiveDuration: ThreadAutoArchiveDuration.OneWeek,
     });
     await t.members.add(i.user.id);
-    const p: Pagamento = { usuario: i.user.id, pacote: pac.id, status: "aberto", abertoEm: Date.now() };
-    const pix = anexosDoPix();
+    let p: Pagamento = { usuario: i.user.id, pacote: pac.id, status: "aberto", abertoEm: Date.now() };
+    // Pix na hora pelo Mercado Pago; se ele falhar, o Pix fixo conferido pela equipe (como antes).
+    let pix = anexosDoPix();
+    if (mercadoPagoLigado()) {
+      try {
+        const g = await criarPix({ valor: pac.valor, descricao: `Midara: ${pac.onyra} Onyra`, referencia: t.id, chave: `onyra-${t.id}` });
+        p = { ...p, mp: g.id, copiaECola: g.copiaECola, expiraEm: g.expiraEm };
+        pix = [new AttachmentBuilder(g.qr, { name: "pix.png" })];
+      } catch (e) {
+        console.error("Mercado Pago: não gerou o Pix, vai o fixo:", e);
+      }
+    }
+    PAGAMENTOS.gravar(t.id, p);
     const abertura = await t.send({ ...cartaoDoTopico(t.id, p, pix.length > 0), files: pix, allowedMentions: { users: [i.user.id] } });
     const log = await canalDoLog(guild);
     const mod = lerEstado().cargos.moderator;
     const msgLog = log?.isSendable() ? await log.send({ ...cartaoDoLog(t.id, p), allowedMentions: { roles: [] } }).catch(() => null) : null;
-    PAGAMENTOS.gravar(t.id, { ...p, abertura: abertura.id, ...(msgLog ? { log: msgLog.id } : {}) });
-    // A equipe é chamada no tópico (quem tem cargo vê tópicos privados) com uma menção só.
-    if (mod) await t.send({ ...cartao("staff", [texto(`<@&${mod}>, pagamento novo para conferir.`)]), allowedMentions: { roles: [mod] } }).catch(() => {});
+    // Relê: o Pix pode ter sido pago (e creditado) entre gravar e aqui.
+    PAGAMENTOS.gravar(t.id, { ...(PAGAMENTOS.pegar(t.id) ?? p), abertura: abertura.id, ...(msgLog ? { log: msgLog.id } : {}) });
+    // Pix fixo: a equipe é chamada no tópico (quem tem cargo vê tópicos privados). O automático não precisa dela.
+    if (mod && !p.mp) await t.send({ ...cartao("staff", [texto(`<@&${mod}>, pagamento novo para conferir.`)]), allowedMentions: { roles: [mod] } }).catch(() => {});
     await i.editReply(cartao("sucesso", [aviso("sucesso", `Pagamento aberto: <#${t.id}>. O Pix e as instruções estão lá.`)]));
+    return true;
+  }
+
+  // 🔄 Já paguei: quem pediu (ou a equipe) confere agora, sem esperar a rotina. Uma vez a cada 10 s por pedido.
+  if (acao === "ver" && i.isButton()) {
+    const p = PAGAMENTOS.pegar(topico);
+    if (!p) return void (await i.reply(erro("Não achei esse pagamento."))), true;
+    if (p.usuario !== i.user.id && !ehEquipe(i.member)) return void (await i.reply(erro("Esse pagamento não é seu."))), true;
+    if (Date.now() - (ultimaConferida.get(topico) ?? 0) < 10_000) return void (await i.reply(erro("Acabei de conferir: espere uns segundinhos e tente de novo."))), true;
+    ultimaConferida.set(topico, Date.now());
+    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    const depois = await conferirNoMercadoPago(guild, topico).catch(() => null);
+    const frase = !depois ? aviso("erro", "Não consegui falar com o Mercado Pago agora. A Onyra cai sozinha assim que ele confirmar.")
+      : depois.status === "pago" ? aviso("sucesso", `Pago! 💎 ${(depois.onyra ?? 0).toLocaleString("pt-BR")} na sua conta.`)
+      : depois.status === "aberto" ? aviso("info", "O Mercado Pago ainda não confirmou. Pix costuma cair em segundos: se acabou de pagar, tente de novo daqui a pouco.")
+      : aviso("aviso", "Esse pagamento já fechou.");
+    await i.editReply(cartao(depois?.status === "pago" ? "sucesso" : "personagens", [frase]));
     return true;
   }
 
@@ -206,7 +353,7 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
     const r = confirmarPagamento(topico, i.user.id);
     if (!r.ok) return void (await i.editReply(erro(r.erro))), true;
     const pac = pacotePorId(r.p.pacote)!;
-    await registrar(guild, { quem: i.user.id, alvo: r.p.usuario, sistema: "Premium", acao: "Pagamento confirmado", antes: `pedido de 💎 ${pac.onyra} (${pac.preco})`, depois: `+💎 ${r.p.onyra}`, motivo: `Pix conferido no tópico #${topico.slice(-5)}` });
+    await registrar(guild, { quem: i.user.id, alvo: r.p.usuario, sistema: "Premium", acao: "Pagamento confirmado", antes: `pedido de 💎 ${pac.onyra} (${pac.preco})`, depois: `+💎 ${r.p.onyra}`, motivo: r.p.mp ? `Confirmado à mão (Mercado Pago nº ${r.p.mp}), tópico #${topico.slice(-5)}` : `Pix conferido no tópico #${topico.slice(-5)}` });
     await fechar(guild, topico, r.p);
     await i.editReply(cartao("sucesso", [aviso("sucesso", `Confirmado: 💎 ${r.p.onyra} para <@${r.p.usuario}>.`)]));
     return true;
@@ -223,6 +370,7 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
     const r = recusarPagamento(topico, i.user.id, motivo);
     if (!r.ok) return void (await i.editReply(erro(r.erro))), true;
     await registrar(guild, { quem: i.user.id, alvo: r.p.usuario, sistema: "Premium", acao: "Pagamento recusado", antes: "aberto", depois: "recusado", motivo });
+    if (r.p.mp) await cancelarPix(r.p.mp);
     await fechar(guild, topico, r.p);
     await i.editReply(cartao("sucesso", [aviso("info", "Pagamento recusado e tópico encerrado.")]));
     return true;
