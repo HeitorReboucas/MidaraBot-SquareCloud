@@ -4,7 +4,7 @@
 //
 //   - 🧬 Roll de raça: sorteia raça nova (pelas chances de sempre) com potencial novo para ela. Só até o nível 10.
 //   - 🎲 Roll de potencial: sorteia de novo o potencial dos 4 atributos.
-//   - 🎯 Roll de potencial(Único Atributo): sorteia de novo o potencial de um atributo só.
+//   - 🎯 Roll de potencial (Único Atributo): sorteia de novo o potencial de um atributo só.
 // O resultado fica PENDENTE e a pessoa escolhe (decisão do dono): ficar com o novo ou manter o atual (a Onyra já foi gasta).
 // Ficar com o novo: atributo acima do potencial novo desce até ele e os pontos que sobram voltam livres; raça nova volta
 // TODOS os pontos (os iniciais mudam) e a idade entra na faixa dela.
@@ -16,9 +16,9 @@ import { girando, revelarEDepois } from "./revelacao.ts";
 import { desenharFolheto, type Folheto } from "../ui/folheto-imagem.ts";
 import { animarRevelacao } from "../ui/destino-imagem.ts";
 import { botaoDoGuia } from "../guias/atalho.ts";
-import { PRECO_DO_PACOTE, PRECO_DO_ROLL, ROLLS_NO_PACOTE } from "../data/destinos.ts";
+import { PRECO_DO_PACOTE, PRECO_DO_ROLL, PRECO_DO_SLOT, ROLLS_NO_PACOTE } from "../data/destinos.ts";
 import { CAIXAS_POR_SEMANA, PRECO_DA_CAIXA } from "../data/dotes.ts";
-import { destinoDe } from "./destino.ts";
+import { contaAgora, destinoDe } from "./destino.ts";
 import { caixasNaSemana } from "./dotes.ts";
 import { ativarImpulso, impulsoAte } from "./impulsos.ts";
 import { imagemDasRacasDaLoja } from "./carta-da-raca.ts";
@@ -43,7 +43,7 @@ export const PRODUTOS = {
   raca_premium: { nome: "Roll premium", emoji: "🌟", preco: 500, texto: "Sorteia raça nova com Humano em só 50% e o potencial dela. Você escolhe: a nova ou a atual. Até o nível 10" },
   potencial: { nome: "Roll de potencial", emoji: "🎲", preco: 300, texto: "Sorteia de novo o potencial (o máximo) dos 4 atributos de uma vez. Você escolhe: o novo ou o atual" },
   // Mais caro que o geral (pedido do dono, 30/11/2026: era 100): aqui a pessoa escolhe QUAL atributo tentar.
-  atributo: { nome: "Roll de potencial(Único Atributo)", emoji: "🎯", preco: 400, texto: "Sorteia de novo o potencial (o máximo) de UM atributo à sua escolha. Você escolhe: o novo ou o atual" },
+  atributo: { nome: "Roll de potencial (Único Atributo)", emoji: "🎯", preco: 400, texto: "Sorteia de novo o potencial (o máximo) de UM atributo à sua escolha. Você escolhe: o novo ou o atual" },
 } as const;
 export type Produto = keyof typeof PRODUTOS;
 export const NIVEL_MAX_DA_RACA = 10;
@@ -191,7 +191,7 @@ export function decidir(u: string, ficarComNovo: boolean): Resultado<{ ficha?: F
       const rol = ROLAGENS.pegar(u);
       ROLAGENS.gravar(u, { ...(rol ?? {}), raca: r.chave, potencial: pendente.potencial });
     } else {
-      // Roll de potencial(Único Atributo): só ele muda (o resto vem da ficha de agora, caso a equipe tenha mexido no meio).
+      // Roll de potencial (Único Atributo): só ele muda (o resto vem da ficha de agora, caso a equipe tenha mexido no meio).
       const pot = pendente.tipo === "atributo" ? { ...f.potencial, [pendente.atributo!]: pendente.potencial[pendente.atributo!] } : pendente.potencial;
       // Atributo acima do potencial novo desce até ele; a diferença volta como ponto livre.
       const dist = { ...prog.distribuidos };
@@ -350,6 +350,7 @@ async function telaCentral(u: string, recado?: { tipo: TipoAviso; frase: string 
       { emoji: "🌠", titulo: "Destinos", cor: "#FFC46E", linhas: [
         { emoji: "🔮", texto: "1 roll", destaque: ONYRA(PRECO_DO_ROLL) },
         { emoji: "🔮", texto: `${ROLLS_NO_PACOTE} rolls`, destaque: ONYRA(PRECO_DO_PACOTE) },
+        { emoji: "🗄️", texto: "Slot de Destino", destaque: contaAgora(u).slot ? "comprado" : ONYRA(PRECO_DO_SLOT) },
       ], nota: dest ? `Seu Destino: ${dest.nome}.` : "O poder grande do personagem." },
       { emoji: "🧩", titulo: "Dotes", cor: "#8FE3B0", linhas: [
         { emoji: "🎁", texto: "Caixa de Dotes", destaque: ONYRA(PRECO_DA_CAIXA) },

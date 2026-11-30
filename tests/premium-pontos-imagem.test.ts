@@ -50,7 +50,7 @@ test("vitrine e resultado do premium: 1200 de largura e até 820 de altura em to
   for (const raridade of ["comum", "rara", "rarissima"] as const) {
     for (const ehRaca of [true, false]) {
       await deitada(await PI.desenharResultadoPremium(0xFFFFFF, {
-        produto: { emoji: "🌟", nome: "Roll de potencial(Único Atributo) com nome bem comprido" }, gemas: 0, ehRaca,
+        produto: { emoji: "🌟", nome: "Roll de potencial (Único Atributo) com nome bem comprido" }, gemas: 0, ehRaca,
         carta: { emoji: "😈", titulo: LONGO, sub: "2,5% no roll comum ・ 6,25% no Roll premium", selo: "RARÍSSIMA", raridade },
         atual: { raca: { emoji: "🧑", nome: "Humano", raridade: "comum" }, atributos: atr([[1, 3], [18, 18], [3, 9], [4, 8]]) },
         novo: { raca: { emoji: "😈", nome: "Demônio", raridade }, atributos: atr([[5, 15], [4, 12], [4, 18], [4, 9]]) },

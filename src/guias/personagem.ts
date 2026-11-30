@@ -19,6 +19,8 @@ import {
 import { fichaDoLeitor, menorPreco, ondeVende } from "./dados.ts";
 import { RACAS, STATUS_DE_COMBATE } from "../data/racas.ts";
 import { statusDeCombate } from "../sistemas/combate.ts";
+import { PRECO_DO_PACOTE, PRECO_DO_ROLL, PRECO_DO_SLOT, ROLLS_NO_PACOTE } from "../data/destinos.ts";
+import { CAIXAS_POR_SEMANA, PRECO_DA_CAIXA } from "../data/dotes.ts";
 import { ITENS_DA_LOJA, NIVEL_MAX_DA_RACA, PRODUTOS, gemasDe, textoDasChances, type Produto } from "../sistemas/premium.ts";
 import { itemPorId as itemDoCatalogo } from "../data/itens.ts";
 import { DURACAO_DO_IMPULSO } from "../sistemas/impulsos.ts";
@@ -330,7 +332,7 @@ export const PREMIUM_GUIA: Guia = {
   id: "premium",
   titulo: "Premium",
   emoji: "💎",
-  resumo: "A Onyra e os rolls de raça e de potencial do /premium.",
+  resumo: "A Onyra e tudo o que ela compra: rolls, Destinos, Dotes e bilhetes.",
   grupo: "personagem",
   secoes(ctx) {
     const f = fichaDoLeitor(ctx);
@@ -339,6 +341,12 @@ export const PREMIUM_GUIA: Guia = {
       { emoji: "💎", titulo: "Onyra", texto: `Ganha nas 🏅 conquistas (cada uma paga uma vez, de 💎 ${num(Math.min(...CONQUISTAS_LISTA.map((c) => c.onyra)))} a 💎 ${num(Math.max(...CONQUISTAS_LISTA.map((c) => c.onyra)))}) ou comprada com a equipe: abra um ticket no 🎫 suporte. Não vira Mi-Yens, não compra nada do jogo e não some no reset nem na troca de personagem.` },
       { emoji: "🎫", titulo: "Bilhetes 2×", texto: lista(Object.entries(ITENS_DA_LOJA).map(([id, preco]) => `${itemDoCatalogo(id)!.emoji} **${itemDoCatalogo(id)!.nome}** ・ 💎 ${num(preco)}: ${itemDoCatalogo(id)!.efeito}`)) + "\n" + nota(`Vão para a mochila e você ativa quando quiser (🔮 Especiais → ⏫ Ativar): valem ${num(DURACAO_DO_IMPULSO / 3_600_000)} h, e ativar outro igual soma mais esse tempo. O 2× XP não aumenta o limite de mensagens do dia.`) },
       { emoji: "🛍️", titulo: "Os rolls", texto: lista((Object.keys(PRODUTOS) as Produto[]).map((k) => `${PRODUTOS[k].emoji} **${PRODUTOS[k].nome}** ・ 💎 ${num(PRODUTOS[k].preco)}: ${PRODUTOS[k].texto}${k.startsWith("raca") ? ` (até o nível ${num(NIVEL_MAX_DA_RACA)})` : ""}`)) },
+      { emoji: "🌠", titulo: "Destinos e Dotes", texto: lista([
+        `🔮 **1 roll de Destino** ・ 💎 ${num(PRECO_DO_ROLL)}`,
+        `🔮 **${num(ROLLS_NO_PACOTE)} rolls de Destino** ・ 💎 ${num(PRECO_DO_PACOTE)} (sai ${num(PRECO_DO_ROLL * ROLLS_NO_PACOTE - PRECO_DO_PACOTE)} mais barato)`,
+        `🗄️ **Slot de Destino** ・ 💎 ${num(PRECO_DO_SLOT)}: compra única da conta; guarda um 2º Destino sem efeito para trocar com o ativo`,
+        `🧩 **Caixa de Dotes** ・ 💎 ${num(PRECO_DA_CAIXA)}: 1 Dote sorteado, até ${num(CAIXAS_POR_SEMANA)} por semana`,
+      ]) + "\n" + nota("Como funcionam, chances e pity: guias 🌠 Destinos e 🧩 Dotes. No `/premium`, botões 🌠 Destinos e 🧩 Dotes.") },
       { emoji: "🌟", titulo: "Chances do Roll premium", texto: `${textoDasChances()}\n-# Comum → premium. No premium o Humano cai para metade das chances; as outras raças dividem a outra metade na mesma proporção do comum.` },
       { emoji: "⚖️", titulo: "Você escolhe", texto: "Depois de rolar, o resultado aparece ao lado do atual e você escolhe qual fica (a Onyra já foi gasta). Raça nova devolve todos os pontos de atributo e ajusta a idade à faixa dela; potencial menor que o atributo faz ele descer e os pontos que sobram voltam livres." },
       { emoji: "♾️", titulo: "Pago é permanente", texto: "Tudo o que você ganhou com Onyra continua seu na **troca de personagem** (e num reset): bilhetes 2× guardados e o que estiver ativo, Dotes da caixa e Escolhas pagas, o 🗄️ Slot de Destino, os Destinos tirados em roll pago (resgate sem custo no 🌠 Destinos) e a Onyra que sobrou. A raça e o potencial de um roll pago: a ficha nova pode **manter** os do antigo ou ficar com os novos.\n-# Rolls já usados não voltam (foram usados): volta o que eles deram." },

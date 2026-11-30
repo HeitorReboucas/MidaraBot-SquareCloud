@@ -126,7 +126,7 @@ async function telaDosDestinos(): Promise<Payload> {
     titulo("🌠", "Destinos", `${n(DESTINOS.length)} poderes, um ativo por personagem`, "brilho"),
     divisoria(),
     texto("O Destino é um poder grande que muda o jeito de jogar o personagem. Só um fica ativo: trocar desliga tudo do antigo. Ao rolar, você vê o novo e escolhe ficar com ele ou manter o atual."),
-    secao("💎", "Preço", lista([`🔮 1 roll ・ 💎 ${n(PRECO_DO_ROLL)}`, `🔮 ${n(ROLLS_NO_PACOTE)} rolls ・ 💎 ${n(PRECO_DO_PACOTE)} (sai ${n(PRECO_DO_ROLL * ROLLS_NO_PACOTE - PRECO_DO_PACOTE)} mais barato)`], "coracao")),
+    secao("💎", "Preço", lista([`🔮 1 roll ・ 💎 ${n(PRECO_DO_ROLL)}`, `🔮 ${n(ROLLS_NO_PACOTE)} rolls ・ 💎 ${n(PRECO_DO_PACOTE)} (sai ${n(PRECO_DO_ROLL * ROLLS_NO_PACOTE - PRECO_DO_PACOTE)} mais barato)`, `🗄️ Slot de Destino ・ 💎 ${n(PRECO_DO_SLOT)} (uma vez, da conta)`], "coracao")),
     secao("🎲", "Raridades e chances", lista(raridades, "fita"), "O pity conta os rolls sem tirar aquela raridade e garante ela no fim; as chances sobem perto da garantia."),
   ], [
     menu("lojad:d", `🟢🔵 Ver um Destino: Incomum e Raro (${comuns.length})`, comuns.map(opcao)),
