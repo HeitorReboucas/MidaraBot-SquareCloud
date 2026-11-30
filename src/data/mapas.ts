@@ -1350,6 +1350,61 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "########....########",
     ],
   },
+  "boliche-strike": {
+    canal: "boliche-strike",
+    nome: "Boliche Strike",
+    emoji: "🎳",
+    interior: true,
+    pintado: true,
+    // Lote 61: 4 pistas (andáveis) com os pinos no fundo e os retornos de bola (H, K, O), os placares nos postes
+    // (I7 e Q7 trincam), 4 sofás curvos (terreno difícil; E9, I9, M9, Q9 rasgam), o rack de bolas (E11), a mesinha de lanche
+    // (J11), o balcão de sapatos (Q11), o banco e as plantas nos cantos.
+    planta: [
+      "####################",
+      "####################",
+      "#..#.............#.#",
+      "#,,...............##",
+      "##,....#..#...#...##",
+      "##.....#..#...#...##",
+      "#...#...o...#...o..#",
+      "#..,,,.,,,.,,,.,,,.#",
+      "#..,y,.,y,.,y,.,y,.#",
+      "#..###...,,...####.#",
+      "#..#o#..,y,..###o#.#",
+      "#..###..,,,..#####.#",
+    ],
+  },
+  "parque-yumeland": {
+    canal: "parque-yumeland",
+    nome: "Parque Yumeland",
+    emoji: "🎡",
+    interior: false,
+    pintado: true,
+    luzes: {
+      F3: { cabeca: [405,110], pe: [405,250] },
+      C6: { cabeca: [162,400], pe: [162,525] },
+      N5: { cabeca: [1103,280], pe: [1103,405] },
+      B9: { cabeca: [75,620], pe: [75,760] },
+      S8: { cabeca: [1432,565], pe: [1432,705] },
+    },
+    // Lote 61: a roda-gigante e a plataforma no alto (escada em I a K), o carrossel à esquerda, a fila da montanha-
+    // russa (a grade P3 entorta), a casa mal-assombrada à direita, a fonte no meio, a barraca de algodão-doce (E7), o carrinho
+    // de balões (C10), o de pipoca (P8), o banco G9 e o P11 (que quebram), o arco de foto (J10) e 5 postes.
+    planta: [
+      "####################",
+      ".####.##############",
+      ".####p##...##..o.###",
+      ".####.##...#...#####",
+      ".#####...####p.#####",
+      "..p###.~~##~~..###.#",
+      "...#s#.~~~~~~.......",
+      "..,###.........s#.p.",
+      ".p,..#b##..#.#......",
+      "..s#....#o.#.##.....",
+      "##.....##..##.#b.###",
+      "###.............####",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
