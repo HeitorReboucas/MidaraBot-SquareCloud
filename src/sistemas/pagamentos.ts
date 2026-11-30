@@ -16,12 +16,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
-  AttachmentBuilder, ButtonStyle, ChannelType, LabelBuilder, MessageFlags, ModalBuilder, PermissionFlagsBits,
+  ActionRowBuilder, UserSelectMenuBuilder, AttachmentBuilder, ButtonStyle, ChannelType, LabelBuilder, MessageFlags, ModalBuilder, PermissionFlagsBits,
   TextInputBuilder, TextInputStyle, ThreadAutoArchiveDuration, type Guild, type Interaction,
 } from "discord.js";
 import { ARQUIVO_BANCO, colecao, transacao } from "../data/banco.ts";
 import { lerEstado } from "../data/estado.ts";
-import { aviso, botao, cartao, divisoria, imagem, linha, menu, secao, texto, titulo, type Payload } from "../ui/container.ts";
+import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, secao, texto, titulo, type Payload } from "../ui/container.ts";
 import { lista } from "../ui/enfeites.ts";
 import { desenharPagamento, desenharVitrineDeOnyra, type ItemDaOnyra } from "../ui/loja-paga-imagem.ts";
 import { ehEquipe } from "./equipe.ts";
@@ -74,6 +74,8 @@ export interface Pagamento {
   nome?: string;
   /** O valor cobrado (R$) e o desconto de booster (%) que entrou nele. */
   valor?: number; desconto?: number;
+  /** 🎁 De PRESENTE (pedido do dono, 30/11/2026): quem recebe a Onyra ou os vales, e o nome dela. Presente não dobra. */
+  para?: string; paraNome?: string;
   /** Pix do Mercado Pago: o id do pagamento lá, o copia e cola e quando vence. */
   mp?: string; copiaECola?: string; expiraEm?: number;
   /** O Mercado Pago devolveu o dinheiro depois de creditado (estorno ou contestação): a equipe já foi avisada. */
@@ -102,23 +104,36 @@ export async function guardarPix(url: string, copiaECola?: string | null): Promi
 
 export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; erro: string };
 
+/** Quem recebe o que foi pago: a pessoa do presente, ou quem pagou. */
+export const quemRecebe = (p: Pagamento) => p.para ?? p.usuario;
+/** Vem em dobro? Só o primeiro pacote de Onyra que a pessoa compra para ELA mesma. */
+const dobra = (p: Pagamento) => !p.para && ehPrimeiraCompra(p.usuario);
+
 /** Credita a Onyra do pacote (em dobro na primeira compra) e marca pago. Uma vez por pagamento. */
 export function confirmarPagamento(topico: string, quem: string, agora = Date.now()): Resultado<{ p: Pagamento }> {
   return transacao(() => {
     const p = PAGAMENTOS.pegar(topico);
     if (!p || p.status !== "aberto") return { ok: false as const, erro: "Esse pagamento já foi resolvido." };
     const pac = pacotePorId(p.pacote)!;
-    const antes = compradores.pegar(p.usuario) ?? { compras: 0 };
+    const alvo = quemRecebe(p);
     if (pac.vales) {
-      // Pacote Inicial: os vales, uma vez por pessoa (o dobro da primeira compra continua guardado).
-      somarVales(p.usuario, pac.vales);
-      compradores.gravar(p.usuario, { ...antes, inicial: true });
+      // Pacote Inicial: os vales, uma vez por pessoa que RECEBE (o dobro da primeira compra continua guardado).
+      // Já tinha (dois presentes pagos ao mesmo tempo): o Pix já foi pago, então vai o valor do pacote em Onyra.
+      if (jaComprouInicial(alvo)) {
+        const conta = PREMIUM.pegar(alvo) ?? { gemas: 0 };
+        const onyra = valorDoInicialEmOnyra();
+        PREMIUM.gravar(alvo, { ...conta, gemas: conta.gemas + onyra });
+        return { ok: true as const, p: PAGAMENTOS.gravar(topico, { ...p, status: "pago", por: quem, em: agora, onyra }) };
+      }
+      somarVales(alvo, pac.vales);
+      compradores.gravar(alvo, { ...(compradores.pegar(alvo) ?? { compras: 0 }), inicial: true });
       return { ok: true as const, p: PAGAMENTOS.gravar(topico, { ...p, status: "pago", por: quem, em: agora, onyra: 0 }) };
     }
-    const onyra = pac.onyra * (ehPrimeiraCompra(p.usuario) ? BONUS_DA_PRIMEIRA : 1);
-    const conta = PREMIUM.pegar(p.usuario) ?? { gemas: 0 };
-    PREMIUM.gravar(p.usuario, { ...conta, gemas: conta.gemas + onyra });
-    compradores.gravar(p.usuario, { ...antes, compras: antes.compras + 1 });
+    const onyra = pac.onyra * (dobra(p) ? BONUS_DA_PRIMEIRA : 1);
+    const conta = PREMIUM.pegar(alvo) ?? { gemas: 0 };
+    PREMIUM.gravar(alvo, { ...conta, gemas: conta.gemas + onyra });
+    // O dobro é da primeira compra para si: presente não gasta nem conta.
+    if (!p.para) { const antes = compradores.pegar(p.usuario) ?? { compras: 0 }; compradores.gravar(p.usuario, { ...antes, compras: antes.compras + 1 }); }
     const novo = PAGAMENTOS.gravar(topico, { ...p, status: "pago", por: quem, em: agora, onyra });
     return { ok: true as const, p: novo };
   });
@@ -149,11 +164,11 @@ export function decidir(p: Pagamento, mp: { status: string; valor: number }, ago
 // ---------------- Telas ----------------
 
 /** A tabela dos pacotes (efêmera, do /premium) com o menu para escolher. */
-export async function telaDosPacotes(u: string, desconto = 0): Promise<Payload> {
-  const primeira = ehPrimeiraCompra(u);
+export async function telaDosPacotes(u: string, desconto = 0, para?: { id: string; nome: string }): Promise<Payload> {
+  const primeira = !para && ehPrimeiraCompra(u);
   const preco = (v: number) => reais(comDesconto(v, desconto));
-  const escolha = menu("pag:pacote", "💳 Escolha o pacote", [
-    ...(jaComprouInicial(u) ? [] : [{
+  const escolha = menu(para ? `pag:pacote:${para.id}` : "pag:pacote", para ? `🎁 Escolha o presente para ${para.nome}`.slice(0, 150) : "💳 Escolha o pacote", [
+    ...(jaComprouInicial(para?.id ?? u) ? [] : [{
       valor: PACOTE_INICIAL.id, rotulo: `${PACOTE_INICIAL.nome} por ${preco(PACOTE_INICIAL.valor)}`, emoji: "🎁",
       descricao: `Uma vez só: ${conteudoDoInicial()}`.slice(0, 100),
     }]),
@@ -162,13 +177,19 @@ export async function telaDosPacotes(u: string, desconto = 0): Promise<Payload> 
       descricao: primeira ? `Primeira compra: vem 💎 ${(p.onyra * BONUS_DA_PRIMEIRA).toLocaleString("pt-BR")}` : mercadoPagoLigado() ? "Pix na hora" : "Pago por Pix",
     })),
   ]);
+  // 🎁 Presente: escolher a pessoa (menu de usuário) ou voltar a comprar para si.
+  const presente = linha(para
+    ? botao({ id: "pag:mim", rotulo: "Comprar para mim", emoji: "↩️" })
+    : botao({ id: "pag:presente", rotulo: "Comprar de presente", emoji: "🎁", estilo: ButtonStyle.Success }));
   // A vitrine em imagem (pedido do dono, 30/11/2026); se o desenho falhar, a lista em texto.
   try {
-    const buf = await vitrineDeOnyra(u, [], desconto);
+    const buf = await vitrineDeOnyra(u, [], desconto, para?.id);
     return cartao("personagens", [
       imagem("attachment://onyra.webp", altDaVitrine()),
+      para ? aviso("info", `🎁 De presente para **${para.nome}**: o que você pagar cai na conta dela(e). Presente não vem em dobro.`) : null,
       texto("-# Onyra não vira Mi-Yens nem se transfere."),
       escolha,
+      presente,
     ], { efemera: true, modulo: "premium", anexos: [new AttachmentBuilder(buf, { name: "onyra.webp" })] });
   } catch (e) {
     console.error("Loja premium (imagem):", e);
@@ -186,14 +207,14 @@ export async function telaDosPacotes(u: string, desconto = 0): Promise<Payload> 
 }
 
 /** A vitrine dos pacotes em imagem. `u` = tela pessoal (saldo e o dobro da 1ª compra); null = o painel do canal. */
-export function vitrineDeOnyra(u: string | null, itens: readonly ItemDaOnyra[], desconto = 0): Promise<Buffer> {
+export function vitrineDeOnyra(u: string | null, itens: readonly ItemDaOnyra[], desconto = 0, para?: string): Promise<Buffer> {
   const base = PACOTES[0].onyra / PACOTES[0].valor;
-  const primeira = u ? ehPrimeiraCompra(u) : false;
+  const primeira = u && !para ? ehPrimeiraCompra(u) : false;
   const precos = (v: number) => (desconto ? { preco: reais(comDesconto(v, desconto)), precoAntes: reais(v) } : { preco: reais(v) });
   return desenharVitrineDeOnyra({
     pacotes: PACOTES.map((p) => ({ onyra: p.onyra, ...precos(p.valor), aMais: Math.round(((p.onyra / p.valor) / base - 1) * 100), dobro: primeira })),
     inicial: {
-      ...precos(PACOTE_INICIAL.valor), comprado: u ? jaComprouInicial(u) : false, vale: valorDoInicialEmOnyra(),
+      ...precos(PACOTE_INICIAL.valor), comprado: para ? jaComprouInicial(para) : u ? jaComprouInicial(u) : false, vale: valorDoInicialEmOnyra(),
       itens: Object.entries(PACOTE_INICIAL.vales).map(([k, q]) => ({ ...nomeDoVale(k), quantos: q })),
     },
     desconto, itens, pixNaHora: mercadoPagoLigado(), saldo: u ? PREMIUM.pegar(u)?.gemas ?? 0 : null, bonusDaPrimeira: BONUS_DA_PRIMEIRA,
@@ -227,9 +248,9 @@ async function cartaoDoTopico(topico: string, p: Pagamento, qr: Buffer | null): 
   const fechado = p.status !== "aberto";
   const copia = auto ? p.copiaECola : CONFIG.pegar("pix")?.copiaECola;
   try {
-    const credito = p.status === "pago" ? (p.onyra ?? pac.onyra) : pac.onyra * (ehPrimeiraCompra(p.usuario) ? BONUS_DA_PRIMEIRA : 1);
+    const credito = p.status === "pago" ? (p.onyra ?? pac.onyra) : pac.onyra * (dobra(p) ? BONUS_DA_PRIMEIRA : 1);
     const buf = await desenharPagamento({
-      numero: topico.slice(-5), quem: p.nome ?? "você", onyra: pac.onyra, credito, preco: precoDo(p), status: p.status, auto,
+      numero: topico.slice(-5), quem: p.para ? `${p.nome ?? "você"} ・ 🎁 presente para ${p.paraNome ?? "alguém"}` : p.nome ?? "você", onyra: pac.onyra, credito, preco: precoDo(p), status: p.status, auto,
       ...(pac.nome ? { nome: pac.nome, conteudo: conteudoDoInicial() } : {}), ...(p.desconto ? { desconto: p.desconto } : {}),
       vence: p.expiraEm ? horaDeBrasilia(p.expiraEm) : null, qr: fechado ? null : qr, ...(p.motivo ? { motivo: p.motivo } : {}),
     });
@@ -240,7 +261,10 @@ async function cartaoDoTopico(topico: string, p: Pagamento, qr: Buffer | null): 
         ? `<@${p.usuario}>, ${auto ? `seu Pix está pronto: vence <t:${Math.floor((p.expiraEm ?? 0) / 1000)}:R>.` : "pague o Pix e mande o comprovante aqui."}`
         : p.status === "pago" ? `<@${p.usuario}>, ${pac.vales ? "os vales do Pacote Inicial já estão no seu /premium" : "a Onyra já está na sua conta: use no /premium"} ♡` : `<@${p.usuario}>, quer ainda? Peça outro pela 💎 loja ou pelo /premium.`),
       !fechado && copia ? texto(`-# Pix copia e cola:\n\`\`\`${copia}\`\`\``) : null,
-      !fechado && auto ? linha(botao({ id: `pag:ver:${topico}`, rotulo: "Já paguei: conferir agora", emoji: "🔄", estilo: ButtonStyle.Primary })) : null,
+      !fechado ? linha(
+        ...(auto ? [botao({ id: `pag:ver:${topico}`, rotulo: "Já paguei: conferir agora", emoji: "🔄", estilo: ButtonStyle.Primary })] : []),
+        botao({ id: `pag:desistir:${topico}`, rotulo: "Desistir do pedido", emoji: "↩️" }),
+      ) : null,
       linha(
         botao({ id: `pag:ok:${topico}`, rotulo: "Confirmar pagamento (equipe)", emoji: "✅", estilo: ButtonStyle.Success, desativado: fechado }),
         botao({ id: `pag:nao:${topico}`, rotulo: auto ? "Cancelar (equipe)" : "Recusar (equipe)", emoji: "✖️", estilo: ButtonStyle.Danger, desativado: fechado }),
@@ -260,7 +284,7 @@ function cartaoDoTopicoEmTexto(topico: string, p: Pagamento, comPix: boolean): P
   const fechado = p.status !== "aberto";
   return cartao(tipoDoCartao(p), [
     titulo("💳", `Pagamento #${topico.slice(-5)}`, SITUACAO[p.status], "fita"),
-    texto(`<@${p.usuario}>, você pediu **${oQueVem(p)}** por **${precoDo(p)}**.${!pac.vales && ehPrimeiraCompra(p.usuario) && !fechado ? ` Como é a sua primeira compra, vem em dobro: **💎 ${(pac.onyra * BONUS_DA_PRIMEIRA).toLocaleString("pt-BR")}**.` : ""}`),
+    texto(`<@${p.usuario}>, você pediu **${oQueVem(p)}** por **${precoDo(p)}**.${!pac.vales && dobra(p) && !fechado ? ` Como é a sua primeira compra, vem em dobro: **💎 ${(pac.onyra * BONUS_DA_PRIMEIRA).toLocaleString("pt-BR")}**.` : ""}`),
     !fechado && auto ? secao("📲", "Como pagar", lista([
       "No app do seu banco: **Pix → Ler QR code** ou **Pix copia e cola**, com o código abaixo",
       `O valor já vem certo: **${precoDo(p)}**`,
@@ -290,7 +314,7 @@ function cartaoDoLog(topico: string, p: Pagamento): Payload {
   return cartao(p.status === "aberto" ? "staff" : tipoDoCartao(p), [
     titulo("💳", `Pagamento #${topico.slice(-5)}`, SITUACAO[p.status], null),
     texto([
-      `**Quem:** <@${p.usuario}> ・ **Pacote:** ${oQueVem(p)} por **${precoDo(p)}**${p.desconto ? ` (${p.desconto}% de booster, era ${pac.preco})` : ""} ・ **Tópico:** <#${topico}>`,
+      `**Quem:** <@${p.usuario}>${p.para ? ` ・ 🎁 **para** <@${p.para}>` : ""} ・ **Pacote:** ${oQueVem(p)} por **${precoDo(p)}**${p.desconto ? ` (${p.desconto}% de booster, era ${pac.preco})` : ""} ・ **Tópico:** <#${topico}>`,
       `**Pedido:** <t:${Math.floor(p.abertoEm / 1000)}:f> ・ ${p.mp ? `**Pix automático** (Mercado Pago nº ${p.mp})` : "**Pix fixo** (a equipe confere)"}`,
       p.status === "pago" ? `**Creditado:** 💎 ${(p.onyra ?? 0).toLocaleString("pt-BR")} por ${quem(p.por)} em <t:${Math.floor((p.em ?? 0) / 1000)}:f>` : null,
       p.status === "recusado" ? `**Recusado** por ${quem(p.por)} em <t:${Math.floor((p.em ?? 0) / 1000)}:f>: ${p.motivo}` : null,
@@ -318,8 +342,13 @@ async function fechar(guild: Guild, topico: string, p: Pagamento) {
   if (t?.isThread() && p.abertura) await t.messages.edit(p.abertura, { ...(await cartaoDoTopico(topico, p, null)), attachments: [] }).catch(() => {});
   const log = await canalDoLog(guild);
   if (log?.isTextBased() && p.log) await log.messages.edit(p.log, cartaoDoLog(topico, p)).catch(() => {});
+  // 🎁 Presente pago: quem ganhou entra no tópico e é avisada ali (nada de DM).
+  if (t?.isThread() && p.status === "pago" && p.para) {
+    await t.members.add(p.para).catch(() => {});
+    await t.send({ ...cartao("sucesso", [aviso("sucesso", `🎁 <@${p.para}>, você ganhou **${oQueVem(p)}** de presente de <@${p.usuario}>! Já está no seu /premium ♡`)]), allowedMentions: { users: [p.para] } }).catch(() => {});
+  }
   if (t?.isThread()) {
-    const fim = p.status === "pago" ? aviso("sucesso", `💎 ${(p.onyra ?? 0).toLocaleString("pt-BR")} creditados. Obrigado! ♡`)
+    const fim = p.status === "pago" ? aviso("sucesso", pacotePorId(p.pacote)?.vales ? "Pacote entregue. Obrigado! ♡" : `💎 ${(p.onyra ?? 0).toLocaleString("pt-BR")} creditados. Obrigado! ♡`)
       : p.status === "expirado" ? aviso("aviso", `${p.motivo} Quer ainda? Peça outro pelo /premium.`)
       : aviso("erro", `Pagamento recusado: ${p.motivo}`);
     await t.send(cartao(tipoDoCartao(p), [fim])).catch(() => {});
@@ -348,7 +377,7 @@ export async function conferirNoMercadoPago(guild: Guild, topico: string, agora 
     if (acao === "creditar") {
       const r = confirmarPagamento(topico, AUTOMATICO, agora);
       if (!r.ok) return PAGAMENTOS.pegar(topico);
-      await registrar(guild, { quem: guild.client.user.id, alvo: r.p.usuario, sistema: "Premium", acao: "Pix pago (automático)", antes: `pedido de ${oQueVem(p)} (${precoDo(p)})`, depois: pac.vales ? "vales do Pacote Inicial" : `+💎 ${r.p.onyra}`, motivo: `Mercado Pago nº ${p.mp}, tópico #${topico.slice(-5)}` });
+      await registrar(guild, { quem: guild.client.user.id, alvo: quemRecebe(r.p), sistema: "Premium", acao: p.para ? "Pix pago (automático, presente)" : "Pix pago (automático)", antes: `pedido de ${oQueVem(p)} (${precoDo(p)})`, depois: pac.vales ? "vales do Pacote Inicial" : `+💎 ${r.p.onyra}`, motivo: `Mercado Pago nº ${p.mp}, tópico #${topico.slice(-5)}` });
       await fechar(guild, topico, r.p);
       return r.p;
     }
@@ -405,12 +434,35 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
   const erro = (frase: string) => cartao("aviso", [aviso("erro", frase)], { efemera: true });
 
   // A pessoa escolheu o pacote: abre o tópico privado.
+  // 🎁 Comprar de presente: escolher a pessoa; depois a mesma tela dos pacotes, "para" ela.
+  if (acao === "presente" && i.isButton()) {
+    await i.update({ ...edicao(cartao("personagens", [
+      titulo("🎁", "Comprar de presente", "a Onyra ou o pacote cai na conta de quem você escolher", "brilho"),
+      new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(new UserSelectMenuBuilder().setCustomId("pag:para").setPlaceholder("Para quem é o presente?").setMinValues(1).setMaxValues(1)),
+      linha(botao({ id: "pag:mim", rotulo: "Comprar para mim", emoji: "↩️" })),
+    ], { efemera: true, modulo: "premium" })) });
+    return true;
+  }
+  if ((acao === "para" && i.isUserSelectMenu()) || (acao === "mim" && i.isButton())) {
+    await i.deferUpdate();
+    const membro = await guild.members.fetch(i.user.id).catch(() => null);
+    const desconto = descontoDosBoosts(boostsQueContam(i.user.id, Boolean(membro?.premiumSinceTimestamp)));
+    if (acao === "mim") return void (await i.editReply(edicao(await telaDosPacotes(i.user.id, desconto)))), true;
+    const alvo = i.isUserSelectMenu() ? i.users.first() : undefined;
+    const problema = !alvo ? "Escolha alguém." : alvo.bot ? "Bots não usam Onyra." : alvo.id === i.user.id ? "Para você mesmo(a) é o \"Comprar para mim\"." : null;
+    if (problema || !alvo) return void (await i.followUp({ ...erro(problema ?? "Escolha alguém."), flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2 })), true;
+    const quemGanha = await guild.members.fetch(alvo.id).catch(() => null);
+    await i.editReply(edicao(await telaDosPacotes(i.user.id, desconto, { id: alvo.id, nome: quemGanha?.displayName ?? alvo.displayName })));
+    return true;
+  }
+
   if (acao === "pacote" && i.isStringSelectMenu()) {
     const pac = pacotePorId(i.values[0] ?? "");
     if (!pac) return true;
+    const para = topico && topico !== i.user.id ? topico : undefined;
     const aberto = PAGAMENTOS.todos().find(([, p]) => p.usuario === i.user.id && p.status === "aberto");
     if (aberto) return void (await i.reply(erro(`Você já tem um pagamento aberto: <#${aberto[0]}>.`))), true;
-    if (pac.vales && jaComprouInicial(i.user.id)) return void (await i.reply(erro("O Pacote Inicial é uma compra só, e você já levou o seu."))), true;
+    if (pac.vales && jaComprouInicial(para ?? i.user.id)) return void (await i.reply(erro(para ? "Essa pessoa já tem o Pacote Inicial (é um por pessoa)." : "O Pacote Inicial é uma compra só, e você já levou o seu."))), true;
     await i.deferReply({ flags: MessageFlags.Ephemeral });
     // Desconto de booster (boosts.ts): entra no valor do Pix.
     const membro = await guild.members.fetch(i.user.id).catch(() => null);
@@ -421,12 +473,13 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
     const canal = onde ? await guild.channels.fetch(onde).catch(() => null) : null;
     if (!canal || canal.type !== ChannelType.GuildText) return void (await i.editReply(erro("Não encontrei o canal da loja. Avise a equipe."))), true;
     const t = await canal.threads.create({
-      name: `💳 Pagamento · ${i.user.username}`.slice(0, 100), type: ChannelType.PrivateThread, invitable: false,
+      name: `${para ? "🎁 Presente" : "💳 Pagamento"} · ${i.user.username}`.slice(0, 100), type: ChannelType.PrivateThread, invitable: false,
       autoArchiveDuration: ThreadAutoArchiveDuration.OneWeek,
     });
     await t.members.add(i.user.id);
     const nome = (i.member && "displayName" in i.member ? i.member.displayName : null) ?? i.user.displayName;
-    let p: Pagamento = { usuario: i.user.id, pacote: pac.id as IdDoPacote, status: "aberto", abertoEm: Date.now(), nome, valor, ...(desconto ? { desconto } : {}) };
+    const paraNome = para ? (await guild.members.fetch(para).catch(() => null))?.displayName : undefined;
+    let p: Pagamento = { usuario: i.user.id, pacote: pac.id as IdDoPacote, status: "aberto", abertoEm: Date.now(), nome, valor, ...(desconto ? { desconto } : {}), ...(para ? { para, paraNome: paraNome ?? "alguém" } : {}) };
     // Pix na hora pelo Mercado Pago; se ele falhar, o Pix fixo conferido pela equipe (como antes).
     let qr = qrFixo();
     if (mercadoPagoLigado()) {
@@ -468,6 +521,19 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
     return true;
   }
 
+  // ✖️ Quem pediu desiste do próprio pedido aberto (não precisa da equipe).
+  if (acao === "desistir" && i.isButton()) {
+    const p = PAGAMENTOS.pegar(topico);
+    if (!p || p.usuario !== i.user.id) return void (await i.reply(erro("Esse pedido não é seu."))), true;
+    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    const r = recusarPagamento(topico, i.user.id, "Você desistiu deste pedido.", Date.now(), "expirado");
+    if (!r.ok) return void (await i.editReply(erro(r.erro))), true;
+    if (r.p.mp) await cancelarPix(r.p.mp);
+    await fechar(guild, topico, r.p);
+    await i.editReply(cartao("sucesso", [aviso("info", "Pedido cancelado. Quando quiser, é só pedir outro.")]));
+    return true;
+  }
+
   // Daqui para baixo: só a equipe.
   if (!ehEquipe(i.member) && !i.memberPermissions?.has(PermissionFlagsBits.ManageThreads)) {
     if (i.isRepliable()) await i.reply(erro("Só a equipe confere pagamentos."));
@@ -478,7 +544,7 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
     const r = confirmarPagamento(topico, i.user.id);
     if (!r.ok) return void (await i.editReply(erro(r.erro))), true;
     const pac = pacotePorId(r.p.pacote)!;
-    await registrar(guild, { quem: i.user.id, alvo: r.p.usuario, sistema: "Premium", acao: "Pagamento confirmado", antes: `pedido de ${oQueVem(r.p)} (${precoDo(r.p)})`, depois: pac.vales ? "vales do Pacote Inicial" : `+💎 ${r.p.onyra}`, motivo: r.p.mp ? `Confirmado à mão (Mercado Pago nº ${r.p.mp}), tópico #${topico.slice(-5)}` : `Pix conferido no tópico #${topico.slice(-5)}` });
+    await registrar(guild, { quem: i.user.id, alvo: quemRecebe(r.p), sistema: "Premium", acao: r.p.para ? "Pagamento confirmado (presente)" : "Pagamento confirmado", antes: `pedido de ${oQueVem(r.p)} (${precoDo(r.p)})`, depois: pac.vales ? "vales do Pacote Inicial" : `+💎 ${r.p.onyra}`, motivo: r.p.mp ? `Confirmado à mão (Mercado Pago nº ${r.p.mp}), tópico #${topico.slice(-5)}` : `Pix conferido no tópico #${topico.slice(-5)}` });
     await fechar(guild, topico, r.p);
     await i.editReply(cartao("sucesso", [aviso("sucesso", `Confirmado: ${pac.vales ? "o Pacote Inicial" : `💎 ${r.p.onyra}`} para <@${r.p.usuario}>.`)]));
     return true;

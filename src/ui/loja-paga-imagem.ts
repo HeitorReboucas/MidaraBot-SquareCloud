@@ -81,6 +81,17 @@ async function centro(t: Tela, s: string, tam: number, cor: string, cx: number, 
   t.pecas.push({ input: r.input, left: Math.round(cx - r.w / 2), top: Math.round(y) });
   return r.h;
 }
+/**
+ * Número dentro de uma bolinha, centrado de VERDADE: o texto desenhado vem com a folga da fonte em cima e embaixo (o número
+ * ficava alto), então ele é recortado justo (trim) antes de centrar no círculo.
+ */
+async function numeroNoCirculo(t: Tela, s: string, cx: number, cy: number, r: number, fundo: string): Promise<void> {
+  t.svg.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fundo}"/>`);
+  const tx = await linhaQueCabe(s, Math.round(r * 1.15), r * 2, "#FFFFFF");
+  const justo = await sharp(tx.input).trim({ threshold: 1 }).png().toBuffer({ resolveWithObject: true });
+  t.pecas.push({ input: justo.data, left: Math.round(cx - justo.info.width / 2), top: Math.round(cy - justo.info.height / 2) });
+}
+
 /** Pílula centrada em cx. */
 async function pilulaNoCentro(t: Tela, emoji: string | null, s: string, cx: number, y: number, o: Parameters<typeof pilula>[5] = {}) {
   const l = await larguraDaPilula(emoji, s, o.tam ?? 18, o.altura, o.max);
@@ -185,8 +196,7 @@ export async function desenharVitrineDeOnyra(d: VitrineDeOnyra): Promise<Buffer>
     const x = PAD + i * lp;
     t.svg.push(`<circle cx="${x + 46}" cy="${y + ap / 2}" r="30" fill="${tom(t.cor, 0.8)}"/>`);
     await porIcone(t, emoji, 36, x + 28, y + ap / 2 - 18);
-    t.svg.push(`<circle cx="${x + 70}" cy="${y + 22}" r="13" fill="${t.cor}"/>`);
-    await centro(t, String(i + 1), 16, "#FFFFFF", x + 70, y + 12, 20);
+    await numeroNoCirculo(t, String(i + 1), x + 70, y + 22, 13, t.cor);
     await escrever(t, nome, 22, t.escuro, x + 92, y + 18, lp - 110);
     await escreverParagrafo(t, sub, 15, t.suave, x + 92, y + 48, lp - 110, 40);
     if (i < 2) t.svg.push(`<path d="M${x + lp - 14} ${y + ap / 2 - 10} l10 10 l-10 10" fill="none" stroke="${tom(t.cor, 0.35)}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`);
@@ -246,18 +256,17 @@ export async function desenharPagamento(d: PagamentoNaTela): Promise<Buffer> {
   else await escrever(t, "pacote de Onyra", 19, t.suave, PAD + 138, y + 88, le - 160);
   // O preço.
   t.svg.push(`<rect x="${PAD + 24}" y="${y + 138}" width="${le - 48}" height="64" rx="18" fill="${tom(t.cor, 0.86)}"/>`);
-  await escrever(t, d.desconto ? `Valor do Pix (−${d.desconto}% booster)` : "Valor do Pix", 20, t.suave, PAD + 46, y + 158, 320);
+  { const rotulo = await linhaQueCabe(d.desconto ? `Valor do Pix (−${d.desconto}% booster)` : "Valor do Pix", 20, 320, t.suave); t.pecas.push({ input: rotulo.input, left: PAD + 46, top: Math.round(y + 170 - rotulo.h / 2) }); }
   const preco = await linhaQueCabe(d.preco, 36, 300, t.escuro);
   t.pecas.push({ input: preco.input, left: Math.round(PAD + le - 46 - preco.w), top: Math.round(y + 170 - preco.h / 2) });
 
   let yy = y + 226;
   if (d.status === "aberto") {
     const passos = d.auto
-      ? ["No app do banco: Pix → Ler QR code, ou Pix copia e cola (o código vem embaixo da imagem)", "O valor já vem certo: não precisa digitar nada", "Pagou: a Onyra cai sozinha em segundos e o tópico fecha"]
-      : ["Pague o Pix pelo QR (ou a equipe manda a chave aqui)", "Mande o comprovante (print) neste tópico", "A equipe confere e credita a Onyra"];
+      ? ["No app do banco: Pix → Ler QR code, ou Pix copia e cola (o código vem embaixo da imagem)", "O valor já vem certo: não precisa digitar nada", `Pagou: ${d.nome ? "os vales caem sozinhos no seu /premium" : "a Onyra cai sozinha"} em segundos e o tópico fecha`]
+      : ["Pague o Pix pelo QR (ou a equipe manda a chave aqui)", "Mande o comprovante (print) neste tópico", `A equipe confere e credita ${d.nome ? "o pacote no seu /premium" : "a Onyra"}`];
     for (const [i, s] of passos.entries()) {
-      t.svg.push(`<circle cx="${PAD + 44}" cy="${yy + 16}" r="15" fill="${t.cor}"/>`);
-      await centro(t, String(i + 1), 17, "#FFFFFF", PAD + 44, yy + 5, 20);
+      await numeroNoCirculo(t, String(i + 1), PAD + 44, yy + 16, 15, t.cor);
       const h = await escreverParagrafo(t, s, 19, t.escuro, PAD + 72, yy + 3, le - 100, 56);
       yy += Math.max(40, h + 14);
     }

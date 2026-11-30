@@ -169,3 +169,20 @@ test("painéis da loja e das recompensas cabem no container", async () => {
   const t = await G.telaDosPacotes("nova", 10);
   assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);
 });
+
+test("presente: cai na conta de quem ganha, não dobra, e o Pacote Inicial é um por quem recebe", async () => {
+  const { valesDe } = await import("../src/sistemas/onyra.ts");
+  G.PAGAMENTOS.gravar("t7", { usuario: "joa", pacote: "p650", status: "aberto", abertoEm: 0, para: "kai" });
+  assert.ok(G.confirmarPagamento("t7", G.AUTOMATICO).ok);
+  assert.equal(gemasDe("kai"), 650, "presente não vem em dobro");
+  assert.equal(gemasDe("joa"), 0);
+  assert.ok(G.ehPrimeiraCompra("joa") && G.ehPrimeiraCompra("kai"), "presente não gasta o dobro de ninguém");
+  G.PAGAMENTOS.gravar("t8", { usuario: "joa", pacote: "inicial", status: "aberto", abertoEm: 0, para: "kai" });
+  assert.ok(G.confirmarPagamento("t8", G.AUTOMATICO).ok);
+  assert.equal(valesDe("kai", "potencial"), 2);
+  assert.ok(G.jaComprouInicial("kai") && !G.jaComprouInicial("joa"));
+  G.PAGAMENTOS.gravar("t9", { usuario: "lia", pacote: "inicial", status: "aberto", abertoEm: 0, para: "kai" });
+  assert.ok(G.confirmarPagamento("t9", G.AUTOMATICO).ok, "o segundo (pago ao mesmo tempo) não trava o Pix");
+  assert.equal(valesDe("kai", "potencial"), 2, "não dá os vales de novo");
+  assert.equal(gemasDe("kai"), 650 + G.valorDoInicialEmOnyra(), "vira o valor do pacote em Onyra");
+});

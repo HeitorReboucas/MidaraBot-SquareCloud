@@ -76,25 +76,31 @@ async function carta(t: Tela, c: CartaNaTela, id: string, x: number, y: number, 
   const corDoNome = apagada ? "#A79FB2" : tom(e.cor, -0.55);
   const inteiro = await linhaQueCabe(c.nome, tam, 100_000, corDoNome);
   const palavras = c.nome.split(" ");
+  const fy = y + a * 0.86;
+  let linhas = [c.nome];
   if (inteiro.w > l * 0.84 && palavras.length > 1) {
     // O corte que deixa as duas linhas mais parecidas ("A Anomalia / do Mundo", não "A / Anomalia do Mundo").
     let corte = 1;
     const pior = (k: number) => Math.max(palavras.slice(0, k).join(" ").length, palavras.slice(k).join(" ").length);
     for (let k = 2; k < palavras.length; k++) if (pior(k) < pior(corte)) corte = k;
-    const linhas = [palavras.slice(0, corte).join(" "), palavras.slice(corte).join(" ")];
-    let yy = y + a * 0.675;
-    for (const s of linhas) {
-      const r = await linhaQueCabe(s, Math.round(tam * 0.9), l * 0.86, corDoNome);
-      t.pecas.push({ input: r.input, left: Math.round(x + l / 2 - r.w / 2), top: Math.round(yy) });
-      yy += r.h * 0.92;
-    }
-  } else {
-    const nome = await linhaQueCabe(c.nome, tam, l * 0.84, corDoNome);
-    t.pecas.push({ input: nome.input, left: Math.round(x + l / 2 - nome.w / 2), top: Math.round(y + a * 0.7) });
+    linhas = [palavras.slice(0, corte).join(" "), palavras.slice(corte).join(" ")];
+  }
+  // Recortadas justas (sem a folga da fonte) e centradas no meio do espaço livre: entre a base das estrelas e o topo da fita.
+  const desenhos = await Promise.all(linhas.map(async (txt) => {
+    const r = await linhaQueCabe(txt, linhas.length > 1 ? Math.round(tam * 0.9) : tam, l * 0.86, corDoNome);
+    const j = await sharp(r.input).trim({ threshold: 1 }).png().toBuffer({ resolveWithObject: true });
+    return { input: j.data, w: j.info.width, h: j.info.height };
+  }));
+  const entre = Math.round(tam * 0.32);
+  const altura = desenhos.reduce((soma, d) => soma + d.h, 0) + entre * (desenhos.length - 1);
+  const topoLivre = ry + re + 3;
+  let yy = topoLivre + (fy - 3 - topoLivre - altura) / 2;
+  for (const d of desenhos) {
+    t.pecas.push({ input: d.input, left: Math.round(x + l / 2 - d.w / 2), top: Math.round(yy) });
+    yy += d.h + entre;
   }
   const fita = await linhaQueCabe(c.selo ?? e.nome, Math.max(10, Math.round(l * 0.05)), l * 0.7, "#FFFFFF", 2);
   const fl = fita.w + l * 0.12;
-  const fy = y + a * 0.86;
   t.svg.push(`<rect x="${x + l / 2 - fl / 2}" y="${fy}" width="${fl}" height="${fita.h + 8}" rx="${(fita.h + 8) / 2}" fill="${apagada ? "#C9C1D3" : c.raridade === "mitico" ? `url(#${id}b)` : e.cor}"/>`);
   t.pecas.push({ input: fita.input, left: Math.round(x + l / 2 - fita.w / 2), top: Math.round(fy + 4) });
 }
@@ -242,20 +248,32 @@ export async function desenharEscolhaDoDestino(corNumero: number, atual: OpcaoNa
   const t = novaTela(corNumero);
   if (opcoes.length === 1) {
     const novo = opcoes[0]!;
-    const A = 640;
     const y0 = await cabecalho(t, "🔮", "O destino mudou de ideia?", "fique com o novo ou mantenha o atual ・ o que sobrar vira Fragmentos");
-    const l = (UTIL - 30) / 2;
+    const l = Math.floor((UTIL - 30) / 2);
+    const LC = 200, AC = 300;
+    const topo = y0 + 16;
+    // Primeiro os textos (para saber a altura), depois o painel do tamanho certo e a carta no meio dele.
+    let alturaDoTexto = 0;
+    for (const [n, o] of [[0, atual], [1, novo]] as const) {
+      const x = PAD + n * (l + 30);
+      await escrever(t, o.nome, 26, t.escuro, x + 240, topo + 24, l - 260);
+      await escrever(t, `${ESTILO_DA_RARIDADE[o.raridade].nome} ・ vira ${fragmentosPorRaridade[o.raridade]} Fragmentos se sair`, 15, t.suave, x + 240, topo + 62, l - 260);
+      const h = await escreverParagrafo(t, o.texto, 17, t.escuro, x + 240, topo + 92, l - 260, 260);
+      alturaDoTexto = Math.max(alturaDoTexto, 92 + h + 24);
+    }
+    const ap = Math.max(AC + 36, alturaDoTexto);
     for (const [n, o, rot] of [[0, atual, "ATUAL"], [1, novo, "NOVO"]] as const) {
       const x = PAD + n * (l + 30);
-      t.svg.push(cartao(t, x, y0 + 16, l, A - y0 - 44, 28));
-      await carta(t, { ...o, selo: rot }, `e${n}`, x + 20, y0 + 34, 200, 300);
-      await escrever(t, o.nome, 26, t.escuro, x + 240, y0 + 40, l - 260);
-      await escrever(t, `${ESTILO_DA_RARIDADE[o.raridade].nome} ・ vira ${fragmentosPorRaridade[o.raridade]} Fragmentos se sair`, 15, t.suave, x + 240, y0 + 78, l - 260);
-      await escreverParagrafo(t, o.texto, 17, t.escuro, x + 240, y0 + 108, l - 260, A - y0 - 170);
+      t.svg.push(cartao(t, x, topo, l, ap, 28));
+      await carta(t, { ...o, selo: rot }, `e${n}`, x + 20, topo + Math.round((ap - AC) / 2), LC, AC);
     }
-    t.svg.push(`<circle cx="${LARGURA / 2}" cy="${y0 + 184}" r="26" fill="#FFFFFF" stroke="${t.cor}" stroke-width="3"/>`);
-    await escrever(t, "×", 34, t.escuro, LARGURA / 2 - 10, y0 + 162);
-    return fechar(t, A);
+    // O × no meio do círculo, recortado justo (o glifo tem folga em cima).
+    const cy = topo + ap / 2;
+    t.svg.push(`<circle cx="${LARGURA / 2}" cy="${cy}" r="26" fill="#FFFFFF" stroke="${t.cor}" stroke-width="3"/>`);
+    const x_ = await linhaQueCabe("×", 34, 60, t.escuro);
+    const xj = await sharp(x_.input).trim({ threshold: 1 }).png().toBuffer({ resolveWithObject: true });
+    t.pecas.push({ input: xj.data, left: Math.round(LARGURA / 2 - xj.info.width / 2), top: Math.round(cy - xj.info.height / 2) });
+    return fechar(t, topo + ap + 28);
   }
   // Pacote: o atual e as 10, em 2 fileiras de 6.
   const A = 700;
@@ -266,7 +284,10 @@ export async function desenharEscolhaDoDestino(corNumero: number, atual: OpcaoNa
   for (let n = 0; n < todas.length; n++) {
     const col = n % 6;
     const lin = Math.floor(n / 6);
-    await carta(t, todas[n]!, `p${n}`, PAD + col * (l + 14), y0 + 24 + lin * (a + 26), l, a);
+    // A fileira incompleta fica no meio (não encostada à esquerda).
+    const naFileira = Math.min(6, todas.length - lin * 6);
+    const sobra = ((6 - naFileira) * (l + 14)) / 2;
+    await carta(t, todas[n]!, `p${n}`, PAD + sobra + col * (l + 14), y0 + 24 + lin * (a + 26), l, a);
   }
   return fechar(t, A);
 }
