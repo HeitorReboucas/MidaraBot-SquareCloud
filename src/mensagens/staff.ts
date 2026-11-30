@@ -88,7 +88,7 @@ export const STAFF: Record<string, Fixa> = {
         "A pessoa escolhe o pacote no 💎 loja-premium ou no **/premium → 💳 Comprar Onyra** e o bot abre um tópico privado com um **Pix só dela** (Mercado Pago, vale 30 min)",
         "Pagou, a Onyra cai **sozinha** (a 1ª compra vem com 50% a mais) e o tópico fecha. Pix não pago vence e fecha sozinho",
         "Cada pedido aparece aqui (aberto, pago, vencido ou recusado) e se atualiza sozinho; estorno ou contestação do Mercado Pago chega aqui como aviso",
-        "Os botões **✅ Confirmar** e **✖️ Cancelar** do tópico ficam para emergência. Se o Mercado Pago cair na hora de gerar, vai o Pix fixo (**/admin premium pix**) e aí a equipe confere o comprovante",
+        "Tudo automático, sem comprovante: se o Mercado Pago não gerar o Pix, o pedido não abre e o erro aparece aqui. Os botões **✅ Confirmar** e **✖️ Cancelar** do tópico ficam para emergência (só admin)",
       ], "coracao"), "Tudo também vai para o 📋 logs."),
     ]),
 

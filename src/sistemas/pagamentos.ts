@@ -510,16 +510,20 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
     const nome = (i.member && "displayName" in i.member ? i.member.displayName : null) ?? i.user.displayName;
     const paraNome = para ? (await guild.members.fetch(para).catch(() => null))?.displayName : undefined;
     let p: Pagamento = { usuario: i.user.id, pacote: pac.id as IdDoPacote, status: "aberto", abertoEm: Date.now(), nome, valor, ...(desconto ? { desconto } : {}), ...(para ? { para, paraNome: paraNome ?? "alguém" } : {}) };
-    // Pix na hora pelo Mercado Pago; se ele falhar, o Pix fixo conferido pela equipe (como antes).
-    let qr = qrFixo();
-    if (mercadoPagoLigado()) {
-      try {
-        const g = await criarPix({ valor, descricao: pac.nome ? `Midara: ${pac.nome}` : `Midara: ${pac.onyra} Onyra`, referencia: t.id, chave: `onyra-${t.id}` });
-        p = { ...p, mp: g.id, copiaECola: g.copiaECola, expiraEm: g.expiraEm };
-        qr = g.qr;
-      } catch (e) {
-        console.error("Mercado Pago: não gerou o Pix, vai o fixo:", e);
-      }
+    // Pix na hora pelo Mercado Pago, SEMPRE (pedido do dono, 30/11/2026: "automatizar tudo", nada de comprovante). Se ele não
+    // gerar, o pedido não abre: o tópico some, a pessoa ouve que a loja está fora do ar e os admins recebem o erro no 💳・pagamentos.
+    let qr: Buffer;
+    try {
+      if (!mercadoPagoLigado()) throw new Error("MERCADOPAGO_ACCESS_TOKEN não configurado");
+      const g = await criarPix({ valor, descricao: pac.nome ? `Midara: ${pac.nome}` : `Midara: ${pac.onyra} Onyra`, referencia: t.id, chave: `onyra-${t.id}` });
+      p = { ...p, mp: g.id, copiaECola: g.copiaECola, expiraEm: g.expiraEm };
+      qr = g.qr;
+    } catch (e) {
+      console.error("Mercado Pago: não gerou o Pix:", e);
+      await t.delete().catch(() => {});
+      const log = await canalDoLog(guild);
+      if (log?.isSendable()) await log.send(cartao("aviso", [aviso("aviso", `O Mercado Pago **não gerou o Pix** do pedido de <@${i.user.id}> (${pac.nome ?? `${pac.onyra} Onyra`}): ${(e as Error).message.slice(0, 300)}. A compra ficou indisponível para a pessoa.`)])).catch(() => {});
+      return void (await i.editReply(erro("A loja não conseguiu gerar o Pix agora. A equipe já foi avisada: tente de novo daqui a pouco."))), true;
     }
     PAGAMENTOS.gravar(t.id, p);
     const abertura = await t.send({ ...(await cartaoDoTopico(t.id, p, qr)), allowedMentions: { users: [i.user.id] } });
