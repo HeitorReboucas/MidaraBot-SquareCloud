@@ -1948,6 +1948,196 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#..................#",
     ],
   },
+  "terminal-de-ônibus": {
+    canal: "terminal-de-ônibus",
+    nome: "Terminal de Ônibus de Kyoto",
+    emoji: "🚌",
+    interior: false,
+    pintado: true,
+    luzes: {
+      E5: { cabeca: [328,172], pe: [330,350] },
+      C11: { cabeca: [210,640], pe: [210,835] },
+      F4: { cabeca: [435,240], pe: [435,350] },
+    },
+    // Lote 65: a estação no alto (a porta automática abre para a praça), a praça com a máquina de bebidas (F4), a de bilhetes
+    // (O4), a lixeira que cai (Q5; a outra fica), 2 postes (E5, C11), a rua com os 2 ônibus verdes (só o da esquerda trinca o
+    // para-brisa: H7, a frente; o resto do ônibus é #), a ilha de embarque com a cobertura, 3 bancos (F10, J10, M10), as cordas da fila (não
+    // bloqueiam) e o quadro das linhas; outra rua embaixo.
+    planta: [
+      "####################",
+      "####################",
+      "####.##......#######",
+      "###..m#......#oO####",
+      "##..pM#......#O#x..#",
+      "....###R....####....",
+      "....###r....####....",
+      "....................",
+      "....................",
+      ".##..bB.Bb..bB.####.",
+      ".#p.HhHHHhHHHhH...#.",
+      "....................",
+    ],
+  },
+  "ruas-de-gion": {
+    canal: "ruas-de-gion",
+    nome: "Ruas de Gion",
+    emoji: "🏯",
+    interior: false,
+    pintado: true,
+    luzes: {
+      M7: { cabeca: [962,445], pe: [962,560] },
+      R7: { cabeca: [1428,385], pe: [1428,580] },
+    },
+    // Lote 65: as machiya no alto (portas com noren em D4/E4 e N4), as lanternas de papel dos beirais (F3, P3, caem na rua),
+    // 4 vasos (C4, I4, M4, S4), 2 bancos de pano vermelho (F4, Q4), o expositor dos 2 quimonos (J4), o riquixá (C6, 2×2 e as
+    // varas), a lanterna de pedra (M7) e o poste (R7) acesos à noite, o córrego com os chorões e a ponte de pedra (M e N)
+    // que leva à calçada de baixo.
+    planta: [
+      "####################",
+      "####################",
+      "#####o#########o####",
+      "##v..bB#voOVv.##bBv#",
+      "..VV....VVOVV.....V.",
+      "..oO........#.......",
+      "..OOO.......p....p..",
+      "#...................",
+      "############==######",
+      "#~~~~~~#~~~#==#~#~~~",
+      "###~~~~#~~~#==#~#~~#",
+      "############...#####",
+    ],
+  },
+  "santuário-inari": {
+    canal: "santuário-inari",
+    nome: "Santuário Inari",
+    emoji: "⛩️",
+    interior: false,
+    pintado: true,
+    luzes: {
+      D11: { cabeca: [292,745], pe: [292,845] },
+      Q11: { cabeca: [1342,745], pe: [1342,850] },
+    },
+    // Lote 65: os 2 túneis de torii subindo a montanha (G-H e M-N, andáveis; a floresta é #), o salão do santuário à esquerda
+    // (sobe-se pela escada em D8-D9; a caixa de oferendas fica), as 2 raposas de pedra (F5-F6, L5-L6) e o canteiro do meio,
+    // a fonte de purificação (O6: a bacia racha e as conchas se espalham; o telhado fica), o quadro das ema (R6), o varal do
+    // omikuji (P8), a barraca das máscaras de raposa (S8, 3×3), 2 bancos (F10, N10), 2 lanternas de pedra acesas à noite
+    // (D11, Q11) e o torii grande da entrada (os pilares em I e L; sai-se por J-K).
+    planta: [
+      "######..####..######",
+      "######..####..######",
+      "######..####..######",
+      "######..####..######",
+      "######..####..###OO#",
+      "######..####..oO#oO#",
+      "#####............SSS",
+      "###...........OoOSsS",
+      "###..............SSS",
+      "####.bB......bB....#",
+      "###p....#..#....p###",
+      "#########..#########",
+    ],
+  },
+  "jardim-de-sakura": {
+    canal: "jardim-de-sakura",
+    nome: "Jardim de Sakura",
+    emoji: "🌸",
+    interior: false,
+    pintado: true,
+    luzes: {
+      J3: { cabeca: [730,90], pe: [730,230] },
+      R3: { cabeca: [1385,130], pe: [1385,195] },
+      D10: { cabeca: [305,680], pe: [305,765] },
+    },
+    // Lote 65: as cerejeiras nas bordas (troncos e copas fechadas são #), o quiosque da ração (D3, 3×3) com o vaso de
+    // hortênsias, a trilha de cascalho em volta, o poste (J3) e 2 lanternas de pedra (R3, D10) acesos à noite, 2 bancos
+    // (M3, N10), as toalhas de piquenique (E6, H10: mesa baixa, não bloqueiam), o cavalete (G8) com o banquinho, e o lago
+    // das carpas: a ponte vermelha (I7 a L7 e J6-K6) leva à ilhota de pedras (difícil) e as pedras de pisar (P5 a R5) à margem.
+    planta: [
+      "########..###.######",
+      "###SS..#.........###",
+      "#.SsS#...p..bB###p#.",
+      "...SS......###~~~~..",
+      "#........,~~~~,===.#",
+      "#..YyY...==#,,,~~~.#",
+      "......O.====,#~~~~,.",
+      "#..#.,oO#~~#~~~~~~#.",
+      "#..#....#,~~~~~###.#",
+      "##.p#.YyY...BbB....#",
+      "###...............##",
+      "###............#####",
+    ],
+  },
+  "bosque-de-bambu": {
+    canal: "bosque-de-bambu",
+    nome: "Bosque de Bambu",
+    emoji: "🌳",
+    interior: false,
+    pintado: true,
+    luzes: {
+      O8: { cabeca: [1145,480], pe: [1170,590] },
+    },
+    // Lote 65: a trilha de terra entre as cercas de bambu trançado (desce do alto à esquerda até embaixo; o bambuzal é #),
+    // o riquixá parado na beira (D7), a abertura em H7-H8 para a clareira, os 2 trechos de cerca que quebram (G6, I9: não
+    // bloqueiam), o jizō de pedra (J4-J5, fica), o banco (J7), a bica de bambu (N5; a bacia M5 fica), a placa (P5) e a
+    // lanterna de papel no poste (O8), acesa à noite.
+    planta: [
+      "#######..###########",
+      "#####,...###########",
+      "###,...#############",
+      "###...##.#...O#O.###",
+      "###...H#.#..#o.o..##",
+      "###OO.hH.........###",
+      "###oOH...bB...L.####",
+      "###OO....BB..Ll.####",
+      "####....h......#####",
+      "####,...HH##########",
+      "#####,....##########",
+      "#####,....##########",
+    ],
+  },
+  "casa-de-chá-uji": {
+    canal: "casa-de-chá-uji",
+    nome: "Casa de Chá Uji",
+    emoji: "🍵",
+    interior: true,
+    pintado: true,
+    luzes: {
+      O11: { cabeca: [1158,780], pe: [1160,910] },
+    },
+    // Lote 65: o tokonoma no alto à esquerda (o ikebana H3 cai), o fogareiro afundado com a chaleira de ferro (F4-G4, fica),
+    // o balcão do chá (K4 a Q4; o jogo de chá N4 cai) com o corredor dos funcionários atrás (linha 3, entra por R) e a
+    // estante das latas e tigelas (N2, cai), 4 mesas baixas com almofadas (difícil; só H8 e O8 racham), a entrada com o
+    // noren (B7-C7) e o caminho de pedras, o engawa (linha 10, sai-se da sala por I9-M9; o shōji P9 rasga) e o jardim com a
+    // lanterna de pedra acesa à noite (O11) e a bacia de água.
+    fora: [
+      "xxx...............xx",
+      "xxx...............xx",
+      "xxx...............xx",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "xxx................x",
+      "xxx................x",
+      "xxx................x",
+      "xxx................x",
+      "xxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "####################",
+      "###########EEeEEE###",
+      "#######v.#........##",
+      "####,##,..#OOoO##..#",
+      "###..,.............#",
+      "###...,,,,..,,,,...#",
+      "#......YY....YY....#",
+      "#..#..,yY,..,Yy,...#",
+      "#..#####.....##o####",
+      "#..................#",
+      "##..,,......#,p.##.#",
+      "###......####,#.####",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
