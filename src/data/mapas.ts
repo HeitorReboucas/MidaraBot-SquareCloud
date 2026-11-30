@@ -1529,6 +1529,30 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#..................#",
     ],
   },
+  "delegacia-de-namba": {
+    canal: "delegacia-de-namba",
+    nome: "Delegacia de Namba",
+    emoji: "🚓",
+    interior: true,
+    pintado: true,
+    // Lote 61: a sala de interrogatório no alto à esquerda (mesa e cadeiras difíceis, porta em B), as mesas dos
+    // policiais e os arquivos no fundo, o balcão comprido (G a P), o mural de procurados (S6, cai), a estante de achados e
+    // perdidos (C8), 2 bancos (H8, M8), o bebedouro (Q8), o vaso (S8) e a porta de vidro (I a L).
+    planta: [
+      "####################",
+      "####################",
+      "##,,,##.,.#..,.###.#",
+      "#.,,,#.####.######.#",
+      "#.##############.OO#",
+      "#.....##########.Oo#",
+      "####...............#",
+      "##oO..Bb...Bb...o.v#",
+      "##OO............O.V#",
+      "####...............#",
+      "########....########",
+      "########....########",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
