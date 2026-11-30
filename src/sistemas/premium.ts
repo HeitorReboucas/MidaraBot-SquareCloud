@@ -18,7 +18,7 @@ import {
   type Atributos, type ChaveAtributo, type ChaveRaca, type Raca, type Sorte,
 } from "../data/racas.ts";
 import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, menu, rodape, texto, type Payload, type TipoAviso } from "../ui/container.ts";
-import { itemPorId } from "../data/itens.ts";
+import { HORAS_DO_BILHETE, itemPorId } from "../data/itens.ts";
 import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
 import { linhaDaLoja, telaDosPacotes } from "./pagamentos.ts";
 import { desenharLojaPremium, desenharResultadoPremium, type Raridade } from "../ui/premium-imagem.ts";
@@ -28,10 +28,11 @@ import type { Ficha } from "./ficha/regras.ts";
 import { PROGRESSO, desfazerPontos, nivelDe, progressoDe } from "./progresso.ts";
 
 export const PRODUTOS = {
-  raca: { nome: "Roll de raça", emoji: "🧬", preco: 350, texto: "Raça nova pelas chances de sempre, com potencial novo para ela" },
-  raca_premium: { nome: "Roll premium", emoji: "🌟", preco: 500, texto: "Raça nova com Humano em só 50% (as outras raças sobem na mesma proporção), com potencial novo" },
-  potencial: { nome: "Roll de potencial", emoji: "🎲", preco: 300, texto: "Sorteia de novo o potencial dos 4 atributos" },
-  atributo: { nome: "Roll de potencial(Único Atributo)", emoji: "🎯", preco: 100, texto: "Sorteia de novo o potencial de um atributo à sua escolha" },
+  raca: { nome: "Roll de raça", emoji: "🧬", preco: 350, texto: "Sorteia raça nova (chances normais) e o potencial dela. Você escolhe: a nova ou a atual. Até o nível 10" },
+  raca_premium: { nome: "Roll premium", emoji: "🌟", preco: 500, texto: "Sorteia raça nova com Humano em só 50% e o potencial dela. Você escolhe: a nova ou a atual. Até o nível 10" },
+  potencial: { nome: "Roll de potencial", emoji: "🎲", preco: 300, texto: "Sorteia de novo o potencial (o máximo) dos 4 atributos de uma vez. Você escolhe: o novo ou o atual" },
+  // Mais caro que o geral (pedido do dono, 30/11/2026: era 100): aqui a pessoa escolhe QUAL atributo tentar.
+  atributo: { nome: "Roll de potencial(Único Atributo)", emoji: "🎯", preco: 400, texto: "Sorteia de novo o potencial (o máximo) de UM atributo à sua escolha. Você escolhe: o novo ou o atual" },
 } as const;
 export type Produto = keyof typeof PRODUTOS;
 export const NIVEL_MAX_DA_RACA = 10;
@@ -79,7 +80,7 @@ const ehAtributo = (c: string): c is ChaveAtributo => ATRIBUTOS.some((a) => a.ch
 
 /**
  * Bilhetes da loja premium (pedido do dono, 27/11/2026): compra com Onyra e o item vai para a mochila; a pessoa ativa quando quiser
- * (⏫ Ativar na ficha do item: 24 h, src/sistemas/impulsos.ts). Preço em Onyra.
+ * (⏫ Ativar na ficha do item: HORAS_DO_BILHETE, src/sistemas/impulsos.ts). Preço em Onyra.
  */
 export const ITENS_DA_LOJA: Readonly<Record<string, number>> = { impulso_xp: 250, impulso_ienes: 250 };
 
@@ -305,7 +306,7 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
       id: `prem:item:${id}`, emoji: itemPorId(id)!.emoji, rotulo: `${itemPorId(id)!.nome} ・ 💎 ${preco}`, desativado: !f || p.gemas < preco,
     }))),
     linhaDaLoja(),
-    texto("-# ⏫ Os bilhetes vão para a mochila: ative quando quiser (🔮 Especiais → ⏫ Ativar). Cada um vale 24 h; ativar outro igual soma mais 24 h."),
+    texto(`-# ⏫ Os bilhetes vão para a mochila: ative quando quiser (🔮 Especiais → ⏫ Ativar). Cada um vale ${HORAS_DO_BILHETE} h; ativar outro igual soma mais ${HORAS_DO_BILHETE} h.`),
     f && p.gemas >= PRODUTOS.atributo.preco
       ? menu("prem:attr", `🎯 Roll de potencial(Único Atributo) (💎 ${PRODUTOS.atributo.preco}): escolha qual`, ATRIBUTOS.map((at) => ({
         valor: at.chave, rotulo: `${at.nome} (hoje ${f.potencial[at.chave]})`, emoji: at.emoji,
@@ -346,7 +347,12 @@ export async function tratarPremium(i: Interaction): Promise<boolean> {
     await mostrar(r.ok ? { tipo: "info", frase: r.devolvido ?? (arg === "novo" ? "Pronto!" : "Você manteve o que tinha.") } : { tipo: "erro", frase: r.erro });
     return true;
   }
-  if (acao === "loja") return void (await i.reply(telaDosPacotes(u))), true;
+  if (acao === "loja") {
+    // A vitrine é imagem: responde ao clique antes de desenhar (3 s do Discord).
+    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    await i.editReply(edicao(await telaDosPacotes(u)));
+    return true;
+  }
   if (acao === "item") {
     const r = comprarItemPremium(u, arg ?? "");
     await mostrar(r.ok ? { tipo: "sucesso", frase: `**${r.nome}** na sua mochila! Ative quando quiser: /perfil → 🎒 Mochila → 🔮 Especiais → ⏫ Ativar.` } : { tipo: "erro", frase: r.erro });

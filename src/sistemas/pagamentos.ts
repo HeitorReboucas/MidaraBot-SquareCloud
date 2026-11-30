@@ -13,7 +13,7 @@
 // IDs: prem:loja (tabela, em premium.ts) | pag:pacote (menu) | pag:ver:<topico> (Já paguei) | pag:ok:<topico> | pag:nao:<topico>
 // | pagform:nao:<topico> (motivo)
 
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   AttachmentBuilder, ButtonStyle, ChannelType, LabelBuilder, MessageFlags, ModalBuilder, PermissionFlagsBits,
@@ -23,6 +23,7 @@ import { ARQUIVO_BANCO, colecao, transacao } from "../data/banco.ts";
 import { lerEstado } from "../data/estado.ts";
 import { aviso, botao, cartao, divisoria, imagem, linha, menu, secao, texto, titulo, type Payload } from "../ui/container.ts";
 import { lista } from "../ui/enfeites.ts";
+import { desenharPagamento, desenharVitrineDeOnyra, type ItemDaOnyra } from "../ui/loja-paga-imagem.ts";
 import { ehEquipe } from "./equipe.ts";
 import { cancelarPix, consultarPagamento, criarPix, mercadoPagoLigado } from "./mercadopago.ts";
 import { PREMIUM } from "./onyra.ts";
@@ -47,6 +48,8 @@ export interface Pagamento {
   abertura?: string; log?: string;
   /** `por` = quem confirmou (id da equipe) ou AUTOMATICO (o Pix do Mercado Pago). */
   por?: string; em?: number; onyra?: number; motivo?: string;
+  /** O nome de quem pediu (para o recibo em imagem). */
+  nome?: string;
   /** Pix do Mercado Pago: o id do pagamento lá, o copia e cola e quando vence. */
   mp?: string; copiaECola?: string; expiraEm?: number;
   /** O Mercado Pago devolveu o dinheiro depois de creditado (estorno ou contestação): a equipe já foi avisada. */
@@ -114,8 +117,23 @@ export function decidir(p: Pagamento, mp: { status: string; valor: number }, ago
 // ---------------- Telas ----------------
 
 /** A tabela dos pacotes (efêmera, do /premium) com o menu para escolher. */
-export function telaDosPacotes(u: string): Payload {
+export async function telaDosPacotes(u: string): Promise<Payload> {
   const primeira = ehPrimeiraCompra(u);
+  const escolha = menu("pag:pacote", "💳 Escolha o pacote", PACOTES.map((p) => ({
+    valor: p.id, rotulo: `💎 ${p.onyra.toLocaleString("pt-BR")} por ${p.preco}`, emoji: "💎",
+    descricao: primeira ? `Primeira compra: vem 💎 ${(p.onyra * BONUS_DA_PRIMEIRA).toLocaleString("pt-BR")}` : mercadoPagoLigado() ? "Pix na hora" : "Pago por Pix",
+  })));
+  // A vitrine em imagem (pedido do dono, 30/11/2026); se o desenho falhar, a lista em texto.
+  try {
+    const buf = await vitrineDeOnyra(u, []);
+    return cartao("personagens", [
+      imagem("attachment://onyra.webp", altDaVitrine()),
+      texto("-# Onyra não vira Mi-Yens nem se transfere."),
+      escolha,
+    ], { efemera: true, modulo: "premium", anexos: [new AttachmentBuilder(buf, { name: "onyra.webp" })] });
+  } catch (e) {
+    console.error("Loja premium (imagem):", e);
+  }
   return cartao("personagens", [
     titulo("💳", "Comprar Onyra", mercadoPagoLigado() ? "Pix na hora: a Onyra cai sozinha" : "Pagamento por Pix, conferido pela equipe", "brilho"),
     divisoria(),
@@ -124,17 +142,61 @@ export function telaDosPacotes(u: string): Payload {
     texto(mercadoPagoLigado()
       ? "-# Escolha o pacote: o bot abre um tópico privado com um Pix só seu (QR e copia e cola, vale 30 min). Pagou, a Onyra cai sozinha em segundos. Onyra não vira dinheiro nem se transfere."
       : "-# Escolha o pacote: o bot abre um tópico privado com você e a equipe, com o Pix. Pague, mande o comprovante lá e a equipe credita. Onyra não vira dinheiro nem se transfere."),
-    menu("pag:pacote", "💳 Escolha o pacote", PACOTES.map((p) => ({
-      valor: p.id, rotulo: `💎 ${p.onyra.toLocaleString("pt-BR")} por ${p.preco}`, emoji: "💎",
-      descricao: primeira ? `Primeira compra: vem 💎 ${(p.onyra * BONUS_DA_PRIMEIRA).toLocaleString("pt-BR")}` : mercadoPagoLigado() ? "Pix na hora" : "Pago por Pix",
-    }))),
+    escolha,
   ], { efemera: true, modulo: "premium" });
 }
+
+/** A vitrine dos pacotes em imagem. `u` = tela pessoal (saldo e o dobro da 1ª compra); null = o painel do canal. */
+export function vitrineDeOnyra(u: string | null, itens: readonly ItemDaOnyra[]): Promise<Buffer> {
+  const base = PACOTES[0].onyra / PACOTES[0].valor;
+  const primeira = u ? ehPrimeiraCompra(u) : false;
+  return desenharVitrineDeOnyra({
+    pacotes: PACOTES.map((p) => ({ onyra: p.onyra, preco: p.preco, aMais: Math.round(((p.onyra / p.valor) / base - 1) * 100), dobro: primeira })),
+    itens, pixNaHora: mercadoPagoLigado(), saldo: u ? PREMIUM.pegar(u)?.gemas ?? 0 : null, bonusDaPrimeira: BONUS_DA_PRIMEIRA,
+  });
+}
+export const altDaVitrine = () => `Pacotes de Onyra: ${PACOTES.map((p) => `${p.onyra} por ${p.preco}`).join(", ")}. A primeira compra vem em dobro.`;
+const horaDeBrasilia = (ms: number) => new Date(ms).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
 const SITUACAO = { aberto: "⏳ Esperando o pagamento", pago: "✅ Pago e creditado", recusado: "✖️ Recusado", expirado: "⌛ Pix vencido" } as const;
 const tipoDoCartao = (p: Pagamento) => p.status === "pago" ? "sucesso" as const : p.status === "aberto" ? "personagens" as const : "aviso" as const;
 
-function cartaoDoTopico(topico: string, p: Pagamento, comPix: boolean): Payload {
+/**
+ * A abertura do tópico em IMAGEM (o recibo com o QR dentro; fechado, o carimbo). O copia e cola continua em texto (tem que dar
+ * para copiar). Se o desenho falhar, a versão em texto com o QR anexado.
+ */
+async function cartaoDoTopico(topico: string, p: Pagamento, qr: Buffer | null): Promise<Payload> {
+  const pac = pacotePorId(p.pacote)!;
+  const auto = Boolean(p.mp);
+  const fechado = p.status !== "aberto";
+  const copia = auto ? p.copiaECola : CONFIG.pegar("pix")?.copiaECola;
+  try {
+    const credito = p.status === "pago" ? (p.onyra ?? pac.onyra) : pac.onyra * (ehPrimeiraCompra(p.usuario) ? BONUS_DA_PRIMEIRA : 1);
+    const buf = await desenharPagamento({
+      numero: topico.slice(-5), quem: p.nome ?? "você", onyra: pac.onyra, credito, preco: pac.preco, status: p.status, auto,
+      vence: p.expiraEm ? horaDeBrasilia(p.expiraEm) : null, qr: fechado ? null : qr, ...(p.motivo ? { motivo: p.motivo } : {}),
+    });
+    const alt = `Pagamento #${topico.slice(-5)}: ${pac.onyra} Onyra por ${pac.preco}. ${SITUACAO[p.status]}.`;
+    return cartao(tipoDoCartao(p), [
+      imagem("attachment://pagamento.webp", alt),
+      texto(!fechado
+        ? `<@${p.usuario}>, ${auto ? `seu Pix está pronto: vence <t:${Math.floor((p.expiraEm ?? 0) / 1000)}:R>.` : "pague o Pix e mande o comprovante aqui."}`
+        : p.status === "pago" ? `<@${p.usuario}>, a Onyra já está na sua conta: use no /premium ♡` : `<@${p.usuario}>, quer ainda? Peça outro pela 💎 loja ou pelo /premium.`),
+      !fechado && copia ? texto(`-# Pix copia e cola:\n\`\`\`${copia}\`\`\``) : null,
+      !fechado && auto ? linha(botao({ id: `pag:ver:${topico}`, rotulo: "Já paguei: conferir agora", emoji: "🔄", estilo: ButtonStyle.Primary })) : null,
+      linha(
+        botao({ id: `pag:ok:${topico}`, rotulo: "Confirmar pagamento (equipe)", emoji: "✅", estilo: ButtonStyle.Success, desativado: fechado }),
+        botao({ id: `pag:nao:${topico}`, rotulo: auto ? "Cancelar (equipe)" : "Recusar (equipe)", emoji: "✖️", estilo: ButtonStyle.Danger, desativado: fechado }),
+      ),
+    ], { efemera: false, anexos: [new AttachmentBuilder(buf, { name: "pagamento.webp" })] });
+  } catch (e) {
+    console.error("Pagamento (imagem):", e);
+  }
+  const comPix = Boolean(qr) && !fechado;
+  return { ...cartaoDoTopicoEmTexto(topico, p, comPix), files: comPix ? [new AttachmentBuilder(qr!, { name: "pix.png" })] : [] };
+}
+
+function cartaoDoTopicoEmTexto(topico: string, p: Pagamento, comPix: boolean): Payload {
   const pac = pacotePorId(p.pacote)!;
   const auto = Boolean(p.mp);
   const copia = auto ? p.copiaECola : CONFIG.pegar("pix")?.copiaECola;
@@ -188,15 +250,15 @@ const canalDoLog = (guild: Guild) => {
 };
 /** O QR que a equipe mandou pelo /admin premium pix; sem ele, o padrão do dono (assets/premium/pix.png). */
 const PIX_PADRAO = path.resolve(path.dirname(ARQUIVO_BANCO), "..", "assets", "premium", "pix.png");
-const anexosDoPix = () => {
+const qrFixo = (): Buffer | null => {
   const arquivo = [ARQUIVO_DO_PIX, PIX_PADRAO].find((a) => existsSync(a));
-  return arquivo ? [new AttachmentBuilder(arquivo, { name: "pix.png" })] : [];
+  return arquivo ? readFileSync(arquivo) : null;
 };
 
 /** Atualiza a abertura no tópico e o log (depois de confirmar ou recusar) e tranca o tópico. */
 async function fechar(guild: Guild, topico: string, p: Pagamento) {
   const t = await guild.channels.fetch(topico).catch(() => null);
-  if (t?.isThread() && p.abertura) await t.messages.edit(p.abertura, { ...cartaoDoTopico(topico, p, false), files: [], attachments: [] }).catch(() => {});
+  if (t?.isThread() && p.abertura) await t.messages.edit(p.abertura, { ...(await cartaoDoTopico(topico, p, null)), attachments: [] }).catch(() => {});
   const log = await canalDoLog(guild);
   if (log?.isTextBased() && p.log) await log.messages.edit(p.log, cartaoDoLog(topico, p)).catch(() => {});
   if (t?.isThread()) {
@@ -301,20 +363,21 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
       autoArchiveDuration: ThreadAutoArchiveDuration.OneWeek,
     });
     await t.members.add(i.user.id);
-    let p: Pagamento = { usuario: i.user.id, pacote: pac.id, status: "aberto", abertoEm: Date.now() };
+    const nome = (i.member && "displayName" in i.member ? i.member.displayName : null) ?? i.user.displayName;
+    let p: Pagamento = { usuario: i.user.id, pacote: pac.id, status: "aberto", abertoEm: Date.now(), nome };
     // Pix na hora pelo Mercado Pago; se ele falhar, o Pix fixo conferido pela equipe (como antes).
-    let pix = anexosDoPix();
+    let qr = qrFixo();
     if (mercadoPagoLigado()) {
       try {
         const g = await criarPix({ valor: pac.valor, descricao: `Midara: ${pac.onyra} Onyra`, referencia: t.id, chave: `onyra-${t.id}` });
         p = { ...p, mp: g.id, copiaECola: g.copiaECola, expiraEm: g.expiraEm };
-        pix = [new AttachmentBuilder(g.qr, { name: "pix.png" })];
+        qr = g.qr;
       } catch (e) {
         console.error("Mercado Pago: não gerou o Pix, vai o fixo:", e);
       }
     }
     PAGAMENTOS.gravar(t.id, p);
-    const abertura = await t.send({ ...cartaoDoTopico(t.id, p, pix.length > 0), files: pix, allowedMentions: { users: [i.user.id] } });
+    const abertura = await t.send({ ...(await cartaoDoTopico(t.id, p, qr)), allowedMentions: { users: [i.user.id] } });
     const log = await canalDoLog(guild);
     const mod = lerEstado().cargos.moderator;
     const msgLog = log?.isSendable() ? await log.send({ ...cartaoDoLog(t.id, p), allowedMentions: { roles: [] } }).catch(() => null) : null;

@@ -1,0 +1,240 @@
+// 💎 A LOJA PAGA em imagem (pedido do dono, 30/11/2026: "coloca pra ser imagem as mensagens das lojas pagas"), deitada como as
+// outras telas (painel-kit.ts, 1200 de largura). Os dados chegam prontos de src/sistemas/pagamentos.ts (aqui não se lê sistema).
+//   - desenharVitrineDeOnyra: os 5 pacotes lado a lado (a pilha de gemas cresce, o quanto de Onyra a mais por real, o preço),
+//     a faixa "como comprar" em 3 passos e o que a Onyra compra. Serve ao painel fixado do 💎・loja-premium e à escolha do pacote.
+//   - desenharPagamento: o RECIBO do tópico: o pacote, o preço e os passos à esquerda; à direita o QR do Pix (vale 30 min) ou,
+//     fechado, o carimbo PAGO / VENCIDO / RECUSADO.
+
+import sharp from "sharp";
+import { brilho, sakura, tom } from "./banner.ts";
+import { escrever, escreverParagrafo, linhaQueCabe, porIcone, type Tela } from "./celular-kit.ts";
+import { LARGURA, PAD, UTIL, VERDE, VERMELHO, cabecalho, cartao, fechar, larguraDaPilula, novaTela, pilula } from "./painel-kit.ts";
+
+/** Lavanda: a cor da loja (pastel unissex; o rosa fica de detalhe). */
+export const COR_DA_LOJA = 0xa996e0;
+const MENTA = 0x6fc7a5;
+const CINZA = 0xa7a3b3;
+const OURO = "#E0A526";
+
+export interface PacoteNaVitrine {
+  onyra: number;
+  preco: string;
+  /** Quanto de Onyra a mais por real que o menor pacote (0 no menor). */
+  aMais: number;
+  /** Primeira compra desta pessoa: vem em dobro (só na tela pessoal). */
+  dobro: boolean;
+}
+export interface ItemDaOnyra { emoji: string; nome: string; preco: number; /** O que faz, por extenso (com a duração). */ efeito: string }
+export interface VitrineDeOnyra {
+  pacotes: readonly PacoteNaVitrine[];
+  itens: readonly ItemDaOnyra[];
+  /** Pix na hora (Mercado Pago) ou Pix conferido pela equipe. */
+  pixNaHora: boolean;
+  /** Tela pessoal: a Onyra de agora. null = o painel do canal (de todo mundo). */
+  saldo: number | null;
+  /** O multiplicador da 1ª compra (para a faixa do painel). */
+  bonusDaPrimeira: number;
+}
+
+export type SituacaoDoPagamento = "aberto" | "pago" | "recusado" | "expirado";
+export interface PagamentoNaTela {
+  numero: string;
+  quem: string;
+  onyra: number;
+  /** O que cai (com o dobro da 1ª compra). */
+  credito: number;
+  preco: string;
+  status: SituacaoDoPagamento;
+  /** Pix gerado pelo Mercado Pago (cai sozinho) ou o fixo (a equipe confere). */
+  auto: boolean;
+  /** "15:42": quando o Pix vence (Brasília). */
+  vence: string | null;
+  /** O QR (PNG); null = sem QR (fechado, ou a equipe manda). */
+  qr: Buffer | null;
+  motivo?: string;
+}
+
+const n = (x: number) => x.toLocaleString("pt-BR");
+
+/** Texto centrado em cx. Devolve a altura. */
+async function centro(t: Tela, s: string, tam: number, cor: string, cx: number, y: number, max: number): Promise<number> {
+  const r = await linhaQueCabe(s, tam, max, cor);
+  t.pecas.push({ input: r.input, left: Math.round(cx - r.w / 2), top: Math.round(y) });
+  return r.h;
+}
+/** Pílula centrada em cx. */
+async function pilulaNoCentro(t: Tela, emoji: string | null, s: string, cx: number, y: number, o: Parameters<typeof pilula>[5] = {}) {
+  const l = await larguraDaPilula(emoji, s, o.tam ?? 18, o.altura, o.max);
+  await pilula(t, emoji, s, cx - l / 2, y, o);
+}
+
+// ---------------- 💎 A vitrine ----------------
+
+export async function desenharVitrineDeOnyra(d: VitrineDeOnyra): Promise<Buffer> {
+  const t = novaTela(COR_DA_LOJA);
+  const chips = d.saldo === null
+    ? [{ emoji: d.pixNaHora ? "⚡" : "📲", texto: d.pixNaHora ? "Pix na hora" : "Pix" }]
+    : [{ emoji: "💎", texto: `${n(d.saldo)} Onyra` }];
+  let y = (await cabecalho(t, "💎", "Loja premium", d.pixNaHora ? "Onyra por Pix ・ cai sozinha, sem comprovante" : "Onyra por Pix ・ a equipe confere o pagamento", chips)) + 20;
+
+  // Os pacotes.
+  const gap = 16;
+  const k = d.pacotes.length;
+  const l = Math.floor((UTIL - gap * (k - 1)) / k);
+  const a = 268;
+  for (const [i, p] of d.pacotes.entries()) {
+    const x = PAD + i * (l + gap);
+    const cx = x + l / 2;
+    const maior = i === k - 1;
+    t.svg.push(cartao(t, x, y, l, a, 26, maior ? OURO : tom(t.cor, 0.5)));
+    // A pilha de gemas cresce com o pacote (1 a 3 gemas) sobre um brilho.
+    t.svg.push(`<circle cx="${cx}" cy="${y + 66}" r="48" fill="${tom(t.cor, 0.82)}"/>`);
+    const gemas = Math.min(3, 1 + Math.floor((i * 3) / k));
+    const lado = 58 + i * 4;
+    if (gemas >= 2) await porIcone(t, "💎", lado * 0.7, cx - lado * 0.78, y + 66 - lado * 0.2);
+    if (gemas >= 3) await porIcone(t, "💎", lado * 0.7, cx + lado * 0.08, y + 66 - lado * 0.2);
+    await porIcone(t, "💎", lado, cx - lado / 2, y + 66 - lado / 2 - (gemas > 1 ? 10 : 0));
+    t.svg.push(brilho(cx + 40, y + 28, 7, "#FFFFFF", 0.95));
+    await centro(t, n(p.onyra), 40, t.escuro, cx, y + 124, l - 24);
+    await centro(t, "Onyra", 18, t.suave, cx, y + 172, l - 24);
+    if (p.dobro) await pilulaNoCentro(t, "🎁", `vem ${n(p.onyra * 2)}`, cx, y + 198, { tam: 15, altura: 28, fundo: "#FFF1D6", cor: "#9A6A12" });
+    else if (p.aMais > 0) await pilulaNoCentro(t, null, `+${n(p.aMais)}% de Onyra`, cx, y + 198, { tam: 15, altura: 28, fundo: "#E3F4E8", cor: VERDE });
+    // O preço, em baixo.
+    t.svg.push(`<rect x="${x + 14}" y="${y + a - 46}" width="${l - 28}" height="34" rx="17" fill="${maior ? OURO : t.cor}"/>`);
+    await centro(t, p.preco, 20, "#FFFFFF", cx, y + a - 41, l - 40);
+  }
+  y += a + 16;
+
+  // Faixa da 1ª compra (no painel do canal) ou da pessoa.
+  const primeiraDaPessoa = d.pacotes.some((p) => p.dobro);
+  if (d.saldo === null || primeiraDaPessoa) {
+    t.svg.push(`<rect x="${PAD}" y="${y}" width="${UTIL}" height="46" rx="23" fill="#FFF1D6" stroke="${OURO}" stroke-width="2" stroke-dasharray="8 6"/>`);
+    await porIcone(t, "🎁", 30, PAD + 18, y + 8);
+    await escrever(t, primeiraDaPessoa ? `Sua primeira compra vem em DOBRO (×${d.bonusDaPrimeira}): o pacote que escolher cai ${d.bonusDaPrimeira} vezes.` : `A primeira compra de cada pessoa vem em DOBRO (×${d.bonusDaPrimeira}).`, 20, "#8A5E10", PAD + 58, y + 11, UTIL - 80);
+    y += 46 + 16;
+  }
+
+  // Como comprar: 3 passos.
+  const passos: [string, string, string][] = d.pixNaHora
+    ? [["💳", "Escolha o pacote", "o bot abre um tópico privado aqui, só seu"], ["📲", "Pague o Pix", "QR ou copia e cola, no app do banco (30 min)"], ["✨", "A Onyra cai sozinha", "em segundos, sem mandar comprovante"]]
+    : [["💳", "Escolha o pacote", "o bot abre um tópico privado aqui, só seu"], ["📲", "Pague o Pix", "e mande o comprovante no tópico"], ["✨", "A equipe credita", "assim que conferir o pagamento"]];
+  const ap = 92;
+  t.svg.push(cartao(t, PAD, y, UTIL, ap, 26));
+  const lp = Math.floor(UTIL / 3);
+  for (const [i, [emoji, nome, sub]] of passos.entries()) {
+    const x = PAD + i * lp;
+    t.svg.push(`<circle cx="${x + 46}" cy="${y + ap / 2}" r="30" fill="${tom(t.cor, 0.8)}"/>`);
+    await porIcone(t, emoji, 36, x + 28, y + ap / 2 - 18);
+    t.svg.push(`<circle cx="${x + 70}" cy="${y + 22}" r="13" fill="${t.cor}"/>`);
+    await centro(t, String(i + 1), 16, "#FFFFFF", x + 70, y + 12, 20);
+    await escrever(t, nome, 22, t.escuro, x + 92, y + 18, lp - 110);
+    await escreverParagrafo(t, sub, 15, t.suave, x + 92, y + 48, lp - 110, 40);
+    if (i < 2) t.svg.push(`<path d="M${x + lp - 14} ${y + ap / 2 - 10} l10 10 l-10 10" fill="none" stroke="${tom(t.cor, 0.35)}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`);
+  }
+  y += ap + 16;
+
+  // O que a Onyra compra.
+  if (d.itens.length) {
+    await porIcone(t, "🛍️", 32, PAD + 6, y);
+    await escrever(t, "O que a Onyra compra (no /premium)", 24, t.escuro, PAD + 46, y + 2, UTIL - 60);
+    y += 44;
+    // Duas colunas: ícone, nome, preço e o que o item faz, por extenso.
+    const li = Math.floor((UTIL - 12) / 2);
+    const ai = 112;
+    for (const [i, it] of d.itens.entries()) {
+      const x = PAD + (i % 2) * (li + 12);
+      const yi = y + Math.floor(i / 2) * (ai + 12);
+      t.svg.push(cartao(t, x, yi, li, ai, 22));
+      t.svg.push(`<circle cx="${x + 46}" cy="${yi + ai / 2}" r="32" fill="${tom(t.cor, 0.82)}"/>`);
+      await porIcone(t, it.emoji, 44, x + 24, yi + ai / 2 - 22);
+      const pl = await larguraDaPilula("💎", n(it.preco), 16, 30);
+      await pilula(t, "💎", n(it.preco), x + li - 16 - pl, yi + 12, { tam: 16, altura: 30 });
+      await escrever(t, it.nome, 20, t.escuro, x + 92, yi + 14, li - 92 - pl - 28);
+      await escreverParagrafo(t, it.efeito, 15, t.suave, x + 92, yi + 46, li - 110, ai - 54);
+    }
+    y += Math.ceil(d.itens.length / 2) * (ai + 12) + 4;
+  }
+
+  y += 8;
+  return fechar(t, y);
+}
+
+// ---------------- 💳 O recibo ----------------
+
+const CARIMBO: Record<Exclude<SituacaoDoPagamento, "aberto">, { texto: string; cor: string }> = {
+  pago: { texto: "PAGO", cor: "#3F9A62" },
+  expirado: { texto: "VENCIDO", cor: "#8E8A9A" },
+  recusado: { texto: "RECUSADO", cor: "#C2415B" },
+};
+
+export async function desenharPagamento(d: PagamentoNaTela): Promise<Buffer> {
+  const t = novaTela(d.status === "pago" ? MENTA : d.status === "aberto" ? COR_DA_LOJA : CINZA);
+  const chip = d.status === "aberto" ? { emoji: "⏳", texto: d.vence ? `vence às ${d.vence}` : "esperando o pagamento" }
+    : d.status === "pago" ? { emoji: "✅", texto: "pago" } : d.status === "expirado" ? { emoji: "⌛", texto: "vencido" } : { emoji: "✖️", texto: "recusado" };
+  let y = (await cabecalho(t, "💳", `Pagamento #${d.numero}`, `pedido de ${d.quem}`, [chip])) + 20;
+
+  const lq = 380;
+  const le = UTIL - lq - 16;
+  const a = 420;
+  // Esquerda: o pacote e os passos (ou o resultado).
+  t.svg.push(cartao(t, PAD, y, le, a, 26));
+  t.svg.push(`<circle cx="${PAD + 70}" cy="${y + 72}" r="48" fill="${tom(t.cor, 0.8)}"/>`);
+  await porIcone(t, "💎", 64, PAD + 38, y + 40);
+  await escrever(t, `${n(d.onyra)} Onyra`, 40, t.escuro, PAD + 136, y + 30, le - 160);
+  if (d.credito > d.onyra) await pilula(t, "🎁", `primeira compra: vem ${n(d.credito)}`, PAD + 136, y + 84, { tam: 17, altura: 32, fundo: "#FFF1D6", cor: "#8A5E10" });
+  else await escrever(t, "pacote de Onyra", 19, t.suave, PAD + 138, y + 88, le - 160);
+  // O preço.
+  t.svg.push(`<rect x="${PAD + 24}" y="${y + 138}" width="${le - 48}" height="64" rx="18" fill="${tom(t.cor, 0.86)}"/>`);
+  await escrever(t, "Valor do Pix", 20, t.suave, PAD + 46, y + 158, 200);
+  const preco = await linhaQueCabe(d.preco, 36, 300, t.escuro);
+  t.pecas.push({ input: preco.input, left: Math.round(PAD + le - 46 - preco.w), top: Math.round(y + 170 - preco.h / 2) });
+
+  let yy = y + 226;
+  if (d.status === "aberto") {
+    const passos = d.auto
+      ? ["No app do banco: Pix → Ler QR code, ou Pix copia e cola (o código vem embaixo da imagem)", "O valor já vem certo: não precisa digitar nada", "Pagou: a Onyra cai sozinha em segundos e o tópico fecha"]
+      : ["Pague o Pix pelo QR (ou a equipe manda a chave aqui)", "Mande o comprovante (print) neste tópico", "A equipe confere e credita a Onyra"];
+    for (const [i, s] of passos.entries()) {
+      t.svg.push(`<circle cx="${PAD + 44}" cy="${yy + 16}" r="15" fill="${t.cor}"/>`);
+      await centro(t, String(i + 1), 17, "#FFFFFF", PAD + 44, yy + 5, 20);
+      const h = await escreverParagrafo(t, s, 19, t.escuro, PAD + 72, yy + 3, le - 100, 56);
+      yy += Math.max(40, h + 14);
+    }
+  } else {
+    const frase = d.status === "pago" ? `Creditado: ${n(d.credito)} Onyra na sua conta. Obrigado por apoiar o Midara!`
+      : d.status === "expirado" ? `${d.motivo ?? "O Pix venceu sem pagamento."} Quer ainda? Peça outro no /premium ou na loja.`
+      : `Recusado: ${d.motivo ?? "sem motivo"}`;
+    await porIcone(t, d.status === "pago" ? "✨" : d.status === "expirado" ? "⌛" : "✖️", 40, PAD + 26, yy + 4);
+    await escreverParagrafo(t, frase, 22, d.status === "recusado" ? VERMELHO : t.escuro, PAD + 78, yy + 8, le - 110, 150);
+  }
+
+  // Direita: o QR, ou o carimbo.
+  const xq = PAD + le + 16;
+  t.svg.push(cartao(t, xq, y, lq, a, 26, d.status === "aberto" ? t.cor : undefined));
+  if (d.status === "aberto" && d.qr) {
+    const lado = 316;
+    const qr = await sharp(d.qr).flatten({ background: "#FFFFFF" }).resize(lado, lado, { kernel: "nearest", fit: "contain", background: "#FFFFFF" }).png().toBuffer();
+    t.pecas.push({ input: qr, left: Math.round(xq + (lq - lado) / 2), top: Math.round(y + 24) });
+    await centro(t, d.auto ? "Escaneie no app do seu banco" : "Pix da equipe", 19, t.escuro, xq + lq / 2, y + 352, lq - 30);
+    if (d.vence) await centro(t, `vale até as ${d.vence} (Brasília)`, 16, t.suave, xq + lq / 2, y + 382, lq - 30);
+  } else if (d.status === "aberto") {
+    await porIcone(t, "📲", 96, xq + lq / 2 - 48, y + 120);
+    await centro(t, "A equipe manda o Pix aqui", 20, t.escuro, xq + lq / 2, y + 240, lq - 30);
+  } else {
+    const c = CARIMBO[d.status];
+    const cx = xq + lq / 2, cy = y + a / 2;
+    t.svg.push(sakura(cx - 120, cy - 130, 22, 20, tom(t.cor, 0.5), "#FFFFFF", 0.7));
+    t.svg.push(`<g transform="rotate(-14 ${cx} ${cy})">` +
+      `<rect x="${cx - 150}" y="${cy - 52}" width="300" height="104" rx="18" fill="none" stroke="${c.cor}" stroke-width="7" opacity="0.9"/>` +
+      `<rect x="${cx - 140}" y="${cy - 42}" width="280" height="84" rx="12" fill="none" stroke="${c.cor}" stroke-width="2.5" opacity="0.8"/></g>`);
+    const r = await linhaQueCabe(c.texto, 54, 250, c.cor, 4);
+    const rot = await sharp(r.input).rotate(-14, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+    const m = await sharp(rot).metadata();
+    t.pecas.push({ input: rot, left: Math.round(cx - (m.width ?? 0) / 2), top: Math.round(cy - (m.height ?? 0) / 2) });
+  }
+  y += a + 24;
+  return fechar(t, y);
+}
+
+/** Largura da imagem (para os testes de proporção). */
+export const LARGURA_DA_LOJA = LARGURA;

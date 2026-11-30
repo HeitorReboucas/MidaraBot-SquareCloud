@@ -1,40 +1,56 @@
 // 💎 LOJA (pedido do dono, 30/11/2026): o painel da Onyra (compra por Pix na hora, src/sistemas/pagamentos.ts) e as
 // recompensas de quem impulsiona o servidor (regra 2: por enquanto só descritas; a proposta está com o dono).
+// O painel do 💎・loja-premium é IMAGEM (pedido do dono, 30/11/2026: "coloca pra ser imagem as mensagens das lojas pagas"),
+// com o que cada coisa faz por extenso; se o desenho falhar, a lista em texto.
 import type { Fixa } from "./tipos.ts";
-import { ButtonStyle } from "discord.js";
-import { botao, linha, rodape, secao, texto } from "../ui/container.ts";
+import { AttachmentBuilder, ButtonStyle } from "discord.js";
+import { botao, cartao, imagem, linha, rodape, secao, texto } from "../ui/container.ts";
 import { lista } from "../ui/enfeites.ts";
 import { itemPorId } from "../data/itens.ts";
-import { BONUS_DA_PRIMEIRA, PACOTES } from "../sistemas/pagamentos.ts";
+import { BONUS_DA_PRIMEIRA, PACOTES, altDaVitrine, vitrineDeOnyra } from "../sistemas/pagamentos.ts";
 import { ITENS_DA_LOJA, PRODUTOS } from "../sistemas/premium.ts";
+import type { ItemDaOnyra } from "../ui/loja-paga-imagem.ts";
 import { tela } from "./tela.ts";
 
 const n = (x: number) => x.toLocaleString("pt-BR");
 
+/** Tudo o que a Onyra compra, com o que faz (os rolls e os bilhetes). */
+export function itensDaOnyra(): ItemDaOnyra[] {
+  return [
+    ...Object.values(PRODUTOS).map((p) => ({ emoji: p.emoji, nome: p.nome, preco: p.preco, efeito: `${p.texto}.` })),
+    ...Object.entries(ITENS_DA_LOJA).flatMap(([id, preco]) => {
+      const it = itemPorId(id);
+      return it ? [{ emoji: it.emoji, nome: it.nome, preco, efeito: `${it.efeito}.` }] : [];
+    }),
+  ];
+}
+
+const botoes = () => linha(
+  botao({ id: "prem:loja", rotulo: "Comprar Onyra", emoji: "💳", estilo: ButtonStyle.Success }),
+  botao({ id: "prem:abrir", rotulo: "Abrir o /premium", emoji: "💎" }),
+);
+
 export const LOJA: Record<string, Fixa> = {
-  loja_premium: () =>
-    tela("personagens", ["💎", "Loja premium", "Onyra, a moeda que apoia o servidor", "brilho"], [
+  loja_premium: async () => {
+    const itens = itensDaOnyra();
+    try {
+      const buf = await vitrineDeOnyra(null, itens);
+      return cartao("personagens", [
+        imagem("attachment://loja-premium.webp", `${altDaVitrine()} A Onyra compra: ${itens.map((i) => `${i.nome} (${i.preco})`).join(", ")}.`.slice(0, 1000)),
+        texto("-# Onyra não vira Mi-Yens, não se transfere e não some no reset nem na troca de personagem. Problema com um pagamento? Abra um ticket no suporte."),
+        botoes(),
+      ], { anexos: [new AttachmentBuilder(buf, { name: "loja-premium.webp" })] });
+    } catch (e) {
+      console.error("Loja premium (imagem):", e);
+    }
+    return tela("personagens", ["💎", "Loja premium", "Onyra, a moeda que apoia o servidor", "brilho"], [
       secao("💳", "Pacotes de Onyra", lista(PACOTES.map((p) => `💎 **${n(p.onyra)}** ・ **${p.preco}**`), "coracao"),
         `A primeira compra vem em dobro (×${BONUS_DA_PRIMEIRA}).`),
-      secao("📲", "Como comprar", lista([
-        "Aperte **💳 Comprar Onyra** e escolha o pacote",
-        "O bot abre um **tópico privado** aqui, com um Pix só seu (QR e copia e cola, vale 30 min)",
-        "Pagou no app do banco: a Onyra cai **sozinha** em segundos. Sem comprovante",
-      ], "coracao")),
-      secao("🛍️", "O que a Onyra compra", lista([
-        ...Object.values(PRODUTOS).map((p) => `${p.emoji} ${p.nome} ・ 💎 ${n(p.preco)}`),
-        ...Object.entries(ITENS_DA_LOJA).map(([id, preco]) => {
-          const it = itemPorId(id);
-          return it ? `${it.emoji} ${it.nome} ・ 💎 ${n(preco)}` : null;
-        }).filter((x): x is string => Boolean(x)),
-      ], "fita"), "Tudo pelo /premium, onde as chances de cada roll aparecem antes de pagar."),
-      texto("-# Onyra não vira Mi-Yens, não se transfere e não some no reset nem na troca de personagem. Problema com um pagamento? Abra um ticket no suporte."),
-      linha(
-        botao({ id: "prem:loja", rotulo: "Comprar Onyra", emoji: "💳", estilo: ButtonStyle.Success }),
-        botao({ id: "prem:abrir", rotulo: "Abrir o /premium", emoji: "💎" }),
-      ),
-      rodape("♡ Obrigado por apoiar o Midara ♡"),
-    ]),
+      secao("🛍️", "O que a Onyra compra", lista(itens.map((i) => `${i.emoji} **${i.nome}** ・ 💎 ${n(i.preco)}: ${i.efeito}`), "fita")),
+      texto("-# Onyra não vira Mi-Yens, não se transfere e não some no reset nem na troca de personagem."),
+      botoes(),
+    ]);
+  },
 
   boosts: (ctx) =>
     tela(0xe4a3e8, ["🚀", "Boosts", "O mural de quem impulsiona o Midara", "brilho"], [
@@ -47,7 +63,7 @@ export const LOJA: Record<string, Fixa> = {
       texto(`Quem impulsiona o servidor com Nitro ganha o cargo ${ctx.r("booster")} e, em breve, **presentes todo mês** resgatados aqui, por botão.`),
       secao("🎁", "Como vai funcionar", lista([
         "Enquanto o boost estiver ativo, um presente por mês: Onyra e rolls",
-        "Quanto mais tempo impulsionando, melhor o presente",
+        "Quanto mais boosts e mais tempo impulsionando, melhor o presente",
         "O resgate é aqui, por botão: nada de comando",
       ], "coracao"), "Os detalhes saem quando o sistema ligar."),
       rodape("♡ Obrigado por impulsionar o Midara ♡"),

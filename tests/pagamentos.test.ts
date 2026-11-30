@@ -32,7 +32,7 @@ test("recusar não credita e fecha o pedido", () => {
 
 test("a tabela dos pacotes cabe no container", async () => {
   const { medirV2, foraDosLimitesV2 } = await import("../src/ui/container.ts");
-  const t = G.telaDosPacotes("ana");
+  const t = await G.telaDosPacotes("ana");
   assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);
 });
 

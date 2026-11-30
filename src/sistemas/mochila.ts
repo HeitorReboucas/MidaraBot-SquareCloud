@@ -25,7 +25,7 @@ import { botaoDoGuia } from "../guias/atalho.ts";
 import { NOME_DO_FUNDO, POR_TELA, desenharInventario, type FundoDaBolsa } from "../ui/mochila-imagem.ts";
 import { desenharCapa } from "../ui/banner-estilos.ts";
 import { COR_PESSOAL_PADRAO } from "../ui/banner.ts";
-import { CATEGORIAS_DE_ITEM, RARIDADES, categoriaPorChave, consumivel, itemPorId, type ChaveCategoria, type ItemDoCatalogo, type Raridade } from "../data/itens.ts";
+import { CATEGORIAS_DE_ITEM, HORAS_DO_BILHETE, RARIDADES, categoriaPorChave, consumivel, itemPorId, type ChaveCategoria, type ItemDoCatalogo, type Raridade } from "../data/itens.ts";
 import { corDeDestaque, corDoMembro, corDoUsuario } from "./cor-pessoal.ts";
 import { DEBUFFS, NECESSIDADES, consumir, danoDe, debuffsDe, energiaDe, higieneDe, necessidadesDe, textoDoCorpo, vidaDe, vidaMaximaDe, type Necessidades } from "./necessidades.ts";
 import { desenharConsumo, type EfeitoDoConsumo } from "../ui/consumir-imagem.ts";
@@ -529,7 +529,7 @@ export async function telaItem(
     linha(
       ...(podeConsumir ? [botao({ id: `mochila:comer:${x.nome}`, rotulo: "Consumir", emoji: "🍽️", estilo: ButtonStyle.Success })] : []),
       ...(dono && c?.acessorio ? [botao({ id: `aces:equipar:${x.nome}`, rotulo: "Equipar", emoji: "🎀", estilo: ButtonStyle.Success })] : []),
-      ...(dono && c?.impulso ? [botao({ id: `mochila:ativar:${x.nome}`, rotulo: "Ativar (24 h)", emoji: "⏫", estilo: ButtonStyle.Success })] : []),
+      ...(dono && c?.impulso ? [botao({ id: `mochila:ativar:${x.nome}`, rotulo: `Ativar (${HORAS_DO_BILHETE} h)`, emoji: "⏫", estilo: ButtonStyle.Success })] : []),
       ...(dono ? [botao({ id: `mochila:descartar:${x.nome}`, rotulo: "Descartar", emoji: "🗑️", estilo: ButtonStyle.Danger })] : []),
       botao({ id: `${nav}:${vista}:${pagina}`, rotulo: "Voltar", emoji: "↩️" }),
     ),

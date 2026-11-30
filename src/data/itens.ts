@@ -17,6 +17,9 @@
 // senão a arte do item apareceria lá também.
 
 import { reajustado } from "./reajuste.ts";
+
+/** Quanto dura um Bilhete 2× ativado (pedido do dono, 30/11/2026: era 24 h, ficou 6 h). src/sistemas/impulsos.ts lê daqui. */
+export const HORAS_DO_BILHETE = 6;
 import type { Efeito } from "./racas.ts";
 
 export type ChaveCategoria = "comida" | "bebidas" | "saude" | "celulares" | "presentes" | "acessorios" | "especiais";
@@ -89,7 +92,7 @@ export interface ItemDoCatalogo {
   acessorio?: { estilo: EstiloDeAcessorio; tier: TierDeAcessorio };
   /** Abrir sorteia um item do catálogo (caixa misteriosa). */
   sorteia?: boolean;
-  /** Bilhete do /premium (comprado com Onyra): ⏫ Ativar liga 2× XP ou 2× Mi-Yens por 24 h (src/sistemas/impulsos.ts). */
+  /** Bilhete do /premium (comprado com Onyra): ⏫ Ativar liga 2× XP ou 2× Mi-Yens por HORAS_DO_BILHETE (src/sistemas/impulsos.ts). */
   impulso?: "xp" | "ienes";
   /** Veículo próprio (viagem): o MODELO (src/sistemas/viagem.ts, MODELOS). Fica no patrimônio, não ocupa a mochila. */
   veiculo?: string;
@@ -337,8 +340,8 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("passe_de_trem", "Passe de trem", "🚃", "especiais", "comum", "Uma viagem de trem para qualquer cidade (gasta 1)", { preco: 300 }),
   item("racao", "Ração", "🦴", "especiais", "comum", "Alimenta o animal de estimação (quando os pets chegarem)", { preco: 150 }),
   // Bilhetes do /premium (pedido do dono, 27/11/2026): só se compram com Onyra; ficam na mochila até a pessoa ativar.
-  item("impulso_xp", "Bilhete 2× XP", "🌟", "especiais", "lendario", "Ative quando quiser: 2× o XP de RP e das missões por 24 h", { impulso: "xp" }),
-  item("impulso_ienes", "Bilhete 2× Ganhos", "💴", "especiais", "lendario", "Ative quando quiser: 2× o salário do turno e os Mi-Yens das missões por 24 h (o extra sai da reserva do MiBank)", { impulso: "ienes" }),
+  item("impulso_xp", "Bilhete 2× XP", "🌟", "especiais", "lendario", `⏫ Ativar: por ${HORAS_DO_BILHETE} h, o XP de cada mensagem de RP e o das missões resgatadas vale o dobro (o limite de mensagens por dia continua). Ativar outro com um ligado soma +${HORAS_DO_BILHETE} h`, { impulso: "xp" }),
+  item("impulso_ienes", "Bilhete 2× Ganhos", "💴", "especiais", "lendario", `⏫ Ativar: por ${HORAS_DO_BILHETE} h, o salário de cada turno e os Mi-Yens das missões resgatadas valem o dobro (o extra sai da reserva do MiBank). Ativar outro com um ligado soma +${HORAS_DO_BILHETE} h`, { impulso: "ienes" }),
   item("caixa_misteriosa", "Caixa misteriosa", "🪅", "especiais", "raro", "Abrir: sorteia um item do catálogo (em breve)", { sorteia: true }),
 ];
 
