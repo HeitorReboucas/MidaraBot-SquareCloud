@@ -31,6 +31,7 @@ import { DEBUFFS, debuffsDe, energiaDe, higieneDe, MAXIMO, necessidadesDe, vidaD
 import { NIVEL_MAX, nivelDe, pontosLivres, progressoDe, tituloDe } from "./progresso.ts";
 
 import { corDoUsuario } from "./cor-pessoal.ts";
+import { DESTINOS_DOS_PERSONAGENS } from "./destino.ts";
 export { corDoMembro } from "./cor-pessoal.ts";
 
 /** Nível, título e XP para a imagem (src/sistemas/progresso.ts). */
@@ -94,6 +95,8 @@ function avisosDoPerfil(f: Ficha): string | null {
   return [
     localDe(f.usuario).viagem ? ondeEsta(f.usuario) : null,
     livres ? `✨ **${livres}** ponto(s) de atributo para distribuir` : null,
+    // Ficha de antes dos Destinos (destino-telas.ts): o roll de nascimento espera no botão 🌠 Destino.
+    !DESTINOS_DOS_PERSONAGENS.pegar(f.usuario) ? "🌠 O Destino ainda não foi revelado: botão **🌠 Destino**" : null,
   ].filter(Boolean).join("\n") || null;
 }
 
@@ -119,6 +122,8 @@ export async function telaPerfil(f: Ficha, cor: number = COR_PESSOAL_PADRAO, don
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
       botao({ id: `perfil:patrimonio:${f.usuario}`, rotulo: "Patrimônio", emoji: EMOJI_PATRIMONIO, estilo: ButtonStyle.Primary }),
       botao({ id: `perfil:combate:${f.usuario}`, rotulo: "Combate", emoji: "⚔️" }),
+      // 🌠 Destino (destino-telas.ts): o dono abre a vitrine dos rolls; quem visita vê a carta do Destino dele.
+      botao({ id: dono ? "dest:inicio" : `dest:ver:${f.usuario}`, rotulo: "Destino", emoji: "🌠", estilo: ButtonStyle.Primary }),
       // Banco, trabalho e lojas ficam só no /celular (MiBank, MiJobs, MiMarket): pedido do dono, 25/11/2026.
       // Em viagem, o 🪟 mostra a janela (viagem-telas.ts); parado, quem tem veículo viaja daqui.
       ...(dono && localDe(f.usuario).viagem ? [botaoDaJanela()] : dono && veiculosDe(f.usuario).length ? [botaoDoVeiculo()] : []),
@@ -130,6 +135,8 @@ export async function telaPerfil(f: Ficha, cor: number = COR_PESSOAL_PADRAO, don
       botao({ id: "hoje:ver", rotulo: "Hoje", emoji: "📅", estilo: ButtonStyle.Success }),
       botao({ id: "aces:ver", rotulo: "Acessórios", emoji: "🎀" }),
       botao({ id: "rel:ver", rotulo: "Relações", emoji: "💞" }),
+      // 🧩 Dotes (dotes-telas.ts).
+      botao({ id: "dote:ver", rotulo: "Dotes", emoji: "🧩" }),
       ...(pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
     ) : null,
   ], { anexos: [arquivo], efemera: true, modulo: "perfil" });

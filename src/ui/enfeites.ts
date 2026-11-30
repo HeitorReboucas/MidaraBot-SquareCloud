@@ -105,6 +105,8 @@ export const CABECALHOS = {
   social: "୨୧ SOCIAL CONNECTION ୨୧",
   viagem: "₊˚⊹ TRAVEL CENTER ⊹˚₊",
   premium: "♡ PREMIUM SHOP ♡",
+  destino: "✧ DESTINY ARCHIVE ✧",
+  dotes: "❀ TALENT COLLECTION ❀",
 };
 
 /** Rodapés da identidade MIDARA. */

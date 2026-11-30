@@ -130,6 +130,12 @@ export interface Rascunho extends Partial<DadosDoPersonagem> {
   analise?: string;
   /** Ficha de FILHO (troca de personagem, familia.ts): a vaga assumida. A raça já vem dela. */
   filho?: string;
+  /** 🌠 O Destino de nascimento (chave de DESTINOS; o filho pode herdar o de quem troca). */
+  destino?: string;
+  /** 🧩 Os 2 Dotes de nascimento escolhidos, e as opções sorteadas pelo potencial (ficam guardadas). */
+  dotes?: string[];
+  opcoesDeDotes?: string[];
+  resorteiosDeDotes?: number;
   criadoEm: string;
 }
 
@@ -140,6 +146,10 @@ export interface Rolagem {
   potencial?: Atributos;
   /** As rolagens de potencial (até 2): ficam guardadas, recomeçar não dá rolagens novas. */
   potenciais?: Atributos[];
+  /** O roll de nascimento do Destino e as opções de Dotes: também não se refazem recomeçando. */
+  destino?: string;
+  opcoesDeDotes?: string[];
+  resorteiosDeDotes?: number;
 }
 
 /** Personagem de outra obra em uso (coleção "aparencias", id = chave do personagem). */
@@ -155,12 +165,20 @@ export interface AparenciaEmUso {
 // A raça vem primeiro: idade, aparência e o resto dependem dela (pedido do dono, 25/11/2026).
 // A origem (OC ou outra obra) vem DEPOIS da imagem: primeiro a arte, depois "de quem é?" (dono, 25/11/2026).
 // Sexo e gênero (um capítulo, chave "genero") vêm logo depois do nome: é identidade (pedido do dono, 25/11/2026).
-export const ETAPAS = ["raca", "atributos", "nome", "genero", "idade", "aparencia", "origem", "textos", "cidade"] as const;
+// 🌠 Destino e 🧩 Dotes (30/11/2026) vêm logo depois dos atributos: as opções de Dote saem do potencial sorteado.
+export const ETAPAS = ["raca", "atributos", "destino", "dotes", "nome", "genero", "idade", "aparencia", "origem", "textos", "cidade"] as const;
 export type Etapa = (typeof ETAPAS)[number];
 
+/** Quantos Dotes a ficha escolhe (os de nascimento). */
+export const DOTES_NA_FICHA = 2;
+/** O que só o rascunho tem (Destino, Dotes e o tipo: a EDIÇÃO de ficha aprovada não refaz os dois). */
+export interface ExtrasDaFicha { destino?: string; dotes?: readonly string[]; tipo?: TipoRascunho }
+
 /** Etapa já respondida? */
-export function etapaFeita(r: Partial<DadosDoPersonagem>, etapa: Etapa): boolean {
+export function etapaFeita(r: Partial<DadosDoPersonagem> & ExtrasDaFicha, etapa: Etapa): boolean {
   switch (etapa) {
+    case "destino": return r.tipo === "edicao" || !!r.destino;
+    case "dotes": return r.tipo === "edicao" || (r.dotes?.length ?? 0) >= DOTES_NA_FICHA;
     case "nome": return !!r.nome;
     case "genero": return !!sexoPorChave(r.sexo) && !!generoPorChave(r.genero);
     case "origem": return r.origem === "oc" || (r.origem === "obra" && !!r.personagem && !!r.chavePersonagem);
@@ -174,7 +192,7 @@ export function etapaFeita(r: Partial<DadosDoPersonagem>, etapa: Etapa): boolean
 }
 
 /** Primeira etapa por fazer; null quando tudo está pronto (vai para o resumo). */
-export function proximaEtapa(r: Partial<DadosDoPersonagem>): Etapa | null {
+export function proximaEtapa(r: Partial<DadosDoPersonagem> & ExtrasDaFicha): Etapa | null {
   return ETAPAS.find((e) => !etapaFeita(r, e)) ?? null;
 }
 

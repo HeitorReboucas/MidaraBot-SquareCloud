@@ -11,6 +11,7 @@ import { aviso, cartao as cartaoBase, edicao, type Payload } from "../../ui/cont
 import { cargosDaFichaNova } from "../progresso.ts";
 import { creditarPersonagem } from "../economia.ts";
 import { VAGAS, nomeNaArvore, paisDe, trocarDePersonagem } from "../familia.ts";
+import { nascerPersonagem } from "./nascimento.ts";
 import { LOCAIS, cargosDeLocal, definirCidade } from "../viagem.ts";
 import type { ChaveCidade } from "../../data/cidades.ts";
 import { atualizarListaDeAparencias } from "./aparencias.ts";
@@ -361,6 +362,8 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
     if (!t.ok) return t;
   }
   FICHAS.gravar(usuario, ficha);
+  // 🌠🧩 O Destino e os 2 Dotes de nascimento vão para o personagem (depois da troca, que limpa os do antigo).
+  nascerPersonagem(usuario, r);
   RASCUNHOS.apagar(usuario);
   ATIVIDADE.gravar(usuario, { ultima: Date.now() });
   if (antes && antes.aparencia !== ficha.aparencia) apagarImagemSemUso(antes.aparencia);

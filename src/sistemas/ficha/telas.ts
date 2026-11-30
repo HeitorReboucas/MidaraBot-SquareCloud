@@ -22,9 +22,14 @@ import {
 import { galhos, kaomoji, lista, ornar } from "../../ui/enfeites.ts";
 import { anexos, type Anexos } from "../../ui/icone.ts";
 import { imagemDaCarta, imagemDaVitrine } from "../carta-da-raca.ts";
+import { RARIDADES, destinoPorChave } from "../../data/destinos.ts";
+import { dotePorChave, pontosDeDote, type Dote } from "../../data/dotes.ts";
+import { desenharCartaDoDestino } from "../../ui/destino-imagem.ts";
+import { desenharCartoesDeDotes } from "../../ui/dotes-imagem.ts";
+import { destinoParaHerdar, garantirOpcoesDeDotes } from "./nascimento.ts";
 import { anexoDaImagem, caminhoDaImagem, IMAGEM_MAX_MB, type Uso } from "./dados.ts";
 import {
-  ETAPAS, GENEROS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, SEXOS, etapaFeita, generoEmTexto, generoPorChave, proximaEtapa, sexoPorChave,
+  DOTES_NA_FICHA, ETAPAS, GENEROS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, SEXOS, etapaFeita, generoEmTexto, generoPorChave, proximaEtapa, sexoPorChave,
   type DadosDoPersonagem, type Etapa, type Ficha, type Parte, type Rascunho,
 } from "./regras.ts";
 
@@ -33,7 +38,7 @@ const citar = (t: string) => `> ${t.split("\n").join("\n> ")}`;
 
 /** Emoji de cada capítulo (o banner é `ficha_<etapa>`, em src/data/banners.ts). */
 const EMOJI_DA_ETAPA: Record<Etapa, string> = {
-  raca: "🧬", atributos: "📊", nome: "🌸", genero: "🚻", idade: "🎂", origem: "🎭", aparencia: "🖼️", textos: "💭", cidade: "🏙️",
+  raca: "🧬", atributos: "📊", destino: "🌠", dotes: "🧩", nome: "🌸", genero: "🚻", idade: "🎂", origem: "🎭", aparencia: "🖼️", textos: "💭", cidade: "🏙️",
 };
 
 /** Retrato para o canto do cabeçalho: a aparência; sem ela, o ícone da raça. */
@@ -212,6 +217,8 @@ function pergunta(r: Rascunho, etapa: Etapa): string {
   switch (etapa) {
     case "raca": return "Qual será a sua raça?";
     case "atributos": return "Até onde você pode chegar?";
+    case "destino": return "Qual é o seu Destino?";
+    case "dotes": return "Quais são os seus talentos?";
     case "nome": return `Como seu ${raca ? raca.nome.toLowerCase() : "personagem"} se chama?`;
     case "genero": return `Qual é o sexo e o gênero de ${nome}?`;
     case "idade": return `Quantos anos ${nome} tem?`;
@@ -276,6 +283,25 @@ function corpoDaEtapa(r: Rascunho, etapa: Etapa, vitrine: string | null = null):
           ? "-# Gostou? Fique com esta. Ou use a **2ª rolagem**: depois você escolhe entre as duas."
           : "-# Escolha com qual rolagem você fica. **Não muda depois.**"),
         linha(...botoes),
+      ];
+    }
+    case "destino":
+      return [
+        texto("Todo personagem nasce com **um Destino**: um poder grande, com raridade (Incomum a Mítico), que muda o jeito de jogar. O de nascimento é de graça e o máximo é **Lendário**." +
+          "\n-# Sai uma vez só (recomeçar a ficha não refaz). Depois, no jogo, dá para rolar outros no 🌠 Destinos."),
+        divisoria(),
+        linha(botao({ id: "ficha:destino", rotulo: "Revelar o Destino", emoji: "🌠", estilo: ButtonStyle.Primary })),
+      ];
+    case "dotes": {
+      const opcoes = (r.opcoesDeDotes ?? []).map((k) => dotePorChave(k)).filter((x): x is Dote => !!x);
+      const pd = pontosDeDote({ somaDoPotencial: r.potencial ? Object.values(r.potencial).reduce((s, v) => s + v, 0) : 0, nivel: 1, marcos: 0 });
+      return [
+        vitrine ? imagem(vitrine, opcoes.map((x) => `${x.nome}: ${x.texto}`).join(" | ").slice(0, 1000)) : texto(lista(opcoes.map((x) => `${x.emoji} **${x.nome}** (${x.custo} PD): ${x.texto}`), "flor")),
+        texto(`Dotes são **talentos pequenos**, puxados pelo seu potencial. Escolha **${DOTES_NA_FICHA}** (você tem **${pd} PD**: a soma dos custos cabe nisso). Depois, no jogo, chegam mais.` +
+          `\n-# Dá para re-sortear as opções ${Math.max(0, 1 - (r.resorteiosDeDotes ?? 0))} vez.`),
+        divisoria(),
+        menu("ficha:dotes", `Escolha ${DOTES_NA_FICHA}`, opcoes.map((x) => ({ valor: x.chave, rotulo: `${x.nome} ・ ${x.custo} PD`, emoji: x.emoji, descricao: x.texto.slice(0, 100) })), { min: DOTES_NA_FICHA, max: DOTES_NA_FICHA }),
+        linha(botao({ id: "ficha:redotes", rotulo: "Re-sortear as opções", emoji: "🎲", desativado: (r.resorteiosDeDotes ?? 0) >= 1 })),
       ];
     }
     case "nome":
@@ -348,6 +374,12 @@ function respostaDaEtapa(r: Rascunho, etapa: Etapa, a: Anexos): Filho[] {
     }
     case "atributos":
       return [texto(`${atributosEmTexto(r, racaPorChave(r.raca))}\n-# atual / máximo. Os atributos sobem evoluindo, até o máximo.`)];
+    case "destino": {
+      const d = destinoPorChave(r.destino);
+      return [texto(d ? `**${d.emoji} ${d.nome}** (${RARIDADES[d.raridade].nome})\n${d.texto}` : "—")];
+    }
+    case "dotes":
+      return [texto(lista((r.dotes ?? []).map((k) => dotePorChave(k)).filter((x): x is Dote => !!x).map((x) => `${x.emoji} **${x.nome}** (${x.custo} PD): ${x.texto}`), "flor"))];
     case "nome":
       return [fatos([{ rotulo: "Nome", valor: r.nome ?? "—" }])];
     case "genero": {
@@ -375,7 +407,7 @@ function respostaDaEtapa(r: Rascunho, etapa: Etapa, a: Anexos): Filho[] {
   }
 }
 
-const SO_CONTINUAR: Etapa[] = ["raca", "atributos"];
+const SO_CONTINUAR: Etapa[] = ["raca", "atributos", "destino"];
 
 /** Desenha uma imagem e põe nos anexos; se o desenho falhar, devolve null (a tela cai no texto). */
 async function desenhoOuNada(desenhar: () => Promise<Buffer>, a: Anexos, nome: string): Promise<string | null> {
@@ -388,7 +420,7 @@ async function desenhoOuNada(desenhar: () => Promise<Buffer>, a: Anexos, nome: s
 }
 
 /** A tela do tópico no estado atual do rascunho. `erro`: aviso curto em cima dos botões. */
-export async function telaDoTopico(r: Rascunho, erro?: string): Promise<Payload> {
+export async function telaDoTopico(r: Rascunho, erro?: string, gif?: Buffer | null): Promise<Payload> {
   const a = anexos();
   const alerta: Filho[] = erro ? [divisoria(), aviso("erro", erro)] : [];
 
@@ -409,22 +441,43 @@ export async function telaDoTopico(r: Rascunho, erro?: string): Promise<Payload>
     const sub = SO_CONTINUAR.includes(etapa) ? "Sorteado, não se refaz" : "Continue, ou refaça se quiser mudar";
     // A raça revelada vira a CARTA dela (lore, traços, atributos, combate); a nota da raça fica embaixo.
     const carta = etapa === "raca" && raca ? await desenhoOuNada(() => imagemDaCarta(COR.personagens, raca, "VOCÊ É"), a, "raca.webp") : null;
+    // O Destino revelado: o GIF logo depois do roll (Raro para cima), senão a carta parada.
+    const dest = etapa === "destino" ? destinoPorChave(r.destino) : null;
+    const cartaDoDestino = !dest ? null
+      : gif ? a.incluir({ arquivo: new AttachmentBuilder(gif, { name: "revelacao.gif" }), url: "attachment://revelacao.gif" })
+        : await desenhoOuNada(() => desenharCartaDoDestino(COR.personagens, {
+          emoji: dest.emoji, nome: dest.nome, raridade: dest.raridade, titulo: "SEU DESTINO", sub: `${RARIDADES[dest.raridade].nome} ・ o roll de nascimento`,
+          texto: dest.texto, limites: dest.limites, futuro: dest.futuro ?? null,
+          ativavel: dest.ativavel ? { emoji: dest.ativavel.emoji, nome: dest.ativavel.nome, texto: dest.ativavel.texto, estado: "pronta" } : null,
+        }), a, "destino.webp");
+    // Filho (troca de personagem): pode herdar o Destino de quem troca, depois de ver o roll.
+    const herdar = etapa === "destino" ? destinoParaHerdar(r) : null;
     return cartao("personagens", [
       tituloComIcone(await retrato(a, r), "✅", nomeDoTitulo, sub, "coracao", linhasDoTopo(r)),
       divisoria(),
-      ...(carta ? [imagem(carta, raca!.nome), raca!.nota ? texto(`-# ${raca!.nota}`) : null] : respostaDaEtapa(r, etapa, a)),
+      ...(carta ? [imagem(carta, raca!.nome), raca!.nota ? texto(`-# ${raca!.nota}`) : null]
+        : cartaDoDestino ? [imagem(cartaDoDestino, `${dest!.nome}: ${dest!.texto}`.slice(0, 1000)), ...(gif ? respostaDaEtapa(r, etapa, a) : [])]
+          : respostaDaEtapa(r, etapa, a)),
+      ...(herdar ? [texto(`-# Você pode ficar com este ou **herdar** o Destino do seu personagem de agora: **${herdar.emoji} ${herdar.nome}** (${RARIDADES[herdar.raridade].nome}).`)] : []),
       ...alerta,
       divisoria(),
       linha(
         botao({ id: "ficha:continuar", rotulo: "Continuar", emoji: "✅", estilo: ButtonStyle.Success }),
         ...(SO_CONTINUAR.includes(etapa) ? [] : [botao({ id: `ficha:form:${etapa}`, rotulo: "Refazer", emoji: "✏️" })]),
+        ...(herdar ? [botao({ id: "ficha:herdar", rotulo: `Herdar ${herdar.nome}`.slice(0, 80), emoji: herdar.emoji })] : []),
       ),
     ], { banner, anexos: a.lista });
   }
 
   const etapa = proximaEtapa(r);
   if (etapa) {
-    const vitrine = etapa === "raca" ? await desenhoOuNada(() => imagemDaVitrine(COR.personagens), a, "racas.webp") : null;
+    // Os Dotes: as opções são sorteadas na primeira vez que a etapa aparece (garantirOpcoesDeDotes grava e guarda).
+    if (etapa === "dotes") r = garantirOpcoesDeDotes(r);
+    const opcoes = (r.opcoesDeDotes ?? []).map((k) => dotePorChave(k)).filter((x): x is Dote => !!x);
+    const vitrine = etapa === "raca" ? await desenhoOuNada(() => imagemDaVitrine(COR.personagens), a, "racas.webp")
+      : etapa === "dotes" ? await desenhoOuNada(() => desenharCartoesDeDotes(COR.personagens, "Os seus Dotes de nascimento", `puxados pelo potencial ・ escolha ${DOTES_NA_FICHA}`,
+        opcoes.map((x, n) => ({ emoji: x.emoji, nome: x.nome, categoria: x.categoria, custo: x.custo, texto: x.texto, numero: String(n + 1) }))), a, "dotes.webp")
+        : null;
     return cartao("personagens", [
       tituloComIcone(await retrato(a, r), EMOJI_DA_ETAPA[etapa], pergunta(r, etapa), null, "sakura", linhasDoTopo(r)),
       ...blocoDePendencias(r),
@@ -586,6 +639,15 @@ export async function cartaoDaAnalise(r: Rascunho, info: InfoDaAnalise): Promise
     : await blocosDaFicha(r, a, { curto });
   const antesImg = edicao && info.antes && info.antes.aparencia !== r.aparencia ? a.incluir(anexoDaImagem(info.antes.aparencia, "antes")) : null;
   const blocoAntes: Filho[] = antesImg ? [divisoria(), texto("-# Aparência antes:"), imagem(antesImg, "aparência antes")] : [];
+  // 🌠🧩 O Destino e os Dotes de nascimento (sorteio: a equipe vê, mas "pedir ajustes" não refaz).
+  const destino = destinoPorChave(r.destino);
+  const dotes = (r.dotes ?? []).map((k) => dotePorChave(k)).filter((x): x is Dote => !!x);
+  if (destino || dotes.length) {
+    blocos.push(divisoria(), texto([
+      destino ? `🌠 **Destino:** ${destino.emoji} ${destino.nome} (${RARIDADES[destino.raridade].nome})` : null,
+      dotes.length ? `🧩 **Dotes:** ${dotes.map((x) => `${x.emoji} ${x.nome}`).join(" ・ ")}` : null,
+    ].filter(Boolean).join("\n")));
+  }
 
   const fim: Filho[] = !decisao
     ? [

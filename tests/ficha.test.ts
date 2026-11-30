@@ -100,17 +100,24 @@ const completo: DadosDoPersonagem = {
   aparencia: "nao-existe.png", personalidade: "p".repeat(900), historia: "h".repeat(1800), cidade: "tokyo", raca: "elfo", idade: 320,
   atributos: { corpo: 2, destreza: 4, mental: 4, social: 3 }, potencial: { corpo: 4, destreza: 9, mental: 10, social: 5 },
 };
-const rascunho = (extra: Partial<Rascunho> = {}): Rascunho => ({ usuario: "1", tipo: "criacao", status: "preenchendo", criadoEm: "2026-11-25", ...completo, ...extra });
+// Destino e Dotes de nascimento (30/11/2026): as opções já vêm prontas, para a tela não sortear nem gravar nada no teste.
+const extras = { destino: "lider_nato", dotes: ["carismatico", "organizado"], opcoesDeDotes: ["carismatico", "organizado", "atletico", "sortudo", "poliglota"] };
+const rascunho = (extra: Partial<Rascunho> = {}): Rascunho => ({ usuario: "1", tipo: "criacao", status: "preenchendo", criadoEm: "2026-11-25", ...completo, ...extras, ...extra });
 const ficha: Ficha = { ...completo, usuario: "1", aprovadaEm: "2026-11-25", aprovadaPor: "2" };
 
 test("a próxima etapa é a primeira que falta", () => {
   // A raça vem primeiro: o resto depende dela.
   assert.equal(proximaEtapa({}), "raca");
   assert.equal(proximaEtapa({ raca: "elfo" }), "atributos");
-  assert.equal(proximaEtapa(completo), null);
-  assert.equal(proximaEtapa(limparPartes(completo, ["historia"])), "textos");
-  assert.equal(proximaEtapa({ ...completo, origem: "obra", personagem: undefined }), "origem");
-  assert.equal(proximaEtapa({ ...completo, origem: "oc", personagem: undefined }), null);
+  // Depois dos atributos, o Destino e os Dotes de nascimento.
+  assert.equal(proximaEtapa(completo), "destino");
+  assert.equal(proximaEtapa({ ...completo, destino: "lider_nato" }), "dotes");
+  assert.equal(proximaEtapa({ ...completo, destino: "lider_nato", dotes: ["carismatico"] }), "dotes", "são 2");
+  assert.equal(proximaEtapa({ ...completo, ...extras }), null);
+  assert.equal(proximaEtapa({ ...completo, tipo: "edicao" }), null, "a edição de ficha aprovada não refaz os dois");
+  assert.equal(proximaEtapa({ ...limparPartes(completo, ["historia"]), ...extras }), "textos");
+  assert.equal(proximaEtapa({ ...completo, ...extras, origem: "obra", personagem: undefined }), "origem");
+  assert.equal(proximaEtapa({ ...completo, ...extras, origem: "oc", personagem: undefined }), null);
 });
 
 test("pedir ajuste apaga só as partes marcadas; a rolagem fica", () => {
@@ -145,7 +152,7 @@ test("toda tela da ficha é um container dentro dos limites (com textos no máxi
   const racas = await conferir("raças", telaDasRacas());
   assert.equal(comImagemADireita(racas), RACAS.length + 1, "cada raça e o título com ícone grande");
   // Um campo de cada etapa: tirando ele, a tela mostra aquela etapa.
-  const campoDa = { nome: "nome", genero: "genero", origem: "origem", aparencia: "aparencia", textos: "personalidade", cidade: "cidade", raca: "raca", idade: "idade", atributos: "atributos" } as const;
+  const campoDa = { nome: "nome", genero: "genero", origem: "origem", aparencia: "aparencia", textos: "personalidade", cidade: "cidade", raca: "raca", idade: "idade", atributos: "atributos", destino: "destino", dotes: "dotes" } as const;
   for (const e of ETAPAS) {
     const conf = await conferir(`confirmar ${e}`, telaDoTopico(rascunho({ confirmar: e })));
     assert.ok(comImagemADireita(conf) >= 1, `confirmar ${e}: cabeçalho sem imagem à direita`);
@@ -196,8 +203,8 @@ test("aparência e origem são uma parte só: refazer uma refaz as duas", () => 
   assert.equal(r.personagem, undefined);
   assert.equal(r.chavePersonagem, undefined);
   // Primeiro a imagem, depois "de quem é?".
-  assert.equal(proximaEtapa(r), "aparencia");
-  assert.equal(proximaEtapa({ ...r, aparencia: "x.png" }), "origem");
+  assert.equal(proximaEtapa({ ...r, ...extras }), "aparencia");
+  assert.equal(proximaEtapa({ ...r, ...extras, aparencia: "x.png" }), "origem");
   // Trocar só de personagem também conta como mudança dessa parte.
   assert.deepEqual(partesMudadas(completo, { ...completo, personagem: "Fern", chavePersonagem: "fern" }), ["aparencia"]);
 });
@@ -231,7 +238,7 @@ test("sexo e gênero: duas escolhas no capítulo logo depois do nome; falta em f
   assert.deepEqual(limpo, { nome: "x" });
   // Ficha de antes da escolha: é a etapa que falta.
   const { genero: _g, ...antiga } = completo;
-  assert.equal(proximaEtapa(antiga), "genero");
+  assert.equal(proximaEtapa({ ...antiga, ...extras }), "genero");
 });
 
 test("cis e trans saem sozinhos do sexo + gênero; fora do binário fica sem rótulo", async () => {

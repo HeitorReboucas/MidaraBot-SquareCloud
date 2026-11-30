@@ -1,0 +1,386 @@
+// 🌠 As TELAS do Destino (regras em destino.ts, dados em src/data/destinos.ts, imagens em src/ui/destino-imagem.ts).
+//
+//   🌠 Destinos (/perfil ou /premium): a vitrine com o seu Destino, o saldo, o pity e as chances, e os botões de rolar.
+//   Rolar: a REVELAÇÃO em GIF (Raro para cima; pedido do dono, 30/11/2026: "animação daora tipo pegar carta foda") e logo
+//   abaixo a escolha (ficar com o novo / manter o atual; no pacote, um menu com as 10 e o atual).
+//   📜 Meu Destino: a carta grande, o ativável, o que falta escolher (atributos, joia) e as Profecias do Escolhido.
+//   📚 Arquivo: os 29, os já tirados coloridos, e o Recordar por Fragmentos.
+//   Quem tinha ficha antes dos Destinos: "🌠 Revelar o Destino" (o roll de nascimento) e, depois, os 2 Dotes de nascimento.
+//
+// IDs: dest:abrir | dest:inicio | dest:ver:<dono> | dest:r:<onyra|pacote|gratis|estelar> | dest:d:<índice|atual> | dest:dp (menu)
+//      dest:comparar | dest:frag | dest:arq | dest:rec (menu) | dest:meu | dest:ativar | dest:pot (menu) | dest:joia (menu)
+//      dest:nascer | dest:prof:<id>
+
+import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
+import { transacao } from "../data/banco.ts";
+import {
+  DESTINOS, FRAGMENTOS_POR_ROLL, ORDEM_DAS_RARIDADES, PRECO_DO_PACOTE, PRECO_DO_ROLL, RARIDADES, RARIDADES_COM_PITY,
+  chancesDoRoll, destinoPorChave, podeSerJoia, type Destino,
+} from "../data/destinos.ts";
+import { ATRIBUTOS } from "../data/racas.ts";
+import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, rodape, texto, type Filho, type Payload, type TipoAviso } from "../ui/container.ts";
+import {
+  animarRevelacao, desenharArquivoDoDestino, desenharCartaDoDestino, desenharEscolhaDoDestino, desenharVitrineDoDestino,
+} from "../ui/destino-imagem.ts";
+import { corDoUsuario } from "./cor-pessoal.ts";
+import {
+  DESTINOS_DOS_PERSONAGENS, MAXIMO_DA_SEQUENCIA, SEMANA_MS, ativarDestino, caprichoDoDia, contaAgora,
+  concederGratis, decidirDestino, destinoDe, diasDaSequencia, escolherJoia, escolherPotencialDoDestino, estadoDoDestino, melhorRaridade,
+  momentoAtivo, recordar, revelarNascimento, rolarDestinos, trocarFragmentos, type Pagamento,
+} from "./destino.ts";
+import { ajustarEquipados, darEscolha, faltamDotesDeNascimento } from "./dotes.ts";
+import { mover, saldoDe } from "./economia.ts";
+import { FICHAS } from "./ficha/dados.ts";
+import { podeDe } from "./hoje.ts";
+import { conquistasDe, contagemDaSemana, semanaDe, semanasCompletas, type Acao, type Pode } from "./missoes.ts";
+import { ienes } from "./mochila.ts";
+import { NECESSIDADES, necessidadesDe } from "./necessidades.ts";
+import { gemasDe } from "./onyra.ts";
+import { PROGRESSO, progressoDe } from "./progresso.ts";
+import { sorteador } from "../ui/banner.ts";
+
+type Recado = { tipo: TipoAviso; frase: string };
+const webp = (b: Buffer, nome: string) => new AttachmentBuilder(b, { name: nome });
+const naTela = (d: Destino) => ({ emoji: d.emoji, nome: d.nome, raridade: d.raridade });
+const FRAG = Object.fromEntries(ORDEM_DAS_RARIDADES.map((r) => [r, RARIDADES[r].fragmentos])) as Record<(typeof ORDEM_DAS_RARIDADES)[number], number>;
+const voltarAoPerfil = (dono?: string) => botao({ id: dono ? `perfil:voltar:${dono}` : "perfil:voltar", rotulo: "Perfil", emoji: "↩️" });
+
+// ---------------- Profecias (O Escolhido da Profecia) ----------------
+
+export const PROFECIAS: readonly { id: string; acao: Acao; meta: number; texto: string; emoji: string; pede?: keyof Pode }[] = [
+  { id: "p_rp", acao: "rp", meta: 80, texto: "80 mensagens de RP", emoji: "📜" },
+  { id: "p_turno", acao: "turno", meta: 6, texto: "6 turnos", emoji: "💼", pede: "emprego" },
+  { id: "p_aula", acao: "aula", meta: 6, texto: "6 aulas", emoji: "🎓", pede: "estudo" },
+  { id: "p_presente", acao: "presente", meta: 4, texto: "4 presentes", emoji: "🎁" },
+  { id: "p_viagem", acao: "viagem", meta: 3, texto: "3 viagens", emoji: "🚆" },
+  { id: "p_capricho", acao: "capricho", meta: 3, texto: "3 pratos com capricho", emoji: "👩‍🍳", pede: "cozinha" },
+  { id: "p_compra", acao: "compra", meta: 12, texto: "12 compras", emoji: "🛍️" },
+  { id: "p_lazer", acao: "lazer", meta: 3, texto: "3 passeios de lazer", emoji: "🎟️" },
+  { id: "p_post", acao: "post", meta: 4, texto: "4 posts no MiGram", emoji: "📸", pede: "celular" },
+];
+export const PREMIO_DA_PROFECIA = { xp: 300, ienes: 1_000 } as const;
+export const SEMANAS_PROFETICAS_POR_ESCOLHA = 4;
+
+/** As 3 profecias da semana (sorteadas por pessoa e semana, só entre as possíveis), com o progresso. */
+export function profeciasDe(u: string, agora = Date.now()) {
+  const semana = semanaDe(agora);
+  const pode = podeDe(u);
+  const s = sorteador(`profecia:${u}:${semana}`);
+  const lista = PROFECIAS.filter((p) => !p.pede || pode[p.pede]).map((p) => [s(), p] as const).sort((a, b) => a[0] - b[0]).slice(0, 3).map(([, p]) => p);
+  const feito = contagemDaSemana(u, agora);
+  const e = estadoDoDestino(u);
+  const resgatadas = e?.profecias?.semana === semana ? e.profecias.resgatadas : [];
+  return lista.map((p) => ({ ...p, feito: Math.min(p.meta, feito[p.acao] ?? 0), resgatada: resgatadas.includes(p.id) }));
+}
+
+export function resgatarProfecia(u: string, id: string, agora = Date.now()): Recado {
+  return transacao(() => {
+    const e = estadoDoDestino(u);
+    if (!e || !destinoDe(u)?.especiais?.includes("profecias")) return { tipo: "erro" as const, frase: "Só O Escolhido da Profecia recebe profecias." };
+    const p = profeciasDe(u, agora).find((x) => x.id === id);
+    if (!p) return { tipo: "erro" as const, frase: "Essa profecia não é desta semana." };
+    if (p.resgatada) return { tipo: "erro" as const, frase: "Você já resgatou essa." };
+    if (p.feito < p.meta) return { tipo: "erro" as const, frase: `Ainda falta: ${p.feito}/${p.meta}.` };
+    const semana = semanaDe(agora);
+    const resgatadas = [...(e.profecias?.semana === semana ? e.profecias.resgatadas : []), id];
+    const completas = resgatadas.length >= 3 && !(e.semanasProfeticas ?? []).includes(semana) ? [...(e.semanasProfeticas ?? []), semana] : e.semanasProfeticas ?? [];
+    DESTINOS_DOS_PERSONAGENS.gravar(u, { ...e, profecias: { semana, resgatadas }, semanasProfeticas: completas });
+    const prog = progressoDe(u);
+    PROGRESSO.gravar(u, { ...prog, xp: prog.xp + PREMIO_DA_PROFECIA.xp });
+    const din = saldoDe("mibank") >= PREMIO_DA_PROFECIA.ienes ? PREMIO_DA_PROFECIA.ienes : 0;
+    if (din) mover("mibank", `banco:${u}`, din, "missao", `Profecia: ${p.texto}`);
+    let extra = "";
+    if (completas.length !== (e.semanasProfeticas ?? []).length && completas.length % SEMANAS_PROFETICAS_POR_ESCOLHA === 0) {
+      darEscolha(u, "profecia", `${completas.length} semanas de profecias`);
+      extra = " E as profecias de 4 semanas viraram uma 🧩 Escolha de Dote!";
+    }
+    return { tipo: "sucesso" as const, frase: `Profecia cumprida: +${PREMIO_DA_PROFECIA.xp} XP${din ? ` e ${ienes(din)} na conta` : " (a reserva estava vazia: sem Mi-Yens)"}.${extra}` };
+  });
+}
+
+// ---------------- Telas ----------------
+
+/** Quem não revelou ainda (ficha de antes dos Destinos). */
+function telaRevelar(u: string, cor: number, recado?: Recado): Payload {
+  return cartao(cor, [
+    texto("## 🌠 O seu Destino ainda não foi revelado"),
+    texto("Todo personagem tem **um Destino**: um poder grande, com raridade, que muda o jeito de jogar. O seu é o **roll de nascimento**, de graça, uma vez (o máximo no nascimento é Lendário).\n-# Depois você pode rolar outros pelo 🌠 Destinos, com Onyra ou rolls grátis."),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    linha(botao({ id: "dest:nascer", rotulo: "Revelar o Destino", emoji: "🌠", estilo: ButtonStyle.Success }), voltarAoPerfil(u)),
+  ], { efemera: true, modulo: "destino" });
+}
+
+/** A vitrine: o seu Destino, o saldo, o pity, as chances e os botões de rolar. */
+export async function telaDestinos(u: string, cor: number, recado?: Recado): Promise<Payload> {
+  const f = FICHAS.pegar(u);
+  if (!f) return cartao("aviso", [aviso("info", "Você precisa de ficha aprovada para ter um Destino.")], { efemera: true, modulo: "destino" });
+  if (!estadoDoDestino(u)) return telaRevelar(u, cor, recado);
+  const ganhos = concederGratis(u, conquistasDe(u).map((c) => c.id), semanasCompletas(u));
+  const c = contaAgora(u);
+  if (c.pendente) return telaPendente(u, cor, recado);
+  const atual = destinoDe(u)!;
+  const gemas = gemasDe(u);
+  const ch = chancesDoRoll(c.contadores);
+  const base = chancesDoRoll({ raro: 0, epico: 0, lendario: 0, mitico: 0 });
+  const png = await desenharVitrineDoDestino(cor, {
+    atual: naTela(atual), nomeDoPersonagem: f.nome, gemas, gratis: c.gratis, estelares: c.estelares, fragmentos: c.fragmentos,
+    fragmentosPorRoll: FRAGMENTOS_POR_ROLL, precoDoRoll: PRECO_DO_ROLL, precoDoPacote: PRECO_DO_PACOTE,
+    chances: ORDEM_DAS_RARIDADES.map((r) => ({ raridade: r, pct: ch[r], base: base[r] })),
+    contadores: RARIDADES_COM_PITY.map((r) => ({ raridade: r, feitos: c.contadores[r], garantia: RARIDADES[r].pity!.garantia, ...(RARIDADES[r].pity!.suave ? { suave: RARIDADES[r].pity!.suave } : {}) })),
+    arquivo: { tem: c.arquivo.length, de: DESTINOS.length }, rolls: c.rolls,
+  });
+  const ganhou = ganhos.motivos.length ? `🎁 Você ganhou ${ganhos.gratis ? `${ganhos.gratis} roll(s) grátis` : ""}${ganhos.gratis && ganhos.estelares ? " e " : ""}${ganhos.estelares ? `${ganhos.estelares} Estelar` : ""} (${ganhos.motivos.join(", ")})!` : null;
+  return cartao(cor, [
+    imagem("attachment://destinos.webp", `Destinos: o seu é ${atual.nome} (${RARIDADES[atual.raridade].nome}). Chances do próximo roll: ${ORDEM_DAS_RARIDADES.map((r) => `${RARIDADES[r].nome} ${ch[r].toLocaleString("pt-BR")}%`).join(", ")}`.slice(0, 1000)),
+    ganhou ? aviso("sucesso", ganhou) : null,
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    divisoria(),
+    linha(
+      botao({ id: "dest:r:onyra", rotulo: `Rolar ・ 💎 ${PRECO_DO_ROLL}`, emoji: "🔮", estilo: ButtonStyle.Primary, desativado: gemas < PRECO_DO_ROLL }),
+      botao({ id: "dest:r:pacote", rotulo: `10 rolls ・ 💎 ${PRECO_DO_PACOTE.toLocaleString("pt-BR")}`, emoji: "🔮", estilo: ButtonStyle.Primary, desativado: gemas < PRECO_DO_PACOTE }),
+      botao({ id: "dest:r:gratis", rotulo: `Grátis (${c.gratis})`, emoji: "🎁", estilo: ButtonStyle.Success, desativado: c.gratis < 1 }),
+      ...(c.estelares ? [botao({ id: "dest:r:estelar", rotulo: `Estelar (${c.estelares})`, emoji: "⭐", estilo: ButtonStyle.Success })] : []),
+    ),
+    linha(
+      botao({ id: "dest:meu", rotulo: "Meu Destino", emoji: "📜" }),
+      botao({ id: "dest:arq", rotulo: "Arquivo", emoji: "📚" }),
+      botao({ id: "dest:frag", rotulo: `${FRAGMENTOS_POR_ROLL} Fragmentos → 1 roll`, emoji: "🔹", desativado: c.fragmentos < FRAGMENTOS_POR_ROLL }),
+      voltarAoPerfil(u),
+    ),
+    rodape("Rolls grátis: níveis 10 a 50, marcos grandes e cada 4 semanas de missões ・ o resultado espera 24 h pela sua escolha", "fofo", u),
+  ], { anexos: [webp(png, "destinos.webp")], efemera: true, modulo: "destino" });
+}
+
+/** O resultado esperando escolha. `gif`: a revelação (só logo depois de rolar). */
+async function telaPendente(u: string, cor: number, recado?: Recado, gif?: Buffer | null, comparar = false): Promise<Payload> {
+  const c = contaAgora(u);
+  const atual = destinoDe(u);
+  if (!c.pendente || !atual) return telaDestinos(u, cor, recado);
+  const opcoes = c.pendente.opcoes.map((k) => destinoPorChave(k)!);
+  const anexos: AttachmentBuilder[] = [];
+  const filhos = [];
+  if (gif && !comparar) {
+    anexos.push(new AttachmentBuilder(gif, { name: "revelacao.gif" }));
+    filhos.push(imagem("attachment://revelacao.gif", `Revelação: ${opcoes.map((d) => d.nome).join(", ")}`));
+  } else {
+    const png = await desenharEscolhaDoDestino(cor, { ...naTela(atual), texto: atual.texto }, opcoes.map((d) => ({ ...naTela(d), texto: d.texto })), FRAG);
+    anexos.push(webp(png, "escolha.webp"));
+    filhos.push(imagem("attachment://escolha.webp", `Atual: ${atual.nome}. Novo: ${opcoes.map((d) => `${d.nome} (${RARIDADES[d.raridade].nome})`).join(", ")}`.slice(0, 1000)));
+  }
+  const um = opcoes.length === 1;
+  const novo = opcoes[0]!;
+  const prazo = Math.floor((c.pendente.em + 24 * 3_600_000) / 1000);
+  return cartao(cor, [
+    ...filhos,
+    um ? texto(`**${novo.emoji} ${novo.nome}** (${RARIDADES[novo.raridade].nome})\n${novo.texto}\n-# Seu atual: ${atual.emoji} ${atual.nome} (${RARIDADES[atual.raridade].nome}). O que você não ficar vira Fragmentos.`)
+      : texto(`O melhor do pacote: **${opcoes.reduce((m, d) => (ORDEM_DAS_RARIDADES.indexOf(d.raridade) > ORDEM_DAS_RARIDADES.indexOf(m.raridade) ? d : m)).nome}**. Escolha 1 no menu (ou mantenha o atual); os outros viram Fragmentos.`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    texto(`-# A escolha espera até <t:${prazo}:R>; depois vale "manter o atual".`),
+    divisoria(),
+    um
+      ? linha(
+        botao({ id: "dest:d:0", rotulo: "Ficar com o novo", emoji: "✨", estilo: ButtonStyle.Success }),
+        botao({ id: "dest:d:atual", rotulo: "Manter o atual", emoji: "↩️" }),
+        ...(gif && !comparar ? [botao({ id: "dest:comparar", rotulo: "Comparar", emoji: "🔎" })] : []),
+      )
+      : menu("dest:dp", "Com qual você fica?", [
+        { valor: "atual", rotulo: `Manter: ${atual.nome}`.slice(0, 100), emoji: atual.emoji, descricao: `${RARIDADES[atual.raridade].nome} ・ o seu de agora` },
+        ...opcoes.map((d, n) => ({ valor: String(n), rotulo: `${n + 1}. ${d.nome}`.slice(0, 100), emoji: d.emoji, descricao: `${RARIDADES[d.raridade].nome} ・ ${d.texto}`.slice(0, 100) })),
+      ]),
+    !um && gif && !comparar ? linha(botao({ id: "dest:comparar", rotulo: "Ver as 10", emoji: "🔎" })) : null,
+  ], { anexos, efemera: true, modulo: "destino" });
+}
+
+/** A carta grande de alguém. `dono`: quem olha é o dono (mostra ativável, escolhas e profecias). */
+export async function telaMeuDestino(u: string, cor: number, dono: boolean, recado?: Recado): Promise<Payload> {
+  const e = estadoDoDestino(u);
+  const d = destinoDe(u);
+  const f = FICHAS.pegar(u);
+  if (!e || !d || !f) {
+    return dono ? telaRevelar(u, cor, recado) : cartao("aviso", [aviso("info", "O Destino dessa pessoa ainda não foi revelado."), linha(voltarAoPerfil(u))], { efemera: true, modulo: "destino" });
+  }
+  const agora = Date.now();
+  const extras: { emoji: string; texto: string }[] = [];
+  const joia = e.joia ? destinoPorChave(e.joia) : null;
+  if (joia) extras.push({ emoji: joia.emoji, texto: `Joia: ${joia.nome} (${RARIDADES[joia.raridade].nome})` });
+  const especiais = new Set([...(d.especiais ?? []), ...(joia?.especiais ?? [])]);
+  if (especiais.has("capricho_do_dia")) {
+    const cp = caprichoDoDia(u, agora);
+    extras.push({ emoji: cp.emoji, texto: `Capricho de hoje: ${cp.texto}` });
+  }
+  if (especiais.has("sequencia")) extras.push({ emoji: "⛰️", texto: `Sequência: ${diasDaSequencia(e.sequencia, agora)} de ${MAXIMO_DA_SEQUENCIA} dias (+${diasDaSequencia(e.sequencia, agora)}% de XP e salário)` });
+  if (e.potencialDado && Object.keys(e.potencialDado).length) {
+    extras.push({ emoji: "✨", texto: `Potencial: ${ATRIBUTOS.filter((a) => e.potencialDado![a.chave]).map((a) => `+${e.potencialDado![a.chave]} ${a.nome}`).join(", ")}` });
+  }
+  if (momentoAtivo(u, agora)) extras.push({ emoji: "🎬", texto: `Momento de protagonista até ${new Date(e.momentoAte!).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}` });
+  if (e.fio) extras.push({ emoji: "🧵", texto: "Fio do destino esticado: o próximo minigame tem +1 perdão" });
+  if (e.asas) extras.push({ emoji: "🪽", texto: "Asas do céu prontas: a próxima viagem chega na hora" });
+  const pronta = (e.recarga ?? 0) <= agora;
+  const png = await desenharCartaDoDestino(cor, {
+    ...naTela(d), titulo: dono ? "SEU DESTINO" : `O DESTINO DE ${f.nome.toUpperCase()}`, sub: `${RARIDADES[d.raridade].nome} ・ desde ${new Date(e.desde).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`,
+    texto: d.texto, limites: d.limites, futuro: d.futuro ?? null, extras,
+    ativavel: d.ativavel ? { emoji: d.ativavel.emoji, nome: d.ativavel.nome, texto: d.ativavel.texto, estado: pronta ? "pronta" : `volta ${new Date(e.recarga!).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` } : null,
+  });
+  const corpo: Filho[] = [
+    imagem("attachment://destino.webp", `${d.nome}: ${d.texto}`.slice(0, 1000)),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+  ];
+  if (dono) {
+    if (e.falta === "dois") corpo.push(menu("dest:pot", "✨ Escolha os 2 atributos que ganham +1 de potencial", ATRIBUTOS.map((a) => ({ valor: a.chave, rotulo: `${a.nome} (hoje ${f.potencial[a.chave]})`, emoji: a.emoji })), { min: 2, max: 2 }));
+    if (e.falta === "legado") corpo.push(menu("dest:pot", "✨ Qual atributo ganha +2? (os outros +1)", ATRIBUTOS.map((a) => ({ valor: a.chave, rotulo: `${a.nome} (hoje ${f.potencial[a.chave]})`, emoji: a.emoji }))));
+    if (d.especiais?.includes("joia_da_coroa") && (!e.joia || !e.joiaEm || agora - e.joiaEm >= SEMANA_MS)) {
+      corpo.push(menu("dest:joia", e.joia ? "💠 Trocar a joia (1 vez por semana)" : "💠 Escolha a joia da Coroa", DESTINOS.filter(podeSerJoia).map((j) => ({
+        valor: j.chave, rotulo: j.nome, emoji: j.emoji, descricao: `${RARIDADES[j.raridade].nome} ・ ${j.texto}`.slice(0, 100),
+      }))));
+    }
+    if (especiais.has("profecias")) {
+      const ps = profeciasDe(u, agora);
+      corpo.push(divisoria(), texto(`🔮 **Profecias da semana** (cada uma ${PREMIO_DA_PROFECIA.xp} XP e ${ienes(PREMIO_DA_PROFECIA.ienes)})\n${ps.map((p) => `${p.resgatada ? "✅" : p.feito >= p.meta ? "🎁" : "▫️"} ${p.emoji} ${p.texto} ・ ${p.feito}/${p.meta}`).join("\n")}\n-# As 3 em 4 semanas dão uma 🧩 Escolha de Dote.`));
+      const prontas = ps.filter((p) => p.feito >= p.meta && !p.resgatada);
+      if (prontas.length) corpo.push(linha(...prontas.map((p) => botao({ id: `dest:prof:${p.id}`, rotulo: `Resgatar: ${p.texto}`, emoji: "🎁", estilo: ButtonStyle.Success }))));
+    }
+    if (faltamDotesDeNascimento(u)) corpo.push(aviso("info", "Falta escolher os seus 2 Dotes de nascimento."), linha(botao({ id: "dote:nascer", rotulo: "Escolher os 2 Dotes", emoji: "🧩", estilo: ButtonStyle.Success })));
+    corpo.push(divisoria(), linha(
+      ...(d.ativavel ? [botao({ id: "dest:ativar", rotulo: d.ativavel.nome, emoji: d.ativavel.emoji, estilo: ButtonStyle.Success, desativado: !pronta })] : []),
+      botao({ id: "dest:inicio", rotulo: "Destinos", emoji: "🌠", estilo: ButtonStyle.Primary }),
+      voltarAoPerfil(u),
+    ));
+  } else corpo.push(linha(voltarAoPerfil(u)));
+  return cartao(cor, corpo, { anexos: [webp(png, "destino.webp")], efemera: true, modulo: "destino" });
+}
+
+async function telaArquivo(u: string, cor: number, recado?: Recado): Promise<Payload> {
+  const c = contaAgora(u);
+  const ativo = destinoDe(u)?.chave;
+  const tem = new Set(c.arquivo);
+  const png = await desenharArquivoDoDestino(cor, DESTINOS.map((d) => ({ ...naTela(d), tem: tem.has(d.chave), ativo: d.chave === ativo, recordar: RARIDADES[d.raridade].recordar })), c.fragmentos);
+  const recordaveis = DESTINOS.filter((d) => tem.has(d.chave) && d.chave !== ativo && RARIDADES[d.raridade].recordar !== null);
+  return cartao(cor, [
+    imagem("attachment://arquivo.webp", `Arquivo: ${c.arquivo.length} de ${DESTINOS.length} Destinos já tirados.`),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    recordaveis.length && !c.pendente
+      ? menu("dest:rec", `📚 Recordar um Destino (você tem ${c.fragmentos} Fragmentos)`, recordaveis.slice(0, 25).map((d) => ({
+        valor: d.chave, rotulo: `${d.nome} ・ ${RARIDADES[d.raridade].recordar} Fragmentos`.slice(0, 100), emoji: d.emoji,
+        descricao: `${RARIDADES[d.raridade].nome} ・ ${d.texto}`.slice(0, 100),
+      })))
+      : texto("-# Recordar volta a um Destino do Arquivo por Fragmentos (Incomum 40, Raro 100, Épico 250). Lendário e Mítico só no roll."),
+    linha(botao({ id: "dest:inicio", rotulo: "Destinos", emoji: "🌠", estilo: ButtonStyle.Primary }), voltarAoPerfil(u)),
+  ], { anexos: [webp(png, "arquivo.webp")], efemera: true, modulo: "destino" });
+}
+
+/** A revelação em GIF de um Destino (Raro para cima; Incomum vira a carta parada). null = sem animação. */
+export async function revelacaoDe(lista: readonly Destino[], antes = "O destino está se escrevendo..."): Promise<Buffer | null> {
+  const r = melhorRaridade(lista);
+  if (r === "incomum") return null;
+  const melhor = lista.find((d) => d.raridade === r)!;
+  return animarRevelacao({ ...naTela(melhor), antes, titulo: `${RARIDADES[r].nome.toUpperCase()}!`, sub: melhor.nome });
+}
+
+/** O que a Bênção (O Legado dos Deuses) faz no corpo: tira os debuffs e enche tudo. */
+function encherCorpo(u: string): void {
+  const n = necessidadesDe(u);
+  const { zeroDesde: _z, doente: _d, ...resto } = n;
+  NECESSIDADES.gravar(u, { ...resto, fome: 100, sede: 100, energia: 100, higiene: 100, dano: 0, em: Date.now() });
+}
+
+/** Trata `dest:*`. */
+export async function tratarDestino(i: Interaction): Promise<boolean> {
+  const id = "customId" in i ? i.customId : "";
+  if (!id.startsWith("dest:") || !(i.isButton() || i.isStringSelectMenu())) return false;
+  const u = i.user.id;
+  const [, acao, arg] = id.split(":");
+  const cor = await corDoUsuario(i.guild, u);
+  const mostrar = async (tela: Payload) => {
+    if (!i.deferred && !i.replied) await i.deferUpdate();
+    await i.editReply(edicao(tela));
+  };
+
+  if (acao === "abrir") {
+    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    await i.editReply(edicao(await telaDestinos(u, cor)));
+    return true;
+  }
+  if (acao === "ver") {
+    const dono = arg || u;
+    await i.deferUpdate();
+    await i.editReply(edicao(await telaMeuDestino(dono, await corDoUsuario(i.guild, dono), dono === u)));
+    return true;
+  }
+  if (acao === "inicio") return void (await mostrar(await telaDestinos(u, cor))), true;
+  if (acao === "meu") return void (await mostrar(await telaMeuDestino(u, cor, true))), true;
+  if (acao === "arq") return void (await mostrar(await telaArquivo(u, cor))), true;
+  if (acao === "comparar") return void (await mostrar(await telaPendente(u, cor, undefined, null, true))), true;
+
+  if (acao === "nascer") {
+    await i.deferUpdate();
+    const r = revelarNascimento(u);
+    if (!r.ok) return void (await i.editReply(edicao(await telaDestinos(u, cor, { tipo: "erro", frase: r.erro })))), true;
+    const gif = await revelacaoDe([r.destino], "O seu Destino de nascimento...");
+    const frase = `O seu Destino é **${r.destino.emoji} ${r.destino.nome}** (${RARIDADES[r.destino.raridade].nome})!`;
+    const seguir = faltamDotesDeNascimento(u)
+      ? botao({ id: "dote:nascer", rotulo: "Agora os 2 Dotes", emoji: "🧩", estilo: ButtonStyle.Success })
+      : botao({ id: "dest:meu", rotulo: "Ver o meu Destino", emoji: "📜", estilo: ButtonStyle.Success });
+    if (gif) {
+      await i.editReply(edicao(cartao(cor, [imagem("attachment://revelacao.gif", frase), texto(`${frase}\n${r.destino.texto}`), linha(seguir)], { anexos: [new AttachmentBuilder(gif, { name: "revelacao.gif" })], efemera: true, modulo: "destino" })));
+    } else await i.editReply(edicao(await telaMeuDestino(u, cor, true, { tipo: "sucesso", frase })));
+    return true;
+  }
+
+  if (acao === "r") {
+    const pag = arg as Pagamento;
+    if (!["onyra", "pacote", "gratis", "estelar"].includes(pag)) return true;
+    await i.deferUpdate();
+    const r = rolarDestinos(u, pag);
+    if (!r.ok) return void (await i.editReply(edicao(await telaDestinos(u, cor, { tipo: "erro", frase: r.erro })))), true;
+    const gif = await revelacaoDe(r.opcoes);
+    await i.editReply(edicao(await telaPendente(u, cor, undefined, gif)));
+    return true;
+  }
+  if (acao === "d" || acao === "dp") {
+    const escolha = acao === "dp" && i.isStringSelectMenu() ? i.values[0] ?? "" : arg ?? "";
+    const r = decidirDestino(u, escolha);
+    const saiu = r.ok ? ajustarEquipados(u) : [];
+    const recado: Recado = !r.ok ? { tipo: "erro", frase: r.erro }
+      : r.trocou ? { tipo: "sucesso", frase: `Seu Destino agora é **${r.ficou.emoji} ${r.ficou.nome}**! +${r.fragmentos} Fragmentos.${saiu.length ? ` (${saiu.length} Dote(s) saíram: os limites mudaram)` : ""}` }
+        : { tipo: "info", frase: `Você manteve **${r.ficou.nome}**. +${r.fragmentos} Fragmentos.` };
+    await mostrar(r.ok && r.trocou ? await telaMeuDestino(u, cor, true, recado) : await telaDestinos(u, cor, recado));
+    return true;
+  }
+  if (acao === "frag") {
+    const r = trocarFragmentos(u);
+    await mostrar(await telaDestinos(u, cor, r.ok ? { tipo: "sucesso", frase: `Um roll grátis guardado (agora ${r.gratis}).` } : { tipo: "erro", frase: r.erro }));
+    return true;
+  }
+  if (acao === "rec" && i.isStringSelectMenu()) {
+    const r = recordar(u, i.values[0] ?? "");
+    if (r.ok) ajustarEquipados(u);
+    await mostrar(r.ok ? await telaMeuDestino(u, cor, true, { tipo: "sucesso", frase: `Recordado: **${r.destino.nome}** (−${r.custo} Fragmentos).` }) : await telaArquivo(u, cor, { tipo: "erro", frase: r.erro }));
+    return true;
+  }
+  if (acao === "ativar") {
+    const r = ativarDestino(u, encherCorpo);
+    await mostrar(await telaMeuDestino(u, cor, true, r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro }));
+    return true;
+  }
+  if (acao === "pot" && i.isStringSelectMenu()) {
+    const r = escolherPotencialDoDestino(u, i.values);
+    await mostrar(await telaMeuDestino(u, cor, true, r.ok ? { tipo: "sucesso", frase: `Potencial: ${Object.entries(r.dado).map(([k, v]) => `+${v} ${ATRIBUTOS.find((a) => a.chave === k)!.nome}`).join(", ")}.` } : { tipo: "erro", frase: r.erro }));
+    return true;
+  }
+  if (acao === "joia" && i.isStringSelectMenu()) {
+    const r = escolherJoia(u, i.values[0] ?? "");
+    await mostrar(await telaMeuDestino(u, cor, true, r.ok ? { tipo: "sucesso", frase: `A Coroa agora carrega **${r.joia.emoji} ${r.joia.nome}**.` } : { tipo: "erro", frase: r.erro }));
+    return true;
+  }
+  if (acao === "prof" && arg) {
+    await mostrar(await telaMeuDestino(u, cor, true, resgatarProfecia(u, arg)));
+    return true;
+  }
+  return true;
+}
+
+/** O botão do /perfil (de qualquer um: o dono vê a vitrine; quem visita vê a carta). */
+export const botaoDoDestino = (dono: string, eDono: boolean) =>
+  botao({ id: eDono ? "dest:inicio" : `dest:ver:${dono}`, rotulo: "Destino", emoji: "🌠", estilo: ButtonStyle.Primary });
+

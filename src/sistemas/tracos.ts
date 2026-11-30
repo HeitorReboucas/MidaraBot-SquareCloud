@@ -12,6 +12,7 @@ import { efeitoDosAcessorios } from "./acessorios-dados.ts";
 import { efeitoDoDestinoDe } from "./destino.ts";
 import { efeitoDosDotesDe } from "./dotes.ts";
 import { FICHAS } from "./ficha/dados.ts";
+import { temEspecial } from "./especiais.ts";
 
 /**
  * O teto do que Destino + Dotes somam, por campo. Os de % e pontos são o MÁXIMO a favor; `preco`/`precoGrande` são o desconto
@@ -66,12 +67,34 @@ export const efeitoDeDestinoEDotes = (u: string, agora = Date.now()): Efeito =>
 
 /** Raça + acessórios limpos (pedido do dono, 27/11/2026) + Destino e Dotes (com o teto deles). */
 export function efeitoDe(u: string): Efeito {
-  const e = somarEfeitos(efeitoDaRacaDe(u), efeitoDosAcessorios(u), efeitoDeDestinoEDotes(u));
+  const e = somarEfeitos(efeitoDaRacaQueVale(u), efeitoDosAcessorios(u), efeitoDeDestinoEDotes(u));
   if (e.preco !== undefined && e.preco < DESCONTO_MAXIMO) e.preco = DESCONTO_MAXIMO;
   return e;
 }
 /** Só o da raça (o guia das raças mostra o traço sem os acessórios). */
 export const efeitoDaRacaDe = (u: string): Efeito => efeitoDaRaca(racaPorChave(FICHAS.pegar(u)?.raca));
+
+/** Um efeito multiplicado por `f` (os números; o gasto anda de 1 até o valor dele). */
+function escalar(e: Efeito, f: number): Efeito {
+  const out: Efeito = {};
+  for (const [k, v] of Object.entries(e) as [keyof Efeito, unknown][]) {
+    if (typeof v === "number") (out as Record<string, number>)[k] = v * f;
+    else if (k === "gasto") out.gasto = Object.fromEntries(Object.entries(v as Record<string, number>).map(([g, x]) => [g, 1 + (x - 1) * f]));
+    else if (v && typeof v === "object") (out as Record<string, unknown>)[k] = Object.fromEntries(Object.entries(v as Record<string, number>).map(([g, x]) => [g, x * f]));
+  }
+  return out;
+}
+/**
+ * O efeito da raça que VALE: a desvantagem some com o Desafiante do Destino e o Livre das Amarras, e pesa a metade com a
+ * Facilidade de Adaptação (regra 5 da Integração: vale a melhor, não somam).
+ */
+export function efeitoDaRacaQueVale(u: string): Efeito {
+  const r = racaPorChave(FICHAS.pegar(u)?.raca);
+  if (!r) return somarEfeitos();
+  const f = temEspecial(u, "anula_desvantagem") ? 0 : temEspecial(u, "desvantagem_metade") ? 0.5 : 1;
+  if (f === 1) return efeitoDaRaca(r);
+  return somarEfeitos(...r.vantagens.map((t) => t.efeito), escalar(r.desvantagem.efeito, f), { combate: r.combate });
+}
 
 /**
  * Segundos e perdões a mais num minigame, pelos alvos que valem nele (o "todos" sempre vale): soma os alvos e aplica o teto

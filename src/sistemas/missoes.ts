@@ -123,6 +123,13 @@ export function marcarResgate(u: string, m: MissaoAgora, agora = Date.now()): bo
   });
 }
 
+/** Quantas semanas a pessoa resgatou as missões semanais todas (🌠 Destinos: um roll grátis a cada 4). */
+export function semanasCompletas(u: string): number {
+  let n = 0;
+  for (const [id, r] of RESGATES.todos()) if (id.startsWith(`${u}:r:`) && id.endsWith("s") && r.ids.length >= POR_SEMANA) n++;
+  return n;
+}
+
 // ---------------- Conquistas ----------------
 
 /** `marco`: conquista de MOMENTO (casar, virar CEO...), conferida pelo estado do jogo em marcos.ts, não por contagem. */

@@ -31,10 +31,12 @@ import { VAGAS, liberadaPara, podeAssumir, soAMae } from "../familia.ts";
 import { aplicarPotencial, aprovar, devolverCargos, enviarParaStaff, novaTela, pedirAjustes, recusar, topicoDe } from "./analise.ts";
 import { FICHAS, RASCUNHOS, ROLAGENS, apagarImagemSemUso, chaveFinal, donoDe, salvarImagem } from "./dados.ts";
 import {
-  ETAPAS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, ehParte, etapaFeita, generoPorChave, limparPartes, sexoPorChave, partesMudadas, proximaEtapa,
+  DOTES_NA_FICHA, ETAPAS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, ehParte, etapaFeita, generoPorChave, limparPartes, sexoPorChave, partesMudadas, proximaEtapa,
   validarIdade, validarTexto, type Etapa, type Ficha, type Rascunho,
 } from "./regras.ts";
 import { boasVindasDoTopico, telaDasRacas, telaDoTopico, telaMinhaFicha, telaRolando } from "./telas.ts";
+import { gifDoNascimento, herdarDestino, resortearDotesDaFicha, rolarDestinoDaFicha } from "./nascimento.ts";
+import { custoTotal, pontosDeDote } from "../../data/dotes.ts";
 
 const efemera = (tipo: TipoAviso, frase: string): Payload => cartao("aviso", [aviso(tipo, frase)], { efemera: true });
 const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
@@ -231,7 +233,30 @@ async function tratarBotao(i: ButtonInteraction<"cached">, acao: string, arg?: s
       if (!ehEtapa(arg)) return;
       // Etapas de menu não têm formulário: "Refazer" apaga a escolha e mostra o menu de novo.
       if (arg === "genero" || arg === "cidade") return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...limparPartes(r, [arg]), confirmar: undefined }));
+      // Os Dotes: escolhe de novo entre as MESMAS opções.
+      if (arg === "dotes") {
+        const { dotes: _, ...resto } = r;
+        return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...resto, confirmar: undefined }));
+      }
+      if (arg === "destino") return mostrar(i, r);
       return void (await i.showModal(formulario(arg, r)));
+    case "destino": {
+      // 🌠 O roll de nascimento (uma vez: fica em ROLAGENS). Raro para cima vira a animação da revelação.
+      await i.deferUpdate();
+      const { rascunho, destino, novo } = rolarDestinoDaFicha(r);
+      const gif = novo ? await gifDoNascimento(destino).catch(() => null) : null;
+      await i.editReply(edicao(await telaDoTopico(rascunho, undefined, gif)));
+      if (i.message.id !== rascunho.tela) RASCUNHOS.gravar(r.usuario, { ...rascunho, tela: i.message.id });
+      return;
+    }
+    case "herdar": {
+      const novo = herdarDestino(r);
+      return mostrar(i, novo ?? r, novo ? undefined : "Não há Destino para herdar.");
+    }
+    case "redotes": {
+      const novo = resortearDotesDaFicha(r);
+      return mostrar(i, novo ?? r, novo ? undefined : "Você já usou o re-sorteio dos Dotes.");
+    }
     case "continuar":
       return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...r, confirmar: undefined }));
     case "origem": {
@@ -386,6 +411,14 @@ async function tratarMenu(i: StringSelectMenuInteraction<"cached">, acao: string
     }
     if (sexoPorChave(novo.sexo) && generoPorChave(novo.genero)) novo.confirmar = "genero";
     return mostrar(i, RASCUNHOS.gravar(r.usuario, novo));
+  }
+  // 🧩 Os 2 Dotes de nascimento (entre as opções sorteadas, e cabendo nos PD de quem começa).
+  if (acao === "dotes") {
+    const escolhidos = i.values.filter((v) => r.opcoesDeDotes?.includes(v));
+    if (escolhidos.length !== DOTES_NA_FICHA) return mostrar(i, r, `Escolha ${DOTES_NA_FICHA} Dotes entre as opções.`);
+    const pd = pontosDeDote({ somaDoPotencial: r.potencial ? Object.values(r.potencial).reduce((s, v) => s + v, 0) : 0, nivel: 1, marcos: 0 });
+    if (custoTotal(escolhidos) > pd) return mostrar(i, r, `Esses dois custam ${custoTotal(escolhidos)} PD e você tem ${pd}.`);
+    return mostrar(i, RASCUNHOS.gravar(r.usuario, { ...r, dotes: escolhidos, confirmar: "dotes" }));
   }
   if (acao === "cidade") {
     if (!CIDADES.some((c) => c.chave === valor)) return;

@@ -63,16 +63,18 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   trocar: { rotulo: "Mochila", titulo: "Mesa de Troca", jp: "交換", resumo: "Montem juntos, confiram e troquem.", cor: "comunidade", emoji: "🤝" },
 
   // ---- Ficha: um banner por capítulo (como o livro da ficha do Umamusume) e os momentos ----
-  // A ordem e o "Capítulo N de 9" seguem ETAPAS (src/sistemas/ficha/regras.ts).
-  ficha_raca: { rotulo: "Capítulo 1 de 9", titulo: "Raça", jp: "種族", resumo: "Sorteada uma vez só. Quem será você?", cor: "personagens", emoji: "🧬" },
-  ficha_atributos: { rotulo: "Capítulo 2 de 9", titulo: "Potencial", jp: "潜在能力", resumo: "Até onde cada atributo pode chegar.", cor: "personagens", emoji: "📊" },
-  ficha_nome: { rotulo: "Capítulo 3 de 9", titulo: "Nome", jp: "名前", resumo: "Como o seu personagem se chama?", cor: "personagens", emoji: "🌸" },
-  ficha_genero: { rotulo: "Capítulo 4 de 9", titulo: "Sexo e gênero", jp: "性別", resumo: "O corpo e como se reconhece.", cor: "personagens", emoji: "🚻" },
-  ficha_idade: { rotulo: "Capítulo 5 de 9", titulo: "Idade", jp: "年齢", resumo: "Cada raça tem a sua faixa.", cor: "personagens", emoji: "🎂" },
-  ficha_origem: { rotulo: "Capítulo 7 de 9", titulo: "Origem", jp: "出身", resumo: "Essa aparência é sua ou de outra obra?", cor: "personagens", emoji: "🎭" },
-  ficha_aparencia: { rotulo: "Capítulo 6 de 9", titulo: "Aparência", jp: "外見", resumo: "A arte do seu personagem.", cor: "personagens", emoji: "🖼️" },
-  ficha_textos: { rotulo: "Capítulo 8 de 9", titulo: "História", jp: "物語", resumo: "O jeito dele e o caminho até a cidade.", cor: "personagens", emoji: "💭" },
-  ficha_cidade: { rotulo: "Capítulo 9 de 9", titulo: "Cidade", jp: "街", resumo: "Onde a sua história começa.", cor: "personagens", emoji: "🏙️" },
+  // A ordem e o "Capítulo N de 11" seguem ETAPAS (src/sistemas/ficha/regras.ts).
+  ficha_raca: { rotulo: "Capítulo 1 de 11", titulo: "Raça", jp: "種族", resumo: "Sorteada uma vez só. Quem será você?", cor: "personagens", emoji: "🧬" },
+  ficha_atributos: { rotulo: "Capítulo 2 de 11", titulo: "Potencial", jp: "潜在能力", resumo: "Até onde cada atributo pode chegar.", cor: "personagens", emoji: "📊" },
+  ficha_destino: { rotulo: "Capítulo 3 de 11", titulo: "Destino", jp: "運命", resumo: "Um poder grande, com raridade. Qual é o seu?", cor: "personagens", emoji: "🌠" },
+  ficha_dotes: { rotulo: "Capítulo 4 de 11", titulo: "Dotes", jp: "才能", resumo: "Dois talentos pequenos, pelo seu potencial.", cor: "personagens", emoji: "🧩" },
+  ficha_nome: { rotulo: "Capítulo 5 de 11", titulo: "Nome", jp: "名前", resumo: "Como o seu personagem se chama?", cor: "personagens", emoji: "🌸" },
+  ficha_genero: { rotulo: "Capítulo 6 de 11", titulo: "Sexo e gênero", jp: "性別", resumo: "O corpo e como se reconhece.", cor: "personagens", emoji: "🚻" },
+  ficha_idade: { rotulo: "Capítulo 7 de 11", titulo: "Idade", jp: "年齢", resumo: "Cada raça tem a sua faixa.", cor: "personagens", emoji: "🎂" },
+  ficha_origem: { rotulo: "Capítulo 9 de 11", titulo: "Origem", jp: "出身", resumo: "Essa aparência é sua ou de outra obra?", cor: "personagens", emoji: "🎭" },
+  ficha_aparencia: { rotulo: "Capítulo 8 de 11", titulo: "Aparência", jp: "外見", resumo: "A arte do seu personagem.", cor: "personagens", emoji: "🖼️" },
+  ficha_textos: { rotulo: "Capítulo 10 de 11", titulo: "História", jp: "物語", resumo: "O jeito dele e o caminho até a cidade.", cor: "personagens", emoji: "💭" },
+  ficha_cidade: { rotulo: "Capítulo 11 de 11", titulo: "Cidade", jp: "街", resumo: "Onde a sua história começa.", cor: "personagens", emoji: "🏙️" },
   ficha_resumo: { rotulo: "Fim da ficha", titulo: "Epílogo", jp: "まとめ", resumo: "Confira tudo e envie para a equipe.", cor: "personagens", emoji: "📜" },
   ficha_edicao: { rotulo: "Personagens", titulo: "Editar Ficha", jp: "編集", resumo: "A ficha atual vale até a equipe aprovar.", cor: "personagens", emoji: "✏️" },
   ficha_enviada: { rotulo: "Quase lá", titulo: "Em Análise", jp: "審査中", resumo: "A equipe responde aqui no seu tópico.", cor: "personagens", emoji: "📨" },
@@ -120,7 +122,7 @@ function estiloDe(id: string, b: DefinicaoDeBanner): Partial<DefinicaoDeBanner> 
   if (cap) return { estilo: "livro", pagina: [Number(cap[1]), Number(cap[2])] };
   if (["fichas", "ficha_resumo", "ficha_edicao", "ficha_enviada"].includes(id)) return { estilo: "livro" };
   // Revelação da raça: é o capítulo 1 da ficha, então também é página do livro (pedido do dono, 25/11/2026).
-  if (id.startsWith("raca_")) return { estilo: "livro", pagina: [1, 9] };
+  if (id.startsWith("raca_")) return { estilo: "livro", pagina: [1, 11] };
   if (id === "cores") return { estilo: "scrapbook", amostras: CORES.filter((_, k) => k % 3 === 0).map((c) => `#${c.hex.toString(16).padStart(6, "0")}`) };
   if (["cargos", "niveis", "sugestoes", "aniversarios", "ficha_aprovada", "dar", "trocar", "pontos", "trabalho", "lojas", "motos", "carros", "luxo", "atualizacao"].includes(id)) return { estilo: "scrapbook" };
   if (id === "suporte" || id === "banco") return { estilo: "cartao" };
