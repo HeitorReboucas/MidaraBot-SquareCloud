@@ -325,6 +325,8 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
     aprovadaEm: base?.aprovadaEm ?? new Date().toISOString(),
     aprovadaPor: base?.aprovadaPor ?? staff,
   };
+  // 💎 Manteve a raça e o potencial pagos do personagem anterior: continuam pagos (permanentes.ts).
+  if (r.tipo === "criacao" && r.manteve) ficha.pago = true;
   // Atributos evoluem fora da edição (pontos de nível): a edição aprovada não volta o que já subiu.
   if (r.tipo === "edicao" && antes?.potencial) ficha.atributos = antes.atributos;
   if (r.origem === "oc") {

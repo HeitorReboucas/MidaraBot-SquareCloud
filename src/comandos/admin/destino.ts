@@ -7,10 +7,11 @@
 //   zerar-pity usuario                zera os contadores do pity
 //   dar-dote / tirar-dote usuario dote    põe ou tira da coleção
 //   dar-escolha usuario               uma Escolha livre de Dote (eventos)
+//   slot usuario ter                  dá ou tira o 🗄️ Slot de Destino (tirar esvazia o slot)
 
 import { DESTINOS, RARIDADES, destinoPorChave } from "../../data/destinos.ts";
 import { CATEGORIAS_DE_DOTE, DOTES, dotePorChave } from "../../data/dotes.ts";
-import { contaDoDestino, darParaConta, definirPelaEquipe, destinoDe, zerarPity } from "../../sistemas/destino.ts";
+import { contaDoDestino, darParaConta, definirPelaEquipe, destinoDe, estadoDoDestino, slotPelaEquipe, zerarPity } from "../../sistemas/destino.ts";
 import { ajustarEquipados, darDotePelaEquipe, darEscolha, dotesDe, limitesDe, tirarDotePelaEquipe } from "../../sistemas/dotes.ts";
 import { registrar } from "../../sistemas/registro.ts";
 import type { Grupo } from "../tipos.ts";
@@ -41,7 +42,7 @@ export const GRUPO_DESTINO: Grupo = {
         await responder(i, "info", [
           `<@${u}>: 🌠 ${d ? `**${d.emoji} ${d.nome}** (${RARIDADES[d.raridade].nome})` : "sem Destino revelado"}`,
           `Pity: Raro ${c.contadores.raro} ・ Épico ${c.contadores.epico} ・ Lendário ${c.contadores.lendario} ・ Mítico ${c.contadores.mitico} ・ ${c.rolls} rolls`,
-          `🔹 ${c.fragmentos} Fragmentos ・ 🎁 ${c.gratis} grátis ・ ⭐ ${c.estelares} Estelar ・ 📚 Arquivo ${c.arquivo.length}/${DESTINOS.length}${c.pendente ? " ・ resultado pendente" : ""}`,
+          `🔹 ${c.fragmentos} Fragmentos ・ 🎁 ${c.gratis} grátis ・ ⭐ ${c.estelares} Estelar ・ 📚 Arquivo ${c.arquivo.length}/${DESTINOS.length}${c.pendente ? " ・ resultado pendente" : ""} ・ 🗄️ ${c.slot ? `slot: ${destinoPorChave(estadoDoDestino(u)?.guardado)?.nome ?? "vazio"}` : "sem slot"}`,
           `🧩 Equipados (${l.pd} PD, ${l.espacos} espaços): ${dt.equipados.map((e) => dotePorChave(e.chave)?.nome).filter(Boolean).join(", ") || "nenhum"} ・ coleção ${dt.colecao.length}/${DOTES.length} ・ ${dt.escolhas?.length ?? 0} Escolha(s)`,
         ].join("\n"));
       },
@@ -133,6 +134,19 @@ export const GRUPO_DESTINO: Grupo = {
         darEscolha(u, "livre", "Evento da equipe");
         await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: SISTEMA, acao: "Dar Escolha de Dote", antes: String(antes), depois: String(antes + 1), motivo: motivoDoComando(i) });
         await feito(i, `<@${u}> ganhou uma Escolha livre de Dote.`, String(antes), String(antes + 1));
+      },
+    },
+    {
+      nome: "slot",
+      descricao: "Dá ou tira o Slot de Destino",
+      opcoes: (s) => comMotivo(comUsuario(s).addBooleanOption((o) => o.setName("ter").setDescription("Sim: dá; não: tira").setRequired(true))),
+      async executar(i) {
+        const u = i.options.getUser("usuario", true).id;
+        const ter = i.options.getBoolean("ter", true);
+        const antes = contaDoDestino(u).slot ? "com slot" : "sem slot";
+        const depois = slotPelaEquipe(u, ter).slot ? "com slot" : "sem slot";
+        await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: SISTEMA, acao: "Slot de Destino", antes, depois, motivo: motivoDoComando(i) });
+        await feito(i, `Slot de Destino de <@${u}>: **${depois}**.`, antes, depois);
       },
     },
   ],

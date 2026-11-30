@@ -222,8 +222,10 @@ export interface RacaNaVitrine {
   raridade: RaridadeDaCarta;
   chance: string;
   atributos: readonly { emoji: string; valor: number }[];
-  vantagens: readonly { emoji: string; nome: string }[];
-  desvantagem: { emoji: string; nome: string };
+  vantagens: readonly { emoji: string; nome: string; texto?: string }[];
+  desvantagem: { emoji: string; nome: string; texto?: string };
+  /** Loja premium: a chance no Roll premium ("12,5%"), ao lado da comum. */
+  chancePremium?: string;
 }
 
 export async function desenharVitrineDasRacas(corNumero: number, titulo: string, sub: string, racas: readonly RacaNaVitrine[]): Promise<Buffer> {
@@ -232,7 +234,9 @@ export async function desenharVitrineDasRacas(corNumero: number, titulo: string,
   const colunas = 3;
   const gap = 18;
   const l = (UTIL - gap * (colunas - 1)) / colunas;
-  const a = 262;
+  // Com o texto dos traços (loja premium), a cartinha cresce e cada traço ganha a linha do efeito.
+  const detalhe = racas.some((r) => r.vantagens.some((v) => v.texto));
+  const a = detalhe ? 372 : 262;
   for (const [k, r] of racas.entries()) {
     const x = PAD + (k % colunas) * (l + gap);
     const yy = y + Math.floor(k / colunas) * (a + gap + 8);
@@ -241,8 +245,16 @@ export async function desenharVitrineDasRacas(corNumero: number, titulo: string,
     await porIcone(t, r.emoji, 104, x + 24, yy + 32);
     await escrever(t, r.nome, 26, t.escuro, x + 142, yy + 34, l - 160);
     estrelas(t, r.raridade, x + 142 + 18, yy + 84, 10);
-    const ch = await linhaQueCabe(r.chance, 30, 120, tintaDa(t, r.raridade));
-    t.pecas.push({ input: ch.input, left: Math.round(x + l - 26 - ch.w), top: yy + 70 });
+    if (r.chancePremium) {
+      // comum → premium
+      await escrever(t, `comum ${r.chance}`, 14, t.suave, x + 142, yy + 102, l - 250);
+      const ch = await linhaQueCabe(r.chancePremium, 28, 110, tintaDa(t, r.raridade));
+      t.pecas.push({ input: ch.input, left: Math.round(x + l - 26 - ch.w), top: yy + 66 });
+      await escreverDireita(t, "no premium", 12, t.suave, x + l - 26, yy + 100);
+    } else {
+      const ch = await linhaQueCabe(r.chance, 30, 120, tintaDa(t, r.raridade));
+      t.pecas.push({ input: ch.input, left: Math.round(x + l - 26 - ch.w), top: yy + 70 });
+    }
     // Atributos iniciais.
     const aw = (l - 48 - 3 * 6) / 4;
     for (const [n, at] of r.atributos.entries()) {
@@ -254,9 +266,10 @@ export async function desenharVitrineDasRacas(corNumero: number, titulo: string,
     // Traços em uma linha cada.
     const linhas = [...r.vantagens.map((v) => ({ ...v, bom: true })), { ...r.desvantagem, bom: false }];
     for (const [n, tr] of linhas.entries()) {
-      const ly = yy + 186 + n * 22;
+      const ly = yy + 186 + n * (detalhe ? 58 : 22);
       await porIcone(t, tr.emoji, 18, x + 26, ly);
       await escrever(t, `${tr.bom ? "+" : "−"} ${tr.nome}`, 14, tr.bom ? VERDE : VERMELHO, x + 50, ly + 1, l - 76);
+      if (detalhe && tr.texto) await escreverParagrafo(t, tr.texto, 13, t.escuro, x + 50, ly + 20, Math.floor(l - 76), 34);
     }
     if (r.raridade === "rarissima") t.svg.push(brilho(x + l - 26, yy + 26, 11, "#FFFFFF"));
   }

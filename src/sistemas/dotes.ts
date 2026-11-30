@@ -38,6 +38,8 @@ export interface EscolhaDeDote {
   categoria?: CategoriaDeDote;
   /** As opções sorteadas (ficam guardadas: reabrir não re-sorteia). A livre não tem: vale qualquer um. */
   opcoes?: string[];
+  /** 💎 Veio de algo pago com Onyra (Caixa dupla, Essência): permanente (permanentes.ts). */
+  paga?: true;
 }
 export interface DotesDoPersonagem {
   /** Todos os Dotes desbloqueados (para sempre). */
@@ -56,7 +58,8 @@ export interface DotesDoPersonagem {
   novos?: string[];
 }
 export const DOTES_DOS_PERSONAGENS = colecao<DotesDoPersonagem>("dotes");
-export interface ContaDosDotes { essencia: number; caixas?: { semana: string; n: number } }
+/** `comprados`: Dotes que vieram de algo PAGO com Onyra (Caixa, Escolha paga): são permanentes, o personagem novo recebe de volta (permanentes.ts). */
+export interface ContaDosDotes { essencia: number; caixas?: { semana: string; n: number }; comprados?: string[] }
 export const CONTAS_DOS_DOTES = colecao<ContaDosDotes>("dotes-conta");
 export const contaDosDotes = (u: string): ContaDosDotes => CONTAS_DOS_DOTES.pegar(u) ?? { essencia: 0 };
 
@@ -257,10 +260,10 @@ export function sincronizarEscolhas(u: string, nomesDosMarcos: Readonly<Record<s
 }
 
 /** Põe uma Escolha guardada (profecia, equipe). */
-export function darEscolha(u: string, tipo: TipoDeEscolhaDeDote, de: string, categoria?: CategoriaDeDote, opcoes?: string[]): EscolhaDeDote {
+export function darEscolha(u: string, tipo: TipoDeEscolhaDeDote, de: string, categoria?: CategoriaDeDote, opcoes?: string[], paga = false): EscolhaDeDote {
   return transacao(() => {
     const d = dotesDe(u);
-    const e: EscolhaDeDote = { id: `${tipo}:${Date.now().toString(36)}:${(d.escolhas ?? []).length}`, tipo, de, ...(categoria ? { categoria } : {}), ...(opcoes ? { opcoes } : {}) };
+    const e: EscolhaDeDote = { id: `${tipo}:${Date.now().toString(36)}:${(d.escolhas ?? []).length}`, tipo, de, ...(categoria ? { categoria } : {}), ...(opcoes ? { opcoes } : {}), ...(paga ? { paga: true as const } : {}) };
     DOTES_DOS_PERSONAGENS.gravar(u, { ...d, escolhas: [...(d.escolhas ?? []), e] });
     return e;
   });
@@ -291,6 +294,7 @@ export function usarEscolha(u: string, id: string, chave: string): Resultado<{ d
     if (d.colecao.includes(chave)) return erro("Você já tem esse Dote.");
     DOTES_DOS_PERSONAGENS.gravar(u, { ...d, escolhas: d.escolhas!.filter((y) => y.id !== id) });
     desbloquear(u, [chave]);
+    if (e.paga || e.tipo === "caixa") marcarComprado(u, chave);
     return { ok: true as const, dote: x };
   });
 }
@@ -337,6 +341,12 @@ export const faltamDotesDeNascimento = (u: string) => !!FICHAS.pegar(u) && !DOTE
 
 // ---------------- Caixa de Dotes (só Onyra) e Essência ----------------
 
+/** 💎 Guarda na CONTA que esse Dote foi pago (Caixa ou Escolha paga): o personagem novo recebe de volta. */
+export function marcarComprado(u: string, chave: string): void {
+  const c = contaDosDotes(u);
+  if (!(c.comprados ?? []).includes(chave)) CONTAS_DOS_DOTES.gravar(u, { ...c, comprados: [...(c.comprados ?? []), chave] });
+}
+
 const semanaDe = (agora: number) => {
   const local = new Date(agora - 3 * 3_600_000);
   const domingo = new Date(local.getTime() - local.getUTCDay() * 86_400_000);
@@ -367,13 +377,16 @@ export function abrirCaixa(u: string, sorte: Sorte = Math.random, agora = Date.n
       const a = tirar();
       let b = tirar();
       for (let k = 0; k < 5 && b.chave === a.chave; k++) b = tirar();
-      const escolha = darEscolha(u, "caixa", "Caixa dupla (Filho da Fortuna)", undefined, [a.chave, b.chave]);
+      const escolha = darEscolha(u, "caixa", "Caixa dupla (Filho da Fortuna)", undefined, [a.chave, b.chave], true);
       return { ok: true as const, escolha };
     }
     const x = tirar();
     const tem = dotesDe(u).colecao.includes(x.chave);
     if (tem) CONTAS_DOS_DOTES.gravar(u, { ...contaDosDotes(u), essencia: contaDosDotes(u).essencia + 1 });
-    else desbloquear(u, [x.chave]);
+    else {
+      desbloquear(u, [x.chave]);
+      marcarComprado(u, x.chave);
+    }
     return { ok: true as const, dote: x, repetido: tem };
   });
 }
@@ -385,7 +398,7 @@ export function trocarEssencia(u: string): Resultado<{ escolha: EscolhaDeDote }>
     const c = contaDosDotes(u);
     if (c.essencia < ESSENCIAS_POR_ESCOLHA) return erro(`Faltam Essências: são ${ESSENCIAS_POR_ESCOLHA} e você tem ${c.essencia}.`);
     CONTAS_DOS_DOTES.gravar(u, { ...c, essencia: c.essencia - ESSENCIAS_POR_ESCOLHA });
-    return { ok: true as const, escolha: darEscolha(u, "livre", "Essência") };
+    return { ok: true as const, escolha: darEscolha(u, "livre", "Essência", undefined, undefined, true) };
   });
 }
 

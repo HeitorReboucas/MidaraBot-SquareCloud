@@ -722,7 +722,11 @@ Já funcionam (24/11/2026):
   `perdao` por `AlvoDeMinigame` (`extraDoMinigame`). As mecânicas próprias (`ESPECIAIS_DE_DESTINO`/`ESPECIAIS_DE_DOTE`) são lidas onde
   valem por `temEspecial` (`src/sistemas/especiais.ts`, com `usarHoje`/`usarNaSemana`, `quebrarRegra`, `tetoDeRpDe`); `futuro` = só
   com combate/poderes. `/perfil` → 🌠 Destino (quem visita vê a carta) e 🧩 Dotes; `/premium` → 🌠 Destinos. `/admin destino
-  ver|definir|dar-roll|fragmentos|zerar-pity|dar-dote|tirar-dote|dar-escolha`. Guias 🌠 e 🧩 no grupo Personagem (o menu do `/guia`
+  ver|definir|dar-roll|fragmentos|zerar-pity|dar-dote|tirar-dote|dar-escolha|slot`. **🗄️ Slot de Destino** (pedido do dono, 30/11/2026;
+  `PRECO_DO_SLOT` 💎 800, compra única da CONTA): guarda um 2º Destino SEM efeito (`guardado`); no roll, "guardar o novo" (g) ou "novo +
+  guardar o atual" (s); 🔁 troca com o ativo 1 vez por dia (`TROCA_DO_SLOT_MS`, não no meio de turno/aula/minigame/viagem), levando
+  recarga, profecias e joia. Os 🔹 Fragmentos aparecem em texto na vitrine (quanto tem, quanto falta, de onde vêm). Botões com preço em
+  Onyra usam o ÍCONE da Onyra (o 💎 vira `rp_onyra`; rótulo de botão não mostra emoji próprio, então o número vai sem 💎). Guias 🌠 e 🧩 no grupo Personagem (o menu do `/guia`
   virou dois quando passou de 25 guias).
 
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
@@ -944,6 +948,20 @@ Referência do dono:
 ✧ MIDARA SYSTEM • 2026 ✧              ₊˚⊹ Made with love ♡                ─────── ୨୧ ───────
 ♡ あなたの物語を紡ごう ♡
 ```
+
+### 8. Tudo o que foi pago com Onyra é PERMANENTE (pedido do dono, 30/11/2026)
+
+"Quando a pessoa trocar de personagem ela não pode perder nada que pegou pagando"; "tudo que ela ganhou por meio de Onyra
+mantém permanente". Vale para a troca de personagem e para o reset (os dois passam por `resetarDados`):
+- O que é da CONTA fica em coleções de `PROTEGIDAS` (reset.ts): Onyra e vales ("premium"), pity/Fragmentos/Arquivo/🗄️ Slot de
+  Destino ("destino-conta"), Essência e Dotes comprados ("dotes-conta", `comprados`), o bilhete 2× ATIVO ("impulsos").
+- O que estava no PERSONAGEM vai para o **cofre** (`src/sistemas/permanentes.ts`, coleção "permanentes", protegida) em
+  `guardarPermanentes` (começo do `resetarDados`) e volta no personagem novo em `devolverPermanentes` (ficha/nascimento.ts): bilhetes 2×
+  da mochila, Escolhas de Dote pagas (`paga`), Destinos de roll pago (`pagos` no Destino; resgate sem custo no 🌠 Destinos, menu
+  `dest:cofre`, ou herdando na ficha). **Raça e potencial** de roll Premium (`Ficha.pago`): a ficha nova (filho ou depois de reset)
+  pode **manter** os do antigo em vez dos novos (💎 Manter, `manterRacaPaga`; escolheu, não volta).
+- **Rolls já usados não voltam** (foram usados; decisão do dono): volta o que eles DERAM.
+- Coisa NOVA vendida por Onyra: guarde na conta (coleção protegida) ou ponha no cofre, e teste a troca (tests/permanentes.test.ts).
 
 ## Trailer das atualizações
 

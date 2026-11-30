@@ -341,6 +341,7 @@ export const PREMIUM_GUIA: Guia = {
       { emoji: "🛍️", titulo: "Os rolls", texto: lista((Object.keys(PRODUTOS) as Produto[]).map((k) => `${PRODUTOS[k].emoji} **${PRODUTOS[k].nome}** ・ 💎 ${num(PRODUTOS[k].preco)}: ${PRODUTOS[k].texto}${k.startsWith("raca") ? ` (até o nível ${num(NIVEL_MAX_DA_RACA)})` : ""}`)) },
       { emoji: "🌟", titulo: "Chances do Roll premium", texto: `${textoDasChances()}\n-# Comum → premium. No premium o Humano cai para metade das chances; as outras raças dividem a outra metade na mesma proporção do comum.` },
       { emoji: "⚖️", titulo: "Você escolhe", texto: "Depois de rolar, o resultado aparece ao lado do atual e você escolhe qual fica (a Onyra já foi gasta). Raça nova devolve todos os pontos de atributo e ajusta a idade à faixa dela; potencial menor que o atributo faz ele descer e os pontos que sobram voltam livres." },
+      { emoji: "♾️", titulo: "Pago é permanente", texto: "Tudo o que você ganhou com Onyra continua seu na **troca de personagem** (e num reset): bilhetes 2× guardados e o que estiver ativo, Dotes da caixa e Escolhas pagas, o 🗄️ Slot de Destino, os Destinos tirados em roll pago (resgate sem custo no 🌠 Destinos) e a Onyra que sobrou. A raça e o potencial de um roll pago: a ficha nova pode **manter** os do antigo ou ficar com os novos.\n-# Rolls já usados não voltam (foram usados): volta o que eles deram." },
       { emoji: "🕹️", titulo: "Onde", texto: "No comando `/premium`." },
     ];
   },

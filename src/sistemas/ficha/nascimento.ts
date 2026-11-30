@@ -9,9 +9,12 @@ import { colecao } from "../../data/banco.ts";
 import { RARIDADES, destinoPorChave, type Destino } from "../../data/destinos.ts";
 import { animarRevelacao } from "../../ui/destino-imagem.ts";
 import { dotePorChave } from "../../data/dotes.ts";
-import { ATRIBUTOS, type Atributos } from "../../data/racas.ts";
-import { definirDestino, destinoHerdavel, especiaisDoDestino, mudarPotencial, rolarNascimento } from "../destino.ts";
-import { dotesDe, nascerComDotes, opcoesDeNascimento, RESORTEIOS_DE_NASCIMENTO } from "../dotes.ts";
+import { ATRIBUTOS, racaPorChave, type Atributos } from "../../data/racas.ts";
+import { itemPorId } from "../../data/itens.ts";
+import { definirDestino, destinoHerdavel, especiaisDoDestino, marcarDestinoPago, mudarPotencial, rolarNascimento } from "../destino.ts";
+import { DOTES_DOS_PERSONAGENS, contaDosDotes, desbloquear, dotesDe, nascerComDotes, opcoesDeNascimento, RESORTEIOS_DE_NASCIMENTO } from "../dotes.ts";
+import { MOCHILAS, adicionar, mochilaDe } from "../mochila.ts";
+import { permanentesDe, racaPagaParaManter, tirarDoCofre } from "../permanentes.ts";
 import { FICHAS, RASCUNHOS, ROLAGENS } from "./dados.ts";
 import type { Rascunho } from "./regras.ts";
 
@@ -37,6 +40,24 @@ export function destinoParaHerdar(r: Rascunho): Destino | null {
 export function herdarDestino(r: Rascunho): Rascunho | null {
   const d = destinoParaHerdar(r);
   return d ? RASCUNHOS.gravar(r.usuario, { ...r, destino: d.chave, confirmar: "destino" }) : null;
+}
+
+/**
+ * 💎 A raça e o potencial PAGOS do personagem anterior que esta ficha pode manter (pedido do dono, 30/11/2026: "pode escolher
+ * manter raça e potencial antigos ou os novos de filho"). Só na criação e antes de escolher o potencial.
+ */
+export function racaParaManter(r: Rascunho) {
+  if (r.tipo !== "criacao" || r.potencial || r.manteve) return null;
+  const a = racaPagaParaManter(r.usuario);
+  return a && racaPorChave(a.raca) ? a : null;
+}
+export function manterRacaPaga(r: Rascunho): Rascunho | null {
+  const a = racaParaManter(r);
+  const raca = a ? racaPorChave(a.raca) : null;
+  if (!a || !raca) return null;
+  ROLAGENS.gravar(r.usuario, { ...(ROLAGENS.pegar(r.usuario) ?? {}), raca: raca.chave, potencial: a.potencial });
+  const idade = r.idade === undefined ? {} : { idade: Math.min(raca.idade[1], Math.max(raca.idade[0], r.idade)) };
+  return RASCUNHOS.gravar(r.usuario, { ...r, ...idade, raca: raca.chave, atributos: { ...raca.inicial }, potencial: { ...a.potencial }, manteve: true, confirmar: undefined });
 }
 
 /** Os Dotes equipados dos pais que jogam (1 de cada; 2 de quem tem o Herdeiro de uma Lenda). */
@@ -86,6 +107,35 @@ export function nascerPersonagem(usuario: string, r: Rascunho, potencialHerdado:
   if (r.destino && destinoPorChave(r.destino)) definirDestino(usuario, r.destino);
   if (r.dotes?.length) nascerComDotes(usuario, r.dotes);
   if (Object.keys(potencialHerdado).length) mudarPotencial(usuario, potencialHerdado);
+  devolverPermanentes(usuario, r);
+}
+
+/**
+ * 💎 O personagem novo recebe o que foi PAGO pelo anterior (permanentes.ts): bilhetes 2× na mochila, os Dotes comprados e as
+ * Escolhas pagas não usadas. Os Destinos pagos ficam no cofre para o resgate no 🌠 Destinos (o herdado na ficha sai de lá).
+ */
+export function devolverPermanentes(usuario: string, r: Rascunho): void {
+  const c = permanentesDe(usuario);
+  if (r.destino && c.destinos?.includes(r.destino)) {
+    tirarDoCofre(usuario, { destino: r.destino });
+    marcarDestinoPago(usuario, r.destino);
+  }
+  if (c.bilhetes) {
+    let m = mochilaDe(usuario);
+    for (const [id, n] of Object.entries(c.bilhetes)) {
+      const it = itemPorId(id);
+      const a = it && n > 0 ? adicionar(m, it.nome, n, it.emoji, id) : null;
+      if (a?.ok) m = a.mochila;
+    }
+    MOCHILAS.gravar(usuario, m);
+  }
+  const comprados = contaDosDotes(usuario).comprados ?? [];
+  if (comprados.length) desbloquear(usuario, comprados);
+  if (c.escolhas?.length) {
+    const d = dotesDe(usuario);
+    DOTES_DOS_PERSONAGENS.gravar(usuario, { ...d, escolhas: [...(d.escolhas ?? []), ...(c.escolhas as NonNullable<typeof d.escolhas>)] });
+  }
+  tirarDoCofre(usuario, { bilhetes: true, escolhas: true, antigo: true });
 }
 
 /** O GIF da revelação do Destino de nascimento (Raro para cima; Incomum fica com a carta parada). */

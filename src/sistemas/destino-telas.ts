@@ -9,12 +9,13 @@
 //
 // IDs: dest:abrir | dest:inicio | dest:ver:<dono> | dest:r:<onyra|pacote|gratis|estelar> | dest:d:<índice|atual> | dest:dp (menu)
 //      dest:comparar | dest:frag | dest:arq | dest:rec (menu) | dest:meu | dest:ativar | dest:pot (menu) | dest:joia (menu)
-//      dest:nascer | dest:prof:<id>
+//      dest:nascer | dest:prof:<id> | dest:slot:<comprar|trocar> (🗄️ Slot de Destino) | dest:dps (menu do slot no pacote)
+//      dest:cofre (menu: resgatar um Destino pago do personagem anterior, permanentes.ts)
 
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
 import { transacao } from "../data/banco.ts";
 import {
-  DESTINOS, FRAGMENTOS_POR_ROLL, ORDEM_DAS_RARIDADES, PRECO_DO_PACOTE, PRECO_DO_ROLL, RARIDADES, RARIDADES_COM_PITY,
+  DESTINOS, FRAGMENTOS_POR_ROLL, ORDEM_DAS_RARIDADES, PRECO_DO_PACOTE, PRECO_DO_ROLL, PRECO_DO_SLOT, RARIDADES, RARIDADES_COM_PITY,
   chancesDoRoll, destinoPorChave, podeSerJoia, type Destino,
 } from "../data/destinos.ts";
 import { ATRIBUTOS } from "../data/racas.ts";
@@ -25,10 +26,10 @@ import {
 import { corDoUsuario } from "./cor-pessoal.ts";
 import {
   DESTINOS_DOS_PERSONAGENS, MAXIMO_DA_SEQUENCIA, SEMANA_MS, ativarDestino, caprichoDoDia, contaAgora,
-  concederGratis, decidirDestino, destinoDe, diasDaSequencia, escolherJoia, escolherPotencialDoDestino, estadoDoDestino, melhorRaridade,
-  momentoAtivo, recordar, revelarNascimento, rolarDestinos, trocarFragmentos, type Pagamento,
+  comprarSlot, concederGratis, decidirDestino, destinoDe, diasDaSequencia, escolherJoia, escolherPotencialDoDestino, estadoDoDestino, melhorRaridade,
+  momentoAtivo, recordar, revelarNascimento, resgatarDoCofre, rolarDestinos, trocaDoSlotEm, trocarComOSlot, trocarFragmentos, type Pagamento,
 } from "./destino.ts";
-import { ajustarEquipados, darEscolha, faltamDotesDeNascimento } from "./dotes.ts";
+import { ajustarEquipados, atividadeEmCurso, darEscolha, faltamDotesDeNascimento } from "./dotes.ts";
 import { mover, saldoDe } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { podeDe } from "./hoje.ts";
@@ -37,6 +38,7 @@ import { ienes } from "./mochila.ts";
 import { NECESSIDADES, necessidadesDe } from "./necessidades.ts";
 import { gemasDe } from "./onyra.ts";
 import { publicarNoticia } from "./celular/dados.ts";
+import { permanentesDe } from "./permanentes.ts";
 import { PROGRESSO, progressoDe } from "./progresso.ts";
 import { sorteador } from "../ui/banner.ts";
 
@@ -131,22 +133,37 @@ export async function telaDestinos(u: string, cor: number, recado?: Recado): Pro
     contadores: RARIDADES_COM_PITY.map((r) => ({ raridade: r, feitos: c.contadores[r], garantia: RARIDADES[r].pity!.garantia, ...(RARIDADES[r].pity!.suave ? { suave: RARIDADES[r].pity!.suave } : {}) })),
     arquivo: { tem: c.arquivo.length, de: DESTINOS.length }, rolls: c.rolls,
   });
-  const ganhou = ganhos.motivos.length ? `🎁 Você ganhou ${ganhos.gratis ? `${ganhos.gratis} roll(s) grátis` : ""}${ganhos.gratis && ganhos.estelares ? " e " : ""}${ganhos.estelares ? `${ganhos.estelares} Estelar` : ""} (${ganhos.motivos.join(", ")})!` : null;
+  const guardado = destinoPorChave(estadoDoDestino(u)?.guardado);
+  const slot = c.slot
+    ? texto(`-# 🗄️ Slot de Destino: ${guardado ? `**${guardado.emoji} ${guardado.nome}** (${RARIDADES[guardado.raridade].nome}) guardado, sem efeito. Troca com o ativo em 📜 Meu Destino, 1 vez por dia.` : "vazio. Ao tirar um Destino num roll, você pode guardá-lo aqui."}`)
+    : texto(`-# 🗄️ **Slot de Destino** (💎 ${PRECO_DO_SLOT.toLocaleString("pt-BR")}, uma vez, fica na conta): guarda um 2º Destino sem efeito para trocar com o ativo quando quiser (1 vez por dia).`);
+  // 💎 Destinos de roll pago do personagem anterior (permanentes.ts): voltam sem custo.
+  const guardadosPagos = (permanentesDe(u).destinos ?? []).map((k) => destinoPorChave(k)).filter((d): d is Destino => !!d);
+  const cofre = guardadosPagos.length ? [
+    texto(`💎 **Destinos pagos do seu personagem anterior** (${guardadosPagos.length}): pagos com Onyra, são seus para sempre. Resgatar põe o escolhido ativo, sem custo.`),
+    menu("dest:cofre", "Resgatar um Destino pago (sem custo)", guardadosPagos.slice(0, 25).map((d) => ({ valor: d.chave, rotulo: d.nome, emoji: d.emoji, descricao: `${RARIDADES[d.raridade].nome} ・ ${d.texto}`.slice(0, 100) }))),
+  ] : [];
+  const ganhou = ganhos.motivos.length ?`🎁 Você ganhou ${ganhos.gratis ? `${ganhos.gratis} roll(s) grátis` : ""}${ganhos.gratis && ganhos.estelares ? " e " : ""}${ganhos.estelares ? `${ganhos.estelares} Estelar` : ""} (${ganhos.motivos.join(", ")})!` : null;
   return cartao(cor, [
     imagem("attachment://destinos.webp", `Destinos: o seu é ${atual.nome} (${RARIDADES[atual.raridade].nome}). Chances do próximo roll: ${ORDEM_DAS_RARIDADES.map((r) => `${RARIDADES[r].nome} ${ch[r].toLocaleString("pt-BR")}%`).join(", ")}`.slice(0, 1000)),
     ganhou ? aviso("sucesso", ganhou) : null,
     recado ? aviso(recado.tipo, recado.frase) : null,
+    texto(`🔹 **Fragmentos: ${c.fragmentos}**${c.fragmentos >= FRAGMENTOS_POR_ROLL ? ` ・ dá para trocar por ${Math.floor(c.fragmentos / FRAGMENTOS_POR_ROLL)} roll(s) grátis!` : ` ・ faltam ${FRAGMENTOS_POR_ROLL - c.fragmentos} para 1 roll grátis`}
+-# Vêm do Destino que você deixa de lado (${ORDEM_DAS_RARIDADES.map((r) => `${RARIDADES[r].nome} ${RARIDADES[r].fragmentos}`).join(", ")}). Usam-se aqui (${FRAGMENTOS_POR_ROLL} = 1 roll grátis) ou no 📚 Arquivo, para Recordar um Destino que você já teve.`),
+    slot,
+    ...cofre,
     divisoria(),
     linha(
-      botao({ id: "dest:r:onyra", rotulo: `Rolar ・ 💎 ${PRECO_DO_ROLL}`, emoji: "🔮", estilo: ButtonStyle.Primary, desativado: gemas < PRECO_DO_ROLL }),
-      botao({ id: "dest:r:pacote", rotulo: `10 rolls ・ 💎 ${PRECO_DO_PACOTE.toLocaleString("pt-BR")}`, emoji: "🔮", estilo: ButtonStyle.Primary, desativado: gemas < PRECO_DO_PACOTE }),
+      botao({ id: "dest:r:onyra", rotulo: `Rolar ・ ${PRECO_DO_ROLL}`, emoji: "💎", estilo: ButtonStyle.Primary, desativado: gemas < PRECO_DO_ROLL }),
+      botao({ id: "dest:r:pacote", rotulo: `10 rolls ・ ${PRECO_DO_PACOTE.toLocaleString("pt-BR")}`, emoji: "💎", estilo: ButtonStyle.Primary, desativado: gemas < PRECO_DO_PACOTE }),
       botao({ id: "dest:r:gratis", rotulo: `Grátis (${c.gratis})`, emoji: "🎁", estilo: ButtonStyle.Success, desativado: c.gratis < 1 }),
       ...(c.estelares ? [botao({ id: "dest:r:estelar", rotulo: `Estelar (${c.estelares})`, emoji: "⭐", estilo: ButtonStyle.Success })] : []),
+      ...(!c.slot ? [botao({ id: "dest:slot:comprar", rotulo: `Slot de Destino ・ ${PRECO_DO_SLOT}`, emoji: "💎", desativado: gemas < PRECO_DO_SLOT })] : []),
     ),
     linha(
       botao({ id: "dest:meu", rotulo: "Meu Destino", emoji: "📜" }),
       botao({ id: "dest:arq", rotulo: "Arquivo", emoji: "📚" }),
-      botao({ id: "dest:frag", rotulo: `${FRAGMENTOS_POR_ROLL} Fragmentos → 1 roll`, emoji: "🔹", desativado: c.fragmentos < FRAGMENTOS_POR_ROLL }),
+      botao({ id: "dest:frag", rotulo: `Fragmentos ${c.fragmentos}/${FRAGMENTOS_POR_ROLL} → roll`, emoji: "🔹", estilo: c.fragmentos >= FRAGMENTOS_POR_ROLL ? ButtonStyle.Success : ButtonStyle.Secondary, desativado: c.fragmentos < FRAGMENTOS_POR_ROLL }),
       voltarAoPerfil(u),
     ),
     rodape("Rolls grátis: níveis 10 a 50, marcos grandes e cada 4 semanas de missões ・ o resultado espera 24 h pela sua escolha", "fofo", u),
@@ -172,16 +189,32 @@ async function telaPendente(u: string, cor: number, recado?: Recado, gif?: Buffe
   const um = opcoes.length === 1;
   const novo = opcoes[0]!;
   const prazo = Math.floor((c.pendente.em + 24 * 3_600_000) / 1000);
+  const guardado = destinoPorChave(estadoDoDestino(u)?.guardado);
+  const noSlot = c.slot
+    ? texto(`-# 🗄️ Slot: ${guardado ? `**${guardado.nome}** está guardado (se você guardar outro, ele vira Fragmentos)` : "vazio"}. Guardar o novo mantém o atual ativo; "novo + guardar o atual" faz o contrário.`)
+    : null;
+  // Com o slot: no pacote, um 2º menu (guardar uma das 10, ou ativá-la e guardar o atual).
+  const menuDoSlot = c.slot && !um
+    ? menu("dest:dps", "🗄️ Usar o slot", opcoes.flatMap((d, n) => [
+      { valor: `s${n}`, rotulo: `${n + 1}. Ativar ${d.nome} e guardar o atual`.slice(0, 100), emoji: d.emoji, descricao: `${RARIDADES[d.raridade].nome} ・ ${atual.nome} vai para o slot`.slice(0, 100) },
+      { valor: `g${n}`, rotulo: `${n + 1}. Guardar ${d.nome}`.slice(0, 100), emoji: "🗄️", descricao: `${RARIDADES[d.raridade].nome} ・ ${atual.nome} continua ativo`.slice(0, 100) },
+    ]).slice(0, 25))
+    : null;
   return cartao(cor, [
     ...filhos,
     um ? texto(`**${novo.emoji} ${novo.nome}** (${RARIDADES[novo.raridade].nome})\n${novo.texto}\n-# Seu atual: ${atual.emoji} ${atual.nome} (${RARIDADES[atual.raridade].nome}). O que você não ficar vira Fragmentos.`)
       : texto(`O melhor do pacote: **${opcoes.reduce((m, d) => (ORDEM_DAS_RARIDADES.indexOf(d.raridade) > ORDEM_DAS_RARIDADES.indexOf(m.raridade) ? d : m)).nome}**. Escolha 1 no menu (ou mantenha o atual); os outros viram Fragmentos.`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     texto(`-# A escolha espera até <t:${prazo}:R>; depois vale "manter o atual".`),
+    noSlot,
     divisoria(),
     um
       ? linha(
         botao({ id: "dest:d:0", rotulo: "Ficar com o novo", emoji: "✨", estilo: ButtonStyle.Success }),
+        ...(c.slot ? [
+          botao({ id: "dest:d:s0", rotulo: "Novo + guardar o atual", emoji: "🗄️", estilo: ButtonStyle.Primary }),
+          botao({ id: "dest:d:g0", rotulo: "Guardar o novo", emoji: "🗄️", estilo: ButtonStyle.Primary }),
+        ] : []),
         botao({ id: "dest:d:atual", rotulo: "Manter o atual", emoji: "↩️" }),
         ...(gif && !comparar ? [botao({ id: "dest:comparar", rotulo: "Comparar", emoji: "🔎" })] : []),
       )
@@ -189,6 +222,7 @@ async function telaPendente(u: string, cor: number, recado?: Recado, gif?: Buffe
         { valor: "atual", rotulo: `Manter: ${atual.nome}`.slice(0, 100), emoji: atual.emoji, descricao: `${RARIDADES[atual.raridade].nome} ・ o seu de agora` },
         ...opcoes.map((d, n) => ({ valor: String(n), rotulo: `${n + 1}. ${d.nome}`.slice(0, 100), emoji: d.emoji, descricao: `${RARIDADES[d.raridade].nome} ・ ${d.texto}`.slice(0, 100) })),
       ]),
+    menuDoSlot,
     !um && gif && !comparar ? linha(botao({ id: "dest:comparar", rotulo: "Ver as 10", emoji: "🔎" })) : null,
   ], { anexos, efemera: true, modulo: "destino" });
 }
@@ -242,8 +276,17 @@ export async function telaMeuDestino(u: string, cor: number, dono: boolean, reca
       if (prontas.length) corpo.push(linha(...prontas.map((p) => botao({ id: `dest:prof:${p.id}`, rotulo: `Resgatar: ${p.texto}`, emoji: "🎁", estilo: ButtonStyle.Success }))));
     }
     if (faltamDotesDeNascimento(u)) corpo.push(aviso("info", "Falta escolher os seus 2 Dotes de nascimento."), linha(botao({ id: "dote:nascer", rotulo: "Escolher os 2 Dotes", emoji: "🧩", estilo: ButtonStyle.Success })));
+    const temSlot = contaAgora(u).slot;
+    const guardado = destinoPorChave(e.guardado);
+    const livre = trocaDoSlotEm(u, agora);
+    if (temSlot) {
+      corpo.push(texto(guardado
+        ? `🗄️ **Slot:** ${guardado.emoji} ${guardado.nome} (${RARIDADES[guardado.raridade].nome}), sem efeito.\n-# ${guardado.texto}\n-# Trocar põe ${guardado.nome} ativo e guarda ${d.nome}; 1 vez por dia${livre ? ` (de novo <t:${Math.floor(livre / 1000)}:R>)` : ""}. Recarga e profecias não renovam.`
+        : "🗄️ **Slot:** vazio.\n-# Quando tirar um Destino num roll, escolha guardar o novo ou guardar o atual."));
+    }
     corpo.push(divisoria(), linha(
       ...(d.ativavel ? [botao({ id: "dest:ativar", rotulo: d.ativavel.nome, emoji: d.ativavel.emoji, estilo: ButtonStyle.Success, desativado: !pronta })] : []),
+      ...(temSlot && guardado ? [botao({ id: "dest:slot:trocar", rotulo: `Trocar com ${guardado.nome}`.slice(0, 80), emoji: "🔁", estilo: ButtonStyle.Primary, desativado: !!livre })] : []),
       botao({ id: "dest:inicio", rotulo: "Destinos", emoji: "🌠", estilo: ButtonStyle.Primary }),
       voltarAoPerfil(u),
     ));
@@ -338,19 +381,42 @@ export async function tratarDestino(i: Interaction): Promise<boolean> {
     await i.editReply(edicao(await telaPendente(u, cor, undefined, gif)));
     return true;
   }
-  if (acao === "d" || acao === "dp") {
-    const escolha = acao === "dp" && i.isStringSelectMenu() ? i.values[0] ?? "" : arg ?? "";
+  if (acao === "d" || acao === "dp" || acao === "dps") {
+    const escolha = acao !== "d" && i.isStringSelectMenu() ? i.values[0] ?? "" : arg ?? "";
     const r = decidirDestino(u, escolha);
     const saiu = r.ok ? ajustarEquipados(u) : [];
     // Coroa do Destino: o servidor fica sabendo (MiNews automático).
-    if (r.ok && r.trocou && r.ficou.especiais?.includes("noticia_coroa")) {
+    const tirado = r.ok ? (escolha[0] === "g" ? r.guardou : r.trocou ? r.ficou : undefined) : undefined;
+    if (tirado?.especiais?.includes("noticia_coroa")) {
       const nome = FICHAS.pegar(u)?.nome ?? "Alguém";
       publicarNoticia({ titulo: "💠 Coroado(a) pelo destino", texto: `**${nome}** tirou o Destino Mítico **Coroa do Destino**. Raro como poucos no servidor!`, tipo: "auto" });
     }
+    const noSlot = r.ok && r.guardou ? ` 🗄️ **${r.guardou.nome}** foi para o slot.` : "";
     const recado: Recado = !r.ok ? { tipo: "erro", frase: r.erro }
-      : r.trocou ? { tipo: "sucesso", frase: `Seu Destino agora é **${r.ficou.emoji} ${r.ficou.nome}**! +${r.fragmentos} Fragmentos.${saiu.length ? ` (${saiu.length} Dote(s) saíram: os limites mudaram)` : ""}` }
-        : { tipo: "info", frase: `Você manteve **${r.ficou.nome}**. +${r.fragmentos} Fragmentos.` };
+      : r.trocou ? { tipo: "sucesso", frase: `Seu Destino agora é **${r.ficou.emoji} ${r.ficou.nome}**!${noSlot} +${r.fragmentos} 🔹 Fragmentos (agora ${contaAgora(u).fragmentos}).${saiu.length ? ` (${saiu.length} Dote(s) saíram: os limites mudaram)` : ""}` }
+        : { tipo: r.guardou ? "sucesso" : "info", frase: `Você manteve **${r.ficou.nome}**.${noSlot} +${r.fragmentos} 🔹 Fragmentos (agora ${contaAgora(u).fragmentos}).` };
     await mostrar(r.ok && r.trocou ? await telaMeuDestino(u, cor, true, recado) : await telaDestinos(u, cor, recado));
+    return true;
+  }
+  if (acao === "cofre" && i.isStringSelectMenu()) {
+    const r = resgatarDoCofre(u, i.values[0] ?? "");
+    if (r.ok) ajustarEquipados(u);
+    const para = r.ok ? (r.foiPara === "cofre" ? "voltou para os Destinos pagos guardados" : r.foiPara === "slot" ? "foi para o 🗄️ slot" : `virou ${RARIDADES[r.saiu.raridade].fragmentos} 🔹 Fragmentos`) : "";
+    await mostrar(r.ok ? await telaMeuDestino(u, cor, true, { tipo: "sucesso", frase: r.saiu.chave === r.destino.chave ? `**${r.destino.nome}** já estava com você: agora é permanente.` : `Resgatado: **${r.destino.emoji} ${r.destino.nome}**! ${r.saiu.nome} ${para}.` }) : await telaDestinos(u, cor, { tipo: "erro", frase: r.erro }));
+    return true;
+  }
+  if (acao === "slot" && arg === "comprar") {
+    const r = comprarSlot(u);
+    await mostrar(await telaDestinos(u, cor, r.ok ? { tipo: "sucesso", frase: `🗄️ Slot de Destino comprado (−💎 ${PRECO_DO_SLOT.toLocaleString("pt-BR")})! No próximo roll, você pode guardar o novo ou o atual.` } : { tipo: "erro", frase: r.erro }));
+    return true;
+  }
+  if (acao === "slot" && arg === "trocar") {
+    const ocupado = atividadeEmCurso(u)?.replace(/de Dote/g, "de Destino");
+    const r = ocupado ? { ok: false as const, erro: ocupado } : trocarComOSlot(u);
+    const saiu = r.ok ? ajustarEquipados(u) : [];
+    await mostrar(await telaMeuDestino(u, cor, true, r.ok
+      ? { tipo: "sucesso", frase: `Seu Destino agora é **${r.ativo.emoji} ${r.ativo.nome}**; ${r.guardado.nome} foi para o slot.${saiu.length ? ` (${saiu.length} Dote(s) saíram: os limites mudaram)` : ""}` }
+      : { tipo: "erro", frase: r.erro }));
     return true;
   }
   if (acao === "frag") {

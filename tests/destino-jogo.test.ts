@@ -10,7 +10,7 @@ const { colecao } = await import("../src/data/banco.ts");
 const { FICHAS } = await import("../src/sistemas/ficha/dados.ts");
 const { PREMIUM } = await import("../src/sistemas/onyra.ts");
 const { PROGRESSO, xpNoComecoDo } = await import("../src/sistemas/progresso.ts");
-const { PRECO_DO_ROLL, PRECO_DO_PACOTE, RARIDADES, FRAGMENTOS_POR_ROLL, destinoPorChave } = await import("../src/data/destinos.ts");
+const { PRECO_DO_ROLL, PRECO_DO_PACOTE, PRECO_DO_SLOT, TROCA_DO_SLOT_MS, RARIDADES, FRAGMENTOS_POR_ROLL, destinoPorChave } = await import("../src/data/destinos.ts");
 const D = await import("../src/sistemas/destino.ts");
 const X = await import("../src/sistemas/dotes.ts");
 const { SINTONIA_MS, PRECO_DA_CAIXA, CAIXAS_POR_SEMANA, ESSENCIAS_POR_ESCOLHA } = await import("../src/data/dotes.ts");
@@ -219,6 +219,45 @@ test("conjuntos: salvar e usar mantém a sintonia de quem já estava; feitos lig
   assert.ok(X.dotesDe(u).colecao.includes("curioso_por_natureza"));
 });
 
+test("🗄️ Slot de Destino: compra única; guardar o novo, ativar e guardar o atual, trocar 1 vez por dia", () => {
+  const u = personagem(PRECO_DO_SLOT + PRECO_DO_ROLL * 3);
+  D.definirDestino(u, "lider_nato");
+  assert.equal(D.trocarComOSlot(u).ok, false, "sem slot");
+  assert.ok(D.rolarDestinos(u, "onyra", sempre(0.99)).ok);
+  assert.equal(D.decidirDestino(u, "g0").ok, false, "guardar pede o slot");
+  assert.ok(D.comprarSlot(u).ok);
+  assert.equal(D.comprarSlot(u).ok, false, "uma vez só");
+  assert.equal(PREMIUM.pegar(u)!.gemas, PRECO_DO_ROLL * 2);
+  // Guardar o novo: o atual continua e nada vira Fragmento.
+  const novo = D.contaDoDestino(u).pendente!.opcoes[0]!;
+  const g = D.decidirDestino(u, "g0");
+  assert.ok(g.ok && !g.trocou && g.guardou?.chave === novo);
+  assert.equal(D.destinoDe(u)!.chave, "lider_nato");
+  assert.equal(D.estadoDoDestino(u)!.guardado, novo);
+  assert.equal(D.contaDoDestino(u).fragmentos, 0);
+  // Trocar: o guardado fica ativo e o antigo vai para o slot; de novo só amanhã.
+  const t0 = Date.now();
+  const t = D.trocarComOSlot(u, t0);
+  assert.ok(t.ok);
+  assert.equal(D.destinoDe(u)!.chave, novo);
+  assert.equal(D.estadoDoDestino(u)!.guardado, "lider_nato");
+  assert.equal(D.trocarComOSlot(u, t0 + 1000).ok, false, "1 vez por dia");
+  assert.ok(D.trocarComOSlot(u, t0 + TROCA_DO_SLOT_MS + 1).ok);
+  assert.equal(D.destinoDe(u)!.chave, "lider_nato");
+  // Ativar o novo e guardar o atual: o guardado antigo vira Fragmentos.
+  assert.ok(D.rolarDestinos(u, "onyra", sempre(0.5)).ok);
+  const outro = D.contaDoDestino(u).pendente!.opcoes[0]!;
+  const s0 = D.decidirDestino(u, "s0");
+  assert.ok(s0.ok && s0.trocou);
+  assert.equal(D.destinoDe(u)!.chave, outro);
+  assert.equal(D.estadoDoDestino(u)!.guardado, "lider_nato");
+  assert.equal(D.contaDoDestino(u).fragmentos, outro === novo ? 0 : RARIDADES[destinoPorChave(novo)!.raridade].fragmentos);
+  assert.equal(D.recordar(u, "lider_nato").ok, false, "o do slot não se recorda");
+  // O slot é da conta: sobrevive ao fim do personagem.
+  D.DESTINOS_DOS_PERSONAGENS.apagar(u);
+  assert.equal(D.contaDoDestino(u).slot, true);
+});
+
 test("telas: Destinos, a carta e Dotes são um container V2 dentro dos limites", async () => {
   const u = personagem(5000);
   const conferir = (nome: string, p: { flags: number; components: { toJSON(): unknown }[] }) => {
@@ -233,6 +272,11 @@ test("telas: Destinos, a carta e Dotes são um container V2 dentro dos limites",
   conferir("carta de outro", await telaMeuDestino(u, COR, false));
   assert.ok(D.rolarDestinos(u, "pacote").ok);
   conferir("pacote", await telaDestinos(u, COR));
+  assert.ok(D.comprarSlot(u).ok);
+  conferir("pacote com slot", await telaDestinos(u, COR));
+  assert.ok(D.decidirDestino(u, "g0").ok);
+  conferir("carta com slot", await telaMeuDestino(u, COR, true));
+  conferir("vitrine com slot", await telaDestinos(u, COR));
   conferir("dotes: nascimento", await telaDotes(u, COR));
   X.nascerComDotes(u, ["carismatico", "organizado"]);
   conferir("dotes", await telaDotes(u, COR));

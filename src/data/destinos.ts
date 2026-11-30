@@ -50,6 +50,12 @@ export const RARIDADES: Readonly<Record<RaridadeDeDestino, Raridade>> = {
 export const PRECO_DO_ROLL = 160;
 export const PRECO_DO_PACOTE = 1_440;
 export const ROLLS_NO_PACOTE = 10;
+/**
+ * 🗄️ Slot de Destino (pedido do dono, 30/11/2026): compra ÚNICA da conta (sobrevive a reset e troca de personagem). Guarda um
+ * 2º Destino SEM efeito; a pessoa troca o ativo pelo guardado 1 vez a cada `TROCA_DO_SLOT_MS`. Não dobra o poder.
+ */
+export const PRECO_DO_SLOT = 800;
+export const TROCA_DO_SLOT_MS = 24 * 60 * 60 * 1000;
 /** Fragmentos que viram 1 roll grátis. */
 export const FRAGMENTOS_POR_ROLL = 50;
 /** O resultado pendente some sem escolha depois disso (vale "manter o atual"). */

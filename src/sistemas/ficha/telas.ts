@@ -26,7 +26,7 @@ import { RARIDADES, destinoPorChave } from "../../data/destinos.ts";
 import { dotePorChave, pontosDeDote, type Dote } from "../../data/dotes.ts";
 import { desenharCartaDoDestino } from "../../ui/destino-imagem.ts";
 import { desenharCartoesDeDotes } from "../../ui/dotes-imagem.ts";
-import { destinoParaHerdar, garantirOpcoesDeDotes } from "./nascimento.ts";
+import { destinoParaHerdar, garantirOpcoesDeDotes, racaParaManter } from "./nascimento.ts";
 import { anexoDaImagem, caminhoDaImagem, IMAGEM_MAX_MB, type Uso } from "./dados.ts";
 import {
   DOTES_NA_FICHA, ETAPAS, GENEROS, LIMITES, PARTES, PARTES_EDITAVEIS, ROTULO_DA_PARTE, SEXOS, etapaFeita, generoEmTexto, generoPorChave, proximaEtapa, sexoPorChave,
@@ -244,6 +244,20 @@ function blocoDePendencias(r: Rascunho): Filho[] {
   ];
 }
 
+/** 💎 Manter a raça e o potencial pagos do personagem anterior (permanentes.ts): o texto e o botão, ou nada. */
+function manterPago(r: Rascunho): Filho[] {
+  const a = racaParaManter(r);
+  const rc = a ? racaPorChave(a.raca) : null;
+  if (!a || !rc) return [];
+  const soma = Object.values(a.potencial).reduce((x, v) => x + v, 0);
+  return [
+    divisoria(),
+    texto(`💎 **${a.nome}** tinha raça e potencial de um roll **pago**: você pode **manter** (${rc.emoji} ${rc.nome}, potencial ${ATRIBUTOS.map((x) => `${x.emoji} ${a.potencial[x.chave]}`).join(" ")}, soma ${soma}) em vez de ${r.filho ? "ficar com os do filho" : "rolar de novo"}.
+-# Escolheu, não volta. Rolls já usados não voltam; o que eles deram, sim.`),
+    linha(botao({ id: "ficha:manter", rotulo: `Manter ${rc.nome} e o potencial`.slice(0, 80), emoji: "💎", estilo: ButtonStyle.Success })),
+  ];
+}
+
 function corpoDaEtapa(r: Rascunho, etapa: Etapa, vitrine: string | null = null): Filho[] {
   const raca = racaPorChave(r.raca);
   switch (etapa) {
@@ -254,6 +268,7 @@ function corpoDaEtapa(r: Rascunho, etapa: Etapa, vitrine: string | null = null):
         texto("-# O sorteio acontece **uma vez só**: nem recomeçar a ficha refaz."),
         divisoria(),
         linha(botao({ id: "ficha:rolar:raca", rotulo: "Rolar raça", emoji: "🎲", estilo: ButtonStyle.Primary })),
+        ...manterPago(r),
       ];
     case "atributos": {
       // Duas rolagens (pedido do dono): rola, pode usar a 2ª, e escolhe com qual fica.
@@ -263,6 +278,7 @@ function corpoDaEtapa(r: Rascunho, etapa: Etapa, vitrine: string | null = null):
           texto(`Seus atributos **começam** no valor de **${raca?.nome ?? "sua raça"}**. O sorteio decide o **potencial**: o máximo que cada um pode alcançar evoluindo.\n${atributosEmTexto({}, raca)}\n-# Você tem **2 rolagens** e escolhe com qual fica. Depois de escolher, não muda.`),
           divisoria(),
           linha(botao({ id: "ficha:rolar:atributos", rotulo: "Rolar potencial (1ª de 2)", emoji: "🎲", estilo: ButtonStyle.Primary })),
+          ...manterPago(r),
         ];
       }
       const inicial = raca?.inicial;
@@ -283,6 +299,7 @@ function corpoDaEtapa(r: Rascunho, etapa: Etapa, vitrine: string | null = null):
           ? "-# Gostou? Fique com esta. Ou use a **2ª rolagem**: depois você escolhe entre as duas."
           : "-# Escolha com qual rolagem você fica. **Não muda depois.**"),
         linha(...botoes),
+        ...manterPago(r),
       ];
     }
     case "destino":

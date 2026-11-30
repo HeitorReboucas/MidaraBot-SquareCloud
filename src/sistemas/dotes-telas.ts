@@ -130,7 +130,7 @@ export async function telaDotes(u: string, cor: number, recado?: Recado): Promis
     divisoria(),
     linha(
       ...(d.escolhas?.length ? [botao({ id: "dote:escolha", rotulo: `Escolha de Dote (${d.escolhas.length})`, emoji: "🎁", estilo: ButtonStyle.Success })] : []),
-      botao({ id: "dote:caixa", rotulo: `Caixa ・ 💎 ${PRECO_DA_CAIXA} (${caixas}/${CAIXAS_POR_SEMANA})`, emoji: "🎁", estilo: ButtonStyle.Primary, desativado: caixas >= CAIXAS_POR_SEMANA || gemasDe(u) < PRECO_DA_CAIXA }),
+      botao({ id: "dote:caixa", rotulo: `Caixa ・ ${PRECO_DA_CAIXA} (${caixas}/${CAIXAS_POR_SEMANA})`, emoji: "💎", estilo: ButtonStyle.Primary, desativado: caixas >= CAIXAS_POR_SEMANA || gemasDe(u) < PRECO_DA_CAIXA }),
       botao({ id: "dote:ess", rotulo: `${ESSENCIAS_POR_ESCOLHA} Essências → Escolha`, emoji: "💧", desativado: conta.essencia < ESSENCIAS_POR_ESCOLHA }),
       voltarAoPerfil(u),
     ),

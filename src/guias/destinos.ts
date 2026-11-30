@@ -10,6 +10,7 @@ import {
 } from "../data/dotes.ts";
 import { CONQUISTAS_LISTA } from "../sistemas/missoes.ts";
 import { MARCOS_COM_ROLL, NIVEIS_COM_ROLL, NIVEL_DO_ESTELAR, SEMANAS_POR_ROLL, contaDoDestino, destinoDe } from "../sistemas/destino.ts";
+import { PRECO_DO_SLOT, TROCA_DO_SLOT_MS } from "../data/destinos.ts";
 import { FEITOS, NIVEIS_COM_ESCOLHA, dotesDe, limitesDe } from "../sistemas/dotes.ts";
 import { TETOS_DE_DESTINO_E_DOTES } from "../sistemas/tracos.ts";
 import { fichaDoLeitor } from "./dados.ts";
@@ -67,6 +68,12 @@ export const DESTINOS_GUIA: Guia = {
         emoji: "🔹", titulo: "Fragmentos e Arquivo",
         texto: `O Destino que você deixa de lado vira Fragmentos: ${ORDEM_DAS_RARIDADES.map((r) => `${RARIDADES[r].nome} ${num(RARIDADES[r].fragmentos)}`).join(", ")}. **${num(FRAGMENTOS_POR_ROLL)} Fragmentos = 1 roll grátis.**\n` +
           `O 📚 Arquivo guarda todo Destino que você já tirou. **Recordar** volta a um deles: ${ORDEM_DAS_RARIDADES.filter((r) => RARIDADES[r].recordar !== null).map((r) => `${RARIDADES[r].nome} ${num(RARIDADES[r].recordar!)}`).join(", ")} Fragmentos (Lendário e Mítico só no roll).`,
+      },
+      {
+        emoji: "🗄️", titulo: "Slot de Destino",
+        texto: `Compra única de 💎 ${num(PRECO_DO_SLOT)}, que fica na conta (a troca de personagem não tira). Guarda um **2º Destino sem efeito**: ao tirar um num roll, você pode guardar o novo (o atual continua) ou ativar o novo e guardar o atual. ` +
+          `Em 📜 Meu Destino, **🔁 Trocar** põe o guardado ativo e guarda o outro, **1 vez a cada ${num(TROCA_DO_SLOT_MS / 3_600_000)} h** (não no meio de turno, aula, minigame ou viagem). ` +
+          "Só um vale por vez: o slot não soma poder. Recarga do ativável e profecias não renovam na troca; potencial e escolhas do Destino saem e voltam com ele. Guardar outro por cima transforma o antigo em Fragmentos.",
       },
       ...ORDEM_DAS_RARIDADES.map((r) => ({
         emoji: RARIDADES[r].emoji, titulo: `${RARIDADES[r].nome} (${num(destinosDa(r).length)})`,

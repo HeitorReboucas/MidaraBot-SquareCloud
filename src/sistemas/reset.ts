@@ -26,6 +26,7 @@ import { atualizarListaDeAparencias } from "./ficha/aparencias.ts";
 import { FICHAS, RASCUNHOS, apagarImagemSemUso } from "./ficha/dados.ts";
 import { apagarCanal } from "./moradia-canais.ts";
 import { HOSPEDAGENS, MORADIAS_ } from "./moradia.ts";
+import { guardarPermanentes } from "./permanentes.ts";
 
 /** Coleções que o reset NUNCA mexe: histórico, auditoria e o que é do servidor (não de uma pessoa). */
 export const PROTEGIDAS = new Set([
@@ -35,6 +36,9 @@ export const PROTEGIDAS = new Set([
   "destino-conta", "dotes-conta", // pity, Fragmentos, Arquivo e Essência (destino.ts, dotes.ts): pagos com Onyra, são da CONTA
   "boosters", // os boosts contados da PESSOA (boosts.ts): base das recompensas de booster
   "recepcao", // quando a PESSOA entrou e saiu do servidor (não é do personagem: o "De volta" da recepção)
+  // 💎 Pago com Onyra é permanente (pedido do dono, 30/11/2026; permanentes.ts):
+  "impulsos", // o bilhete 2× ATIVO segue rodando no personagem novo
+  "permanentes", // o cofre: bilhetes, Escolhas de Dote pagas, Destinos de roll pago, raça/potencial pagos
 ]);
 /**
  * Só nestas (coisas da pessoa guardadas com id aleatório) citar a pessoa num campo de cima apaga o documento. Nas outras, o
@@ -83,6 +87,7 @@ export function resetarDados(u: string, opcoes: { manter?: ReadonlySet<string>; 
   // `manter`: coleções que ficam (a troca de personagem guarda dinheiro, imóveis e a árvore); `dinheiro: false` não devolve à reserva.
   const manter = opcoes.manter ?? new Set<string>();
   return transacao(() => {
+    guardarPermanentes(u); // 💎 o que foi pago com Onyra vai para o cofre da conta (permanentes.ts) antes da varredura
     const devolvido = opcoes.dinheiro === false ? 0 : devolverAoMiBank(u);
     desligar(u);
     desligar(u, "meio");

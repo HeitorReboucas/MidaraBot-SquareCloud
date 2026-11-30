@@ -35,7 +35,7 @@ import {
   validarIdade, validarTexto, type Etapa, type Ficha, type Rascunho,
 } from "./regras.ts";
 import { boasVindasDoTopico, telaDasRacas, telaDoTopico, telaMinhaFicha, telaRolando } from "./telas.ts";
-import { gifDoNascimento, herdarDestino, resortearDotesDaFicha, rolarDestinoDaFicha } from "./nascimento.ts";
+import { gifDoNascimento, herdarDestino, manterRacaPaga, resortearDotesDaFicha, rolarDestinoDaFicha } from "./nascimento.ts";
 import { custoTotal, pontosDeDote } from "../../data/dotes.ts";
 
 const efemera = (tipo: TipoAviso, frase: string): Payload => cartao("aviso", [aviso(tipo, frase)], { efemera: true });
@@ -248,6 +248,10 @@ async function tratarBotao(i: ButtonInteraction<"cached">, acao: string, arg?: s
       await i.editReply(edicao(await telaDoTopico(rascunho, undefined, gif)));
       if (i.message.id !== rascunho.tela) RASCUNHOS.gravar(r.usuario, { ...rascunho, tela: i.message.id });
       return;
+    }
+    case "manter": {
+      const novo = manterRacaPaga(r);
+      return mostrar(i, novo ?? r, novo ? undefined : "Não há raça e potencial pagos para manter.");
     }
     case "herdar": {
       const novo = herdarDestino(r);

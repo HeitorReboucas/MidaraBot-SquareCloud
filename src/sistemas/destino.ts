@@ -12,7 +12,8 @@
 
 import { colecao, transacao } from "../data/banco.ts";
 import {
-  CONTADORES_ZERADOS, DESTINOS, FRAGMENTOS_POR_ROLL, PRAZO_DO_PENDENTE_MS, PRECO_DO_PACOTE, PRECO_DO_ROLL, RARIDADES, ROLLS_NO_PACOTE,
+  CONTADORES_ZERADOS, DESTINOS, FRAGMENTOS_POR_ROLL, PRAZO_DO_PENDENTE_MS, PRECO_DO_PACOTE, PRECO_DO_ROLL, PRECO_DO_SLOT, RARIDADES, ROLLS_NO_PACOTE,
+  TROCA_DO_SLOT_MS,
   destinoPorChave, efeitoDoDestino, podeSerJoia, rolarDestino,
   type Contadores, type Destino, type EspecialDeDestino, type RaridadeDeDestino, type TabelaDoRoll,
 } from "../data/destinos.ts";
@@ -20,6 +21,7 @@ import { ATRIBUTOS, somarEfeitos, type Atributos, type ChaveAtributo, type Efeit
 import { sorteador } from "../ui/banner.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { PREMIUM } from "./onyra.ts";
+import { devolverDestinoAoCofre, permanentesDe, tirarDoCofre } from "./permanentes.ts";
 import { PROGRESSO, nivelDe, progressoDe } from "./progresso.ts";
 
 // ---------------- Coleções ----------------
@@ -54,6 +56,11 @@ export interface DestinoDoPersonagem {
   profecias?: { semana: string; resgatadas: string[] };
   /** Semanas com as 3 profecias resgatadas (a cada 4, uma Escolha de Dote). */
   semanasProfeticas?: string[];
+  /** 🗄️ O Destino guardado no slot (sem efeito; só com o slot comprado) e quando foi a última troca com o ativo. */
+  guardado?: string;
+  slotEm?: number;
+  /** 💎 Destinos deste personagem que vieram de roll PAGO (Onyra): na troca/reset vão para o cofre (permanentes.ts). */
+  pagos?: string[];
 }
 export const DESTINOS_DOS_PERSONAGENS = colecao<DestinoDoPersonagem>("destinos");
 
@@ -63,6 +70,8 @@ export interface PendenteDoDestino {
   em: number;
   /** De qual ficha era (aprovadaEm): se o personagem mudou, vira tudo Fragmento. */
   ficha: string;
+  /** Roll pago com Onyra (o que ficar é permanente). */
+  pago?: true;
 }
 export interface ContaDoDestino {
   contadores: Contadores;
@@ -78,6 +87,8 @@ export interface ContaDoDestino {
   /** Total de rolls feitos (pagos e grátis). */
   rolls: number;
   pendente?: PendenteDoDestino;
+  /** 🗄️ Comprou o Slot de Destino (uma vez, da conta). */
+  slot?: boolean;
 }
 export const CONTAS_DO_DESTINO = colecao<ContaDoDestino>("destino-conta");
 const CONTA_NOVA: ContaDoDestino = { contadores: { ...CONTADORES_ZERADOS }, fragmentos: 0, gratis: 0, estelares: 0, arquivo: [], pagos: [], rolls: 0 };
@@ -187,12 +198,22 @@ const negativo = (p?: Partial<Atributos>) => Object.fromEntries(Object.entries(p
 const somarAtributos = (a: Partial<Atributos> = {}, b: Partial<Atributos> = {}) =>
   Object.fromEntries(ATRIBUTOS.map((x) => [x.chave, (a[x.chave] ?? 0) + (b[x.chave] ?? 0)]).filter(([, v]) => v)) as Partial<Atributos>;
 
-/** Troca o Destino ativo: tira o potencial do antigo, zera o estado e põe o do novo. Quem chama está numa transação. */
-function trocarAtivo(u: string, chave: string, agora: number): DestinoDoPersonagem {
+/**
+ * Troca o Destino ativo: tira o potencial do antigo, zera o estado e põe o do novo. O slot (guardado e a última troca) sempre
+ * fica; `manter` leva mais campos (a troca com o slot leva recarga, profecias e joia, para trocar e voltar não renovar nada).
+ * Quem chama está numa transação.
+ */
+function trocarAtivo(u: string, chave: string, agora: number, manter: Partial<DestinoDoPersonagem> = {}): DestinoDoPersonagem {
   const antes = DESTINOS_DOS_PERSONAGENS.pegar(u);
   if (antes?.potencialDado) mudarPotencial(u, negativo(antes.potencialDado));
   const d = destinoPorChave(chave)!;
-  const novo: DestinoDoPersonagem = { chave, desde: agora };
+  const novo: DestinoDoPersonagem = {
+    chave, desde: agora,
+    ...(antes?.guardado && antes.guardado !== chave ? { guardado: antes.guardado } : {}),
+    ...(antes?.slotEm ? { slotEm: antes.slotEm } : {}),
+    ...(antes?.pagos?.length ? { pagos: antes.pagos } : {}),
+    ...manter,
+  };
   const f = FICHAS.pegar(u);
   if (f && d.especiais?.includes("potencial_maior")) {
     const maior = [...ATRIBUTOS].sort((a, b) => f.potencial[b.chave] - f.potencial[a.chave])[0]!.chave;
@@ -201,7 +222,7 @@ function trocarAtivo(u: string, chave: string, agora: number): DestinoDoPersonag
   }
   if (d.especiais?.includes("potencial_dois")) novo.falta = "dois";
   if (d.especiais?.includes("potencial_legado")) novo.falta = "legado";
-  if (d.especiais?.includes("joia_da_coroa")) novo.falta = "joia";
+  if (d.especiais?.includes("joia_da_coroa") && !novo.joia) novo.falta = "joia";
   // A notícia do Protagonista conta dos níveis de agora para frente.
   if (d.especiais?.includes("noticia_nivel")) novo.noticiaNivel = Math.floor(nivelDo(u) / 10) * 10;
   return DESTINOS_DOS_PERSONAGENS.gravar(u, novo);
@@ -314,7 +335,7 @@ export function rolarDestinos(u: string, pag: Pagamento, sorte: Sorte = Math.ran
     CONTAS_DO_DESTINO.gravar(u, {
       ...conta, contadores, rolls: conta.rolls + quantos,
       arquivo: [...new Set([...conta.arquivo, ...opcoes.map((d) => d.chave)])],
-      pendente: { opcoes: opcoes.map((d) => d.chave), em: agora, ficha: f.aprovadaEm },
+      pendente: { opcoes: opcoes.map((d) => d.chave), em: agora, ficha: f.aprovadaEm, ...(pag === "onyra" || pag === "pacote" ? { pago: true as const } : {}) },
     });
     return { ok: true as const, opcoes };
   });
@@ -329,24 +350,147 @@ const ORDEM: readonly RaridadeDeDestino[] = ["incomum", "raro", "epico", "lendar
  * Decide o pendente: `escolha` = o índice da opção ("0".."9") ou "atual". O que não ficou vira Fragmentos (o antigo também,
  * quando é trocado). Pendente de outro personagem ou vencido já virou Fragmento no `expirar`.
  */
-export function decidirDestino(u: string, escolha: string, agora = Date.now()): Resultado<{ ficou: Destino; trocou: boolean; fragmentos: number }> {
+export function decidirDestino(u: string, escolha: string, agora = Date.now()): Resultado<{ ficou: Destino; trocou: boolean; fragmentos: number; guardou?: Destino }> {
   return transacao(() => {
     const c = expirar(u, contaDoDestino(u), agora);
     const ativo = DESTINOS_DOS_PERSONAGENS.pegar(u);
     if (!c.pendente) return erro("Não há roll esperando escolha (o prazo de 24 h pode ter passado: virou Fragmentos).");
     if (!ativo) return erro("Revele primeiro o seu Destino de nascimento.");
     const atual = destinoPorChave(ativo.chave)!;
-    const idx = escolha === "atual" ? -1 : Number(escolha);
-    if (escolha !== "atual" && !(Number.isInteger(idx) && idx >= 0 && idx < c.pendente.opcoes.length)) return erro("Essa opção não existe.");
+    // "atual" | "<n>" (o novo fica ativo) | "g<n>" (guarda o novo no slot, o atual continua) | "s<n>" (o novo fica ativo e o atual vai para o slot)
+    const modo = escolha === "atual" ? "manter" : escolha[0] === "g" ? "guardar" : escolha[0] === "s" ? "subir" : "trocar";
+    const idx = modo === "manter" ? -1 : Number(modo === "trocar" ? escolha : escolha.slice(1));
+    if (modo !== "manter" && !(Number.isInteger(idx) && idx >= 0 && idx < c.pendente.opcoes.length)) return erro("Essa opção não existe.");
+    if ((modo === "guardar" || modo === "subir") && !c.slot) return erro(`Você não tem o 🗄️ Slot de Destino (💎 ${PRECO_DO_SLOT}, no 🌠 Destinos).`);
+    const nova = idx >= 0 ? destinoPorChave(c.pendente.opcoes[idx]!)! : null;
+    // Como fica: o ativo e o guardado depois da escolha.
+    const ativoDepois = modo === "manter" || modo === "guardar" ? atual : nova!;
+    let guardadoDepois = modo === "guardar" ? nova!.chave : modo === "subir" ? atual.chave : ativo.guardado;
+    if (guardadoDepois === ativoDepois.chave) guardadoDepois = undefined;
+    // Vira Fragmento: as opções que não ficaram, o atual se saiu de tudo e o guardado antigo se saiu do slot.
     const descartadas = c.pendente.opcoes.filter((_, n) => n !== idx).map((k) => destinoPorChave(k)!);
-    if (idx >= 0) descartadas.push(atual);
+    if (ativoDepois.chave !== atual.chave && guardadoDepois !== atual.chave) descartadas.push(atual);
+    const velho = destinoPorChave(ativo.guardado);
+    if (velho && velho.chave !== guardadoDepois && velho.chave !== ativoDepois.chave) descartadas.push(velho);
     const frag = descartadas.reduce((s, d) => s + RARIDADES[d.raridade].fragmentos, 0);
     const { pendente: _, ...resto } = c;
     CONTAS_DO_DESTINO.gravar(u, { ...resto, fragmentos: c.fragmentos + frag });
-    if (idx < 0) return { ok: true as const, ficou: atual, trocou: false, fragmentos: frag };
-    const nova = destinoPorChave(c.pendente.opcoes[idx]!)!;
-    trocarAtivo(u, nova.chave, agora);
-    return { ok: true as const, ficou: nova, trocou: true, fragmentos: frag };
+    const guardou = modo === "guardar" ? nova! : modo === "subir" ? atual : undefined;
+    // 💎 O Destino de roll pago que ficou (ativo ou no slot) é permanente.
+    const pagos = (lista?: string[]) => (nova && c.pendente!.pago ? [...new Set([...(lista ?? []), nova.chave])] : lista);
+    const comPagos = (e: DestinoDoPersonagem) => { const p = pagos(e.pagos); return p?.length ? { ...e, pagos: p } : e; };
+    if (ativoDepois.chave === atual.chave) {
+      const { guardado: _g, ...semSlot } = comPagos(ativo);
+      DESTINOS_DOS_PERSONAGENS.gravar(u, { ...semSlot, ...(guardadoDepois ? { guardado: guardadoDepois } : {}) });
+      return { ok: true as const, ficou: atual, trocou: false, fragmentos: frag, ...(guardou ? { guardou } : {}) };
+    }
+    const e = trocarAtivo(u, ativoDepois.chave, agora);
+    const { guardado: _g, ...semSlot } = comPagos(e);
+    DESTINOS_DOS_PERSONAGENS.gravar(u, { ...semSlot, ...(guardadoDepois ? { guardado: guardadoDepois } : {}) });
+    return { ok: true as const, ficou: ativoDepois, trocou: true, fragmentos: frag, ...(guardou ? { guardou } : {}) };
+  });
+}
+
+// ---------------- 🗄️ Slot de Destino ----------------
+
+/** Compra o Slot de Destino (uma vez por conta, com Onyra). */
+export function comprarSlot(u: string): Resultado {
+  return transacao(() => {
+    const c = contaDoDestino(u);
+    if (c.slot) return erro("Você já tem o 🗄️ Slot de Destino.");
+    const p = PREMIUM.pegar(u) ?? { gemas: 0 };
+    if (p.gemas < PRECO_DO_SLOT) return erro(`Falta Onyra: o slot custa 💎 ${PRECO_DO_SLOT.toLocaleString("pt-BR")} e você tem 💎 ${p.gemas.toLocaleString("pt-BR")}.`);
+    PREMIUM.gravar(u, { ...p, gemas: p.gemas - PRECO_DO_SLOT, gastas: (p.gastas ?? 0) + PRECO_DO_SLOT });
+    CONTAS_DO_DESTINO.gravar(u, { ...c, slot: true });
+    return { ok: true as const };
+  });
+}
+
+/** Quando a troca com o slot fica livre de novo (0 = agora). */
+export function trocaDoSlotEm(u: string, agora = Date.now()): number {
+  const em = DESTINOS_DOS_PERSONAGENS.pegar(u)?.slotEm;
+  return em && agora - em < TROCA_DO_SLOT_MS ? em + TROCA_DO_SLOT_MS : 0;
+}
+
+/**
+ * Troca o ativo pelo guardado (1 vez por dia). O que estava ativo vai para o slot. A recarga do ativável, as profecias e a joia
+ * da Coroa ficam como estavam (trocar e voltar não renova nada); o potencial do Destino que sai sai junto.
+ */
+export function trocarComOSlot(u: string, agora = Date.now()): Resultado<{ ativo: Destino; guardado: Destino }> {
+  return transacao(() => {
+    const e = DESTINOS_DOS_PERSONAGENS.pegar(u);
+    const c = contaDoDestino(u);
+    if (!c.slot) return erro(`Você não tem o 🗄️ Slot de Destino (💎 ${PRECO_DO_SLOT}).`);
+    if (!e) return erro("Revele primeiro o seu Destino de nascimento.");
+    const guardado = destinoPorChave(e.guardado);
+    if (!guardado) return erro("O slot está vazio: guarde um Destino quando tirar um num roll.");
+    const livre = trocaDoSlotEm(u, agora);
+    if (livre) return erro(`A troca com o slot é 1 vez por dia: de novo <t:${Math.floor(livre / 1000)}:R>.`);
+    const antigo = destinoPorChave(e.chave)!;
+    const manter: Partial<DestinoDoPersonagem> = { guardado: antigo.chave, slotEm: agora };
+    if (e.recarga) manter.recarga = e.recarga;
+    if (e.profecias) manter.profecias = e.profecias;
+    if (e.semanasProfeticas) manter.semanasProfeticas = e.semanasProfeticas;
+    if (e.joia) { manter.joia = e.joia; if (e.joiaEm) manter.joiaEm = e.joiaEm; }
+    trocarAtivo(u, guardado.chave, agora, manter);
+    return { ok: true as const, ativo: guardado, guardado: antigo };
+  });
+}
+
+// ---------------- 💎 Destinos pagos do personagem anterior (permanentes.ts) ----------------
+
+/** Marca um Destino que o personagem tem como pago (o herdado na ficha, o resgatado do cofre). Quem chama está numa transação. */
+export function marcarDestinoPago(u: string, chave: string): void {
+  const e = DESTINOS_DOS_PERSONAGENS.pegar(u);
+  if (e) DESTINOS_DOS_PERSONAGENS.gravar(u, { ...e, pagos: [...new Set([...(e.pagos ?? []), chave])] });
+}
+
+/**
+ * Resgata um Destino pago do cofre: ele fica ATIVO, sem custo. O que estava ativo: se também é pago, volta para o cofre; se
+ * não é, vai para o 🗄️ slot (se houver e estiver vazio) ou vira Fragmentos, como numa troca normal.
+ */
+export function resgatarDoCofre(u: string, chave: string, agora = Date.now()): Resultado<{ destino: Destino; saiu: Destino; foiPara: "cofre" | "slot" | "fragmentos" }> {
+  return transacao(() => {
+    const e = DESTINOS_DOS_PERSONAGENS.pegar(u);
+    const d = destinoPorChave(chave);
+    if (!d || !permanentesDe(u).destinos?.includes(chave)) return erro("Esse Destino não está guardado para você.");
+    if (!e) return erro("Revele primeiro o seu Destino de nascimento.");
+    const c = expirar(u, contaDoDestino(u), agora);
+    if (c.pendente) return erro("Escolha antes o resultado do roll pendente.");
+    tirarDoCofre(u, { destino: chave });
+    if (e.chave === chave || e.guardado === chave) {
+      marcarDestinoPago(u, chave);
+      return { ok: true as const, destino: d, saiu: d, foiPara: "cofre" as const };
+    }
+    const saiu = destinoPorChave(e.chave)!;
+    let foiPara: "cofre" | "slot" | "fragmentos";
+    let guardado = e.guardado;
+    if (e.pagos?.includes(saiu.chave)) { devolverDestinoAoCofre(u, saiu.chave); foiPara = "cofre"; }
+    else if (c.slot && !guardado) { guardado = saiu.chave; foiPara = "slot"; }
+    else { CONTAS_DO_DESTINO.gravar(u, { ...c, fragmentos: c.fragmentos + RARIDADES[saiu.raridade].fragmentos }); foiPara = "fragmentos"; }
+    const novo = trocarAtivo(u, chave, agora);
+    const { guardado: _g, ...resto } = novo;
+    DESTINOS_DOS_PERSONAGENS.gravar(u, {
+      ...resto, ...(guardado ? { guardado } : {}),
+      pagos: [...new Set([...(novo.pagos ?? []).filter((k) => k !== saiu.chave || foiPara === "slot"), chave])],
+    });
+    const arq = contaDoDestino(u);
+    if (!arq.arquivo.includes(chave)) CONTAS_DO_DESTINO.gravar(u, { ...arq, arquivo: [...arq.arquivo, chave] });
+    return { ok: true as const, destino: d, saiu, foiPara };
+  });
+}
+
+/** /admin destino slot: dá ou tira o slot (tirar esvazia o slot do personagem, sem Fragmentos). */
+export function slotPelaEquipe(u: string, ter: boolean): ContaDoDestino {
+  return transacao(() => {
+    const c = contaDoDestino(u);
+    const e = DESTINOS_DOS_PERSONAGENS.pegar(u);
+    if (!ter && e?.guardado) {
+      const { guardado: _g, ...resto } = e;
+      DESTINOS_DOS_PERSONAGENS.gravar(u, resto);
+    }
+    const { slot: _s, ...semSlot } = c;
+    return CONTAS_DO_DESTINO.gravar(u, ter ? { ...c, slot: true } : semSlot);
   });
 }
 
@@ -371,6 +515,7 @@ export function recordar(u: string, chave: string, agora = Date.now()): Resultad
     if (c.pendente) return erro("Escolha antes o resultado do roll pendente.");
     if (!c.arquivo.includes(chave)) return erro("Esse Destino não está no seu Arquivo.");
     if (ativo.chave === chave) return erro("Esse já é o seu Destino.");
+    if (ativo.guardado === chave) return erro("Esse está no seu 🗄️ slot: use o 🔁 Trocar com o slot.");
     const custo = RARIDADES[d.raridade].recordar;
     if (custo === null) return erro(`${RARIDADES[d.raridade].nome} não se recorda: só sai de novo no roll.`);
     if (c.fragmentos < custo) return erro(`Faltam Fragmentos: recordar custa ${custo} e você tem ${c.fragmentos}.`);

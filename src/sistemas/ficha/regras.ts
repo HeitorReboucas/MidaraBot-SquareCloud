@@ -105,6 +105,8 @@ export interface Ficha extends DadosDoPersonagem {
   aparenciaLiberada?: boolean;
   /** Já foi avisada de que, na volta, o personagem estava com outra pessoa. */
   perdidaAvisada?: boolean;
+  /** 💎 A raça e o potencial vieram de um roll PAGO (Premium): o personagem novo pode mantê-los (permanentes.ts). */
+  pago?: true;
 }
 
 export type TipoRascunho = "criacao" | "edicao";
@@ -130,6 +132,8 @@ export interface Rascunho extends Partial<DadosDoPersonagem> {
   analise?: string;
   /** Ficha de FILHO (troca de personagem, familia.ts): a vaga assumida. A raça já vem dela. */
   filho?: string;
+  /** 💎 Manteve a raça e o potencial pagos do personagem anterior (permanentes.ts): a aprovação marca a ficha como paga. */
+  manteve?: true;
   /** 🌠 O Destino de nascimento (chave de DESTINOS; o filho pode herdar o de quem troca). */
   destino?: string;
   /** 🧩 Os 2 Dotes de nascimento escolhidos, e as opções sorteadas pelo potencial (ficam guardadas). */

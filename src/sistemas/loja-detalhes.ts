@@ -27,6 +27,7 @@ import { desenharCartoesDeDotes } from "../ui/dotes-imagem.ts";
 import { COR_DA_LOJA } from "../ui/loja-paga-imagem.ts";
 import { botaoDoGuia } from "../guias/atalho.ts";
 import { ITENS_DA_LOJA, NIVEL_MAX_DA_RACA, PRODUTOS, chancesDoPremium } from "./premium.ts";
+import { imagemDasRacasDaLoja } from "./carta-da-raca.ts";
 
 export type Assunto = "destino" | "dotes" | "raca" | "potencial" | "bilhetes";
 export const ASSUNTOS: readonly { valor: Assunto; rotulo: string; emoji: string; descricao: string }[] = [
@@ -121,8 +122,21 @@ async function telaDeUmaCategoria(cat: CategoriaDeDote): Promise<Payload> {
 
 // ---------------- 🧬 Raças, 🎲 potencial, 🎫 bilhetes ----------------
 
-function telaDasRacas(): Payload {
+/** As raças em IMAGEM (pedido do dono, 30/11/2026: "muito feio essas coisas não serem por imagens"); sem o desenho, o texto. */
+async function telaDasRacas(): Promise<Payload> {
   const premium = chancesDoPremium();
+  try {
+    const png = await imagemDasRacasDaLoja(COR_DA_LOJA, "Rolls de raça",
+      `${PRODUTOS.raca.nome} ${n(PRODUTOS.raca.preco)} ・ ${PRODUTOS.raca_premium.nome} ${n(PRODUTOS.raca_premium.preco)} Onyra ・ só até o nível ${NIVEL_MAX_DA_RACA}`, premium);
+    return tela([
+      imagem("attachment://racas.webp", RACAS.map((r) => `${r.nome}: ${pct(r.chance)} → ${pct(premium[r.chave] ?? r.chance)}; ${r.vantagens.map((v) => `${v.nome} (${v.texto})`).join(", ")}; ${r.desvantagem.nome} (${r.desvantagem.texto})`).join(". ").slice(0, 1000)),
+      texto(`-# ${PRODUTOS.raca.emoji} **${PRODUTOS.raca.nome}**: chances normais ・ ${PRODUTOS.raca_premium.emoji} **${PRODUTOS.raca_premium.nome}**: Humano cai para ${pct(premium.humano ?? 0)}. Você escolhe a nova ou a atual; raça nova devolve todos os pontos e a idade entra na faixa dela.`),
+      linha(botao({ id: "prem:abrir", rotulo: "Abrir o /premium", emoji: "💎", estilo: ButtonStyle.Success }), botaoDoGuia("racas", "lojad:v:raca")),
+      outros("raca"),
+    ], [new AttachmentBuilder(png, { name: "racas.webp" })]);
+  } catch (e) {
+    console.error("Loja (raças em imagem):", e);
+  }
   return tela([
     titulo("🧬", "Rolls de raça", `só até o nível ${NIVEL_MAX_DA_RACA}`, "brilho"),
     divisoria(),

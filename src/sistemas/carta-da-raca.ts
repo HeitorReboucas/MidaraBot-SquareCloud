@@ -48,3 +48,19 @@ export const imagemDaVitrine = (cor: number) =>
     vantagens: r.vantagens.map((v) => ({ emoji: v.emoji, nome: v.nome })),
     desvantagem: { emoji: r.desvantagem.emoji, nome: r.desvantagem.nome },
   })));
+
+/**
+ * 💎 A vitrine da LOJA PREMIUM (pedido do dono, 30/11/2026: "muito feio essas coisas não serem por imagens"): as 6 com a chance
+ * do roll comum → premium e o efeito de cada traço. `premium`: a chance de cada raça no Roll premium (chancesDoPremium).
+ */
+export const imagemDasRacasDaLoja = (cor: number, titulo: string, sub: string, premium: Readonly<Record<string, number>>) =>
+  desenharVitrineDasRacas(cor, titulo, sub, RACAS.map((r) => ({
+    emoji: r.emoji,
+    nome: r.nome,
+    raridade: raridadeDaCarta(r),
+    chance: chanceEmTexto(r),
+    chancePremium: `${(premium[r.chave] ?? r.chance).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`,
+    atributos: ATRIBUTOS.map((a) => ({ emoji: a.emoji, valor: r.inicial[a.chave] })),
+    vantagens: r.vantagens.map((v) => ({ emoji: v.emoji, nome: v.nome, texto: v.texto })),
+    desvantagem: { emoji: r.desvantagem.emoji, nome: r.desvantagem.nome, texto: r.desvantagem.texto },
+  })));

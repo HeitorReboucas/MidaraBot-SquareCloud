@@ -177,7 +177,7 @@ export function decidir(u: string, ficarComNovo: boolean): Resultado<{ ficha?: F
       const r = racaPorChave(pendente.raca)!;
       prog = { ...prog, ...desfazerPontos(atributos, prog).progresso };
       atributos = { ...r.inicial };
-      nova = { ...f, raca: r.chave, idade: Math.min(r.idade[1], Math.max(r.idade[0], f.idade)), atributos, potencial: pendente.potencial };
+      nova = { ...f, raca: r.chave, idade: Math.min(r.idade[1], Math.max(r.idade[0], f.idade)), atributos, potencial: pendente.potencial, pago: true }; // 💎 pago: o personagem novo pode manter (permanentes.ts)
       const rol = ROLAGENS.pegar(u);
       ROLAGENS.gravar(u, { ...(rol ?? {}), raca: r.chave, potencial: pendente.potencial });
     } else {
@@ -196,7 +196,7 @@ export function decidir(u: string, ficarComNovo: boolean): Resultado<{ ficha?: F
         volta += dk;
       }
       prog = { ...prog, pontosGastos: Math.max(0, prog.pontosGastos - volta), distribuidos: dist };
-      nova = { ...f, atributos, potencial: pot };
+      nova = { ...f, atributos, potencial: pot, pago: true };
     }
     PROGRESSO.gravar(u, prog);
     return { ok: true as const, ficha: FICHAS.gravar(u, nova) };
@@ -306,7 +306,7 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
     subDasChances: `roll comum → Roll premium ・ raça só até o nível ${NIVEL_MAX_DA_RACA}`,
   });
   const botoes = (Object.keys(PRODUTOS) as Produto[]).filter((k) => k !== "atributo").map((k) => botao({
-    id: `prem:r:${k}`, emoji: PRODUTOS[k].emoji, rotulo: vale(k) ? `${PRODUTOS[k].nome} ・ 🎁 vale (${vale(k)})` : `${PRODUTOS[k].nome} ・ 💎 ${PRODUTOS[k].preco}`,
+    id: `prem:r:${k}`, emoji: vale(k) ? PRODUTOS[k].emoji : "💎", rotulo: vale(k) ? `${PRODUTOS[k].nome} ・ 🎁 vale (${vale(k)})` : `${PRODUTOS[k].nome} ・ ${PRODUTOS[k].preco}`,
     estilo: vale(k) ? ButtonStyle.Success : ButtonStyle.Primary, desativado: !f || (!vale(k) && p.gemas < PRODUTOS[k].preco) || (ehRaca(k) && !podeRaca),
   }));
   // 🌠 Destinos (destino-telas.ts): os rolls de Destino também são com Onyra.
@@ -321,13 +321,13 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
     divisoria(),
     linha(...botoes),
     linha(...Object.entries(ITENS_DA_LOJA).map(([id, preco]) => botao({
-      id: `prem:item:${id}`, emoji: itemPorId(id)!.emoji, rotulo: vale(id) ? `${itemPorId(id)!.nome} ・ 🎁 vale (${vale(id)})` : `${itemPorId(id)!.nome} ・ 💎 ${preco}`,
+      id: `prem:item:${id}`, emoji: vale(id) ? itemPorId(id)!.emoji : "💎", rotulo: vale(id) ? `${itemPorId(id)!.nome} ・ 🎁 vale (${vale(id)})` : `${itemPorId(id)!.nome} ・ ${preco}`,
       estilo: vale(id) ? ButtonStyle.Success : ButtonStyle.Secondary, desativado: !f || (!vale(id) && p.gemas < preco),
     }))),
     linhaDaLoja(),
     texto(`-# ⏫ Os bilhetes vão para a mochila: ative quando quiser (🔮 Especiais → ⏫ Ativar). Cada um vale ${HORAS_DO_BILHETE} h; ativar outro igual soma mais ${HORAS_DO_BILHETE} h.`),
     f && p.gemas >= PRODUTOS.atributo.preco
-      ? menu("prem:attr", `🎯 Roll de potencial(Único Atributo) (💎 ${PRODUTOS.atributo.preco}): escolha qual`, ATRIBUTOS.map((at) => ({
+      ? menu("prem:attr", `🎯 Roll de potencial(Único Atributo) (${PRODUTOS.atributo.preco} Onyra): escolha qual`, ATRIBUTOS.map((at) => ({
         valor: at.chave, rotulo: `${at.nome} (hoje ${f.potencial[at.chave]})`, emoji: at.emoji,
         descricao: `Sorteia de ${faixaDoPotencial(raca!.inicial[at.chave]).join(" a ")}`,
       })))
