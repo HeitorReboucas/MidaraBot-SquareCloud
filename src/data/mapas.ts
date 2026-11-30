@@ -1477,6 +1477,30 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#######......#######",
     ],
   },
+  "izakaya-tanuki": {
+    canal: "izakaya-tanuki",
+    nome: "Izakaya Tanuki",
+    emoji: "🍻",
+    interior: true,
+    pintado: true,
+    // Lote 61: o balcão com a churrasqueira e as garrafas no fundo, 6 banquinhos (não bloqueiam; caem), 3 mesas com
+    // cadeiras (terreno difícil; E7, I7, M7 quebram), o tatame à direita com 2 mesas baixas (R4, R6) e almofadas, a porta com
+    // o noren (I a L), o tanuki de chapéu (G11, racha) e as caixas de cerveja (N11).
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "##############.#,,,#",
+      "##..c.cc.cc.c..#,,,#",
+      "##.C....C......#,,,#",
+      "##,Yy,.,yY,.yY,#,,,#",
+      "##,YY,.,YY,.,,,#...#",
+      "##.................#",
+      "########....########",
+      "######o#....Oo######",
+      "########....OO######",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
