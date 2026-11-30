@@ -1302,6 +1302,54 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "########...#########",
     ],
   },
+  "restaurante-familiar-okan": {
+    canal: "restaurante-familiar-okan",
+    nome: "Restaurante Familiar Okan",
+    emoji: "🍱",
+    interior: true,
+    pintado: true,
+    // Lote 61: a cozinha e o balcão dos ingredientes no fundo (o cesto de repolho N3 cai), 4 mesas com chapa de
+    // okonomiyaki (fixas) com cadeiras (terreno difícil; F6 e L9 tombam com a panqueca no chão), o tatame à direita com as
+    // mesas baixas e almofadas (difíceis), o maneki-neko (P10), a estante de saquê (S10) e a entrada com o noren (I a K).
+    planta: [
+      "####################",
+      "####################",
+      "#############o##,,##",
+      "##..,,,...,,...,####",
+      "###.###...###..,,,,#",
+      "##..,c,...,,...,,,,#",
+      "##..,,,...,,,..,####",
+      "##..###...###...,,,#",
+      "###.,,....,c,...####",
+      "###..........##o##o#",
+      "########...#########",
+      "########...#########",
+    ],
+  },
+  "fliperama-game-center": {
+    canal: "fliperama-game-center",
+    nome: "Fliperama Game Center",
+    emoji: "🕹️",
+    interior: true,
+    pintado: true,
+    // Lote 61: no fundo o jogo de tambor (C3), 2 de corrida (o banco F3 rasga), a cabine de purikura (a cortina L3
+    // cai), a troca de fichas (N3) e o balcão de prêmios; 6 máquinas de garra no meio (as 3 de cima G6, K6, N6 estilhaçam) e
+    // a entrada embaixo (I a L).
+    planta: [
+      "####################",
+      "####################",
+      "##o#.o###.#o#o######",
+      "####.####.##########",
+      "#....###.######....#",
+      "#....#o#.#o##o#....#",
+      "#....###.######....#",
+      "#....###.######....#",
+      "#....###.######....#",
+      "#....###.######....#",
+      "#..................#",
+      "########....########",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
