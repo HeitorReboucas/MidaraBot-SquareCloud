@@ -4,7 +4,7 @@
 // com o que cada coisa faz por extenso; se o desenho falhar, a lista em texto.
 import type { Fixa } from "./tipos.ts";
 import { AttachmentBuilder, ButtonStyle } from "discord.js";
-import { botao, cartao, imagem, linha, rodape, secao, texto } from "../ui/container.ts";
+import { botao, cartao, divisoria, imagem, linha, rodape, secao, texto } from "../ui/container.ts";
 import { lista } from "../ui/enfeites.ts";
 import { itemPorId } from "../data/itens.ts";
 import { BONUS_DA_PRIMEIRA, PACOTES, altDaVitrine, vitrineDeOnyra } from "../sistemas/pagamentos.ts";
@@ -14,7 +14,7 @@ import { DESTINOS, PRECO_DO_PACOTE, PRECO_DO_ROLL, RARIDADES, ROLLS_NO_PACOTE } 
 import { CAIXAS_POR_SEMANA, ESSENCIAS_POR_ESCOLHA, PRECO_DA_CAIXA } from "../data/dotes.ts";
 import { menuDosDetalhes } from "../sistemas/loja-detalhes.ts";
 import { BOOSTS_QUE_CONTAM, ONYRA_POR_BOOST_POR_DIA, descontoDosBoosts } from "../sistemas/boosts.ts";
-import { desenharRecompensasDeBoost } from "../ui/loja-paga-imagem.ts";
+import { desenharOQueAOnyraCompra, desenharRecompensasDeBoost } from "../ui/loja-paga-imagem.ts";
 import { tela } from "./tela.ts";
 
 const n = (x: number) => x.toLocaleString("pt-BR");
@@ -44,14 +44,25 @@ const botoes = () => linha(
 export const LOJA: Record<string, Fixa> = {
   loja_premium: async () => {
     const itens = itensDaOnyra();
+    // Duas imagens, uma embaixo da outra (pedido do dono, 30/11/2026): 1) comprar (pacotes e o Pacote Inicial) com os botões
+    // de comprar; 2) o que a Onyra compra, com o menu de detalhes e os atalhos de Destinos e Dotes.
     try {
-      const buf = await vitrineDeOnyra(null, itens);
+      const [comprar, gastar] = await Promise.all([vitrineDeOnyra(null, []), desenharOQueAOnyraCompra(itens)]);
       return cartao("personagens", [
-        imagem("attachment://loja-premium.webp", `${altDaVitrine()} A Onyra compra: ${itens.map((i) => `${i.nome} (${i.preco})`).join(", ")}.`.slice(0, 1000)),
-        texto("-# Onyra não vira Mi-Yens, não se transfere e não some no reset nem na troca de personagem. Problema com um pagamento? Abra um ticket no suporte."),
+        imagem("attachment://loja-premium.webp", altDaVitrine().slice(0, 1000)),
+        linha(
+          botao({ id: "prem:loja", rotulo: "Comprar Onyra", emoji: "💳", estilo: ButtonStyle.Success }),
+          botao({ id: "prem:abrir", rotulo: "Abrir o /premium", emoji: "💎" }),
+        ),
+        divisoria(),
+        imagem("attachment://onyra-compra.webp", `A Onyra compra: ${itens.map((i) => `${i.nome} (${i.preco}): ${i.efeito}`).join(" ")}`.slice(0, 1000)),
         menuDosDetalhes(),
-        botoes(),
-      ], { anexos: [new AttachmentBuilder(buf, { name: "loja-premium.webp" })] });
+        linha(
+          botao({ id: "dest:abrir", rotulo: "Destinos", emoji: "🌠" }),
+          botao({ id: "dote:abrir", rotulo: "Dotes", emoji: "🧩" }),
+        ),
+        texto("-# Onyra não vira Mi-Yens, não se transfere e não some no reset nem na troca de personagem. Problema com um pagamento? Abra um ticket no suporte."),
+      ], { anexos: [new AttachmentBuilder(comprar, { name: "loja-premium.webp" }), new AttachmentBuilder(gastar, { name: "onyra-compra.webp" })] });
     } catch (e) {
       console.error("Loja premium (imagem):", e);
     }

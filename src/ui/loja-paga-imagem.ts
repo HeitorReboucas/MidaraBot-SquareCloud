@@ -203,30 +203,52 @@ export async function desenharVitrineDeOnyra(d: VitrineDeOnyra): Promise<Buffer>
   }
   y += ap + 16;
 
-  // O que a Onyra compra.
+  // O que a Onyra compra (no painel do canal sai numa SEGUNDA imagem: desenharOQueAOnyraCompra).
   if (d.itens.length) {
     await porIcone(t, "🛍️", 32, PAD + 6, y);
     await escrever(t, "O que a Onyra compra (no /premium)", 24, t.escuro, PAD + 46, y + 2, UTIL - 60);
-    y += 44;
-    // Duas colunas: ícone, nome, preço e o que o item faz, por extenso.
-    const li = Math.floor((UTIL - 12) / 2);
-    const ai = 112;
-    for (const [i, it] of d.itens.entries()) {
-      const x = PAD + (i % 2) * (li + 12);
-      const yi = y + Math.floor(i / 2) * (ai + 12);
-      t.svg.push(cartao(t, x, yi, li, ai, 22));
-      t.svg.push(`<circle cx="${x + 46}" cy="${yi + ai / 2}" r="32" fill="${tom(t.cor, 0.82)}"/>`);
-      await porIcone(t, it.emoji, 44, x + 24, yi + ai / 2 - 22);
-      const pl = await larguraDaPilula("💎", n(it.preco), 16, 30);
-      await pilula(t, "💎", n(it.preco), x + li - 16 - pl, yi + 12, { tam: 16, altura: 30 });
-      await escrever(t, it.nome, 20, t.escuro, x + 92, yi + 14, li - 92 - pl - 28);
-      await escreverParagrafo(t, it.efeito, 15, t.suave, x + 92, yi + 46, li - 110, ai - 54);
-    }
-    y += Math.ceil(d.itens.length / 2) * (ai + 12) + 4;
+    y = await gradeDeItens(t, d.itens, y + 44);
   }
 
   y += 8;
   return fechar(t, y);
+}
+
+/** Os itens em duas colunas (ícone, nome, preço e o que faz). Sobrando uma casa, entra a dica do menu de detalhes. Devolve o y de baixo. */
+async function gradeDeItens(t: Tela, itens: readonly ItemDaOnyra[], y: number, dica?: string): Promise<number> {
+  const li = Math.floor((UTIL - 12) / 2);
+  const ai = 112;
+  for (const [i, it] of itens.entries()) {
+    const x = PAD + (i % 2) * (li + 12);
+    const yi = y + Math.floor(i / 2) * (ai + 12);
+    t.svg.push(cartao(t, x, yi, li, ai, 22));
+    t.svg.push(`<circle cx="${x + 46}" cy="${yi + ai / 2}" r="32" fill="${tom(t.cor, 0.82)}"/>`);
+    await porIcone(t, it.emoji, 44, x + 24, yi + ai / 2 - 22);
+    const pl = await larguraDaPilula("💎", n(it.preco), 16, 30);
+    await pilula(t, "💎", n(it.preco), x + li - 16 - pl, yi + 12, { tam: 16, altura: 30 });
+    await escrever(t, it.nome, 20, t.escuro, x + 92, yi + 14, li - 92 - pl - 28);
+    await escreverParagrafo(t, it.efeito, 15, t.suave, x + 92, yi + 46, li - 110, ai - 54);
+  }
+  if (dica && itens.length % 2 === 1) {
+    const x = PAD + li + 12;
+    const yi = y + Math.floor(itens.length / 2) * (ai + 12);
+    t.svg.push(`<rect x="${x}" y="${yi}" width="${li}" height="${ai}" rx="22" fill="${tom(t.cor, 0.86)}" stroke="${tom(t.cor, 0.35)}" stroke-width="2.5" stroke-dasharray="9 7"/>`);
+    await porIcone(t, "🔎", 44, x + 24, yi + ai / 2 - 22);
+    await escrever(t, "Quer ver por dentro?", 20, t.escuro, x + 92, yi + 20, li - 110);
+    await escreverParagrafo(t, dica, 15, t.suave, x + 92, yi + 52, li - 110, ai - 58);
+  }
+  return y + Math.ceil(itens.length / 2) * (ai + 12) + 4;
+}
+
+/**
+ * A SEGUNDA imagem do painel do 💎・loja-premium (pedido do dono, 30/11/2026: duas imagens, uma embaixo da outra, em vez de uma
+ * alta que o Discord encolhe): o que a Onyra compra, com o que cada coisa faz.
+ */
+export async function desenharOQueAOnyraCompra(itens: readonly ItemDaOnyra[]): Promise<Buffer> {
+  const t = novaTela(COR_DA_LOJA);
+  let y = (await cabecalho(t, "🛍️", "O que a Onyra compra", "rolls, Destinos, Dotes e bilhetes ・ tudo pelo /premium", [{ emoji: "💎", texto: `${itens.length} opções` }])) + 20;
+  y = await gradeDeItens(t, itens, y, "No menu aqui embaixo: a carta de cada Destino, os Dotes de cada categoria, as raças e mais.");
+  return fechar(t, y + 12);
 }
 
 // ---------------- 💳 O recibo ----------------
