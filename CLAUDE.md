@@ -245,7 +245,7 @@ Já funcionam (24/11/2026):
   combate, ainda sem lutas): Ataque (Corpo+Corpo), Defesa (Corpo+Destreza), Precisão (Destreza+Destreza), Esquiva (Destreza+Mental),
   Foco (Mental+Mental, base dos poderes) e Iniciativa (Destreza+Social), pelos atributos que VALEM; somam os pontos da raça
   (`combate` em cada raça, pela raridade: Humano +2, raras +3, raríssimas +5 no total; híbrido = média) e dos acessórios; os debuffs do corpo tiram (`penalidade`).
-  Linha no `/perfil`, guia ⚔️ Combate (grupo Personagem). As lutas e os poderes vêm depois e leem daqui.
+  No `/perfil` só o botão (a linha com os números saiu, pedido do dono 30/11/2026), guia ⚔️ Combate (grupo Personagem). As lutas e os poderes vêm depois e leem daqui.
   Botão **⚔️ Combate** no `/perfil` (`perfil:combate:<dono>`, `src/sistemas/combate-tela.ts` + `src/ui/combate-imagem.ts`, 27/11/2026):
   o **hexágono** (tracejado = base, cheio = agora) e a conta base + raça + acessórios − corpo = total, o mesmo de `statusDeCombate`.
   A tela 🎀 é uma **imagem** (`src/ui/acessorios-imagem.ts`, pedido do dono 27/11/2026): os 3 espaços como vitrine (faixa do tier,

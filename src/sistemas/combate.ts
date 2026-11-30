@@ -27,7 +27,3 @@ export function statusDeCombate(u: string, agora = Date.now()): ValorDeCombate[]
     return { chave: s.chave, nome: s.nome, emoji: s.emoji, base, bonus, corpo, total: Math.max(0, base + bonus - corpo) };
   });
 }
-
-/** "⚔️ 12 ・ 🛡️ 9 ・ ...": a linha curta do /perfil. */
-export const linhaDeCombate = (u: string, agora = Date.now()) =>
-  statusDeCombate(u, agora).map((v) => `${v.emoji} ${v.total}`).join(" ・ ");
