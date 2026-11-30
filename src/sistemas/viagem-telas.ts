@@ -21,6 +21,9 @@ import { colecao } from "../data/banco.ts";
 import { CIDADES, type ChaveCidade } from "../data/cidades.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, texto, tituloComIcone, type Payload, type TipoAviso } from "../ui/container.ts";
 import { anexos } from "../ui/icone.ts";
+import { desenharMapaDaCidade } from "../ui/mapa-cidade.ts";
+import { EMPRESAS } from "../data/empresas.ts";
+import { lojaDa } from "../data/lojas.ts";
 import { desenharBilhete, desenharRotas } from "../ui/viagem-imagem.ts";
 import { desenharJanela, janelaDoMeio } from "../ui/janela-imagem.ts";
 import { abrirChatDaViagem, chatDe, janelaNoVagao } from "./viagem-chat.ts";
@@ -141,14 +144,34 @@ async function telaMeios(u: string, o: Origem, destino: ChaveCidade, cor: number
     });
   });
   const linhas = Array.from({ length: Math.ceil(botoes.length / 5) }, (_, n) => linha(...botoes.slice(n * 5, n * 5 + 5)));
+  const mapa = await mapaDoDestino(destino, cor);
   return cartao(cor, [
     tituloComIcone(await a.icone("🧭"), "🧭", `${nomeDaCidade(aqui)} → ${nomeDaCidade(destino)}`, `Distância: ${DISTANCIA[distancia(aqui, destino)!]}`, "brilho"),
     recado ? aviso(recado.tipo, recado.frase) : null,
+    mapa ? imagem("attachment://mapa-destino.webp", `Mapa de ${nomeDaCidade(destino)}, com os lugares da cidade`) : null,
     divisoria(),
     texto(o === "b" ? "-# Como você quer ir? Trem e ônibus levam só você; o táxi leva você e mais 3." : `-# Cada modelo tem velocidade, consumo e lugares próprios: ${meiosDa(u, o).map((m) => `${MEIOS[m]!.emoji} ${MEIOS[m]!.passageiros} lugar(es)`).join(" ・ ")}`.slice(0, 300)),
     ...linhas,
     linha(botao({ id: o === "b" ? `via:b:${aqui}` : "via:v", rotulo: "Trocar o destino", emoji: "↩️" })),
-  ], { anexos: a.lista, efemera: true, modulo: "viagem" });
+  ], { anexos: [...a.lista, ...(mapa ? [new AttachmentBuilder(mapa, { name: "mapa-destino.webp" })] : [])], efemera: true, modulo: "viagem" });
+}
+
+/**
+ * O mapa da cidade de DESTINO (pedido do dono, 30/11/2026: "aproveitar e mostrar o mapa da cidade que tu quer ir"): o mesmo do
+ * MiMap (mapa-cidade.ts), com os lugares e as lojas/empresas marcadas. Se o desenho falhar, a tela segue sem ele.
+ */
+async function mapaDoDestino(destino: ChaveCidade, cor: number): Promise<Buffer | null> {
+  const c = CIDADES.find((x) => x.chave === destino);
+  if (!c) return null;
+  const lugares = c.lugares.map((l) => {
+    const e = EMPRESAS.find((x) => x.canal === `${c.chave}_${l.slug}`);
+    return { slug: l.slug, emoji: l.emoji, nome: l.titulo, marca: e ? (lojaDa(e.id) ? "loja" as const : "empresa" as const) : undefined };
+  });
+  const hora = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  return desenharMapaDaCidade(cor, { chave: c.chave, nome: c.nome, jp: c.jp, lugares, aqui: false, hora }).catch((e) => {
+    console.error("Viagem (mapa do destino):", e);
+    return null;
+  });
 }
 
 /** O Passe de trem na bilheteria: o preço, quantos você tem e pagar com a carteira ou a conta. */
