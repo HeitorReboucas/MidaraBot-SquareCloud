@@ -35,6 +35,7 @@ export const PROTEGIDAS = new Set([
   "contas-admin", // a marca de conta de admin (conta-admin.ts): resetar o personagem não tira
   "destino-conta", "dotes-conta", // pity, Fragmentos, Arquivo e Essência (destino.ts, dotes.ts): pagos com Onyra, são da CONTA
   "boosters", // os boosts contados da PESSOA (boosts.ts): base das recompensas de booster
+  "votacoes", // as votações da equipe (votacao.ts): são do servidor; os votos de quem foi resetado ficam
   "recepcao", // quando a PESSOA entrou e saiu do servidor (não é do personagem: o "De volta" da recepção)
   // 💎 Pago com Onyra é permanente (pedido do dono, 30/11/2026; permanentes.ts):
   "impulsos", // o bilhete 2× ATIVO segue rodando no personagem novo

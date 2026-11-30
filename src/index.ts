@@ -70,6 +70,7 @@ import { tratarBandejao } from "./sistemas/bandejao.ts";
 import { rotinaDosPagamentos, tratarPagamento } from "./sistemas/pagamentos.ts";
 import { tratarLojaDetalhes } from "./sistemas/loja-detalhes.ts";
 import { tratarBoost } from "./sistemas/boosts.ts";
+import { rotinaDasVotacoes, tratarVotacao } from "./sistemas/votacao.ts";
 import { aoAvisoDeBoost, aoMudarBooster, contarBoostersAtuais, garantirCanalDeBoosts } from "./sistemas/boosts.ts";
 import { aoEntrar, aoSair } from "./sistemas/entradas.ts";
 import { avisarSubidaDeNivel } from "./sistemas/aviso-de-nivel.ts";
@@ -181,6 +182,10 @@ client.once(Events.ClientReady, async (c) => {
   const rodarPagamentos = () => rotinaDosPagamentos(guild).catch((e) => console.error("Pagamentos:", e));
   await rodarPagamentos();
   setInterval(rodarPagamentos, 60 * 1000);
+  // 🗳️ Votações: as que passaram do prazo encerram (a tela mostra a vencedora e os botões travam).
+  const rodarVotacoes = () => rotinaDasVotacoes(guild).catch((e) => console.error("Votações:", e));
+  await rodarVotacoes();
+  setInterval(rodarVotacoes, 60 * 1000);
   // MiFans: assinaturas vencidas renovam (ou acabam, e a pessoa sai do tópico).
   const rodarFans = () => rotinaDoFans(guild).catch((e) => console.error("MiFans:", e));
   await rodarFans();
@@ -263,6 +268,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarPagamento(interaction)) return;
     if (await tratarLojaDetalhes(interaction)) return;
     if (await tratarBoost(interaction)) return;
+    if (await tratarVotacao(interaction)) return;
     if (await tratarPremium(interaction)) return;
     if (await tratarDestino(interaction)) return;
     if (await tratarDotes(interaction)) return;

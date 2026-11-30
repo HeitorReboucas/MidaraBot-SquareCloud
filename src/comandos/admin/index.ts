@@ -4,7 +4,7 @@
 //
 //   /admin           o personagem: ficha, aparencia, progresso, mochila, aniversario, premium, destino, conta-admin
 //   /admin-economia  dinheiro e trabalho: banco, empresas, lojas, estudos
-//   /admin-mundo     o mundo do RP: moradia, viagem, celular, relacao
+//   /admin-mundo     o mundo do RP e a comunidade: moradia, viagem, celular, relacao, lazer, votacao
 //
 // Sistema novo ganha um arquivo aqui (admin/<sistema>.ts) e entra na área dele abaixo. Área nova só com pedido do dono.
 
@@ -26,6 +26,7 @@ import { GRUPO_MORADIA } from "./moradia.ts";
 import { GRUPO_RELACAO } from "./relacao.ts";
 import { GRUPO_LAZER } from "./lazer.ts";
 import { GRUPO_CONTA_ADMIN } from "./conta-admin.ts";
+import { GRUPO_VOTACAO } from "./votacao.ts";
 
 export const ADMIN: Comando = {
   nome: "admin",
@@ -43,9 +44,9 @@ export const ADMIN_ECONOMIA: Comando = {
 
 export const ADMIN_MUNDO: Comando = {
   nome: "admin-mundo",
-  descricao: "Equipe: o mundo do RP (moradia, viagem, celular, relações, lazer)",
+  descricao: "Equipe: o mundo do RP (moradia, viagem, celular, relações, lazer, votações)",
   soEquipe: true,
-  grupos: [GRUPO_MORADIA, GRUPO_VIAGEM, GRUPO_CELULAR, GRUPO_RELACAO, GRUPO_LAZER],
+  grupos: [GRUPO_MORADIA, GRUPO_VIAGEM, GRUPO_CELULAR, GRUPO_RELACAO, GRUPO_LAZER, GRUPO_VOTACAO],
 };
 
 /** Os três, na ordem em que aparecem no Discord. */

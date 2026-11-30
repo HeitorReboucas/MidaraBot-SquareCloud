@@ -730,6 +730,14 @@ Já funcionam (24/11/2026):
   Onyra usam o ÍCONE da Onyra (o 💎 vira `rp_onyra`; rótulo de botão não mostra emoji próprio, então o número vai sem 💎). Guias 🌠 e 🧩 no grupo Personagem (o menu do `/guia`
   virou dois quando passou de 25 guias).
 
+- **🗳️ Votações** (`src/sistemas/votacao.ts` regras e Discord, `src/ui/votacao-imagem.ts` a tela; pedido do dono, 30/11/2026:
+  "comando para admin criar votação com tela, e quem é boost conta como 2× voto"): `/admin-mundo votacao criar pergunta opcoes motivo
+  [horas] [canal] [marcar]` (2 a 10 opções separadas por `;`, padrão 24 h), `encerrar` e `ver` (a tela + quem votou em quê). A
+  mensagem é a imagem (pergunta, uma barra pastel por opção com % e votos, 🚀 por opção, selo ABERTA/ENCERRADA, coroa na vencedora)
+  e um botão por opção (`vot:v:<id>:<n>`): outra opção troca o voto, a mesma tira. **Quem impulsiona o servidor NA HORA DO VOTO vale
+  `PESO_DO_BOOSTER` (2)**, pelo `premiumSince` do membro. A imagem se redesenha 2,5 s depois do clique (cliques juntos = um desenho);
+  a rotina de 1 min encerra as vencidas. Coleção "votacoes" em `PROTEGIDAS`.
+
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
 
 ### Especificação do Midara (PDF "Sistemas Fundamentais", 25/11/2026)
