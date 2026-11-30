@@ -3,8 +3,10 @@
 // quem clicou) o que aquilo é por dentro, tudo lido dos dados dos sistemas (nada digitado aqui):
 //   🌠 Destinos: raridades, chances, pity e os 29 (menus) → a CARTA de um Destino (a mesma imagem da tela de Destinos).
 //   🧩 Dotes: o que são, a Caixa e as 7 categorias (menu) → os 10 cartões da categoria (a mesma imagem da tela de Dotes).
-//   🧬 Raças: as chances do roll comum e do premium e os traços de cada raça.
+//   🧬 Raças: as 6 cartinhas com a chance do roll comum e do premium e os traços (imagem, carta-da-raca.ts).
 //   🎲 Potencial e 🎫 Bilhetes: o que fazem, com os números.
+// Tudo em IMAGEM (pedido do dono, 30/11/2026): Destinos, Dotes, potencial e bilhetes no FOLHETO (ui/folheto-imagem.ts), com
+// os menus e botões embaixo; se o desenho falhar, volta o texto.
 // Daqui a pessoa vai direto para a tela de rolar (🌠 Destinos, 🧩 Dotes, /premium) e para o guia.
 //
 // IDs: lojad:menu (menu do painel) | lojad:v:<destino|dotes|raca|potencial|bilhetes> | lojad:d (menu: um Destino)
@@ -12,18 +14,19 @@
 
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
 import {
-  CONTADORES_ZERADOS, DESTINOS, ORDEM_DAS_RARIDADES, PRECO_DO_PACOTE, PRECO_DO_ROLL, RARIDADES, ROLLS_NO_PACOTE,
+  CONTADORES_ZERADOS, DESTINOS, FRAGMENTOS_POR_ROLL, ORDEM_DAS_RARIDADES, PRECO_DO_PACOTE, PRECO_DO_ROLL, PRECO_DO_SLOT, RARIDADES, ROLLS_NO_PACOTE,
   chancesDoRoll, destinoPorChave, destinosDa, type Destino,
 } from "../data/destinos.ts";
 import {
   CAIXAS_POR_SEMANA, CATEGORIAS_DE_DOTE, DOTES, ESSENCIAS_POR_ESCOLHA, MAXIMO_DE_DOTES, PRECO_DA_CAIXA, dotesDa, type CategoriaDeDote,
 } from "../data/dotes.ts";
 import { HORAS_DO_BILHETE, itemPorId } from "../data/itens.ts";
-import { ATRIBUTOS, POTENCIAL_X, RACAS } from "../data/racas.ts";
+import { ATRIBUTOS, POTENCIAL_X, RACAS, faixaDoPotencial } from "../data/racas.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, secao, texto, titulo, type Filho, type Payload } from "../ui/container.ts";
 import { lista } from "../ui/enfeites.ts";
-import { desenharCartaDoDestino } from "../ui/destino-imagem.ts";
-import { desenharCartoesDeDotes } from "../ui/dotes-imagem.ts";
+import { ESTILO_DA_RARIDADE, desenharCartaDoDestino } from "../ui/destino-imagem.ts";
+import { CORES_DAS_CATEGORIAS, desenharCartoesDeDotes } from "../ui/dotes-imagem.ts";
+import { desenharFolheto, type CaixaDoFolheto, type Folheto } from "../ui/folheto-imagem.ts";
 import { COR_DA_LOJA } from "../ui/loja-paga-imagem.ts";
 import { botaoDoGuia } from "../guias/atalho.ts";
 import { ITENS_DA_LOJA, NIVEL_MAX_DA_RACA, PRODUTOS, chancesDoPremium } from "./premium.ts";
@@ -46,9 +49,24 @@ const voltar = (a: Assunto, rotulo: string, emoji: string) => botao({ id: `lojad
 const outros = (agora: Assunto) => menu("lojad:menu", "🔎 Ver outro…", ASSUNTOS.filter((a) => a.valor !== agora).map((a) => ({ ...a })));
 const tela = (filhos: readonly Filho[], anexos: AttachmentBuilder[] = []) => cartao(COR_DA_LOJA, filhos, { efemera: true, modulo: "premium", anexos });
 
+/**
+ * A tela em IMAGEM (folheto; pedido do dono, 30/11/2026: "fazer tela pra tudo que tu clicar pra ver mais informações na loja
+ * premium") com os menus e botões embaixo. Se o desenho falhar, o texto de antes (`emTexto`).
+ */
+async function comFolheto(f: Folheto, descricao: string, emTexto: readonly Filho[], controles: readonly Filho[]): Promise<Payload> {
+  try {
+    const png = await desenharFolheto(COR_DA_LOJA, f);
+    return tela([imagem("attachment://detalhes.webp", descricao.slice(0, 1000)), ...controles], [new AttachmentBuilder(png, { name: "detalhes.webp" })]);
+  } catch (e) {
+    console.error("Loja (folheto):", e);
+    return tela([...emTexto, ...controles]);
+  }
+}
+const ONYRA = (x: number) => `${n(x)} Onyra`;
+
 // ---------------- 🌠 Destinos ----------------
 
-function telaDosDestinos(): Payload {
+async function telaDosDestinos(): Promise<Payload> {
   const ch = chancesDoRoll(CONTADORES_ZERADOS);
   const raridades = ORDEM_DAS_RARIDADES.map((r) => {
     const x = RARIDADES[r];
@@ -58,12 +76,40 @@ function telaDosDestinos(): Payload {
   const opcao = (d: Destino) => ({ valor: d.chave, rotulo: d.nome, emoji: d.emoji, descricao: `${RARIDADES[d.raridade].nome}: ${d.texto}`.slice(0, 100) });
   const comuns = DESTINOS.filter((d) => d.raridade === "incomum" || d.raridade === "raro");
   const raros = DESTINOS.filter((d) => d.raridade !== "incomum" && d.raridade !== "raro");
-  return tela([
+  const folheto: Folheto = {
+    emoji: "🌠", titulo: "Destinos", sub: `${n(DESTINOS.length)} poderes, um ativo por personagem ・ escolha um no menu para ver a carta`,
+    caixas: [
+      { emoji: "💎", titulo: "Preço", cor: "#B48CFF", linhas: [
+        { emoji: "🔮", texto: "1 roll", destaque: ONYRA(PRECO_DO_ROLL) },
+        { emoji: "🔮", texto: `${n(ROLLS_NO_PACOTE)} rolls (sai ${n(PRECO_DO_ROLL * ROLLS_NO_PACOTE - PRECO_DO_PACOTE)} mais barato)`, destaque: ONYRA(PRECO_DO_PACOTE) },
+        { emoji: "🗄️", texto: "Slot de Destino (uma vez, da conta)", destaque: ONYRA(PRECO_DO_SLOT) },
+      ], nota: "Rolls grátis também: níveis 10 a 50, marcos grandes e a cada 4 semanas de missões." },
+      { emoji: "🌠", titulo: "Como funciona", cor: "#7FB8FF", linhas: [
+        { emoji: "✨", texto: "Um poder grande que muda o jeito de jogar. Só um fica ativo." },
+        { emoji: "⚖️", texto: "Rolou: você vê o novo e escolhe ficar com ele ou manter o atual (24 h)." },
+        { emoji: "🔹", texto: `O que sai vira Fragmentos; ${n(FRAGMENTOS_POR_ROLL)} = 1 roll grátis.` },
+      ] },
+      { emoji: "♾️", titulo: "É seu para sempre", cor: "#8FE3B0", linhas: [
+        { emoji: "🔄", texto: "Na troca de personagem, o Destino de roll pago volta sem custo." },
+        { emoji: "📚", texto: "O Arquivo guarda todo Destino já tirado (Recordar por Fragmentos)." },
+      ] },
+      ...ORDEM_DAS_RARIDADES.map((r): CaixaDoFolheto => {
+        const x = RARIDADES[r];
+        return {
+          emoji: x.emoji, titulo: x.nome, direita: pct(ch[r]), cor: ESTILO_DA_RARIDADE[r].cor,
+          linhas: destinosDa(r).map((d) => ({ emoji: d.emoji, texto: d.nome })),
+          nota: x.pity ? `Garantido em ${n(x.pity.garantia)} rolls sem ele (pity).` : "Sai em quase todo roll.",
+        };
+      }),
+    ],
+  };
+  return comFolheto(folheto, `Destinos: ${raridades.join("; ").replace(/\*\*/g, "")}`, [
     titulo("🌠", "Destinos", `${n(DESTINOS.length)} poderes, um ativo por personagem`, "brilho"),
     divisoria(),
     texto("O Destino é um poder grande que muda o jeito de jogar o personagem. Só um fica ativo: trocar desliga tudo do antigo. Ao rolar, você vê o novo e escolhe ficar com ele ou manter o atual."),
     secao("💎", "Preço", lista([`🔮 1 roll ・ 💎 ${n(PRECO_DO_ROLL)}`, `🔮 ${n(ROLLS_NO_PACOTE)} rolls ・ 💎 ${n(PRECO_DO_PACOTE)} (sai ${n(PRECO_DO_ROLL * ROLLS_NO_PACOTE - PRECO_DO_PACOTE)} mais barato)`], "coracao")),
     secao("🎲", "Raridades e chances", lista(raridades, "fita"), "O pity conta os rolls sem tirar aquela raridade e garante ela no fim; as chances sobem perto da garantia."),
+  ], [
     menu("lojad:d", `🟢🔵 Ver um Destino: Incomum e Raro (${comuns.length})`, comuns.map(opcao)),
     menu("lojad:d:2", `🟣🟡🔴 Ver um Destino: Épico, Lendário e Mítico (${raros.length})`, raros.map(opcao)),
     linha(botao({ id: "dest:inicio", rotulo: "Rolar Destinos", emoji: "🌠", estilo: ButtonStyle.Success }), botaoDoGuia("destinos", "lojad:v:destino")),
@@ -90,17 +136,33 @@ async function telaDeUmDestino(chave: string): Promise<Payload> {
 
 const CATEGORIAS = Object.entries(CATEGORIAS_DE_DOTE) as [CategoriaDeDote, { nome: string; emoji: string }][];
 
-function telaDosDotes(): Payload {
-  return tela([
+async function telaDosDotes(): Promise<Payload> {
+  const folheto: Folheto = {
+    emoji: "🧩", titulo: "Dotes", sub: `${n(DOTES.length)} talentos em ${n(CATEGORIAS.length)} categorias ・ escolha uma no menu para ver os efeitos`, colunas: 4,
+    caixas: [
+      { emoji: "🧩", titulo: "O que são", cor: "#8E72DB", linhas: [
+        { emoji: "🎒", texto: `Talentos que você coleciona e equipa: até ${n(MAXIMO_DE_DOTES)} ao mesmo tempo.` },
+        { emoji: "🔷", texto: "Cada um custa PD (pontos de Dote, sobem com o nível)." },
+      ] },
+      { emoji: "🎁", titulo: "Caixa de Dotes", direita: ONYRA(PRECO_DA_CAIXA), cor: "#E07AA6", largura: 2, linhas: [
+        { emoji: "🎲", texto: "Sorteia 1 Dote (menos as peculiaridades) e ele vai para a sua coleção." },
+        { emoji: "📅", texto: `Até ${n(CAIXAS_POR_SEMANA)} caixas por semana (vira no domingo).` },
+        { emoji: "✨", texto: `Repetido vira 1 Essência; ${n(ESSENCIAS_POR_ESCOLHA)} Essências = 1 Escolha (você escolhe o Dote).` },
+      ] },
+      { emoji: "♾️", titulo: "É seu para sempre", cor: "#6FA86A", linhas: [
+        { emoji: "🔄", texto: "O Dote da caixa continua seu na troca de personagem." },
+      ] },
+      ...CATEGORIAS.map(([c, x]): CaixaDoFolheto => ({
+        emoji: x.emoji, titulo: x.nome.split(" e ")[0]!, cor: CORES_DAS_CATEGORIAS[c], // "Inteligência e Conhecimento" não cabe na coluna
+        linhas: dotesDa(c).map((d) => ({ emoji: d.emoji, texto: d.nome, destaque: `${d.custo} PD` })),
+      })),
+    ],
+  };
+  return comFolheto(folheto, `Dotes: ${CATEGORIAS.map(([c, x]) => `${x.nome} (${dotesDa(c).map((d) => d.nome).join(", ")})`).join("; ")}`, [
     titulo("🧩", "Dotes", `${n(DOTES.length)} talentos em ${n(CATEGORIAS.length)} categorias`, "brilho"),
     divisoria(),
-    texto(`Dotes são talentos que o personagem coleciona e equipa: até **${n(MAXIMO_DE_DOTES)} ao mesmo tempo**, cada um custando PD (pontos de Dote, que sobem com o nível). Cada um tem um efeito com número, que vale no jogo todo.`),
-    secao("🎁", `Caixa de Dotes ・ 💎 ${n(PRECO_DA_CAIXA)}`, lista([
-      "Sorteia 1 Dote (menos as peculiaridades) e ele vai para a sua coleção",
-      `Até ${n(CAIXAS_POR_SEMANA)} caixas por semana`,
-      `Repetido vira 1 Essência; ${n(ESSENCIAS_POR_ESCOLHA)} Essências viram uma Escolha (você escolhe o Dote)`,
-    ], "coracao")),
-    secao("📂", "Categorias", lista(CATEGORIAS.map(([c, x]) => `${x.emoji} ${x.nome} ・ ${n(dotesDa(c).length)} Dotes`), "fita")),
+    texto(`Dotes são talentos que o personagem coleciona e equipa: até **${n(MAXIMO_DE_DOTES)} ao mesmo tempo**, cada um custando PD (pontos de Dote, que sobem com o nível).`),
+  ], [
     menu("lojad:c", "📂 Ver os Dotes de uma categoria", CATEGORIAS.map(([c, x]) => ({ valor: c, rotulo: x.nome, emoji: x.emoji, descricao: `${dotesDa(c).length} Dotes, com o efeito e o custo de cada um` }))),
     linha(botao({ id: "dote:ver", rotulo: "Meus Dotes e a Caixa", emoji: "🧩", estilo: ButtonStyle.Success }), botaoDoGuia("dotes", "lojad:v:dotes")),
     outros("dotes"),
@@ -150,35 +212,71 @@ async function telaDasRacas(): Promise<Payload> {
   ]);
 }
 
-function telaDoPotencial(): Payload {
-  return tela([
+async function telaDoPotencial(): Promise<Payload> {
+  const raridade = (r: (typeof RACAS)[number]) => (r.chance >= Math.max(...RACAS.map((x) => x.chance)) ? "#7FB8FF" : r.chance <= Math.min(...RACAS.map((x) => x.chance)) ? "#E0A526" : "#B48CFF");
+  const folheto: Folheto = {
+    emoji: "🎲", titulo: "Rolls de potencial", sub: `o máximo de cada atributo ・ sorteado entre o inicial da raça e ${POTENCIAL_X}× ele`,
+    caixas: [
+      { emoji: "📈", titulo: "O que é", cor: "#8FE3B0", largura: 2, linhas: [
+        { emoji: "🎯", texto: `Até onde cada atributo (${ATRIBUTOS.map((a) => a.nome).join(", ")}) pode subir com os pontos de nível.` },
+        { emoji: "⚖️", texto: "Rolou: o novo aparece ao lado do atual e você escolhe qual fica." },
+        { emoji: "↩️", texto: "Ficou com o novo e um atributo passou do potencial? Ele desce e os pontos que sobram voltam livres." },
+      ] },
+      { emoji: "💎", titulo: "Os rolls", cor: "#B48CFF", linhas: [
+        { emoji: PRODUTOS.potencial.emoji, texto: `${PRODUTOS.potencial.nome}: os 4 atributos`, destaque: ONYRA(PRODUTOS.potencial.preco) },
+        { emoji: PRODUTOS.atributo.emoji, texto: `${PRODUTOS.atributo.nome}: você escolhe qual`, destaque: ONYRA(PRODUTOS.atributo.preco) },
+      ], nota: "Ficou com o novo? Na troca de personagem, a ficha nova pode manter a raça e o potencial pagos." },
+      ...RACAS.map((r): CaixaDoFolheto => ({
+        emoji: r.emoji, titulo: r.nome, direita: "inicial → máx.", cor: raridade(r),
+        linhas: ATRIBUTOS.map((a) => ({ emoji: a.emoji, texto: a.nome, destaque: `${r.inicial[a.chave]} → ${faixaDoPotencial(r.inicial[a.chave])[1]}` })),
+      })),
+    ],
+  };
+  return comFolheto(folheto, `Potencial: ${PRODUTOS.potencial.nome} ${PRODUTOS.potencial.preco} Onyra, ${PRODUTOS.atributo.nome} ${PRODUTOS.atributo.preco} Onyra. ${RACAS.map((r) => `${r.nome}: ${ATRIBUTOS.map((a) => `${a.nome} ${r.inicial[a.chave]} a ${faixaDoPotencial(r.inicial[a.chave])[1]}`).join(", ")}`).join("; ")}`, [
     titulo("🎲", "Rolls de potencial", "o máximo de cada atributo", "brilho"),
     divisoria(),
     texto(`O **potencial** é até onde cada atributo (${ATRIBUTOS.map((a) => `${a.emoji} ${a.nome}`).join(", ")}) pode subir com os pontos de nível. Ele é sorteado entre o valor inicial da raça e ${POTENCIAL_X}× esse valor.`),
     secao(PRODUTOS.potencial.emoji, `${PRODUTOS.potencial.nome} ・ 💎 ${n(PRODUTOS.potencial.preco)}`, `${PRODUTOS.potencial.texto}.`),
     secao(PRODUTOS.atributo.emoji, `${PRODUTOS.atributo.nome} ・ 💎 ${n(PRODUTOS.atributo.preco)}`, `${PRODUTOS.atributo.texto}.`),
-    texto("-# Ficando com o novo: atributo acima do potencial novo desce até ele e os pontos que sobram voltam livres para distribuir."),
+  ], [
     linha(botao({ id: "prem:abrir", rotulo: "Abrir o /premium", emoji: "💎", estilo: ButtonStyle.Success }), botaoDoGuia("premium", "lojad:v:potencial")),
     outros("potencial"),
   ]);
 }
 
-function telaDosBilhetes(): Payload {
-  const itens = Object.entries(ITENS_DA_LOJA).flatMap(([id, preco]) => {
+async function telaDosBilhetes(): Promise<Payload> {
+  const bilhetes = Object.entries(ITENS_DA_LOJA).flatMap(([id, preco]) => {
     const it = itemPorId(id);
-    return it ? [secao(it.emoji, `${it.nome} ・ 💎 ${n(preco)}`, `${it.efeito}.`)] : [];
+    return it ? [{ it, preco }] : [];
   });
-  return tela([
+  const folheto: Folheto = {
+    emoji: "🎫", titulo: "Bilhetes 2×", sub: `${HORAS_DO_BILHETE} h cada ・ você ativa quando quiser`, colunas: 2,
+    caixas: [
+      ...bilhetes.map(({ it, preco }, k): CaixaDoFolheto => ({
+        emoji: it.emoji, titulo: it.nome, direita: ONYRA(preco), cor: k ? "#8FE3B0" : "#FFC46E",
+        linhas: it.efeito.split(/\.\s+|;\s*/).filter(Boolean).map((s) => ({ emoji: "✨", texto: s.replace(/\.$/, "") })),
+      })),
+      { emoji: "🎒", titulo: "Como usar", cor: "#7FB8FF", linhas: [
+        { emoji: "🔮", texto: "Comprado, vai para a mochila (bolso Especiais)." },
+        { emoji: "⏫", texto: `Só começa a contar no Ativar: ${HORAS_DO_BILHETE} h; ativar outro igual soma mais ${HORAS_DO_BILHETE} h.` },
+        { emoji: "🍙", texto: "Soma por cima dos efeitos de comida." },
+      ] },
+      { emoji: "♾️", titulo: "É seu para sempre", cor: "#B48CFF", linhas: [
+        { emoji: "🔄", texto: "Na troca de personagem, os bilhetes guardados vão para a mochila do novo e o ativo continua contando." },
+      ] },
+    ],
+  };
+  return comFolheto(folheto, bilhetes.map(({ it, preco }) => `${it.nome} (${preco} Onyra): ${it.efeito}`).join(" "), [
     titulo("🎫", "Bilhetes 2×", `${HORAS_DO_BILHETE} h cada, você ativa quando quiser`, "brilho"),
     divisoria(),
-    ...itens,
-    texto(`-# Comprado, o bilhete vai para a mochila (🔮 Especiais) e só começa a contar quando você aperta ⏫ Ativar. Somam por cima dos efeitos de comida.`),
+    ...bilhetes.map(({ it, preco }) => secao(it.emoji, `${it.nome} ・ 💎 ${n(preco)}`, `${it.efeito}.`)),
+  ], [
     linha(botao({ id: "prem:abrir", rotulo: "Abrir o /premium", emoji: "💎", estilo: ButtonStyle.Success }), botaoDoGuia("premium", "lojad:v:bilhetes")),
     outros("bilhetes"),
   ]);
 }
 
-async function telaDo(a: string): Promise<Payload> {
+export async function telaDo(a: string): Promise<Payload> {
   if (a === "destino") return telaDosDestinos();
   if (a === "dotes") return telaDosDotes();
   if (a === "raca") return telaDasRacas();
