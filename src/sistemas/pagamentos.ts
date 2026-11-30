@@ -174,8 +174,8 @@ export async function telaDosPacotes(u: string, desconto = 0, para?: { id: strin
       descricao: `Uma vez só: ${conteudoDoInicial()}`.slice(0, 100),
     }]),
     ...PACOTES.map((p) => ({
-      valor: p.id, rotulo: `💎 ${p.onyra.toLocaleString("pt-BR")} por ${preco(p.valor)}`, emoji: "💎",
-      descricao: primeira ? `Primeira compra: vem 💎 ${(p.onyra * BONUS_DA_PRIMEIRA).toLocaleString("pt-BR")}` : mercadoPagoLigado() ? "Pix na hora" : "Pago por Pix",
+      valor: p.id, rotulo: `${p.onyra.toLocaleString("pt-BR")} Onyra por ${preco(p.valor)}`, emoji: "💎",
+      descricao: primeira ? `Primeira compra: vem ${(p.onyra * BONUS_DA_PRIMEIRA).toLocaleString("pt-BR")} Onyra` : mercadoPagoLigado() ? "Pix na hora" : "Pago por Pix",
     })),
   ]);
   // 🎁 Presente: escolher a pessoa (menu de usuário) ou voltar a comprar para si.
