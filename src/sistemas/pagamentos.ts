@@ -21,10 +21,11 @@ import {
 } from "discord.js";
 import { ARQUIVO_BANCO, colecao, transacao } from "../data/banco.ts";
 import { lerEstado } from "../data/estado.ts";
+import { STAFF } from "../data/cargos.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, secao, texto, titulo, type Payload } from "../ui/container.ts";
 import { lista } from "../ui/enfeites.ts";
 import { desenharPagamento, desenharVitrineDeOnyra, type ItemDaOnyra } from "../ui/loja-paga-imagem.ts";
-import { ehEquipe } from "./equipe.ts";
+import { CARGOS_DE_ADMIN, ehAdmin } from "./equipe.ts";
 import { cancelarPix, consultarPagamento, criarPix, mercadoPagoLigado } from "./mercadopago.ts";
 import { PREMIUM, somarVales } from "./onyra.ts";
 import { ITENS_DA_LOJA, PRODUTOS } from "./premium.ts";
@@ -410,9 +411,34 @@ export async function avisoDoMercadoPago(idDoMP: string): Promise<void> {
   if (achado) await conferirNoMercadoPago(guild, achado[0]);
 }
 
+/**
+ * Uma vez (pedido do dono, 30/11/2026: "só admin pra cima vê compra"): tira dos tópicos de pagamento quem é da equipe abaixo de
+ * admin (o Moderator era chamado no tópico e entrava nele). Quem pagou e quem ganhou o presente ficam.
+ */
+const MIGRACOES = colecao<{ em: number }>("migracoes");
+async function tirarEquipeDosTopicos(guild: Guild): Promise<void> {
+  if (MIGRACOES.pegar("pagamentos-so-admin")) return;
+  const e = lerEstado();
+  const admins = new Set(CARGOS_DE_ADMIN.map((k) => e.cargos[k]).filter(Boolean));
+  const abaixo = STAFF.filter((k) => !(CARGOS_DE_ADMIN as readonly string[]).includes(k)).map((k) => e.cargos[k]).filter(Boolean) as string[];
+  for (const [topico, p] of PAGAMENTOS.todos()) {
+    const t = await guild.channels.fetch(topico).catch(() => null);
+    if (!t?.isThread()) continue;
+    const membros = await t.members.fetch().catch(() => null);
+    for (const m of membros?.values() ?? []) {
+      if (m.id === p.usuario || m.id === p.para || m.id === guild.client.user.id) continue;
+      const g = await guild.members.fetch(m.id).catch(() => null);
+      if (!g || g.permissions.has(PermissionFlagsBits.Administrator) || g.roles.cache.some((r) => admins.has(r.id))) continue;
+      if (g.roles.cache.some((r) => abaixo.includes(r.id))) await t.members.remove(m.id).catch(() => {});
+    }
+  }
+  MIGRACOES.gravar("pagamentos-so-admin", { em: Date.now() });
+}
+
 /** Rotina de 1 min: pergunta os Pix abertos (cobre o aviso que não chegou) e fecha os vencidos. */
 export async function rotinaDosPagamentos(guild: Guild, agora = Date.now()): Promise<void> {
   servidorDoBot = guild;
+  await tirarEquipeDosTopicos(guild).catch((e) => console.error("Pagamentos (só admin):", e));
   if (!mercadoPagoLigado()) return;
   for (const [topico, p] of PAGAMENTOS.todos()) {
     if (p.status !== "aberto" || !p.mp) continue;
@@ -494,7 +520,8 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
     PAGAMENTOS.gravar(t.id, p);
     const abertura = await t.send({ ...(await cartaoDoTopico(t.id, p, qr)), allowedMentions: { users: [i.user.id] } });
     const log = await canalDoLog(guild);
-    const mod = lerEstado().cargos.moderator;
+    // Só admin para cima vê compra (pedido do dono, 30/11/2026): é o Administrator que é chamado, não o Moderator.
+    const mod = lerEstado().cargos.admin;
     const msgLog = log?.isSendable() ? await log.send({ ...cartaoDoLog(t.id, p), allowedMentions: { roles: [] } }).catch(() => null) : null;
     // Relê: o Pix pode ter sido pago (e creditado) entre gravar e aqui.
     PAGAMENTOS.gravar(t.id, { ...(PAGAMENTOS.pegar(t.id) ?? p), abertura: abertura.id, ...(msgLog ? { log: msgLog.id } : {}) });
@@ -508,7 +535,7 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
   if (acao === "ver" && i.isButton()) {
     const p = PAGAMENTOS.pegar(topico);
     if (!p) return void (await i.reply(erro("Não achei esse pagamento."))), true;
-    if (p.usuario !== i.user.id && !ehEquipe(i.member)) return void (await i.reply(erro("Esse pagamento não é seu."))), true;
+    if (p.usuario !== i.user.id && !ehAdmin(i.member)) return void (await i.reply(erro("Esse pagamento não é seu."))), true;
     if (Date.now() - (ultimaConferida.get(topico) ?? 0) < 10_000) return void (await i.reply(erro("Acabei de conferir: espere uns segundinhos e tente de novo."))), true;
     ultimaConferida.set(topico, Date.now());
     await i.deferReply({ flags: MessageFlags.Ephemeral });
@@ -535,7 +562,8 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
   }
 
   // Daqui para baixo: só a equipe.
-  if (!ehEquipe(i.member) && !i.memberPermissions?.has(PermissionFlagsBits.ManageThreads)) {
+  // Só admin para cima (Owner, Administrator): moderador e helper têm "Gerenciar tópicos", então isso não basta.
+  if (!ehAdmin(i.member)) {
     if (i.isRepliable()) await i.reply(erro("Só a equipe confere pagamentos."));
     return true;
   }

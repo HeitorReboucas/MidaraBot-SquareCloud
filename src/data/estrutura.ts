@@ -55,6 +55,11 @@ export interface ExtrasCanal {
   fixar?: boolean;
   /** A staff escolhe a categoria à mão: o montar cria aqui, mas depois não move nem reordena. */
   categoriaLivre?: boolean;
+  /**
+   * Compras com dinheiro real (pedido do dono, 30/11/2026): só Owner e Administrator. No "oculto", só eles veem o canal; no
+   * "ticket", o resto da equipe perde "Gerenciar tópicos" ali (é o que deixa ver tópico privado dos outros).
+   */
+  soAdmin?: boolean;
   /** "Restrito por idade" (+18). O bot só consegue na CRIAÇÃO do canal; depois, nem marcar nem desmarcar (erro 50307). */
   adulto?: boolean;
   /** Canal de RP onde só quem tem este cargo escreve (o dormitório: 🎓 Matriculado(a)). */
@@ -240,7 +245,7 @@ export const CATEGORIAS: Categoria[] = [
   // pagamento abre aqui) e as recompensas de quem impulsiona o servidor (ainda descritas: a proposta está com o dono).
   categoria("loja", "💎", "LOJA", "お店", "leitura", [
     div("loja", "Onyra"),
-    canal("loja_premium", "💎", "loja-premium", "Compre Onyra por Pix (cai na hora) e veja o que ela compra. 📌 Painel nos fixados.", { perfil: "ticket" }),
+    canal("loja_premium", "💎", "loja-premium", "Compre Onyra por Pix (cai na hora) e veja o que ela compra. 📌 Painel nos fixados.", { perfil: "ticket", soAdmin: true }),
     div("loja", "Boosters"),
     // Cada boost vira um cartão aqui (src/sistemas/boosts.ts; o canal de sistema do servidor aponta para cá, só com os avisos de boost).
     canal("boosts", "🚀", "boosts", "Cada boost do servidor aparece aqui. Obrigado a quem impulsiona ♡"),
@@ -318,7 +323,7 @@ export const CATEGORIAS: Categoria[] = [
     canal("staff_denuncias", "🚨", "denúncias", "Avisos de ticket novo (denúncias e suporte) e como tratar."),
     canal("staff_moderacao", "🛡️", "moderação", "Registro de punições e casos em andamento."),
     canal("staff_logs", "📋", "logs", "Toda edição da equipe no jogo: quem, de quem, antes → depois e motivo."),
-    canal("staff_pagamentos", "💳", "pagamentos", "Pedidos de Onyra: aberto, pago ou recusado, com o tópico de cada um."),
+    canal("staff_pagamentos", "💳", "pagamentos", "Pedidos de Onyra: aberto, pago ou recusado, com o tópico de cada um. Só admin para cima.", { soAdmin: true }),
     voz("staff_reuniao", "🔊", "Reunião da Equipe"),
   ]),
 ];

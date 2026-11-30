@@ -31,6 +31,7 @@ import {
   type Role,
 } from "discord.js";
 import { CARGOS, STAFF } from "../src/data/cargos.ts";
+import { CARGOS_DE_ADMIN } from "../src/sistemas/equipe.ts";
 import { ARQUIVO_ESTADO, type Estado } from "../src/data/estado.ts";
 import { CATEGORIAS, MIGRACOES, TODOS_OS_CANAIS, type Canal, type CanalNaCategoria, type Categoria, type Perfil } from "../src/data/estrutura.ts";
 import { mensagensDoCanal, type Ctx, type MensagemFixa } from "../src/mensagens/index.ts";
@@ -213,6 +214,7 @@ try {
     return id;
   };
   const staffIds = STAFF.map(cargo).filter((id): id is string => !!id);
+  const adminIds = CARGOS_DE_ADMIN.map(cargo).filter((id): id is string => !!id);
   const everyone = guild.roles.everyone.id;
   const bot = { id: botUser.id, type: OverwriteType.Member, allow: [P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.AttachFiles, P.EmbedLinks, P.Connect] };
 
@@ -272,7 +274,7 @@ try {
       case "oculto":
         return [
           { id: everyone, type: OverwriteType.Role, deny: [P.ViewChannel] },
-          ...staffIds.map((id) => ({ id, type: OverwriteType.Role, allow: [P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.Connect, P.Speak] })),
+          ...(def?.soAdmin ? adminIds : staffIds).map((id) => ({ id, type: OverwriteType.Role, allow: [P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.Connect, P.Speak] })),
           bot,
         ];
       case "voz":
@@ -281,7 +283,11 @@ try {
         // Não posta no canal nem cria tópico; fala só dentro do tópico privado que o bot abre.
         return [
           { id: everyone, type: OverwriteType.Role, allow: [P.ViewChannel, P.ReadMessageHistory, P.SendMessagesInThreads, P.AttachFiles, P.EmbedLinks], deny: [P.SendMessages, P.CreatePublicThreads, P.CreatePrivateThreads] },
-          ...staffEscreve,
+          ...(def?.soAdmin
+            // Compras: só admin para cima vê os tópicos privados (o resto da equipe perde "Gerenciar tópicos" aqui).
+            ? [...adminIds.map((id) => ({ id, type: OverwriteType.Role, allow: [P.ViewChannel, ...ESCREVER, P.ManageThreads] })),
+              ...staffIds.filter((id) => !adminIds.includes(id)).map((id) => ({ id, type: OverwriteType.Role, deny: [P.ManageThreads] }))]
+            : staffEscreve),
           { ...bot, allow: [...bot.allow, P.CreatePrivateThreads, P.ManageThreads, P.SendMessagesInThreads] },
         ];
       case "forum":

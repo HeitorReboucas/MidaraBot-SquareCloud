@@ -45,3 +45,23 @@ export function pagarConquistas(u: string, conquistas: readonly { id: string; on
     return total;
   });
 }
+
+/** Equipe (/admin premium definir): põe a Onyra num valor exato. Devolve antes e depois. */
+export function definirGemas(u: string, n: number): { antes: number; depois: number } {
+  return transacao(() => {
+    const p = PREMIUM.pegar(u) ?? { gemas: 0 };
+    PREMIUM.gravar(u, { ...p, gemas: n });
+    return { antes: p.gemas, depois: n };
+  });
+}
+
+/** A mesma coleção de pagamentos.ts (quem já comprou): o Pacote Inicial dado pela equipe também conta como o dele. */
+const COMPRADORES = colecao<{ compras: number; inicial?: boolean }>("pagamentos-compradores");
+/** Equipe (/admin premium vale): dá vales; `inicial` marca que a pessoa já tem o Pacote Inicial. */
+export function darVales(u: string, vales: Readonly<Record<string, number>>, inicial = false): Partial<Record<string, number>> {
+  return transacao(() => {
+    somarVales(u, vales);
+    if (inicial) COMPRADORES.gravar(u, { ...(COMPRADORES.pegar(u) ?? { compras: 0 }), inicial: true });
+    return PREMIUM.pegar(u)?.vales ?? {};
+  });
+}
