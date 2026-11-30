@@ -168,8 +168,22 @@ function luzesDo(m: MapaDoCanal, quebrados: ReadonlySet<string>): Luz[] {
 }
 
 /** A cena na hora: de dia como é; à tarde e à noite tingida, com as poças de luz devolvendo a cor (morna) por baixo. */
-async function naHora(cena: Buffer, periodo: PeriodoDoDia, luzes: readonly Luz[], interior: boolean): Promise<Buffer> {
-  if (periodo === "dia" || interior) return cena;
+/** Num interior com `fora`: a cena da noite só nas casas de fora (borda esfumada); o salão fica como de dia. */
+async function naHoraDoMapa(cena: Buffer, periodo: PeriodoDoDia, luzes: readonly Luz[], m: MapaDoCanal): Promise<Buffer> {
+  if (!m.interior) return naHora(cena, periodo, luzes);
+  if (periodo === "dia" || !m.fora) return cena;
+  const W = LARGURA_DO_MAPA, H = ALTURA_DO_MAPA;
+  const r = m.fora.flatMap((l, lin) => [...l].map((c, col) => (c === "x" ? `<rect x="${col * CASA}" y="${lin * CASA}" width="${CASA}" height="${CASA}" fill="#fff"/>` : ""))).join("");
+  const um = { raw: { width: W, height: H, channels: 1 as const } };
+  const mascara = await sharp(Buffer.from(`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#000"/>${r}</svg>`))
+    .extractChannel(0).blur(CASA * 0.18).toColourspace("b-w").raw().toBuffer();
+  const noite = await sharp(await naHora(cena, periodo, luzes)).ensureAlpha().raw().toBuffer();
+  for (let i = 0; i < W * H; i++) noite[i * 4 + 3] = mascara[i]!;
+  return sharp(cena).composite([{ input: await sharp(noite, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer() }]).png().toBuffer();
+}
+
+async function naHora(cena: Buffer, periodo: PeriodoDoDia, luzes: readonly Luz[]): Promise<Buffer> {
+  if (periodo === "dia") return cena;
   const escura = await tingir(cena, periodo);
   if (!luzes.length) return escura;
   const forca = periodo === "noite" ? 1 : 0.45;
@@ -305,7 +319,7 @@ export async function desenharMapa(v: VistaDoMapa): Promise<Buffer> {
   // A cena: chão + objetos, depois a hora.
   const cima = v.mapa.pintado ? await remendosQuebrados(v.mapa, quebrados) : await objetos(v.mapa, quebrados);
   const cena = await sharp(await chao(v.mapa)).composite(cima).png().toBuffer();
-  const mapa = await naHora(cena, v.periodo, luzesDo(v.mapa, quebrados), v.mapa.interior);
+  const mapa = await naHoraDoMapa(cena, v.periodo, luzesDo(v.mapa, quebrados), v.mapa);
 
   // Moldura: o mapa num cartão de cantos redondos com borda branca.
   const x0 = PAD + MARGEM + 6, y0 = fim + 18 + MARGEM;
