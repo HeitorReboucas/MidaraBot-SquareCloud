@@ -163,7 +163,7 @@ export const EMPRESAS: readonly Empresa[] = [
   // Acessórios (pedido do dono, 26/11/2026): moda, tecnologia e luxo vendem acessórios; a lavanderia limpa.
   empresa("boutique", "Boutique Harajuku", "👗", "comercio", "tokyo_boutique-harajuku", "social", "Moda de Harajuku, vitrine nova toda semana.", ["Vendedor(a)", "Estilista", "Consultor(a) de imagem@t", "Gerente", "Dono(a) (CEO)"]),
   empresa("games", "Games de Akihabara", "🎮", "comercio", "tokyo_games-de-akihabara", "destreza", "Consoles, peças e equipamento de quem trabalha com as mãos.", ["Atendente", "Técnico(a) de montagem@t", "Gerente", "Dono(a) (CEO)"]),
-  empresa("galeria", "Galeria Midōsuji", "💎", "comercio", "osaka_avenida-midosuji", "social", "As grifes de luxo da avenida, peça por peça.", ["Vendedor(a)", "Consultor(a) de luxo", "Gerente da galeria", "Diretor(a) (CEO)"]),
+  empresa("galeria", "Galeria Midōsuji", "♦️", "comercio", "osaka_avenida-midosuji", "social", "As grifes de luxo da avenida, peça por peça.", ["Vendedor(a)", "Consultor(a) de luxo", "Gerente da galeria", "Diretor(a) (CEO)"]),
   empresa("lavanderia", "Lavanderia Bolhas", "🧺", "comercio", "hanazono_lavanderia-bolhas", "destreza", "Máquinas girando e acessórios como novos.", ["Atendente", "Passador(a)", "Gerente", "Dono(a) (CEO)"]),
   empresa("brinquedos", "Brinquedos Kuma", "🧸", "comercio", "osaka_brinquedos-kuma", "social", "Prateleiras coloridas e ursos de todos os tamanhos.", ["Repositor(a)", "Vendedor(a)", "Gerente", "Dono(a) (CEO)"]),
   // ---- Lazer (pedido do dono, 29/11/2026): os 12 lugares de lazer viram empresas; a entrada vai para o caixa (70%, como as lojas) ----

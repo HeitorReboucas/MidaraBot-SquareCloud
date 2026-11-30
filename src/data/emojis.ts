@@ -107,7 +107,9 @@ export const EMOJIS: Record<string, readonly string[]> = {
   borboleta: ["🦋"],
   novidade: ["🆕"],
   espiral: ["🌀"],
-  diamante: ["💎"],
+  // O 💎 é da Onyra desde 30/11/2026 (pedido do dono: o copinho rosa); o diamante (Galeria, Luxo, Patrimônio, nível 35) é o ♦️ (o 💠 já é o anel de prata).
+  diamante: ["♦️"],
+  onyra: ["💎"],
 
   // Lotes 7 e 8 (25/11/2026): um ícone por LUGAR nos tipos mais misturados (pedido do
   // dono; desfaz o "um por tipo" em lazer, serviços, comida, doces e lojas). O ícone do

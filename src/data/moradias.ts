@@ -54,7 +54,7 @@ export const MORADIAS: Record<TipoDeMoradia, DefinicaoDeMoradia> = {
 export const QUALIDADES: Record<Qualidade, { nome: string; emoji: string; fator: number }> = {
   simples: { nome: "Simples", emoji: "🪴", fator: 1 },
   confortavel: { nome: "Confortável", emoji: "🛋️", fator: 2 },
-  luxo: { nome: "Luxo", emoji: "💎", fator: 4 },
+  luxo: { nome: "Luxo", emoji: "♦️", fator: 4 },
 };
 
 export const TIPOS = Object.keys(MORADIAS) as TipoDeMoradia[];

@@ -168,7 +168,7 @@ export const TITULOS = [
   { nivel: 5, emoji: "🌷", nome: "Morador(a)" },
   { nivel: 10, emoji: "🌸", nome: "Rosto Conhecido" },
   { nivel: 20, emoji: "🦋", nome: "Veterano(a)" },
-  { nivel: 35, emoji: "💎", nome: "Lenda da Cidade" },
+  { nivel: 35, emoji: "♦️", nome: "Lenda da Cidade" },
   { nivel: 50, emoji: "👑", nome: "Patrimônio de Midara" },
 ] as const;
 export const tituloDe = (nivel: number) => [...TITULOS].reverse().find((t) => nivel >= t.nivel)!;

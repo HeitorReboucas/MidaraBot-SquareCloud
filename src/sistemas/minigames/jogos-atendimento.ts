@@ -265,13 +265,13 @@ const boutique = pedidoDoJeitoDele({
   ],
 });
 
-// ---------------- 💎 Galeria Midōsuji ----------------
+// ---------------- ♦️ Galeria Midōsuji ----------------
 
 const galeria = pedidoDoJeitoDele({
   nome: "Cliente VIP", instrucao: "Atenda a cliente VIP: a peça, o metal e a embalagem certos para o que ela contou (veja as notas).",
-  abre: "Boa noite. Vim buscar um presente especial.", servir: ["Entregar a peça", "💎"], cena: { emoji: "💎", quadro: "Coleção Midōsuji", cor: "#9F86D9", cenario: "joalheria" },
+  abre: "Boa noite. Vim buscar um presente especial.", servir: ["Entregar a peça", "♦️"], cena: { emoji: "♦️", quadro: "Coleção Midōsuji", cor: "#9F86D9", cenario: "joalheria" },
   campos: [
-    { chave: "joia", espera: "💎 Peça", principal: true, diz: umDe, opcoes: [
+    { chave: "joia", espera: "♦️ Peça", principal: true, diz: umDe, opcoes: [
       { nome: "Colar", nota: "Para vestido decotado", frases: ["É para usar com um vestido decotado."] },
       { nome: "Anel", nota: "Pedido de casamento", frases: ["Vou pedir minha namorada em casamento!"] },
       { nome: "Pulseira", art: "uma" },

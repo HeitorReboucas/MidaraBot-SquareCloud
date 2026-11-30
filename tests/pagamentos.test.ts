@@ -95,3 +95,31 @@ test("boosts: cada aviso soma um; parar de impulsionar zera os ativos e guarda o
   assert.equal(parou.total, 2);
   assert.equal(parou.desde, null);
 });
+
+test("detalhes da loja: todas as telas cabem no container e os menus no limite do Discord", async () => {
+  const { medirV2, foraDosLimitesV2 } = await import("../src/ui/container.ts");
+  const L = await import("../src/sistemas/loja-detalhes.ts");
+  const { DESTINOS } = await import("../src/data/destinos.ts");
+  const { CATEGORIAS_DE_DOTE } = await import("../src/data/dotes.ts");
+  const clique = (customId: string, valor?: string) => {
+    let resposta: { components: unknown[] } | null = null;
+    return {
+      i: {
+        customId, values: valor ? [valor] : [], isButton: () => !valor, isStringSelectMenu: () => Boolean(valor),
+        message: { flags: { has: () => true } }, deferUpdate: async () => {}, deferReply: async () => {},
+        editReply: async (p: { components: unknown[] }) => { resposta = p; },
+      },
+      resposta: () => resposta!,
+    };
+  };
+  const casos: [string, string?][] = [
+    ...L.ASSUNTOS.map((a) => ["lojad:menu", a.valor] as [string, string]),
+    ["lojad:d", DESTINOS[0]!.chave], ["lojad:d:2", DESTINOS[DESTINOS.length - 1]!.chave],
+    ...Object.keys(CATEGORIAS_DE_DOTE).map((c) => ["lojad:c", c] as [string, string]),
+  ];
+  for (const [id, valor] of casos) {
+    const c = clique(id, valor);
+    assert.ok(await L.tratarLojaDetalhes(c.i as never));
+    assert.deepEqual(foraDosLimitesV2(medirV2(c.resposta().components as never)), [], `${id} ${valor}`);
+  }
+});

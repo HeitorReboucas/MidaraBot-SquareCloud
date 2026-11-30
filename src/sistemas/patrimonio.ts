@@ -30,7 +30,7 @@ import { NIVEL_MAX, nivelDe, progressoDe, tituloDe } from "./progresso.ts";
 import { MODELOS, parado, veiculosDe } from "./viagem.ts";
 import { botaoDoVeiculo } from "./viagem-telas.ts";
 
-export const EMOJI_PATRIMONIO = "💎";
+export const EMOJI_PATRIMONIO = "♦️";
 const num = (n: number) => n.toLocaleString("pt-BR");
 const dataHora = (ms: number) =>
   new Date(ms).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
