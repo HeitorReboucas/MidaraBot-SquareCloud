@@ -639,6 +639,12 @@ Já funcionam (24/11/2026):
   potencial de um atributo 400 (MAIS caro que o geral: a pessoa escolhe qual; pedido do dono, 30/11/2026). O texto de cada roll e item diz
   exatamente o que faz (com a duração). O resultado fica **pendente** e a pessoa escolhe (decisão do dono): novo ou atual; atributo acima do potencial
   novo desce e os pontos que sobram voltam livres. Guia 💎 no grupo Personagem.
+  **Navegação do /premium** (pedido do dono, 30/11/2026: "muito botão", "girar de novo", "tudo gacha com animação"): uma **central** em
+  imagem (folheto: Raça, Potencial, Destinos, Dotes, Bilhetes, Comprar Onyra; vales e saldo nos chips) com 2 fileiras de botões; cada
+  seção (`telaSecao`: raça com as cartinhas, potencial com hoje/potencial/faixa, bilhetes com o que tem e ⏫ Ativar) tem só os botões
+  dela e o ↩️ Premium; depois de escolher o resultado (ou comprar), volta para a seção com o **🔁 Girar de novo** na frente. Toda roleta
+  tem **revelação em GIF** (`animarRevelacao`): raça (cor pela raridade), potencial (cor pela sorte), Caixa de Dotes (cor pelo custo) e o
+  **pacote de 10 Destinos** (`animarPacote`: as 10 viram uma a uma, a melhor por último). Destinos e Dotes têm o botão 💎 Premium.
   **Conquistas dão Onyra** (pedido do dono, 27/11/2026; `ONYRA_DAS_CONQUISTAS` em missoes.ts, carteira em `src/sistemas/onyra.ts`): pela
   dificuldade (dias até ela; topo de escada 200, nível 50 = 250) e pelos gastos (CEO, mansão, milhão 300); tudo ≈ 7.840. Paga **uma vez
   por pessoa, para sempre** (`pagas`, na coleção protegida: reset e troca não pagam de novo); as já ganhas foram pagas ao ligar

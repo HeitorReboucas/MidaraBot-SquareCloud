@@ -21,7 +21,7 @@ import {
 import { ATRIBUTOS } from "../data/racas.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, rodape, texto, type Filho, type Payload, type TipoAviso } from "../ui/container.ts";
 import {
-  animarRevelacao, desenharArquivoDoDestino, desenharCartaDoDestino, desenharEscolhaDoDestino, desenharVitrineDoDestino,
+  animarPacote, animarRevelacao, desenharArquivoDoDestino, desenharCartaDoDestino, desenharEscolhaDoDestino, desenharVitrineDoDestino,
 } from "../ui/destino-imagem.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import {
@@ -164,6 +164,8 @@ export async function telaDestinos(u: string, cor: number, recado?: Recado): Pro
       botao({ id: "dest:meu", rotulo: "Meu Destino", emoji: "📜" }),
       botao({ id: "dest:arq", rotulo: "Arquivo", emoji: "📚" }),
       botao({ id: "dest:frag", rotulo: `Fragmentos ${c.fragmentos}/${FRAGMENTOS_POR_ROLL} → roll`, emoji: "🔹", estilo: c.fragmentos >= FRAGMENTOS_POR_ROLL ? ButtonStyle.Success : ButtonStyle.Secondary, desativado: c.fragmentos < FRAGMENTOS_POR_ROLL }),
+      // Quem veio do /premium volta para lá (pedido do dono, 30/11/2026: melhorar a navegação do premium).
+      botao({ id: "prem:inicio", rotulo: "Premium", emoji: "💎" }),
       voltarAoPerfil(u),
     ),
     rodape("Rolls grátis: níveis 10 a 50, marcos grandes e cada 4 semanas de missões ・ o resultado espera 24 h pela sua escolha", "fofo", u),
@@ -316,6 +318,8 @@ async function telaArquivo(u: string, cor: number, recado?: Recado): Promise<Pay
 /** A revelação em GIF de um Destino (Raro para cima; Incomum vira a carta parada). null = sem animação. */
 export async function revelacaoDe(lista: readonly Destino[], antes = "O destino está se escrevendo..."): Promise<Buffer | null> {
   const r = melhorRaridade(lista);
+  // Pacote de 10: as 10 cartas viram uma a uma, a melhor por último (pedido do dono, 30/11/2026).
+  if (lista.length > 1) return animarPacote(lista.map(naTela), lista.findIndex((d) => d.raridade === r), "Dez estrelas caindo...");
   if (r === "incomum") return null;
   const melhor = lista.find((d) => d.raridade === r)!;
   return animarRevelacao({ ...naTela(melhor), antes, titulo: `${RARIDADES[r].nome.toUpperCase()}!`, sub: melhor.nome });

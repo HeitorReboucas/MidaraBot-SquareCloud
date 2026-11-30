@@ -11,16 +11,25 @@
 //
 // IDs: prem:abrir | prem:r:<raca|potencial|atributo> | prem:attr (menu do atributo) | prem:d:<novo|atual>
 
-import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, ContainerBuilder, MessageFlags, type Interaction } from "discord.js";
+import { desenharFolheto, type Folheto } from "../ui/folheto-imagem.ts";
+import { animarRevelacao } from "../ui/destino-imagem.ts";
+import { botaoDoGuia } from "../guias/atalho.ts";
+import { PRECO_DO_PACOTE, PRECO_DO_ROLL, ROLLS_NO_PACOTE } from "../data/destinos.ts";
+import { CAIXAS_POR_SEMANA, PRECO_DA_CAIXA } from "../data/dotes.ts";
+import { destinoDe } from "./destino.ts";
+import { caixasNaSemana } from "./dotes.ts";
+import { ativarImpulso, impulsoAte } from "./impulsos.ts";
+import { imagemDasRacasDaLoja } from "./carta-da-raca.ts";
 import { colecao, transacao } from "../data/banco.ts";
 import {
-  ATRIBUTOS, RACAS, faixaDoPotencial, racaPorChave, rolar, rolarPotencial, sortearRaca,
+  ATRIBUTOS, POTENCIAL_X, RACAS, faixaDoPotencial, racaPorChave, rolar, rolarPotencial, sortearRaca,
   type Atributos, type ChaveAtributo, type ChaveRaca, type Raca, type Sorte,
 } from "../data/racas.ts";
-import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, menu, rodape, texto, type Payload, type TipoAviso } from "../ui/container.ts";
+import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, menu, rodape, texto, type Filho, type Payload, type TipoAviso } from "../ui/container.ts";
 import { HORAS_DO_BILHETE, itemPorId } from "../data/itens.ts";
-import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
-import { linhaDaLoja, telaDosPacotes } from "./pagamentos.ts";
+import { MOCHILAS, acharItem, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
+import { PACOTE_INICIAL, jaComprouInicial, telaDosPacotes } from "./pagamentos.ts";
 import { boostsQueContam, descontoDosBoosts } from "./boosts.ts";
 import { desenharLojaPremium, desenharResultadoPremium, type Raridade } from "../ui/premium-imagem.ts";
 import { aplicarPotencial } from "./ficha/analise.ts";
@@ -286,53 +295,195 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
     ], { anexos: [webp(img, "premium.webp")], efemera: true, modulo: "premium" });
   }
 
-  const podeRaca = nivel <= NIVEL_MAX_DA_RACA;
-  const vale = (k: string) => p.vales?.[k] ?? 0;
-  const trava = (k: Produto) => !f ? "precisa de ficha aprovada"
-    : ehRaca(k) && !podeRaca ? `só até o nível ${NIVEL_MAX_DA_RACA}`
-      : !vale(k) && p.gemas < PRODUTOS[k].preco ? `faltam ${(PRODUTOS[k].preco - p.gemas).toLocaleString("pt-BR")} Onyra` : null;
-  const ch = chancesDoPremium();
-  const img = await desenharLojaPremium(COR.personagens, {
-    gemas: p.gemas,
-    produtos: (Object.keys(PRODUTOS) as Produto[]).map((k) => ({
-      ...PRODUTOS[k], trava: trava(k),
-    })),
-    chances: RACAS.filter((r) => r.chave in ch).map((r) => ({ ...racaNaTela(r), comum: r.chance, premium: ch[r.chave]! })),
-    personagem: f && raca ? {
-      nome: f.nome, foto: caminhoDaImagem(f.aparencia), raca: racaNaTela(raca), nivel,
-      potencial: ATRIBUTOS.map((a) => ({ emoji: a.emoji, nome: a.nome, valor: f.potencial[a.chave] })),
-    } : null,
-    rodape: RODAPE_DA_LOJA,
-    subDasChances: `roll comum → Roll premium ・ raça só até o nível ${NIVEL_MAX_DA_RACA}`,
-  });
-  const botoes = (Object.keys(PRODUTOS) as Produto[]).filter((k) => k !== "atributo").map((k) => botao({
-    id: `prem:r:${k}`, emoji: vale(k) ? PRODUTOS[k].emoji : "💎", rotulo: vale(k) ? `${PRODUTOS[k].nome} ・ 🎁 vale (${vale(k)})` : `${PRODUTOS[k].nome} ・ ${PRODUTOS[k].preco}`,
-    estilo: vale(k) ? ButtonStyle.Success : ButtonStyle.Primary, desativado: !f || (!vale(k) && p.gemas < PRODUTOS[k].preco) || (ehRaca(k) && !podeRaca),
-  }));
-  // 🌠 Destinos (destino-telas.ts): os rolls de Destino também são com Onyra.
-  botoes.push(botao({ id: "dest:inicio", emoji: "🌠", rotulo: "Destinos", estilo: ButtonStyle.Success, desativado: !f }));
+  return telaCentral(u, recado);
+}
+
+// ---------------- A navegação (pedido do dono, 30/11/2026: "muito botão", "girar de novo", "melhore a navegação") ----------------
+//
+//   💎 Central: uma imagem com os 6 blocos (Raça, Potencial, Destinos, Dotes, Bilhetes, Comprar Onyra) e 2 fileiras de botões.
+//   🧬 Raça / 🎲 Potencial / 🎫 Bilhetes: a seção com a sua imagem, só os botões dela e o ↩️ Premium. Depois de escolher o
+//   resultado (ou comprar um bilhete), a pessoa volta para a seção com o 🔁 Girar de novo na frente.
+//   Destinos e Dotes abrem as telas deles (dest:inicio, dote:ver).
+
+export type Secao = "raca" | "pot" | "bil";
+/** O que o 🔁 Girar de novo repete: um produto, o roll de um atributo ("atributo:corpo") ou um bilhete ("item:impulso_xp"). */
+type DeNovo = string;
+const n = (x: number) => x.toLocaleString("pt-BR");
+const ONYRA = (x: number) => `${n(x)} Onyra`;
+const voltarAoPremium = () => botao({ id: "prem:inicio", rotulo: "Premium", emoji: "↩️" });
+const secaoDo = (tipo: Produto): Secao => (ehRaca(tipo) ? "raca" : "pot");
+
+async function comFolheto(f: Folheto, alt: string, filhos: readonly Filho[], recado?: { tipo: TipoAviso; frase: string }): Promise<Payload> {
+  const png = await desenharFolheto(COR.personagens, f);
   return cartao("personagens", [
-    imagem("attachment://premium.webp", `Premium: você tem ${p.gemas} Onyra. Chances do Roll premium (comum → premium): ${textoDasChances().replace(/\*\*/g, "")}`.slice(0, 1000)),
+    imagem("attachment://premium.webp", alt.slice(0, 1000)),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    Object.values(p.vales ?? {}).some((x) => (x ?? 0) > 0)
-      ? aviso("info", `🎁 Vales do Pacote Inicial: ${Object.entries(p.vales ?? {}).filter(([, x]) => (x ?? 0) > 0).map(([k, x]) => `${x}× ${(PRODUTOS as Record<string, { nome: string }>)[k]?.nome ?? itemPorId(k)?.nome ?? k}`).join(", ")}. Os botões verdes usam o vale no lugar da Onyra.`)
-      : null,
-    rodape("Obrigado por apoiar o servidor!", "fofo", u),
-    divisoria(),
-    linha(...botoes),
-    linha(...Object.entries(ITENS_DA_LOJA).map(([id, preco]) => botao({
-      id: `prem:item:${id}`, emoji: vale(id) ? itemPorId(id)!.emoji : "💎", rotulo: vale(id) ? `${itemPorId(id)!.nome} ・ 🎁 vale (${vale(id)})` : `${itemPorId(id)!.nome} ・ ${preco}`,
-      estilo: vale(id) ? ButtonStyle.Success : ButtonStyle.Secondary, desativado: !f || (!vale(id) && p.gemas < preco),
-    }))),
-    linhaDaLoja(),
-    texto(`-# ⏫ Os bilhetes vão para a mochila: ative quando quiser (🔮 Especiais → ⏫ Ativar). Cada um vale ${HORAS_DO_BILHETE} h; ativar outro igual soma mais ${HORAS_DO_BILHETE} h.`),
-    f && p.gemas >= PRODUTOS.atributo.preco
-      ? menu("prem:attr", `🎯 Roll de potencial(Único Atributo) (${PRODUTOS.atributo.preco} Onyra): escolha qual`, ATRIBUTOS.map((at) => ({
-        valor: at.chave, rotulo: `${at.nome} (hoje ${f.potencial[at.chave]})`, emoji: at.emoji,
-        descricao: `Sorteia de ${faixaDoPotencial(raca!.inicial[at.chave]).join(" a ")}`,
-      })))
-      : null,
-  ], { anexos: [webp(img, "premium.webp")], efemera: true, modulo: "premium" });
+    ...filhos,
+  ], { anexos: [webp(png, "premium.webp")], efemera: true, modulo: "premium" });
+}
+
+/** 💎 A central: os 6 blocos e o que cada um tem de importante para ESTA pessoa. */
+async function telaCentral(u: string, recado?: { tipo: TipoAviso; frase: string }): Promise<Payload> {
+  const f = FICHAS.pegar(u);
+  const p = PREMIUM.pegar(u) ?? { gemas: 0 };
+  const raca = racaPorChave(f?.raca);
+  const nivel = nivelDe(progressoDe(u).xp).nivel;
+  const vales = Object.values(p.vales ?? {}).reduce((s: number, x) => s + (x ?? 0), 0);
+  const dest = f ? destinoDe(u) : null;
+  const caixas = f ? caixasNaSemana(u) : 0;
+  const naMochila = (id: string) => { const it = itemPorId(id); const x = it ? acharItem(mochilaDe(u), it.nome) : null; return x?.qtd ?? 0; };
+  const valeDe = (k: string) => (p.vales?.[k] ? `vale (${p.vales[k]})` : undefined);
+  const f_: Folheto = {
+    emoji: "💎", titulo: "Premium", sub: f ? `${f.nome} ・ ${raca?.emoji ?? ""} ${raca?.nome ?? ""} ・ nível ${nivel}` : "os rolls são do personagem: primeiro, a ficha aprovada",
+    chips: [...(vales ? [{ emoji: "🎁", texto: `${vales} vale(s)` }] : []), { emoji: "💎", texto: ONYRA(p.gemas) }],
+    colunas: 3,
+    caixas: [
+      { emoji: "🧬", titulo: "Raça", cor: "#B48CFF", linhas: [
+        { emoji: PRODUTOS.raca.emoji, texto: PRODUTOS.raca.nome, destaque: valeDe("raca") ?? ONYRA(PRODUTOS.raca.preco) },
+        { emoji: PRODUTOS.raca_premium.emoji, texto: PRODUTOS.raca_premium.nome, destaque: valeDe("raca_premium") ?? ONYRA(PRODUTOS.raca_premium.preco) },
+      ], nota: f && nivel > NIVEL_MAX_DA_RACA ? `Fechado: a raça só troca até o nível ${NIVEL_MAX_DA_RACA}.` : `Raça nova e o potencial dela; até o nível ${NIVEL_MAX_DA_RACA}.` },
+      { emoji: "🎲", titulo: "Potencial", cor: "#7FB8FF", linhas: [
+        { emoji: PRODUTOS.potencial.emoji, texto: "Os 4 atributos", destaque: valeDe("potencial") ?? ONYRA(PRODUTOS.potencial.preco) },
+        { emoji: PRODUTOS.atributo.emoji, texto: "Um à sua escolha", destaque: valeDe("atributo") ?? ONYRA(PRODUTOS.atributo.preco) },
+      ], nota: f ? `O seu potencial soma ${somaDe(f.potencial)}.` : "O máximo de cada atributo." },
+      { emoji: "🌠", titulo: "Destinos", cor: "#FFC46E", linhas: [
+        { emoji: "🔮", texto: "1 roll", destaque: ONYRA(PRECO_DO_ROLL) },
+        { emoji: "🔮", texto: `${ROLLS_NO_PACOTE} rolls`, destaque: ONYRA(PRECO_DO_PACOTE) },
+      ], nota: dest ? `Seu Destino: ${dest.nome}.` : "O poder grande do personagem." },
+      { emoji: "🧩", titulo: "Dotes", cor: "#8FE3B0", linhas: [
+        { emoji: "🎁", texto: "Caixa de Dotes", destaque: ONYRA(PRECO_DA_CAIXA) },
+      ], nota: f ? `${caixas} de ${CAIXAS_POR_SEMANA} caixas nesta semana.` : `Até ${CAIXAS_POR_SEMANA} caixas por semana.` },
+      { emoji: "🎫", titulo: "Bilhetes 2×", cor: "#FF8FB8", linhas: Object.entries(ITENS_DA_LOJA).map(([id, preco]) => ({
+        emoji: itemPorId(id)?.emoji, texto: itemPorId(id)?.nome.replace("Bilhete ", "") ?? id, destaque: valeDe(id) ?? ONYRA(preco),
+      })), nota: f ? `${HORAS_DO_BILHETE} h cada ・ na mochila: ${Object.keys(ITENS_DA_LOJA).reduce((s, id) => s + naMochila(id), 0)}.` : `${HORAS_DO_BILHETE} h cada, você ativa quando quiser.` },
+      { emoji: "💳", titulo: "Comprar Onyra", cor: "#A996E0", linhas: [
+        { emoji: "⚡", texto: "Pix na hora, cai sozinho" },
+        { emoji: "🎁", texto: "Pacote Inicial", destaque: jaComprouInicial(u) ? "já levou" : PACOTE_INICIAL.preco },
+      ], nota: "Também: missões, conquistas e boost." },
+    ],
+  };
+  return comFolheto(f_, `Premium: ${n(p.gemas)} Onyra${vales ? `, ${vales} vale(s)` : ""}. Raça, Potencial, Destinos, Dotes, Bilhetes e Comprar Onyra.`, [
+    linha(
+      botao({ id: "prem:sec:raca", rotulo: "Raça", emoji: "🧬", desativado: !f }),
+      botao({ id: "prem:sec:pot", rotulo: "Potencial", emoji: "🎲", desativado: !f }),
+      botao({ id: "dest:inicio", rotulo: "Destinos", emoji: "🌠", desativado: !f }),
+      botao({ id: "dote:ver", rotulo: "Dotes", emoji: "🧩", desativado: !f }),
+      botao({ id: "prem:sec:bil", rotulo: "Bilhetes", emoji: "🎫", desativado: !f }),
+    ),
+    linha(
+      botao({ id: "prem:loja", rotulo: "Comprar Onyra", emoji: "💳", estilo: ButtonStyle.Success }),
+      botaoDoGuia("premium", "prem:inicio"),
+    ),
+  ], recado);
+}
+
+/** Uma seção (Raça, Potencial ou Bilhetes), com o 🔁 Girar de novo na frente quando a pessoa acabou de rolar/comprar. */
+export async function telaSecao(u: string, secao: Secao, recado?: { tipo: TipoAviso; frase: string }, deNovo?: DeNovo): Promise<Payload> {
+  const f = FICHAS.pegar(u);
+  const raca = racaPorChave(f?.raca);
+  if (!f || !raca) return telaCentral(u, recado ?? { tipo: "erro", frase: "Os rolls são do personagem: você precisa de ficha aprovada." });
+  const p = PREMIUM.pegar(u) ?? { gemas: 0 };
+  const nivel = nivelDe(progressoDe(u).xp).nivel;
+  const vale = (k: string) => p.vales?.[k] ?? 0;
+  const pode = (k: Produto) => (vale(k) > 0 || p.gemas >= PRODUTOS[k].preco) && !(ehRaca(k) && nivel > NIVEL_MAX_DA_RACA);
+  const precoDo = (k: Produto) => (vale(k) ? `vale (${vale(k)})` : ONYRA(PRODUTOS[k].preco));
+  const botaoDo = (k: Produto) => botao({
+    id: `prem:r:${k}`, emoji: deNovo === k ? "🔁" : PRODUTOS[k].emoji, rotulo: deNovo === k ? `Girar de novo ・ ${precoDo(k)}` : `${PRODUTOS[k].nome} ・ ${precoDo(k)}`,
+    estilo: deNovo === k ? ButtonStyle.Success : ButtonStyle.Primary, desativado: !pode(k),
+  });
+
+  if (secao === "raca") {
+    const sub = `Você é ${raca.nome} ・ nível ${nivel}${nivel > NIVEL_MAX_DA_RACA ? ` (a raça só troca até o ${NIVEL_MAX_DA_RACA})` : ` ・ troca até o nível ${NIVEL_MAX_DA_RACA}`} ・ ${ONYRA(p.gemas)}`;
+    const png = await imagemDasRacasDaLoja(COR.personagens, "Rolls de raça", sub, chancesDoPremium());
+    const ordem: Produto[] = deNovo === "raca_premium" ? ["raca_premium", "raca"] : ["raca", "raca_premium"];
+    return cartao("personagens", [
+      imagem("attachment://premium.webp", `Rolls de raça. Chances (comum → premium): ${textoDasChances().replace(/\*\*/g, "")}`.slice(0, 1000)),
+      recado ? aviso(recado.tipo, recado.frase) : null,
+      linha(...ordem.map(botaoDo), voltarAoPremium()),
+    ], { anexos: [webp(png, "premium.webp")], efemera: true, modulo: "premium" });
+  }
+
+  if (secao === "pot") {
+    const so = deNovo?.startsWith("atributo:") ? deNovo.slice(9) : null;
+    const at = so ? ATRIBUTOS.find((a) => a.chave === so) : undefined;
+    const folheto: Folheto = {
+      emoji: "🎲", titulo: "Rolls de potencial", sub: `${raca.emoji} ${raca.nome} ・ o potencial é o máximo de cada atributo, entre o inicial e ${POTENCIAL_X}×`,
+      chips: [{ emoji: "💎", texto: ONYRA(p.gemas) }], colunas: 4,
+      caixas: ATRIBUTOS.map((a) => {
+        const [min, max] = faixaDoPotencial(raca.inicial[a.chave]);
+        return { emoji: a.emoji, titulo: a.nome, linhas: [
+          { emoji: "📍", texto: "Hoje", destaque: String(f.atributos[a.chave]) },
+          { emoji: "⭐", texto: "Potencial", destaque: String(f.potencial[a.chave]) },
+          { emoji: "🎯", texto: "A faixa", destaque: `${min} a ${max}` },
+        ], nota: f.potencial[a.chave] >= max ? "Já no máximo da raça." : `Pode subir até ${max}.` };
+      }),
+    };
+    return comFolheto(folheto, `Potencial de ${f.nome}: ${ATRIBUTOS.map((a) => `${a.nome} ${f.atributos[a.chave]}/${f.potencial[a.chave]}`).join(", ")}.`, [
+      at && pode("atributo")
+        ? linha(botao({ id: `prem:ra:${at.chave}`, emoji: "🔁", rotulo: `Girar de novo: ${at.nome} ・ ${vale("atributo") ? `vale (${vale("atributo")})` : ONYRA(PRODUTOS.atributo.preco)}`, estilo: ButtonStyle.Success }))
+        : null,
+      linha(botaoDo("potencial"), voltarAoPremium()),
+      pode("atributo")
+        ? menu("prem:attr", `🎯 ${PRODUTOS.atributo.nome} (${vale("atributo") ? "vale" : ONYRA(PRODUTOS.atributo.preco)}): qual?`, ATRIBUTOS.map((a) => ({
+          valor: a.chave, rotulo: `${a.nome} (hoje ${f.potencial[a.chave]})`, emoji: a.emoji,
+          descricao: `Sorteia de ${faixaDoPotencial(raca.inicial[a.chave]).join(" a ")}`,
+        })))
+        : null,
+    ], recado);
+  }
+
+  // 🎫 Bilhetes: o que tem na mochila, o que está ligado e comprar (o 🔁 compra outro igual).
+  const m = mochilaDe(u);
+  const agora = Date.now();
+  const folheto: Folheto = {
+    emoji: "🎫", titulo: "Bilhetes 2×", sub: `${HORAS_DO_BILHETE} h cada ・ vão para a mochila e você ativa quando quiser`, chips: [{ emoji: "💎", texto: ONYRA(p.gemas) }], colunas: 2,
+    caixas: Object.entries(ITENS_DA_LOJA).map(([id, preco], k) => {
+      const it = itemPorId(id)!;
+      const ate = it.impulso ? impulsoAte(u, it.impulso, agora) : null;
+      return { emoji: it.emoji, titulo: it.nome, direita: vale(id) ? `vale (${vale(id)})` : ONYRA(preco), cor: k ? "#8FE3B0" : "#FFC46E", linhas: [
+        { emoji: "🎒", texto: "Na mochila", destaque: String(acharItem(m, it.nome)?.qtd ?? 0) },
+        { emoji: "⏫", texto: "Ligado agora", destaque: ate ? `até ${new Date(ate).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}` : "não" },
+      ], nota: it.efeito };
+    }),
+  };
+  const ids = Object.keys(ITENS_DA_LOJA);
+  const ordem = deNovo?.startsWith("item:") ? [deNovo.slice(5), ...ids.filter((x) => x !== deNovo.slice(5))] : ids;
+  return comFolheto(folheto, Object.entries(ITENS_DA_LOJA).map(([id, preco]) => `${itemPorId(id)?.nome} (${preco} Onyra): ${itemPorId(id)?.efeito}`).join(" "), [
+    linha(...ordem.map((id) => {
+      const it = itemPorId(id)!;
+      const de = deNovo === `item:${id}`;
+      return botao({
+        id: `prem:item:${id}`, emoji: de ? "🔁" : it.emoji, rotulo: `${de ? "Comprar outro" : it.nome} ・ ${vale(id) ? `vale (${vale(id)})` : ONYRA(ITENS_DA_LOJA[id]!)}`,
+        estilo: de ? ButtonStyle.Success : ButtonStyle.Primary, desativado: !vale(id) && p.gemas < ITENS_DA_LOJA[id]!,
+      });
+    }), voltarAoPremium()),
+    // Ativar direto daqui (o mesmo ⏫ da mochila).
+    ids.some((id) => acharItem(m, itemPorId(id)!.nome)) ? linha(...ids.filter((id) => acharItem(m, itemPorId(id)!.nome)).map((id) =>
+      botao({ id: `prem:at:${id}`, emoji: "⏫", rotulo: `Ativar ${itemPorId(id)!.nome.replace("Bilhete ", "")} (${HORAS_DO_BILHETE} h)` }))) : null,
+  ], recado);
+}
+
+/** A revelação em GIF do roll que acabou de sair (o mesmo motor do Destino; a cor segue a raridade da raça ou a sorte do potencial). */
+export async function revelacaoDoRoll(u: string): Promise<Buffer | null> {
+  const f = FICHAS.pegar(u);
+  const pe = PREMIUM.pegar(u)?.pendente;
+  const raca = racaPorChave(f?.raca);
+  if (!f || !pe || !raca) return null;
+  const naCor: Record<Raridade, "incomum" | "epico" | "lendario"> = { comum: "incomum", rara: "epico", rarissima: "lendario" };
+  if (ehRaca(pe.tipo)) {
+    const nova = racaPorChave(pe.raca) ?? raca;
+    const rar = raridadeDaRaca(nova);
+    return animarRevelacao({ emoji: nova.emoji, nome: nova.nome, raridade: naCor[rar], selo: NOME_DA_RARIDADE[rar], antes: "Quem você vai ser...?", titulo: `${nova.nome.toUpperCase()}!`, sub: `${NOME_DA_RARIDADE[rar]} ・ ${pct(pe.tipo === "raca_premium" ? chancesDoPremium()[nova.chave] ?? nova.chance : nova.chance)} de chance` });
+  }
+  const so = pe.tipo === "atributo" ? pe.atributo : undefined;
+  const pot = so ? { ...f.potencial, [so]: pe.potencial[so] } : pe.potencial;
+  const rar = sorteDoPotencial(raca, pot, so);
+  const at = so ? ATRIBUTOS.find((a) => a.chave === so)! : null;
+  return animarRevelacao({
+    emoji: at?.emoji ?? PRODUTOS.potencial.emoji, nome: at ? `${at.nome} ${pot[at.chave]}` : `Soma ${somaDe(pot)}`, raridade: naCor[rar], selo: SELO_DA_SORTE[rar],
+    antes: at ? `Rolando ${at.nome}...` : "Os dados estão rolando...", titulo: `${SELO_DA_SORTE[rar]}!`,
+    sub: at ? `${at.nome}: ${f.potencial[at.chave]} → ${pot[at.chave]}` : ATRIBUTOS.map((a) => `${a.nome} ${pot[a.chave]}`).join(" ・ "),
+  });
 }
 
 /** Trata `prem:*`, sempre para quem clicou. */
@@ -341,31 +492,50 @@ export async function tratarPremium(i: Interaction): Promise<boolean> {
   if (!id.startsWith("prem:") || !(i.isButton() || i.isStringSelectMenu())) return false;
   const u = i.user.id;
   const [, acao, arg] = id.split(":");
-  // A tela é imagem: responde ao clique antes de desenhar (3 s do Discord).
-  const mostrar = async (recado?: { tipo: TipoAviso; frase: string }) => {
+  // As telas são imagem: responde ao clique antes de desenhar (3 s do Discord).
+  const trocar = async (tela: Promise<Payload>) => {
     if (!i.deferred && !i.replied) await i.deferUpdate();
-    await i.editReply(edicao(await telaPremium(u, recado)));
+    await i.editReply(edicao(await tela));
   };
-  if (acao === "r" || acao === "attr") {
-    const tipo = acao === "attr" ? "atributo" : arg ?? "";
-    const atributo = acao === "attr" && i.isStringSelectMenu() ? i.values[0] ?? "" : "";
-    if (!ehProduto(tipo) || (acao === "attr" && !ehAtributo(atributo))) return true;
-    const r = rolarPremium(u, tipo, ehAtributo(atributo) ? atributo : undefined);
-    await mostrar(r.ok ? { tipo: "sucesso", frase: `💎 ${PRODUTOS[tipo].preco} usada(s). Veja o resultado e escolha.` } : { tipo: "erro", frase: r.erro });
+  const rolar = async (tipo: Produto, atributo?: ChaveAtributo) => {
+    await i.deferUpdate();
+    const r = rolarPremium(u, tipo, atributo);
+    if (!r.ok) return trocar(telaSecao(u, secaoDo(tipo), { tipo: "erro", frase: r.erro }));
+    // A revelação (GIF) em cima e o ATUAL × NOVO embaixo.
+    const [gif, tela] = await Promise.all([revelacaoDoRoll(u), telaPremium(u)]);
+    const p = edicao(tela);
+    if (gif) {
+      p.components = [new ContainerBuilder().setAccentColor(COR.personagens).addMediaGalleryComponents(imagem("attachment://revelacao.gif", "A revelação do roll")), ...p.components];
+      p.files = [webp(gif, "revelacao.gif"), ...(p.files ?? [])];
+    }
+    await i.editReply(p);
+  };
+  if (acao === "r") {
+    if (!ehProduto(arg ?? "")) return true;
+    await rolar(arg as Produto);
+    return true;
+  }
+  if (acao === "attr" || acao === "ra") {
+    const atributo = acao === "attr" && i.isStringSelectMenu() ? i.values[0] ?? "" : arg ?? "";
+    if (!ehAtributo(atributo)) return true;
+    await rolar("atributo", atributo);
     return true;
   }
   if (acao === "d") {
+    const tipo = PREMIUM.pegar(u)?.pendente?.tipo;
+    const deNovo = tipo === "atributo" ? `atributo:${PREMIUM.pegar(u)?.pendente?.atributo}` : tipo;
     const r = decidir(u, arg === "novo");
     if (r.ok && r.ficha && i.inGuild() && i.guild) {
       // O cartão da ficha no ✅・aprovação acompanha (aplicarPotencial publica a ficha já gravada).
       await i.deferUpdate();
       await aplicarPotencial(i.guild, u, r.ficha.atributos, r.ficha.potencial).catch((e) => console.error("Premium (cartão):", e));
-      await i.editReply(edicao(await telaPremium(u, { tipo: "sucesso", frase: "Pronto! Sua ficha já está com o resultado novo." })));
-      return true;
     }
-    await mostrar(r.ok ? { tipo: "info", frase: r.devolvido ?? (arg === "novo" ? "Pronto!" : "Você manteve o que tinha.") } : { tipo: "erro", frase: r.erro });
+    const recado = r.ok ? { tipo: (r.devolvido ? "info" : "sucesso") as TipoAviso, frase: r.devolvido ?? (arg === "novo" ? "Pronto! Sua ficha já está com o resultado novo." : "Você manteve o que tinha.") } : { tipo: "erro" as TipoAviso, frase: r.erro };
+    await trocar(tipo ? telaSecao(u, secaoDo(tipo), recado, deNovo) : telaCentral(u, recado));
     return true;
   }
+  if (acao === "sec" && (arg === "raca" || arg === "pot" || arg === "bil")) return void (await trocar(telaSecao(u, arg))), true;
+  if (acao === "inicio") return void (await trocar(telaPremium(u))), true;
   if (acao === "loja") {
     // A vitrine é imagem: responde ao clique antes de desenhar (3 s do Discord).
     await i.deferReply({ flags: MessageFlags.Ephemeral });
@@ -375,7 +545,13 @@ export async function tratarPremium(i: Interaction): Promise<boolean> {
   }
   if (acao === "item") {
     const r = comprarItemPremium(u, arg ?? "");
-    await mostrar(r.ok ? { tipo: "sucesso", frase: `**${r.nome}** na sua mochila! Ative quando quiser: /perfil → 🎒 Mochila → 🔮 Especiais → ⏫ Ativar.` } : { tipo: "erro", frase: r.erro });
+    await trocar(telaSecao(u, "bil", r.ok ? { tipo: "sucesso", frase: `**${r.nome}** na sua mochila! Ative aqui embaixo (⏫) ou na mochila, quando quiser.` } : { tipo: "erro", frase: r.erro }, `item:${arg}`));
+    return true;
+  }
+  if (acao === "at") {
+    const it = itemPorId(arg ?? "");
+    const r = it ? ativarImpulso(u, it.nome) : { ok: false as const, erro: "Bilhete desconhecido." };
+    await trocar(telaSecao(u, "bil", r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro }));
     return true;
   }
   if (acao === "abrir") {

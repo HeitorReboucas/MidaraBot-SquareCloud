@@ -522,3 +522,112 @@ export async function animarRevelacao(rv: Revelacao): Promise<Buffer | null> {
   }
 }
 
+// ---------------- O pacote de 10 em GIF ----------------
+
+/**
+ * A revelação do PACOTE DE 10 (pedido do dono, 30/11/2026: "quando eu rolo 10x só mostra a animação de 1 Destino"): as 10
+ * cartas chegam de costas numa grade 5 × 2 e viram uma atrás da outra; a MELHOR fica por último, treme no brilho da raridade,
+ * o céu clareia e ela vira com a festa e o nome na faixa. `melhor` = o índice dela em `cartas`.
+ */
+export async function animarPacote(cartas: readonly CartaNaTela[], melhor: number, antes: string): Promise<Buffer | null> {
+  try {
+    const top = cartas[melhor]!;
+    const e = ESTILO_DA_RARIDADE[top.raridade];
+    const alta = top.raridade === "lendario" || top.raridade === "mitico";
+    const cores = top.raridade === "mitico" ? PRISMA : [e.cor, tom(e.cor, 0.5), "#FFFFFF"];
+    const W = 96, H = 134, GAP = 12;
+    const x0 = (L - (5 * W + 4 * GAP)) / 2, y0 = 26;
+    const pos = cartas.map((_, i) => ({ x: x0 + (i % 5) * (W + GAP), y: y0 + Math.floor(i / 5) * (H + GAP) }));
+    const [verso, frentes, faixaAntes, titulo, sub] = await Promise.all([
+      versoDaCarta("#B48CFF").then((b) => escala(b, W, H)),
+      Promise.all(cartas.map((c) => frenteDaCarta(c).then((b) => escala(b, W, H)))),
+      faixa(antes, 22, "#FFF3B0"),
+      faixa(`${e.nome.toUpperCase()}!`, 30, top.raridade === "mitico" ? "#FFFFFF" : tom(e.cor, 0.55)),
+      faixa(top.nome, 17, "#EDE6FF"),
+    ]);
+    // A ordem de virar: todas menos a melhor (na ordem da grade) e ela no fim.
+    const ordem = [...cartas.keys()].filter((i) => i !== melhor);
+    const NC = 6, PASSO = 2, NV = 4;
+    const fimDasOutras = NC + Math.max(0, ordem.length - 1) * PASSO + NV;
+    const NT = alta ? 9 : 6, NF = top.raridade === "mitico" ? 4 : 2, NR = alta ? 20 : 14;
+    const total = fimDasOutras + NT + NF + NV + NR;
+    const giros: number[] = [];
+    for (let q = 0, g = 0; q < total; q++) giros.push((g += q < fimDasOutras ? 0.04 : 0.14));
+    const quadro = async (q: number): Promise<Buffer> => {
+      const pecas: sharp.OverlayOptions[] = [];
+      let svgFrente = "";
+      let raios = false, forca = 0, clarao = 0.35, flash = 0;
+      let corDosRaios: readonly string[] = ["#FFFFFF", "#D9D0FF"];
+      const tempoDaMelhor = q - fimDasOutras;
+      for (const [i, c] of cartas.entries()) {
+        const p = pos[i]!;
+        if (q < NC) {
+          // Chegando: descem e aparecem, uma fileira depois da outra.
+          const k = Math.min(1, Math.max(0, (q - Math.floor(i / 5)) / (NC - 2)));
+          if (k <= 0) continue;
+          pecas.push({ input: verso, left: Math.round(p.x), top: Math.round(p.y - (1 - ease(k)) * 40) });
+          continue;
+        }
+        const inicio = i === melhor ? fimDasOutras + NT + NF : NC + ordem.indexOf(i) * PASSO;
+        const k = q - inicio;
+        if (i === melhor && tempoDaMelhor >= 0 && tempoDaMelhor < NT) {
+          // A melhor treme com o brilho da raridade (a "dica").
+          const dx = (q % 2 ? 1 : -1) * (1 + 3 * (tempoDaMelhor / NT));
+          svgFrente += `<rect x="${p.x - 7 + dx}" y="${p.y - 7}" width="${W + 14}" height="${H + 14}" rx="16" fill="${e.cor}" opacity="${(0.35 + 0.4 * Math.abs(Math.sin(q * 1.3))).toFixed(2)}"/>`;
+          pecas.push({ input: verso, left: Math.round(p.x + dx), top: Math.round(p.y) });
+          continue;
+        }
+        if (k < 0) {
+          pecas.push({ input: verso, left: Math.round(p.x), top: Math.round(p.y) });
+          continue;
+        }
+        if (k < NV) {
+          const meio = NV / 2;
+          const sx = k < meio ? 1 - k / meio : (k - meio) / meio;
+          const w = Math.max(2, W * sx);
+          pecas.push({ input: await escala(k < meio ? verso : frentes[i]!, w, H), left: Math.round(p.x + (W - w) / 2), top: Math.round(p.y) });
+          continue;
+        }
+        // Virada: a carta fica; a melhor ganha a moldura de luz, as raras um brilho leve.
+        if (i === melhor) svgFrente += `<rect x="${p.x - 8}" y="${p.y - 8}" width="${W + 16}" height="${H + 16}" rx="16" fill="${e.cor}" opacity="0.55"/>`;
+        else if (c.raridade !== "incomum") svgFrente += `<rect x="${p.x - 4}" y="${p.y - 4}" width="${W + 8}" height="${H + 8}" rx="14" fill="${ESTILO_DA_RARIDADE[c.raridade].cor}" opacity="0.35"/>`;
+        pecas.push({ input: frentes[i]!, left: Math.round(p.x), top: Math.round(p.y) });
+      }
+      // O céu: antes do clarão, calmo; a melhor tremendo acende os raios; depois do clarão, a festa.
+      if (tempoDaMelhor >= 0 && tempoDaMelhor < NT) {
+        raios = alta; forca = 0.3 + 0.5 * (tempoDaMelhor / NT); corDosRaios = cores; clarao = 0.7;
+      } else if (tempoDaMelhor >= NT && tempoDaMelhor < NT + NF) {
+        const k = tempoDaMelhor - NT;
+        flash = top.raridade === "mitico" ? [1, 0.5, 0.9, 0.3][k] ?? 0.3 : k === 0 ? 0.9 : 0.5;
+        raios = true; forca = 1; clarao = 1; corDosRaios = cores;
+      } else if (tempoDaMelhor >= NT + NF) {
+        const kk = tempoDaMelhor - NT - NF - NV;
+        raios = alta || kk > 0; forca = alta ? 1 : 0.5; clarao = 1; corDosRaios = cores;
+        if (kk >= 0) svgFrente += festa(kk, cores, alta);
+      }
+      const yTexto = (h: number) => FAIXA_Y + Math.round((60 - h) / 2);
+      if (tempoDaMelhor < NT + NF + NV) pecas.push({ input: faixaAntes.input, left: Math.round(CX - faixaAntes.w / 2), top: yTexto(faixaAntes.h) });
+      else {
+        const bloco = titulo.h + sub.h + 4;
+        const yb = FAIXA_Y + Math.round((60 - bloco) / 2);
+        pecas.push({ input: titulo.input, left: Math.round(CX - titulo.w / 2), top: yb });
+        pecas.push({ input: sub.input, left: Math.round(CX - sub.w / 2), top: yb + titulo.h + 4 });
+      }
+      const borda = top.raridade === "mitico" ? `url(#mb)` : e.cor;
+      const defsMb = top.raridade === "mitico" ? `<defs>${gradiente("mb", PRISMA)}</defs>` : "";
+      const fundo = `<svg width="${L}" height="${AL}" xmlns="http://www.w3.org/2000/svg">${ceu(corDosRaios, giros[q]!, forca, clarao, q, raios)}${svgFrente}</svg>`;
+      const moldura = `<svg width="${L}" height="${AL}" xmlns="http://www.w3.org/2000/svg">${defsMb}<rect x="40" y="${FAIXA_Y}" width="${L - 80}" height="60" rx="22" fill="#120E26" fill-opacity="0.7"/><rect x="4" y="4" width="${L - 8}" height="${AL - 8}" rx="24" fill="none" stroke="${borda}" stroke-width="6"/></svg>`;
+      const textos = pecas.filter((p) => (p.top as number) >= FAIXA_Y - 20);
+      const resto = pecas.filter((p) => !textos.includes(p));
+      const branco = flash > 0 ? [{ input: Buffer.from(`<svg width="${L}" height="${AL}"><rect width="${L}" height="${AL}" fill="#FFFFFF" opacity="${flash.toFixed(2)}"/></svg>`) }] : [];
+      return sharp(Buffer.from(fundo)).composite([...resto, { input: Buffer.from(moldura) }, ...textos, ...branco]).png().toBuffer();
+    };
+    const quadros: Buffer[] = [];
+    for (let q = 0; q < total; q += 8) quadros.push(...(await Promise.all(Array.from({ length: Math.min(8, total - q) }, (_, n) => quadro(q + n)))));
+    const delay = quadros.map((_, i) => (i === quadros.length - 1 ? 4000 : 70));
+    return await sharp(quadros, { join: { animated: true } }).gif({ delay, loop: 1, effort: 1, dither: 0 }).toBuffer();
+  } catch (e) {
+    console.error("Animação do pacote de Destinos:", e);
+    return null;
+  }
+}

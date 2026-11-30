@@ -11,7 +11,8 @@
 //      dote:tirar (menu) | dote:conj (menu) | dote:escolha | dote:pega:<id>:<chave> | dote:livre:<id> (menu) | dote:caixa
 //      dote:ess | dote:nascer | dote:nasc (menu) | dote:resortear
 
-import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, ContainerBuilder, MessageFlags, type Interaction } from "discord.js";
+import { animarRevelacao } from "../ui/destino-imagem.ts";
 import { colecao, transacao } from "../data/banco.ts";
 import {
   CAIXAS_POR_SEMANA, CATEGORIAS_DE_DOTE, CONJUNTOS_DE_DOTES, DEGRAUS_DE_ESPACO, DOTES, ELEMENTOS, ESSENCIAS_POR_ESCOLHA, MAXIMO_DE_DOTES,
@@ -132,6 +133,7 @@ export async function telaDotes(u: string, cor: number, recado?: Recado): Promis
       ...(d.escolhas?.length ? [botao({ id: "dote:escolha", rotulo: `Escolha de Dote (${d.escolhas.length})`, emoji: "🎁", estilo: ButtonStyle.Success })] : []),
       botao({ id: "dote:caixa", rotulo: `Caixa ・ ${PRECO_DA_CAIXA} (${caixas}/${CAIXAS_POR_SEMANA})`, emoji: "💎", estilo: ButtonStyle.Primary, desativado: caixas >= CAIXAS_POR_SEMANA || gemasDe(u) < PRECO_DA_CAIXA }),
       botao({ id: "dote:ess", rotulo: `${ESSENCIAS_POR_ESCOLHA} Essências → Escolha`, emoji: "💧", desativado: conta.essencia < ESSENCIAS_POR_ESCOLHA }),
+      botao({ id: "prem:inicio", rotulo: "Premium", emoji: "💎" }),
       voltarAoPerfil(u),
     ),
     rodape("Escolhas: a cada 5 níveis e a cada marco ・ a caixa dá 1 Dote (repetido vira Essência)", "fofo", u),
@@ -306,9 +308,20 @@ export async function tratarDotes(i: Interaction): Promise<boolean> {
       const r = abrirCaixa(u);
       if (!r.ok) return void (await i.editReply(edicao(await telaDotes(u, cor, ruim(r.erro))))), true;
       if (r.escolha) return void (await i.editReply(edicao(await telaEscolha(u, cor, ok("Filho da Fortuna: a caixa abriu 2. Fique com 1."))))), true;
-      await i.editReply(edicao(await telaDotes(u, cor, r.repetido
+      const tela = edicao(await telaDotes(u, cor, r.repetido
         ? { tipo: "info", frase: `Saiu **${r.dote!.emoji} ${r.dote!.nome}**, que você já tem: virou 1 Essência.` }
-        : ok(`Saiu **${r.dote!.emoji} ${r.dote!.nome}**! Ele entrou na sua coleção.`))));
+        : ok(`Saiu **${r.dote!.emoji} ${r.dote!.nome}**! Ele entrou na sua coleção.`)));
+      // A caixa abrindo em GIF (pedido do dono, 30/11/2026: "tudo gacha podia ter animação"): o brilho pelo custo do Dote.
+      const d = r.dote!;
+      const gif = await animarRevelacao({
+        emoji: d.emoji, nome: d.nome, raridade: d.custo >= 4 ? "epico" : d.custo === 3 ? "raro" : "incomum", selo: `${d.custo} PD`,
+        antes: "A caixa está abrindo...", titulo: r.repetido ? "REPETIDO: +1 ESSÊNCIA" : `${d.nome.toUpperCase()}!`, sub: CATEGORIAS_DE_DOTE[d.categoria].nome,
+      });
+      if (gif) {
+        tela.components = [new ContainerBuilder().setAccentColor(cor).addMediaGalleryComponents(imagem("attachment://caixa.gif", `A Caixa de Dotes abriu: ${d.nome}`)), ...tela.components];
+        tela.files = [new AttachmentBuilder(gif, { name: "caixa.gif" }), ...(tela.files ?? [])];
+      }
+      await i.editReply(tela);
       return true;
     }
     case "ess": {
