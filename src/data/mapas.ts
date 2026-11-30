@@ -1429,6 +1429,30 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#######.....########",
     ],
   },
+  "distrito-shinsekai": {
+    canal: "distrito-shinsekai",
+    nome: "Distrito Shinsekai",
+    emoji: "🏮",
+    interior: false,
+    pintado: true,
+    // Lote 61: a rua comprida descendo da torre (a passagem entre as pernas em I a L), as lojas com o baiacu e o
+    // kushikatsu à esquerda, a estátua da sorte (O4, fixa) e a barraca de tiro ao alvo (R8) à direita, as mesas de pé (H6,
+    // L5, N9; difíceis), a mesa de shogi com banquinhos (J8), a bicicleta (O7), o banco (H11) e a lixeira (fixa).
+    planta: [
+      "########....########",
+      "########....########",
+      "######........######",
+      "######........######",
+      "######.y...y..######",
+      "#####..y........####",
+      "#####.........kk#s##",
+      "#####...cyc.....#s##",
+      "#####.......yy..####",
+      "#####.bb...........#",
+      "#####.bb......#...##",
+      "#.................##",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
