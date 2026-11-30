@@ -36,6 +36,7 @@ import { anexoDaImagem, FICHAS } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
 import { atributoDe } from "./acessorios-dados.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
+import { efeitoDe } from "./tracos.ts";
 
 export interface Item {
   /** ID do catálogo (src/data/itens.ts). Itens antigos, de antes do catálogo, não têm: vão em "Outros". */
@@ -79,7 +80,7 @@ export const extraDaBolsa = (m: Mochila) => Math.max(0, ...m.itens.map((x) => it
 /** Bolsa e veículo não ocupam espaço (veículo fica no patrimônio). */
 export const ocupado = (m: Mochila) => m.itens.reduce((s, x) => { const c = itemPorId(x.id); return s + (c?.espaco || c?.veiculo ? 0 : x.qtd); }, 0);
 export const capacidade = (u: string, m: Mochila = mochilaDe(u)) =>
-  ESPACO_BASE + ESPACO_POR_CORPO * (FICHAS.pegar(u) ? atributoDe(u, "corpo") : 0) + extraDaBolsa(m);
+  ESPACO_BASE + ESPACO_POR_CORPO * (FICHAS.pegar(u) ? atributoDe(u, "corpo") : 0) + extraDaBolsa(m) + Math.max(-ESPACO_BASE, efeitoDe(u).mochila ?? 0); // + os Dotes (tracos.ts)
 /** Erro se a mochila nova passar do espaço E tiver ficado mais cheia que antes. */
 export function semEspaco(u: string, antes: Mochila, depois: Mochila): string | null {
   if (ehContaAdmin(u)) return null; // conta de admin: mochila sem limite
@@ -590,9 +591,11 @@ export function consumirUm(usuario: string, nome: string): Consumido {
     if (!saiu.ok) return saiu;
     MOCHILAS.gravar(usuario, saiu.mochila);
     NECESSIDADES.gravar(usuario, comeu.depois);
-    return { ok: true as const, c, mochila: saiu.mochila, sobrou: saiu.item.qtd, antes: comeu.antes, depois: comeu.depois };
+    return { ok: true as const, c, mochila: saiu.mochila, sobrou: saiu.item.qtd, antes: comeu.antes, depois: comeu.depois, derrubou: "derrubou" in comeu && !!comeu.derrubou };
   });
   if (!r.ok) return r;
+  // Desastrado (Dote): a unidade caiu e não fez efeito.
+  if (r.derrubou) return { ok: true, c: r.c, mochila: r.mochila, sobrou: r.sobrou, frase: `${r.c.emoji} Ops! ${r.c.nome} escorregou da mão e caiu: não fez efeito (Desastrado).`, antes: r.antes, depois: r.depois };
   const mudou = [
     r.c.fome ? `Fome ${Math.floor(r.antes.fome)} → **${Math.floor(r.depois.fome)}**` : null,
     r.c.sede ? `Sede ${Math.floor(r.antes.sede)} → **${Math.floor(r.depois.sede)}**` : null,

@@ -20,10 +20,11 @@ export interface Matricula {
   aulasNoDia?: number;
   /** Última aula válida (ms): 14 dias sem aula tranca a matrícula. */
   ultimaAula?: number;
-  /** Aula aberta: quando começou e quantos caracteres de RP já escreveu na escola. */
-  aula?: { inicio: number; caracteres: number };
-  /** Dia da última tentativa da prova (uma por dia). */
+  /** Aula aberta: quando começou e quantos caracteres de RP já escreveu na escola. `fora`: contou RP fora da escola (Autodidata). */
+  aula?: { inicio: number; caracteres: number; fora?: boolean };
+  /** Dia da última tentativa da prova (uma por dia; duas com o Abençoado pelo Destino) e quantas nesse dia. */
   diaDaProva?: string;
+  provasNoDia?: number;
   /** Trancada (por inatividade ou pedido): o progresso fica guardado, mas a pessoa deixa de ser estudante. */
   trancada?: number;
   /** Já foi avisada de que vai trancar. */
@@ -43,8 +44,8 @@ export interface Diplomas {
 export const DIPLOMAS = colecao<Diplomas>("diplomas");
 export const diplomasDe = (u: string): Diplomas => DIPLOMAS.pegar(u) ?? { tecnico: 0, faculdades: [], datas: {} };
 
-/** Vestibular de cada pessoa em cada área (id = "<usuário>:<área>"): o dia da tentativa e a aprovação. */
-export const VESTIBULARES = colecao<{ dia: string; aprovado?: { em: number; bolsa: number } }>("vestibulares");
+/** Vestibular de cada pessoa em cada área (id = "<usuário>:<área>"): o dia da tentativa (`n` no dia) e a aprovação. */
+export const VESTIBULARES = colecao<{ dia: string; n?: number; aprovado?: { em: number; bolsa: number } }>("vestibulares");
 
 /** Matrícula ativa (não trancada). */
 export const matriculaAtiva = (u: string): Matricula | null => {

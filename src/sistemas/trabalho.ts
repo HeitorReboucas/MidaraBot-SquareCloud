@@ -24,11 +24,13 @@ import { barraDoApp, horaDeBrasilia, inicioValido, navegacao, rolagem } from "./
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import {
-  CARGO_MAXIMO_MEIO, CARREIRAS, FATOR_MEIO_PERIODO, MINIMO_DO_TURNO, baterPonto, cargosDe, ehCeo, contratar, desligar, empregoDe, encerrarTurno, entrevistouHoje,
-  marcarEntrevista, minimoDoTurno, podeContratar, requisitos, resultadoDoPonto, temCelular, turnoAberto, vagasLivres, type Vaga,
+  CARGO_MAXIMO_MEIO, CARREIRAS, FATOR_MEIO_PERIODO, baterPonto, bonusDoPlacar, cargosDe, ehCeo, contratar, desligar, empregoDe, encerrarTurno, entrevistouHoje,
+  liberarOutraEntrevista, marcarEntrevista, minimoDoTurno, passaNaEntrevista, podeContratar, podeTentarDeNovo, requisitos, resultadoDoPonto, temCelular,
+  tentativasPorDia, turnoAberto, turnosPedidos, vagasLivres, type Vaga,
 } from "./empregos.ts";
+import { podeUsarNaSemana, temEspecial } from "./especiais.ts";
 import {
-  PARTIDAS, RESULTADOS, dificuldadeDoCargo, donoDoJogo, guardarEscolha, iniciarPartida, jogoDa, passouNaEntrevista, responder, type Andamento, type Resposta,
+  PARTIDAS, RESULTADOS, dificuldadeDoCargo, donoDoJogo, guardarEscolha, iniciarPartida, jogoDa, responder, type Andamento, type Resposta,
 } from "./minigames/motor.ts";
 import { impedimento } from "./necessidades.ts";
 import { telaDoMinigame, tirarLance, vantagemDoAtributo } from "./minigames/tela.ts";
@@ -94,8 +96,8 @@ async function telaJobs(u: string, cor: number, recado?: Recado): Promise<Payloa
     imagem("attachment://app.png", "MiJobs"),
     recado ? aviso(recado.tipo, recado.frase) : null,
     texto([
-      `🎤 Para entrar, passe na **entrevista** (o minigame da empresa, 1 tentativa por dia em cada) ・ 🕐 **Bata o ponto** e faça RP no lugar do trabalho: com **${MINIMO_DO_TURNO}** caracteres, o turno vale e o salário cai na conta.`,
-      `-# A promoção vem sozinha ・ até dois empregos (o segundo de meio período: metade do salário, ${minimoDoTurno("meio")} caracteres) ・ 14 dias sem turno e a vaga volta a abrir`,
+      `🎤 Para entrar, passe na **entrevista** (o minigame da empresa, 1 tentativa por dia em cada) ・ 🕐 **Bata o ponto** e faça RP no lugar do trabalho: com **${minimoDoTurno("principal", u)}** caracteres, o turno vale e o salário cai na conta.`,
+      `-# A promoção vem sozinha ・ até dois empregos (o segundo de meio período: metade do salário, ${minimoDoTurno("meio", u)} caracteres) ・ 14 dias sem turno e a vaga volta a abrir`,
     ].join("\n")),
     estudando(u) ? texto(`-# 🎓 ${linhaDosEstudos(u)} ・ estudante trabalha só de meio período`) : null,
     !celular ? texto("-# O MiJobs é um app: com um 📱 celular na mochila, as vagas aparecem aqui.") : null,
@@ -118,7 +120,7 @@ async function telaVagas(u: string, cor: number, inicio = 0): Promise<Payload> {
   const i = inicioValido(inicio, todas.length, janela);
   const meio = vagaNova(u) === "meio";
   const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiJobs", emoji: "📋" }, meio ? "Vagas de meio período" : "Vagas abertas", {
-    frase: meio ? `Seu segundo emprego: metade do salário, turno de ${minimoDoTurno("meio")} caracteres e no máximo o 2º cargo.` : "Contorno: você já cumpre os requisitos. Escolha no menu para ver o cartaz.",
+    frase: meio ? `Seu segundo emprego: metade do salário, turno de ${minimoDoTurno("meio", u)} caracteres e no máximo o 2º cargo.` : "Contorno: você já cumpre os requisitos. Escolha no menu para ver o cartaz.",
     rotulo: `Empresas ・ ${i + 1}-${Math.min(todas.length, i + janela)} de ${todas.length}`,
     linhas: todas.slice(i, i + janela).map((e) => linhaDaEmpresa(u, e)),
     posicao: { inicio: i, total: todas.length },
@@ -136,7 +138,7 @@ async function telaVaga(u: string, e: Empresa, cor: number): Promise<Payload> {
   const cargos = cargosDe(e);
   const png = await desenharCartaz({
     empresa: e.nome, emoji: e.emoji, tipo: e.tipo === "publica" ? "Pública" : "Comércio", resumo: e.resumo, cor,
-    cargos: cargos.map((c, n) => ({ nome: c.nome, salario: c.salario, vagasLivres: vagasLivres(e, n), vagas: c.vagas, requisitos: requisitos(u, e, n) })),
+    cargos: cargos.map((c, n) => ({ nome: c.nome, salario: c.salario, vagasLivres: vagasLivres(e, n), vagas: c.vagas, requisitos: requisitos(u, e, n, 0, n === 0) })),
   });
   const pode = podeContratar(u, e, vagaNova(u));
   return cartao(cor, [
@@ -153,23 +155,28 @@ async function telaConfirmar(u: string, e: Empresa): Promise<Payload> {
   const a = anexos();
   const c = cargosDe(e)[0];
   const jogo = jogoDa(e.id);
+  // Gastou as tentativas de hoje; o Destino (Alma Indomável, Anomalia do Mundo) ainda pode liberar mais uma.
   const feita = entrevistouHoje(u, e.id);
+  const deNovo = feita && podeTentarDeNovo(u);
+  const tentativas = tentativasPorDia(u);
   return cartao("economia", [
     barraDoApp("MiJobs", "entrevista"),
     tituloComIcone(await a.icone(e.emoji), e.emoji, `Entrevista na ${e.nome}`, `Vaga de ${c.nome} ・ ${ienes(c.salario)} por turno`, "brilho"),
     divisoria(),
     texto([
       `🎤 **A entrevista é o minigame da empresa${jogo ? `: ${jogo.nome}` : ""}.**`,
-      "3 rodadas com tempo. Para ser contratado(a), faça **Bom** (2 acertos) ou **Excelente** (3).",
+      temEspecial(u, "entrevista_raspando")
+        ? "3 rodadas com tempo. Para ser contratado(a), basta **Raspando** (1 acerto): a Alma de um Rei abre portas."
+        : "3 rodadas com tempo. Para ser contratado(a), faça **Bom** (2 acertos) ou **Excelente** (3).",
       vantagemDoAtributo(e.id, atributoDe(u, e.atributo), segundosDoEscritorio(u)),
-      "-# Uma tentativa por dia em cada empresa: começou, contou.",
+      tentativas > 1 ? `-# ${tentativas} tentativas por dia em cada empresa (Abençoado pelo Destino): começou, contou.` : "-# Uma tentativa por dia em cada empresa: começou, contou.",
     ].join("\n")),
-    feita ? aviso("info", "Você já fez a entrevista daqui hoje. Volte amanhã!") : null,
+    feita ? aviso("info", deNovo ? "Você já fez a entrevista daqui hoje, mas o seu Destino deixa tentar mais uma vez (1 vez por semana)." : "Você já fez a entrevista daqui hoje. Volte amanhã!") : null,
     divisoria(),
     texto(vagaNova(u) === "meio"
       ? `-# Meio período em ${mencao(e, u)}: metade do salário (${ienes(Math.round(c.salario * FATOR_MEIO_PERIODO))} por turno), turno de ${minimoDoTurno("meio")} caracteres, até o 2º cargo.`
       : `-# O trabalho acontece em ${mencao(e, u)}. Depois, dá para ter um segundo emprego, de meio período.`),
-    linha(botao({ id: `trab:contratar:${e.id}`, rotulo: "Começar a entrevista", emoji: "🎤", estilo: ButtonStyle.Success, desativado: feita })),
+    linha(botao({ id: `trab:contratar:${e.id}`, rotulo: deNovo ? "Tentar de novo" : "Começar a entrevista", emoji: "🎤", estilo: ButtonStyle.Success, desativado: feita && !deNovo })),
     navegacao({ id: `trab:vaga:${e.id}`, rotulo: "Voltar" }),
   ], { anexos: a.lista, efemera: true, modulo: "sistema" });
 }
@@ -183,14 +190,14 @@ export async function imagemDoCracha(u: string, cor: number, vaga: Vaga = "princ
   if (!emp || !f || !e) return null;
   const cargos = cargosDe(e);
   const hoje = emp.turno
-    ? `Turno aberto: ${emp.turno.caracteres} de ${minimoDoTurno(vaga)} caracteres`
+    ? `Turno aberto: ${emp.turno.caracteres} de ${minimoDoTurno(vaga, u)} caracteres`
     : emp.diaDoTurno === hojeEmBrasilia().chave ? "Turno de hoje feito ✓" : "Pode bater o ponto hoje";
   return desenharCracha({
     nome: f.nome, foto: caminhoDaImagem(f.aparencia), emojiSemFoto: racaPorChave(f.raca)?.emoji ?? "🌸",
     empresa: vaga === "meio" ? `${e.nome} ・ meio período` : e.nome, emojiDaEmpresa: e.emoji, cargo: cargos[emp.cargo]!.nome,
     desde: new Date(emp.desde).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }),
     turnos: emp.turnos, salario: Math.round(cargos[emp.cargo]!.salario * (vaga === "meio" ? FATOR_MEIO_PERIODO : 1)), hoje,
-    proximo: emp.cargo < (vaga === "meio" ? CARGO_MAXIMO_MEIO : cargos.length - 1) ? { nome: cargos[emp.cargo + 1]!.nome, turnos: cargos[emp.cargo + 1]!.reqTurnos } : null,
+    proximo: emp.cargo < (vaga === "meio" ? CARGO_MAXIMO_MEIO : cargos.length - 1) ? { nome: cargos[emp.cargo + 1]!.nome, turnos: turnosPedidos(u, cargos[emp.cargo + 1]!.reqTurnos ?? 0) } : null,
     xpProfissional: CARREIRAS.pegar(u)?.xp ?? 0, degrau: { n: emp.cargo + 1, total: cargos.length }, cor,
   });
 }
@@ -205,21 +212,23 @@ async function telaEmprego(u: string, cor: number, recado?: Recado, vaga: Vaga =
   const estudo = linhaDosEstudos(u);
   const feito = emp.diaDoTurno === hojeEmBrasilia().chave;
   const ponto = emp.turno?.nivel ? RESULTADOS[emp.turno.nivel] : null;
+  // A Anomalia do Mundo: 1 vez por semana, um turno a mais no dia (paga 50%).
+  const maisUm = feito && temEspecial(u, "quebra_regra") && podeUsarNaSemana(u, "quebra_regra");
   return cartao(cor, [
     texto(`## 💼 ${e.nome}${vaga === "meio" ? " ・ meio período" : ""}\n-# O trabalho acontece em ${mencao(e, u)}`),
     imagem("attachment://cracha.png", `Crachá de ${FICHAS.pegar(u)?.nome ?? ""}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     divisoria(),
     texto(emp.turno
-      ? `🕐 **Turno aberto.** Escreva RP em ${mencao(e, u)}; com **${minimoDoTurno(vaga)}** caracteres, encerre para receber.` +
-        (ponto ? `\n${ponto.emoji} Ponto: **${ponto.nome}** (${bonusEmTexto(ponto.bonus)} no salário)` : "") + "\n-# Fecha sozinho em 3 h."
-      : feito ? "✅ **Turno de hoje feito.** Volte amanhã!" : `🕐 Bata o ponto e faça RP em ${mencao(e, u)}.`),
+      ? `🕐 **Turno aberto${emp.turno.extra ? " (o a mais da semana, paga 50%)" : ""}.** Escreva RP em ${mencao(e, u)}; com **${minimoDoTurno(vaga, u)}** caracteres, encerre para receber.` +
+        (ponto ? `\n${ponto.emoji} Ponto: **${ponto.nome}** (${bonusEmTexto(bonusDoPlacar(u, emp.turno.nivel))} no salário)` : "") + "\n-# Fecha sozinho em 3 h."
+      : feito ? `✅ **Turno de hoje feito.** ${maisUm ? "O seu Destino deixa bater o ponto mais uma vez nesta semana (o turno a mais paga 50%)." : "Volte amanhã!"}` : `🕐 Bata o ponto e faça RP em ${mencao(e, u)}.`),
     estudo ? texto(`-# 🎓 ${estudo}`) : null,
     divisoria(),
     linha(
       emp.turno
         ? botao({ id: `trab:encerrar:${vaga}`, rotulo: "Encerrar turno", emoji: "🏁", estilo: ButtonStyle.Success })
-        : botao({ id: `trab:ponto:${vaga}`, rotulo: "Bater ponto", emoji: "🕐", estilo: ButtonStyle.Primary, desativado: feito || !!turnoAberto(u) }),
+        : botao({ id: `trab:ponto:${vaga}`, rotulo: maisUm ? "Turno a mais (50%)" : "Bater ponto", emoji: "🕐", estilo: ButtonStyle.Primary, desativado: (feito && !maisUm) || !!turnoAberto(u) }),
       ...(vaga === "principal" && ehCeo(emp) ? [botao({ id: "ceo:painel", rotulo: "Administrar", emoji: "👑", estilo: ButtonStyle.Success })] : []),
       ...(temOutro
         ? [botao({ id: `trab:ver:${outro}`, rotulo: outro === "meio" ? "Meio período" : "Emprego principal", emoji: "🔁" })]
@@ -290,7 +299,8 @@ async function clique(i: ButtonInteraction, acao: string, arg: string, cor: numb
       if (!pode.ok) return inicio({ tipo: "erro", frase: pode.erro });
       const impede = impedimento(u, "trabalhar");
       if (impede) return inicio({ tipo: "bloqueio", frase: impede });
-      if (entrevistouHoje(u, arg)) return inicio({ tipo: "info", frase: "Você já fez a entrevista daqui hoje. Volte amanhã!" });
+      // A tentativa do dia já foi: o Destino (Alma Indomável, Anomalia do Mundo) ainda pode liberar mais uma.
+      if (entrevistouHoje(u, arg) && !liberarOutraEntrevista(u)) return inicio({ tipo: "info", frase: "Você já fez a entrevista daqui hoje. Volte amanhã!" });
       marcarEntrevista(u, arg);
       const p = iniciarPartida(u, arg, "entrevista");
       if (!p) return inicio({ tipo: "erro", frase: "Essa empresa ainda não tem entrevista." });
@@ -299,18 +309,22 @@ async function clique(i: ButtonInteraction, acao: string, arg: string, cor: numb
     case "ponto": {
       const r = baterPonto(u, Date.now(), vaga);
       if (!r.ok) return inicio({ tipo: "erro", frase: r.erro });
+      // O Abençoado pela Fortuna achou dinheiro no caminho, e o turno a mais da Anomalia: um recado no minigame.
+      const nota = [r.achado ? `🪙 No caminho você achou **${ienes(r.achado)}** (na carteira)!` : null, r.extra ? "🌀 Turno a mais da semana: este paga 50%." : null].filter(Boolean).join(" ");
       // Cargo mais alto, jogo mais difícil (motor.ts `dificuldadeDoCargo`).
       const emp = empregoDe(u, vaga)!;
       const e = empresaPorId(emp.empresa);
       const p = iniciarPartida(u, emp.empresa, "turno", Date.now(), Math.random, 0, e ? dificuldadeDoCargo(emp.cargo, cargosDe(e).length) : 0);
-      return p ? mostrar(await telaDoMinigame(p, cor)) : inicio({ tipo: "sucesso", frase: "Ponto batido! Faça RP no seu trabalho." });
+      return p ? mostrar(await telaDoMinigame(p, cor, nota ? { tipo: "sucesso", frase: nota } : undefined)) : inicio({ tipo: "sucesso", frase: `Ponto batido! Faça RP no seu trabalho.${nota ? ` ${nota}` : ""}` });
     }
     case "encerrar": {
       const r = encerrarTurno(u, Date.now(), vaga);
       if (!r.ok) return inicio({ tipo: "erro", frase: r.erro });
-      if (!r.valido) return inicio({ tipo: "aviso", frase: `O turno não valeu: ${r.caracteres} de ${minimoDoTurno(vaga)} caracteres de RP. Ele não gastou o seu dia: bata o ponto de novo.` });
-      const ponto = r.nivel && r.salario !== r.base ? ` (${ienes(r.base)} ${bonusEmTexto(RESULTADOS[r.nivel].bonus)} do ponto)` : "";
-      const pago = r.pago ? `${ienes(r.salario)}${ponto} na sua conta.` : `${ienes(r.salario)}${ponto} ficaram pendentes (o caixa está vazio); caem assim que entrar dinheiro.`;
+      if (!r.valido) return inicio({ tipo: "aviso", frase: `O turno não valeu: ${r.caracteres} de ${minimoDoTurno(vaga, u)} caracteres de RP. Ele não gastou o seu dia: bata o ponto de novo.` });
+      const daEmpresa = r.salario - r.destino;
+      const ponto = r.nivel && r.placar ? ` (${ienes(r.base)} ${bonusEmTexto(r.placar)} do ponto)` : "";
+      const destino = r.destino ? ` 🌠 +${ienes(r.destino)} do seu Destino e Dotes.` : "";
+      const pago = r.pago ? `${ienes(daEmpresa)}${ponto} na sua conta.${destino}` : `${ienes(daEmpresa)}${ponto} ficaram pendentes (o caixa está vazio); caem assim que entrar dinheiro.${destino}`;
       return inicio({ tipo: "sucesso", frase: `Turno feito! ${pago}${r.promovidoPara ? ` 🎉 Promoção: agora você é **${r.promovidoPara}**!` : ""}` });
     }
     case "demissao": return mostrar(await telaDemissao(u, vaga));
@@ -413,9 +427,9 @@ async function seguir(i: MessageComponentInteraction | ModalSubmitInteraction, a
   const e = empresaPorId(a.empresa);
   if (a.modo === "turno") {
     if (!resultadoDoPonto(u, a.nivel)) return inicio({ tipo: "info", frase: `${placar}, mas o turno já tinha fechado.` });
-    return inicio({ tipo: a.nivel === "mal" ? "aviso" : "sucesso", frase: `${placar} no ponto: o salário deste turno fica com **${bonusEmTexto(res.bonus)}**. Agora faça RP em ${e ? mencao(e, u) : "seu trabalho"}.` });
+    return inicio({ tipo: a.nivel === "mal" ? "aviso" : "sucesso", frase: `${placar} no ponto: o salário deste turno fica com **${bonusEmTexto(bonusDoPlacar(u, a.nivel))}**. Agora faça RP em ${e ? mencao(e, u) : "seu trabalho"}.` });
   }
-  if (!passouNaEntrevista(a.nivel)) return inicio({ tipo: "aviso", frase: `${placar} na entrevista: não foi dessa vez. Precisa de **Bom** ou mais; tente de novo amanhã.` });
+  if (!passaNaEntrevista(u, a.nivel)) return inicio({ tipo: "aviso", frase: `${placar} na entrevista: não foi dessa vez. Precisa de **Bom** ou mais; tente de novo amanhã.` });
   const nova = vagaNova(u);
   const r = contratar(u, a.empresa, { vaga: nova });
   return inicio(r.ok

@@ -7,11 +7,11 @@ import { ATRIBUTOS, STATUS_DE_COMBATE, racaPorChave } from "../data/racas.ts";
 import { cartao, imagem, linha, texto, type Payload } from "../ui/container.ts";
 import { desenharCombate, type TelaDeCombate } from "../ui/combate-imagem.ts";
 import { efeitoDosAcessorios } from "./acessorios-dados.ts";
-import { statusDeCombate } from "./combate.ts";
+import { CONTRA_A_MARE, contraAMare, statusDeCombate } from "./combate.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
-import { DEBUFFS, debuffsDe, necessidadesDe, vidaMaximaDe } from "./necessidades.ts";
-import { efeitoDaRacaDe } from "./tracos.ts";
+import { DEBUFFS, debuffsDe, necessidadesDe, valorDoDebuff, vidaMaximaDe } from "./necessidades.ts";
+import { efeitoDaRacaDe, efeitoDeDestinoEDotes } from "./tracos.ts";
 
 const nomeDoAtributo = (c: string) => ATRIBUTOS.find((a) => a.chave === c)?.nome ?? c;
 
@@ -21,11 +21,18 @@ export function dadosDoCombate(f: Ficha, agora = Date.now()): TelaDeCombate {
   const acess = efeitoDosAcessorios(u).combate ?? {};
   const r = racaPorChave(f.raca);
   const debuffs = debuffsDe(necessidadesDe(u, agora), vidaMaximaDe(u)).filter((d) => DEBUFFS[d].valor);
+  const status = statusDeCombate(u, agora);
+  // Destino e Dotes (e o "contra a maré" do Desafiante) entram na coluna dos acessórios: a imagem tem raça + acessórios.
+  const doDestino = Object.values(efeitoDeDestinoEDotes(u, agora).combate ?? {}).some((n) => n);
+  const mare = contraAMare(u, agora);
   return {
     nome: `Combate de ${f.nome}`,
-    sub: "a base do combate ・ as lutas e os poderes vão ler daqui",
-    chips: r ? [{ emoji: r.emoji, texto: r.nome }] : [],
-    status: statusDeCombate(u, agora).map((v) => {
+    sub: doDestino || mare ? "a base do combate ・ Destino e Dotes somam junto dos acessórios" : "a base do combate ・ as lutas e os poderes vão ler daqui",
+    chips: [
+      ...(r ? [{ emoji: r.emoji, texto: r.nome }] : []),
+      ...(mare ? [{ emoji: "⚡", texto: `Contra a maré +${CONTRA_A_MARE}` }] : []),
+    ],
+    status: status.map((v) => {
       const s = STATUS_DE_COMBATE.find((x) => x.chave === v.chave)!;
       const daRaca = raca[v.chave] ?? 0;
       return {
@@ -34,7 +41,11 @@ export function dadosDoCombate(f: Ficha, agora = Date.now()): TelaDeCombate {
         base: v.base, raca: daRaca, acessorios: v.bonus - daRaca, corpo: v.corpo, total: v.total,
       };
     }),
-    debuffs: debuffs.map((d) => `${DEBUFFS[d].emoji} ${DEBUFFS[d].nome} −${DEBUFFS[d].valor}${DEBUFFS[d].so ? ` (${nomeDoAtributo(DEBUFFS[d].so!)})` : ""}`),
+    // O quanto tira DESTA pessoa (os especiais do Destino e dos Dotes podem diminuir ou anular).
+    debuffs: debuffs.map((d) => {
+      const v = valorDoDebuff(u, d);
+      return `${DEBUFFS[d].emoji} ${DEBUFFS[d].nome} ${v ? `−${v}` : "(anulado)"}${DEBUFFS[d].so ? ` (${nomeDoAtributo(DEBUFFS[d].so!)})` : ""}`;
+    }),
   };
 }
 

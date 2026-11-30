@@ -39,6 +39,7 @@ import { registrarAcao } from "./missoes.ts";
 import { ienes } from "./mochila.ts";
 import { NECESSIDADES, necessidadesDe } from "./necessidades.ts";
 import { PROGRESSO, progressoDe } from "./progresso.ts";
+import { podeUsarNaSemana, quebrarRegra, temEspecial } from "./especiais.ts";
 import { marcarEncontro } from "./relacionamentos.ts";
 import { lugarDoCanal } from "../mensagens/lugares.ts";
 import { localDe } from "./viagem.ts";
@@ -84,6 +85,24 @@ const DIVERSOES = colecao<{ chave: string; dupla?: string; em?: number; opcional
 const PARTIDA_LARGADA_MS = 30 * 60 * 1000;
 const nomeDe = (u: string) => FICHAS.pegar(u)?.nome ?? "alguém";
 const dia = (agora: number) => hojeEmBrasilia(new Date(agora)).chave;
+
+// ---------------- Destino e Dotes no lazer (30/11/2026) ----------------
+
+/** % a mais de XP no placar da diversão: Predestinado à Vitória +30, Espírito Competitivo +25 (somam). */
+export const XP_DO_LAZER_A_MAIS = { lazer_xp_30: 30, lazer_xp_25: 25 } as const;
+/** Percepção Espiritual: o Relaxar recupera 30% a mais. */
+export const RELAXAR_A_MAIS = 30;
+export const bonusDeXpNoLazer = (u: string, agora = Date.now()) => !FICHAS.pegar(u) ? 0
+  : (Object.entries(XP_DO_LAZER_A_MAIS) as [keyof typeof XP_DO_LAZER_A_MAIS, number][]).reduce((s, [k, v]) => s + (temEspecial(u, k, agora) ? v : 0), 0);
+/** O XP do placar para essa pessoa (a base já com a dupla). */
+export const xpDoPlacarDe = (u: string, base: number, agora = Date.now()) => (base > 0 ? Math.round(base * (1 + bonusDeXpNoLazer(u, agora) / 100)) : 0);
+/** A regra de "uma por dia" barrou dentro da transação (a vez da semana da Anomalia já tinha ido). */
+class JaVeio extends Error {}
+/** Já entrou aqui hoje? */
+const jaEntrouHoje = (u: string, chave: string, agora: number) => USOS.pegar(`${u}:${chave}`)?.dia === dia(agora);
+/** A Anomalia do Mundo ainda pode quebrar a regra de "uma por dia" nesta semana? (só olha; `entrar` gasta) */
+const podeQuebrar = (u: string, agora: number) => temEspecial(u, "quebra_regra", agora) && podeUsarNaSemana(u, "quebra_regra", agora);
+
 export const cidadeDo = (chave: string) => chave.split("_")[0]!;
 export const textoDoEfeito = (l: Lazer) =>
   l.tipo === "relaxar" ? `+${l.energia} de energia${l.higiene ? ` e +${l.higiene} de higiene` : ""}`
@@ -102,7 +121,7 @@ function podeEntrar(u: string, chave: string, l: Lazer, agora: number): string |
   const local = localDe(u);
   if (local.viagem || local.cidade !== cidadeDo(chave)) return `${f.nome} não está nesta cidade agora.`;
   if (l.vinte && f.idade < IDADE_DA_NOITE) return `Aqui é só para quem tem ${IDADE_DA_NOITE} anos ou mais (${f.nome} não tem).`;
-  if (USOS.pegar(`${u}:${chave}`)?.dia === dia(agora)) return `${f.nome} já veio aqui hoje: volte amanhã.`;
+  if (jaEntrouHoje(u, chave, agora) && !podeQuebrar(u, agora)) return `${f.nome} já veio aqui hoje: volte amanhã.`;
   return null;
 }
 
@@ -122,7 +141,9 @@ function pagar(u: string, valor: number, chave: string): "carteira" | "conta" {
 function aplicar(u: string, l: Lazer, vezes: number, agora: number) {
   const n = necessidadesDe(u, agora);
   if (l.tipo === "relaxar") {
-    NECESSIDADES.gravar(u, { ...n, energia: Math.min(100, (n.energia ?? 100) + (l.energia ?? 0) * vezes), higiene: Math.min(100, (n.higiene ?? 100) + (l.higiene ?? 0) * vezes) });
+    // Percepção Espiritual: recupera 30% a mais.
+    const f = vezes * (FICHAS.pegar(u) && temEspecial(u, "relaxar_30", agora) ? 1 + RELAXAR_A_MAIS / 100 : 1);
+    NECESSIDADES.gravar(u, { ...n, energia: Math.min(100, (n.energia ?? 100) + Math.round((l.energia ?? 0) * f)), higiene: Math.min(100, (n.higiene ?? 100) + Math.round((l.higiene ?? 0) * f)) });
   } else if (l.tipo === "noite") {
     const valor = (l.xp ?? 0) * vezes;
     const atual = n.buffXp && n.buffXp.ate > agora ? n.buffXp : undefined;
@@ -147,6 +168,8 @@ export function entrar(u: string, chave: string, par?: string, agora = Date.now(
     transacao(() => {
       pago = pagar(u, l.preco * vezes, chave);
       for (const x of par ? [u, par] : [u]) {
+        // Já veio hoje e passou do podeEntrar: é a Anomalia do Mundo (gasta a vez da semana).
+        if (!ehContaAdmin(x) && jaEntrouHoje(x, chave, agora) && !quebrarRegra(x, agora)) throw new JaVeio(`${nomeDe(x)} já veio aqui hoje: volte amanhã.`);
         USOS.gravar(`${x}:${chave}`, { dia: dia(agora) });
         registrarAcao(x, "lazer", 1, agora);
         if (l.tipo !== "diversao") aplicar(x, l, vezes, agora);
@@ -154,6 +177,7 @@ export function entrar(u: string, chave: string, par?: string, agora = Date.now(
       if (l.tipo === "diversao") DIVERSOES.gravar(quemJoga, { chave, em: agora, ...(par ? { dupla: quemJoga === u ? par : u } : {}) });
     });
   } catch (e) {
+    if (e instanceof JaVeio) return erro(e.message);
     if (e instanceof SemSaldo) return erro(`Sem dinheiro: a entrada custa ${ienes(l.preco * vezes)}${par ? " (as duas)" : ""}.`);
     throw e;
   }
@@ -245,9 +269,17 @@ export function premioDaDiversao(u: string, nivel: Nivel, agora = Date.now()): {
   if (!d) return { frase: "O jogo acabou.", xp: 0 };
   DIVERSOES.apagar(u);
   if (d.opcional) return premioDoOpcional(u, nivel, agora);
-  const xp = XP_DA_DIVERSAO[nivel] * (d.dupla ? 2 : 1);
-  for (const x of d.dupla ? [u, d.dupla] : [u]) if (xp) PROGRESSO.gravar(x, { ...progressoDe(x), xp: progressoDe(x).xp + xp });
-  return { frase: xp ? `+${xp} XP${d.dupla ? ` para você e ${nomeDe(d.dupla)}` : ""}!` : "Dessa vez não deu: sem XP. Amanhã tem mais!", xp };
+  const base = XP_DA_DIVERSAO[nivel] * (d.dupla ? 2 : 1);
+  // Destino e Dotes (Predestinado à Vitória, Espírito Competitivo): cada um ganha o seu %.
+  const ganhos = (d.dupla ? [u, d.dupla] : [u]).map((x) => [x, xpDoPlacarDe(x, base, agora)] as const);
+  for (const [x, xp] of ganhos) if (xp) PROGRESSO.gravar(x, { ...progressoDe(x), xp: progressoDe(x).xp + xp });
+  const xp = ganhos[0]![1];
+  const dele = ganhos[1];
+  const frase = !xp ? "Dessa vez não deu: sem XP. Amanhã tem mais!"
+    : !dele ? `+${xp} XP!`
+    : dele[1] === xp ? `+${xp} XP para você e ${nomeDe(dele[0])}!`
+    : `+${xp} XP para você e +${dele[1]} XP para ${nomeDe(dele[0])}!`;
+  return { frase, xp };
 }
 
 /** O cenário de cada diversão (assets/minigames/cenarios/): o placar aparece desfocado no lugar do jogo. */
@@ -311,8 +343,10 @@ export function dadosDoIngresso(u: string, chave: string, r: Extract<Entrada, { 
   const hora = (ms: number) => new Date(ms).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
   const efeitos: EfeitoNoIngresso[] = [];
   if (l.tipo === "relaxar") {
-    efeitos.push({ emoji: "⚡", valor: `+${(l.energia ?? 0) * vezes}`, rotulo: "de energia" });
-    if (l.higiene) efeitos.push({ emoji: "🧼", valor: `+${l.higiene * vezes}`, rotulo: "de higiene" });
+    // Sozinho, o ingresso mostra o que a pessoa recebeu (Percepção Espiritual: +30%); em dupla, o da tabela.
+    const f = vezes * (!par && temEspecial(u, "relaxar_30", agora) ? 1 + RELAXAR_A_MAIS / 100 : 1);
+    efeitos.push({ emoji: "⚡", valor: `+${Math.round((l.energia ?? 0) * f)}`, rotulo: "de energia" });
+    if (l.higiene) efeitos.push({ emoji: "🧼", valor: `+${Math.round(l.higiene * f)}`, rotulo: "de higiene" });
   } else if (l.tipo === "noite") {
     efeitos.push({ emoji: "🌟", valor: `+${(l.xp ?? 0) * vezes}%`, rotulo: "de XP de RP" });
     efeitos.push({ emoji: "⏱️", valor: `${l.horas} h`, rotulo: `até as ${hora(agora + (l.horas ?? 0) * 60 * 60 * 1000)}` });

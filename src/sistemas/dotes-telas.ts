@@ -45,7 +45,20 @@ const nomeDaEscolha = (x: Dote, escolha?: string) =>
 /** Os feitos que se medem na hora (posts do MiGram): liga o Dote se chegou. */
 function conferirFeitosDaVida(u: string): void {
   conferirFeito(u, "talento_artistico", undefined, contagemDaVida(u).post ?? 0);
+  // Poliglota: afinidade 200+ com personagens de 4 raças diferentes (as afinidades são do par, "a:b").
+  if (!dotesDe(u).colecao.includes("poliglota")) {
+    const racas = new Set<string>();
+    for (const [par, a] of AFINIDADES.todos()) {
+      const [x, y] = par.split(":");
+      const outro = x === u ? y : y === u ? x : null;
+      const raca = outro && a.pontos >= AFINIDADE_DO_POLIGLOTA ? FICHAS.pegar(outro)?.raca : null;
+      if (raca) racas.add(raca);
+    }
+    conferirFeito(u, "poliglota", undefined, racas.size);
+  }
 }
+const AFINIDADES = colecao<{ pontos: number }>("afinidades");
+const AFINIDADE_DO_POLIGLOTA = 200;
 
 /** Por que a pessoa não consegue equipar esse Dote agora (null: consegue). */
 function porQueNao(u: string, x: Dote): string | null {

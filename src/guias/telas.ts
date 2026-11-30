@@ -43,9 +43,21 @@ export async function telaDoMenu({ efemera = true, volta }: { efemera?: boolean;
     ...grupos,
     divisoria(),
     rodape("Escolha um guia no menu aqui embaixo", "feliz"),
-    menu(comVolta("guia:abrir", volta), "📖 Escolha um guia", GUIAS.map((x) => ({ valor: x.id, rotulo: x.titulo, descricao: corte(x.resumo, 100), emoji: x.emoji }))),
+    // O menu do Discord leva 25 opções: com mais guias, dois menus (Começo e Personagem | Economia, Mundo e Social).
+    ...menusDosGuias(volta),
     voltar ? linha(voltar) : null,
   ], { banner: "guia", efemera, modulo: "menu", anexos: a.lista });
+}
+
+function menusDosGuias(volta?: string | null) {
+  const opcao = (x: (typeof GUIAS)[number]) => ({ valor: x.id, rotulo: x.titulo, descricao: corte(x.resumo, 100), emoji: x.emoji });
+  if (GUIAS.length <= 25) return [menu(comVolta("guia:abrir", volta), "📖 Escolha um guia", GUIAS.map(opcao))];
+  const primeiros = GUIAS.filter((x) => x.grupo === "comeco" || x.grupo === "personagem");
+  const resto = GUIAS.filter((x) => !primeiros.includes(x));
+  return [
+    menu(comVolta("guia:abrir", volta), "📖 Começo e Personagem", primeiros.map(opcao)),
+    menu(comVolta("guia:abrir2", volta), "📖 Economia, Mundo e Social", resto.map(opcao)),
+  ];
 }
 
 /** Bloco de uma página: com título, seção com a arte à direita; continuação de seção longa, só o texto. */
@@ -137,7 +149,7 @@ export async function tratarGuia(i: Interaction): Promise<boolean> {
     const guia = guiaPorId(id);
     const filtro = acao === "ir" ? resto.shift() : valor;
     if (guia) tela = await telaDoGuia(guia, { pagina: acao === "ir" ? Number(valor) : 0, usuario, filtro: filtro === "-" ? undefined : filtro, volta: resto.join(":") || null });
-  } else if (acao === "abrir") {
+  } else if (acao === "abrir" || acao === "abrir2") {
     const guia = guiaPorId(valor);
     if (guia) tela = await telaDoGuia(guia, { usuario, volta: partes.slice(2).join(":") || null });
   }

@@ -13,7 +13,7 @@
 import { AttachmentBuilder, ButtonStyle, type ButtonInteraction, type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction } from "discord.js";
 import { lerEstado } from "../data/estado.ts";
 import { EMPRESAS, empresaPorId } from "../data/empresas.ts";
-import { AULAS_POR_DIA, CURSOS, MINIMO_DA_AULA, aulasDoCurso, cursoPorId, type Curso, type IdDoCurso } from "../data/estudos.ts";
+import { AULAS_POR_DIA, CURSOS, cursoPorId, type Curso, type IdDoCurso } from "../data/estudos.ts";
 import { racaPorChave } from "../data/racas.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, texto, type Filho, type Payload, type TipoAviso } from "../ui/container.ts";
 import { desenharLista, linhasDaLista } from "../ui/apps-imagem.ts";
@@ -22,8 +22,9 @@ import { horaDeBrasilia, inicioValido, navegacao, rolagem } from "./celular/nav.
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { empregoDe } from "./empregos.ts";
 import {
-  aprovacaoDe, abrirAula, aulasHoje, cidadeDaEscola, cursoDa, desistir, efeitoNoEmprego, encerrarAula, escolaDo, fezProvaHoje, iniciarProva,
-  iniciarVestibular, limiteDeAulas, matricular, nivelDoPersonagem, pagarPeriodo, podeAbrirAula, podeFazerProva, podeFazerVestibular,
+  aprovacaoDe, abrirAula, aulasHoje, aulasPorPeriodoDe, cidadeDaEscola, cursoDa, desistir, efeitoNoEmprego, encerrarAula, escolaDo, fezProvaHoje, iniciarProva,
+  iniciarVestibular, limiteDeAulas, matricular, minimoDaAula, nivelDoCurso, nivelDoPersonagem, pagarPeriodo, podeAbrirAula, podeFazerProva, podeFazerVestibular,
+  temAulaFora, tentativasDeEstudo,
   podeMatricular, requisitosDoCurso, resultadoDaProva, resultadoDoVestibular, textoDosDiplomas, trancar, valorDaMensalidade, voltarAEstudar,
   DIAS_PARA_TRANCAR, type Pagamento,
 } from "./estudos.ts";
@@ -46,6 +47,8 @@ const PAGAMENTOS: Pagamento[] = ["carteira", "banco"];
 const ehPagamento = (x: string): x is Pagamento => x === "carteira" || x === "banco";
 /** O texto do requisito sem o emoji da frente (a imagem desenha o ✅/❌ no lugar dele). */
 const semIcone = (t: string) => t.replace(/^\S+\s/, "");
+/** Aulas do curso inteiro para essa pessoa (o Gênio entre Gênios pede menos por período). */
+const aulasDoCursoDe = (u: string, c: Curso) => c.periodos * aulasPorPeriodoDe(u, c);
 
 /** Quantos cargos (de todas as empresas) pedem este curso. */
 function cargosQuePedem(c: Curso): string[] {
@@ -74,7 +77,7 @@ function situacao(u: string, c: Curso): { pode: boolean; direita: string } {
   if (concluiu(u, c.id)) return { pode: false, direita: "Diploma ✓" };
   const pode = (c.vestibular ? podeFazerVestibular(u, c) : podeMatricular(u, c)).ok || podeMatricular(u, c).ok;
   if (pode) return { pode: true, direita: c.vestibular && !aprovacaoDe(u, c.id as "exatas") ? "Vestibular" : "Matricular" };
-  return { pode: false, direita: nivelDoPersonagem(u) < c.nivelMinimo ? `Nível ${c.nivelMinimo}` : c.pede && !concluiu(u, c.pede) ? `Pede o ${c.pede.slice(-1)}` : "" };
+  return { pode: false, direita: nivelDoPersonagem(u) < nivelDoCurso(u, c) ? `Nível ${c.nivelMinimo}` : c.pede && !concluiu(u, c.pede) ? `Pede o ${c.pede.slice(-1)}` : "" };
 }
 
 async function telaCursos(u: string, cor: number, inicio = 0, recado?: Recado): Promise<Payload> {
@@ -90,7 +93,7 @@ async function telaCursos(u: string, cor: number, inicio = 0, recado?: Recado): 
       return {
         // Na lista, o nome curto (a imagem corta nomes longos): "Saúde" com "Faculdade" embaixo.
         emoji: c.emoji, titulo: c.nome.replace("Faculdade de ", "").replace("Faculdade ", ""), destaque: s.pode, apagada: concluiu(u, c.id),
-        sub: `${c.tipo === "faculdade" ? "Faculdade" : "Escola Técnica"} ・ ${aulasDoCurso(c)} aulas ・ ${ienes(c.mensalidade)}`,
+        sub: `${c.tipo === "faculdade" ? "Faculdade" : "Escola Técnica"} ・ ${aulasDoCursoDe(u, c)} aulas ・ ${ienes(c.mensalidade)}`,
         direita: s.direita, corDireita: s.pode ? "#3F8F5A" : undefined,
       };
     }),
@@ -101,7 +104,7 @@ async function telaCursos(u: string, cor: number, inicio = 0, recado?: Recado): 
     recado ? aviso(recado.tipo, recado.frase) : null,
     texto([
       "🛠️ **Técnico Geral 1 → 2 → 3** na Escola Técnica, um depois do outro ・ 🎓 **Faculdade** na Universidade, pelo **vestibular** (Excelente dá bolsa de 50%).",
-      `-# 📖 Aula = abrir a aula e fazer RP na escola (${MINIMO_DA_AULA} caracteres) ・ até ${AULAS_POR_DIA.soEstuda} por dia (${AULAS_POR_DIA.comMeioPeriodo} com o meio período) ・ prova no fim de cada período ・ os cargos 🛠️/🎓 pedem o diploma`,
+      `-# 📖 Aula = abrir a aula e fazer RP na escola (${minimoDaAula(u)} caracteres) ・ até ${AULAS_POR_DIA.soEstuda} por dia (${AULAS_POR_DIA.comMeioPeriodo} com o meio período) ・ prova no fim de cada período ・ os cargos 🛠️/🎓 pedem o diploma`,
     ].join("\n")),
     menu("est:curso", "🎓 Ver um curso", CURSOS.map((c) => ({
       valor: c.id, rotulo: c.nome, emoji: c.emoji,
@@ -119,7 +122,7 @@ export async function telaCurso(u: string, c: Curso, cor: number, recado?: Recad
   const valor = valorDaMensalidade(c, aprovado?.bolsa);
   const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiJobs", emoji: c.emoji }, c.nome, {
     resumo: [
-      { rotulo: c.periodos > 1 ? `${c.periodos} períodos` : "Duração", valor: `${aulasDoCurso(c)} aulas` },
+      { rotulo: c.periodos > 1 ? `${c.periodos} períodos` : "Duração", valor: `${aulasDoCursoDe(u, c)} aulas` },
       { rotulo: c.periodos > 1 ? "Por período" : "Mensalidade", valor: ienes(valor) },
     ],
     frase: `${c.resumo} Na ${escolaDo(c).nome}, em ${nomeDaCidade(cidadeDaEscola(c))}.`,
@@ -139,10 +142,10 @@ export async function telaCurso(u: string, c: Curso, cor: number, recado?: Recad
     recado ? aviso(recado.tipo, recado.frase) : null,
     texto([
       c.periodos > 1
-        ? `📚 **${c.periodos} períodos de ${c.aulasPorPeriodo} aulas**, com uma **prova** no fim de cada um (Bom ou mais para passar). A mensalidade se paga ao começar cada período.`
-        : `📚 **${c.aulasPorPeriodo} aulas** e uma **prova** no fim (Bom ou mais para passar).`,
+        ? `📚 **${c.periodos} períodos de ${aulasPorPeriodoDe(u, c)} aulas**, com uma **prova** no fim de cada um (Bom ou mais para passar). A mensalidade se paga ao começar cada período.`
+        : `📚 **${aulasPorPeriodoDe(u, c)} aulas** e uma **prova** no fim (Bom ou mais para passar).`,
       c.vestibular
-        ? aprovado ? `✅ **Aprovado(a) no vestibular**${aprovado.bolsa ? ` com **bolsa de ${Math.round(aprovado.bolsa * 100)}%**` : ""}: falta a matrícula.` : "📝 Entra-se pelo **vestibular** (3 rodadas; Bom ou mais aprova, **Excelente dá bolsa de 50%**; 1 tentativa por dia)."
+        ? aprovado ? `✅ **Aprovado(a) no vestibular**${aprovado.bolsa ? ` com **bolsa de ${Math.round(aprovado.bolsa * 100)}%**` : ""}: falta a matrícula.` : `📝 Entra-se pelo **vestibular** (3 rodadas; Bom ou mais aprova, **Excelente dá bolsa de 50%**; ${tentativasDeEstudo(u) > 1 ? `${tentativasDeEstudo(u)} tentativas` : "1 tentativa"} por dia).`
         : null,
       `-# ${vantagemDoAtributo(c.jogo, atributo, segundosDoEscritorio(u))} na prova${c.vestibular ? " e no vestibular" : ""}.`,
     ].filter(Boolean).join("\n")),
@@ -165,9 +168,9 @@ export async function telaCurso(u: string, c: Curso, cor: number, recado?: Recad
 function hojeNaEscola(u: string, m: Matricula): string {
   const c = cursoDa(m);
   if (m.trancada) return `Trancada em ${dataBR(m.trancada)}`;
-  if (m.aula) return `Aula aberta: ${m.aula.caracteres} de ${MINIMO_DA_AULA} caracteres`;
+  if (m.aula) return `Aula aberta: ${m.aula.caracteres} de ${minimoDaAula(u)} caracteres`;
   if (!m.pago) return `${ordinal(m.periodo + 1)} período: falta pagar`;
-  if (m.aulas >= c.aulasPorPeriodo) return fezProvaHoje(m) ? "Prova de hoje feita: volte amanhã" : "Prova liberada!";
+  if (m.aulas >= aulasPorPeriodoDe(u, c)) return fezProvaHoje(m, Date.now(), u) ? "Prova de hoje feita: volte amanhã" : "Prova liberada!";
   return `Aulas hoje: ${aulasHoje(m)} de ${limiteDeAulas(u)}`;
 }
 
@@ -180,7 +183,7 @@ export async function imagemDaCarteirinha(u: string, m: Matricula, cor: number):
     escola: escolaDo(c).nome, emojiDoCurso: c.emoji, curso: c.nome,
     linha1: `Desde ${dataBR(m.desde)}${c.periodos > 1 ? ` ・ ${ordinal(m.periodo + 1)} de ${c.periodos} períodos` : ""}`,
     linha2: m.bolsa ? `Bolsa de ${Math.round(m.bolsa * 100)}% ・ ${ienes(valorDaMensalidade(c, m.bolsa))} por período` : `Mensalidade ${ienes(c.mensalidade)}${c.periodos > 1 ? " por período" : ""}`,
-    hoje: hojeNaEscola(u, m), aulas: m.aulas, totalDeAulas: c.aulasPorPeriodo,
+    hoje: hojeNaEscola(u, m), aulas: m.aulas, totalDeAulas: aulasPorPeriodoDe(u, c),
     rodape: textoDosDiplomas(u) ? `Diplomas: ${textoDosDiplomas(u)!.replace(/\p{Extended_Pictographic}️?\s?/gu, "")}` : "Ainda sem diploma: o primeiro vem na última prova",
     trancada: !!m.trancada, cor,
   });
@@ -208,12 +211,14 @@ async function telaEstudante(u: string, m: Matricula, cor: number, recado?: Reca
     return cartao(cor, corpo, { anexos: png(img, "carteirinha.png"), efemera: true });
   }
   const sala = salaDeAula(u, c);
-  const prova = m.pago && m.aulas >= c.aulasPorPeriodo;
+  const prova = m.pago && m.aulas >= aulasPorPeriodoDe(u, c);
+  // Autodidata: 1 vez por semana, a aula vale em qualquer canal de RP da cidade onde a pessoa está.
+  const fora = temAulaFora(u) ? "\n-# 📝 Autodidata: nesta semana, uma aula vale em qualquer canal de RP da cidade onde você está." : "";
   corpo.push(texto(m.aula
-    ? `📖 **Aula aberta.** Escreva RP em ${sala} (ou outro lugar da escola); com **${MINIMO_DA_AULA}** caracteres, encerre para contar.\n-# Fecha sozinha em 3 h.`
+    ? `📖 **Aula aberta.** Escreva RP em ${sala} (ou outro lugar da escola); com **${minimoDaAula(u)}** caracteres, encerre para contar.\n-# Fecha sozinha em 3 h.${fora}`
     : !m.pago ? `💳 **${ordinal(m.periodo + 1)} período liberado!** Pague a mensalidade (${ienes(valorDaMensalidade(c, m.bolsa))}) para voltar às aulas.`
-    : prova ? (fezProvaHoje(m) ? "📝 Você já fez a prova hoje. Estude e volte amanhã!" : `📝 **Prova liberada.** 3 rodadas do minigame do curso; **Bom** ou mais e você passa${m.periodo + 1 < c.periodos ? " para o próximo período" : " e ganha o diploma"}.`)
-    : `📖 Abra a aula e faça RP em ${sala}. ${empregoDe(u, "meio") ? "Com o meio período, é 1 aula por dia." : `Só estudando, são até ${AULAS_POR_DIA.soEstuda} aulas por dia.`}`));
+    : prova ? (fezProvaHoje(m, Date.now(), u) ? "📝 Você já fez a prova hoje. Estude e volte amanhã!" : `📝 **Prova liberada.** 3 rodadas do minigame do curso; **Bom** ou mais e você passa${m.periodo + 1 < c.periodos ? " para o próximo período" : " e ganha o diploma"}.`)
+    : `📖 Abra a aula e faça RP em ${sala}. ${empregoDe(u, "meio") ? "Com o meio período, é 1 aula por dia." : `Só estudando, são até ${AULAS_POR_DIA.soEstuda} aulas por dia.`}${fora}`));
   corpo.push(texto(`-# ${DIAS_PARA_TRANCAR} dias sem aula e a matrícula tranca (o progresso fica) ・ emprego de meio período pelo ➕ do MiJobs`));
   corpo.push(divisoria());
   const botoes = [
@@ -301,12 +306,12 @@ async function clique(i: ButtonInteraction, u: string, cor: number, mostrar: (p:
       const r = abrirAula(u);
       if (!r.ok) return inicio({ tipo: "erro", frase: r.erro });
       const m = matriculaAtiva(u)!;
-      return inicio({ tipo: "sucesso", frase: `Aula aberta! Faça RP em ${salaDeAula(u, cursoDa(m))} e encerre com ${MINIMO_DA_AULA} caracteres.` });
+      return inicio({ tipo: "sucesso", frase: `Aula aberta! Faça RP em ${salaDeAula(u, cursoDa(m))}${temAulaFora(u) ? " (ou, nesta semana, em qualquer canal de RP da cidade onde você está)" : ""} e encerre com ${minimoDaAula(u)} caracteres.` });
     }
     case "encerrar": {
       const r = encerrarAula(u);
       if (!r.ok) return inicio({ tipo: "erro", frase: r.erro });
-      if (!r.valido) return inicio({ tipo: "aviso", frase: `A aula não valeu: ${r.caracteres} de ${MINIMO_DA_AULA} caracteres de RP na escola. Ela não gastou a sua vez: abra de novo.` });
+      if (!r.valido) return inicio({ tipo: "aviso", frase: `A aula não valeu: ${r.caracteres} de ${minimoDaAula(u)} caracteres de RP na escola. Ela não gastou a sua vez: abra de novo.` });
       return inicio({ tipo: "sucesso", frase: `Aula feita! ${r.aulas}/${r.total} no período.${r.prova ? " 📝 A prova está liberada." : ""}` });
     }
     case "prova": {

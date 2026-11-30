@@ -13,7 +13,7 @@ import { desenharSubiuDeNivel } from "../ui/pontos-imagem.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { vidaMaxima } from "./necessidades.ts";
-import { NIVEL_MAX, PROGRESSO, nivelDe, pontosDoNivel, pontosLivres, progressoDe, tituloDe } from "./progresso.ts";
+import { NIVEL_MAX, PROGRESSO, nivelDe, pontosLivres, pontosNoNivel, progressoDe, tituloDe } from "./progresso.ts";
 
 /** A subida que falta avisar ({ de, para }), ou null. Na primeira vez (sem `nivelVisto`) só marca o nível de agora. */
 export function subidaPendente(u: string): { de: number; para: number } | null {
@@ -39,8 +39,9 @@ export async function telaSubiuDeNivel(u: string, de: number, cor: number): Prom
   const p = progressoDe(u);
   const n = nivelDe(p.xp);
   const t = tituloDe(n.nivel);
-  const livres = pontosLivres(p);
-  const ganhosDePonto = pontosDoNivel(n.nivel) - pontosDoNivel(de);
+  const livres = pontosLivres(p, u);
+  // Pelo Destino dela (Prodígio: 1 ponto a cada 2 níveis).
+  const ganhosDePonto = pontosNoNivel(n.nivel, u) - pontosNoNivel(de, u);
   const tituloAntes = tituloDe(de);
   const vida = vidaMaxima(f.atributos.corpo, n.nivel) - vidaMaxima(f.atributos.corpo, de);
   const niveis = n.nivel - de;
@@ -55,7 +56,7 @@ export async function telaSubiuDeNivel(u: string, de: number, cor: number): Prom
   const img = await desenharSubiuDeNivel(cor, {
     nome: f.nome, de,
     nivel: { nivel: n.nivel, titulo: t.nome, emoji: t.emoji, noNivel: n.noNivel, precisa: n.precisa, maximo: n.nivel >= NIVEL_MAX },
-    deuPonto: pontosDoNivel(n.nivel) > pontosDoNivel(n.nivel - 1),
+    deuPonto: pontosNoNivel(n.nivel, u) > pontosNoNivel(n.nivel - 1, u),
     livres, ganhos,
   });
   return cartao(cor, [

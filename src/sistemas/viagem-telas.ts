@@ -30,7 +30,7 @@ import { FICHAS } from "./ficha/dados.ts";
 import { ienes } from "./mochila.ts";
 import { saldoDe } from "./economia.ts";
 import {
-  GRUPO_MAXIMO, MEIOS, MEIOS_PUBLICOS, MODELOS, aceitaGrupo, partirEmGrupo, PRECO_DO_PASSE, comprarPasse, cotar, cotarPara, definirCidade, distancia, manutencaoDe, localDe, nomeDaCidade, ondeEsta, pagarManutencao, parado, partir, passesDe, sincronizarLocalizacao, temPasse, veiculosDe,
+  GRUPO_MAXIMO, MEIOS, MEIOS_PUBLICOS, MODELOS, aceitaGrupo, partirEmGrupo, PRECO_DO_PASSE, comprarPasse, cotar, cotarPara, definirCidade, distancia, manutencaoDe, localDe, nomeDaCidade, ondeEsta, pagarManutencao, parado, partir, passesDe, sincronizarLocalizacao, temAsas, temPasse, veiculosDe,
   type Meio, type Pagamento,
 } from "./viagem.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
@@ -191,6 +191,9 @@ export async function telaConfirmar(u: string, o: Origem, destino: ChaveCidade, 
     : t.manutencao ? `Sem combustível por viagem: a manutenção de ${ienes(manutencaoDe(u, MODELOS[meio]!))} sai da conta toda semana.`
       : q.custo ? `O combustível volta para a reserva do MiBank.${q.garagem ? ` Saindo de casa: −${Math.round(q.garagem * 100)}% pela Garagem.` : ""}`
         : "Pedalando: não custa nada.";
+  // Destino e Dotes: o desconto que já está no preço, e as Asas do céu (sem passageiros, chega na hora).
+  const dotes = q.dotes ? `-# ✨ Destino e Dotes: −${Math.round(q.dotes * 100)}% ${t.publico ? "na passagem" : "no combustível"} (já no preço).` : null;
+  const asas = !t.instantaneo && temAsas(u) ? "-# 🪽 **Asas do céu**: partindo sem passageiros, esta viagem chega na hora (e as asas se gastam)." : null;
   const png = await desenharBilhete(cor, {
     tipo: t.publico ? `BILHETE DE ${t.nome.toUpperCase()}` : t.instantaneo ? "PLANO DE VOO" : "VEÍCULO PRÓPRIO",
     emoji: t.emoji, meio: t.nome, origem: nomeDaCidade(aqui), destino: nomeDaCidade(destino), distancia: distancia(aqui, destino)!,
@@ -202,6 +205,7 @@ export async function telaConfirmar(u: string, o: Origem, destino: ChaveCidade, 
     recado ? aviso(recado.tipo, recado.frase) : null,
     texto([
       t.instantaneo ? "✈️ **Chega na hora**: a cidade de destino aparece assim que você decola." : `🕐 Tempo real: durante os **${q.minutos} min** de viagem, **nenhuma cidade aparece**.`,
+      dotes, asas,
       t.passageiros ? `-# 👥 Quer levar alguém? Chame até ${t.passageiros} pessoa(s): o convite sai neste canal.` : null,
       aceitaGrupo(meio) ? `-# 👥 Em grupo: chame até ${GRUPO_MAXIMO - 1} amigos; cada um paga a própria passagem (ou usa o Passe) ao entrar, e vocês partem juntos.` : null,
     ].filter(Boolean).join("\n")),
@@ -254,8 +258,8 @@ async function telaJanela(u: string, cor: number, chegou?: { destino: ChaveCidad
 }
 
 /** Partiu: a janela logo de cara (a aeronave já chegou). */
-async function telaPartiu(u: string, origem: ChaveCidade, destino: ChaveCidade, meio: Meio, cor: number, juntos: number): Promise<Payload> {
-  return telaJanela(u, cor, MEIOS[meio]!.instantaneo ? { origem, destino, meio } : undefined, juntos);
+async function telaPartiu(u: string, origem: ChaveCidade, destino: ChaveCidade, meio: Meio, cor: number, juntos: number, naHora = false): Promise<Payload> {
+  return telaJanela(u, cor, MEIOS[meio]!.instantaneo || naHora ? { origem, destino, meio } : undefined, juntos);
 }
 
 // ---------------- Carona (convite no canal) ----------------
@@ -420,8 +424,9 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
         await sincronizarLocalizacao(i.guild, r.viajantes).catch(() => 0);
         await sincronizarMoradiasDe(i.guild, r.viajantes).catch(() => {});
       }
-      if (i.guild) await abrirChatDaViagem(i.guild, r.viajantes, saiuDe, a2 as ChaveCidade, a3 as Meio, localDe(u).viagem?.saiu ?? Date.now(), r.chega).catch((e) => console.error("Chat da viagem:", e));
-      return void (await mostrar(await telaPartiu(u, saiuDe, a2 as ChaveCidade, a3 as Meio, cor, 0))), true;
+      // As Asas do céu chegam na hora: sem chat da viagem.
+      if (i.guild && !r.instantaneo) await abrirChatDaViagem(i.guild, r.viajantes, saiuDe, a2 as ChaveCidade, a3 as Meio, localDe(u).viagem?.saiu ?? Date.now(), r.chega).catch((e) => console.error("Chat da viagem:", e));
+      return void (await mostrar(await telaPartiu(u, saiuDe, a2 as ChaveCidade, a3 as Meio, cor, 0, r.instantaneo))), true;
     }
     case "go": {
       const c = CARONAS.pegar(a1);
@@ -439,8 +444,8 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
         await sincronizarLocalizacao(i.guild, r.viajantes).catch(() => 0);
         await sincronizarMoradiasDe(i.guild, r.viajantes).catch(() => {});
       }
-      if (i.guild) await abrirChatDaViagem(i.guild, r.viajantes, saiuDe, c.destino, c.meio, localDe(u).viagem?.saiu ?? Date.now(), r.chega).catch((e) => console.error("Chat da viagem:", e));
-      return void (await mostrar(await telaPartiu(u, saiuDe, c.destino, c.meio, cor, r.viajantes.length - 1))), true;
+      if (i.guild && !r.instantaneo) await abrirChatDaViagem(i.guild, r.viajantes, saiuDe, c.destino, c.meio, localDe(u).viagem?.saiu ?? Date.now(), r.chega).catch((e) => console.error("Chat da viagem:", e));
+      return void (await mostrar(await telaPartiu(u, saiuDe, c.destino, c.meio, cor, r.viajantes.length - 1, r.instantaneo))), true;
     }
     case "x": {
       const c = CARONAS.pegar(a1);

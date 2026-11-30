@@ -6,7 +6,9 @@
 // IDs dos botões: perfil:mochila:<usuário dono da ficha> | perfil:patrimonio:<usuário dono da ficha> | perfil:combate:<dono>
 //                 perfil:voltar[:<dono da ficha>] (o "↩️ Perfil" das telas que abrem do perfil: Acessórios, Relações, Hoje)
 
-import { PRESENTES_POR_SEMANA, afinidadeEntre, textoDeCoracoes } from "./afinidade.ts";
+import { MAX_AFINIDADE, PRESENTES_POR_SEMANA, afinidadeEntre, textoDeCoracoes } from "./afinidade.ts";
+import { temContato } from "./celular/dados.ts";
+import { temEspecial } from "./especiais.ts";
 import { localDe, MEIOS, nomeDaCidade, ondeEsta, veiculosDe } from "./viagem.ts";
 import { botaoDaJanela, botaoDoVeiculo } from "./viagem-telas.ts";
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
@@ -57,11 +59,30 @@ function corpoDaImagem(u: string): Pick<DadosDaImagem, "corpo" | "efeitos"> {
   };
 }
 
+/**
+ * Furtivo (Dote local_oculto): quem NÃO está nos contatos do MiChat dela não vê onde ela está. Ela mesma sempre vê; sem
+ * `quemVe`, conta como ela.
+ */
+export const localOcultoPara = (u: string, quemVe?: string) =>
+  !!quemVe && quemVe !== u && temEspecial(u, "local_oculto") && !temContato(u, quemVe);
+
+/** Observador: o corpo de alguém em uma linha (vida exata e os debuffs, ou "tudo em dia"). */
+function comoEsta(u: string): string {
+  const n = necessidadesDe(u);
+  const vidaMax = vidaMaximaDe(u);
+  const debuffs = debuffsDe(n, vidaMax);
+  return [
+    `❤️ ${Math.floor(vidaDe(n, vidaMax))}/${vidaMax}`,
+    debuffs.length ? debuffs.map((d) => `${DEBUFFS[d].emoji} ${DEBUFFS[d].nome}`).join(" ・ ") : "parece estar bem, tudo em dia",
+  ].join(" ・ ");
+}
+
 /** As etiquetas de baixo: onde está, o emprego principal (ou o de meio período) e os estudos. */
-function etiquetasDaImagem(u: string): DadosDaImagem["etiquetas"] {
+function etiquetasDaImagem(u: string, ocultarLocal = false): DadosDaImagem["etiquetas"] {
   const l = localDe(u);
   const etiquetas: { emoji: string; texto: string }[] = [
-    l.viagem ? { emoji: MEIOS[l.viagem.meio]?.emoji ?? "🚆", texto: `indo para ${nomeDaCidade(l.viagem.destino)}` } : { emoji: "📍", texto: nomeDaCidade(l.cidade) },
+    ocultarLocal ? { emoji: "📍", texto: "em algum lugar" }
+      : l.viagem ? { emoji: MEIOS[l.viagem.meio]?.emoji ?? "🚆", texto: `indo para ${nomeDaCidade(l.viagem.destino)}` } : { emoji: "📍", texto: nomeDaCidade(l.cidade) },
   ];
   const emp = empregoDe(u) ?? empregoDe(u, "meio");
   const e = emp && empresaPorId(emp.empresa);
@@ -73,8 +94,8 @@ function etiquetasDaImagem(u: string): DadosDaImagem["etiquetas"] {
   return etiquetas;
 }
 
-/** A imagem da ficha (PNG), na cor do cargo de cor do dono. */
-export function imagemDaFicha(f: Ficha, cor: number = COR_PESSOAL_PADRAO): Promise<Buffer> {
+/** A imagem da ficha (PNG), na cor do cargo de cor do dono. `quemVe`: quem está olhando (o Furtivo esconde onde está). */
+export function imagemDaFicha(f: Ficha, cor: number = COR_PESSOAL_PADRAO, quemVe?: string): Promise<Buffer> {
   const raca = racaPorChave(f.raca);
   return desenharFicha({
     nome: f.nome,
@@ -85,15 +106,15 @@ export function imagemDaFicha(f: Ficha, cor: number = COR_PESSOAL_PADRAO): Promi
     cor,
     nivel: nivelDaImagem(f.usuario),
     ...corpoDaImagem(f.usuario),
-    etiquetas: etiquetasDaImagem(f.usuario),
+    etiquetas: etiquetasDaImagem(f.usuario, localOcultoPara(f.usuario, quemVe)),
   });
 }
 
 /** O que a imagem não mostra: chegada da viagem e os pontos para distribuir. */
-function avisosDoPerfil(f: Ficha): string | null {
-  const livres = pontosLivres(progressoDe(f.usuario));
+function avisosDoPerfil(f: Ficha, quemVe?: string): string | null {
+  const livres = pontosLivres(progressoDe(f.usuario), f.usuario);
   return [
-    localDe(f.usuario).viagem ? ondeEsta(f.usuario) : null,
+    localDe(f.usuario).viagem && !localOcultoPara(f.usuario, quemVe) ? ondeEsta(f.usuario) : null,
     livres ? `✨ **${livres}** ponto(s) de atributo para distribuir` : null,
     // Ficha de antes dos Destinos (destino-telas.ts): o roll de nascimento espera no botão 🌠 Destino.
     !DESTINOS_DOS_PERSONAGENS.pegar(f.usuario) ? "🌠 O Destino ainda não foi revelado: botão **🌠 Destino**" : null,
@@ -101,9 +122,10 @@ function avisosDoPerfil(f: Ficha): string | null {
 }
 
 export async function telaPerfil(f: Ficha, cor: number = COR_PESSOAL_PADRAO, dono = false, quemVe?: string): Promise<Payload> {
-  const arquivo = new AttachmentBuilder(await imagemDaFicha(f, cor), { name: "perfil.png" });
+  const arquivo = new AttachmentBuilder(await imagemDaFicha(f, cor, quemVe), { name: "perfil.png" });
   const cidade = cidadePorChave(f.cidade);
-  const avisos = avisosDoPerfil(f);
+  const avisos = avisosDoPerfil(f, quemVe);
+  const observador = !dono && !!quemVe && !!FICHAS.pegar(quemVe) && temEspecial(quemVe, "ver_afinidade");
   return cartao(cor, [
     texto(`## ${ornar(f.nome, "fita")}\n-# ${cidade.emoji} mora em ${cidade.nome} ・ <@${f.usuario}>`),
     imagem("attachment://perfil.png", `Ficha de ${f.nome}`),
@@ -115,8 +137,10 @@ export async function telaPerfil(f: Ficha, cor: number = COR_PESSOAL_PADRAO, don
     // Status de combate: só no botão ⚔️ Combate (pedido do dono, 30/11/2026: a linha saiu do perfil).
     // Conquistas: só no 📅 Hoje → 🏅 Conquistas (pedido do dono, 27/11/2026: o perfil não pode ficar lotado).
     // Afinidade com quem está olhando (presentes pelo /dar, src/sistemas/afinidade.ts).
-    ...(!dono && quemVe && FICHAS.pegar(quemVe) ? [texto(`💞 **Afinidade com você** ${textoDeCoracoes(afinidadeEntre(quemVe, f.usuario))}
+    ...(!dono && quemVe && FICHAS.pegar(quemVe) ? [texto(`💞 **Afinidade com você** ${textoDeCoracoes(afinidadeEntre(quemVe, f.usuario))}${observador ? ` **${afinidadeEntre(quemVe, f.usuario).toLocaleString("pt-BR")}**/${MAX_AFINIDADE.toLocaleString("pt-BR")}` : ""}
 -# Sobe com presentes pelo \`/dar\` (até ${PRESENTES_POR_SEMANA} por semana; no aniversário vale o dobro).`)] : []),
+    // Observador (Dote ver_afinidade): o número exato da afinidade (acima) e como o corpo da pessoa está, em palavras.
+    ...(observador ? [texto(`🧐 **Você repara:** ${comoEsta(f.usuario)}`)] : []),
     divisoria(),
     linha(
       botao({ id: `perfil:mochila:${f.usuario}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
@@ -137,7 +161,7 @@ export async function telaPerfil(f: Ficha, cor: number = COR_PESSOAL_PADRAO, don
       botao({ id: "rel:ver", rotulo: "Relações", emoji: "💞" }),
       // 🧩 Dotes (dotes-telas.ts).
       botao({ id: "dote:ver", rotulo: "Dotes", emoji: "🧩" }),
-      ...(pontosLivres(progressoDe(f.usuario)) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
+      ...(pontosLivres(progressoDe(f.usuario), f.usuario) ? [botao({ id: "nivel:abrir", rotulo: "Distribuir pontos", emoji: "✨", estilo: ButtonStyle.Success })] : []),
     ) : null,
   ], { anexos: [arquivo], efemera: true, modulo: "perfil" });
 }

@@ -247,9 +247,12 @@ export const escolhaValida = (x: Dote, escolha?: string) => !x.escolha || (!!esc
 /** O que conta para os limites. `extraPd`/`extraEspacos` vêm do Destino (Anomalia, Livre das Amarras). */
 export interface Jornada { somaDoPotencial: number; nivel: number; marcos: number; extraPd?: number; extraEspacos?: number }
 
+/** A fórmula dos pontos de Dote (o guia lê daqui). */
+export const PD = { base: 3, potencialPorPonto: 10, nivelPorPonto: 10, marcosPorPonto: 5, maximoDeMarcos: 3 } as const;
 /** PD = 3 + ⌊potencial ÷ 10⌋ + ⌊nível ÷ 10⌋ + min(3, ⌊marcos ÷ 5⌋) + Destino. */
 export const pontosDeDote = (j: Jornada) =>
-  3 + Math.floor(j.somaDoPotencial / 10) + Math.floor(j.nivel / 10) + Math.min(3, Math.floor(j.marcos / 5)) + (j.extraPd ?? 0);
+  PD.base + Math.floor(j.somaDoPotencial / PD.potencialPorPonto) + Math.floor(j.nivel / PD.nivelPorPonto)
+  + Math.min(PD.maximoDeMarcos, Math.floor(j.marcos / PD.marcosPorPonto)) + (j.extraPd ?? 0);
 
 /** Os degraus dos espaços: 2 na ficha, 3 no 10, 4 no 20, 5 no 35 com 8 marcos, 6 no 50 com 15 marcos. */
 export const DEGRAUS_DE_ESPACO: readonly { espacos: number; nivel: number; marcos: number }[] = [

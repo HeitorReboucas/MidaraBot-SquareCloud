@@ -60,7 +60,7 @@ import { saldoDe } from "../economia.ts";
 import {
   ANUNCIOS, APPS, CONVERSAS, MATCH, MAX_BIO, MAX_COMENTARIO, MAX_LEGENDA, MAX_MENSAGEM, NOTICIAS, POSTS, TIERS, alternarBloqueio,
   alternarCurtida, appPorId, comentar, conversasDe, decidir, lerConversa, mandarMensagem, marcarNewsLido, matchesDe, nomeDe, naoLidas,
-  noticiasRecentes, noticiasSemPost, notificacoes, alternarSeguir, segue, seguidoresDe, seguindoDe, TIER_DA_FOTO_NO_JORNAL, maxContatos, maxLegenda, adicionarPorNumero, contatosDe, numeroDe, salvarContato, temContato, tirarContato, outroDa, podeUsar, postsRecentes, proximoPerfil, publicarNoticia, salvarBio, tierDe, zerarAvisos,
+  noticiasRecentes, noticiasSemPost, notificacoes, alternarSeguir, segue, seguidoresDe, seguindoDe, TIER_DA_FOTO_NO_JORNAL, maxContatos, maxLegenda, xpDoPost, adicionarPorNumero, contatosDe, numeroDe, salvarContato, temContato, tirarContato, outroDa, podeUsar, postsRecentes, proximoPerfil, publicarNoticia, salvarBio, tierDe, zerarAvisos,
   idDaConversa, aoMudarConversa, vistaPor, type App, type Noticia, type Post,
 } from "./dados.ts";
 import { atualizarCartaoNoCanal, comprarPeloApp, encerrarAnuncio, formularioDeAnuncio, publicarAnuncio, telaAnuncio, telaClassificados, telaConfirmarCompra } from "./market.ts";
@@ -615,7 +615,8 @@ async function publicarNoGram(i: ModalSubmitInteraction, cor: number): Promise<R
   const msg = await canal.send({ ...payload, files: [...(payload.files ?? []), new AttachmentBuilder(foto, { name: nomeDaFoto })] });
   POSTS.gravar(id, { ...post, mensagem: msg.id });
   registrarAcao(i.user.id, "post");
-  return { tipo: "sucesso", frase: `Publicado! [Ver no canal](${linkDaMensagem(i.guild.id, canal.id, msg.id)})` };
+  const xp = xpDoPost(i.user.id); // Talento Artístico (1 vez por dia)
+  return { tipo: "sucesso", frase: `Publicado! [Ver no canal](${linkDaMensagem(i.guild.id, canal.id, msg.id)})${xp ? ` 🎨 +${xp} XP pelo Talento Artístico.` : ""}` };
 }
 
 /** Redesenha o post no canal (curtida, comentário), de dentro do canal. */

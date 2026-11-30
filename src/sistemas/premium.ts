@@ -296,6 +296,8 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
     id: `prem:r:${k}`, emoji: PRODUTOS[k].emoji, rotulo: `${PRODUTOS[k].nome} ・ 💎 ${PRODUTOS[k].preco}`,
     estilo: ButtonStyle.Primary, desativado: !f || p.gemas < PRODUTOS[k].preco || (ehRaca(k) && !podeRaca),
   }));
+  // 🌠 Destinos (destino-telas.ts): os rolls de Destino também são com Onyra.
+  botoes.push(botao({ id: "dest:inicio", emoji: "🌠", rotulo: "Destinos", estilo: ButtonStyle.Success, desativado: !f }));
   return cartao("personagens", [
     imagem("attachment://premium.webp", `Premium: você tem ${p.gemas} Onyra. Chances do Roll premium (comum → premium): ${textoDasChances().replace(/\*\*/g, "")}`.slice(0, 1000)),
     recado ? aviso(recado.tipo, recado.frase) : null,

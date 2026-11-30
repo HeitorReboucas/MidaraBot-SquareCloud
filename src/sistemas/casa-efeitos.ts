@@ -1,7 +1,8 @@
 // O que os CÔMODOS fazem pelos outros sistemas, em leitura leve (só o banco e os dados): o baú e os moradores da
 // moradia, o IPTU da mansão, o valor do imóvel, e os efeitos que outros sistemas consultam sem importar a moradia
 // inteira (sem ciclo de import): XP do RP em casa (Sala, progresso.ts), segundos do minigame (Escritório,
-// minigames/motor.ts), combustível (Garagem) e manutenção das aeronaves (Heliponto, viagem.ts).
+// minigames/motor.ts), combustível (Garagem) e manutenção das aeronaves (Heliponto, viagem.ts). Também o preço das
+// compras grandes com Destino e Dotes (`comPrecoGrande`), que moradia, obras e veículos dividem.
 // As regras das obras e do uso ficam em casa.ts; o catálogo, em src/data/comodos.ts.
 
 import { colecao } from "../data/banco.ts";
@@ -12,6 +13,8 @@ import { itemPorId } from "../data/itens.ts";
 import { CONTAS, MORADIAS, precoDeCompra, type Qualidade, type TipoDeMoradia } from "../data/moradias.ts";
 import type { Item } from "./mochila.ts";
 import type { Moradia } from "./moradia.ts";
+import { efeitoDe } from "./tracos.ts";
+import { temEspecial } from "./especiais.ts";
 
 /** A mesma coleção de moradia.ts (só leitura aqui). */
 const MORADIAS_ = colecao<Moradia>("moradias");
@@ -92,8 +95,13 @@ export function fatorDeXpNoCanal(canal: string, pai: string | null): number {
   return m && !semLuz(m) ? pelo(m, "sala", SALA) : 0;
 }
 
+/** Inventivo (Dote): o Escritório de casa dá +1 s (só para quem tem um Escritório que vale). */
+export const SEGUNDO_DO_INVENTIVO = 1;
 /** Escritório: segundos a mais por rodada nos minigames do trabalho (o melhor das casas onde a pessoa mora). */
-export const segundosDoEscritorio = (u: string) => Math.max(0, ...ondeMora(u).map((m) => pelo(m, "escritorio", ESCRITORIO)));
+export const segundosDoEscritorio = (u: string) => {
+  const s = Math.max(0, ...ondeMora(u).map((m) => pelo(m, "escritorio", ESCRITORIO)));
+  return s > 0 && temEspecial(u, "escritorio_1") ? s + SEGUNDO_DO_INVENTIVO : s;
+};
 
 /** Garagem: desconto no combustível de quem sai da cidade de uma casa onde mora (0 a 1). */
 export const descontoDaGaragem = (u: string, cidade: string) =>
@@ -101,6 +109,16 @@ export const descontoDaGaragem = (u: string, cidade: string) =>
 
 /** Heliponto: desconto na manutenção semanal das aeronaves (0 a 1). */
 export const descontoDoHeliponto = (u: string) => Math.max(0, ...ondeMora(u).map((m) => pelo(m, "heliponto", HELIPONTO)));
+
+/**
+ * COMPRAS GRANDES (Destino e Dotes, 30/11/2026): imóveis, veículos, obras e cômodos custam `precoGrande` % a menos (Bom
+ * Negociador e afins; o teto já vem do efeitoDe). Quem não tem, paga o preço da tabela.
+ */
+export function comPrecoGrande(u: string, valor: number): number {
+  if (valor <= 0) return valor;
+  const d = efeitoDe(u).precoGrande ?? 0;
+  return d ? Math.max(1, Math.round(valor * (1 + Math.max(-50, d) / 100))) : valor;
+}
 
 /** O nome do cômodo com o número quando há mais de um ("Quarto 2"). */
 export function nomeDoComodo(c: Pick<Comodo, "id" | "tipo">): string {

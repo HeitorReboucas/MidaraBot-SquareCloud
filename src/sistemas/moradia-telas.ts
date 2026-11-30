@@ -35,7 +35,7 @@ import { FICHAS, caminhoDaImagem } from "./ficha/dados.ts";
 import { ienes, mochilaDe, formularioDeQuantidade, quantidadeDoFormulario } from "./mochila.ts";
 import {
   DIAS_DE_ATRASO, comprar, alugarQuarto, cidadeDe, ehEstudante, entraEm, guardar, hospedado,
-  hospedagemDe, maxMoradores, moradiaDe, moradiasDe, moraEm, mudarPrivacidade, naCidade, nomeDaMoradia, ondeEMorador, pagarContas, retirar, sair,
+  hospedagemDe, maxMoradores, moradiaDe, moradiasDe, moraEm, mudarPrivacidade, naCidade, nomeDaMoradia, ondeEMorador, pagarContas, precoDaMoradia, retirar, sair,
   HOSPEDAGENS, MORADIAS_, cobrarMoradias, hospedagensVencidas, semanalDe, tirarPessoa, type Moradia,
 } from "./moradia.ts";
 import { abrirQuarto, apagarCanal, fecharQuarto, garantirCanal } from "./moradia-canais.ts";
@@ -115,7 +115,7 @@ export async function telaHome(u: string, cor: number, guild: Guild | null, reca
 export async function telaLoja(u: string, cor: number, tipo: TipoDeMoradia, cidade: string, recado?: Recado): Promise<Payload> {
   const d = MORADIAS[tipo];
   const p = PLANTAS[tipo];
-  const compra = d.compra;
+  const compra = precoDaMoradia(u, tipo);
   const iptu = d.iptu;
   const contas = CONTAS.porPeso[tipo] * p.iniciais.length;
   const ja = moradiaDe(u, tipo);
@@ -133,7 +133,7 @@ export async function telaLoja(u: string, cor: number, tipo: TipoDeMoradia, cida
     imagem("attachment://app.png", `${d.nome} por ${ienes(compra)}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     texto(`-# 💡 Contas da casa (luz, água e gás) toda semana, da conta: sobem com os cômodos, o nível deles e os moradores. Sem saldo, a casa fica sem luz até pagar.${iptu ? ` A mansão paga também o IPTU: ${DIAS_DE_ATRASO} dias de atraso e ela é perdida (o baú volta para a mochila).` : ""}`),
-    menu(`casa:sel:tipo:${est}`, "🏠 Tipo", TIPOS.map((t) => ({ valor: t, rotulo: MORADIAS[t].nome, emoji: MORADIAS[t].emoji, padrao: t === tipo, descricao: `${MORADIAS[t].formato === "topico" ? "Tópico" : MORADIAS[t].formato === "canal" ? "Canal" : "Fórum"} ・ ${ienes(MORADIAS[t].compra)} ・ ${PLANTAS[t].livres} espaço(s) livre(s), nível até ${PLANTAS[t].nivelMaximo}` }))),
+    menu(`casa:sel:tipo:${est}`, "🏠 Tipo", TIPOS.map((t) => ({ valor: t, rotulo: MORADIAS[t].nome, emoji: MORADIAS[t].emoji, padrao: t === tipo, descricao: `${MORADIAS[t].formato === "topico" ? "Tópico" : MORADIAS[t].formato === "canal" ? "Canal" : "Fórum"} ・ ${ienes(precoDaMoradia(u, t))} ・ ${PLANTAS[t].livres} espaço(s) livre(s), nível até ${PLANTAS[t].nivelMaximo}` }))),
     tipo === "apartamento" ? null : menu(`casa:sel:cidade:${est}`, "📍 Cidade", CIDADES_DE_MORADIA.map((c) => ({ valor: c.chave, rotulo: c.nome, padrao: c.chave === cidade }))),
     navegacao({ id: "casa:app", rotulo: "MiHome" }, botao({ id: `casa:co:${est}`, rotulo: `Comprar (${ienes(compra)})`, emoji: "🏷️", estilo: ButtonStyle.Success, desativado: !!ja })),
   ], { anexos: [new AttachmentBuilder(img, { name: "app.png" })], efemera: true, modulo: "celular" });

@@ -35,10 +35,11 @@ import { FICHAS } from "./ficha/dados.ts";
 import "./minigames/jogos-estudo.ts";
 import { iniciarPartida, passouNaEntrevista, type Nivel, type Partida } from "./minigames/motor.ts";
 import { ESFORCO, gastarAgora, impedimento } from "./necessidades.ts";
-import { nivelDe, progressoDe } from "./progresso.ts";
-import { estaNaCidade } from "./viagem.ts";
+import { canaisDeRP, nivelDe, progressoDe } from "./progresso.ts";
+import { estaNaCidade, localDe } from "./viagem.ts";
 import { registrarAcao } from "./missoes.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
+import { podeUsarNaSemana, quebrarRegra, temEspecial, usarNaSemana } from "./especiais.ts";
 
 export type Resultado = { ok: true } | { ok: false; erro: string };
 export type Pagamento = "carteira" | "banco";
@@ -62,6 +63,22 @@ export function canalDaEscola(canal: string, c: Curso): boolean {
 }
 
 export const cursoDa = (m: Matricula) => cursoPorId(m.curso)!;
+
+// ---------------- Destino e Dotes nos estudos (src/sistemas/especiais.ts) ----------------
+
+/** Aulas por período PARA ESSA PESSOA (Gênio entre Gênios: 25% menos, para cima: 8 vira 6, 10 vira 8). */
+export const aulasPorPeriodoDe = (u: string, c: Curso) => (temEspecial(u, "aulas_menos") ? Math.ceil(c.aulasPorPeriodo * 0.75) : c.aulasPorPeriodo);
+/** Caracteres que fazem a aula valer (Aprendizado Acelerado: 250). */
+export const MINIMO_DA_AULA_COM_250 = 250;
+export const minimoDaAula = (u: string) => (temEspecial(u, "caracteres_250") ? MINIMO_DA_AULA_COM_250 : MINIMO_DA_AULA);
+/** O nível que o curso pede (Livre das Amarras: nenhum). */
+export const nivelDoCurso = (u: string, c: Curso) => (temEspecial(u, "sem_nivel") ? 0 : c.nivelMinimo);
+/** Tentativas por dia de vestibular (em cada área) e de prova (Abençoado pelo Destino: 2). */
+export const tentativasDeEstudo = (u: string) => (temEspecial(u, "duas_tentativas") ? 2 : 1);
+/** Autodidata: ainda tem nesta semana a aula que vale em qualquer canal de RP da cidade? (não gasta) */
+export const temAulaFora = (u: string, agora = Date.now()) => temEspecial(u, "aula_fora", agora) && podeUsarNaSemana(u, "aula_fora", agora);
+/** A Anomalia do Mundo ainda pode quebrar a regra do dia nesta semana? (não gasta: é para a tela) */
+const podeQuebrar = (u: string, agora: number) => temEspecial(u, "quebra_regra", agora) && podeUsarNaSemana(u, "quebra_regra", agora);
 export const valorDaMensalidade = (c: Curso, bolsa = 0) => Math.round(c.mensalidade * (1 - bolsa));
 export const aulasHoje = (m: Matricula, agora = Date.now()) => (m.diaDaAula === hoje(agora) ? m.aulasNoDia ?? 0 : 0);
 /** Aulas por dia: 2 para quem só estuda, 1 com o meio período. */
@@ -88,7 +105,8 @@ export const nivelDoPersonagem = (u: string) => nivelDe(progressoDe(u).xp).nivel
 
 /** O que o curso pede (cada item cumprido ou não), para mostrar na tela. */
 export function requisitosDoCurso(u: string, c: Curso, agora = Date.now()): Requisito[] {
-  const lista: Requisito[] = [{ texto: `🌟 Nível ${c.nivelMinimo}`, ok: nivelDoPersonagem(u) >= c.nivelMinimo }];
+  const nivel = nivelDoCurso(u, c);
+  const lista: Requisito[] = [nivel ? { texto: `🌟 Nível ${nivel}`, ok: nivelDoPersonagem(u) >= nivel } : { texto: "🌟 Nível: livre (Livre das Amarras)", ok: true }];
   if (c.pede) lista.push({ texto: `🛠️ ${cursoPorId(c.pede)!.nome} concluído`, ok: concluiu(u, c.pede) });
   if (c.vestibular) lista.push({ texto: "📝 Aprovação no vestibular", ok: !!aprovacaoDe(u, c.id as Area, agora) });
   return lista;
@@ -98,7 +116,12 @@ export function aprovacaoDe(u: string, area: Area, agora = Date.now()): { em: nu
   const a = VESTIBULARES.pegar(`${u}:${area}`)?.aprovado;
   return a && agora - a.em < DIAS_DA_APROVACAO * DIA ? a : null;
 }
-export const fezVestibularHoje = (u: string, area: Area, agora = Date.now()) => !ehContaAdmin(u) && VESTIBULARES.pegar(`${u}:${area}`)?.dia === hoje(agora);
+/** Já gastou as tentativas de vestibular de hoje nesta área? */
+export const fezVestibularHoje = (u: string, area: Area, agora = Date.now()) => {
+  if (ehContaAdmin(u)) return false;
+  const v = VESTIBULARES.pegar(`${u}:${area}`);
+  return v?.dia === hoje(agora) && (v.n ?? 1) >= tentativasDeEstudo(u);
+};
 
 /** O que vale para o vestibular e para a matrícula (sem o pagamento nem a aprovação). */
 function podeEntrar(u: string, c: Curso): Resultado {
@@ -108,7 +131,7 @@ function podeEntrar(u: string, c: Curso): Resultado {
   if (m && !m.trancada) return { ok: false, erro: `Você já está matriculado(a) em ${cursoDa(m).nome}: um curso por vez.` };
   if (m?.trancada) return { ok: false, erro: m.curso === c.id ? "Sua matrícula neste curso está trancada: use Voltar a estudar." : `Sua matrícula em ${cursoDa(m).nome} está trancada: volte a ela ou desista antes de outro curso.` };
   if (concluiu(u, c.id)) return { ok: false, erro: `Você já concluiu ${c.nome}.` };
-  if (nivelDoPersonagem(u) < c.nivelMinimo && !ehContaAdmin(u)) return { ok: false, erro: `${c.nome} pede nível ${c.nivelMinimo}.` };
+  if (nivelDoPersonagem(u) < nivelDoCurso(u, c) && !ehContaAdmin(u)) return { ok: false, erro: `${c.nome} pede nível ${c.nivelMinimo}.` };
   if (c.pede && !concluiu(u, c.pede) && !ehContaAdmin(u)) return { ok: false, erro: `${c.nome} pede o ${cursoPorId(c.pede)!.nome} concluído.` };
   const emprego = efeitoNoEmprego(u);
   if (emprego.tipo === "impede") return { ok: false, erro: emprego.erro };
@@ -120,14 +143,18 @@ export function podeFazerVestibular(u: string, c: Curso, agora = Date.now()): Re
   const pode = podeEntrar(u, c);
   if (!pode.ok) return pode;
   if (aprovacaoDe(u, c.id as Area, agora)) return { ok: false, erro: "Você já foi aprovado(a): falta só a matrícula." };
-  if (fezVestibularHoje(u, c.id as Area, agora)) return { ok: false, erro: "Você já fez o vestibular desta área hoje. Volte amanhã!" };
+  // A Anomalia do Mundo ainda pode liberar uma tentativa a mais (gasta só ao começar).
+  if (fezVestibularHoje(u, c.id as Area, agora) && !podeQuebrar(u, agora)) return { ok: false, erro: "Você já fez o vestibular desta área hoje. Volte amanhã!" };
   return impedimento(u, "estudar", agora) ? { ok: false, erro: impedimento(u, "estudar", agora)! } : { ok: true };
 }
 
 /** Começa o vestibular (conta a tentativa do dia já ao começar, como a entrevista). */
 export function iniciarVestibular(u: string, c: Curso, agora = Date.now()): Partida | null {
   if (!podeFazerVestibular(u, c, agora).ok) return null;
-  VESTIBULARES.gravar(`${u}:${c.id}`, { dia: hoje(agora) });
+  // Já barrado pela regra do dia: só a Anomalia do Mundo (1 vez por semana) deixa.
+  if (fezVestibularHoje(u, c.id as Area, agora) && !quebrarRegra(u, agora)) return null;
+  const v = VESTIBULARES.pegar(`${u}:${c.id}`);
+  VESTIBULARES.gravar(`${u}:${c.id}`, { dia: hoje(agora), n: v?.dia === hoje(agora) ? (v.n ?? 1) + 1 : 1 });
   return iniciarPartida(u, c.jogo, "vestibular", agora);
 }
 
@@ -244,11 +271,12 @@ export function podeAbrirAula(u: string, agora = Date.now()): Resultado {
   const c = cursoDa(m);
   if (m.aula) return { ok: false, erro: "Sua aula já está aberta." };
   if (!m.pago) return { ok: false, erro: `Pague a mensalidade do ${m.periodo + 1}º período para assistir às aulas.` };
-  if (m.aulas >= c.aulasPorPeriodo) return { ok: false, erro: "Você já tem todas as aulas do período: faça a prova." };
+  if (m.aulas >= aulasPorPeriodoDe(u, c)) return { ok: false, erro: "Você já tem todas as aulas do período: faça a prova." };
   if (turnoAberto(u)) return { ok: false, erro: "Feche o turno do trabalho antes da aula." };
   if (aulasHoje(m, agora) >= limiteDeAulas(u))
     return { ok: false, erro: limiteDeAulas(u) === 1 ? "Com o meio período, é 1 aula por dia. Volte amanhã!" : "Já foram as 2 aulas de hoje. Volte amanhã!" };
-  if (!estaNaEscola(u, c)) {
+  // Autodidata: 1 vez por semana, a aula vale em qualquer canal de RP da cidade onde está (então pode abrir fora da escola).
+  if (!estaNaEscola(u, c) && !(temAulaFora(u, agora) && !localDe(u).viagem)) {
     const cidade = CIDADES.find((x) => x.chave === cidadeDaEscola(c))!.nome;
     return { ok: false, erro: `A ${escolaDo(c).nome} fica em ${cidade}: vá até lá para assistir à aula.` };
   }
@@ -265,11 +293,21 @@ export function abrirAula(u: string, agora = Date.now()): Resultado {
   });
 }
 
-/** RP no canal (a cada mensagem de RP): soma na aula aberta, se for num lugar da escola do curso. */
+/** O canal é de RP e fica na cidade onde a pessoa está agora (a aula do Autodidata)? */
+export function canalDaCidadeAtual(u: string, canal: string): boolean {
+  const l = localDe(u);
+  if (l.viagem || !canaisDeRP().has(canal)) return false;
+  return Object.entries(lerEstado().canais).some(([chave, id]) => id === canal && chave.startsWith(`${l.cidade}_`));
+}
+
+/** RP no canal (a cada mensagem de RP): soma na aula aberta, se for num lugar da escola do curso (ou, com o Autodidata, da cidade). */
 export function contarNaAula(u: string, canal: string, caracteres: number): void {
   const m = matriculaAtiva(u);
-  if (!m?.aula || caracteres < 1 || !canalDaEscola(canal, cursoDa(m))) return;
-  MATRICULAS.gravar(u, { ...m, aula: { ...m.aula, caracteres: m.aula.caracteres + caracteres } });
+  if (!m?.aula || caracteres < 1) return;
+  const naEscola = canalDaEscola(canal, cursoDa(m));
+  const fora = !naEscola && temAulaFora(u) && canalDaCidadeAtual(u, canal);
+  if (!naEscola && !fora) return;
+  MATRICULAS.gravar(u, { ...m, aula: { ...m.aula, caracteres: m.aula.caracteres + caracteres, ...(fora || m.aula.fora ? { fora: true } : {}) } });
 }
 
 export type FimDaAula =
@@ -283,7 +321,7 @@ export function encerrarAula(u: string, agora = Date.now()): FimDaAula {
     const m = matriculaAtiva(u);
     if (!m?.aula) return { ok: false as const, erro: "Você não está em aula." };
     const { aula, ...sem } = m;
-    if (aula.caracteres < MINIMO_DA_AULA) {
+    if (aula.caracteres < minimoDaAula(u)) {
       MATRICULAS.gravar(u, sem);
       return { ok: true as const, valido: false as const, caracteres: aula.caracteres };
     }
@@ -291,26 +329,32 @@ export function encerrarAula(u: string, agora = Date.now()): FimDaAula {
     const dia = hoje(agora);
     const aulas = m.aulas + 1;
     MATRICULAS.gravar(u, { ...sem, aulas, diaDaAula: dia, aulasNoDia: aulasHoje(m, agora) + 1, ultimaAula: agora, avisado: false });
+    // A aula do Autodidata (com RP fora da escola) gasta a vez da semana.
+    if (aula.fora) usarNaSemana(u, "aula_fora", agora);
     // Estudar cansa (necessidades.ts): fome, sede, energia e higiene.
     gastarAgora(u, ESFORCO.estudo, agora);
     registrarAcao(u, "aula", 1, agora);
-    return { ok: true as const, valido: true as const, aulas, total: c.aulasPorPeriodo, prova: aulas >= c.aulasPorPeriodo };
+    const total = aulasPorPeriodoDe(u, c);
+    return { ok: true as const, valido: true as const, aulas, total, prova: aulas >= total };
   });
 }
 
 // ---------------- Prova e diploma ----------------
 
-export const fezProvaHoje = (m: Matricula, agora = Date.now()) => m.diaDaProva === hoje(agora);
+/** Já gastou as tentativas de prova de hoje? Sem `u`, conta uma por dia. */
+export const fezProvaHoje = (m: Matricula, agora = Date.now(), u?: string) =>
+  m.diaDaProva === hoje(agora) && (m.provasNoDia ?? 1) >= (u ? tentativasDeEstudo(u) : 1);
 
 export function podeFazerProva(u: string, agora = Date.now()): Resultado {
   const m = matriculaAtiva(u);
   if (!m) return { ok: false, erro: "Você não está estudando." };
   const c = cursoDa(m);
   if (!m.pago) return { ok: false, erro: "Pague a mensalidade do período antes." };
-  if (m.aulas < c.aulasPorPeriodo) return { ok: false, erro: `A prova vem depois das ${c.aulasPorPeriodo} aulas do período (${m.aulas} até agora).` };
+  const total = aulasPorPeriodoDe(u, c);
+  if (m.aulas < total) return { ok: false, erro: `A prova vem depois das ${total} aulas do período (${m.aulas} até agora).` };
   if (m.aula) return { ok: false, erro: "Encerre a aula antes da prova." };
   if (turnoAberto(u)) return { ok: false, erro: "Feche o turno do trabalho antes da prova." };
-  if (fezProvaHoje(m, agora) && !ehContaAdmin(u)) return { ok: false, erro: "Você já fez a prova hoje. Estude e volte amanhã!" };
+  if (fezProvaHoje(m, agora, u) && !ehContaAdmin(u)) return { ok: false, erro: "Você já fez a prova hoje. Estude e volte amanhã!" };
   const impede = impedimento(u, "estudar", agora);
   return impede ? { ok: false, erro: impede } : { ok: true };
 }
@@ -319,7 +363,7 @@ export function podeFazerProva(u: string, agora = Date.now()): Resultado {
 export function iniciarProva(u: string, agora = Date.now()): Partida | null {
   if (!podeFazerProva(u, agora).ok) return null;
   const m = matriculaAtiva(u)!;
-  MATRICULAS.gravar(u, { ...m, diaDaProva: hoje(agora) });
+  MATRICULAS.gravar(u, { ...m, diaDaProva: hoje(agora), provasNoDia: m.diaDaProva === hoje(agora) ? (m.provasNoDia ?? 1) + 1 : 1 });
   return iniciarPartida(u, cursoDa(m).jogo, "prova", agora);
 }
 

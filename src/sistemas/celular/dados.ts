@@ -15,6 +15,9 @@ import { FICHAS } from "../ficha/dados.ts";
 import { mochilaDe } from "../mochila.ts";
 import { somarAfinidade } from "../afinidade.ts";
 import { ehContaAdmin } from "../conta-admin.ts";
+import { temEspecial, usarHoje } from "../especiais.ts";
+import { registrarFeito } from "../dotes.ts";
+import { PROGRESSO, progressoDe } from "../progresso.ts";
 
 /** Avisos do 🏠 MiHome (cobrança, despejo, hotel): a mesma coleção que moradia-telas.ts grava. */
 const AVISOS_DA_CASA = colecao<{ lista: { frase: string; em: number }[] }>("moradias-avisos");
@@ -175,7 +178,12 @@ export const NUMEROS = colecao<{ numero: string }>("numeros");
 export const CONTATOS = colecao<{ lista: string[] }>("contatos");
 /** Um menu do Discord mostra até 25. */
 export const MAX_CONTATOS = 50;
-export const maxContatos = (u: string) => POR_TIER.contatos[tierDe(u)] ?? 0;
+/** Facilidade com Tecnologia: contatos a mais na agenda (com celular). */
+export const CONTATOS_A_MAIS = 5;
+export const maxContatos = (u: string) => {
+  const base = POR_TIER.contatos[tierDe(u)] ?? 0;
+  return base > 0 && FICHAS.pegar(u) && temEspecial(u, "contatos_5") ? base + CONTATOS_A_MAIS : base;
+};
 const digitos = (s: string) => s.replace(/\D/g, "");
 
 /** O número do personagem (090-XXXX-XXXX, celular no Japão). Nasce na primeira vez que é pedido. */
@@ -229,7 +237,10 @@ export function mandarMensagem(de: string, para: string, texto: string, agora = 
     somarAfinidade(de, para, 2, "chat", agora); // conversar no MiChat sobe um pouco a afinidade (teto por dia)
     return { ok: true as const, conversa: id };
   });
-  if (r.ok) mudou(id);
+  if (r.ok) {
+    mudou(id);
+    registrarFeito(de, "bom_ouvinte"); // o feito do Bom Ouvinte: mensagens no MiChat (nunca falha o envio)
+  }
   return r;
 }
 
@@ -269,6 +280,21 @@ export interface Post { autor: string; nomeDoAutor?: string; legenda: string; /*
 export const POSTS = colecao<Post>("gram-posts");
 export const MAX_LEGENDA = 500;
 export const maxLegenda = (u: string) => POR_TIER.legenda[tierDe(u)] ?? 0;
+
+/** Talento Artístico: XP do primeiro post do dia no MiGram. */
+export const XP_DO_POST = 30;
+/** Postou no MiGram: com o Talento Artístico, o primeiro post do dia dá +30 XP. Devolve o XP. Nunca falha quem chamou. */
+export function xpDoPost(u: string, agora = Date.now()): number {
+  try {
+    if (!FICHAS.pegar(u) || !temEspecial(u, "post_xp", agora) || !usarHoje(u, "post_xp", agora)) return 0;
+    const p = progressoDe(u);
+    PROGRESSO.gravar(u, { ...p, xp: p.xp + XP_DO_POST });
+    return XP_DO_POST;
+  } catch (e) {
+    console.error("XP do post:", e);
+    return 0;
+  }
+}
 export const MAX_COMENTARIO = 300;
 
 export const postsRecentes = () => POSTS.todos().sort(([, a], [, b]) => b.em - a.em);

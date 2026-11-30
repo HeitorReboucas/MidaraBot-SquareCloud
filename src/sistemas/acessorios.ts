@@ -14,6 +14,7 @@ import { MARCAS, TIERS_DE_ACESSORIO, itemPorId } from "../data/itens.ts";
 import { aviso, botao, cartao, edicao, imagem, linha, menu, texto, type Payload, type TipoAviso } from "../ui/container.ts";
 import { desenharAcessorios } from "../ui/acessorios-imagem.ts";
 import { botaoDoPerfil } from "./perfil.ts";
+import { tetoDosAcessoriosDe } from "./especiais.ts";
 import { ACESSORIOS, BONUS_MAXIMO, ESPACOS, ESTILOS, SUJO, acessoriosDe, bonusDeAcessorios, equipados, estaSujo, sujeiraDe } from "./acessorios-dados.ts";
 import { nivelDo, semLuz } from "./casa-efeitos.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
@@ -184,7 +185,7 @@ export async function telaAcessorios(u: string, cor: number, recado?: Recado, na
       };
     }),
     atributos: (Object.keys(ESTILOS) as (keyof typeof ESTILOS)[]).map((k) => ({ emoji: ESTILOS[k].emoji, nome: ATRIBUTO[ESTILOS[k].atributo], bonus: bonusDeAcessorios(u, ESTILOS[k].atributo) })),
-    maximo: BONUS_MAXIMO, sujo: SUJO,
+    maximo: tetoDosAcessoriosDe(u, BONUS_MAXIMO), sujo: SUJO, // o Destino pode subir o teto (+4/+5)
     rodape: `Limpar: de graça em casa (🚿 Banheiro ${BANHEIRO_QUE_LIMPA}+, com luz) ou na Lavanderia Bolhas (Hanazono), ${ienes(PRECO_DA_LIMPEZA)} por peça`,
   });
   const mochila = mochilaDe(u).itens.filter((x) => itemPorId(x.id)?.acessorio);

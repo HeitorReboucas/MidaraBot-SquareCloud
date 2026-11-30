@@ -9,9 +9,10 @@ import { colecao } from "../../data/banco.ts";
 import { RARIDADES, destinoPorChave, type Destino } from "../../data/destinos.ts";
 import { animarRevelacao } from "../../ui/destino-imagem.ts";
 import { dotePorChave } from "../../data/dotes.ts";
-import { definirDestino, destinoHerdavel, especiaisDoDestino, rolarNascimento } from "../destino.ts";
+import { ATRIBUTOS, type Atributos } from "../../data/racas.ts";
+import { definirDestino, destinoHerdavel, especiaisDoDestino, mudarPotencial, rolarNascimento } from "../destino.ts";
 import { dotesDe, nascerComDotes, opcoesDeNascimento, RESORTEIOS_DE_NASCIMENTO } from "../dotes.ts";
-import { RASCUNHOS, ROLAGENS } from "./dados.ts";
+import { FICHAS, RASCUNHOS, ROLAGENS } from "./dados.ts";
 import type { Rascunho } from "./regras.ts";
 
 // Lida direto pela coleção: importar familia.ts daqui faria ciclo com as telas da ficha.
@@ -63,11 +64,28 @@ export function resortearDotesDaFicha(r: Rascunho): Rascunho | null {
   return RASCUNHOS.gravar(r.usuario, { ...resto, opcoesDeDotes: opcoes, resorteiosDeDotes: resorteios });
 }
 
+/**
+ * Herdeiro de uma Lenda (filho_potencial): o filho de quem tem esse Destino ganha +1 de potencial no atributo mais alto
+ * (de potencial) desse pai ou mãe. Calcular ANTES da troca de personagem (ela limpa o Destino de quem troca).
+ */
+export function potencialDosPais(r: Rascunho): Partial<Atributos> {
+  const pais = r.filho ? VAGAS.pegar(r.filho)?.pais ?? [] : [];
+  const extra: Partial<Atributos> = {};
+  for (const p of pais) {
+    const f = FICHAS.pegar(p);
+    if (!f || !especiaisDoDestino(p).has("filho_potencial")) continue;
+    const maior = [...ATRIBUTOS].sort((a, b) => f.potencial[b.chave] - f.potencial[a.chave])[0]!.chave;
+    extra[maior] = (extra[maior] ?? 0) + 1;
+  }
+  return extra;
+}
+
 /** Ficha aprovada (criação): o Destino e os 2 Dotes vão para o personagem. Rascunho de antes deles: o personagem revela depois. */
-export function nascerPersonagem(usuario: string, r: Rascunho): void {
+export function nascerPersonagem(usuario: string, r: Rascunho, potencialHerdado: Partial<Atributos> = {}): void {
   if (r.tipo !== "criacao") return;
   if (r.destino && destinoPorChave(r.destino)) definirDestino(usuario, r.destino);
   if (r.dotes?.length) nascerComDotes(usuario, r.dotes);
+  if (Object.keys(potencialHerdado).length) mudarPotencial(usuario, potencialHerdado);
 }
 
 /** O GIF da revelação do Destino de nascimento (Raro para cima; Incomum fica com a carta parada). */

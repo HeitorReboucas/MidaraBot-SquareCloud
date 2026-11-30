@@ -19,7 +19,7 @@ import { itemPorId } from "../data/itens.ts";
 import { MORADIAS, type TipoDeMoradia } from "../data/moradias.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import {
-  NIVEL_DA_QUALIDADE, comodosDe, espacoDoBau, espacosLivres, investidoEm, maxMoradores, nivelDo, nomeDoComodo, semLuz,
+  NIVEL_DA_QUALIDADE, comPrecoGrande, comodosDe, espacoDoBau, espacosLivres, investidoEm, maxMoradores, nivelDo, nomeDoComodo, semLuz,
 } from "./casa-efeitos.ts";
 import { SemSaldo, mover, saldoDaConta } from "./economia.ts";
 import { MOCHILAS, darDoCatalogo, ienes, mochilaDe, remover, semEspaco, type Mochila } from "./mochila.ts";
@@ -35,6 +35,7 @@ import { FICHAS } from "./ficha/dados.ts";
 import { atributoDe } from "./acessorios-dados.ts";
 import { registrarAcao } from "./missoes.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
+import { elementoDe, temEspecial } from "./especiais.ts";
 
 export type Resultado = { ok: true; frase: string } | { ok: false; erro: string };
 const erro = (e: string) => ({ ok: false as const, erro: e });
@@ -71,13 +72,16 @@ export { NIVEL_DA_QUALIDADE };
 
 export interface Orcamento { nivel: number; custo: number; horas: number }
 
-/** O que custa subir o cômodo um nível (ou por que não dá). */
-export function proximoNivel(m: Moradia, c: Comodo): Orcamento | { erro: string } {
+/** O que custa subir o cômodo um nível (ou por que não dá). Com `u`, o preço de quem paga (Destino e Dotes: `precoGrande`). */
+export function proximoNivel(m: Moradia, c: Comodo, u?: string): Orcamento | { erro: string } {
   const teto = PLANTAS[m.tipo].nivelMaximo;
   if (c.nivel >= teto) return { erro: `${nomeDoComodo(c)} já está no máximo de um(a) ${MORADIAS[m.tipo].nome.toLowerCase()} (nível ${teto}).` };
   const nivel = c.nivel + 1;
-  return { nivel, custo: custoDaEvolucao(c.tipo, nivel), horas: horasDaObra(nivel) };
+  const custo = custoDaEvolucao(c.tipo, nivel);
+  return { nivel, custo: u ? comPrecoGrande(u, custo) : custo, horas: horasDaObra(nivel) };
 }
+/** O que custa construir um cômodo novo para quem paga (Destino e Dotes: `precoGrande`). */
+export const custoDeConstruir = (u: string, t: TipoDeComodo) => comPrecoGrande(u, COMODOS[t].construir);
 
 /** Os cômodos que ainda dá para construir aqui (tipo de moradia, máximo de cada um). */
 export function construiveis(m: Moradia): TipoDeComodo[] {
@@ -127,7 +131,7 @@ export function evoluir(u: string, dono: string, tipo: TipoDeMoradia, comodo: st
   if (ja) return ja;
   const c = comodoDe(m, comodo);
   if (!c) return erro("Esse cômodo não existe aqui.");
-  const o = proximoNivel(m, c);
+  const o = proximoNivel(m, c, u);
   if ("erro" in o) return erro(o.erro);
   return comecarObra(u, m, c.id, c.tipo, o.nivel, o.custo, o.horas, agora, `${COMODOS[c.tipo].emoji} ${nomeDoComodo(c)} para o nível ${o.nivel}`);
 }
@@ -142,7 +146,7 @@ export function construir(u: string, dono: string, tipo: TipoDeMoradia, t: TipoD
   if (espacosLivres(m) <= 0) return erro("Não há espaço livre na planta: evolua os cômodos que já tem.");
   if (!construiveis(m).includes(t)) return erro(`Já tem o máximo de ${COMODOS[t].nome.toLowerCase()} (${COMODOS[t].maximo}).`);
   const id = novoId(m, t);
-  return comecarObra(u, m, id, t, 1, COMODOS[t].construir, horasDaObra(1), agora, `${COMODOS[t].emoji} ${nomeDoComodo({ id, tipo: t })} novo`);
+  return comecarObra(u, m, id, t, 1, custoDeConstruir(u, t), horasDaObra(1), agora, `${COMODOS[t].emoji} ${nomeDoComodo({ id, tipo: t })} novo`);
 }
 
 /** Aplica a obra pronta (pura sobre a moradia). */
@@ -449,10 +453,20 @@ export interface PratoServido {
   junto?: { quem: string; porcoes: number; pratica: { ganhou: number; nivel: NivelDeCozinheiro; subiu: boolean } };
 }
 
+/** Artesão Nato: +1 de prática por prato. Prodígio: prática ×1,5 (depois do +1). */
+export function praticaDe(u: string, nivel: Nivel): number {
+  let p: number = PONTOS_DE_PRATICA[nivel];
+  if (temEspecial(u, "pratica_mais_1")) p += 1;
+  if (temEspecial(u, "pratica_1_5")) p = Math.round(p * 1.5);
+  return p;
+}
+/** Mãos Habilidosas: na cozinha, o Mal não queima porção (as porções ficam como no Raspando). */
+export const placarDaPanela = (u: string, n: Nivel): Nivel => (n === "mal" && temEspecial(u, "mal_nao_queima") ? "raspando" : n);
+
 /** Pontos de prática para um (devolve o antes e o depois). */
 function praticar(u: string, nivel: Nivel): { ganhou: number; nivel: NivelDeCozinheiro; subiu: boolean } {
   const antes = cozinheiroDe(u);
-  const ganhou = PONTOS_DE_PRATICA[nivel];
+  const ganhou = praticaDe(u, nivel);
   const p = PRATICA.pegar(u) ?? { pontos: 0, pratos: 0, excelentes: 0 };
   PRATICA.gravar(u, { pontos: p.pontos + ganhou, pratos: p.pratos + 1, excelentes: p.excelentes + (nivel === "excelente" ? 1 : 0) });
   const depois = cozinheiroDe(u);
@@ -473,7 +487,9 @@ export function servirPrato(u: string, nivel: Nivel): PratoServido | null {
   registrarAcao(u, "capricho");
   const pratica = praticar(u, nivel);
   const prato = itemPorId(c.item);
-  const total = porcoesPeloPlacar(c.porcoes, nivel);
+  // Mãos Habilidosas (de quem chamou ou de quem ajuda): o Mal não queima a porção.
+  const queima = nivel === "mal" && placarDaPanela(u, nivel) === "mal" && (!c.junto || placarDaPanela(c.junto, nivel) === "mal");
+  const total = porcoesPeloPlacar(c.porcoes, nivel === "mal" && !queima ? "raspando" : nivel);
   const nome = `${prato?.emoji ?? "🍳"} ${prato?.nome ?? c.item}`;
   const subiu = (quem: string, p: { nivel: NivelDeCozinheiro; subiu: boolean }) => (p.subiu ? ` 🎉 ${quem} agora é **${p.nivel.nome}** na cozinha.` : "");
   if (c.junto) {
@@ -495,7 +511,8 @@ export function servirPrato(u: string, nivel: Nivel): PratoServido | null {
   const frase = total === 0
     ? `O ${nome} queimou: não sobrou nada na panela.`
     : nivel === "excelente" ? `Ficou perfeito! ${total}× ${nome} (uma porção a mais pelo capricho). Coma pela mochila.`
-    : nivel === "mal" ? `Passou do ponto: ${total}× ${nome} (uma porção queimou). Coma pela mochila.`
+    : nivel === "mal" && queima ? `Passou do ponto: ${total}× ${nome} (uma porção queimou). Coma pela mochila.`
+    : nivel === "mal" ? `Passou do ponto, mas mãos habilidosas salvaram a panela: ${total}× ${nome}. Coma pela mochila.`
     : `${total}× ${nome} na mochila. Coma pela mochila.`;
   return { dono: c.dono, tipo: c.tipo, item: c.item, porcoes: total, queimou: total === 0, frase: pratica.subiu ? `${frase} 🎉 Agora você é **${pratica.nivel.nome}** na cozinha (+1 s por etapa).` : frase, pratica };
 }
@@ -519,8 +536,10 @@ export function regar(u: string, dono: string, tipo: TipoDeMoradia, agora = Date
   if ("erro" in p) return erro(p.erro);
   const hoje = hojeEmBrasilia(new Date(agora)).chave;
   if (p.m.regadaEm === hoje && !ehContaAdmin(u)) return erro("A horta já foi regada hoje. Volte amanhã!");
-  const ing = HORTA.ingredientes[i(p.nivel)];
-  const rosas = HORTA.rosas[i(p.nivel)];
+  // Caçador Nato: +1 Ingrediente; Afinidade Elemental (terra): +1 Ingrediente e +1 rosa.
+  const terra = elementoDe(u) === "terra" ? 1 : 0;
+  const ing = HORTA.ingredientes[i(p.nivel)] + (temEspecial(u, "horta_mais_1") ? 1 : 0) + terra;
+  const rosas = HORTA.rosas[i(p.nivel)] + terra;
   const antes = mochilaDe(u);
   let depois: Mochila = antes;
   for (const [id, qtd] of [[ID_DOS_INGREDIENTES, ing], [ID_DA_ROSA, rosas]] as const) {
@@ -538,6 +557,9 @@ export function regar(u: string, dono: string, tipo: TipoDeMoradia, agora = Date
   return { ok: true, frase: `Horta regada! Você colheu ${ing}× 🥕 Ingredientes${rosas ? ` e ${rosas}× 🌹 Rosa` : ""}.` };
 }
 
+/** Atlético: % a mais de XP no treino da Academia. */
+export const XP_DO_ATLETICO = 25;
+
 /** 🏋️ Treinar: uma vez por dia; gasta o corpo (como um esforço) e dá XP. Devolve o nível de antes e de depois. */
 export function treinar(u: string, dono: string, tipo: TipoDeMoradia, agora = Date.now()): Resultado & { niveis?: [number, number] } {
   const p = paraUsar(u, dono, tipo, "academia");
@@ -548,7 +570,9 @@ export function treinar(u: string, dono: string, tipo: TipoDeMoradia, agora = Da
   const n = necessidadesDe(u, agora);
   if (vidaDe(n, vidaMaximaDe(u)) === 0) return erro("Você está 💫 inconsciente: trate-se antes de treinar.");
   if (energiaDe(n) < ENERGIA_PARA_TREINAR) return erro(`Treinar pede ⚡ ${ENERGIA_PARA_TREINAR} de energia (você tem ${Math.floor(energiaDe(n))}). Durma antes.`);
-  const xp = ACADEMIA.xp[i(p.nivel)];
+  // Atlético: o treino dá +25% de XP.
+  const base = ACADEMIA.xp[i(p.nivel)];
+  const xp = temEspecial(u, "academia_xp") ? Math.round(base * (1 + XP_DO_ATLETICO / 100)) : base;
   const antes = progressoDe(u);
   transacao(() => {
     PROGRESSO.gravar(u, { ...antes, xp: antes.xp + xp });

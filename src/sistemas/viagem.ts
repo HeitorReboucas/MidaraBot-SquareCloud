@@ -26,6 +26,10 @@ import { reajustado, reajustarTabela } from "../data/reajuste.ts";
 import { registrarAcao } from "./missoes.ts";
 import { efeitoDe } from "./tracos.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
+import { temEspecial } from "./especiais.ts";
+import { consumirAsas, destinoDe, estadoDoDestino } from "./destino.ts";
+import { registrarFeito } from "./dotes.ts";
+import { PROGRESSO, progressoDe } from "./progresso.ts";
 
 export type Distancia = "perto" | "longe" | "muito";
 /** Transporte público ("trem", "onibus", "taxi") ou o MODELO de um veículo próprio (o ID do item). */
@@ -153,7 +157,7 @@ export function comprarPasse(u: string, pagamento: "carteira" | "banco"): { ok: 
   }
 }
 
-export type Cotacao = { ok: true; distancia: Distancia; minutos: number; custo: number; /** Desconto da Garagem (0 a 1). */ garagem?: number } | { ok: false; erro: string };
+export type Cotacao = { ok: true; distancia: Distancia; minutos: number; custo: number; /** Desconto da Garagem (0 a 1). */ garagem?: number; /** Desconto de Destino e Dotes (0 a 1). */ dotes?: number } | { ok: false; erro: string };
 export function cotar(origem: ChaveCidade, destino: ChaveCidade, meio: Meio): Cotacao {
   const d = distancia(origem, destino);
   if (!d) return { ok: false, erro: "Você já está nessa cidade." };
@@ -165,32 +169,92 @@ export function cotar(origem: ChaveCidade, destino: ChaveCidade, meio: Meio): Co
   return { ok: true, distancia: d, minutos, custo };
 }
 
+// ---------------- Destino e Dotes na viagem (30/11/2026) ----------------
+// Descontos na mesma conta SOMAM e não passam de 50%; o que a pessoa já tinha (Garagem, Heliponto) nunca piora.
+
+/** O desconto mais alto a que Destino e Dotes levam uma conta da viagem. */
+export const DESCONTO_MAXIMO_DA_VIAGEM = 0.5;
+/** Agilidade Natural: bicicleta e moto 20% mais rápidas. */
+export const AGILIDADE_NA_VIAGEM = 20;
+/** Espírito Aventureiro: XP da primeira chegada do dia numa cidade diferente da anterior. */
+export const XP_DA_CHEGADA = 40;
+/** A pessoa tem o especial (barato: sem ficha, nem pergunta). */
+const tem = (u: string, chave: Parameters<typeof temEspecial>[1]) => !!FICHAS.pegar(u) && temEspecial(u, chave);
+/** Soma o desconto dos especiais (0 a 1) ao `base` da casa, até 50%; nunca abaixo do `base`. */
+const somarDescontos = (base: number, extra: number) => (extra > 0 ? Math.max(base, Math.min(DESCONTO_MAXIMO_DA_VIAGEM, base + extra)) : base);
+/** Desconto dos especiais na passagem (Poliglota −10%, Espírito Aventureiro −10%). */
+export const descontoNaPassagem = (u: string) => (tem(u, "passagem_10") ? 0.1 : 0) + (tem(u, "passagem_combustivel_10") ? 0.1 : 0);
+/** Desconto dos especiais no combustível (Espírito Aventureiro −10%, Inventivo −15%). */
+export const descontoNoCombustivel = (u: string) => (tem(u, "passagem_combustivel_10") ? 0.1 : 0) + (tem(u, "combustivel_15") ? 0.15 : 0);
+/** Desconto dos especiais na manutenção das aeronaves (Inventivo −15%, Herdeiro Celeste −50%). */
+export const descontoNaManutencao = (u: string) => (tem(u, "combustivel_15") ? 0.15 : 0) + (tem(u, "manutencao_metade") ? 0.5 : 0);
+/** As Asas do céu (Herdeiro Celeste) estão guardadas? Só olha; quem gasta é o `partir`. */
+export const temAsas = (u: string) => !!FICHAS.pegar(u) && !!estadoDoDestino(u)?.asas && destinoDe(u)?.chave === "herdeiro_celeste";
+
 /**
  * A cotação para ALGUÉM: com o veículo próprio, a 🅿️ Garagem de uma casa onde mora, na cidade de onde sai, dá
- * desconto no combustível (cômodos, src/data/comodos.ts).
+ * desconto no combustível (cômodos, src/data/comodos.ts). Destino e Dotes: passagem, combustível e Agilidade Natural.
  */
 export function cotarPara(u: string, origem: ChaveCidade, destino: ChaveCidade, meio: Meio): Cotacao {
   const bruta = cotar(origem, destino, meio);
-  // Traço da raça (feérico: asas, 20% mais rápido) encurta qualquer viagem que demora.
-  const rapido = efeitoDe(u).viagem ?? 0;
+  // Traço da raça (feérico: asas, 20% mais rápido) encurta qualquer viagem que demora; a Agilidade Natural, bicicleta e moto.
+  const raca = efeitoDe(u).viagem ?? 0;
+  const classe = MEIOS[meio]?.classe;
+  const rapido = (classe === "bicicleta" || classe === "moto") && tem(u, "viagem_bike_moto") ? Math.max(raca, Math.min(raca + AGILIDADE_NA_VIAGEM, 75)) : raca;
   const c: Cotacao = bruta.ok && bruta.minutos > 0 && rapido ? { ...bruta, minutos: Math.max(1, Math.round(bruta.minutos * (1 - rapido / 100))) } : bruta;
-  if (!c.ok || !c.custo || MEIOS[meio]?.publico) return c;
-  const desconto = descontoDaGaragem(u, origem);
-  return desconto ? { ...c, custo: Math.round(c.custo * (1 - desconto)), garagem: desconto } : c;
+  if (!c.ok || !c.custo) return c;
+  if (MEIOS[meio]?.publico) {
+    const d = somarDescontos(0, descontoNaPassagem(u));
+    return d ? { ...c, custo: Math.round(c.custo * (1 - d)), dotes: d } : c;
+  }
+  const garagem = descontoDaGaragem(u, origem);
+  const total = somarDescontos(garagem, descontoNoCombustivel(u));
+  if (!total) return c;
+  return { ...c, custo: Math.round(c.custo * (1 - total)), ...(garagem ? { garagem } : {}), ...(total > garagem ? { dotes: total - garagem } : {}) };
 }
 
-/** A manutenção semanal da aeronave de alguém (o 🛬 Heliponto da mansão dá desconto). */
-export const manutencaoDe = (u: string, modelo: Modelo) => Math.round((modelo.manutencao ?? 0) * (1 - descontoDoHeliponto(u)));
+/** A manutenção semanal da aeronave de alguém (o 🛬 Heliponto da mansão dá desconto; Destino e Dotes somam, até 50%). */
+export const manutencaoDe = (u: string, modelo: Modelo) =>
+  Math.round((modelo.manutencao ?? 0) * (1 - somarDescontos(descontoDoHeliponto(u), descontoNaManutencao(u))));
+
+// ---------------- A chegada (Espírito Aventureiro) ----------------
+
+/** id = usuário: a última cidade a que chegou e o dia em que a chegada já deu XP. Sai no reset. */
+const CHEGADAS = colecao<{ cidade?: string; dia?: string }>("viagem-chegadas");
+
+/**
+ * Chegou numa cidade (rotina, aeronave ou Asas do céu): conta o feito do Espírito Aventureiro (todas as cidades) e, com o
+ * especial, a primeira chegada do dia numa cidade diferente da anterior dá +40 XP. Devolve o XP. Nunca falha quem chamou.
+ */
+export function aoChegar(u: string, cidade: ChaveCidade, agora = Date.now()): number {
+  try {
+    if (!FICHAS.pegar(u)) return 0;
+    registrarFeito(u, "espirito_aventureiro", cidade, CIDADES.length);
+    const antes = CHEGADAS.pegar(u) ?? {};
+    const hoje = hojeEmBrasilia(new Date(agora)).chave;
+    const ganha = antes.dia !== hoje && antes.cidade !== cidade && temEspecial(u, "chegada_xp", agora) ? XP_DA_CHEGADA : 0;
+    if (ganha) {
+      const p = progressoDe(u);
+      PROGRESSO.gravar(u, { ...p, xp: p.xp + ganha });
+    }
+    CHEGADAS.gravar(u, { cidade, ...(ganha ? { dia: hoje } : antes.dia ? { dia: antes.dia } : {}) });
+    return ganha;
+  } catch (e) {
+    console.error("Chegada:", e);
+    return 0;
+  }
+}
 
 export type Pagamento = "carteira" | "banco" | "passe";
-export type Partida = { ok: true; chega: number; viajantes: string[]; custo: number } | { ok: false; erro: string };
+/** `instantaneo`: chegou na hora (aeronave, ou as Asas do céu). */
+export type Partida = { ok: true; chega: number; viajantes: string[]; custo: number; instantaneo?: boolean } | { ok: false; erro: string };
 class Recusa extends Error {}
 
 /**
  * Parte agora: confere tudo, paga (passagem → caixa da Estação; combustível → reserva; passe gasta 1) e põe o
  * motorista e os passageiros em trânsito. Tudo ou nada.
  */
-export function partir(u: string, destino: ChaveCidade, meio: Meio, pagamento: Pagamento, passageiros: string[] = [], agora = Date.now()): Partida {
+export function partir(u: string, destino: ChaveCidade, meio: Meio, pagamento: Pagamento, passageiros: string[] = [], agora = Date.now(), emGrupo = false): Partida {
   const t = MEIOS[meio];
   if (!FICHAS.pegar(u)) return { ok: false, erro: "Você ainda não tem ficha aprovada." };
   const l = localDe(u);
@@ -210,7 +274,7 @@ export function partir(u: string, destino: ChaveCidade, meio: Meio, pagamento: P
   }
   if (pagamento === "passe" && meio !== "trem") return { ok: false, erro: "O Passe de trem só vale no trem." };
   try {
-    return transacao(() => {
+    const r = transacao(() => {
       if (pagamento === "passe") {
         const r = remover(mochilaDe(u), "Passe de trem", 1);
         if (!r.ok) throw new Recusa("Você não tem Passe de trem.");
@@ -220,12 +284,15 @@ export function partir(u: string, destino: ChaveCidade, meio: Meio, pagamento: P
         if (t.publico) mover(`${pagamento}:${u}`, "empresa:estacao", c.custo, "passagem", `Passagem (${desc})`);
         else mover(`${pagamento}:${u}`, "mibank", c.custo, "combustivel", `Combustível (${desc})`);
       }
-      const chega = agora + c.minutos * 60 * 1000;
-      // Aeronave: chega na hora (sem trânsito).
-      for (const v of [u, ...extras]) LOCAIS.gravar(v, t.instantaneo ? { cidade: destino } : { cidade: localDe(v).cidade, viagem: { destino, meio, saiu: agora, chega } });
+      // Aeronave: chega na hora (sem trânsito). As Asas do céu (Herdeiro Celeste) também, na viagem sem passageiros.
+      const instantaneo = !!t.instantaneo || (!extras.length && !emGrupo && consumirAsas(u));
+      const chega = instantaneo ? agora : agora + c.minutos * 60 * 1000;
+      for (const v of [u, ...extras]) LOCAIS.gravar(v, instantaneo ? { cidade: destino } : { cidade: localDe(v).cidade, viagem: { destino, meio, saiu: agora, chega } });
       registrarAcao(u, "viagem", 1, agora);
-      return { ok: true as const, chega, viajantes: [u, ...extras], custo: pagamento === "passe" ? 0 : c.custo };
+      return { ok: true as const, chega, viajantes: [u, ...extras], custo: pagamento === "passe" ? 0 : c.custo, ...(instantaneo ? { instantaneo } : {}) };
     });
+    if (r.instantaneo) for (const v of r.viajantes) aoChegar(v, destino, agora);
+    return r;
   } catch (e) {
     if (e instanceof Recusa || e instanceof SemSaldo) return { ok: false, erro: e.message };
     throw e;
@@ -263,7 +330,8 @@ export function partirEmGrupo(u: string, destino: ChaveCidade, meio: Meio, pagam
     if (ok) vao.push(m);
     else ficaram.push(m.u);
   }
-  const r = partir(u, destino, meio, pagamento, [], agora);
+  // Em grupo, as Asas do céu não valem (é viagem com mais gente): o grupo chega junto.
+  const r = partir(u, destino, meio, pagamento, [], agora, vao.length > 0);
   if (!r.ok) return r;
   try {
     transacao(() => {
@@ -294,6 +362,7 @@ export function chegadas(agora = Date.now()): string[] {
   for (const [u, l] of LOCAIS.todos()) {
     if (!l.viagem || l.viagem.chega > agora) continue;
     LOCAIS.gravar(u, { cidade: l.viagem.destino });
+    aoChegar(u, l.viagem.destino, agora);
     chegaram.push(u);
   }
   return chegaram;

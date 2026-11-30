@@ -64,6 +64,21 @@ export function pedidoDoJeitoDele(o: {
 /** Os menus de cada jogo do molde (o teste da montagem percorre as opções). */
 export const CAMPOS_DO_PEDIDO = new WeakMap<Jogo<PedidoFalado>, readonly CampoDoPedido[]>();
 
+/** Texto riscado que vale no menu do Discord (sem markdown): o traço combinante em cada letra. */
+export const riscado = (t: string) => [...t].map((c) => `${c}̶`).join("");
+
+/**
+ * Intuição Extraordinária (Dote, 30/11/2026): a opção errada que aparece riscada na 1ª rodada. Sai do campo pedido de jeito
+ * indireto (o difícil) e é a mesma em toda vez que a tela redesenha (escolhida pelos dados da rodada, não pela sorte).
+ */
+export function opcaoRiscada(campos: readonly CampoDoPedido[], d: PedidoFalado): { campo: string; nome: string } | null {
+  const campo = campos.find((c) => d.indiretas[c.chave]) ?? campos[0];
+  const erradas = campo?.opcoes.filter((x) => x.nome !== d.alvo[campo.chave]) ?? [];
+  if (!campo || !erradas.length) return null;
+  const semente = [...JSON.stringify(d.alvo) + d.cliente].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return { campo: campo.chave, nome: erradas[semente % erradas.length]!.nome };
+}
+
 function moldeDoPedido(o: Parameters<typeof pedidoDoJeitoDele>[0]): Jogo<PedidoFalado> {
   const abre = (d: PedidoFalado) => (typeof o.abre === "function" ? o.abre(d.extra ?? "") : o.abre);
   return {
@@ -90,6 +105,7 @@ function moldeDoPedido(o: Parameters<typeof pedidoDoJeitoDele>[0]): Jogo<PedidoF
       const diretos = o.campos.filter((c) => !d.indiretas[c.chave]).map((c) => c.diz(d.alvo[c.chave]!, c.opcoes.find((x) => x.nome === d.alvo[c.chave])?.art ?? "um"));
       const fala = [abre(d), diretos.length ? `${o.verbo ?? "Quero"} ${diretos.join(", ")}.` : "", ...o.campos.flatMap((c) => d.indiretas[c.chave] ?? [])].filter(Boolean).join(" ");
       const pronto = o.campos.every((c) => ctx.escolhas[c.chave]);
+      const riscar = ctx.riscar ? opcaoRiscada(o.campos, d) : null;
       const quem = o.falante ? o.falante.nome : primeiroNome(d.cliente);
       const lugar = o.quadro ? { ...o.cena, quadro: o.quadro(d.extra ?? "") } : o.cena;
       // O quadro mostra o que tem nota (é ela que resolve o pedido indireto).
@@ -105,9 +121,10 @@ function moldeDoPedido(o: Parameters<typeof pedidoDoJeitoDele>[0]): Jogo<PedidoF
         `${quem} pede: ${fala.replace(/\*\*/g, "")} ・ ${notas.map((s) => `${s.titulo}: ${s.itens.map((i) => `${i.nome} (${i.nota})`).join(", ")}`).join(" ・ ")}`,
         [texto(`💬 **${quem}:** "${fala}"\n-# A nota de cada opção (no menu) diz para que ela serve.`)],
         [
-          ...o.campos.map((c) => menu(`mg:m:${c.chave}`, c.espera, c.opcoes.map((x) => ({
-            valor: x.nome, rotulo: x.nome, descricao: x.nota, padrao: ctx.escolhas[c.chave] === x.nome,
-          })))),
+          ...o.campos.map((c) => menu(`mg:m:${c.chave}`, c.espera, c.opcoes.map((x) => {
+            const riscada = riscar?.campo === c.chave && riscar.nome === x.nome;
+            return { valor: x.nome, rotulo: riscada ? riscado(x.nome) : x.nome, descricao: riscada ? "✖ Essa não é" : x.nota, padrao: ctx.escolhas[c.chave] === x.nome };
+          }))),
           linha(botao({ id: "mg:ok", rotulo: o.servir[0], emoji: o.servir[1], estilo: ButtonStyle.Success, desativado: !pronto })),
         ],
         `${o.nome}:${JSON.stringify(d)}${o.objeto ? `:${JSON.stringify(ctx.escolhas)}` : ""}`,

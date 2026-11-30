@@ -10,6 +10,7 @@ import { colecao, transacao } from "../data/banco.ts";
 import { sorteador } from "../ui/banner.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { pagarConquistas } from "./onyra.ts";
+import { podeUsarHoje, temEspecial, usarHoje } from "./especiais.ts";
 
 export type Acao = "rp" | "turno" | "turno_bom" | "aula" | "presente" | "cozinhar" | "capricho" | "compra" | "viagem" | "post" | "lazer";
 
@@ -93,6 +94,34 @@ const possiveis = (lista: readonly (Missao & { pede?: keyof Pode })[], pode: Pod
  */
 export const ONYRA_DA_MISSAO = { d: 10, s: 50 } as const;
 export interface MissaoAgora extends Missao { feito: number; pronta: boolean; resgatada: boolean; periodo: "d" | "s" }
+
+// ---------------- Destino e Dotes nas missões do dia (src/sistemas/especiais.ts) ----------------
+
+/**
+ * As escolhas do dia (id `${u}:${dia}`): `sorteio` = qual dos 2 sorteios vale (Filho da Fortuna; sem escolha, o melhor) e
+ * `ids` = as 3 missões depois de uma troca (Planejador). Da PESSOA (sai no reset).
+ */
+const ESCOLHAS = colecao<{ sorteio?: 1 | 2; ids?: string[] }>("missoes-escolhas");
+/** O que uma missão paga, para comparar sorteios. */
+const valorDe = (lista: readonly Missao[]) => lista.reduce((s, m) => s + m.xp + m.ienes, 0);
+const sorteioDoDia = (u: string, lista: readonly (Missao & { pede?: keyof Pode })[], dia: string, n: 1 | 2) =>
+  sortear(lista, POR_DIA, n === 1 ? `missao:${u}:${dia}` : `missao:${u}:${dia}:2`);
+
+/** As 3 do dia: a troca do Planejador; senão o sorteio escolhido (ou o melhor dos 2, com o Filho da Fortuna); senão o de sempre. */
+function diariasDe(u: string, pode: Pode, dia: string): { lista: Missao[]; sorteio: 1 | 2 | null } {
+  const lista = possiveis(DIARIAS, pode);
+  const e = ESCOLHAS.pegar(`${u}:${dia}`);
+  if (e?.ids) {
+    const trocadas = e.ids.map((id) => lista.find((m) => m.id === id)).filter((m): m is (typeof lista)[number] => !!m);
+    if (trocadas.length === e.ids.length) return { lista: trocadas, sorteio: null };
+  }
+  const um = sorteioDoDia(u, lista, dia, 1);
+  if (!temEspecial(u, "missoes_duas_vezes")) return { lista: um, sorteio: null };
+  const dois = sorteioDoDia(u, lista, dia, 2);
+  const qual = e?.sorteio ?? (valorDe(dois) > valorDe(um) ? 2 : 1);
+  return { lista: qual === 2 ? dois : um, sorteio: qual };
+}
+
 export function missoesDe(u: string, pode: Pode, agora = Date.now()): MissaoAgora[] {
   const dia = diaDe(agora);
   const semana = semanaDe(agora);
@@ -106,10 +135,56 @@ export function missoesDe(u: string, pode: Pode, agora = Date.now()): MissaoAgor
   };
   return [
     montar(MISSAO_DO_TETO, cd, rd, "d"),
-    ...sortear(possiveis(DIARIAS, pode), POR_DIA, `missao:${u}:${dia}`).map((m) => montar(m, cd, rd, "d")),
+    ...diariasDe(u, pode, dia).lista.map((m) => montar(m, cd, rd, "d")),
     ...sortear(possiveis(SEMANAIS, pode), POR_SEMANA, `missao:${u}:${semana}s`).map((m) => montar(m, cs, rs, "s")),
   ];
 }
+
+/** Já resgatou alguma das 3 do dia (a fixa do teto não conta)? Aí o sorteio não troca mais. */
+const resgatouDoDia = (u: string, agora: number) => (RESGATES.pegar(`${u}:r:${diaDe(agora)}`)?.ids ?? []).some((id) => id !== MISSAO_DO_TETO.id);
+
+/** Filho da Fortuna: qual sorteio vale hoje e se ainda dá para trocar pelo outro (antes de resgatar e de trocar missão). */
+export function sorteioDasMissoes(u: string, pode: Pode, agora = Date.now()): { atual: 1 | 2; podeTrocar: boolean } | null {
+  const d = diariasDe(u, pode, diaDe(agora));
+  if (!d.sorteio) return null;
+  return { atual: d.sorteio, podeTrocar: !resgatouDoDia(u, agora) };
+}
+/** Troca para o outro sorteio do dia (o progresso conta pelas ações, então não se perde). */
+export function trocarSorteio(u: string, pode: Pode, agora = Date.now()): { ok: true; sorteio: 1 | 2 } | { ok: false; erro: string } {
+  const s = sorteioDasMissoes(u, pode, agora);
+  if (!s) return { ok: false, erro: "Só o Filho da Fortuna sorteia as missões duas vezes." };
+  if (!s.podeTrocar) return { ok: false, erro: "Você já resgatou uma missão de hoje: o sorteio ficou." };
+  const sorteio = s.atual === 1 ? 2 : 1;
+  ESCOLHAS.gravar(`${u}:${diaDe(agora)}`, { sorteio });
+  return { ok: true, sorteio };
+}
+
+/** Planejador: ainda dá para trocar uma missão hoje? (não gasta) */
+export const podeTrocarMissao = (u: string, agora = Date.now()) => temEspecial(u, "trocar_missao", agora) && podeUsarHoje(u, "trocar_missao", agora);
+/**
+ * Planejador: 1 vez por dia, troca uma das 3 do dia (não resgatada; a fixa do teto não) por outra sorteada entre as possíveis
+ * que ainda não estão na lista. Devolve a nova.
+ */
+export function trocarMissao(u: string, pode: Pode, id: string, agora = Date.now(), sorte: () => number = Math.random): { ok: true; nova: Missao } | { ok: false; erro: string } {
+  if (!temEspecial(u, "trocar_missao", agora)) return { ok: false, erro: "Só o Planejador troca missões." };
+  if (!podeUsarHoje(u, "trocar_missao", agora)) return { ok: false, erro: "Você já trocou uma missão hoje. Amanhã tem outra troca!" };
+  const dia = diaDe(agora);
+  const atuais = diariasDe(u, pode, dia).lista;
+  const sai = atuais.find((m) => m.id === id);
+  if (!sai) return { ok: false, erro: "Essa missão não está entre as de hoje (a do teto não se troca)." };
+  if ((RESGATES.pegar(`${u}:r:${dia}`)?.ids ?? []).includes(id)) return { ok: false, erro: "Essa missão já foi resgatada." };
+  const fora = possiveis(DIARIAS, pode).filter((m) => !atuais.some((x) => x.id === m.id));
+  if (!fora.length) return { ok: false, erro: "Não tem outra missão possível para trocar agora." };
+  const nova = fora[Math.min(fora.length - 1, Math.floor(sorte() * fora.length))]!;
+  return transacao(() => {
+    if (!usarHoje(u, "trocar_missao", agora)) return { ok: false as const, erro: "Você já trocou uma missão hoje." };
+    ESCOLHAS.gravar(`${u}:${dia}`, { ...ESCOLHAS.pegar(`${u}:${dia}`), ids: atuais.map((m) => (m.id === id ? nova.id : m.id)) });
+    return { ok: true as const, nova };
+  });
+}
+
+/** Abençoado pela Fortuna: +10% nos Mi-Yens das missões (da reserva, como o resto). */
+export const ienesDaMissao = (u: string, m: Missao) => (temEspecial(u, "missoes_ienes") ? Math.round(m.ienes * 1.1) : m.ienes);
 
 /** Marca o resgate (uma vez). Devolve a missão se pode pagar; quem paga é a tela (XP e reserva). */
 export function marcarResgate(u: string, m: MissaoAgora, agora = Date.now()): boolean {

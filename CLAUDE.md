@@ -699,17 +699,31 @@ Já funcionam (24/11/2026):
   (sai do 🎭・aparências-em-uso); ao desligar, volta (a aparência só se ninguém pegou): `ajustarFichaDaContaAdmin` em ficha/analise.ts.
   Afinidade (presentes/semana, teto do dia) continua com limite: mexe com o jogador do outro lado.
 
-- **🌠 Destinos e 🧩 Dotes** (plano no Claude Doc "Midara — Destinos e Dotes", decisões do dono em 30/11/2026; **fase 1 de 6
-  feita**: só a base, nada aparece para o jogador). Catálogos em `src/data/destinos.ts` (29 Destinos em 5 raridades, chances, pity em
-  escada com `chancesDoRoll`/`avancarPity`, roll de nascimento sem Mítico, Estelar) e `src/data/dotes.ts` (70 Dotes, custo −1 a 3,
+- **🌠 Destinos e 🧩 Dotes** (plano no Claude Doc "Midara — Destinos e Dotes", decisões do dono em 30/11/2026; **feito**, falta só a
+  arte: lotes 63 e 64 em `docs/pedidos-emoji/`). **Nomes dos Destinos e Dotes não mudam** (pedido). Dados e regras puras em
+  `src/data/destinos.ts` (29 Destinos em 5 raridades, chances, pity em escada `chancesDoRoll`/`avancarPity`: Raro 10, Épico 30/45,
+  Lendário 60/85, Mítico 220/280; nascimento sem Mítico; Estelar = Épico+) e `src/data/dotes.ts` (70 Dotes, custo −1 a 3, `PD`,
   `pontosDeDote`, `espacosDeDote`, `problemaDoConjunto`: 6 no máximo, 3 por categoria, 1 de perdão, 2 peculiaridades, pares que não
-  combinam). Coleções "destinos" e "dotes" (do personagem) em `src/sistemas/destino.ts` e `dotes.ts` (sintonia de 1 h). O `efeitoDe`
-  (`tracos.ts`) soma raça + acessórios + `limitarDestinoEDotes(Destino + Dotes)`: o teto (`TETOS_DE_DESTINO_E_DOTES`) é SÓ do sistema
-  novo, para nada de antes piorar; campos novos no `Efeito` (salario, xpProfissional, precoGrande, mochila, `segundosEm`/`perdao` por
-  `AlvoDeMinigame`, lidos com `extraDoMinigame`). Mecânica com código própria fica em `ESPECIAIS_DE_DESTINO`/`ESPECIAIS_DE_DOTE`,
-  ligada nas fases seguintes; `futuro` = só com combate/poderes. **Nomes dos Destinos e Dotes não mudam** (pedido). Próximas fases:
-  2 Destino (ficha, migração, rolls no Premium, pity da conta protegido, Fragmentos, Arquivo), 3 Dotes, 4 caixas/Essência/feitos,
-  5 condicionais e ativáveis, 6 guias e arte.
+  combinam). **Destino** (`src/sistemas/destino.ts` regras, `destino-telas.ts` telas `dest:*`, `src/ui/destino-imagem.ts`): coleção
+  "destinos" do personagem (ativo, potencial que ele pôs na ficha, joia da Coroa, recarga do ativável, sequência, profecias) e
+  "destino-conta" da CONTA, em `PROTEGIDAS` (pity, Fragmentos, grátis, Estelares, Arquivo, `pagos`, o PENDENTE: a pessoa escolhe novo
+  ou atual em até 24 h; o que sobra vira Fragmentos). Roll 💎 160, 10 por 1.440; grátis nos níveis 10-50, marcos (casamento, CEO, mansão,
+  milhão) e a cada 4 semanas de missões semanais, uma vez por conta (`concederGratis`); 50 Fragmentos = 1 roll; Recordar do Arquivo
+  (Incomum a Épico). **Revelação em GIF** (`animarRevelacao`, Raro+; pedido do dono: "animação daora tipo pegar carta foda no
+  umamusume"): constelação, carta de tarô tremendo, clarão, a carta virando e a festa, maior a cada raridade (quadros em paralelo, ~3 s).
+  **Dotes** (`src/sistemas/dotes.ts`, `dotes-telas.ts` telas `dote:*`, `src/ui/dotes-imagem.ts`): coleção "dotes" do personagem e
+  "dotes-conta" da CONTA (Essência, caixas da semana); sintonia de 1 h, trava em turno/aula/minigame/viagem (`atividadeEmCurso`),
+  Escolhas por nível (5 em 5) e por marco (temática; as atrasadas também, `sincronizarEscolhas`), Caixa só em Onyra (💎 120, 3/semana),
+  5 Essências = Escolha livre, 3 conjuntos, feitos (`FEITOS`, `registrarFeito`). **Ficha**: capítulos 🌠 destino e 🧩 dotes depois dos
+  atributos (`ficha/nascimento.ts`: roll em ROLAGENS, o filho pode HERDAR o Destino de quem troca, opções de Dote pelo potencial + 1 Dote
+  de cada pai, aprovação grava com `nascerPersonagem`); quem tinha ficha revela pelo `/perfil` (aviso no perfil). **Efeito**: o
+  `efeitoDe` (`tracos.ts`) soma raça (a desvantagem some ou cai pela metade com o especial) + acessórios + `limitarDestinoEDotes`
+  (`TETOS_DE_DESTINO_E_DOTES`, teto SÓ do sistema novo); campos novos salario, xpProfissional, precoGrande, mochila, `segundosEm`/
+  `perdao` por `AlvoDeMinigame` (`extraDoMinigame`). As mecânicas próprias (`ESPECIAIS_DE_DESTINO`/`ESPECIAIS_DE_DOTE`) são lidas onde
+  valem por `temEspecial` (`src/sistemas/especiais.ts`, com `usarHoje`/`usarNaSemana`, `quebrarRegra`, `tetoDeRpDe`); `futuro` = só
+  com combate/poderes. `/perfil` → 🌠 Destino (quem visita vê a carta) e 🧩 Dotes; `/premium` → 🌠 Destinos. `/admin destino
+  ver|definir|dar-roll|fragmentos|zerar-pity|dar-dote|tirar-dote|dar-escolha`. Guias 🌠 e 🧩 no grupo Personagem (o menu do `/guia`
+  virou dois quando passou de 25 guias).
 
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
 
@@ -762,7 +776,7 @@ quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido d
 
 - Poucos comandos raiz (hoje `/admin`, `/admin-economia`, `/admin-mundo`, `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia`, `/premium` e `/ping`).
   **A equipe tem 3 raízes por ÁREA** (pedido do dono, 26/11/2026: o Discord recusa um comando raiz acima de 8000 caracteres
-  e o /admin estava no limite): `/admin` (ficha, aparencia, progresso, mochila, aniversario, premium), `/admin-economia` (banco,
+  e o /admin estava no limite): `/admin` (ficha, aparencia, progresso, mochila, aniversario, premium, destino), `/admin-economia` (banco,
   empresas, lojas, estudos) e `/admin-mundo` (moradia, viagem, celular). Sistema novo entra na área dele; área nova só com pedido. **Exceções** pedidas pelo dono
   (25-26/11/2026): `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia`, `/premium` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
   `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`; ou `/admin-economia`, `/admin-mundo`). Nunca

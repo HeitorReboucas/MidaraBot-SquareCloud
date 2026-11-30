@@ -12,6 +12,7 @@ import { colecao } from "../data/banco.ts";
 import { EFEITO_DO_ACESSORIO, TIERS_DE_ACESSORIO, itemPorId, type EstiloDeAcessorio } from "../data/itens.ts";
 import { somarEfeitos, type ChaveAtributo, type Efeito } from "../data/racas.ts";
 import { FICHAS } from "./ficha/dados.ts";
+import { temEspecial, tetoDosAcessoriosDe } from "./especiais.ts";
 
 export type Estilo = EstiloDeAcessorio;
 export const ESTILOS: Record<Estilo, { nome: string; emoji: string; atributo: ChaveAtributo; onde: string }> = {
@@ -39,15 +40,21 @@ export const equipados = (u: string) => acessoriosDe(u).espacos.filter((x): x is
 export const sujeiraDe = (a: Acessorios, id: string) => a.sujeira[id] ?? 0;
 export const estaSujo = (a: Acessorios, id: string) => sujeiraDe(a, id) >= SUJO;
 
-/** O bônus dos acessórios limpos no atributo (no máximo +3; pode passar do potencial). */
+/**
+ * O bônus dos acessórios limpos no atributo (no máximo +3; pode passar do potencial). Destino (30/11/2026): o teto sobe com o
+ * Além dos Limites (+4) e o Livre das Amarras (+5), e a Alma de um Rei dá +1 Social que vale como acessório (divide o teto).
+ */
 export function bonusDeAcessorios(u: string, atributo: ChaveAtributo): number {
   const a = acessoriosDe(u);
   const soma = equipados(u).reduce((s, id) => {
     const x = itemPorId(id)?.acessorio;
     return x && ESTILOS[x.estilo].atributo === atributo && !estaSujo(a, id) ? s + TIERS_DE_ACESSORIO[x.tier].bonus : s;
-  }, 0);
-  return Math.min(soma, BONUS_MAXIMO);
+  }, 0) + (atributo === "social" && temEspecial(u, "social_que_vale") ? SOCIAL_DO_REI : 0);
+  // Só pergunta o teto do Destino quando passa do de todos (barato para quem não tem).
+  return soma <= BONUS_MAXIMO ? soma : Math.min(soma, tetoDosAcessoriosDe(u, BONUS_MAXIMO));
 }
+/** Alma de um Rei: +1 Social que vale. */
+export const SOCIAL_DO_REI = 1;
 
 /** Os bônus pequenos dos acessórios LIMPOS (combate, afinidade, XP, gasto, minigame), somados. */
 export function efeitoDosAcessorios(u: string): Efeito {

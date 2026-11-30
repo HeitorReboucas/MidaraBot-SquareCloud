@@ -6,6 +6,7 @@ import { DINHEIRO, EMPREGOS, ESTUDOS, LOJAS_E_COMPRAS } from "./economia.ts";
 import type { Guia } from "./guia.ts";
 import { CELULAR, CIDADES_E_ESCOLAS, LAZER, MORADIA, VIAGEM } from "./mundo.ts";
 import { ACESSORIOS, COMBATE_GUIA, CORPO, HOJE, MOCHILA, NIVEIS, PREMIUM_GUIA } from "./personagem.ts";
+import { DESTINOS_GUIA, DOTES_GUIA } from "./destinos.ts";
 import { ANIVERSARIOS, CONVIVENCIA, COZINHA, REDES, RELACOES } from "./social.ts";
 
 export const GUIAS: readonly Guia[] = [
@@ -18,6 +19,8 @@ export const GUIAS: readonly Guia[] = [
   MOCHILA,
   ACESSORIOS,
   COMBATE_GUIA,
+  DESTINOS_GUIA,
+  DOTES_GUIA,
   HOJE,
   PREMIUM_GUIA,
   DINHEIRO,

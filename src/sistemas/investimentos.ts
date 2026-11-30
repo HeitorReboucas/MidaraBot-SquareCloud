@@ -25,6 +25,7 @@ import { hojeEmBrasilia } from "./aniversarios.ts";
 import { tierDe } from "./celular/dados.ts";
 import { nomeSujo } from "./emprestimos.ts";
 import { empregoDe } from "./empregos.ts";
+import { temEspecial } from "./especiais.ts";
 import { INVESTIMENTOS, SemSaldo, investimentoDe, lancamentosDesde, mover, saldoDe, type Investimento } from "./economia.ts";
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -139,19 +140,22 @@ export function abrirCdb(u: string, valor: number, dias: PrazoDoCdb, agora = Dat
   });
 }
 
-/** O que resgatar o CDB agora dá: vencido, tudo; antes, perde o rendimento e paga a multa. */
-export function cotarResgateDoCdb(cdb: Cdb, agora = Date.now()) {
+/** O que resgatar o CDB agora dá: vencido, tudo; antes, perde o rendimento e paga a multa (`semMulta`: o Pensamento Estratégico). */
+export function cotarResgateDoCdb(cdb: Cdb, agora = Date.now(), semMulta = false) {
   if (agora >= venceEm(cdb)) return { recebe: cdb.valor, perde: 0, multa: 0, antecipado: false };
   const perde = Math.max(0, cdb.valor - cdb.principal);
-  const multa = Math.ceil(Math.min(cdb.principal, cdb.valor) * MULTA);
+  const multa = semMulta ? 0 : Math.ceil(Math.min(cdb.principal, cdb.valor) * MULTA);
   return { recebe: Math.max(0, cdb.valor - perde - multa), perde, multa, antecipado: true };
 }
+
+/** Pensamento Estratégico (Dote): resgatar um CDB antes do prazo não paga a multa (perde só o rendimento). */
+export const cdbSemMulta = (u: string) => temEspecial(u, "cdb_sem_multa");
 
 export function resgatarCdb(u: string, id: string, agora = Date.now()): Resultado {
   const c = carteiraDe(u);
   const cdb = c.cdbs.find((x) => x.id === id);
   if (!cdb) return erro("Esse CDB não existe mais.");
-  const q = cotarResgateDoCdb(cdb, agora);
+  const q = cotarResgateDoCdb(cdb, agora, cdbSemMulta(u));
   return tentar(() => {
     if (q.perde) mover(`investimento:${u}`, "mibank", q.perde, "multa", "CDB antecipado: o rendimento volta para a reserva");
     if (q.multa) mover(`investimento:${u}`, "mibank", q.multa, "multa", "CDB antecipado: multa de 2%");

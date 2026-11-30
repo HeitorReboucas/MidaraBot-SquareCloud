@@ -23,6 +23,7 @@ import { estaNaCidade, localDe } from "./viagem.ts";
 import { MOCHILAS, mochilaDe, remover } from "./mochila.ts";
 import { NECESSIDADES, necessidadesDe } from "./necessidades.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
+import { temEspecial } from "./especiais.ts";
 
 export type Status = "amizade" | "interesse" | "namoro" | "noivado" | "casamento";
 export const STATUS: Record<Status, { nome: string; emoji: string; ordem: number; afinidade: number; romance: boolean; acao: string }> = {
@@ -37,6 +38,18 @@ export const ALIANCA = "alianca";
 const DIA = 24 * 60 * 60 * 1000;
 export const NOIVADO_MINIMO_MS = 3 * DIA;
 export const QUEDA_AO_TERMINAR = 200;
+/**
+ * Diplomático (Dote status_mais_perto): os status pedem 10% menos afinidade e terminar tira 100. A afinidade é do PAR, então
+ * vale se QUALQUER UM dos dois tem (não soma se os dois tiverem).
+ */
+export const DESCONTO_DO_DIPLOMATICO = 0.1;
+export const QUEDA_DO_DIPLOMATICO = 100;
+const diplomatico = (a: string, b: string) => temEspecial(a, "status_mais_perto") || temEspecial(b, "status_mais_perto");
+/** A afinidade que o status `s` pede a esse par. */
+export const afinidadePedida = (a: string, b: string, s: Status) =>
+  STATUS[s].afinidade && diplomatico(a, b) ? Math.round(STATUS[s].afinidade * (1 - DESCONTO_DO_DIPLOMATICO)) : STATUS[s].afinidade;
+/** Quanto a afinidade cai se esse par terminar um romance. */
+export const quedaAoTerminar = (a: string, b: string) => (diplomatico(a, b) ? QUEDA_DO_DIPLOMATICO : QUEDA_AO_TERMINAR);
 /** "Melhores amigos": amizade com esta afinidade. */
 export const MELHORES_AMIGOS = 600;
 
@@ -81,7 +94,8 @@ export function pedir(de: string, para: string, tipo: Status, agora = Date.now()
   if (PEDIDOS.pegar(idDoPedido(de, para))) return erro("Já há um pedido aberto entre vocês dois.");
   const s = STATUS[tipo];
   const af = afinidadeEntre(de, para);
-  if (af < s.afinidade) return erro(`${s.acao} pede afinidade ${s.afinidade} (vocês têm ${af}).`);
+  const pede = afinidadePedida(de, para, tipo);
+  if (af < pede) return erro(`${s.acao} pede afinidade ${pede} (vocês têm ${af}).`);
   if (tipo === "casamento") {
     const r = relacaoEntre(de, para)!;
     if (agora - r.desde < NOIVADO_MINIMO_MS) return erro("O casamento pede pelo menos 3 dias de noivado.");
@@ -136,10 +150,11 @@ export function terminar(u: string, outro: string, agora = Date.now()): Resultad
   return transacao(() => {
     PEDIDOS.apagar(idDoPedido(u, outro));
     if (STATUS[r.status].romance) {
+      const queda = quedaAoTerminar(u, outro);
       RELACOES.gravar(par(u, outro), { status: "amizade", desde: agora });
-      tirarAfinidade(u, outro, QUEDA_AO_TERMINAR);
+      tirarAfinidade(u, outro, queda);
       avisoNaConversa(u, outro, `💔 ${nomeDe(u)} terminou o relacionamento (${STATUS[r.status].nome}). Vocês continuam amigos.`, agora);
-      return { ok: true as const, frase: `Vocês terminaram (${STATUS[r.status].nome}). A afinidade caiu ${QUEDA_AO_TERMINAR}.` };
+      return { ok: true as const, frase: `Vocês terminaram (${STATUS[r.status].nome}). A afinidade caiu ${queda}.` };
     }
     RELACOES.apagar(par(u, outro));
     return { ok: true as const, frase: "A amizade acabou." };
@@ -245,6 +260,13 @@ function darBuffDoEncontro(u: string, agora: number) {
 const RECENTES = new Map<string, Map<string, number>>();
 export const JANELA_DO_RP_JUNTOS = 10 * 60 * 1000;
 export const AFINIDADE_POR_RP_JUNTOS = 4;
+
+/** Quem escreveu RP neste canal nos últimos 10 min (menos `u`): o "RP juntos" de agora (o XP dos Dotes lê daqui). */
+export function parceirosNoCanal(u: string, canal: string, agora = Date.now()): string[] {
+  const recentes = RECENTES.get(canal);
+  if (!recentes) return [];
+  return [...recentes].filter(([v, t]) => v !== u && agora - t <= JANELA_DO_RP_JUNTOS && agora >= t).map(([v]) => v);
+}
 
 /** Chamado a cada RP que deu XP: RP juntos e o encontro marcado naquele canal. Devolve os encontros concluídos. */
 export function rpNoCanal(u: string, canal: string, agora = Date.now()): string[] {

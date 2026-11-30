@@ -21,7 +21,7 @@ import {
   CIDADE_DOS_APARTAMENTOS, CIDADES_DE_MORADIA, EMPRESA_DO_HOTEL, MAX_NOITES, MORADIAS, PARTE_DA_VENDA, QUARTOS, type Qualidade, type TipoDeMoradia,
   type TipoDeQuarto,
 } from "../data/moradias.ts";
-import { cabeNoBau, comodosIniciais, espacoDoBau, maxMoradores, ocupadoNoBau, semanalTotal, textoDoBau, valorDe } from "./casa-efeitos.ts";
+import { cabeNoBau, comPrecoGrande, comodosIniciais, espacoDoBau, maxMoradores, ocupadoNoBau, semanalTotal, textoDoBau, valorDe } from "./casa-efeitos.ts";
 import { SemSaldo, mover, saldoDaConta } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, mochilaDe, semEspaco, transferirVarias, type Item, type Mochila } from "./mochila.ts";
@@ -109,13 +109,16 @@ function pagar(u: string, valor: number, descricao: string): void {
   mover(`banco:${u}`, "mibank", valor, "moradia", descricao);
 }
 
+/** O preço da moradia para quem compra (Destino e Dotes: `precoGrande`, casa-efeitos.ts). */
+export const precoDaMoradia = (u: string, tipo: TipoDeMoradia) => comPrecoGrande(u, MORADIAS[tipo].compra);
+
 /** Compra (vem com a planta inicial no nível 1; melhorar é por obra, src/sistemas/casa.ts). Paga da CONTA do MiBank. */
 export function comprar(u: string, tipo: TipoDeMoradia, cidadeEscolhida: string, agora = Date.now()): Resultado {
   const cidade = tipo === "apartamento" ? CIDADE_DOS_APARTAMENTOS : cidadeEscolhida;
   if (!FICHAS.pegar(u)) return erro("Você ainda não tem ficha aprovada.");
   if (moradiaDe(u, tipo)) return erro(`Você já tem um(a) ${MORADIAS[tipo].nome.toLowerCase()}. É uma de cada tipo.`);
   if (!CIDADES_DE_MORADIA.some((c) => c.chave === cidade)) return erro("Escolha uma cidade.");
-  const valor = MORADIAS[tipo].compra;
+  const valor = precoDaMoradia(u, tipo);
   try {
     transacao(() => {
       pagar(u, valor, `Compra: ${MORADIAS[tipo].nome}`);

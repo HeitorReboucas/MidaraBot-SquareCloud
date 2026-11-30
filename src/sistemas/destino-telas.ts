@@ -36,6 +36,7 @@ import { conquistasDe, contagemDaSemana, semanaDe, semanasCompletas, type Acao, 
 import { ienes } from "./mochila.ts";
 import { NECESSIDADES, necessidadesDe } from "./necessidades.ts";
 import { gemasDe } from "./onyra.ts";
+import { publicarNoticia } from "./celular/dados.ts";
 import { PROGRESSO, progressoDe } from "./progresso.ts";
 import { sorteador } from "../ui/banner.ts";
 
@@ -341,6 +342,11 @@ export async function tratarDestino(i: Interaction): Promise<boolean> {
     const escolha = acao === "dp" && i.isStringSelectMenu() ? i.values[0] ?? "" : arg ?? "";
     const r = decidirDestino(u, escolha);
     const saiu = r.ok ? ajustarEquipados(u) : [];
+    // Coroa do Destino: o servidor fica sabendo (MiNews automático).
+    if (r.ok && r.trocou && r.ficou.especiais?.includes("noticia_coroa")) {
+      const nome = FICHAS.pegar(u)?.nome ?? "Alguém";
+      publicarNoticia({ titulo: "💠 Coroado(a) pelo destino", texto: `**${nome}** tirou o Destino Mítico **Coroa do Destino**. Raro como poucos no servidor!`, tipo: "auto" });
+    }
     const recado: Recado = !r.ok ? { tipo: "erro", frase: r.erro }
       : r.trocou ? { tipo: "sucesso", frase: `Seu Destino agora é **${r.ficou.emoji} ${r.ficou.nome}**! +${r.fragmentos} Fragmentos.${saiu.length ? ` (${saiu.length} Dote(s) saíram: os limites mudaram)` : ""}` }
         : { tipo: "info", frase: `Você manteve **${r.ficou.nome}**. +${r.fragmentos} Fragmentos.` };

@@ -16,7 +16,7 @@ import { saldoDaConta } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import {
   ATIVO_MICOIN, CDB_MINIMO, EMPRESAS_DA_BOLSA, LIMITE_ACAO, MAX_CDBS, MULTA, POUPANCA_POR_DIA, PRAZOS_DO_CDB, TAXA_ACOES, TAXA_MICOIN, TIER_DA_POUPANCA,
-  TIER_DO_RESTO, abrirCdb, ativoDaAcao, carteiraDe, comprar, cotacaoDe, cotarResgateDoCdb, espacoNoTeto, guardarNaPoupanca, movimentoDasEmpresas,
+  TIER_DO_RESTO, abrirCdb, ativoDaAcao, carteiraDe, comprar, cotacaoDe, cotarResgateDoCdb, cdbSemMulta, espacoNoTeto, guardarNaPoupanca, movimentoDasEmpresas,
   resgatarCdb, resumoDe, tetoDe, tirarDaPoupanca, valorDaPosicao, variacao, vender, venceEm, type PrazoDoCdb, type Resultado,
 } from "./investimentos.ts";
 import { ienes } from "./mochila.ts";
@@ -109,7 +109,7 @@ async function telaCdb(u: string, cor: number, recado?: Recado): Promise<Payload
     linha(...(Object.keys(PRAZOS_DO_CDB) as `${PrazoDoCdb}`[]).map((d) =>
       botao({ id: `inv:novo:${d}`, rotulo: `${d} dias (${pct(PRAZOS_DO_CDB[Number(d) as PrazoDoCdb])})`, emoji: "➕", estilo: ButtonStyle.Success, desativado: !pode }))),
     c.cdbs.length ? menu("inv:cdbres", "➖ Resgatar um CDB", c.cdbs.map((x, n) => {
-      const q = cotarResgateDoCdb(x, agora);
+      const q = cotarResgateDoCdb(x, agora, cdbSemMulta(u));
       return { valor: x.id, rotulo: `${n + 1}. CDB ${x.dias} dias ・ ${ienes(x.valor)}`, emoji: "📜", descricao: q.antecipado ? `Antecipado: recebe ${ienes(q.recebe)}` : "Vencido: recebe tudo" };
     })) : null,
     navegacao({ id: "inv:hub", rotulo: "Investimentos" }),
@@ -119,14 +119,16 @@ async function telaCdb(u: string, cor: number, recado?: Recado): Promise<Payload
 async function telaConfirmarCdb(u: string, cor: number, id: string): Promise<Payload> {
   const cdb = carteiraDe(u).cdbs.find((x) => x.id === id);
   if (!cdb) return telaCdb(u, cor, { tipo: "erro", frase: "Esse CDB não existe mais." });
-  const q = cotarResgateDoCdb(cdb);
+  const q = cotarResgateDoCdb(cdb, Date.now(), cdbSemMulta(u));
   if (!q.antecipado) return telaCdb(u, cor, recadoDe(resgatarCdb(u, id)));
   return tela(cor, "Resgatar antes do prazo?", {
     frase: `O CDB de ${cdb.dias} dias vence em ${data(venceEm(cdb))}. Resgatando agora:`,
     linhas: [
       { emoji: "💰", titulo: "Você recebe", sub: "Na conta", direita: ienes(q.recebe), destaque: true },
       { emoji: "🌱", titulo: "Perde o rendimento", sub: "Volta para a reserva", direita: ienes(q.perde), corDireita: VERMELHO },
-      { emoji: "⚠️", titulo: `Multa de ${pct(MULTA)}`, sub: "Sobre o que você aplicou", direita: ienes(q.multa), corDireita: VERMELHO },
+      q.multa
+        ? { emoji: "⚠️", titulo: `Multa de ${pct(MULTA)}`, sub: "Sobre o que você aplicou", direita: ienes(q.multa), corDireita: VERMELHO }
+        : { emoji: "♟️", titulo: "Sem multa", sub: "Pensamento Estratégico", direita: ienes(0) },
     ],
   }, [
     linha(botao({ id: `inv:cdbok:${id}`, rotulo: "Resgatar mesmo assim", emoji: "➖", estilo: ButtonStyle.Danger })),

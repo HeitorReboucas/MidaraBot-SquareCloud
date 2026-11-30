@@ -11,7 +11,7 @@ import { aviso, cartao as cartaoBase, edicao, type Payload } from "../../ui/cont
 import { cargosDaFichaNova } from "../progresso.ts";
 import { creditarPersonagem } from "../economia.ts";
 import { VAGAS, nomeNaArvore, paisDe, trocarDePersonagem } from "../familia.ts";
-import { nascerPersonagem } from "./nascimento.ts";
+import { nascerPersonagem, potencialDosPais } from "./nascimento.ts";
 import { LOCAIS, cargosDeLocal, definirCidade } from "../viagem.ts";
 import type { ChaveCidade } from "../../data/cidades.ts";
 import { atualizarListaDeAparencias } from "./aparencias.ts";
@@ -357,13 +357,15 @@ export async function aprovar(guild: Guild, usuario: string, staff: string): Pro
   // (se o Discord falhar ao publicar, nada mudou e a pessoa continua com o personagem dela).
   if (r.filho && !VAGAS.pegar(r.filho)) return { ok: false, erro: "Esse filho já foi assumido por outra pessoa." };
   await publicarFicha(guild, ficha);
+  // Herdeiro de uma Lenda: o +1 de potencial do filho sai dos pais ANTES da troca (ela limpa o Destino de quem troca).
+  const potencialHerdado = potencialDosPais(r);
   if (r.filho && antes) {
     const t = trocarDePersonagem(usuario, r.filho, antes);
     if (!t.ok) return t;
   }
   FICHAS.gravar(usuario, ficha);
   // 🌠🧩 O Destino e os 2 Dotes de nascimento vão para o personagem (depois da troca, que limpa os do antigo).
-  nascerPersonagem(usuario, r);
+  nascerPersonagem(usuario, r, potencialHerdado);
   RASCUNHOS.apagar(usuario);
   ATIVIDADE.gravar(usuario, { ultima: Date.now() });
   if (antes && antes.aparencia !== ficha.aparencia) apagarImagemSemUso(antes.aparencia);

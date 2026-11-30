@@ -24,7 +24,7 @@ import { lerEstado } from "../data/estado.ts";
 import { EMPRESAS, empresaPorId, indiceDoCeo, type Cargo, type Empresa } from "../data/empresas.ts";
 import { textoDaExigencia } from "../data/estudos.ts";
 import { itemPorId } from "../data/itens.ts";
-import { ATRIBUTOS } from "../data/racas.ts";
+import { ATRIBUTOS, type ChaveAtributo } from "../data/racas.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
 import { fatorDoImpulso } from "./impulsos.ts";
@@ -42,6 +42,9 @@ import { cumpreExigencia, estudando, matriculaAtiva } from "./estudos-dados.ts";
 import { atributoDe } from "./acessorios-dados.ts";
 import { registrarAcao } from "./missoes.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
+import { TETOS_DE_DESTINO_E_DOTES, efeitoDeDestinoEDotes } from "./tracos.ts";
+import { podeUsarNaSemana, quebrarRegra, temEspecial, usarHoje, usarNaSemana } from "./especiais.ts";
+import { marcarDiaDaSequencia } from "./destino.ts";
 
 export interface Emprego {
   empresa: string;
@@ -55,9 +58,10 @@ export interface Emprego {
   diaDoTurno?: string;
   /**
    * Turno aberto (bateu o ponto): quando abriu, quantos caracteres de RP já escreveu no canal e como
-   * foi no minigame do ponto (mexe no salário; abre como "mal" até o jogo terminar).
+   * foi no minigame do ponto (mexe no salário; abre como "mal" até o jogo terminar). `extra`: o turno a mais do dia da
+   * Anomalia do Mundo (paga 50%).
    */
-  turno?: { inicio: number; caracteres: number; nivel?: Nivel };
+  turno?: { inicio: number; caracteres: number; nivel?: Nivel; extra?: boolean };
   /** Já foi avisado de que vai ser desligado por inatividade. */
   avisado?: boolean;
 }
@@ -73,7 +77,9 @@ export const tabelaDa = (v: Vaga) => (v === "meio" ? MEIO_PERIODO : EMPREGOS);
 export const MINIMO_MEIO_PERIODO = 150;
 export const CARGO_MAXIMO_MEIO = 1;
 export const FATOR_MEIO_PERIODO = 0.5;
-export const minimoDoTurno = (v: Vaga) => (v === "meio" ? MINIMO_MEIO_PERIODO : MINIMO_DO_TURNO);
+/** Caracteres que fazem o turno valer (Aprendizado Acelerado: 250, meio período 125). Sem `u`, o padrão. */
+export const minimoDoTurno = (v: Vaga, u?: string) =>
+  u && temEspecial(u, "caracteres_250") ? (v === "meio" ? MINIMO_MEIO_COM_250 : MINIMO_COM_250) : v === "meio" ? MINIMO_MEIO_PERIODO : MINIMO_DO_TURNO;
 /** XP profissional (a carreira), por pessoa: continua mesmo trocando de emprego. */
 export const CARREIRAS = colecao<{ xp: number }>("carreiras");
 /** Salários devidos por caixa vazio (id = uuid). */
@@ -84,10 +90,13 @@ const ABERTAS = colecao<{ em: number }>("empresas-abertas");
 /** O que cada empresa pagou de salário no mês (id = "<empresa>:AAAA-MM"). */
 const FOLHA = colecao<{ pago: number }>("folha");
 const REPASSES = colecao<{ em: number }>("repasses");
-/** Última entrevista de cada pessoa em cada empresa (id = "<usuario>:<empresa>", dia em Brasília). */
-export const ENTREVISTAS = colecao<{ dia: string }>("entrevistas");
+/** Última entrevista de cada pessoa em cada empresa (id = "<usuario>:<empresa>", dia em Brasília; `n` = tentativas no dia). */
+export const ENTREVISTAS = colecao<{ dia: string; n?: number }>("entrevistas");
 
 export const MINIMO_DO_TURNO = 300;
+/** Aprendizado Acelerado (Dote): o turno vale com 250 caracteres, o meio período com 125. */
+export const MINIMO_COM_250 = 250;
+export const MINIMO_MEIO_COM_250 = 125;
 export const TURNO_MAXIMO_MS = 3 * 60 * 60 * 1000;
 export const XP_PROFISSIONAL_POR_TURNO = 10;
 export const DIAS_PARA_AVISO = 12;
@@ -160,17 +169,36 @@ export const temCelular = (u: string) => ehContaAdmin(u) || mochilaDe(u).itens.s
 
 export interface Requisito { texto: string; ok: boolean }
 
-/** Os requisitos do cargo para essa pessoa, cada um cumprido ou não. */
-export function requisitos(u: string, e: Empresa, cargo: number, turnosNaEmpresa = 0): Requisito[] {
+// ---------------- Destino e Dotes nos requisitos (src/sistemas/especiais.ts) ----------------
+
+/**
+ * O nível que o cargo pede PARA ESSA PESSOA: Livre das Amarras ignora (0); Destinado à Grandeza tira 2; o Desafiante do Destino
+ * deixa se CANDIDATAR (cargo inicial) com até 3 abaixo. Entre os dois últimos, vale o melhor (não somam).
+ */
+export function nivelPedido(u: string, reqNivel: number, candidatura = false): number {
+  if (temEspecial(u, "sem_nivel")) return 0;
+  const menos = Math.max(temEspecial(u, "nivel_do_cargo") ? 2 : 0, candidatura && temEspecial(u, "nivel_do_cargo_3") ? 3 : 0);
+  return Math.max(1, reqNivel - menos);
+}
+/** Turnos que a promoção pede (Destinado à Grandeza: 25% menos, para cima). */
+export const turnosPedidos = (u: string, reqTurnos: number) => (temEspecial(u, "promocao_rapida") ? Math.ceil(reqTurnos * 0.75) : reqTurnos);
+/** O atributo nos REQUISITOS (não no minigame): o Intelectual conta +1 no Mental. */
+export const atributoNoRequisito = (u: string, atributo: ChaveAtributo) =>
+  atributoDe(u, atributo) + (atributo === "mental" && temEspecial(u, "requisito_mental") ? 1 : 0);
+
+/** Os requisitos do cargo para essa pessoa, cada um cumprido ou não. `candidatura`: entrar pelo MiJobs (o cargo inicial). */
+export function requisitos(u: string, e: Empresa, cargo: number, turnosNaEmpresa = 0, candidatura = false): Requisito[] {
   const c = cargosDe(e)[cargo]!;
   const f = FICHAS.pegar(u);
   const at = ATRIBUTOS.find((a) => a.chave === e.atributo)!;
   const nivel = nivelDe(progressoDe(u).xp).nivel;
+  const pedeNivel = nivelPedido(u, c.reqNivel, candidatura);
+  const pedeTurnos = turnosPedidos(u, c.reqTurnos ?? 0);
   const lista: Requisito[] = [
-    { texto: `${at.emoji} ${at.nome} ${c.reqAtributo}`, ok: !!f && atributoDe(u, e.atributo) >= c.reqAtributo },
-    { texto: `🌟 Nível ${c.reqNivel}`, ok: nivel >= c.reqNivel },
+    { texto: `${at.emoji} ${at.nome} ${c.reqAtributo}`, ok: !!f && atributoNoRequisito(u, e.atributo) >= c.reqAtributo },
+    pedeNivel ? { texto: `🌟 Nível ${pedeNivel}`, ok: nivel >= pedeNivel } : { texto: "🌟 Nível: livre (Livre das Amarras)", ok: true },
   ];
-  if (c.reqTurnos) lista.push({ texto: `⏳ Tempo de experiência: ${c.reqTurnos} turnos`, ok: turnosNaEmpresa >= c.reqTurnos });
+  if (pedeTurnos) lista.push({ texto: `⏳ Tempo de experiência: ${pedeTurnos} turnos`, ok: turnosNaEmpresa >= pedeTurnos });
   // Estudo (src/data/estudos.ts): o degrau do técnico ou a faculdade da área, com diploma.
   if (c.estudo) lista.push({ texto: textoDaExigencia(c.estudo), ok: cumpreExigencia(u, c.estudo) });
   return lista;
@@ -190,7 +218,7 @@ export function podeContratar(u: string, e: Empresa, vaga: Vaga = "principal"): 
   if (!temCelular(u)) return { ok: false, erro: "O MiJobs é um app: precisa de um celular na mochila." };
   if (ehContaAdmin(u)) return { ok: true }; // conta de admin: sem requisito, sem vaga e sem orçamento
   if (!vagasLivres(e, 0)) return { ok: false, erro: "Não tem vaga aberta agora." };
-  const falta = requisitos(u, e, 0).filter((r) => !r.ok);
+  const falta = requisitos(u, e, 0, 0, true).filter((r) => !r.ok);
   if (falta.length) return { ok: false, erro: `Falta: ${falta.map((r) => r.texto).join(", ")}.` };
   if (saldoDe(`empresa:${e.id}`) < cargosDe(e)[0].salario) return { ok: false, erro: "A empresa está sem orçamento para contratar agora." };
   return { ok: true };
@@ -236,7 +264,27 @@ export function desligar(u: string, vaga: Vaga = "principal"): Emprego | null {
 
 // ---------------- Turno ----------------
 
-export function baterPonto(u: string, agora = Date.now(), vaga: Vaga = "principal"): Resultado {
+/** O ponto batido: `achado` = os M¥ que o Abençoado pela Fortuna achou (da reserva); `extra` = o turno a mais da Anomalia. */
+export type Ponto = { ok: true; achado?: number; extra?: boolean } | { ok: false; erro: string };
+
+/** Abençoado pela Fortuna: 1 vez por dia, ao bater ponto, 20% de chance de achar M¥ 50 a 200 da reserva (sem reserva, nada). */
+export const CHANCE_DO_ACHADO = 0.2;
+export const ACHADO = { min: 50, max: 200 } as const;
+function tentarAchado(u: string, agora: number, sorte: () => number): number {
+  try {
+    if (!temEspecial(u, "achado", agora) || !usarHoje(u, "achado", agora)) return 0;
+    if (sorte() >= CHANCE_DO_ACHADO) return 0;
+    const valor = ACHADO.min + Math.floor(sorte() * (ACHADO.max - ACHADO.min + 1));
+    if (saldoDe("mibank") < valor) return 0;
+    mover("mibank", `carteira:${u}`, valor, "missao", "Achado no caminho do trabalho (Abençoado pela Fortuna)");
+    return valor;
+  } catch (e) {
+    console.error("Achado:", e);
+    return 0;
+  }
+}
+
+export function baterPonto(u: string, agora = Date.now(), vaga: Vaga = "principal", sorte: () => number = Math.random): Ponto {
   return transacao(() => {
     const emp = empregoDe(u, vaga);
     if (!emp) return { ok: false as const, erro: "Você não tem emprego." };
@@ -245,9 +293,15 @@ export function baterPonto(u: string, agora = Date.now(), vaga: Vaga = "principa
     if (emp.turno) return { ok: false as const, erro: "Seu turno já está aberto." };
     if (turnoAberto(u)) return { ok: false as const, erro: "Feche o turno do outro emprego antes." };
     if (matriculaAtiva(u)?.aula) return { ok: false as const, erro: "Você está em aula: encerre a aula antes de bater o ponto." };
-    if (emp.diaDoTurno === hojeEmBrasilia(new Date(agora)).chave && !ehContaAdmin(u)) return { ok: false as const, erro: "Você já fez o turno de hoje. Volte amanhã!" };
-    tabelaDa(vaga).gravar(u, { ...emp, turno: { inicio: agora, caracteres: 0, nivel: "mal" } });
-    return { ok: true as const };
+    // A Anomalia do Mundo: 1 vez por semana, um turno a mais no dia, pagando 50% (a semana só se gasta se o turno valer).
+    let extra = false;
+    if (emp.diaDoTurno === hojeEmBrasilia(new Date(agora)).chave && !ehContaAdmin(u)) {
+      if (!(temEspecial(u, "quebra_regra", agora) && podeUsarNaSemana(u, "quebra_regra", agora))) return { ok: false as const, erro: "Você já fez o turno de hoje. Volte amanhã!" };
+      extra = true;
+    }
+    tabelaDa(vaga).gravar(u, { ...emp, turno: { inicio: agora, caracteres: 0, nivel: "mal", ...(extra ? { extra } : {}) } });
+    const achado = tentarAchado(u, agora, sorte);
+    return { ok: true as const, ...(achado ? { achado } : {}), ...(extra ? { extra } : {}) };
   });
 }
 
@@ -262,10 +316,34 @@ export function resultadoDoPonto(u: string, nivel: Nivel): boolean {
 
 // ---------------- Entrevista (o minigame da empresa; 1 tentativa por empresa por dia) ----------------
 
-export const entrevistouHoje = (u: string, empresa: string, agora = Date.now()) =>
-  !ehContaAdmin(u) && ENTREVISTAS.pegar(`${u}:${empresa}`)?.dia === hojeEmBrasilia(new Date(agora)).chave;
-export const marcarEntrevista = (u: string, empresa: string, agora = Date.now()) =>
-  ENTREVISTAS.gravar(`${u}:${empresa}`, { dia: hojeEmBrasilia(new Date(agora)).chave });
+/** Tentativas de entrevista por empresa por dia (Abençoado pelo Destino: 2). */
+export const tentativasPorDia = (u: string) => (temEspecial(u, "duas_tentativas") ? 2 : 1);
+/** Já gastou as tentativas de hoje nesta empresa? */
+export const entrevistouHoje = (u: string, empresa: string, agora = Date.now()) => {
+  if (ehContaAdmin(u)) return false;
+  const r = ENTREVISTAS.pegar(`${u}:${empresa}`);
+  return r?.dia === hojeEmBrasilia(new Date(agora)).chave && (r.n ?? 1) >= tentativasPorDia(u);
+};
+export const marcarEntrevista = (u: string, empresa: string, agora = Date.now()) => {
+  const dia = hojeEmBrasilia(new Date(agora)).chave;
+  const r = ENTREVISTAS.pegar(`${u}:${empresa}`);
+  ENTREVISTAS.gravar(`${u}:${empresa}`, { dia, n: r?.dia === dia ? (r.n ?? 1) + 1 : 1 });
+};
+/** Ainda dá para tentar de novo hoje pelo Destino (Alma Indomável ou a Anomalia do Mundo)? Não gasta nada: é para a tela. */
+export const podeTentarDeNovo = (u: string, agora = Date.now()) =>
+  (temEspecial(u, "entrevista_de_novo", agora) && podeUsarNaSemana(u, "entrevista_de_novo", agora)) ||
+  (temEspecial(u, "quebra_regra", agora) && podeUsarNaSemana(u, "quebra_regra", agora));
+/**
+ * A regra do dia já barrou a entrevista: a Alma Indomável (entrevista recusada, de novo no mesmo dia) ou, senão, a Anomalia do
+ * Mundo liberam mais uma, 1 vez por semana cada. Gasta a semana e devolve true se liberou.
+ */
+export function liberarOutraEntrevista(u: string, agora = Date.now()): boolean {
+  if (temEspecial(u, "entrevista_de_novo", agora) && usarNaSemana(u, "entrevista_de_novo", agora)) return true;
+  return quebrarRegra(u, agora);
+}
+/** Passou na entrevista? Bom ou mais; com a Alma de um Rei, Raspando já passa. */
+export const passaNaEntrevista = (u: string, nivel: Nivel) =>
+  nivel === "excelente" || nivel === "bom" || (nivel === "raspando" && temEspecial(u, "entrevista_raspando"));
 
 /** RP no canal (chamado a cada mensagem de RP): soma no turno aberto, se for no canal da empresa. */
 export function contarNoTurno(u: string, canal: string, caracteres: number): void {
@@ -277,19 +355,74 @@ export function contarNoTurno(u: string, canal: string, caracteres: number): voi
   tabelaDa(v).gravar(u, { ...emp, turno: { ...emp.turno, caracteres: emp.turno.caracteres + caracteres } });
 }
 
-/** Paga um salário: do caixa para a conta; sem caixa, fica pendente. Devolve se pagou agora. */
-function pagarSalario(u: string, empresa: string, valor: number, agora: number): boolean {
+/** Da reserva para a conta, se ela tiver (extra nunca cria dinheiro: sem reserva, não acontece). Devolve o que pagou. */
+function daReserva(u: string, valor: number, descricao: string): number {
+  if (valor < 1 || saldoDe("mibank") < valor) return 0;
+  mover("mibank", `banco:${u}`, valor, "salario", descricao);
+  return valor;
+}
+
+/**
+ * Paga um salário: do caixa para a conta; sem caixa, fica pendente. O `extra` do Destino e Dotes sai da RESERVA (não é a
+ * empresa que paga o dom de alguém), e o Bilhete 2× dobra os dois. Devolve se o caixa pagou agora e o extra que caiu.
+ */
+function pagarSalario(u: string, empresa: string, valor: number, agora: number, extra = 0): { pago: boolean; extra: number } {
+  let pago = true;
   try {
     mover(`empresa:${empresa}`, `banco:${u}`, valor, "salario", `Salário: ${empresaPorId(empresa)?.nome ?? empresa}`);
-    if (fatorDoImpulso(u, "ienes") > 1 && saldoDe("mibank") >= valor) mover("mibank", `banco:${u}`, valor, "salario", "Bônus 2× Mi-Yens (bilhete do /premium)");
     somarFolha(empresa, valor, agora);
-    cobrar(u, agora); // com parcela vencida, o salário vai direto para a dívida
-    return true;
   } catch (e) {
     if (!(e instanceof SemSaldo)) throw e;
     PENDENTES.gravar(randomUUID(), { usuario: u, empresa, valor, em: agora });
-    return false;
+    pago = false;
   }
+  const caiu = daReserva(u, extra, "Destino e Dotes: bônus de salário");
+  if (fatorDoImpulso(u, "ienes") > 1) daReserva(u, (pago ? valor : 0) + caiu, "Bônus 2× Mi-Yens (bilhete do /premium)");
+  if (pago) cobrar(u, agora); // com parcela vencida, o salário vai direto para a dívida
+  return { pago, extra: caiu };
+}
+
+// ---------------- Destino e Dotes no salário ----------------
+
+const horaEmBrasilia = (ms: number) => new Date(ms - 3 * 60 * 60 * 1000).getUTCHours();
+/** Facilidade de Adaptação: os primeiros 7 dias num emprego novo. */
+export const DIAS_DE_EMPREGO_NOVO = 7;
+
+/**
+ * O % a mais de salário que o Destino e os Dotes dão NESTE turno: o `salario` do efeito (Coroa, Destinado à Grandeza,
+ * sequência...) mais os condicionais (CEO, topo da empresa, horário, emprego novo), com o teto do Destino + Dotes.
+ */
+export function bonusDeSalario(u: string, emp: Emprego, e: Empresa, inicio: number, vaga: Vaga = "principal"): number {
+  try {
+    let pct = efeitoDeDestinoEDotes(u, inicio).salario ?? 0;
+    const total = cargosDe(e).length;
+    if (vaga === "principal" && emp.cargo === indiceDoCeo(e) && temEspecial(u, "ceo_salario", inicio)) pct += 10;
+    if (emp.cargo >= total - 2 && temEspecial(u, "salario_topo", inicio)) pct += 8;
+    const h = horaEmBrasilia(inicio);
+    // As janelas do Madrugador e do Noturno são as mesmas do XP de RP (dotes.ts): 5h às 11h e 20h às 4h.
+    if (h >= 5 && h < 11 && temEspecial(u, "horario_manha", inicio)) pct += 4;
+    if ((h >= 20 || h < 5) && temEspecial(u, "horario_noite", inicio)) pct += 4;
+    if (inicio - emp.desde < DIAS_DE_EMPREGO_NOVO * DIA && temEspecial(u, "emprego_novo", inicio)) pct += 5;
+    return Math.min(pct, TETOS_DE_DESTINO_E_DOTES.salario);
+  } catch (x) {
+    console.error("Bônus de salário:", x);
+    return 0;
+  }
+}
+
+/** O bônus do placar do ponto: Predestinado à Vitória (Excelente +40%, Bom +15%) e Espírito Competitivo (Excelente +5%). */
+export function bonusDoPlacar(u: string, nivel: Nivel | null | undefined): number {
+  if (!nivel) return 0;
+  let b = RESULTADOS[nivel].bonus;
+  if (temEspecial(u, "placar_melhor")) b = nivel === "excelente" ? 0.4 : nivel === "bom" ? 0.15 : b;
+  if (nivel === "excelente" && temEspecial(u, "excelente_5")) b += 0.05;
+  return b;
+}
+
+/** XP profissional de um turno: o % do Destino e Dotes e o Prodígio (×1,5). */
+export function xpProfissionalDoTurno(u: string): number {
+  const pct = efeitoDeDestinoEDotes(u).xpProfissional ?? 0;
+  return Math.round(XP_PROFISSIONAL_POR_TURNO * (1 + pct / 100) * (temEspecial(u, "xp_profissional_1_5") ? 1.5 : 1));
 }
 
 function somarFolha(empresa: string, valor: number, agora: number): void {
@@ -310,7 +443,11 @@ function tentarPromover(u: string, emp: Emprego, vaga: Vaga = "principal"): Empr
 
 export type FimDoTurno =
   | { ok: true; valido: false; caracteres: number }
-  | { ok: true; valido: true; salario: number; base: number; nivel: Nivel | null; pago: boolean; promovidoPara?: string }
+  | {
+    ok: true; valido: true; salario: number; base: number; nivel: Nivel | null; pago: boolean; promovidoPara?: string;
+    /** O bônus do placar (fração; pode ser negativo) e os M¥ que o Destino e Dotes deram a mais (da reserva). */
+    placar: number; destino: number; extra?: boolean;
+  }
   | { ok: false; erro: string };
 
 /** Fecha o turno aberto: com o mínimo de RP, paga e conta; sem, não vale (e não gasta o dia). */
@@ -319,16 +456,20 @@ export function encerrarTurno(u: string, agora = Date.now(), vaga: Vaga = turnoA
     const emp = empregoDe(u, vaga);
     if (!emp?.turno) return { ok: false as const, erro: "Você não está em turno." };
     const { turno, ...sem } = emp;
-    if (turno.caracteres < minimoDoTurno(vaga)) {
+    // O turno a mais da Anomalia gasta a semana só agora (se ela já foi usada noutra regra, este turno não vale).
+    if (turno.caracteres < minimoDoTurno(vaga, u) || (turno.extra && !quebrarRegra(u, agora))) {
       tabelaDa(vaga).gravar(u, sem);
       return { ok: true as const, valido: false as const, caracteres: turno.caracteres };
     }
     const e = empresaPorId(emp.empresa)!;
-    const base = Math.round(cargosDe(e)[emp.cargo]!.salario * (vaga === "meio" ? FATOR_MEIO_PERIODO : 1));
+    const base = Math.round(cargosDe(e)[emp.cargo]!.salario * (vaga === "meio" ? FATOR_MEIO_PERIODO : 1) * (turno.extra ? 0.5 : 1));
     // Bônus (ou desconto) do minigame do ponto: o bônus sai do caixa; o desconto fica nele.
-    const salario = Math.round(base * (1 + (turno.nivel ? RESULTADOS[turno.nivel].bonus : 0)));
-    const pago = pagarSalario(u, e.id, salario, agora);
-    CARREIRAS.gravar(u, { xp: (CARREIRAS.pegar(u)?.xp ?? 0) + XP_PROFISSIONAL_POR_TURNO });
+    const placar = bonusDoPlacar(u, turno.nivel);
+    const salario = Math.round(base * (1 + placar));
+    // Destino e Dotes multiplicam por cima (o extra sai da reserva).
+    const extra = Math.max(0, Math.round(salario * bonusDeSalario(u, emp, e, turno.inicio, vaga) / 100));
+    const pagou = pagarSalario(u, e.id, salario, agora, extra);
+    CARREIRAS.gravar(u, { xp: (CARREIRAS.pegar(u)?.xp ?? 0) + xpProfissionalDoTurno(u) });
     reporPorTurno(e.id); // loja: o turno repõe o estoque (pago pelo caixa ao fornecedor)
     // Trabalhar cansa (pedido do dono, 26/11/2026): fome, sede, energia e higiene.
     gastarAgora(u, vaga === "meio" ? ESFORCO.meioPeriodo : ESFORCO.turno, agora);
@@ -342,7 +483,12 @@ export function encerrarTurno(u: string, agora = Date.now(), vaga: Vaga = turnoA
     tabelaDa(vaga).gravar(u, novo);
     registrarAcao(u, "turno", 1, agora);
     if (turno.nivel === "bom" || turno.nivel === "excelente") registrarAcao(u, "turno_bom", 1, agora);
-    return { ok: true as const, valido: true as const, salario, base, nivel: turno.nivel ?? null, pago, ...(promovido ? { promovidoPara: cargosDe(e)[promovido.cargo].nome } : {}) };
+    // Persistência Extraordinária: o dia conta na sequência (nunca quebra o turno).
+    try { marcarDiaDaSequencia(u, agora); } catch (x) { console.error("Sequência:", x); }
+    return {
+      ok: true as const, valido: true as const, salario: salario + pagou.extra, base, nivel: turno.nivel ?? null, pago: pagou.pago, placar, destino: pagou.extra,
+      ...(turno.extra ? { extra: true } : {}), ...(promovido ? { promovidoPara: cargosDe(e)[promovido.cargo].nome } : {}),
+    };
   });
 }
 

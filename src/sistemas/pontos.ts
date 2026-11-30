@@ -20,7 +20,8 @@ import type { Ficha, Rolagem } from "./ficha/regras.ts";
 import { margemDeErro, segundosPorRodada } from "./minigames/motor.ts";
 import { ESPACO_POR_CORPO, capacidade } from "./mochila.ts";
 import { segundosDoBuff, vidaMaxima, vidaMaximaDe } from "./necessidades.ts";
-import { NIVEIS_POR_PONTO, NIVEL_MAX, PROGRESSO, nivelDe, pontosDoNivel, pontosLivres, progressoDe, tituloDe } from "./progresso.ts";
+import { NIVEL_MAX, PROGRESSO, niveisPorPontoDe, nivelDe, pontosLivres, pontosNoNivel, progressoDe, tituloDe } from "./progresso.ts";
+import { prodigioAoChegar } from "./destino.ts";
 import { efeitoDe } from "./tracos.ts";
 
 const ehAtributo = (c: string): c is ChaveAtributo => ATRIBUTOS.some((a) => a.chave === c);
@@ -34,10 +35,16 @@ export function porPonto(usuario: string, atributo: ChaveAtributo): { ok: true; 
     const f = FICHAS.pegar(usuario);
     const p = progressoDe(usuario);
     if (!f) return { ok: false as const, erro: "Você não tem ficha aprovada." };
-    if (pontosLivres(p) < 1) return { ok: false as const, erro: "Você não tem ponto livre agora." };
+    if (pontosLivres(p, usuario) < 1) return { ok: false as const, erro: "Você não tem ponto livre agora." };
     if (f.atributos[atributo] >= f.potencial[atributo]) return { ok: false as const, erro: "Esse atributo já está no potencial." };
     const ficha = FICHAS.gravar(usuario, { ...f, atributos: { ...f.atributos, [atributo]: f.atributos[atributo] + 1 } });
     PROGRESSO.gravar(usuario, { ...p, pontosGastos: p.pontosGastos + 1, distribuidos: { ...p.distribuidos, [atributo]: (p.distribuidos?.[atributo] ?? 0) + 1 } });
+    // Prodígio Inigualável: chegou ao potencial, ele sobe 1 (uma vez por atributo). Falhar não desfaz o ponto.
+    try {
+      if (prodigioAoChegar(usuario, atributo)) return { ok: true as const, ficha: FICHAS.pegar(usuario) ?? ficha };
+    } catch (e) {
+      console.error("Prodígio:", e);
+    }
     return { ok: true as const, ficha };
   });
 }
@@ -83,16 +90,17 @@ export function consequenciasDoPonto(f: Ficha, at: ChaveAtributo): Consequencia[
 
 export async function telaPontos(f: Ficha, recado?: { tipo: TipoAviso; frase: string }, cor: number = COR_PESSOAL_PADRAO): Promise<Payload> {
   const p = progressoDe(f.usuario);
-  const livres = pontosLivres(p);
+  const livres = pontosLivres(p, f.usuario);
   const n = nivelDe(p.xp);
   const t = tituloDe(n.nivel);
-  const proximo = (Math.floor(n.nivel / NIVEIS_POR_PONTO) + 1) * NIVEIS_POR_PONTO;
+  const passo = niveisPorPontoDe(f.usuario); // 3 (o Prodígio: 2)
+  const proximo = (Math.floor(n.nivel / passo) + 1) * passo;
   const img = await desenharPontos(cor, {
     nome: f.nome,
     nivel: { nivel: n.nivel, titulo: t.nome, emoji: t.emoji, noNivel: n.noNivel, precisa: n.precisa, maximo: n.nivel >= NIVEL_MAX },
     livres,
-    regra: `1 ponto a cada ${NIVEIS_POR_PONTO} níveis`,
-    deuPonto: pontosDoNivel(n.nivel) > pontosDoNivel(n.nivel - 1),
+    regra: `1 ponto a cada ${passo} níveis`,
+    deuPonto: pontosNoNivel(n.nivel, f.usuario) > pontosNoNivel(n.nivel - 1, f.usuario),
     proximoPonto: proximo <= NIVEL_MAX ? proximo : null,
     atributos: ATRIBUTOS.map((at) => ({ emoji: at.emoji, nome: at.nome, resumo: at.resumo, atual: f.atributos[at.chave], potencial: f.potencial[at.chave] })),
     legenda: "bolinhas cheias: atual ・ vazadas: até o potencial (o máximo) ・ o ponto nunca passa do potencial",
@@ -117,7 +125,7 @@ async function telaConfirmar(f: Ficha, atributo: ChaveAtributo, cor: number = CO
   const consequencias = consequenciasDoPonto(f, atributo);
   const img = await desenharConfirmarPonto(cor, {
     atributo: { emoji: at.emoji, nome: at.nome, resumo: at.resumo },
-    atual: f.atributos[atributo], potencial: f.potencial[atributo], livres: pontosLivres(progressoDe(f.usuario)),
+    atual: f.atributos[atributo], potencial: f.potencial[atributo], livres: pontosLivres(progressoDe(f.usuario), f.usuario),
     consequencias,
   });
   return cartao(cor, [

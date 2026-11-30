@@ -33,6 +33,8 @@ export async function telaDoMinigame(p: Partida, cor: number, recado?: Recado, s
   return comLance(cartao(cor, [
     texto(`## ${e.emoji} ${jogo.nome}\n-# ${qual} ・ rodada **${p.rodada + 1}/${RODADAS}** ・ ✅ ${p.acertos}${extras}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
+    // O que o Destino e os Dotes deram nesta partida: só na primeira tela.
+    p.bonus?.length && !p.lance ? texto(`-# ✨ ${p.bonus.join(" ・ ")}`) : null,
     texto(`📋 ${instrucaoDe(jogo, p)}\n⏱️ O tempo acaba <t:${Math.ceil(p.prazo / 1000)}:R>`),
     divisoria(),
     ...filhos,

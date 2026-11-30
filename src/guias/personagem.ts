@@ -45,7 +45,7 @@ export const NIVEIS: Guia = {
         texto: [
           n.nivel < NIVEL_MAX ? `${progresso(n.noNivel, n.precisa)} XP para o nível ${num(n.nivel + 1)}` : `Nível máximo (${num(p.xp)} XP)`,
           `${t.emoji} Título: **${t.nome}**${proximo ? ` · ${proximo.emoji} ${proximo.nome} no nível ${num(proximo.nivel)}` : ""}`,
-          pontosLivres(p) ? `✨ **${num(pontosLivres(p))} ponto(s) de atributo** para distribuir no \`/perfil\`` : null,
+          pontosLivres(p, f.usuario) ? `✨ **${num(pontosLivres(p, f.usuario))} ponto(s) de atributo** para distribuir no \`/perfil\`` : null,
         ].filter(Boolean).join("\n"),
       });
     }

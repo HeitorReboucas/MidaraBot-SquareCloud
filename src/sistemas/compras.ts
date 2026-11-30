@@ -29,7 +29,7 @@ import { corDoUsuario } from "./cor-pessoal.ts";
 import { saldoDe } from "./economia.ts";
 import { sincronizarCelulares } from "./celular/cargo.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { IDADE_PARA_ALCOOL, TIER_DO_APP, taxaDaEntrega, comprar, conta, prateleira, tierDoCelular, type NaPrateleira, type Pagamento, type Via } from "./lojas.ts";
+import { IDADE_PARA_ALCOOL, TIER_DO_APP, taxaDaEntregaDe, comprar, conta, prateleira, tierDoCelular, type NaPrateleira, type Pagamento, type Via } from "./lojas.ts";
 import { MAX_QTD, formularioDeQuantidade, ienes, ienesPorExtenso, porExtenso, quantidadeDoFormulario } from "./mochila.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
 
@@ -114,7 +114,7 @@ export async function telaApp(u: string, cor: number, inicio = 0, recado?: Recad
   const janela = linhasDaLista({ resumo: true, rotulo: true });
   const i = inicioValido(inicio, lojas.length, janela);
   const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiMarket", emoji: "🛒" }, "Tudo o que a cidade vende", {
-    resumo: [{ rotulo: "Na sua conta", valor: ienes(saldoDe(`banco:${u}`)) }, { rotulo: "Entrega", valor: `+${taxaDaEntrega(tierDoCelular(u)) * 100}%` }],
+    resumo: [{ rotulo: "Na sua conta", valor: ienes(saldoDe(`banco:${u}`)) }, { rotulo: "Entrega", valor: `+${taxaDaEntregaDe(tierDoCelular(u), u) * 100}%` }],
     rotulo: `Lojas ・ ${i + 1}-${Math.min(lojas.length, i + janela)} de ${lojas.length}`,
     linhas: lojas.slice(i, i + janela).map((e) => {
       const itens = prateleira(e.id);
@@ -144,7 +144,7 @@ async function telaLojaNoApp(u: string, e: Empresa, cor: number, inicio = 0, rec
   const janela = linhasDaLista({ resumo: true, rotulo: true });
   const i = inicioValido(inicio, itens.length, janela);
   const img = await desenharLista(cor, horaDeBrasilia(), { nome: e.nome, emoji: e.emoji }, `MiMarket ・ ${nomeDaCidade(e)}`, {
-    resumo: [{ rotulo: "Na sua conta", valor: ienes(saldoDe(`banco:${u}`)) }, { rotulo: "Entrega", valor: `+${taxaDaEntrega(tierDoCelular(u)) * 100}%` }],
+    resumo: [{ rotulo: "Na sua conta", valor: ienes(saldoDe(`banco:${u}`)) }, { rotulo: "Entrega", valor: `+${taxaDaEntregaDe(tierDoCelular(u), u) * 100}%` }],
     rotulo: `Produtos ・ ${itens.length}`,
     linhas: itens.slice(i, i + janela).map((p) => ({
       emoji: p.item.emoji, titulo: p.item.nome, sub: p.estoque ? `${p.estoque} em estoque ・ ${ate(p.item.efeito, 60)}` : "Esgotado: volta quando a loja repuser",
@@ -176,7 +176,7 @@ const saldosDaImagem = (u: string) => [
 ];
 const balcao = (e: Empresa) => `No balcão ・ ${nomeDaCidade(e)}`;
 
-/** O cupom: quantidade, preço de cada e, se o traço da raça mudou o preço, a diferença (o total sai de `conta`). */
+/** O cupom: quantidade, preço de cada e, se o traço da raça ou um Dote mudou o preço, a diferença (o total sai de `conta`). */
 function linhasDoCupom(u: string, e: Empresa, p: NaPrateleira, q: number, como: "orcamento" | "confirmar"): LinhaDoCupom[] {
   const { total } = conta(e.id, p.id, q, "balcao", tierDoCelular(u), u);
   const cheio = p.preco * q;
@@ -185,7 +185,7 @@ function linhasDoCupom(u: string, e: Empresa, p: NaPrateleira, q: number, como: 
     ...(como === "orcamento"
       ? [{ rotulo: "Quantidade", valor: q.toLocaleString("pt-BR") }, { rotulo: "Preço de cada", valor: ienes(p.preco) }]
       : [{ rotulo: p.item.nome, valor: `${q.toLocaleString("pt-BR")} × ${ienes(p.preco)}` }]),
-    ...(traco ? [{ rotulo: "Traço da raça", valor: `${traco > 0 ? "+" : "−"}${ienes(Math.abs(traco))}` }] : []),
+    ...(traco ? [{ rotulo: traco > 0 ? "Traço da raça" : "Desconto (traços e dotes)", valor: `${traco > 0 ? "+" : "−"}${ienes(Math.abs(traco))}` }] : []),
   ];
 }
 
@@ -390,7 +390,7 @@ export async function tratarLoja(i: Interaction): Promise<boolean> {
         if (r.ok && r.item.tier && i.guild) await sincronizarCelulares(i.guild, u).catch(() => 0);
         if (r.ok) ULTIMAS.gravar(`${u}:${e.id}`, { item, qtd: r.qtd, pg: PAGA[pg] ?? "carteira" });
         await mostrar(r.ok
-          ? await telaLoja(u, e, via, { tipo: "sucesso", frase: `Comprou **${r.qtd}× ${r.item.nome}** por ${ienes(r.pago)}. Já está na sua 🎒 mochila!` }, cor)
+          ? await telaLoja(u, e, via, { tipo: "sucesso", frase: `Comprou **${r.qtd}× ${r.item.nome}** por ${ienes(r.pago)}. Já está na sua 🎒 mochila!${r.brinde ? ` 🍀 Que sorte: o balcão deu **+1 ${r.item.nome}** de brinde!` : ""}` }, cor)
           : await telaItem(u, e, via, item, Number(n) || 1, { tipo: "erro", frase: r.erro }));
       } finally {
         comprando.delete(u);

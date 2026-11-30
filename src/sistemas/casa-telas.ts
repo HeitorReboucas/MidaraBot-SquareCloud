@@ -16,7 +16,7 @@ import { desenharLista } from "../ui/apps-imagem.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, rodape, texto, type Payload, type TipoAviso } from "../ui/container.ts";
 import { desenharPlanta } from "../ui/planta-imagem.ts";
 import {
-  cancelarObra, comecarNaAtividade, comodoDe, cozinheiroDe, concluirObras, construiveis, construir, cozinhar, evoluir, podeCancelarObra, porcoesDa, porcoesPeloPlacar,
+  cancelarObra, comecarNaAtividade, comodoDe, cozinheiroDe, concluirObras, construiveis, construir, cozinhar, custoDeConstruir, evoluir, podeCancelarObra, porcoesDa, porcoesPeloPlacar,
   proximoNivel, receitasDa, reembolsoDaObra, usar, type PratoServido,
 } from "./casa.ts";
 import { comodosDe, espacoDaAdega, espacoDoBau, espacosLivres, maxMoradores, nivelDo, nomeDoComodo, ocupadoNoBau, segundosDoEscritorio, semLuz } from "./casa-efeitos.ts";
@@ -85,7 +85,7 @@ export async function telaPlanta(u: string, cor: number, dono: string, tipo: Tip
       valor: c.id, rotulo: `${n + 1}. ${nomeDoComodo(c)} ・ nível ${c.nivel}`, emoji: COMODOS[c.tipo].emoji, descricao: efeitoDoNivel(c.tipo, c.nivel).slice(0, 100),
     }))),
     novos.length ? menu(`comodo:con:${id}`, "🧱 Construir num espaço livre", novos.map((t) => ({
-      valor: t, rotulo: `${COMODOS[t].nome} ・ ${ienes(COMODOS[t].construir)}`, emoji: COMODOS[t].emoji, descricao: `${horas(HORAS_DE_OBRA[0])} de obra ・ ${COMODOS[t].resumo}`.slice(0, 100),
+      valor: t, rotulo: `${COMODOS[t].nome} ・ ${ienes(custoDeConstruir(u, t))}`, emoji: COMODOS[t].emoji, descricao: `${horas(HORAS_DE_OBRA[0])} de obra ・ ${COMODOS[t].resumo}`.slice(0, 100),
     }))) : null,
     fazObra ? null : texto("-# Obras: o dono e quem ele liberar (🔑 responsáveis), pagando da própria conta."),
     volta !== null ? linha(botao({ id: `comodo:cancelar:${id}`, rotulo: `Cancelar a obra (volta ${ienes(volta)})`, emoji: "✖️", estilo: ButtonStyle.Danger })) : null,
@@ -101,7 +101,7 @@ export async function telaComodo(u: string, cor: number, dono: string, tipo: Tip
   if (!m || !c || !entraEm(u, m)) return telaPlanta(u, cor, dono, tipo, { tipo: "erro", frase: "Esse cômodo não existe mais." }, noCelular);
   const d = COMODOS[c.tipo];
   const teto = PLANTAS[m.tipo].nivelMaximo;
-  const prox = proximoNivel(m, c);
+  const prox = proximoNivel(m, c, u);
   const emObra = m.obra?.comodo === c.id;
   const img = await desenharLista(cor, horaDeBrasilia(), { nome: nomeDoComodo(c), emoji: d.emoji }, curto(m), {
     resumo: [
@@ -347,7 +347,7 @@ export async function tratarComodo(i: Interaction): Promise<boolean> {
     case "ev": {
       const c = m ? comodoDe(m, extra) : null;
       if (!m || !c || !pode(u, m, "obras")) return void (await mostrar(await telaPlanta(u, cor, dono, tipo, { tipo: "bloqueio", frase: "Você não faz obras nesta casa." }, noCelular))), true;
-      const o = proximoNivel(m, c);
+      const o = proximoNivel(m, c, u);
       if ("erro" in o) return void (await mostrar(await telaComodo(u, cor, dono, tipo, c.id, { tipo: "aviso", frase: o.erro }, noCelular))), true;
       return void (await mostrar(telaConfirmar(u, cor, m, `${nomeDoComodo(c)}: nível ${c.nivel} → ${o.nivel}`, o.custo, o.horas, `comodo:okev:${id}:${c.id}`, `comodo:c:${id}:${c.id}`))), true;
     }
@@ -358,7 +358,7 @@ export async function tratarComodo(i: Interaction): Promise<boolean> {
     case "con": {
       if (!m || !pode(u, m, "obras") || !ehComodo(valor)) return true;
       const t: TipoDeComodo = valor;
-      return void (await mostrar(telaConfirmar(u, cor, m, `${COMODOS[t].emoji} ${COMODOS[t].nome} novo`, COMODOS[t].construir, HORAS_DE_OBRA[0], `comodo:okco:${id}:${t}`, `comodo:planta:${id}`))), true;
+      return void (await mostrar(telaConfirmar(u, cor, m, `${COMODOS[t].emoji} ${COMODOS[t].nome} novo`, custoDeConstruir(u, t), HORAS_DE_OBRA[0], `comodo:okco:${id}:${t}`, `comodo:planta:${id}`))), true;
     }
     case "okco": {
       if (!ehComodo(extra)) return true;

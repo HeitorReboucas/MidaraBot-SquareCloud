@@ -7,7 +7,8 @@
 // O 🎁 Resgatar põe em cima dela o BAÚ abrindo com o XP, os Mi-Yens e a Onyra do resgate (src/ui/recompensa-imagem.ts).
 // IDs (o último pedaço é a ORIGEM: p = /perfil, c = celular; sem ele, perfil): hoje:ver:<o> | hoje:comer:<o> |
 //      hoje:resgatar:<d|s>:<missão>:<o> | hoje:conquistas:<o> | hoje:grupo:<o> (menu: um grupo de conquistas, valor = n)
-//      hoje:aviso:<o> (liga/desliga o resumo)
+//      hoje:aviso:<o> (liga/desliga o resumo) | hoje:sorteio:<o> (Filho da Fortuna: o outro sorteio do dia)
+//      hoje:trocar:<o> (menu do Planejador: a missão do dia que sai, valor = id)
 // Do perfil, a última linha tem "↩️ Perfil"; do celular, a navegação dele (🏠 Início).
 
 import { AttachmentBuilder, ButtonStyle, type Client, type Interaction, type MessageComponentInteraction } from "discord.js";
@@ -28,7 +29,10 @@ import { empregoDe } from "./empregos.ts";
 import { aulasHoje, limiteDeAulas } from "./estudos.ts";
 import { matriculaAtiva } from "./estudos-dados.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { CONQUISTAS_LISTA, GRUPOS_DE_CONQUISTA, ONYRA_DA_MISSAO, conferirConquistas, conquistasDe, contagemDaVida, marcarResgate, missoesDe, type MissaoAgora, type Pode } from "./missoes.ts";
+import {
+  CONQUISTAS_LISTA, GRUPOS_DE_CONQUISTA, MISSAO_DO_TETO, ONYRA_DA_MISSAO, conferirConquistas, conquistasDe, contagemDaVida, ienesDaMissao, marcarResgate, missoesDe,
+  podeTrocarMissao, sorteioDasMissoes, trocarMissao, trocarSorteio, type MissaoAgora, type Pode,
+} from "./missoes.ts";
 import { somarOnyra } from "./onyra.ts";
 import { consumiveisDe, consumirUm, ienes, mochilaDe } from "./mochila.ts";
 import { fatorDoImpulso } from "./impulsos.ts";
@@ -84,8 +88,8 @@ const origemDe = (x: string | undefined): OrigemDoHoje => (x === "c" ? "c" : "p"
 /** A última linha: volta para o perfil ou a navegação do celular. */
 const voltar = (o: OrigemDoHoje, ...extras: ReturnType<typeof botao>[]) => (o === "c" ? navegacao(null, ...extras) : linha(...extras, botaoDoPerfil()));
 
-const naImagem = (m: MissaoAgora): MissaoNoPainel => ({
-  emoji: m.emoji, texto: m.texto, feito: m.feito, meta: m.meta, premio: [m.xp ? `+${m.xp} XP` : null, m.ienes ? ienes(m.ienes) : null, `${m.onyra ?? ONYRA_DA_MISSAO[m.periodo]} Onyra`].filter(Boolean).join(" ・ "),
+const naImagem = (u: string) => (m: MissaoAgora): MissaoNoPainel => ({
+  emoji: m.emoji, texto: m.texto, feito: m.feito, meta: m.meta, premio: [m.xp ? `+${m.xp} XP` : null, m.ienes ? ienes(ienesDaMissao(u, m)) : null, `${m.onyra ?? ONYRA_DA_MISSAO[m.periodo]} Onyra`].filter(Boolean).join(" ・ "),
   estado: m.resgatada ? "resgatada" : m.pronta ? "pronta" : "andando",
 });
 
@@ -96,6 +100,9 @@ export async function telaHoje(u: string, cor: number, recado?: Recado, agora = 
   const p = pendencias(u, agora);
   const missoes = missoesDe(u, podeDe(u), agora);
   const prontas = missoes.filter((m) => m.pronta && !m.resgatada);
+  // Destino e Dotes: o Filho da Fortuna escolhe entre 2 sorteios; o Planejador troca 1 missão do dia (a do teto não).
+  const sorteio = sorteioDasMissoes(u, podeDe(u), agora);
+  const trocaveis = podeTrocarMissao(u, agora) ? missoes.filter((m) => m.periodo === "d" && m.id !== MISSAO_DO_TETO.id && !m.resgatada) : [];
   const ligado = !!AVISOS.pegar(u)?.ligado;
   const comidas = consumiveisDe(mochilaDe(u)).length > 0;
   const minhas = conquistasDe(u);
@@ -103,8 +110,8 @@ export async function telaHoje(u: string, cor: number, recado?: Recado, agora = 
   const png = await desenharHoje(cor, {
     titulo: `Hoje, ${f.nome}`, data: data(agora),
     urgentes: p.urgentes, agenda: p.linhas, vazio: "🌸 Nada marcado. Que tal um RP na cidade?",
-    dia: missoes.filter((m) => m.periodo === "d").map(naImagem),
-    semana: missoes.filter((m) => m.periodo === "s").map(naImagem),
+    dia: missoes.filter((m) => m.periodo === "d").map(naImagem(u)),
+    semana: missoes.filter((m) => m.periodo === "s").map(naImagem(u)),
     conquistas: { tem: minhas.length, de: CONQUISTAS_LISTA.length },
   });
   const resumo = [...p.urgentes, ...p.linhas, ...missoes.map((m) => `${m.texto} ${m.feito}/${m.meta}`)].join("; ");
@@ -117,6 +124,8 @@ export async function telaHoje(u: string, cor: number, recado?: Recado, agora = 
     recado && !bau ? aviso(recado.tipo, recado.frase) : null,
     novas.length ? aviso("sucesso", `Conquista nova: ${novas.map((c) => `${c.emoji} **${c.nome}**`).join(", ")}!`) : null,
     prontas.length ? linha(...prontas.slice(0, 5).map((m) => botao({ id: `hoje:resgatar:${m.periodo}:${m.id}:${o}`, rotulo: `Resgatar: ${m.texto.slice(0, 40)}`, emoji: "🎁", estilo: ButtonStyle.Success }))) : null,
+    trocaveis.length ? menu(`hoje:trocar:${o}`, "🗓️ Trocar uma missão do dia (1 por dia)", trocaveis.map((m) => ({ valor: m.id, rotulo: m.texto.slice(0, 100), emoji: m.emoji, descricao: `${m.feito}/${m.meta} ・ sai e entra outra sorteada` }))) : null,
+    sorteio?.podeTrocar ? linha(botao({ id: `hoje:sorteio:${o}`, rotulo: `Usar o ${sorteio.atual === 1 ? "2º" : "1º"} sorteio do dia`, emoji: "🎲" })) : null,
     linha(
       botao({ id: `hoje:comer:${o}`, rotulo: "Consumo rápido", emoji: "🍙", estilo: ButtonStyle.Primary, desativado: !comidas }),
       botao({ id: `hoje:conquistas:${o}`, rotulo: `Conquistas (${minhas.length}/${CONQUISTAS_LISTA.length})`, emoji: "🏅" }),
@@ -196,9 +205,11 @@ export function resgatar(u: string, periodo: string, id: string, pode: Pode = po
     if (!marcarResgate(u, m)) return { tipo: "erro" as const, frase: "Essa missão não está pronta ou já foi resgatada." };
     const p = progressoDe(u);
     const xp = m.xp * fatorDoImpulso(u, "xp");
-    const ienesDaMissao = m.ienes * fatorDoImpulso(u, "ienes");
+    // Abençoado pela Fortuna: +10% (da reserva); o Bilhete 2× dobra por cima. Sem reserva para tudo, cai o que der.
+    const base = ienesDaMissao(u, m);
+    const cheio = base * fatorDoImpulso(u, "ienes");
     PROGRESSO.gravar(u, { ...p, xp: p.xp + xp });
-    const din = saldoDe("mibank") >= ienesDaMissao ? ienesDaMissao : saldoDe("mibank") >= m.ienes ? m.ienes : 0;
+    const din = [cheio, base, m.ienes].find((v) => saldoDe("mibank") >= v) ?? 0;
     if (din) mover("mibank", `banco:${u}`, din, "missao", `Missão: ${m.texto}`);
     const onyra = m.onyra ?? ONYRA_DA_MISSAO[m.periodo];
     somarOnyra(u, onyra);
@@ -270,6 +281,14 @@ export async function tratarHoje(i: Interaction): Promise<boolean> {
     if (depois > antes && recado.premio) recado.premio.nivel = depois; // o baú avisa "Subiu para o nível N!"
     // O XP da missão pode subir de nível: o cargo do nível vem junto (no RP isso é feito pelo registrarRP).
     if (depois !== antes && i.inCachedGuild()) await sincronizarCargosDoNivel(i.member, depois).catch(() => {});
+  }
+  else if (acao === "sorteio") {
+    const r = trocarSorteio(u, podeDe(u));
+    recado = r.ok ? { tipo: "sucesso", frase: `🎲 Valendo o ${r.sorteio}º sorteio de hoje (o progresso das ações continua).` } : { tipo: "erro", frase: r.erro };
+  }
+  else if (acao === "trocar" && i.isStringSelectMenu()) {
+    const r = trocarMissao(u, podeDe(u), i.values[0] ?? "");
+    recado = r.ok ? { tipo: "sucesso", frase: `🗓️ Missão trocada! Entrou: ${r.nova.emoji} **${r.nova.texto}**.` } : { tipo: "erro", frase: r.erro };
   }
   else if (acao === "aviso") {
     const ligado = !AVISOS.pegar(u)?.ligado;

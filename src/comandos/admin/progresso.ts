@@ -43,7 +43,7 @@ async function telaDaProgressao(usuario: string): Promise<Payload> {
     texto([
       `🌟 **Nível ${nivel}** ・ ${t.emoji} ${t.nome}`,
       `**XP total:** ${p.xp.toLocaleString("pt-BR")}${nivel < NIVEL_MAX ? ` ・ ${progresso(noNivel, precisa)}` : " ・ nível máximo"}`,
-      `**Pontos:** ${p.pontosGastos} usado(s) ・ ${pontosLivres(p)} livre(s)${onde.length ? `\n-# ${onde.join(" ・ ")}` : ""}`,
+      `**Pontos:** ${p.pontosGastos} usado(s) ・ ${pontosLivres(p, usuario)} livre(s)${onde.length ? `\n-# ${onde.join(" ・ ")}` : ""}`,
     ].join("\n")),
     texto("-# Mudar: /admin progresso xp, definir-xp, nivel, desfazer-pontos ou zerar."),
   ], { anexos: a.lista, efemera: true });
@@ -58,9 +58,9 @@ function aplicar(usuario: string, acao: Acao, n = 0): { ok: true; extra?: string
     if (!f) return { ok: false as const, erro: `<@${usuario}> não tem ficha aprovada.` };
     const p = progressoDe(usuario);
     let r: { atributos: typeof f.atributos; progresso: typeof p; devolveu?: boolean };
-    if (acao === "xp") r = comXp(f.atributos, p, Math.max(0, p.xp + n));
-    else if (acao === "definir") r = comXp(f.atributos, p, n);
-    else if (acao === "nivel") r = comXp(f.atributos, p, xpNoComecoDo(n));
+    if (acao === "xp") r = comXp(f.atributos, p, Math.max(0, p.xp + n), usuario);
+    else if (acao === "definir") r = comXp(f.atributos, p, n, usuario);
+    else if (acao === "nivel") r = comXp(f.atributos, p, xpNoComecoDo(n), usuario);
     else if (acao === "pontos") r = desfazerPontos(f.atributos, p);
     else {
       const d = desfazerPontos(f.atributos, p);

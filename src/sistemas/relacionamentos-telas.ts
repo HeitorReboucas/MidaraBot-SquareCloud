@@ -24,7 +24,7 @@ import { caminhoDaImagem } from "./ficha/dados.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import {
-  ENCONTROS, MELHORES_AMIGOS, ORDEM, PEDIDOS, QUEDA_AO_TERMINAR, STATUS, TROCAS_DO_ENCONTRO, aceitarEncontro, convidarEncontro, encontrosPara, nomeDoShip, pedidosPara, pedir, proximoPasso,
+  ENCONTROS, MELHORES_AMIGOS, ORDEM, PEDIDOS, STATUS, afinidadePedida, quedaAoTerminar, TROCAS_DO_ENCONTRO, aceitarEncontro, convidarEncontro, encontrosPara, nomeDoShip, pedidosPara, pedir, proximoPasso,
   rankingDeShips, relacaoEntre, relacoesDe, renomearShip, responder, shippa, shippar, terminar, torcidaDe, type Resultado,
 } from "./relacionamentos.ts";
 import { localDe } from "./viagem.ts";
@@ -139,14 +139,14 @@ export async function telaPar(u: string, alvo: string, cor: number, recado?: Rec
     status: r ? partesDo(rotuloDo(r.status, af)) : null,
     afinidade: af, max: MAX_AFINIDADE, porCoracao: POR_CORACAO,
     degraus: ORDEM.map((s) => ({
-      emoji: STATUS[s].emoji, nome: STATUS[s].nome, afinidade: STATUS[s].afinidade,
+      emoji: STATUS[s].emoji, nome: STATUS[s].nome, afinidade: afinidadePedida(u, alvo, s),
       estado: STATUS[s].ordem < atual ? "feito" as const : STATUS[s].ordem === atual ? "atual" as const : s === prox ? "proximo" as const : "depois" as const,
     })),
     notas: [
       romance ? `💘 Ship: ${r!.ship ?? nomeDoShip(u, alvo)}${fas ? ` ・ ${torcida(fas)}` : ""}` : fas ? `💘 ${torcida(fas)}` : null,
       aberto ? `📨 Pedido aberto: ${STATUS[aberto.tipo].acao.toLowerCase()} (esperando ${aberto.precisa.filter((x) => !aberto.aceitaram.includes(x)).map(nomeDe).join(", ")})` : null,
       encontro && encontro.ate > Date.now() ? `🌸 Encontro em ${encontro.lugar}: ${encontro.aceito ? `confirmado ・ respostas ${encontro.trocas ?? 0}/${TROCAS_DO_ENCONTRO} (troquem RP lá, um respondendo ao outro)` : "esperando a outra pessoa aceitar"}` : null,
-      prox ? `${STATUS[prox].emoji} Próximo passo: ${STATUS[prox].acao.toLowerCase()} (afinidade ${STATUS[prox].afinidade}${prox === "noivado" ? " e a Aliança" : prox === "casamento" ? " e 3 dias de noivado" : ""})` : null,
+      prox ? `${STATUS[prox].emoji} Próximo passo: ${STATUS[prox].acao.toLowerCase()} (afinidade ${afinidadePedida(u, alvo, prox)}${prox === "noivado" ? " e a Aliança" : prox === "casamento" ? " e 3 dias de noivado" : ""})` : null,
     ].filter((x): x is string => !!x),
     familia: familiaNaImagem(u, alvo),
   });
@@ -154,7 +154,7 @@ export async function telaPar(u: string, alvo: string, cor: number, recado?: Rec
     imagem("attachment://relacao.webp", `Você e ${nomeDe(alvo)}: ${r ? STATUS[r.status].nome : "sem relação"}, afinidade ${af}`),
     recado ? aviso(recado.tipo, recado.frase) : null,
     linha(
-      ...(prox ? [botao({ id: `rel:pedir:${alvo}`, rotulo: STATUS[prox].acao, emoji: STATUS[prox].emoji, estilo: ButtonStyle.Success, desativado: !!aberto || af < STATUS[prox].afinidade })] : []),
+      ...(prox ? [botao({ id: `rel:pedir:${alvo}`, rotulo: STATUS[prox].acao, emoji: STATUS[prox].emoji, estilo: ButtonStyle.Success, desativado: !!aberto || af < afinidadePedida(u, alvo, prox) })] : []),
       ...(romance ? [botao({ id: `rel:nome:${alvo}`, rotulo: "Nome do ship", emoji: "✏️" })] : []),
       ...(r ? [botao({ id: `rel:fim:${alvo}`, rotulo: romance ? "Terminar" : "Desfazer amizade", emoji: "💔", estilo: ButtonStyle.Danger })] : []),
       botao({ id: "rel:ver", rotulo: "Minhas relações", emoji: "💞" }),
@@ -398,7 +398,7 @@ async function telaConfirmarFim(u: string, alvo: string, cor: number): Promise<P
   const romance = !!r && STATUS[r.status].romance;
   return cartao(cor, [
     aviso("aviso", romance
-      ? `Terminar com **${nomeDe(alvo)}**? Vocês voltam a ser amigos e a afinidade cai de **${afinidadeEntre(u, alvo)}** para **${Math.max(0, afinidadeEntre(u, alvo) - QUEDA_AO_TERMINAR)}**.`
+      ? `Terminar com **${nomeDe(alvo)}**? Vocês voltam a ser amigos e a afinidade cai de **${afinidadeEntre(u, alvo)}** para **${Math.max(0, afinidadeEntre(u, alvo) - quedaAoTerminar(u, alvo))}**.`
       : `Desfazer a amizade com **${nomeDe(alvo)}**?`),
     linha(botao({ id: `rel:fimok:${alvo}`, rotulo: "Sim, terminar", emoji: "💔", estilo: ButtonStyle.Danger }), botao({ id: `rel:par:${alvo}`, rotulo: "Voltar", emoji: "↩️" })),
   ], { efemera: true, modulo: "perfil" });

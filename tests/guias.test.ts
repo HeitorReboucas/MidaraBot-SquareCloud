@@ -45,7 +45,9 @@ test("o menu tem uma opção para cada guia e cabe no container", async () => {
   assert.ok(t.includes('"custom_id":"guia:abrir"'));
   for (const g of GUIAS) assert.ok(t.includes(`"value":"${g.id}"`), g.id);
   assert.deepEqual(foraDosLimitesV2(medirV2(json(tela) as No[])), []);
-  assert.ok(GUIAS.length <= 25, "o menu do Discord aceita 25 opções");
+  // O menu do Discord aceita 25 opções: com mais guias, são dois menus (Começo e Personagem | o resto), cada um até 25.
+  const primeiros = GUIAS.filter((g) => g.grupo === "comeco" || g.grupo === "personagem").length;
+  assert.ok(GUIAS.length <= 25 || (primeiros <= 25 && GUIAS.length - primeiros <= 25), "cada menu cabe em 25 opções");
 });
 
 test("os guias leem os números dos sistemas (mudou no código, mudou no guia)", async () => {

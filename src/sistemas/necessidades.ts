@@ -31,9 +31,11 @@ import type { ItemDoCatalogo } from "../data/itens.ts";
 import type { ChaveAtributo } from "../data/racas.ts";
 import { barra } from "../ui/container.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { nivelDe, progressoDe } from "./progresso.ts";
+import { especiaisDe, nivelDe, progressoDe } from "./progresso.ts";
 import { efeitoDe } from "./tracos.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
+import { debuffAjustado, elementoDe, temEspecial } from "./especiais.ts";
+import { registrarFeito } from "./dotes.ts";
 
 export interface Necessidades {
   fome: number;
@@ -57,6 +59,30 @@ export interface Necessidades {
   /** Efeitos de comida e bebida com prazo (`buff` do item): +% de XP e +segundos nos minigames. */
   buffXp?: Buff;
   buffMinigame?: Buff;
+  /** Desde quando a vida está em 0 (ms): o Sobrevivente acorda sozinho depois de 6 h. */
+  inconscienteDesde?: number;
+  /**
+   * As regras do corpo DESTA pessoa (Destino e Dotes). Não é dado do jogador: `necessidadesDe` recalcula a cada leitura e as
+   * funções puras leem daqui (sem `regras`: as de todos). Pode ir junto numa gravação; a leitura seguinte refaz.
+   */
+  regras?: RegrasDoCorpo;
+}
+/** O que o Destino e os Dotes mudam no corpo (30/11/2026). Ausente = a regra de todos. */
+export interface RegrasDoCorpo {
+  /** Instinto de Perigo: Fome, Sede e Cansaço só abaixo disto (20; era 25). */
+  limite?: number;
+  /** Boa Constituição: horas com fome, sede ou higiene em 0 até a Doença (36; eram 24). */
+  horasAteDoenca?: number;
+  /** Vontade de Ferro (6 h) e Inquieto (10 h): horas entre as curas do descanso (os dois juntos: 8). */
+  horasEntreCuras?: number;
+  /** Sobrevivente: parte da vida máxima A MAIS no descanso (+10%). */
+  curaExtra?: number;
+  /** Sobrevivente: a vida em 0 volta sozinha a 10% depois de 6 h. */
+  acordaSozinho?: boolean;
+  /** Afinidade Elemental (água): multiplica a higiene dos itens e do banho (×1,25). */
+  higiene?: number;
+  /** Desastrado: chance de derrubar a unidade ao consumir comida ou bebida (perde sem efeito). */
+  derrubar?: number;
 }
 export interface Buff { valor: number; ate: number }
 const ativo = (b: Buff | undefined, agora: number) => (b && b.ate > agora ? b : undefined);
@@ -97,6 +123,15 @@ export const HORAS_ENTRE_CURAS = 8;
 /** Abaixo desta parte da vida máxima: Ferido(a). */
 export const LIMITE_FERIDO = 0.25;
 
+/** Os números das regras acima. */
+export const REGRAS_DOS_ESPECIAIS = {
+  limite: 20, horasAteDoenca: 36, curasMaisPerto: 2, curasMaisLonge: 2, curaExtra: 0.1, higieneDaAgua: 1.25, derrubar: 0.05,
+  /** Sobrevivente: acorda depois disto (horas), com esta parte da vida. */
+  acordaEm: 6, acordaCom: 0.1,
+} as const;
+/** Vida abaixo desta parte do máximo: "contra a maré" (Desafiante do Destino). */
+export const VIDA_EM_APUROS = 0.5;
+
 const limitar = (n: number) => Math.max(0, Math.min(MAXIMO, Math.round(n * 10) / 10));
 const arredondar = (n: number) => Math.max(0, Math.round(n * 10) / 10);
 
@@ -136,7 +171,7 @@ export function atualizar(n: Necessidades, agora: number, queda: Queda = quedaAt
     const candidatos = [fome === 0 ? zerou(n.fome, queda.fome) : Infinity, sede === 0 ? zerou(n.sede, queda.sede) : Infinity, higieneDe(n) === 0 ? n.em : Infinity];
     zeroDesde = n.zeroDesde ?? Math.min(...candidatos);
   }
-  const doente = Boolean(n.doente) || (zeroDesde !== undefined && agora - zeroDesde >= HORAS_ATE_DOENCA * HORA);
+  const doente = Boolean(n.doente) || (zeroDesde !== undefined && agora - zeroDesde >= (n.regras?.horasAteDoenca ?? HORAS_ATE_DOENCA) * HORA);
   return {
     fome, sede, energia, em: agora,
     ...(n.higiene !== undefined ? { higiene: n.higiene } : {}),
@@ -147,6 +182,8 @@ export function atualizar(n: Necessidades, agora: number, queda: Queda = quedaAt
     ...(n.curouDescansandoEm ? { curouDescansandoEm: n.curouDescansandoEm } : {}),
     ...(ativo(n.buffXp, agora) ? { buffXp: n.buffXp } : {}),
     ...(ativo(n.buffMinigame, agora) ? { buffMinigame: n.buffMinigame } : {}),
+    ...(n.inconscienteDesde ? { inconscienteDesde: n.inconscienteDesde } : {}),
+    ...(n.regras ? { regras: n.regras } : {}),
   };
 }
 
@@ -175,17 +212,28 @@ export function gastar(n: Necessidades, esforco: number, agora: number, vidaMax 
     higiene: limitar(higieneDe(antes) - g.higiene * esforco),
     ...(dano > 0 ? { dano } : {}),
   };
+  // A vida chegou a 0 agora: marca a hora (o Sobrevivente acorda sozinho depois de 6 h).
+  if (Number.isFinite(vidaMax) && dano >= vidaMax && !depois.inconscienteDesde) depois.inconscienteDesde = agora;
   return relogioDoZero(depois, antes.zeroDesde, agora);
+}
+
+/** Grava sem as `regras` (são recalculadas a cada leitura). */
+function guardar(u: string, n: Necessidades): void {
+  const { regras: _r, ...resto } = n;
+  NECESSIDADES.gravar(u, resto);
 }
 
 /** Grava o gasto de uma atividade de alguém. */
 export function gastarAgora(usuario: string, esforco: number, agora = Date.now()): Necessidades {
   if (ehContaAdmin(usuario)) return necessidadesDe(usuario, agora); // conta de admin não gasta o corpo nem suja acessório
   sujarAcessorios(usuario, esforco); // a mesma atividade suja os acessórios equipados
-  return NECESSIDADES.gravar(usuario, gastar(necessidadesDe(usuario, agora), esforco, agora, vidaMaximaDe(usuario), efeitoDe(usuario).gasto));
+  const n = gastar(necessidadesDe(usuario, agora), esforco, agora, vidaMaximaDe(usuario), efeitoDe(usuario).gasto);
+  guardar(usuario, n);
+  return n;
 }
 
-export type Consumo = { ok: true; antes: Necessidades; depois: Necessidades } | { ok: false; erro: string };
+/** `derrubou`: o Desastrado deixou cair (a unidade se perde, sem efeito: `depois` = `antes`). */
+export type Consumo = { ok: true; antes: Necessidades; depois: Necessidades; derrubou?: boolean } | { ok: false; erro: string };
 
 /** Comer, beber, se limpar, fazer curativo ou tomar remédio (pura). */
 export function consumir(n: Necessidades, item: ItemDoCatalogo, agora: number): Consumo {
@@ -196,13 +244,16 @@ export function consumir(n: Necessidades, item: ItemDoCatalogo, agora: number): 
   const so = (campo: "vida" | "higiene") => item[campo] !== undefined && item.fome === undefined && item.sede === undefined && item.cura !== "doenca";
   if (so("vida") && danoDe(antes) === 0) return { ok: false, erro: `Você não está ferido(a): guarde ${item.emoji} ${item.nome}.` };
   if (so("higiene") && higieneDe(antes) >= MAXIMO) return { ok: false, erro: `Você já está limpinho(a): guarde ${item.emoji} ${item.nome}.` };
+  // Desastrado: às vezes a comida ou a bebida cai no chão.
+  const r = antes.regras;
+  if (r?.derrubar && (item.categoria === "comida" || item.categoria === "bebidas") && Math.random() < r.derrubar) return { ok: true, antes, depois: antes, derrubou: true };
   const { doente: _d, dano: _v, ...resto } = antes;
   const dano = arredondar(danoDe(antes) - (item.vida ?? 0));
   const depois: Necessidades = {
     ...resto,
     fome: limitar(antes.fome + (item.fome ?? 0)),
     sede: limitar(antes.sede + (item.sede ?? 0)),
-    higiene: limitar(higieneDe(antes) + (item.higiene ?? 0)),
+    higiene: limitar(higieneDe(antes) + (item.higiene ?? 0) * ((item.higiene ?? 0) > 0 ? r?.higiene ?? 1 : 1)), // água: +25%
     em: agora,
     ...(dano > 0 ? { dano } : {}),
     // A Doença só o Remédio cura.
@@ -248,14 +299,15 @@ export function debuffsDe(n: Necessidades, vidaMax?: number): Debuff[] {
     if (v === 0) d.push("inconsciente");
     else if (v < vidaMax * LIMITE_FERIDO) d.push("ferido");
   }
+  const limite = n.regras?.limite ?? LIMITE_DEBUFF; // Instinto de Perigo: 20
   if (n.fome === 0) d.push("inanicao");
-  else if (n.fome < LIMITE_DEBUFF) d.push("fome");
+  else if (n.fome < limite) d.push("fome");
   if (n.sede === 0) d.push("desidratacao");
-  else if (n.sede < LIMITE_DEBUFF) d.push("sede");
+  else if (n.sede < limite) d.push("sede");
   const e = energiaDe(n);
   const cafe = n.semCansacoAte !== undefined && n.semCansacoAte > n.em;
   if (e === 0) d.push("exaustao");
-  else if (e < LIMITE_DEBUFF && !cafe) d.push("cansaco");
+  else if (e < limite && !cafe) d.push("cansaco");
   const h = higieneDe(n);
   if (h === 0) d.push("imundo");
   else if (h < LIMITE_DEBUFF) d.push("mal_cheiroso");
@@ -266,6 +318,35 @@ export function debuffsDe(n: Necessidades, vidaMax?: number): Debuff[] {
 /** Quanto os debuffs tiram de uma rolagem (de `atributo`; sem ele, só os gerais). Para as rolagens/combate. */
 export function penalidade(n: Necessidades, vidaMax?: number, atributo?: ChaveAtributo): number {
   return debuffsDe(n, vidaMax).reduce((s, d) => s + (!DEBUFFS[d].so || DEBUFFS[d].so === atributo ? DEBUFFS[d].valor : 0), 0);
+}
+
+/**
+ * Quanto UM debuff tira de `u`, com o Destino e os Dotes (especiais.ts: vale a melhor redução, não somam): −1 é "leve", −3 é
+ * "pesado", o Ferido(a) e o Cansaço têm os deles; o Vontade de Ferro deixa a Exaustão em −1; a Doença só cai com o "metade".
+ */
+export function valorDoDebuff(u: string, d: Debuff): number {
+  const v = DEBUFFS[d].valor;
+  try {
+    if (d === "ferido") return debuffAjustado(u, v, "ferido");
+    if (d === "cansaco") return Math.min(debuffAjustado(u, v, "leve"), debuffAjustado(u, v, "cansaco"));
+    if (d === "doenca") return temEspecial(u, "debuff_metade") ? Math.floor(v / 2) : v;
+    const ajustado = debuffAjustado(u, v, v <= 1 ? "leve" : "pesado");
+    return d === "exaustao" && temEspecial(u, "exaustao_leve") ? Math.min(ajustado, 1) : ajustado;
+  } catch (e) {
+    console.error("Debuff:", e);
+    return v;
+  }
+}
+/** A `penalidade` de `u`: os debuffs de agora pelo valor que tiram DELE (`valorDoDebuff`). Use no combate e nas rolagens. */
+export function penalidadeDe(u: string, n: Necessidades, vidaMax?: number, atributo?: ChaveAtributo): number {
+  const ds = debuffsDe(n, vidaMax).filter((d) => !DEBUFFS[d].so || DEBUFFS[d].so === atributo);
+  return ds.reduce((s, d) => s + valorDoDebuff(u, d), 0);
+}
+/** Desafiante do Destino ("contra a maré"): algum debuff do corpo ou a vida abaixo de 50%. */
+export function emApuros(u: string, agora = Date.now()): boolean {
+  const n = necessidadesDe(u, agora);
+  const max = vidaMaximaDe(u);
+  return debuffsDe(n, max).length > 0 || vidaDe(n, max) < max * VIDA_EM_APUROS;
 }
 
 /** O que impede alguém de trabalhar (ponto, entrevista) ou viajar agora, ou null. */
@@ -293,8 +374,9 @@ export interface JeitoDeDescansar { banho?: boolean; cura?: number; semCansacoHo
 export function descansar(n: Necessidades, agora: number, vidaMax: number, o: JeitoDeDescansar = {}): Descanso {
   const { banho = true, cura = CURA_DO_DESCANSO, semCansacoHoras = 0 } = o;
   const antes = atualizar(n, agora);
-  const podeCurar = !antes.curouDescansandoEm || agora - antes.curouDescansandoEm >= HORAS_ENTRE_CURAS * HORA;
-  const curou = podeCurar ? Math.min(danoDe(antes), Math.round(vidaMax * cura)) : 0;
+  const entre = antes.regras?.horasEntreCuras ?? HORAS_ENTRE_CURAS; // Vontade de Ferro 6 h, Inquieto 10 h
+  const podeCurar = !antes.curouDescansandoEm || agora - antes.curouDescansandoEm >= entre * HORA;
+  const curou = podeCurar ? Math.min(danoDe(antes), Math.round(vidaMax * (cura + (antes.regras?.curaExtra ?? 0)))) : 0;
   const { dano: _d, ...resto } = antes;
   const dano = arredondar(danoDe(antes) - curou);
   const semCansacoAte = Math.max(antes.semCansacoAte ?? 0, semCansacoHoras > 0 ? agora + semCansacoHoras * HORA : 0);
@@ -309,7 +391,7 @@ export function descansar(n: Necessidades, agora: number, vidaMax: number, o: Je
 /** Grava o descanso de alguém. */
 export function descansarAgora(usuario: string, agora = Date.now(), o: JeitoDeDescansar = {}): Descanso {
   const r = descansar(necessidadesDe(usuario, agora), agora, vidaMaximaDe(usuario), o);
-  NECESSIDADES.gravar(usuario, r.depois);
+  guardar(usuario, r.depois);
   return r;
 }
 /** "⚡ Energia 40 → 100 ・ 🧼 Higiene 30 → 100 ・ ❤️ Vida +28", para a resposta do descanso. */
@@ -319,7 +401,7 @@ export function fraseDoDescanso(r: Descanso): string {
   return [
     `⚡ Energia ${Math.floor(energiaDe(r.antes))} → 100`,
     banho ? `🧼 Higiene ${Math.floor(higieneDe(r.antes))} → 100` : null,
-    r.curou > 0 ? `❤️ Vida +${Math.floor(r.curou)}` : danoDe(r.depois) > 0 ? `❤️ a vida volta no próximo descanso, ${HORAS_ENTRE_CURAS} h depois do último` : null,
+    r.curou > 0 ? `❤️ Vida +${Math.floor(r.curou)}` : danoDe(r.depois) > 0 ? `❤️ a vida volta no próximo descanso, ${r.antes.regras?.horasEntreCuras ?? HORAS_ENTRE_CURAS} h depois do último` : null,
     bem ? `😌 Bem descansado(a) até <t:${Math.floor(bem / 1000)}:t>` : null,
   ].filter(Boolean).join(" ・ ");
 }
@@ -335,7 +417,7 @@ export function banho(n: Necessidades, agora: number, vidaMax: number, b: Banho)
   const dano = arredondar(danoDe(antes) - curou);
   const depois: Necessidades = {
     ...resto,
-    higiene: limitar(higieneDe(antes) + b.higiene),
+    higiene: limitar(higieneDe(antes) + b.higiene * (antes.regras?.higiene ?? 1)), // água: +25%
     energia: limitar(energiaDe(antes) + (b.energia ?? 0)),
     ...(dano > 0 ? { dano } : {}),
   };
@@ -344,7 +426,7 @@ export function banho(n: Necessidades, agora: number, vidaMax: number, b: Banho)
 /** Grava o banho de alguém. */
 export function banhoAgora(usuario: string, b: Banho, agora = Date.now()): Descanso {
   const r = banho(necessidadesDe(usuario, agora), agora, vidaMaximaDe(usuario), b);
-  NECESSIDADES.gravar(usuario, r.depois);
+  guardar(usuario, r.depois);
   return r;
 }
 /** "🧼 Higiene 40 → 100 ・ ⚡ Energia 60 → 80 ・ ❤️ Vida +12". */
@@ -357,12 +439,64 @@ export function fraseDoBanho(r: Descanso): string {
   ].filter(Boolean).join(" ・ ");
 }
 
-/** As necessidades de alguém AGORA (cria cheias na primeira vez). Não grava. */
+/**
+ * As necessidades de alguém AGORA (cria cheias na primeira vez), com as `regras` do Destino e dos Dotes dela. Só grava na
+ * inconsciência (marca a hora em que caiu, ou quem acordou: o Sobrevivente sozinho depois de 6 h; qualquer volta conta o feito).
+ */
 export function necessidadesDe(usuario: string, agora = Date.now()): Necessidades {
   const salvas = NECESSIDADES.pegar(usuario);
   // Conta de admin: o corpo está sempre cheio (os buffs de comida continuam valendo).
   if (ehContaAdmin(usuario)) return { buffXp: salvas?.buffXp, buffMinigame: salvas?.buffMinigame, ...novas(agora) };
-  return salvas ? atualizar(salvas, agora) : novas(agora);
+  const { regras: _velhas, ...limpas } = salvas ?? novas(agora);
+  const regras = regrasDoCorpo(usuario, agora);
+  const n = atualizar(regras ? { ...limpas, regras } : limpas, agora);
+  return salvas ? vigiarInconsciencia(usuario, n, agora) : n;
+}
+
+/** As regras do corpo de `u` pelos especiais de agora (undefined: as de todos). Nunca falha. */
+export function regrasDoCorpo(u: string, agora = Date.now()): RegrasDoCorpo | undefined {
+  try {
+    const esp = especiaisDe(u, agora);
+    const R = REGRAS_DOS_ESPECIAIS;
+    const r: RegrasDoCorpo = {};
+    if (esp.size) {
+      if (esp.has("debuff_em_20")) r.limite = R.limite;
+      if (esp.has("doenca_36h")) r.horasAteDoenca = R.horasAteDoenca;
+      const horas = HORAS_ENTRE_CURAS - (esp.has("descanso_6h") ? R.curasMaisPerto : 0) + (esp.has("descanso_10h") ? R.curasMaisLonge : 0);
+      if (horas !== HORAS_ENTRE_CURAS) r.horasEntreCuras = horas;
+      if (esp.has("descanso_vida")) r.curaExtra = R.curaExtra;
+      if (esp.has("inconsciente_volta")) r.acordaSozinho = true;
+      if (esp.has("derrubar")) r.derrubar = R.derrubar;
+      if (elementoDe(u, agora) === "agua") r.higiene = R.higieneDaAgua;
+    }
+    return Object.keys(r).length ? r : undefined;
+  } catch (e) {
+    console.error("Regras do corpo:", e);
+    return undefined;
+  }
+}
+
+/** Vida em 0: guarda desde quando; acordou (de qualquer jeito, ou sozinho pelo Sobrevivente), conta o feito. */
+function vigiarInconsciencia(u: string, n: Necessidades, agora: number): Necessidades {
+  if (!n.dano && !n.inconscienteDesde) return n; // vida cheia: nada a ver (barato)
+  try {
+    const max = vidaMaximaDe(u);
+    const caido = vidaDe(n, max) === 0;
+    const { inconscienteDesde: desde, ...resto } = n;
+    let novo: Necessidades | null = null;
+    if (caido && !desde) novo = { ...n, inconscienteDesde: agora };
+    else if (caido && desde && n.regras?.acordaSozinho && agora - desde >= REGRAS_DOS_ESPECIAIS.acordaEm * HORA) {
+      novo = { ...resto, dano: arredondar(max - Math.max(1, Math.round(max * REGRAS_DOS_ESPECIAIS.acordaCom))) };
+    } else if (!caido && desde) novo = resto;
+    if (!novo) return n;
+    const { regras: _r, ...gravar } = novo;
+    NECESSIDADES.gravar(u, gravar);
+    if (desde && !novo.inconscienteDesde) registrarFeito(u, "sobrevivente");
+    return novo;
+  } catch (e) {
+    console.error("Inconsciência:", e);
+    return n;
+  }
 }
 
 // ---------------- Tela ----------------

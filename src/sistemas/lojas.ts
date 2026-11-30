@@ -16,11 +16,12 @@ import { LOJAS, lojaDa, maximoPadrao, precoPadrao, type Loja } from "../data/loj
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
-import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
+import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco, type Mochila } from "./mochila.ts";
 import { reajustado } from "../data/reajuste.ts";
 import { registrarAcao } from "./missoes.ts";
 import { efeitoDe } from "./tracos.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
+import { podeUsarHoje, temEspecial, usarHoje } from "./especiais.ts";
 
 export const PARTE_DA_LOJA = 0.7;
 export const TAXA_DO_APP = 0.1;
@@ -85,19 +86,48 @@ export function prateleira(empresa: string): NaPrateleira[] {
 /** Maior tier de celular na mochila (0: nenhum). */
 export const tierDoCelular = (u: string) => ehContaAdmin(u) ? 4 : Math.max(0, ...mochilaDe(u).itens.map((x) => itemPorId(x.id)?.tier ?? 0));
 
+// ---------------- Destino e Dotes nas lojas (30/11/2026) ----------------
+
+/** Conhecimento Enciclopédico: % a menos na Livraria Kotonoha. */
+export const DESCONTO_DA_LIVRARIA = -15;
+export const EMPRESA_DA_LIVRARIA = "livraria";
+/** Nenhuma soma de descontos passa disso numa conta de loja. */
+export const DESCONTO_MAXIMO_DA_LOJA = -50;
+/** Sortudo: chance de levar 1 unidade a mais de graça no balcão, e quantas vezes por dia. */
+export const CHANCE_DO_BRINDE = 0.08;
+export const BRINDES_POR_DIA = 2;
+const BRINDE_USOS = Array.from({ length: BRINDES_POR_DIA }, (_, k) => `brinde:${k + 1}`);
+
+/**
+ * O % do preço de um item para alguém: o traço da raça (humano −5%, anjo +10%; src/sistemas/tracos.ts), a Livraria do
+ * Conhecimento Enciclopédico e, nos veículos (os modelos de viagem.ts), o `precoGrande` das compras grandes. Somam, até −50%.
+ */
+export function ajusteDoPreco(u: string | undefined, empresa: string, id: string): number {
+  if (!u) return 0;
+  const e = efeitoDe(u);
+  let p = e.preco ?? 0;
+  if (itemPorId(id)?.veiculo) p += e.precoGrande ?? 0;
+  if (empresa === EMPRESA_DA_LIVRARIA && FICHAS.pegar(u) && temEspecial(u, "livraria")) p += DESCONTO_DA_LIVRARIA;
+  return Math.max(DESCONTO_MAXIMO_DA_LOJA, p);
+}
+
+/** A taxa de entrega do MiMarket para alguém: pelo tier, e a metade com a Facilidade com Tecnologia. */
+export const taxaDaEntregaDe = (tier: number, u?: string) =>
+  taxaDaEntrega(tier) * (u && FICHAS.pegar(u) && temEspecial(u, "entrega_metade") ? 0.5 : 1);
+
 /** Quanto sai do bolso: preço × quantidade (+10% de entrega no app, arredondado para cima). */
 export function conta(empresa: string, id: string, qtd: number, via: Via, tier = TIER_DO_APP, u?: string) {
-  // O traço da raça muda o preço (humano −5%, anjo +10%), src/sistemas/tracos.ts.
-  const total = Math.round(precoDe(empresa, id) * qtd * (1 + (u ? efeitoDe(u).preco ?? 0 : 0) / 100));
-  const entrega = via === "app" ? Math.ceil(total * taxaDaEntrega(tier)) : 0;
+  const total = Math.round(precoDe(empresa, id) * qtd * (1 + ajusteDoPreco(u, empresa, id) / 100));
+  const entrega = via === "app" ? Math.ceil(total * taxaDaEntregaDe(tier, u)) : 0;
   return { total, entrega, pagar: total + entrega };
 }
 
-export type Compra = { ok: true; pago: number; entrega: number; qtd: number; item: ItemDoCatalogo } | { ok: false; erro: string };
+/** `brinde`: o Sortudo levou 1 unidade a mais de graça. */
+export type Compra = { ok: true; pago: number; entrega: number; qtd: number; item: ItemDoCatalogo; brinde?: boolean } | { ok: false; erro: string };
 class Recusa extends Error {}
 
 /** Confere tudo, paga (70% caixa / 30% reserva; entrega à reserva), dá o item e baixa o estoque. Tudo ou nada. */
-export function comprar(u: string, empresa: string, id: string, qtd: number, via: Via, pagamento: Pagamento): Compra {
+export function comprar(u: string, empresa: string, id: string, qtd: number, via: Via, pagamento: Pagamento, sorte: () => number = Math.random, agora = Date.now()): Compra {
   const loja = lojaDa(empresa);
   const item = itemPorId(id);
   const e = empresaPorId(empresa);
@@ -127,19 +157,42 @@ export function comprar(u: string, empresa: string, id: string, qtd: number, via
       if (!r.ok) throw new Recusa(r.erro);
       const cheia = semEspaco(u, antes, r.mochila);
       if (cheia) throw new Recusa(cheia);
-      MOCHILAS.gravar(u, r.mochila);
-      if (admin) return { ok: true as const, pago: pagar, entrega, qtd, item };
-      gravarEstoque(empresa, id, tem - qtd);
+      if (admin) {
+        MOCHILAS.gravar(u, r.mochila);
+        return { ok: true as const, pago: pagar, entrega, qtd, item };
+      }
+      // Sortudo (balcão): 8% de levar 1 a mais de graça, até 2 por dia (brindeDa). Sem brinde, a compra segue igual.
+      const brinde = via === "balcao" ? brindeDa(u, empresa, id, tem - qtd, antes, r.mochila, sorte, agora) : null;
+      MOCHILAS.gravar(u, brinde ?? r.mochila);
+      gravarEstoque(empresa, id, tem - qtd - (brinde ? 1 : 0));
       const mes = `${empresa}:${hojeEmBrasilia().chave.slice(0, 7)}`;
       const v = VENDAS.pegar(mes) ?? { total: 0, unidades: 0 };
       VENDAS.gravar(mes, { total: v.total + total, unidades: v.unidades + qtd });
       registrarAcao(u, "compra");
-      return { ok: true as const, pago: pagar, entrega, qtd, item };
+      return { ok: true as const, pago: pagar, entrega, qtd, item, ...(brinde ? { brinde: true } : {}) };
     });
   } catch (err) {
     if (err instanceof Recusa || err instanceof SemSaldo) return { ok: false, erro: err.message };
     throw err;
   }
+}
+
+/**
+ * O brinde do Sortudo (dentro da transação da compra): sorteia e confere estoque, espaço da mochila e reserva; gasta o uso
+ * do dia e a reserva paga à loja a parte que ela receberia por essa unidade (nada nasce; lançado como "caixa", não conta
+ * como venda nas ações). Devolve a mochila com a unidade a mais, ou null (sem brinde, e nada mudou).
+ */
+function brindeDa(u: string, empresa: string, id: string, sobra: number, antes: Mochila, depois: Mochila, sorte: () => number, agora: number): Mochila | null {
+  if (sobra < 1 || !temEspecial(u, "brinde", agora)) return null;
+  const uso = BRINDE_USOS.find((k) => podeUsarHoje(u, k, agora));
+  if (!uso || sorte() >= CHANCE_DO_BRINDE) return null;
+  const mais = darDoCatalogo(depois, id, 1);
+  if (!mais.ok || semEspaco(u, antes, mais.mochila)) return null;
+  const valor = Math.round(precoDe(empresa, id) * PARTE_DA_LOJA);
+  if (valor > 0 && saldoDe("mibank") < valor) return null;
+  if (valor > 0) mover("mibank", `empresa:${empresa}`, valor, "caixa", `Brinde do Sortudo: 1× ${itemPorId(id)?.nome ?? id} (a reserva paga a loja)`);
+  usarHoje(u, uso, agora);
+  return mais.mochila;
 }
 
 // ---------------- Reposição (paga ao fornecedor = reserva do MiBank) ----------------
