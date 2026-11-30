@@ -271,7 +271,7 @@ async function cartaoDoTopico(topico: string, p: Pagamento, qr: Buffer | null): 
         botao({ id: `pag:desistir:${topico}`, rotulo: "Desistir do pedido", emoji: "↩️" }),
       ) : null,
       linha(
-        botao({ id: `pag:ok:${topico}`, rotulo: "Confirmar pagamento (equipe)", emoji: "✅", estilo: ButtonStyle.Success, desativado: fechado }),
+        botao({ id: `pag:ok:${topico}`, rotulo: auto ? "Conferir no Mercado Pago (equipe)" : "Confirmar pagamento (equipe)", emoji: "✅", estilo: ButtonStyle.Success, desativado: fechado }),
         botao({ id: `pag:nao:${topico}`, rotulo: auto ? "Cancelar (equipe)" : "Recusar (equipe)", emoji: "✖️", estilo: ButtonStyle.Danger, desativado: fechado }),
       ),
     ], { efemera: false, anexos: [new AttachmentBuilder(buf, { name: "pagamento.webp" })] });
@@ -308,7 +308,7 @@ function cartaoDoTopicoEmTexto(topico: string, p: Pagamento, comPix: boolean): P
     p.status === "expirado" ? aviso("aviso", `${p.motivo} Quer ainda? Peça outro pelo /premium.`) : null,
     !fechado && auto ? linha(botao({ id: `pag:ver:${topico}`, rotulo: "Já paguei: conferir agora", emoji: "🔄", estilo: ButtonStyle.Primary })) : null,
     linha(
-      botao({ id: `pag:ok:${topico}`, rotulo: "Confirmar pagamento (equipe)", emoji: "✅", estilo: ButtonStyle.Success, desativado: fechado }),
+      botao({ id: `pag:ok:${topico}`, rotulo: auto ? "Conferir no Mercado Pago (equipe)" : "Confirmar pagamento (equipe)", emoji: "✅", estilo: ButtonStyle.Success, desativado: fechado }),
       botao({ id: `pag:nao:${topico}`, rotulo: auto ? "Cancelar (equipe)" : "Recusar (equipe)", emoji: "✖️", estilo: ButtonStyle.Danger, desativado: fechado }),
     ),
   ], { efemera: false });
@@ -577,6 +577,18 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
   }
   if (acao === "ok" && i.isButton()) {
     await i.deferReply({ flags: MessageFlags.Ephemeral });
+    // Pix do Mercado Pago: o ✅ da equipe só CONFERE (pedido do dono, 30/11/2026: crédito à mão sem o dinheiro ter entrado não).
+    // Aprovado, credita pelo mesmo caminho do automático; pendente, avisa. Crédito forçado: /admin premium dar.
+    const pedido = PAGAMENTOS.pegar(topico);
+    if (pedido?.mp && pedido.status === "aberto") {
+      const depois = await conferirNoMercadoPago(guild, topico).catch(() => null);
+      const frase = !depois ? aviso("erro", "Não consegui falar com o Mercado Pago agora. Tente de novo em instantes.")
+        : depois.status === "pago" ? aviso("sucesso", `O Mercado Pago confirmou: creditado para <@${quemRecebe(depois)}>.`)
+        : depois.status === "aberto" ? aviso("aviso", `O Mercado Pago **ainda não recebeu** esse Pix (nº ${pedido.mp}). Assim que o dinheiro entrar, o bot credita sozinho. Se a pessoa pagou por outro caminho, use /admin premium dar.`)
+        : aviso("info", "Esse pedido já fechou.");
+      await i.editReply(cartao(depois?.status === "pago" ? "sucesso" : "aviso", [frase], { efemera: true }));
+      return true;
+    }
     const r = confirmarPagamento(topico, i.user.id);
     if (!r.ok) return void (await i.editReply(erro(r.erro))), true;
     const pac = pacotePorId(r.p.pacote)!;
