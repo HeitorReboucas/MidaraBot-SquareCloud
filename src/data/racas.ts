@@ -65,6 +65,15 @@ export interface Raca {
   lore: Lore;
 }
 
+/** Família de minigame: uma marca de cada jogo, para os Dotes que valem num tipo de jogo (Memória Fotográfica, Mente Analítica...). */
+export type FamiliaDeMinigame = "memoria" | "analise" | "percepcao" | "atendimento" | "coordenacao";
+export const FAMILIAS_DE_MINIGAME: readonly FamiliaDeMinigame[] = ["memoria", "analise", "percepcao", "atendimento", "coordenacao"];
+/**
+ * Onde vale um bônus de minigame de Destino ou Dote: "todos", um atributo, uma família, "prova" (vestibular e provas),
+ * "entrevista", "dificil" (cargos com 🔥), "primeira" (a 1ª rodada) ou um jogo/etapa ("jogo:patinacao", "jogo:cozinha:fogo").
+ */
+export type AlvoDeMinigame = "todos" | ChaveAtributo | FamiliaDeMinigame | "prova" | "entrevista" | "dificil" | "primeira" | `jogo:${string}`;
+
 /**
  * O que um traço muda, em números (src/sistemas/tracos.ts soma e cada sistema lê): `xp` % de XP de RP; `preco` % nas lojas
  * (negativo = desconto); `vida` pontos de vida máxima; `afinidade` % na afinidade ganha (dos dois do par); `viagem` % a menos
@@ -77,6 +86,20 @@ export interface Efeito {
   gasto?: Partial<Record<"fome" | "sede" | "energia" | "higiene", number>>;
   /** Pontos nos status de combate (src/sistemas/combate.ts). */
   combate?: Partial<Record<StatusDeCombate, number>>;
+  // --- Os campos abaixo vêm só de Destino e Dotes (src/data/destinos.ts, src/data/dotes.ts; plano de 30/11/2026). A soma dos
+  // dois tem teto por campo (TETOS_DE_DESTINO_E_DOTES em src/sistemas/tracos.ts); cada sistema liga o seu na fase dele. ---
+  /** % a mais no salário do turno (fora o placar do minigame). */
+  salario?: number;
+  /** % a mais no XP profissional. */
+  xpProfissional?: number;
+  /** % em imóveis, veículos, obras e cômodos (negativo = desconto; as lojas são o `preco`). */
+  precoGrande?: number;
+  /** Espaços a mais na mochila. */
+  mochila?: number;
+  /** Segundos a mais por rodada, por alvo (atributo, família, prova, entrevista, 🔥, 1ª rodada ou um jogo). */
+  segundosEm?: Partial<Record<AlvoDeMinigame, number>>;
+  /** Perdões (margem de erro) a mais, por alvo. */
+  perdao?: Partial<Record<AlvoDeMinigame, number>>;
 }
 
 /**
@@ -320,11 +343,20 @@ export function reescalarPotencial(raca: Raca, pot: Atributos): Atributos {
   return { corpo: um("corpo"), destreza: um("destreza"), mental: um("mental"), social: um("social") };
 }
 
+/** Os campos de número que só somam. */
+export const CAMPOS_SOMADOS = ["xp", "preco", "vida", "afinidade", "viagem", "salario", "xpProfissional", "precoGrande", "mochila"] as const;
+
 /** Junta efeitos num só (os % e os pontos somam; o gasto multiplica). */
 export function somarEfeitos(...lista: readonly Efeito[]): Efeito {
   const e: Efeito = { minigame: {}, gasto: {}, combate: {} };
   for (const x of lista) {
-    for (const k of ["xp", "preco", "vida", "afinidade", "viagem"] as const) if (x[k]) e[k] = (e[k] ?? 0) + x[k]!;
+    for (const k of CAMPOS_SOMADOS) if (x[k]) e[k] = (e[k] ?? 0) + x[k]!;
+    for (const campo of ["segundosEm", "perdao"] as const) {
+      for (const [k, v] of Object.entries(x[campo] ?? {}) as [AlvoDeMinigame, number][]) {
+        const mapa = (e[campo] ??= {});
+        mapa[k] = (mapa[k] ?? 0) + v;
+      }
+    }
     for (const [k, v] of Object.entries(x.minigame ?? {}) as [ChaveAtributo, number][]) e.minigame![k] = (e.minigame![k] ?? 0) + v;
     for (const [k, v] of Object.entries(x.gasto ?? {}) as [keyof NonNullable<Efeito["gasto"]>, number][]) e.gasto![k] = (e.gasto![k] ?? 1) * v;
     for (const [k, v] of Object.entries(x.combate ?? {}) as [StatusDeCombate, number][]) e.combate![k] = (e.combate![k] ?? 0) + v;

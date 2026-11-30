@@ -688,6 +688,18 @@ Já funcionam (24/11/2026):
   (sai do 🎭・aparências-em-uso); ao desligar, volta (a aparência só se ninguém pegou): `ajustarFichaDaContaAdmin` em ficha/analise.ts.
   Afinidade (presentes/semana, teto do dia) continua com limite: mexe com o jogador do outro lado.
 
+- **🌠 Destinos e 🧩 Dotes** (plano no Claude Doc "Midara — Destinos e Dotes", decisões do dono em 30/11/2026; **fase 1 de 6
+  feita**: só a base, nada aparece para o jogador). Catálogos em `src/data/destinos.ts` (29 Destinos em 5 raridades, chances, pity em
+  escada com `chancesDoRoll`/`avancarPity`, roll de nascimento sem Mítico, Estelar) e `src/data/dotes.ts` (70 Dotes, custo −1 a 3,
+  `pontosDeDote`, `espacosDeDote`, `problemaDoConjunto`: 6 no máximo, 3 por categoria, 1 de perdão, 2 peculiaridades, pares que não
+  combinam). Coleções "destinos" e "dotes" (do personagem) em `src/sistemas/destino.ts` e `dotes.ts` (sintonia de 1 h). O `efeitoDe`
+  (`tracos.ts`) soma raça + acessórios + `limitarDestinoEDotes(Destino + Dotes)`: o teto (`TETOS_DE_DESTINO_E_DOTES`) é SÓ do sistema
+  novo, para nada de antes piorar; campos novos no `Efeito` (salario, xpProfissional, precoGrande, mochila, `segundosEm`/`perdao` por
+  `AlvoDeMinigame`, lidos com `extraDoMinigame`). Mecânica com código própria fica em `ESPECIAIS_DE_DESTINO`/`ESPECIAIS_DE_DOTE`,
+  ligada nas fases seguintes; `futuro` = só com combate/poderes. **Nomes dos Destinos e Dotes não mudam** (pedido). Próximas fases:
+  2 Destino (ficha, migração, rolls no Premium, pity da conta protegido, Fragmentos, Arquivo), 3 Dotes, 4 caixas/Essência/feitos,
+  5 condicionais e ativáveis, 6 guias e arte.
+
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
 
 ### Especificação do Midara (PDF "Sistemas Fundamentais", 25/11/2026)
