@@ -23,6 +23,17 @@ export interface PacoteNaVitrine {
   aMais: number;
   /** Primeira compra desta pessoa: vem em dobro (só na tela pessoal). */
   dobro: boolean;
+  /** O preço sem o desconto de booster (riscado), quando tem desconto. */
+  precoAntes?: string;
+}
+/** O Pacote Inicial (compra única): o que vem, quanto vale em Onyra e o preço. */
+export interface InicialNaVitrine {
+  preco: string;
+  precoAntes?: string;
+  vale: number;
+  itens: readonly { emoji: string; nome: string; quantos: number }[];
+  /** Esta pessoa já comprou (tela pessoal). */
+  comprado: boolean;
 }
 export interface ItemDaOnyra { emoji: string; nome: string; preco: number; /** O que faz, por extenso (com a duração). */ efeito: string }
 export interface VitrineDeOnyra {
@@ -34,6 +45,9 @@ export interface VitrineDeOnyra {
   saldo: number | null;
   /** O multiplicador da 1ª compra (para a faixa do painel). */
   bonusDaPrimeira: number;
+  inicial?: InicialNaVitrine;
+  /** Desconto de booster desta pessoa (%), 0 = sem. */
+  desconto?: number;
 }
 
 export type SituacaoDoPagamento = "aberto" | "pago" | "recusado" | "expirado";
@@ -52,6 +66,11 @@ export interface PagamentoNaTela {
   /** O QR (PNG); null = sem QR (fechado, ou a equipe manda). */
   qr: Buffer | null;
   motivo?: string;
+  /** Pacote com nome (o Pacote Inicial): o título no lugar de "N Onyra" e o que vem dentro. */
+  nome?: string;
+  conteudo?: string;
+  /** Desconto de booster que entrou no valor (%). */
+  desconto?: number;
 }
 
 const n = (x: number) => x.toLocaleString("pt-BR");
@@ -68,20 +87,57 @@ async function pilulaNoCentro(t: Tela, emoji: string | null, s: string, cx: numb
   await pilula(t, emoji, s, cx - l / 2, y, o);
 }
 
+/** Preço de antes, riscado, centrado em cx. */
+async function riscado(t: Tela, s: string, cx: number, y: number): Promise<void> {
+  const r = await linhaQueCabe(s, 16, 200, t.suave);
+  t.pecas.push({ input: r.input, left: Math.round(cx - r.w / 2), top: Math.round(y) });
+  t.svg.push(`<line x1="${cx - r.w / 2 - 3}" y1="${y + r.h / 2 + 1}" x2="${cx + r.w / 2 + 3}" y2="${y + r.h / 2 + 1}" stroke="${VERMELHO}" stroke-width="2.5"/>`);
+}
+
+/** O cartão largo do Pacote Inicial. Devolve o y de baixo. */
+async function cartaoDoInicial(t: Tela, p: InicialNaVitrine, y: number): Promise<number> {
+  const a = 196;
+  t.svg.push(cartao(t, PAD, y, UTIL, a, 26, p.comprado ? undefined : OURO));
+  // A fita "uma vez só" no canto.
+  t.svg.push(`<rect x="${PAD + 24}" y="${y - 14}" width="220" height="30" rx="15" fill="${p.comprado ? "#B9B4C4" : OURO}"/>`);
+  await centro(t, p.comprado ? "você já levou o seu" : "UMA VEZ SÓ ・ PARA COMEÇAR", 15, "#FFFFFF", PAD + 134, y - 9, 200);
+  t.svg.push(`<circle cx="${PAD + 84}" cy="${y + a / 2 + 4}" r="54" fill="${tom(t.cor, 0.8)}"/>`);
+  await porIcone(t, "🎁", 80, PAD + 44, y + a / 2 - 36, p.comprado);
+  await escrever(t, "Pacote Inicial", 32, t.escuro, PAD + 160, y + 26, 420);
+  await escrever(t, `vale ${n(p.vale)} Onyra na loja`, 19, t.suave, PAD + 162, y + 70, 420);
+  // O que vem: pílulas.
+  let x = PAD + 160;
+  let yy = y + 106;
+  for (const it of p.itens) {
+    const s = `${it.quantos}× ${it.nome}`;
+    const l = await larguraDaPilula(it.emoji, s, 16, 32);
+    if (x + l > PAD + UTIL - 250) { x = PAD + 160; yy += 38; }
+    await pilula(t, it.emoji, s, x, yy, { tam: 16, altura: 32 });
+    x += l + 8;
+  }
+  // O preço, à direita.
+  const cx = PAD + UTIL - 120;
+  if (p.precoAntes) await riscado(t, p.precoAntes, cx, y + 40);
+  t.svg.push(`<rect x="${cx - 96}" y="${y + 66}" width="192" height="50" rx="25" fill="${p.comprado ? "#B9B4C4" : OURO}"/>`);
+  await centro(t, p.preco, 26, "#FFFFFF", cx, y + 76, 170);
+  return y + a;
+}
+
 // ---------------- 💎 A vitrine ----------------
 
 export async function desenharVitrineDeOnyra(d: VitrineDeOnyra): Promise<Buffer> {
   const t = novaTela(COR_DA_LOJA);
   const chips = d.saldo === null
     ? [{ emoji: d.pixNaHora ? "⚡" : "📲", texto: d.pixNaHora ? "Pix na hora" : "Pix" }]
-    : [{ emoji: "💎", texto: `${n(d.saldo)} Onyra` }];
+    : [...(d.desconto ? [{ emoji: "🚀", texto: `booster: −${d.desconto}%` }] : []), { emoji: "💎", texto: `${n(d.saldo)} Onyra` }];
   let y = (await cabecalho(t, "💎", "Loja premium", d.pixNaHora ? "Onyra por Pix ・ cai sozinha, sem comprovante" : "Onyra por Pix ・ a equipe confere o pagamento", chips)) + 20;
 
   // Os pacotes.
   const gap = 16;
   const k = d.pacotes.length;
   const l = Math.floor((UTIL - gap * (k - 1)) / k);
-  const a = 268;
+  // Com desconto, o cartão cresce para o preço de antes (riscado) caber entre a pílula e o preço.
+  const a = d.pacotes.some((p) => p.precoAntes) ? 300 : 268;
   for (const [i, p] of d.pacotes.entries()) {
     const x = PAD + i * (l + gap);
     const cx = x + l / 2;
@@ -99,18 +155,22 @@ export async function desenharVitrineDeOnyra(d: VitrineDeOnyra): Promise<Buffer>
     await centro(t, "Onyra", 18, t.suave, cx, y + 172, l - 24);
     if (p.dobro) await pilulaNoCentro(t, "🎁", `vem ${n(p.onyra * 2)}`, cx, y + 198, { tam: 15, altura: 28, fundo: "#FFF1D6", cor: "#9A6A12" });
     else if (p.aMais > 0) await pilulaNoCentro(t, null, `+${n(p.aMais)}% de Onyra`, cx, y + 198, { tam: 15, altura: 28, fundo: "#E3F4E8", cor: VERDE });
-    // O preço, em baixo.
+    // O preço, em baixo (com desconto de booster: o de antes riscado em cima).
+    if (p.precoAntes) await riscado(t, p.precoAntes, cx, y + a - 72);
     t.svg.push(`<rect x="${x + 14}" y="${y + a - 46}" width="${l - 28}" height="34" rx="17" fill="${maior ? OURO : t.cor}"/>`);
     await centro(t, p.preco, 20, "#FFFFFF", cx, y + a - 41, l - 40);
   }
   y += a + 16;
+
+  // 🎁 O Pacote Inicial (compra única).
+  if (d.inicial) y = await cartaoDoInicial(t, d.inicial, y) + 16;
 
   // Faixa da 1ª compra (no painel do canal) ou da pessoa.
   const primeiraDaPessoa = d.pacotes.some((p) => p.dobro);
   if (d.saldo === null || primeiraDaPessoa) {
     t.svg.push(`<rect x="${PAD}" y="${y}" width="${UTIL}" height="46" rx="23" fill="#FFF1D6" stroke="${OURO}" stroke-width="2" stroke-dasharray="8 6"/>`);
     await porIcone(t, "🎁", 30, PAD + 18, y + 8);
-    await escrever(t, primeiraDaPessoa ? `Sua primeira compra vem em DOBRO (×${d.bonusDaPrimeira}): o pacote que escolher cai ${d.bonusDaPrimeira} vezes.` : `A primeira compra de cada pessoa vem em DOBRO (×${d.bonusDaPrimeira}).`, 20, "#8A5E10", PAD + 58, y + 11, UTIL - 80);
+    await escrever(t, primeiraDaPessoa ? `Seu primeiro pacote de Onyra vem em DOBRO (×${d.bonusDaPrimeira}): cai ${d.bonusDaPrimeira} vezes a Onyra.` : `O primeiro pacote de Onyra de cada pessoa vem em DOBRO (×${d.bonusDaPrimeira}).`, 20, "#8A5E10", PAD + 58, y + 11, UTIL - 80);
     y += 46 + 16;
   }
 
@@ -179,13 +239,14 @@ export async function desenharPagamento(d: PagamentoNaTela): Promise<Buffer> {
   // Esquerda: o pacote e os passos (ou o resultado).
   t.svg.push(cartao(t, PAD, y, le, a, 26));
   t.svg.push(`<circle cx="${PAD + 70}" cy="${y + 72}" r="48" fill="${tom(t.cor, 0.8)}"/>`);
-  await porIcone(t, "💎", 64, PAD + 38, y + 40);
-  await escrever(t, `${n(d.onyra)} Onyra`, 40, t.escuro, PAD + 136, y + 30, le - 160);
-  if (d.credito > d.onyra) await pilula(t, "🎁", `primeira compra: vem ${n(d.credito)}`, PAD + 136, y + 84, { tam: 17, altura: 32, fundo: "#FFF1D6", cor: "#8A5E10" });
+  await porIcone(t, d.nome ? "🎁" : "💎", 64, PAD + 38, y + 40);
+  await escrever(t, d.nome ?? `${n(d.onyra)} Onyra`, 40, t.escuro, PAD + 136, y + 30, le - 160);
+  if (d.conteudo) await escreverParagrafo(t, d.conteudo, 17, t.suave, PAD + 138, y + 84, le - 170, 46);
+  else if (d.credito > d.onyra) await pilula(t, "🎁", `primeira compra: vem ${n(d.credito)}`, PAD + 136, y + 84, { tam: 17, altura: 32, fundo: "#FFF1D6", cor: "#8A5E10" });
   else await escrever(t, "pacote de Onyra", 19, t.suave, PAD + 138, y + 88, le - 160);
   // O preço.
   t.svg.push(`<rect x="${PAD + 24}" y="${y + 138}" width="${le - 48}" height="64" rx="18" fill="${tom(t.cor, 0.86)}"/>`);
-  await escrever(t, "Valor do Pix", 20, t.suave, PAD + 46, y + 158, 200);
+  await escrever(t, d.desconto ? `Valor do Pix (−${d.desconto}% booster)` : "Valor do Pix", 20, t.suave, PAD + 46, y + 158, 320);
   const preco = await linhaQueCabe(d.preco, 36, 300, t.escuro);
   t.pecas.push({ input: preco.input, left: Math.round(PAD + le - 46 - preco.w), top: Math.round(y + 170 - preco.h / 2) });
 
@@ -201,7 +262,7 @@ export async function desenharPagamento(d: PagamentoNaTela): Promise<Buffer> {
       yy += Math.max(40, h + 14);
     }
   } else {
-    const frase = d.status === "pago" ? `Creditado: ${n(d.credito)} Onyra na sua conta. Obrigado por apoiar o Midara!`
+    const frase = d.status === "pago" ? (d.nome ? `Os vales do ${d.nome} já estão no seu /premium. Obrigado por apoiar o Midara!` : `Creditado: ${n(d.credito)} Onyra na sua conta. Obrigado por apoiar o Midara!`)
       : d.status === "expirado" ? `${d.motivo ?? "O Pix venceu sem pagamento."} Quer ainda? Peça outro no /premium ou na loja.`
       : `Recusado: ${d.motivo ?? "sem motivo"}`;
     await porIcone(t, d.status === "pago" ? "✨" : d.status === "expirado" ? "⌛" : "✖️", 40, PAD + 26, yy + 4);
@@ -238,3 +299,45 @@ export async function desenharPagamento(d: PagamentoNaTela): Promise<Buffer> {
 
 /** Largura da imagem (para os testes de proporção). */
 export const LARGURA_DA_LOJA = LARGURA;
+
+// ---------------- 🚀 Recompensas de booster ----------------
+
+export interface NivelDeBoost { boosts: number; onyraPorDia: number; desconto: number }
+/** O painel do 🎁・recompensas-booster: um cartão por nível (1 boost, 2 boosts) e como resgatar. */
+export async function desenharRecompensasDeBoost(niveis: readonly NivelDeBoost[]): Promise<Buffer> {
+  const t = novaTela(0xe4a3e8);
+  let y = (await cabecalho(t, "🚀", "Recompensas de booster", "para quem impulsiona o Midara com Nitro", [{ emoji: "🎁", texto: "resgate todo dia" }])) + 20;
+  const gap = 16;
+  const l = Math.floor((UTIL - gap * (niveis.length - 1)) / niveis.length);
+  const a = 250;
+  for (const [i, nv] of niveis.entries()) {
+    const x = PAD + i * (l + gap);
+    const cx = x + l / 2;
+    const topo = i === niveis.length - 1;
+    t.svg.push(cartao(t, x, y, l, a, 26, topo ? OURO : tom(t.cor, 0.45)));
+    t.svg.push(`<rect x="${cx - 90}" y="${y - 14}" width="180" height="30" rx="15" fill="${topo ? OURO : t.cor}"/>`);
+    await centro(t, nv.boosts === 1 ? "1 BOOST" : `${nv.boosts} BOOSTS${topo ? " (O MÁXIMO)" : ""}`, 15, "#FFFFFF", cx, y - 9, 170);
+    for (let k = 0; k < nv.boosts; k++) await porIcone(t, "🚀", 46, cx - (nv.boosts * 52) / 2 + k * 52 + 3, y + 30);
+    await centro(t, `${n(nv.onyraPorDia)} Onyra por dia`, 34, t.escuro, cx, y + 96, l - 40);
+    await centro(t, `${n(nv.onyraPorDia * 30)} Onyra num mês resgatando todo dia`, 16, t.suave, cx, y + 142, l - 40);
+    await pilulaNoCentro(t, "🏷️", `${nv.desconto}% de desconto nos pacotes`, cx, y + 182, { tam: 18, altura: 38, fundo: "#E3F4E8", cor: VERDE });
+  }
+  y += a + 18;
+  const passos: [string, string, string][] = [
+    ["🚀", "Impulsione o servidor", "cada boost conta, até 2"],
+    ["🎁", "Resgate aqui, todo dia", "o botão de baixo: vira à meia-noite"],
+    ["🏷️", "Desconto na loja", "já sai no valor do Pix dos pacotes"],
+  ];
+  const ap = 92;
+  t.svg.push(cartao(t, PAD, y, UTIL, ap, 26));
+  const lp = Math.floor(UTIL / 3);
+  for (const [i, [emoji, nome, sub]] of passos.entries()) {
+    const x = PAD + i * lp;
+    t.svg.push(`<circle cx="${x + 46}" cy="${y + ap / 2}" r="30" fill="${tom(t.cor, 0.8)}"/>`);
+    await porIcone(t, emoji, 36, x + 28, y + ap / 2 - 18);
+    await escrever(t, nome, 21, t.escuro, x + 92, y + 20, lp - 110);
+    await escreverParagrafo(t, sub, 15, t.suave, x + 92, y + 50, lp - 110, 40);
+  }
+  y += ap + 24;
+  return fechar(t, y);
+}

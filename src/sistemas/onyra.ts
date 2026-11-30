@@ -7,9 +7,22 @@
 import { colecao, transacao } from "../data/banco.ts";
 import type { Pendente } from "./premium.ts";
 
-export interface Premium { gemas: number; gastas?: number; pendente?: Pendente; pagas?: string[]; ganhas?: number }
+export interface Premium {
+  gemas: number; gastas?: number; pendente?: Pendente; pagas?: string[]; ganhas?: number;
+  /** VALES (pedido do dono, 30/11/2026, o Pacote Inicial): rolls e bilhetes já pagos, por chave de PRODUTOS / ITENS_DA_LOJA. */
+  vales?: Partial<Record<string, number>>;
+}
 export const PREMIUM = colecao<Premium>("premium");
 export const gemasDe = (u: string) => PREMIUM.pegar(u)?.gemas ?? 0;
+export const valesDe = (u: string, chave: string) => PREMIUM.pegar(u)?.vales?.[chave] ?? 0;
+
+/** Soma vales (o Pacote Inicial). Quem chama já está numa transação. */
+export function somarVales(u: string, vales: Readonly<Record<string, number>>): void {
+  const p = PREMIUM.pegar(u) ?? { gemas: 0 };
+  const v = { ...(p.vales ?? {}) };
+  for (const [k, n] of Object.entries(vales)) v[k] = (v[k] ?? 0) + n;
+  PREMIUM.gravar(u, { ...p, vales: v });
+}
 
 /** Soma Onyra ganha no jogo (missões). Quem chama já está numa transação. */
 export function somarOnyra(u: string, n: number): void {

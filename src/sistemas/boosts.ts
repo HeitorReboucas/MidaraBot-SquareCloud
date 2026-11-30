@@ -8,10 +8,11 @@
 // alguém tirar o canal de sistema, o bot ainda pega o PRIMEIRO boost (o membro ganha o "impulsionando desde") e o fim de todos.
 // Limite do Discord: ele não avisa quando a pessoa tira SÓ um de vários boosts; a contagem zera quando ela deixa de impulsionar.
 
-import { GuildSystemChannelFlags, MessageType, type Guild, type GuildMember, type Message, type PartialGuildMember } from "discord.js";
-import { colecao } from "../data/banco.ts";
+import { GuildSystemChannelFlags, MessageFlags, MessageType, type Guild, type GuildMember, type Interaction, type Message, type PartialGuildMember } from "discord.js";
+import { colecao, transacao } from "../data/banco.ts";
+import { PREMIUM } from "./onyra.ts";
 import { lerEstado } from "../data/estado.ts";
-import { cartao, secaoComIcone, texto } from "../ui/container.ts";
+import { aviso, cartao, secaoComIcone, texto } from "../ui/container.ts";
 import { kaomoji } from "../ui/enfeites.ts";
 
 export interface Booster {
@@ -23,6 +24,9 @@ export interface Booster {
   desde: number | null;
   /** Último cartão postado (ms): evita o cartão em dobro quando o aviso do Discord e a mudança do membro chegam juntos. */
   ultimoCartao?: number;
+  /** O dia (Brasília, AAAA-MM-DD) do último resgate da Onyra de booster, e quanto já resgatou no total. */
+  resgate?: string;
+  resgatado?: number;
 }
 /** id = o usuário. Em PROTEGIDAS (reset.ts): é da PESSOA, não do personagem. */
 export const BOOSTERS = colecao<Booster>("boosters");
@@ -110,4 +114,64 @@ export async function contarBoostersAtuais(guild: Guild): Promise<void> {
     if (m.premiumSinceTimestamp && b.ativos === 0) BOOSTERS.gravar(m.id, { ...b, ativos: 1, total: b.total + 1, desde: m.premiumSinceTimestamp });
     else if (!m.premiumSinceTimestamp && b.ativos > 0) pararDeImpulsionar(m.id);
   }
+}
+
+// ---------------- 🎁 Recompensas (pedido do dono, 30/11/2026) ----------------
+// Por boost ativo: 💎 10 por dia, resgatável no 🎁・recompensas-booster, e 5% de desconto nos pacotes (no valor do Pix).
+// Acumula até 2 boosts (💎 20 por dia e 10%). Dia que não resgata não acumula.
+
+export const ONYRA_POR_BOOST_POR_DIA = 10;
+export const DESCONTO_POR_BOOST = 5;
+export const BOOSTS_QUE_CONTAM = 2;
+
+/** Quantos boosts valem para as recompensas: só quem está impulsionando agora; a contagem do bot, de 1 até 2. */
+export function boostsQueContam(u: string, impulsionando: boolean): number {
+  if (!impulsionando) return 0;
+  return Math.min(BOOSTS_QUE_CONTAM, Math.max(1, boosterDe(u).ativos));
+}
+export const descontoDosBoosts = (boosts: number) => Math.min(BOOSTS_QUE_CONTAM, boosts) * DESCONTO_POR_BOOST;
+/** O dia em Brasília (o resgate vira à meia-noite de lá). */
+export const diaDeBrasilia = (agora = Date.now()) => new Date(agora - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+export const jaResgatouHoje = (u: string, agora = Date.now()) => BOOSTERS.pegar(u)?.resgate === diaDeBrasilia(agora);
+
+export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; erro: string };
+
+/** Resgata a Onyra do dia (uma vez por dia de Brasília). */
+export function resgatarDoBoost(u: string, boosts: number, agora = Date.now()): Resultado<{ onyra: number }> {
+  if (boosts <= 0) return { ok: false, erro: "As recompensas são de quem está impulsionando o servidor agora." };
+  return transacao(() => {
+    const b = boosterDe(u);
+    const hoje = diaDeBrasilia(agora);
+    if (b.resgate === hoje) return { ok: false as const, erro: "Você já resgatou hoje. Volta à meia-noite (horário de Brasília)." };
+    const onyra = boosts * ONYRA_POR_BOOST_POR_DIA;
+    const p = PREMIUM.pegar(u) ?? { gemas: 0 };
+    PREMIUM.gravar(u, { ...p, gemas: p.gemas + onyra, ganhas: (p.ganhas ?? 0) + onyra });
+    BOOSTERS.gravar(u, { ...b, resgate: hoje, resgatado: (b.resgatado ?? 0) + onyra });
+    return { ok: true as const, onyra };
+  });
+}
+
+/** Trata `boost:*` (o painel do 🎁・recompensas-booster): resgatar e ver como está. Sempre só para quem clicou. */
+export async function tratarBoost(i: Interaction): Promise<boolean> {
+  const id = "customId" in i ? i.customId : "";
+  if (!id.startsWith("boost:") || !i.isButton() || !i.inGuild() || !i.guild) return false;
+  await i.deferReply({ flags: MessageFlags.Ephemeral });
+  const membro = await i.guild.members.fetch(i.user.id).catch(() => null);
+  const boosts = boostsQueContam(i.user.id, Boolean(membro?.premiumSinceTimestamp));
+  const recado = id === "boost:resgatar" ? resgatarDoBoost(i.user.id, boosts) : null;
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  const amanha = Math.floor((Date.parse(`${diaDeBrasilia()}T03:00:00Z`) + 24 * 60 * 60 * 1000) / 1000);
+  const estado = boosts
+    ? [
+      `🚀 Boosts que contam: **${boosts}**${boosts < BOOSTS_QUE_CONTAM ? ` (com ${BOOSTS_QUE_CONTAM} boosts: 💎 ${n(BOOSTS_QUE_CONTAM * ONYRA_POR_BOOST_POR_DIA)} por dia e ${descontoDosBoosts(BOOSTS_QUE_CONTAM)}% de desconto)` : " (o máximo)"}`,
+      `💎 **${n(boosts * ONYRA_POR_BOOST_POR_DIA)} Onyra por dia** ・ ${jaResgatouHoje(i.user.id) ? `próximo resgate <t:${amanha}:R>` : "o de hoje está esperando"}`,
+      `🏷️ **${descontoDosBoosts(boosts)}% de desconto** nos pacotes da 💎 loja (já sai no valor do Pix)`,
+      `💜 Total resgatado: 💎 ${n(boosterDe(i.user.id).resgatado ?? 0)}`,
+    ].join("\n")
+    : `Você não está impulsionando o servidor agora. Com 1 boost: 💎 ${ONYRA_POR_BOOST_POR_DIA} por dia e ${DESCONTO_POR_BOOST}% de desconto nos pacotes; com ${BOOSTS_QUE_CONTAM}: 💎 ${BOOSTS_QUE_CONTAM * ONYRA_POR_BOOST_POR_DIA} e ${descontoDosBoosts(BOOSTS_QUE_CONTAM)}%.`;
+  await i.editReply(cartao(recado?.ok ? "sucesso" : 0xe4a3e8, [
+    recado ? aviso(recado.ok ? "sucesso" : "erro", recado.ok ? `+💎 ${n(recado.onyra)} Onyra! Obrigado por impulsionar ♡` : recado.erro) : null,
+    texto(estado),
+  ], { efemera: true, modulo: "premium" }));
+  return true;
 }

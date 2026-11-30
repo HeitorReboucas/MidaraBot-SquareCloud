@@ -21,6 +21,7 @@ import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, menu, roda
 import { HORAS_DO_BILHETE, itemPorId } from "../data/itens.ts";
 import { MOCHILAS, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
 import { linhaDaLoja, telaDosPacotes } from "./pagamentos.ts";
+import { boostsQueContam, descontoDosBoosts } from "./boosts.ts";
 import { desenharLojaPremium, desenharResultadoPremium, type Raridade } from "../ui/premium-imagem.ts";
 import { aplicarPotencial } from "./ficha/analise.ts";
 import { FICHAS, ROLAGENS, caminhoDaImagem } from "./ficha/dados.ts";
@@ -68,7 +69,7 @@ export const textoDasChances = () => {
  * O roll pago esperando a escolha. Guarda de QUAL ficha ele é (`ficha` = aprovadaEm, `racaDe` = a raça no roll) e o `preco`:
  * se o personagem mudou (reset, troca de personagem) ou a raça passou do nível 10 antes da escolha, não se aplica e a Onyra volta.
  */
-export interface Pendente { tipo: Produto; raca?: ChaveRaca; potencial: Atributos; atributo?: ChaveAtributo; ficha?: string; racaDe?: ChaveRaca; preco?: number }
+export interface Pendente { tipo: Produto; raca?: ChaveRaca; potencial: Atributos; atributo?: ChaveAtributo; ficha?: string; racaDe?: ChaveRaca; preco?: number; /** Pago com um vale (Pacote Inicial), não com Onyra. */ vale?: boolean }
 // A carteira mora em onyra.ts (as conquistas pagam por lá); aqui só se reexporta.
 import { PREMIUM, gemasDe, type Premium } from "./onyra.ts";
 export { PREMIUM, gemasDe, type Premium };
@@ -91,14 +92,16 @@ export function comprarItemPremium(u: string, id: string): Resultado<{ nome: str
   if (!FICHAS.pegar(u)) return erro("O bilhete vai para a mochila do personagem: você precisa de ficha aprovada.");
   return transacao(() => {
     const p = PREMIUM.pegar(u) ?? { gemas: 0 };
-    if (p.gemas < preco) return erro(`Falta Onyra: custa 💎 ${preco} e você tem 💎 ${p.gemas}.`);
+    const vale = (p.vales?.[id] ?? 0) > 0;
+    if (!vale && p.gemas < preco) return erro(`Falta Onyra: custa 💎 ${preco} e você tem 💎 ${p.gemas}.`);
     const antes = mochilaDe(u);
     const r = darDoCatalogo(antes, id, 1);
     if (!r.ok) return erro(r.erro);
     const cheia = semEspaco(u, antes, r.mochila);
     if (cheia) return erro(cheia);
     MOCHILAS.gravar(u, r.mochila);
-    PREMIUM.gravar(u, { ...p, gemas: p.gemas - preco, gastas: (p.gastas ?? 0) + preco });
+    if (vale) PREMIUM.gravar(u, { ...p, vales: { ...p.vales, [id]: (p.vales?.[id] ?? 1) - 1 } });
+    else PREMIUM.gravar(u, { ...p, gemas: p.gemas - preco, gastas: (p.gastas ?? 0) + preco });
     return { ok: true as const, nome: c.nome };
   });
 }
@@ -123,7 +126,9 @@ export function rolarPremium(u: string, tipo: Produto, atributo?: ChaveAtributo,
     const p = PREMIUM.pegar(u) ?? { gemas: 0 };
     if (p.pendente) return erro("Escolha antes o resultado do roll anterior.");
     const { preco } = PRODUTOS[tipo];
-    if (p.gemas < preco) return erro(`Falta Onyra: custa 💎 ${preco} e você tem 💎 ${p.gemas}.`);
+    // Vale do Pacote Inicial: paga o roll no lugar da Onyra.
+    const vale = (p.vales?.[tipo] ?? 0) > 0;
+    if (!vale && p.gemas < preco) return erro(`Falta Onyra: custa 💎 ${preco} e você tem 💎 ${p.gemas}.`);
     if (ehRaca(tipo) && nivelDe(progressoDe(u).xp).nivel > NIVEL_MAX_DA_RACA) return erro(`A raça só pode ser trocada até o nível ${NIVEL_MAX_DA_RACA}.`);
     if (tipo === "atributo" && !atributo) return erro("Escolha o atributo.");
     let pendente: Pendente;
@@ -135,7 +140,10 @@ export function rolarPremium(u: string, tipo: Produto, atributo?: ChaveAtributo,
     } else {
       pendente = { tipo, atributo, potencial: { ...f.potencial, [atributo!]: rolar(faixaDoPotencial(raca.inicial[atributo!]), sorte) }, ficha: f.aprovadaEm, racaDe: f.raca, preco };
     }
-    PREMIUM.gravar(u, { ...p, gemas: p.gemas - preco, gastas: (p.gastas ?? 0) + preco, pendente });
+    if (vale) {
+      pendente = { ...pendente, preco: 0, vale: true };
+      PREMIUM.gravar(u, { ...p, vales: { ...p.vales, [tipo]: (p.vales?.[tipo] ?? 1) - 1 }, pendente });
+    } else PREMIUM.gravar(u, { ...p, gemas: p.gemas - preco, gastas: (p.gastas ?? 0) + preco, pendente });
     return { ok: true as const, pendente };
   });
 }
@@ -153,6 +161,10 @@ export function decidir(u: string, ficarComNovo: boolean): Resultado<{ ficha?: F
     const outro = !f || (pendente.ficha !== undefined && pendente.ficha !== f.aprovadaEm) || (pendente.racaDe !== undefined && pendente.racaDe !== f.raca);
     const passou = !!f && ehRaca(pendente.tipo) && nivelDe(progressoDe(u).xp).nivel > NIVEL_MAX_DA_RACA;
     if (outro || passou) {
+      if (pendente.vale) {
+        PREMIUM.gravar(u, { ...resto, vales: { ...resto.vales, [pendente.tipo]: (resto.vales?.[pendente.tipo] ?? 0) + 1 } });
+        return { ok: true as const, devolvido: `${outro ? "Esse roll era de outro personagem" : `A raça só troca até o nível ${NIVEL_MAX_DA_RACA}`}: não foi aplicado e o vale voltou.` };
+      }
       const preco = pendente.preco ?? PRODUTOS[pendente.tipo].preco;
       PREMIUM.gravar(u, { ...resto, gemas: resto.gemas + preco, gastas: Math.max(0, (resto.gastas ?? 0) - preco) });
       return { ok: true as const, devolvido: `${outro ? "Esse roll era de outro personagem" : `A raça só troca até o nível ${NIVEL_MAX_DA_RACA}`}: não foi aplicado e os 💎 ${preco} voltaram.` };
@@ -275,9 +287,10 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
   }
 
   const podeRaca = nivel <= NIVEL_MAX_DA_RACA;
+  const vale = (k: string) => p.vales?.[k] ?? 0;
   const trava = (k: Produto) => !f ? "precisa de ficha aprovada"
     : ehRaca(k) && !podeRaca ? `só até o nível ${NIVEL_MAX_DA_RACA}`
-      : p.gemas < PRODUTOS[k].preco ? `faltam ${(PRODUTOS[k].preco - p.gemas).toLocaleString("pt-BR")} Onyra` : null;
+      : !vale(k) && p.gemas < PRODUTOS[k].preco ? `faltam ${(PRODUTOS[k].preco - p.gemas).toLocaleString("pt-BR")} Onyra` : null;
   const ch = chancesDoPremium();
   const img = await desenharLojaPremium(COR.personagens, {
     gemas: p.gemas,
@@ -293,19 +306,23 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
     subDasChances: `roll comum → Roll premium ・ raça só até o nível ${NIVEL_MAX_DA_RACA}`,
   });
   const botoes = (Object.keys(PRODUTOS) as Produto[]).filter((k) => k !== "atributo").map((k) => botao({
-    id: `prem:r:${k}`, emoji: PRODUTOS[k].emoji, rotulo: `${PRODUTOS[k].nome} ・ 💎 ${PRODUTOS[k].preco}`,
-    estilo: ButtonStyle.Primary, desativado: !f || p.gemas < PRODUTOS[k].preco || (ehRaca(k) && !podeRaca),
+    id: `prem:r:${k}`, emoji: PRODUTOS[k].emoji, rotulo: vale(k) ? `${PRODUTOS[k].nome} ・ 🎁 vale (${vale(k)})` : `${PRODUTOS[k].nome} ・ 💎 ${PRODUTOS[k].preco}`,
+    estilo: vale(k) ? ButtonStyle.Success : ButtonStyle.Primary, desativado: !f || (!vale(k) && p.gemas < PRODUTOS[k].preco) || (ehRaca(k) && !podeRaca),
   }));
   // 🌠 Destinos (destino-telas.ts): os rolls de Destino também são com Onyra.
   botoes.push(botao({ id: "dest:inicio", emoji: "🌠", rotulo: "Destinos", estilo: ButtonStyle.Success, desativado: !f }));
   return cartao("personagens", [
     imagem("attachment://premium.webp", `Premium: você tem ${p.gemas} Onyra. Chances do Roll premium (comum → premium): ${textoDasChances().replace(/\*\*/g, "")}`.slice(0, 1000)),
     recado ? aviso(recado.tipo, recado.frase) : null,
+    Object.values(p.vales ?? {}).some((x) => (x ?? 0) > 0)
+      ? aviso("info", `🎁 Vales do Pacote Inicial: ${Object.entries(p.vales ?? {}).filter(([, x]) => (x ?? 0) > 0).map(([k, x]) => `${x}× ${(PRODUTOS as Record<string, { nome: string }>)[k]?.nome ?? itemPorId(k)?.nome ?? k}`).join(", ")}. Os botões verdes usam o vale no lugar da Onyra.`)
+      : null,
     rodape("Obrigado por apoiar o servidor!", "fofo", u),
     divisoria(),
     linha(...botoes),
     linha(...Object.entries(ITENS_DA_LOJA).map(([id, preco]) => botao({
-      id: `prem:item:${id}`, emoji: itemPorId(id)!.emoji, rotulo: `${itemPorId(id)!.nome} ・ 💎 ${preco}`, desativado: !f || p.gemas < preco,
+      id: `prem:item:${id}`, emoji: itemPorId(id)!.emoji, rotulo: vale(id) ? `${itemPorId(id)!.nome} ・ 🎁 vale (${vale(id)})` : `${itemPorId(id)!.nome} ・ 💎 ${preco}`,
+      estilo: vale(id) ? ButtonStyle.Success : ButtonStyle.Secondary, desativado: !f || (!vale(id) && p.gemas < preco),
     }))),
     linhaDaLoja(),
     texto(`-# ⏫ Os bilhetes vão para a mochila: ative quando quiser (🔮 Especiais → ⏫ Ativar). Cada um vale ${HORAS_DO_BILHETE} h; ativar outro igual soma mais ${HORAS_DO_BILHETE} h.`),
@@ -352,7 +369,8 @@ export async function tratarPremium(i: Interaction): Promise<boolean> {
   if (acao === "loja") {
     // A vitrine é imagem: responde ao clique antes de desenhar (3 s do Discord).
     await i.deferReply({ flags: MessageFlags.Ephemeral });
-    await i.editReply(edicao(await telaDosPacotes(u)));
+    const membro = i.inGuild() && i.guild ? await i.guild.members.fetch(u).catch(() => null) : null;
+    await i.editReply(edicao(await telaDosPacotes(u, descontoDosBoosts(boostsQueContam(u, Boolean(membro?.premiumSinceTimestamp))))));
     return true;
   }
   if (acao === "item") {

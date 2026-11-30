@@ -13,6 +13,8 @@ import type { ItemDaOnyra } from "../ui/loja-paga-imagem.ts";
 import { DESTINOS, PRECO_DO_PACOTE, PRECO_DO_ROLL, RARIDADES, ROLLS_NO_PACOTE } from "../data/destinos.ts";
 import { CAIXAS_POR_SEMANA, ESSENCIAS_POR_ESCOLHA, PRECO_DA_CAIXA } from "../data/dotes.ts";
 import { menuDosDetalhes } from "../sistemas/loja-detalhes.ts";
+import { BOOSTS_QUE_CONTAM, ONYRA_POR_BOOST_POR_DIA, descontoDosBoosts } from "../sistemas/boosts.ts";
+import { desenharRecompensasDeBoost } from "../ui/loja-paga-imagem.ts";
 import { tela } from "./tela.ts";
 
 const n = (x: number) => x.toLocaleString("pt-BR");
@@ -69,14 +71,28 @@ export const LOJA: Record<string, Fixa> = {
       texto(`-# As recompensas ficam no ${ctx.c("recompensas_boost")} ♡`),
     ]),
 
-  recompensas_boost: (ctx) =>
-    tela("personagens", ["🚀", "Recompensas de booster", "Em breve", "brilho"], [
-      texto(`Quem impulsiona o servidor com Nitro ganha o cargo ${ctx.r("booster")} e, em breve, **presentes todo mês** resgatados aqui, por botão.`),
-      secao("🎁", "Como vai funcionar", lista([
-        "Enquanto o boost estiver ativo, um presente por mês: Onyra e rolls",
-        "Quanto mais boosts e mais tempo impulsionando, melhor o presente",
-        "O resgate é aqui, por botão: nada de comando",
-      ], "coracao"), "Os detalhes saem quando o sistema ligar."),
-      rodape("♡ Obrigado por impulsionar o Midara ♡"),
-    ]),
+  // 🎁 Recompensas de booster (pedido do dono, 30/11/2026): 💎 10 por dia e 5% de desconto por boost, até 2 (boosts.ts).
+  recompensas_boost: async (ctx) => {
+    const niveis = Array.from({ length: BOOSTS_QUE_CONTAM }, (_, k) => ({ boosts: k + 1, onyraPorDia: (k + 1) * ONYRA_POR_BOOST_POR_DIA, desconto: descontoDosBoosts(k + 1) }));
+    const botoesDoBoost = linha(
+      botao({ id: "boost:resgatar", rotulo: "Resgatar a Onyra de hoje", emoji: "🎁", estilo: ButtonStyle.Success }),
+      botao({ id: "boost:ver", rotulo: "Ver os meus boosts", emoji: "🚀" }),
+    );
+    const resumo = niveis.map((x) => `${x.boosts} boost${x.boosts > 1 ? "s" : ""}: ${x.onyraPorDia} Onyra por dia e ${x.desconto}% de desconto nos pacotes`).join("; ");
+    try {
+      const buf = await desenharRecompensasDeBoost(niveis);
+      return cartao(0xe4a3e8, [
+        imagem("attachment://recompensas-boost.webp", `Recompensas de booster. ${resumo}.`),
+        texto(`-# Vale para quem tem o cargo ${ctx.r("booster")} agora. Dia sem resgate não acumula; o resgate vira à meia-noite de Brasília.`),
+        botoesDoBoost,
+      ], { anexos: [new AttachmentBuilder(buf, { name: "recompensas-boost.webp" })] });
+    } catch (e) {
+      console.error("Recompensas de booster (imagem):", e);
+    }
+    return tela(0xe4a3e8, ["🚀", "Recompensas de booster", "resgate todo dia", "brilho"], [
+      secao("🎁", "Por boost", lista(niveis.map((x) => `${x.boosts} boost${x.boosts > 1 ? "s" : ""}: 💎 **${x.onyraPorDia} por dia** e **${x.desconto}%** de desconto nos pacotes`), "coracao")),
+      texto(`-# Vale para quem tem o cargo ${ctx.r("booster")} agora. Dia sem resgate não acumula.`),
+      botoesDoBoost,
+    ]);
+  },
 };

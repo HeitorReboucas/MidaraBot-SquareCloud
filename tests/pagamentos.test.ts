@@ -123,3 +123,49 @@ test("detalhes da loja: todas as telas cabem no container e os menus no limite d
     assert.deepEqual(foraDosLimitesV2(medirV2(c.resposta().components as never)), [], `${id} ${valor}`);
   }
 });
+
+test("Pacote Inicial: dá os vales uma vez, não dobra e não gasta o dobro da primeira compra", async () => {
+  const { valesDe } = await import("../src/sistemas/onyra.ts");
+  G.PAGAMENTOS.gravar("t6", { usuario: "gil", pacote: "inicial", status: "aberto", abertoEm: Date.now() });
+  assert.ok(G.confirmarPagamento("t6", G.AUTOMATICO).ok);
+  for (const [k, q] of Object.entries(G.PACOTE_INICIAL.vales)) assert.equal(valesDe("gil", k), q, k);
+  assert.equal(gemasDe("gil"), 0, "não é Onyra");
+  assert.ok(G.jaComprouInicial("gil"));
+  assert.ok(G.ehPrimeiraCompra("gil"), "o dobro da primeira compra de Onyra continua guardado");
+  assert.equal(G.valorDoInicialEmOnyra(), 1_600, "o dono contou 💎 1.600 pelos preços da loja");
+});
+
+test("desconto de booster: 5% por boost, até 2, no valor do Pix (e o aprovado tem que bater com ele)", async () => {
+  const B = await import("../src/sistemas/boosts.ts");
+  assert.equal(B.boostsQueContam("hana", false), 0, "sem impulsionar, nada");
+  assert.equal(B.boostsQueContam("hana", true), 1, "impulsionando sem contagem = 1");
+  B.contarBoost("hana"); B.contarBoost("hana"); B.contarBoost("hana");
+  assert.equal(B.boostsQueContam("hana", true), 2, "acumula até 2");
+  assert.equal(B.descontoDosBoosts(2), 10);
+  assert.equal(G.comDesconto(14.99, 10), 13.49);
+  assert.equal(G.comDesconto(89.9, 5), 85.41);
+  const p = { usuario: "hana", pacote: "p650" as const, status: "aberto" as const, abertoEm: 0, valor: G.comDesconto(11.9, 10) };
+  assert.equal(G.decidir(p, { status: "approved", valor: 10.71 }), "creditar");
+  assert.equal(G.decidir(p, { status: "approved", valor: 11.9 }), "esperar", "o valor cheio não é o cobrado");
+});
+
+test("resgate do booster: 10 por boost por dia, uma vez por dia de Brasília", async () => {
+  const B = await import("../src/sistemas/boosts.ts");
+  const dia = Date.UTC(2026, 10, 30, 15, 0, 0);
+  assert.equal(B.resgatarDoBoost("ivo", 0, dia).ok, false);
+  const r = B.resgatarDoBoost("ivo", 2, dia);
+  assert.ok(r.ok && r.onyra === 20);
+  assert.equal(B.resgatarDoBoost("ivo", 2, dia + 60_000).ok, false, "de novo no mesmo dia, não");
+  assert.equal(B.resgatarDoBoost("ivo", 2, Date.UTC(2026, 11, 1, 2, 30)).ok, false, "23h30 em Brasília ainda é o mesmo dia");
+  assert.ok(B.resgatarDoBoost("ivo", 1, Date.UTC(2026, 11, 1, 3, 1)).ok, "virou a meia-noite de Brasília");
+  assert.equal(gemasDe("ivo"), 30);
+});
+
+test("painéis da loja e das recompensas cabem no container", async () => {
+  const { medirV2, foraDosLimitesV2 } = await import("../src/ui/container.ts");
+  const { LOJA } = await import("../src/mensagens/loja.ts");
+  const ctx = { c: (k: string) => `<#${k}>`, r: (k: string) => `<@&${k}>` };
+  for (const fn of Object.values(LOJA)) assert.deepEqual(foraDosLimitesV2(medirV2((await fn(ctx)).components)), []);
+  const t = await G.telaDosPacotes("nova", 10);
+  assert.deepEqual(foraDosLimitesV2(medirV2(t.components)), []);
+});
