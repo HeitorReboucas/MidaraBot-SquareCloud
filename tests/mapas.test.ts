@@ -36,11 +36,21 @@ test("luz marcada na arte só em objeto com luz, e todo objeto com luz da cena p
   }
 });
 
-test("objeto de várias casas: acertar qualquer casa quebra o objeto inteiro", async () => {
-  const { objetosDo, quebrou } = await import("../src/data/mapas.ts");
-  const m = { ...Object.values(MAPAS)[0]!, planta: ["bb" + ".".repeat(18), "bb" + ".".repeat(18), ...Array(10).fill(".".repeat(20))] };
-  const [g] = objetosDo(m);
-  assert.equal(g!.casas.length, 4);
-  assert.equal(g!.nome, "A1");
-  assert.ok(quebrou(g!, new Set(["B2"])));
+test("objeto de várias casas: minúscula é o objeto, maiúscula é a casa extra dele; acertar qualquer casa quebra tudo", async () => {
+  const { objetosDo, quebrou, extensoesSoltas } = await import("../src/data/mapas.ts");
+  const base = Object.values(MAPAS)[0]!;
+  const vazia = ".".repeat(18);
+  const m = { ...base, planta: ["bB" + vazia, "BB" + vazia, "kk" + vazia, ...Array(9).fill(".".repeat(20))] };
+  const grupos = objetosDo(m);
+  const banco = grupos.find((g) => g.nome === "A1")!;
+  assert.equal(banco.casas.length, 4);
+  assert.ok(quebrou(banco, new Set(["B2"])));
+  // Duas bicicletas encostadas são duas.
+  assert.equal(grupos.filter((g) => g.chave === "bicicleta").length, 2);
+  assert.deepEqual(extensoesSoltas(m), []);
+});
+
+test("nenhuma casa extra (maiúscula) solta, sem o objeto da mesma letra ao lado", async () => {
+  const { extensoesSoltas } = await import("../src/data/mapas.ts");
+  for (const m of Object.values(MAPAS)) assert.deepEqual(extensoesSoltas(m), [], m.canal);
 });
