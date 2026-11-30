@@ -83,6 +83,8 @@ export interface Pagamento {
   para?: string; paraNome?: string;
   /** Pix do Mercado Pago: o id do pagamento lá, o copia e cola e quando vence. */
   mp?: string; copiaECola?: string; expiraEm?: number;
+  /** Quando a pessoa apertou 🆘 Pedir ajuda a um admin (uma vez a cada 10 min). */
+  ajudaEm?: number;
   /** O Mercado Pago devolveu o dinheiro depois de creditado (estorno ou contestação): a equipe já foi avisada. */
   estornado?: boolean;
 }
@@ -269,6 +271,7 @@ async function cartaoDoTopico(topico: string, p: Pagamento, qr: Buffer | null): 
       !fechado ? linha(
         ...(auto ? [botao({ id: `pag:ver:${topico}`, rotulo: "Já paguei: conferir agora", emoji: "🔄", estilo: ButtonStyle.Primary })] : []),
         botao({ id: `pag:desistir:${topico}`, rotulo: "Desistir do pedido", emoji: "↩️" }),
+        botao({ id: `pag:ajuda:${topico}`, rotulo: "Pedir ajuda a um admin", emoji: "🆘" }),
       ) : null,
       // Pix do Mercado Pago é automático: sem botões da equipe (pedido do dono, 30/11/2026). Ficam só no Pix fixo antigo.
       !auto ? linha(
@@ -530,13 +533,9 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
     PAGAMENTOS.gravar(t.id, p);
     const abertura = await t.send({ ...(await cartaoDoTopico(t.id, p, qr)), allowedMentions: { users: [i.user.id] } });
     const log = await canalDoLog(guild);
-    // Só admin para cima vê compra (pedido do dono, 30/11/2026): é o Administrator que é chamado, não o Moderator.
-    const mod = lerEstado().cargos.admin;
     const msgLog = log?.isSendable() ? await log.send({ ...cartaoDoLog(t.id, p), allowedMentions: { roles: [] } }).catch(() => null) : null;
     // Relê: o Pix pode ter sido pago (e creditado) entre gravar e aqui.
     PAGAMENTOS.gravar(t.id, { ...(PAGAMENTOS.pegar(t.id) ?? p), abertura: abertura.id, ...(msgLog ? { log: msgLog.id } : {}) });
-    // Pix fixo: a equipe é chamada no tópico (quem tem cargo vê tópicos privados). O automático não precisa dela.
-    if (mod && !p.mp) await t.send({ ...cartao("staff", [texto(`<@&${mod}>, pagamento novo para conferir.`)]), allowedMentions: { roles: [mod] } }).catch(() => {});
     await i.editReply(cartao("sucesso", [aviso("sucesso", `Pagamento aberto: <#${t.id}>. O Pix e as instruções estão lá.`)]));
     return true;
   }
@@ -555,6 +554,26 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
       : depois.status === "aberto" ? aviso("info", "O Mercado Pago ainda não confirmou. Pix costuma cair em segundos: se acabou de pagar, tente de novo daqui a pouco.")
       : aviso("aviso", "Esse pagamento já fechou.");
     await i.editReply(cartao(depois?.status === "pago" ? "sucesso" : "personagens", [frase]));
+    return true;
+  }
+
+  // 🆘 Pedir ajuda a um admin (pedido do dono, 30/11/2026: em vez de marcar admin em todo pedido). Quem comprou (ou quem ganhou o
+  // presente) chama o cargo Administrator no tópico; uma vez a cada 10 min por pedido, para não virar spam.
+  if (acao === "ajuda" && i.isButton()) {
+    const p = PAGAMENTOS.pegar(topico);
+    if (!p || (p.usuario !== i.user.id && p.para !== i.user.id)) return void (await i.reply(erro("Esse pedido não é seu."))), true;
+    const espera = (p.ajudaEm ?? 0) + 10 * 60 * 1000 - Date.now();
+    if (espera > 0) return void (await i.reply(erro(`Os admins já foram chamados. Dá para chamar de novo <t:${Math.floor((Date.now() + espera) / 1000)}:R>.`))), true;
+    const admin = lerEstado().cargos.admin;
+    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    PAGAMENTOS.gravar(topico, { ...p, ajudaEm: Date.now() });
+    const t = await guild.channels.fetch(topico).catch(() => null);
+    if (t?.isThread()) {
+      await t.send({ ...cartao("staff", [texto(`🆘 ${admin ? `<@&${admin}>` : "Equipe"}, <@${i.user.id}> pediu ajuda com este pagamento.`)]), allowedMentions: { roles: admin ? [admin] : [] } }).catch(() => {});
+    }
+    const log = await canalDoLog(guild);
+    if (log?.isSendable()) await log.send(cartao("aviso", [aviso("aviso", `🆘 <@${i.user.id}> pediu ajuda no pagamento <#${topico}>.`)])).catch(() => {});
+    await i.editReply(cartao("sucesso", [aviso("sucesso", "Pronto: um admin foi chamado aqui no tópico. Pode explicar o que aconteceu enquanto isso.")], { efemera: true }));
     return true;
   }
 
