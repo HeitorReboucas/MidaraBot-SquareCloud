@@ -1553,6 +1553,34 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "########....########",
     ],
   },
+  "ponto-de-táxi": {
+    canal: "ponto-de-táxi",
+    nome: "Ponto de Táxi",
+    emoji: "🚕",
+    interior: false,
+    pintado: true,
+    luzes: {
+      D10: { cabeca: [310,680], pe: [310,790] },
+      F11: { cabeca: [425,720], pe: [425,860] },
+    },
+    // Lote 61: a calçada coberta no alto com a cobertura de vidro (andável), a porta giratória do prédio, 2 bancos
+    // (D5, N5), a fila com cordas (I5, não bloqueia), a guarita do despachante (R4), os 4 táxis na baia (só o 1º e o 3º
+    // quebram: E7, L7; 3×2 casas cada), a rua, e embaixo o poste (D11), a máquina de bebidas (F11), floreiras e frades.
+    planta: [
+      "####################",
+      "##.............#####",
+      "#...................",
+      "##..............Oo#.",
+      "##.bB.HHhHHHBb..####",
+      "...RRR###.RRR.###...",
+      "...RrR###.RrR.###...",
+      "...RRR###.RRR.###...",
+      "#..................#",
+      "#..p.M.............#",
+      "####.m#.#####.####.#",
+      "#..................#",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
