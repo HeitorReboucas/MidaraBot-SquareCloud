@@ -72,7 +72,7 @@ export const DESTINOS_GUIA: Guia = {
       {
         emoji: "🗄️", titulo: "Slot de Destino",
         texto: `Compra única de 💎 ${num(PRECO_DO_SLOT)}, que fica na conta (a troca de personagem não tira). Guarda um **2º Destino sem efeito**: ao tirar um num roll, você pode guardar o novo (o atual continua) ou ativar o novo e guardar o atual. ` +
-          `Em 📜 Meu Destino, **🔁 Trocar** põe o guardado ativo e guarda o outro, **1 vez a cada ${num(TROCA_DO_SLOT_MS / 3_600_000)} h** (não no meio de turno, aula, minigame ou viagem). ` +
+          `Na tela 🌠 Destinos (ou em 📜 Meu Destino), **🔁 Trocar** põe o guardado ativo e guarda o outro, **1 vez a cada ${num(TROCA_DO_SLOT_MS / 3_600_000)} h** (não no meio de turno, aula, minigame ou viagem). ` +
           "Só um vale por vez: o slot não soma poder. Recarga do ativável e profecias não renovam na troca; potencial e escolhas do Destino saem e voltam com ele. Guardar outro por cima transforma o antigo em Fragmentos.",
       },
       ...ORDEM_DAS_RARIDADES.map((r) => ({

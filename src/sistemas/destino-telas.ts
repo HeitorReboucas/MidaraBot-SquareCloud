@@ -135,8 +135,9 @@ export async function telaDestinos(u: string, cor: number, recado?: Recado): Pro
     arquivo: { tem: c.arquivo.length, de: DESTINOS.length }, rolls: c.rolls,
   });
   const guardado = destinoPorChave(estadoDoDestino(u)?.guardado);
+  const livreEm = trocaDoSlotEm(u, Date.now());
   const slot = c.slot
-    ? texto(`-# 🗄️ Slot de Destino: ${guardado ? `**${guardado.emoji} ${guardado.nome}** (${RARIDADES[guardado.raridade].nome}) guardado, sem efeito. Troca com o ativo em 📜 Meu Destino, 1 vez por dia.` : "vazio. Ao tirar um Destino num roll, você pode guardá-lo aqui."}`)
+    ? texto(`-# 🗄️ Slot de Destino: ${guardado ? `**${guardado.emoji} ${guardado.nome}** (${RARIDADES[guardado.raridade].nome}) guardado, sem efeito. Troque com o ativo no 🔁 aqui embaixo, 1 vez por dia${livreEm ? ` (de novo <t:${Math.floor(livreEm / 1000)}:R>)` : ""}.` : "vazio. Ao tirar um Destino num roll, você pode guardá-lo aqui."}`)
     : texto(`-# 🗄️ **Slot de Destino** (💎 ${PRECO_DO_SLOT.toLocaleString("pt-BR")}, uma vez, fica na conta): guarda um 2º Destino sem efeito para trocar com o ativo quando quiser (1 vez por dia).`);
   // 💎 Destinos de roll pago do personagem anterior (permanentes.ts): voltam sem custo.
   const guardadosPagos = (permanentesDe(u).destinos ?? []).map((k) => destinoPorChave(k)).filter((d): d is Destino => !!d);
@@ -159,6 +160,8 @@ export async function telaDestinos(u: string, cor: number, recado?: Recado): Pro
       botao({ id: "dest:r:pacote", rotulo: `10 rolls ・ ${PRECO_DO_PACOTE.toLocaleString("pt-BR")}`, emoji: "💎", estilo: ButtonStyle.Primary, desativado: gemas < PRECO_DO_PACOTE }),
       botao({ id: "dest:r:gratis", rotulo: `Grátis (${c.gratis})`, emoji: "🎁", estilo: ButtonStyle.Success, desativado: c.gratis < 1 }),
       ...(c.estelares ? [botao({ id: "dest:r:estelar", rotulo: `Estelar (${c.estelares})`, emoji: "⭐", estilo: ButtonStyle.Success })] : []),
+      // 🗄️ No lugar do "comprar o Slot", quem já tem troca DAQUI (pedido do dono, 30/11/2026: "de fácil acesso").
+      ...(c.slot && guardado ? [botao({ id: "dest:slot:trocar", rotulo: `Trocar com ${guardado.nome}`.slice(0, 80), emoji: "🔁", estilo: ButtonStyle.Success, desativado: !!livreEm })] : []),
       ...(!c.slot ? [botao({ id: "dest:slot:comprar", rotulo: `Slot de Destino ・ ${PRECO_DO_SLOT}`, emoji: "💎", desativado: gemas < PRECO_DO_SLOT })] : []),
     ),
     linha(

@@ -731,7 +731,7 @@ Já funcionam (24/11/2026):
   com combate/poderes. `/perfil` → 🌠 Destino (quem visita vê a carta) e 🧩 Dotes; `/premium` → 🌠 Destinos. `/admin destino
   ver|definir|dar-roll|fragmentos|zerar-pity|dar-dote|tirar-dote|dar-escolha|slot`. **🗄️ Slot de Destino** (pedido do dono, 30/11/2026;
   `PRECO_DO_SLOT` 💎 800, compra única da CONTA): guarda um 2º Destino SEM efeito (`guardado`); no roll, "guardar o novo" (g) ou "novo +
-  guardar o atual" (s); 🔁 troca com o ativo 1 vez por dia (`TROCA_DO_SLOT_MS`, não no meio de turno/aula/minigame/viagem), levando
+  guardar o atual" (s); 🔁 troca com o ativo 1 vez por dia, pelo botão da tela 🌠 Destinos (no lugar do comprar) ou em 📜 Meu Destino (`TROCA_DO_SLOT_MS`, não no meio de turno/aula/minigame/viagem), levando
   recarga, profecias e joia. Os 🔹 Fragmentos aparecem em texto na vitrine (quanto tem, quanto falta, de onde vêm). Botões com preço em
   Onyra usam o ÍCONE da Onyra (o 💎 vira `rp_onyra`; rótulo de botão não mostra emoji próprio, então o número vai sem 💎). Guias 🌠 e 🧩 no grupo Personagem (o menu do `/guia`
   virou dois quando passou de 25 guias).
