@@ -26,11 +26,21 @@ test("o mapa desenha de dia, à noite e na visão da luta", async () => {
   }
 });
 
-test("luz marcada na arte só em casa de objeto com luz, e todo objeto com luz da cena pintada tem a sua", async () => {
-  const { OBJETOS, casasDo, nomeDaCasa } = await import("../src/data/mapas.ts");
+test("luz marcada na arte só em objeto com luz, e todo objeto com luz da cena pintada tem a sua (numa das casas dele)", async () => {
+  const { objetosDo, objetoDe, nomeDaCasa } = await import("../src/data/mapas.ts");
   for (const m of Object.values(MAPAS)) {
-    const comLuz = casasDo(m).filter((c) => c.objeto && "luz" in OBJETOS[c.objeto]).map((c) => nomeDaCasa(c.col, c.lin));
-    for (const casa of Object.keys(m.luzes ?? {})) assert.ok(comLuz.includes(casa), `${m.canal}: luz em ${casa}, que não tem objeto com luz`);
-    if (m.pintado) for (const casa of comLuz) assert.ok(m.luzes?.[casa], `${m.canal}: falta marcar a lâmpada de ${casa} na arte`);
+    const comLuz = objetosDo(m).filter((g) => objetoDe(g.chave).luz);
+    const casasComLuz = comLuz.flatMap((g) => g.casas.map((c) => nomeDaCasa(c.col, c.lin)));
+    for (const casa of Object.keys(m.luzes ?? {})) assert.ok(casasComLuz.includes(casa), `${m.canal}: luz em ${casa}, que não tem objeto com luz`);
+    if (m.pintado) for (const g of comLuz) assert.ok(g.casas.some((c) => m.luzes?.[nomeDaCasa(c.col, c.lin)]), `${m.canal}: falta marcar a lâmpada de ${g.nome} na arte`);
   }
+});
+
+test("objeto de várias casas: acertar qualquer casa quebra o objeto inteiro", async () => {
+  const { objetosDo, quebrou } = await import("../src/data/mapas.ts");
+  const m = { ...Object.values(MAPAS)[0]!, planta: ["bb" + ".".repeat(18), "bb" + ".".repeat(18), ...Array(10).fill(".".repeat(20))] };
+  const [g] = objetosDo(m);
+  assert.equal(g!.casas.length, 4);
+  assert.equal(g!.nome, "A1");
+  assert.ok(quebrou(g!, new Set(["B2"])));
 });

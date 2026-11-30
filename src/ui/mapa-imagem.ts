@@ -12,7 +12,7 @@ import { sorteador, tom } from "./banner.ts";
 import { escrever, linhaQueCabe, recorte, type Peca } from "./celular-kit.ts";
 import { tingir, type PeriodoDoDia } from "./janela-imagem.ts";
 import { PAD, cabecalho, fechar, novaTela } from "./painel-kit.ts";
-import { COLUNAS, LINHAS, OBJETOS, casasDo, objetoDe, nomeDaCasa, type CasaDoMapa, type MapaDoCanal } from "../data/mapas.ts";
+import { COLUNAS, LINHAS, casasDo, objetoDe, objetosDo, quebrou, nomeDaCasa, type CasaDoMapa, type MapaDoCanal } from "../data/mapas.ts";
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const PASTA_DOS_MAPAS = path.join(RAIZ, "assets", "mapas");
@@ -73,21 +73,23 @@ async function cenasPintadas(m: MapaDoCanal): Promise<CenasPintadas | null> {
     const W = LARGURA_DO_MAPA, H = ALTURA_DO_MAPA;
     const ler = (f: string) => sharp(f).resize(W, H, { fit: "cover" }).removeAlpha().raw().toBuffer();
     const [a, quebrada] = await Promise.all([ler(inteira), ler(arquivo)]);
-    const alvos = casasDo(m).filter((c) => c.objeto && "vida" in OBJETOS[c.objeto]);
+    const alvos = objetosDo(m).filter((o) => objetoDe(o.chave).vida !== undefined);
     const dono = new Int16Array(W * H).fill(-1);
     for (let i = 0; i < W * H; i++) {
       const d = Math.abs(a[i * 3]! - quebrada[i * 3]!) + Math.abs(a[i * 3 + 1]! - quebrada[i * 3 + 1]!) + Math.abs(a[i * 3 + 2]! - quebrada[i * 3 + 2]!);
       if (d < 18) continue;
       const x = (i % W) / CASA, y = Math.floor(i / W) / CASA;
       let melhor = -1, menor = Infinity;
-      alvos.forEach((c, k) => {
-        const dist = (x - c.col - 0.5) ** 2 + (y - c.lin - 0.5) ** 2;
-        if (dist < menor) { menor = dist; melhor = k; }
+      alvos.forEach((o, k) => {
+        for (const c of o.casas) {
+          const dist = (x - c.col - 0.5) ** 2 + (y - c.lin - 0.5) ** 2;
+          if (dist < menor) { menor = dist; melhor = k; }
+        }
       });
       // Longe de todo objeto (mais de 3 casas): ruído da edição, fica a cena de sempre.
       if (menor <= 9) dono[i] = melhor;
     }
-    r = { quebrada, dono, objetos: alvos.map((c) => nomeDaCasa(c.col, c.lin)) };
+    r = { quebrada, dono, objetos: alvos.map((o) => o.nome) };
   }
   CENAS.set(m.canal, r);
   return r;
@@ -146,13 +148,13 @@ interface Luz { x: number; y: number; raio: number; cor: string; topo: { x: numb
 
 function luzesDo(m: MapaDoCanal, quebrados: ReadonlySet<string>): Luz[] {
   const luzes: Luz[] = [];
-  for (const c of casasDo(m)) {
-    if (!c.objeto) continue;
-    const o = objetoDe(c.objeto);
+  for (const g of objetosDo(m)) {
+    const o = objetoDe(g.chave);
     const luz = o.luz;
-    if (!luz || (o.vida !== undefined && quebrados.has(nomeDaCasa(c.col, c.lin)))) continue;
-    // Na cena pintada, o ponto marcado na arte (1600 de largura → a do mapa).
-    const marcada = m.luzes?.[nomeDaCasa(c.col, c.lin)];
+    if (!luz || (o.vida !== undefined && quebrou(g, quebrados))) continue;
+    const c = g.casas[0]!;
+    // Na cena pintada, o ponto marcado na arte (1600 de largura → a do mapa), numa das casas do objeto.
+    const marcada = g.casas.map((k) => m.luzes?.[nomeDaCasa(k.col, k.lin)]).find(Boolean);
     if (marcada) {
       const k = LARGURA_DO_MAPA / 1600;
       luzes.push({ x: marcada.pe[0] * k, y: marcada.pe[1] * k - CASA * 0.1, raio: luz.raio * CASA, cor: luz.cor, topo: { x: marcada.cabeca[0] * k, y: marcada.cabeca[1] * k } });
@@ -246,10 +248,18 @@ function grade(m: MapaDoCanal, periodo: PeriodoDoDia, tatico: boolean, quebrados
   const partes: string[] = [];
   if (tatico) {
     // O objeto de pé: um aro em volta da base (laranja quebra, vermelho é fixo).
-    for (const c of casasDo(m)) {
-      if (tipoNaLuta(c, quebrados) !== "objeto") continue;
-      const o = objetoDe(c.objeto!);
-      partes.push(`<ellipse cx="${(c.col + 0.5) * CASA}" cy="${(c.lin + 0.78) * CASA}" rx="${CASA * 0.44}" ry="${CASA * 0.2}" fill="none" stroke="${"vida" in o ? "#F08A3C" : "#C2415B"}" stroke-width="3.5"/>`);
+    for (const g of objetosDo(m)) {
+      if (quebrou(g, quebrados)) continue;
+      const o = objetoDe(g.chave);
+      const c0 = Math.min(...g.casas.map((c) => c.col)), c1 = Math.max(...g.casas.map((c) => c.col)) + 1;
+      const l0 = Math.min(...g.casas.map((c) => c.lin)), l1 = Math.max(...g.casas.map((c) => c.lin)) + 1;
+      const cor = o.vida !== undefined ? "#F08A3C" : "#C2415B";
+      if (g.casas.length === 1) {
+        partes.push(`<ellipse cx="${(c0 + 0.5) * CASA}" cy="${(l0 + 0.78) * CASA}" rx="${CASA * 0.44}" ry="${CASA * 0.2}" fill="none" stroke="${cor}" stroke-width="3.5"/>`);
+      } else {
+        // Objeto de várias casas: um contorno arredondado em volta de todas elas.
+        partes.push(`<rect x="${c0 * CASA + 4}" y="${l0 * CASA + 4}" width="${(c1 - c0) * CASA - 8}" height="${(l1 - l0) * CASA - 8}" rx="${CASA * 0.35}" fill="none" stroke="${cor}" stroke-width="3.5" stroke-dasharray="10 6"/>`);
+      }
     }
   }
   const linha = periodo === "noite" ? 0.12 : 0.2;
@@ -284,7 +294,8 @@ const DA_HORA: Record<PeriodoDoDia, { emoji: string; nome: string }> = {
 
 export async function desenharMapa(v: VistaDoMapa): Promise<Buffer> {
   const t = novaTela(v.corNumero);
-  const quebrados = new Set(v.quebrados ?? []);
+  const pedidos = new Set(v.quebrados ?? []);
+  const quebrados = new Set(objetosDo(v.mapa).filter((g) => quebrou(g, pedidos)).flatMap((g) => g.casas.map((c) => nomeDaCasa(c.col, c.lin))));
   const tokens = v.tokens ?? [];
   const h = DA_HORA[v.periodo];
   const fim = await cabecalho(t, v.mapa.emoji, v.mapa.nome,
