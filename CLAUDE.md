@@ -744,6 +744,15 @@ Já funcionam (24/11/2026):
   `PESO_DO_BOOSTER` (2)**, pelo `premiumSince` do membro. A imagem se redesenha 2,5 s depois do clique (cliques juntos = um desenho);
   a rotina de 1 min encerra as vencidas. Coleção "votacoes" em `PROTEGIDAS`.
 
+- **🗺️ Mapas dos canais e `/mapa`** (`src/data/mapas.ts` plantas, `src/ui/mapa-imagem.ts` desenho, `src/sistemas/mapa.ts` tela; pedido do
+  dono, 29-30/11/2026): cada lugar de RP tem um mapa PINTADO (`assets/mapas/<canal>/chao.webp` e `chao_quebrado.webp`, 20 × 12 casas)
+  e a planta da luta (livre, bloqueia, água, difícil, objetos que quebram). Feitos: Hanazono, Escola Técnica, Tokyo, Osaka; Kyoto e Yokohama
+  em andamento (lote 65, com as regras de perspectiva no pedido). Moradia de jogador não tem mapa. **`/mapa`** (sem opção; o lugar é o
+  canal, efêmero): o mapa na hora de Brasília (de noite, interior só escurece o lado de fora), com tokens de quem escreveu RP ali nos
+  últimos 30 min (`quemEscreveuNoCanal`) e de quem abriu, ⚔️ Visão da luta / 🗺️ Ver o lugar, e os MESMOS botões do cartão fixado
+  (`botoesDoLugar` em mensagens/lugares.ts: loja, bilheteria, hotel, lazer, lavanderia, bandejão). Canal sem mapa diz que não tem.
+  Arte que já está pronta NÃO se corrige com o Codex sem o dono pedir (lote 62: ele preferiu o antes em 10 mapas).
+
 Ainda descritos, não desenvolvidos: voz temporária, logs de moderação.
 
 ### Especificação do Midara (PDF "Sistemas Fundamentais", 25/11/2026)
@@ -793,11 +802,11 @@ quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido d
   (`/admin mochila dar usuario item motivo [quantidade]`), com autocompletar para item/empresa/loja, e a ação
   acontece na hora. `motivo` é opção obrigatória (depois das outras obrigatórias). Só olhar é `ver`.
 
-- Poucos comandos raiz (hoje `/admin`, `/admin-economia`, `/admin-mundo`, `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia`, `/premium` e `/ping`).
+- Poucos comandos raiz (hoje `/admin`, `/admin-economia`, `/admin-mundo`, `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia`, `/premium`, `/mapa` e `/ping`).
   **A equipe tem 3 raízes por ÁREA** (pedido do dono, 26/11/2026: o Discord recusa um comando raiz acima de 8000 caracteres
   e o /admin estava no limite): `/admin` (ficha, aparencia, progresso, mochila, aniversario, premium, destino), `/admin-economia` (banco,
   empresas, lojas, estudos) e `/admin-mundo` (moradia, viagem, celular). Sistema novo entra na área dele; área nova só com pedido. **Exceções** pedidas pelo dono
-  (25-26/11/2026): `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia`, `/premium` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
+  (25-26/11/2026; `/mapa` em 30/11/2026): `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia`, `/premium`, `/mapa` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
   `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`; ou `/admin-economia`, `/admin-mundo`). Nunca
   comando raiz novo para um sistema.
 - Cada grupo num arquivo: `src/comandos/admin/<sistema>.ts` exporta um `Grupo` (`comandos/tipos.ts`),

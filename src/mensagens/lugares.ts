@@ -97,14 +97,24 @@ export async function cartaoDoLugar(cidade: Regiao, l: Lugar): Promise<Payload> 
     bandejao ? secao("🍛", "Bandeja do dia", `Só para quem estuda (matrícula ativa): **${ienes(PRECO_DO_BANDEJAO)}** a bandeja, fome +${REFEICAO_DO_BANDEJAO.fome} e sede +${REFEICAO_DO_BANDEJAO.sede} na hora. Até ${REFEICOES_POR_DIA} por dia, da carteira ou da conta.`) : null,
     // O rodapé fecha o cartão (depois do balcão e da bilheteria); os botões vêm por último.
     rodape(`📍 ${cidade.nome} ・ ${l.titulo}`, humor, l.slug),
+    ...botoesDoLugar(cidade, l),
+  ], { anexos: [ic.arquivo], modulo: loja ? "colecao" : terminal ? "viagem" : null });
+}
+
+/** As linhas de botões do cartão fixado de um lugar (loja, bilheteria, hotel, lazer...). O /mapa repete as mesmas. */
+export function botoesDoLugar(cidade: Regiao, l: Lugar) {
+  const chave = `${cidade.chave}_${l.slug}`;
+  const loja = EMPRESAS.find((e) => e.canal === chave && lojaDa(e.id));
+  const terminal = TERMINAIS[chave];
+  return [
     loja ? linha(botao({ id: `loja:v:${loja.id}:b`, rotulo: "Abrir loja", emoji: "🛒", estilo: ButtonStyle.Primary })) : null,
     terminal ? linha(botaoDaBilheteria(terminal)) : null,
-    hotel ? linha(botao({ id: "hotel:menu", rotulo: "Alugar um quarto", emoji: "🛎️", estilo: ButtonStyle.Primary }), botao({ id: "hotel:desc", rotulo: "Descansar", emoji: "😴" })) : null,
-    dormitorio ? linha(botao({ id: "dorm:desc", rotulo: "Descansar", emoji: "😴", estilo: ButtonStyle.Primary })) : null,
-    lazer ? botoesDoLazer(chave) : null,
-    lavanderia ? linha(botao({ id: "aces:lavanderia", rotulo: "Lavar acessórios", emoji: "🧺", estilo: ButtonStyle.Primary })) : null,
-    bandejao ? linha(botao({ id: "band:comer", rotulo: `Comer no bandejão (${ienes(PRECO_DO_BANDEJAO)})`, emoji: "🍛", estilo: ButtonStyle.Primary })) : null,
-  ], { anexos: [ic.arquivo], modulo: loja ? "colecao" : terminal ? "viagem" : null });
+    chave === CANAL_DOS_QUARTOS ? linha(botao({ id: "hotel:menu", rotulo: "Alugar um quarto", emoji: "🛎️", estilo: ButtonStyle.Primary }), botao({ id: "hotel:desc", rotulo: "Descansar", emoji: "😴" })) : null,
+    chave === CANAL_DO_DORMITORIO ? linha(botao({ id: "dorm:desc", rotulo: "Descansar", emoji: "😴", estilo: ButtonStyle.Primary })) : null,
+    LAZERES[chave] ? botoesDoLazer(chave) : null,
+    chave === CANAL_DA_LAVANDERIA ? linha(botao({ id: "aces:lavanderia", rotulo: "Lavar acessórios", emoji: "🧺", estilo: ButtonStyle.Primary })) : null,
+    chave === CANAL_DO_BANDEJAO ? linha(botao({ id: "band:comer", rotulo: `Comer no bandejão (${ienes(PRECO_DO_BANDEJAO)})`, emoji: "🍛", estilo: ButtonStyle.Primary })) : null,
+  ].filter((x) => x !== null);
 }
 
 /** O lugar de um canal de RP ("<cidade>_<slug>"), com a cidade ou escola dele. */

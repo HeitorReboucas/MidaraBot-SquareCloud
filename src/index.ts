@@ -67,6 +67,7 @@ import { pegarTrava } from "./sistemas/instancia.ts";
 import { ligarAtividade } from "./atividade/servidor.ts";
 import { tratarDiversaoEmDupla, tratarLazer } from "./sistemas/lazer.ts";
 import { tratarBandejao } from "./sistemas/bandejao.ts";
+import { tratarMapa } from "./sistemas/mapa.ts";
 import { rotinaDosPagamentos, tratarPagamento } from "./sistemas/pagamentos.ts";
 import { tratarLojaDetalhes } from "./sistemas/loja-detalhes.ts";
 import { tratarBoost } from "./sistemas/boosts.ts";
@@ -260,6 +261,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarRelacoes(interaction)) return;
     if (await tratarLazer(interaction)) return;
     if (await tratarBandejao(interaction)) return;
+    if (await tratarMapa(interaction)) return;
     if (await tratarDiversaoEmDupla(interaction)) return;
     if (await tratarOferta(interaction)) return;
     if (await tratarMontagem(interaction)) return;

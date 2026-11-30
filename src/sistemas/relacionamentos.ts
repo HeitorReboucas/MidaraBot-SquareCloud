@@ -268,6 +268,13 @@ export function parceirosNoCanal(u: string, canal: string, agora = Date.now()): 
   return [...recentes].filter(([v, t]) => v !== u && agora - t <= JANELA_DO_RP_JUNTOS && agora >= t).map(([v]) => v);
 }
 
+/** Quem escreveu RP que deu XP neste canal na última `janela` (ms), do mais recente ao mais antigo: os tokens do /mapa. */
+export function quemEscreveuNoCanal(canal: string, janela: number, agora = Date.now()): string[] {
+  const recentes = RECENTES.get(canal);
+  if (!recentes) return [];
+  return [...recentes].filter(([, t]) => agora - t <= janela && agora >= t).sort((a, b) => b[1] - a[1]).map(([v]) => v);
+}
+
 /** Chamado a cada RP que deu XP: RP juntos e o encontro marcado naquele canal. Devolve os encontros concluídos. */
 export function rpNoCanal(u: string, canal: string, agora = Date.now()): string[] {
   const canalRecente = RECENTES.get(canal) ?? new Map<string, number>();
