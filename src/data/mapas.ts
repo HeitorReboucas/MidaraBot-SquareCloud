@@ -1541,8 +1541,8 @@ export const MAPAS: Record<string, MapaDoCanal> = {
     planta: [
       "####################",
       "####################",
-      "##,,,##.,.#..,.###.#",
-      "#.,,,#.####.######.#",
+      "##,,,##.,.#..,..##.#",
+      "#.,,,####,..###....#",
       "#.##############.OO#",
       "#.....##########.Oo#",
       "####...............#",
@@ -1624,3 +1624,34 @@ export const extensoesSoltas = (m: MapaDoCanal) =>
 
 /** O objeto quebrou se qualquer casa dele está em `quebrados`. */
 export const quebrou = (o: ObjetoNoMapa, quebrados: ReadonlySet<string>) => o.casas.some((c) => quebrados.has(nomeDaCasa(c.col, c.lin)));
+
+/** Casas onde dá para pisar (livre, difícil, objeto que não bloqueia ou quebrável) que NÃO têm caminho até a maior área do
+ *  mapa andando pelos lados (pedido do dono, 30/11/2026: "cuidado com caminhos bloqueados"). Objeto que bloqueia e quebra
+ *  conta como parede: o caminho tem que existir sem quebrar nada. */
+export function casasIsoladas(m: MapaDoCanal): string[] {
+  const casas = casasDo(m);
+  const pisavel = (c: CasaDoMapa) => c.terreno !== "bloqueia" && c.terreno !== "agua" && !(c.objeto && objetoDe(c.objeto).bloqueia);
+  const area = new Int16Array(casas.length).fill(-1);
+  const tamanhos: number[] = [];
+  casas.forEach((c, i) => {
+    if (!pisavel(c) || area[i] !== -1) return;
+    const id = tamanhos.length;
+    let n = 0;
+    const pilha = [i];
+    area[i] = id;
+    while (pilha.length) {
+      const k = pilha.pop()!;
+      n++;
+      const col = k % COLUNAS, lin = Math.floor(k / COLUNAS);
+      for (const [dc, dl] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const c2 = col + dc, l2 = lin + dl;
+        if (c2 < 0 || c2 >= COLUNAS || l2 < 0 || l2 >= LINHAS) continue;
+        const j = l2 * COLUNAS + c2;
+        if (area[j] === -1 && pisavel(casas[j]!)) { area[j] = id; pilha.push(j); }
+      }
+    }
+    tamanhos.push(n);
+  });
+  const maior = tamanhos.indexOf(Math.max(...tamanhos));
+  return casas.flatMap((c, i) => (area[i] !== -1 && area[i] !== maior ? [nomeDaCasa(c.col, c.lin)] : []));
+}
