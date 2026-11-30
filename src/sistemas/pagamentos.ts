@@ -270,10 +270,11 @@ async function cartaoDoTopico(topico: string, p: Pagamento, qr: Buffer | null): 
         ...(auto ? [botao({ id: `pag:ver:${topico}`, rotulo: "Já paguei: conferir agora", emoji: "🔄", estilo: ButtonStyle.Primary })] : []),
         botao({ id: `pag:desistir:${topico}`, rotulo: "Desistir do pedido", emoji: "↩️" }),
       ) : null,
-      linha(
-        botao({ id: `pag:ok:${topico}`, rotulo: auto ? "Conferir no Mercado Pago (equipe)" : "Confirmar pagamento (equipe)", emoji: "✅", estilo: ButtonStyle.Success, desativado: fechado }),
-        botao({ id: `pag:nao:${topico}`, rotulo: auto ? "Cancelar (equipe)" : "Recusar (equipe)", emoji: "✖️", estilo: ButtonStyle.Danger, desativado: fechado }),
-      ),
+      // Pix do Mercado Pago é automático: sem botões da equipe (pedido do dono, 30/11/2026). Ficam só no Pix fixo antigo.
+      !auto ? linha(
+        botao({ id: `pag:ok:${topico}`, rotulo: "Confirmar pagamento (equipe)", emoji: "✅", estilo: ButtonStyle.Success, desativado: fechado }),
+        botao({ id: `pag:nao:${topico}`, rotulo: "Recusar (equipe)", emoji: "✖️", estilo: ButtonStyle.Danger, desativado: fechado }),
+      ) : null,
     ], { efemera: false, anexos: [new AttachmentBuilder(buf, { name: "pagamento.webp" })] });
   } catch (e) {
     console.error("Pagamento (imagem):", e);
@@ -307,10 +308,11 @@ function cartaoDoTopicoEmTexto(topico: string, p: Pagamento, comPix: boolean): P
     p.status === "recusado" ? aviso("erro", `Recusado por ${quem(p.por)}: ${p.motivo}`) : null,
     p.status === "expirado" ? aviso("aviso", `${p.motivo} Quer ainda? Peça outro pelo /premium.`) : null,
     !fechado && auto ? linha(botao({ id: `pag:ver:${topico}`, rotulo: "Já paguei: conferir agora", emoji: "🔄", estilo: ButtonStyle.Primary })) : null,
-    linha(
-      botao({ id: `pag:ok:${topico}`, rotulo: auto ? "Conferir no Mercado Pago (equipe)" : "Confirmar pagamento (equipe)", emoji: "✅", estilo: ButtonStyle.Success, desativado: fechado }),
-      botao({ id: `pag:nao:${topico}`, rotulo: auto ? "Cancelar (equipe)" : "Recusar (equipe)", emoji: "✖️", estilo: ButtonStyle.Danger, desativado: fechado }),
-    ),
+    // Pix do Mercado Pago é automático: sem botões da equipe (pedido do dono, 30/11/2026). Ficam só no Pix fixo antigo.
+    !auto ? linha(
+      botao({ id: `pag:ok:${topico}`, rotulo: "Confirmar pagamento (equipe)", emoji: "✅", estilo: ButtonStyle.Success, desativado: fechado }),
+      botao({ id: `pag:nao:${topico}`, rotulo: "Recusar (equipe)", emoji: "✖️", estilo: ButtonStyle.Danger, desativado: fechado }),
+    ) : null,
   ], { efemera: false });
 }
 
