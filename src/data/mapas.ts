@@ -1501,6 +1501,34 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "########....OO######",
     ],
   },
+  "beco-hōzenji": {
+    canal: "beco-hōzenji",
+    nome: "Beco Hōzenji",
+    emoji: "🌙",
+    interior: false,
+    pintado: true,
+    luzes: {
+      H5: { cabeca: [600,270], pe: [600,450] },
+      N5: { cabeca: [1055,275], pe: [1055,450] },
+    },
+    // Lote 61: a viela de pedra subindo até o templinho (a estátua de musgo e a bacia fixas; as conchas K4 se espalham;
+    // as lanternas de papel J2 e M2 caem), 2 lanternas de pedra acesas à noite (H5, N5), os vasos (G6, F8, E10, O7, P10), o
+    // banco (O8), o noren rasgado (R8) e as fachadas de madeira dos dois lados.
+    planta: [
+      "####################",
+      "#########o##o#######",
+      "####################",
+      "##########o#########",
+      "#######p.....p######",
+      "######v#.....#######",
+      "#####VV......Vv#####",
+      "#####v........b##o##",
+      "#####VV.......B.####",
+      "####vV.........v####",
+      "####.V.........#####",
+      "#..................#",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
