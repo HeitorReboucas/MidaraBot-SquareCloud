@@ -1,4 +1,4 @@
-// Pagamentos de Onyra: a equipe confirma uma vez só; a primeira compra vem em dobro; recusar não credita.
+// Pagamentos de Onyra: a equipe confirma uma vez só; a primeira compra vem com 50% a mais; recusar não credita.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -9,17 +9,17 @@ const { gemasDe } = await import("../src/sistemas/onyra.ts");
 const pedir = (topico: string, u: string, pacote: (typeof G.PACOTES)[number]["id"]) =>
   G.PAGAMENTOS.gravar(topico, { usuario: u, pacote, status: "aberto", abertoEm: Date.now() });
 
-test("primeira compra em dobro, depois o valor do pacote; confirmar duas vezes não credita de novo", () => {
+test("primeira compra com 50% a mais, depois o valor do pacote; confirmar duas vezes não credita de novo", () => {
   pedir("t1", "ana", "p650");
   assert.ok(G.ehPrimeiraCompra("ana"));
   const r = G.confirmarPagamento("t1", "staff");
   assert.ok(r.ok);
-  assert.equal(gemasDe("ana"), 650 * G.BONUS_DA_PRIMEIRA);
+  assert.equal(gemasDe("ana"), 975, "650 + 50%");
   assert.equal(G.confirmarPagamento("t1", "staff").ok, false, "uma vez só");
-  assert.equal(gemasDe("ana"), 650 * G.BONUS_DA_PRIMEIRA);
+  assert.equal(gemasDe("ana"), 975, "650 + 50%");
   pedir("t2", "ana", "p300");
   assert.ok(G.confirmarPagamento("t2", "staff").ok);
-  assert.equal(gemasDe("ana"), 650 * G.BONUS_DA_PRIMEIRA + 300, "a segunda já não dobra");
+  assert.equal(gemasDe("ana"), 650 * G.BONUS_DA_PRIMEIRA + 300, "a segunda já não tem o bônus");
 });
 
 test("recusar não credita e fecha o pedido", () => {
@@ -131,7 +131,7 @@ test("Pacote Inicial: dá os vales uma vez, não dobra e não gasta o dobro da p
   for (const [k, q] of Object.entries(G.PACOTE_INICIAL.vales)) assert.equal(valesDe("gil", k), q, k);
   assert.equal(gemasDe("gil"), 0, "não é Onyra");
   assert.ok(G.jaComprouInicial("gil"));
-  assert.ok(G.ehPrimeiraCompra("gil"), "o dobro da primeira compra de Onyra continua guardado");
+  assert.ok(G.ehPrimeiraCompra("gil"), "o bônus da primeira compra de Onyra continua guardado");
   assert.equal(G.valorDoInicialEmOnyra(), 1_600, "o dono contou 💎 1.600 pelos preços da loja");
 });
 
@@ -174,7 +174,7 @@ test("presente: cai na conta de quem ganha, não dobra, e o Pacote Inicial é um
   const { valesDe } = await import("../src/sistemas/onyra.ts");
   G.PAGAMENTOS.gravar("t7", { usuario: "joa", pacote: "p650", status: "aberto", abertoEm: 0, para: "kai" });
   assert.ok(G.confirmarPagamento("t7", G.AUTOMATICO).ok);
-  assert.equal(gemasDe("kai"), 650, "presente não vem em dobro");
+  assert.equal(gemasDe("kai"), 650, "presente não tem o bônus");
   assert.equal(gemasDe("joa"), 0);
   assert.ok(G.ehPrimeiraCompra("joa") && G.ehPrimeiraCompra("kai"), "presente não gasta o dobro de ninguém");
   G.PAGAMENTOS.gravar("t8", { usuario: "joa", pacote: "inicial", status: "aberto", abertoEm: 0, para: "kai" });

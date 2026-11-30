@@ -2,7 +2,7 @@
 // TÓPICO PRIVADO no 🎫・suporte (como os tickets) com o pacote, o preço e o Pix (QR enviado pela equipe com /admin premium pix,
 // guardado em dados/premium/, FORA do Git: tem os dados da chave), e avisa no 💳・pagamentos da equipe (o LOG). A pessoa paga e
 // manda o comprovante no tópico; a equipe confere e aperta ✅ Confirmar (credita a Onyra, 📋 logs) ou ✖️ Recusar (com motivo).
-// Primeira compra confirmada de cada pessoa vem com Onyra em DOBRO. Um pagamento aberto por pessoa.
+// Primeira compra confirmada de cada pessoa vem com 50% A MAIS de Onyra (era em dobro; pedido do dono, 30/11/2026). Um pagamento aberto por pessoa.
 //
 // 30/11/2026 (pedido do dono: "Pix na hora"): com o MERCADOPAGO_ACCESS_TOKEN, cada pedido gera um Pix NOVO no Mercado Pago
 // (mercadopago.ts), com o valor exato e prazo de 30 min, e a Onyra cai SOZINHA: o Mercado Pago avisa no site do bot e a rotina
@@ -44,7 +44,7 @@ export const PACOTES = [
 /**
  * 🎁 PACOTE INICIAL (pedido do dono, 30/11/2026): compra ÚNICA por pessoa, R$ 14,99, com 1 Roll premium, 2 Rolls de potencial,
  * 1 Bilhete 2× XP e 1 Bilhete 2× Ganhos (💎 1.600 pelos preços da loja). Entra como VALES no /premium (onyra.ts), que pagam o
- * roll ou o bilhete no lugar da Onyra. Não dobra na primeira compra e não gasta esse dobro.
+ * roll ou o bilhete no lugar da Onyra. Não ganha o bônus da primeira compra e não gasta esse bônus.
  */
 export const PACOTE_INICIAL = {
   id: "inicial", onyra: 0, valor: 14.99, preco: "R$ 14,99", nome: "Pacote Inicial",
@@ -62,8 +62,12 @@ const valorDo = (p: Pagamento) => p.valor ?? pacotePorId(p.pacote)!.valor;
 const precoDo = (p: Pagamento) => reais(valorDo(p));
 /** O que vem no pedido, por extenso ("💎 650 Onyra" ou "🎁 Pacote Inicial"). */
 const oQueVem = (p: Pagamento) => { const pac = pacotePorId(p.pacote)!; return pac.nome ? `🎁 ${pac.nome}` : `💎 ${pac.onyra.toLocaleString("pt-BR")} Onyra`; };
-/** Primeira compra confirmada: Onyra × isto. */
-export const BONUS_DA_PRIMEIRA = 2;
+/** Primeira compra confirmada: Onyra × isto (pedido do dono, 30/11/2026: "tira o dobro e coloca 50% a mais na primeira compra"). */
+export const BONUS_DA_PRIMEIRA = 1.5;
+/** A Onyra do pacote com o bônus da primeira compra. */
+export const comBonusDaPrimeira = (onyra: number) => Math.round(onyra * BONUS_DA_PRIMEIRA);
+/** "50% a mais", tirado do número. */
+export const TEXTO_DO_BONUS = `${Math.round((BONUS_DA_PRIMEIRA - 1) * 100)}% a mais`;
 
 export interface Pagamento {
   usuario: string; pacote: IdDoPacote; status: "aberto" | "pago" | "recusado" | "expirado"; abertoEm: number;
@@ -75,7 +79,7 @@ export interface Pagamento {
   nome?: string;
   /** O valor cobrado (R$) e o desconto de booster (%) que entrou nele. */
   valor?: number; desconto?: number;
-  /** 🎁 De PRESENTE (pedido do dono, 30/11/2026): quem recebe a Onyra ou os vales, e o nome dela. Presente não dobra. */
+  /** 🎁 De PRESENTE (pedido do dono, 30/11/2026): quem recebe a Onyra ou os vales, e o nome dela. Presente não tem o bônus da primeira compra. */
   para?: string; paraNome?: string;
   /** Pix do Mercado Pago: o id do pagamento lá, o copia e cola e quando vence. */
   mp?: string; copiaECola?: string; expiraEm?: number;
@@ -107,10 +111,10 @@ export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; erro: stri
 
 /** Quem recebe o que foi pago: a pessoa do presente, ou quem pagou. */
 export const quemRecebe = (p: Pagamento) => p.para ?? p.usuario;
-/** Vem em dobro? Só o primeiro pacote de Onyra que a pessoa compra para ELA mesma. */
+/** Vem com o bônus? Só o primeiro pacote de Onyra que a pessoa compra para ELA mesma. */
 const dobra = (p: Pagamento) => !p.para && ehPrimeiraCompra(p.usuario);
 
-/** Credita a Onyra do pacote (em dobro na primeira compra) e marca pago. Uma vez por pagamento. */
+/** Credita a Onyra do pacote (com o bônus na primeira compra) e marca pago. Uma vez por pagamento. */
 export function confirmarPagamento(topico: string, quem: string, agora = Date.now()): Resultado<{ p: Pagamento }> {
   return transacao(() => {
     const p = PAGAMENTOS.pegar(topico);
@@ -118,7 +122,7 @@ export function confirmarPagamento(topico: string, quem: string, agora = Date.no
     const pac = pacotePorId(p.pacote)!;
     const alvo = quemRecebe(p);
     if (pac.vales) {
-      // Pacote Inicial: os vales, uma vez por pessoa que RECEBE (o dobro da primeira compra continua guardado).
+      // Pacote Inicial: os vales, uma vez por pessoa que RECEBE (o bônus da primeira compra continua guardado).
       // Já tinha (dois presentes pagos ao mesmo tempo): o Pix já foi pago, então vai o valor do pacote em Onyra.
       if (jaComprouInicial(alvo)) {
         const conta = PREMIUM.pegar(alvo) ?? { gemas: 0 };
@@ -130,10 +134,10 @@ export function confirmarPagamento(topico: string, quem: string, agora = Date.no
       compradores.gravar(alvo, { ...(compradores.pegar(alvo) ?? { compras: 0 }), inicial: true });
       return { ok: true as const, p: PAGAMENTOS.gravar(topico, { ...p, status: "pago", por: quem, em: agora, onyra: 0 }) };
     }
-    const onyra = pac.onyra * (dobra(p) ? BONUS_DA_PRIMEIRA : 1);
+    const onyra = dobra(p) ? comBonusDaPrimeira(pac.onyra) : pac.onyra;
     const conta = PREMIUM.pegar(alvo) ?? { gemas: 0 };
     PREMIUM.gravar(alvo, { ...conta, gemas: conta.gemas + onyra });
-    // O dobro é da primeira compra para si: presente não gasta nem conta.
+    // O bônus é da primeira compra para si: presente não gasta nem conta.
     if (!p.para) { const antes = compradores.pegar(p.usuario) ?? { compras: 0 }; compradores.gravar(p.usuario, { ...antes, compras: antes.compras + 1 }); }
     const novo = PAGAMENTOS.gravar(topico, { ...p, status: "pago", por: quem, em: agora, onyra });
     return { ok: true as const, p: novo };
@@ -175,7 +179,7 @@ export async function telaDosPacotes(u: string, desconto = 0, para?: { id: strin
     }]),
     ...PACOTES.map((p) => ({
       valor: p.id, rotulo: `${p.onyra.toLocaleString("pt-BR")} Onyra por ${preco(p.valor)}`, emoji: "💎",
-      descricao: primeira ? `Primeira compra: vem ${(p.onyra * BONUS_DA_PRIMEIRA).toLocaleString("pt-BR")} Onyra` : mercadoPagoLigado() ? "Pix na hora" : "Pago por Pix",
+      descricao: primeira ? `Primeira compra: vem ${comBonusDaPrimeira(p.onyra).toLocaleString("pt-BR")} Onyra (${TEXTO_DO_BONUS})` : mercadoPagoLigado() ? "Pix na hora" : "Pago por Pix",
     })),
   ]);
   // 🎁 Presente: escolher a pessoa (menu de usuário) ou voltar a comprar para si.
@@ -187,7 +191,7 @@ export async function telaDosPacotes(u: string, desconto = 0, para?: { id: strin
     const buf = await vitrineDeOnyra(u, [], desconto, para?.id);
     return cartao("personagens", [
       imagem("attachment://onyra.webp", altDaVitrine()),
-      para ? aviso("info", `🎁 De presente para **${para.nome}**: o que você pagar cai na conta dela(e). Presente não vem em dobro.`) : null,
+      para ? aviso("info", `🎁 De presente para **${para.nome}**: o que você pagar cai na conta dela(e). Presente não tem o bônus da primeira compra.`) : null,
       texto("-# Onyra não vira Mi-Yens nem se transfere."),
       escolha,
       presente,
@@ -199,7 +203,7 @@ export async function telaDosPacotes(u: string, desconto = 0, para?: { id: strin
     titulo("💳", "Comprar Onyra", mercadoPagoLigado() ? "Pix na hora: a Onyra cai sozinha" : "Pagamento por Pix, conferido pela equipe", "brilho"),
     divisoria(),
     secao("💎", "Pacotes", lista(PACOTES.map((p) => `💎 **${p.onyra.toLocaleString("pt-BR")}** ・ **${p.preco}**`), "coracao")),
-    primeira ? aviso("info", `Primeira compra: a Onyra vem em **dobro** (×${BONUS_DA_PRIMEIRA}).`) : null,
+    primeira ? aviso("info", `Primeira compra: a Onyra vem com **${TEXTO_DO_BONUS}**.`) : null,
     texto(mercadoPagoLigado()
       ? "-# Escolha o pacote: o bot abre um tópico privado com um Pix só seu (QR e copia e cola, vale 30 min). Pagou, a Onyra cai sozinha em segundos. Onyra não vira dinheiro nem se transfere."
       : "-# Escolha o pacote: o bot abre um tópico privado com você e a equipe, com o Pix. Pague, mande o comprovante lá e a equipe credita. Onyra não vira dinheiro nem se transfere."),
@@ -207,7 +211,7 @@ export async function telaDosPacotes(u: string, desconto = 0, para?: { id: strin
   ], { efemera: true, modulo: "premium" });
 }
 
-/** A vitrine dos pacotes em imagem. `u` = tela pessoal (saldo e o dobro da 1ª compra); null = o painel do canal. */
+/** A vitrine dos pacotes em imagem. `u` = tela pessoal (saldo e o bônus da 1ª compra); null = o painel do canal. */
 export function vitrineDeOnyra(u: string | null, itens: readonly ItemDaOnyra[], desconto = 0, para?: string): Promise<Buffer> {
   const base = PACOTES[0].onyra / PACOTES[0].valor;
   const primeira = u && !para ? ehPrimeiraCompra(u) : false;
@@ -233,7 +237,7 @@ export const conteudoDoInicial = () => Object.entries(PACOTE_INICIAL.vales).map(
 /** Quanto o Pacote Inicial vale pelos preços da loja premium (💎 1.600 hoje). */
 export const valorDoInicialEmOnyra = () => Object.entries(PACOTE_INICIAL.vales).reduce((s, [k, q]) =>
   s + q * ((PRODUTOS as Record<string, { preco: number }>)[k]?.preco ?? ITENS_DA_LOJA[k] ?? 0), 0);
-export const altDaVitrine = () => `${PACOTE_INICIAL.nome} (uma vez só) por ${PACOTE_INICIAL.preco}: ${conteudoDoInicial()}. Pacotes de Onyra: ${PACOTES.map((p) => `${p.onyra} por ${p.preco}`).join(", ")}. A primeira compra vem em dobro.`;
+export const altDaVitrine = () => `${PACOTE_INICIAL.nome} (uma vez só) por ${PACOTE_INICIAL.preco}: ${conteudoDoInicial()}. Pacotes de Onyra: ${PACOTES.map((p) => `${p.onyra} por ${p.preco}`).join(", ")}. A primeira compra vem com ${TEXTO_DO_BONUS} de Onyra.`;
 const horaDeBrasilia = (ms: number) => new Date(ms).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
 const SITUACAO = { aberto: "⏳ Esperando o pagamento", pago: "✅ Pago e creditado", recusado: "✖️ Recusado", expirado: "⌛ Pix vencido" } as const;
@@ -249,7 +253,7 @@ async function cartaoDoTopico(topico: string, p: Pagamento, qr: Buffer | null): 
   const fechado = p.status !== "aberto";
   const copia = auto ? p.copiaECola : CONFIG.pegar("pix")?.copiaECola;
   try {
-    const credito = p.status === "pago" ? (p.onyra ?? pac.onyra) : pac.onyra * (dobra(p) ? BONUS_DA_PRIMEIRA : 1);
+    const credito = p.status === "pago" ? (p.onyra ?? pac.onyra) : (dobra(p) ? comBonusDaPrimeira(pac.onyra) : pac.onyra);
     const buf = await desenharPagamento({
       numero: topico.slice(-5), quem: p.para ? `${p.nome ?? "você"} ・ 🎁 presente para ${p.paraNome ?? "alguém"}` : p.nome ?? "você", onyra: pac.onyra, credito, preco: precoDo(p), status: p.status, auto,
       ...(pac.nome ? { nome: pac.nome, conteudo: conteudoDoInicial() } : {}), ...(p.desconto ? { desconto: p.desconto } : {}),
@@ -285,7 +289,7 @@ function cartaoDoTopicoEmTexto(topico: string, p: Pagamento, comPix: boolean): P
   const fechado = p.status !== "aberto";
   return cartao(tipoDoCartao(p), [
     titulo("💳", `Pagamento #${topico.slice(-5)}`, SITUACAO[p.status], "fita"),
-    texto(`<@${p.usuario}>, você pediu **${oQueVem(p)}** por **${precoDo(p)}**.${!pac.vales && dobra(p) && !fechado ? ` Como é a sua primeira compra, vem em dobro: **💎 ${(pac.onyra * BONUS_DA_PRIMEIRA).toLocaleString("pt-BR")}**.` : ""}`),
+    texto(`<@${p.usuario}>, você pediu **${oQueVem(p)}** por **${precoDo(p)}**.${!pac.vales && dobra(p) && !fechado ? ` Como é a sua primeira compra, vem com ${TEXTO_DO_BONUS}: **💎 ${comBonusDaPrimeira(pac.onyra).toLocaleString("pt-BR")}**.` : ""}`),
     !fechado && auto ? secao("📲", "Como pagar", lista([
       "No app do seu banco: **Pix → Ler QR code** ou **Pix copia e cola**, com o código abaixo",
       `O valor já vem certo: **${precoDo(p)}**`,

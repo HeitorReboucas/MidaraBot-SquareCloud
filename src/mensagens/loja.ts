@@ -7,7 +7,7 @@ import { AttachmentBuilder, ButtonStyle } from "discord.js";
 import { botao, cartao, divisoria, imagem, linha, rodape, secao, texto } from "../ui/container.ts";
 import { lista } from "../ui/enfeites.ts";
 import { itemPorId } from "../data/itens.ts";
-import { BONUS_DA_PRIMEIRA, PACOTES, altDaVitrine, vitrineDeOnyra } from "../sistemas/pagamentos.ts";
+import { PACOTES, TEXTO_DO_BONUS, altDaVitrine, vitrineDeOnyra } from "../sistemas/pagamentos.ts";
 import { ITENS_DA_LOJA, PRODUTOS } from "../sistemas/premium.ts";
 import type { ItemDaOnyra } from "../ui/loja-paga-imagem.ts";
 import { DESTINOS, PRECO_DO_PACOTE, PRECO_DO_ROLL, RARIDADES, ROLLS_NO_PACOTE } from "../data/destinos.ts";
@@ -68,7 +68,7 @@ export const LOJA: Record<string, Fixa> = {
     }
     return tela("personagens", ["💎", "Loja premium", "Onyra, a moeda que apoia o servidor", "brilho"], [
       secao("💳", "Pacotes de Onyra", lista(PACOTES.map((p) => `💎 **${n(p.onyra)}** ・ **${p.preco}**`), "coracao"),
-        `A primeira compra vem em dobro (×${BONUS_DA_PRIMEIRA}).`),
+        `A primeira compra vem com ${TEXTO_DO_BONUS} de Onyra.`),
       secao("🛍️", "O que a Onyra compra", lista(itens.map((i) => `${i.emoji} **${i.nome}** ・ 💎 ${n(i.preco)}: ${i.efeito}`), "fita")),
       texto("-# Onyra não vira Mi-Yens, não se transfere e não some no reset nem na troca de personagem."),
       menuDosDetalhes(),

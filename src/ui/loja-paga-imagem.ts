@@ -21,7 +21,7 @@ export interface PacoteNaVitrine {
   preco: string;
   /** Quanto de Onyra a mais por real que o menor pacote (0 no menor). */
   aMais: number;
-  /** Primeira compra desta pessoa: vem em dobro (só na tela pessoal). */
+  /** Primeira compra desta pessoa: vem com o bônus (só na tela pessoal). */
   dobro: boolean;
   /** O preço sem o desconto de booster (riscado), quando tem desconto. */
   precoAntes?: string;
@@ -55,7 +55,7 @@ export interface PagamentoNaTela {
   numero: string;
   quem: string;
   onyra: number;
-  /** O que cai (com o dobro da 1ª compra). */
+  /** O que cai (com o bônus da 1ª compra). */
   credito: number;
   preco: string;
   status: SituacaoDoPagamento;
@@ -164,7 +164,7 @@ export async function desenharVitrineDeOnyra(d: VitrineDeOnyra): Promise<Buffer>
     t.svg.push(brilho(cx + 40, y + 28, 7, "#FFFFFF", 0.95));
     await centro(t, n(p.onyra), 40, t.escuro, cx, y + 124, l - 24);
     await centro(t, "Onyra", 18, t.suave, cx, y + 172, l - 24);
-    if (p.dobro) await pilulaNoCentro(t, "🎁", `vem ${n(p.onyra * 2)}`, cx, y + 198, { tam: 15, altura: 28, fundo: "#FFF1D6", cor: "#9A6A12" });
+    if (p.dobro) await pilulaNoCentro(t, "🎁", `vem ${n(Math.round(p.onyra * d.bonusDaPrimeira))}`, cx, y + 198, { tam: 15, altura: 28, fundo: "#FFF1D6", cor: "#9A6A12" });
     else if (p.aMais > 0) await pilulaNoCentro(t, null, `+${n(p.aMais)}% de Onyra`, cx, y + 198, { tam: 15, altura: 28, fundo: "#E3F4E8", cor: VERDE });
     // O preço, em baixo (com desconto de booster: o de antes riscado em cima).
     if (p.precoAntes) await riscado(t, p.precoAntes, cx, y + a - 72);
@@ -181,7 +181,7 @@ export async function desenharVitrineDeOnyra(d: VitrineDeOnyra): Promise<Buffer>
   if (d.saldo === null || primeiraDaPessoa) {
     t.svg.push(`<rect x="${PAD}" y="${y}" width="${UTIL}" height="46" rx="23" fill="#FFF1D6" stroke="${OURO}" stroke-width="2" stroke-dasharray="8 6"/>`);
     await porIcone(t, "🎁", 30, PAD + 18, y + 8);
-    await escrever(t, primeiraDaPessoa ? `Seu primeiro pacote de Onyra vem em DOBRO (×${d.bonusDaPrimeira}): cai ${d.bonusDaPrimeira} vezes a Onyra.` : `O primeiro pacote de Onyra de cada pessoa vem em DOBRO (×${d.bonusDaPrimeira}).`, 20, "#8A5E10", PAD + 58, y + 11, UTIL - 80);
+    await escrever(t, primeiraDaPessoa ? `Seu primeiro pacote de Onyra vem com ${Math.round((d.bonusDaPrimeira - 1) * 100)}% A MAIS de Onyra.` : `O primeiro pacote de Onyra de cada pessoa vem com ${Math.round((d.bonusDaPrimeira - 1) * 100)}% A MAIS de Onyra.`, 20, "#8A5E10", PAD + 58, y + 11, UTIL - 80);
     y += 46 + 16;
   }
 
