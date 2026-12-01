@@ -112,12 +112,8 @@ export const FICHA_E_RACAS: Guia = {
       {
         emoji: "🎲",
         titulo: "Raças do sorteio",
-        texto: RACAS.map((r) => [
-          `${r.emoji} **${r.nome}** · ${chanceEmTexto(r)} de chance`,
-          `${r.destaque}.`,
-          `✅ ${r.vantagens.map((t) => `${t.nome} (${t.texto})`).join(" · ")} · ⚠️ ${r.desvantagem.nome} (${r.desvantagem.texto})`,
-          nota(`Início: ${nomes(r.inicial)} · potencial até ${ATRIBUTOS.map((x) => faixaDoPotencial(r.inicial[x.chave])[1]).join("/")} · idade ${faixaDeIdade(r)}${r.nota ? ` · ${r.nota}` : ""}`),
-        ].join("\n")).join("\n"),
+        texto: lista(RACAS.map((r) => `${r.emoji} **${r.nome}** · ${chanceEmTexto(r)}`)) + "\n" +
+          nota("A história, os traços e os números de cada raça (início, teto, idade) ficam num guia só: 🧬 Raças: história e traços."),
       },
       {
         emoji: "🔞",
@@ -183,6 +179,7 @@ export const RACAS_GUIA: Guia = {
           `🏙️ ${r.lore.noJapao}`,
           `👀 ${r.lore.aparencia}`,
           lista([...r.vantagens.map((t) => `✅ ${t.emoji} **${t.nome}**: ${t.texto}`), `⚠️ ${r.desvantagem.emoji} **${r.desvantagem.nome}**: ${r.desvantagem.texto}`]),
+          nota(`Início: ${ATRIBUTOS.map((x) => `${x.emoji} ${r.inicial[x.chave]}`).join(" · ")} · potencial até ${ATRIBUTOS.map((x) => faixaDoPotencial(r.inicial[x.chave])[1]).join("/")} · idade ${faixaDeIdade(r)}${r.nota ? ` · ${r.nota}` : ""}`),
           nota(`Ideias de RP: ${r.lore.ganchos.join(" · ")}`),
         ].join("\n"),
       })),

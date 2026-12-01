@@ -82,9 +82,20 @@ export function painelDaFicha(ctx: Ctx): Payload {
   ], { banner: "fichas" });
 }
 
-/** Tabela das raças (efêmera, botão do painel): cada raça com o ícone grande dela. */
+/**
+ * 🧬 Raças e atributos (efêmera, botão do painel): a VITRINE das 6 em imagem, a mesma da etapa 🎲 da ficha (pedido do dono,
+ * 01/12/2026: uma versão só; a lista em texto repetia as cartinhas). Se o desenho falhar, a lista em texto de antes.
+ */
 export async function telaDasRacas(): Promise<Payload> {
   const a = anexos();
+  const vitrine = await desenhoOuNada(() => imagemDaVitrine(COR.personagens), a, "racas.webp");
+  if (vitrine) {
+    return cartao("personagens", [
+      imagem(vitrine, RACAS.map((r) => `${r.nome}: ${chanceEmTexto(r)}`).join(", ")),
+      texto(lista(ATRIBUTOS.map((at) => `${at.emoji} **${at.nome}**: ${at.resumo}`), "coracao") +
+        `\n-# Cada atributo **começa** no valor da raça; o **potencial** (sorteado, do inicial até ${POTENCIAL_X.toLocaleString("pt-BR")}×) é até onde ele chega. A história, os traços e os números de cada raça: /guia → 🧬 Raças.`),
+    ], { anexos: a.lista, efemera: true });
+  }
   const filhos: Filho[] = [
     tituloComIcone(await a.icone("🧬"), "🧬", "Raças e atributos", "A raça é sorteada uma vez só", "fita"),
     texto(lista(ATRIBUTOS.map((at) => `${at.emoji} **${at.nome}** — ${at.resumo}`), "coracao") +
@@ -152,9 +163,13 @@ export async function blocosDaFicha(d: Partial<DadosDoPersonagem>, a: Anexos, { 
 }
 
 /** "Minha ficha" (efêmera). */
+/**
+ * 📋 Minha ficha: a MESMA folha em imagem do ✅・aprovação-de-fichas (pedido do dono, 01/12/2026: uma versão só; a ficha em texto
+ * saiu daqui e fica só de reserva, se o desenho falhar), com personalidade e história em texto embaixo.
+ */
 export async function telaMinhaFicha(f: Ficha): Promise<Payload> {
   const a = anexos();
-  const blocos = await blocosDaFicha(f, a);
+  const blocos = (await folhaDaFicha(f, a)) ?? await blocosDaFicha(f, a);
   return cartao("personagens", [
     ...blocos,
     f.aparenciaLiberada && divisoria(),
@@ -169,24 +184,28 @@ export async function telaMinhaFicha(f: Ficha): Promise<Payload> {
  * pedido do dono, 27/11/2026) e só personalidade e história ficam em texto. Imagem que falha volta ao texto.
  * `pais`: ficha de filho (troca de personagem), para o "Filho(a) de X & Y".
  */
-export async function cartaoDaFichaAprovada(f: Ficha, pais: readonly [string, string] | null = null): Promise<Payload> {
-  const a = anexos();
-  const cidade = cidadePorChave(f.cidade);
+/** A folha da ficha aprovada em imagem (tipo "arquivo", carimbo APROVADA) + personalidade e história em texto. null = o desenho falhou. */
+async function folhaDaFicha(f: Ficha, a: Anexos, pais: readonly [string, string] | null = null): Promise<Filho[] | null> {
   const dados = dadosDaAnalise(f, "arquivo", { decisao: { tipo: "aprovada", por: f.aprovadaPor }, pais }, COR.sucesso, []);
   const doc = await desenharAnalise(dados).catch((e) => {
     console.error("Imagem da ficha aprovada:", e);
     return null;
   });
-  const docUrl = doc ? a.incluir({ arquivo: new AttachmentBuilder(doc, { name: "ficha.webp" }), url: "attachment://ficha.webp" }) : null;
-  const blocos: Filho[] = docUrl
-    ? [
-        imagem(docUrl, descricaoDaAnalise(dados)),
-        divisoria(),
-        secao("💭", "Personalidade", f.personalidade ? cortar(f.personalidade, 1000) : "—"),
-        divisoria(),
-        secao("📜", "História", f.historia ? cortar(f.historia, 2000) : "—"),
-      ]
-    : await blocosDaFicha(f, a, { curto: true });
+  const url = doc ? a.incluir({ arquivo: new AttachmentBuilder(doc, { name: "ficha.webp" }), url: "attachment://ficha.webp" }) : null;
+  if (!url) return null;
+  return [
+    imagem(url, descricaoDaAnalise(dados)),
+    divisoria(),
+    secao("💭", "Personalidade", f.personalidade ? cortar(f.personalidade, 1000) : "—"),
+    divisoria(),
+    secao("📜", "História", f.historia ? cortar(f.historia, 2000) : "—"),
+  ];
+}
+
+export async function cartaoDaFichaAprovada(f: Ficha, pais: readonly [string, string] | null = null): Promise<Payload> {
+  const a = anexos();
+  const cidade = cidadePorChave(f.cidade);
+  const blocos: Filho[] = (await folhaDaFicha(f, a, pais)) ?? await blocosDaFicha(f, a, { curto: true });
   return cartao("sucesso", [
     texto(`✅ **Ficha aprovada** ・ ${cidade.emoji} ${f.nome} agora mora em **${cidade.nome}**! Deem as boas-vindas a <@${f.usuario}> ${kaomoji("animado", f.usuario)}`),
     divisoria(),

@@ -255,6 +255,14 @@ async function telaJanela(u: string, cor: number, chegou?: { destino: ChaveCidad
   const l = localDe(u);
   const v = chegou ? null : l.viagem;
   if (!chegou && !v) return cartao(cor, [aviso("info", `Você não está viajando: ${ondeEsta(u)}.`)], { efemera: true, modulo: "viagem" });
+  // Com o 🚆 chat da viagem aberto, a janela é a de LÁ (para todos do tópico): aqui só o caminho até ela, sem uma 2ª cópia do GIF
+  // (pedido do dono, 01/12/2026: uma versão só).
+  if (v && chat) {
+    return cartao(cor, [
+      texto(`🪟 **A janela está no chat da viagem:** <#${chat}>\n-# Indo para **${nomeDaCidade(v.destino)}** ・ chega <t:${Math.ceil(v.chega / 1000)}:R>. Cada 🪟 Olhar pela janela manda uma nova para todos de lá.`),
+      linha(botaoDaJanela()),
+    ], { efemera: true, modulo: "viagem" });
+  }
   const origem = chegou?.origem ?? l.cidade;
   const destino = chegou?.destino ?? v!.destino;
   const meio = chegou?.meio ?? v!.meio;

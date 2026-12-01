@@ -107,12 +107,10 @@ function empregoEmTexto(u: string, vaga: Vaga): { emoji: string; texto: string }
 
 function experienciaDe(u: string): Vitrine["experiencia"] {
   const p = progressoDe(u);
-  const { nivel, noNivel, precisa } = nivelDe(p.xp);
-  const t = tituloDe(nivel);
   const empregos = (["principal", "meio"] as const).map((v) => empregoEmTexto(u, v)).filter((x) => x !== null);
   const cursando = matriculaAtiva(u);
   return {
-    nivel, titulo: t.nome, emojiDoTitulo: t.emoji, xp: `${num(p.xp)} XP acumulado`, noNivel, precisa, maximo: nivel === NIVEL_MAX,
+    xp: `${num(p.xp)} XP acumulado`,
     xpProfissional: num(CARREIRAS.pegar(u)?.xp ?? 0),
     empregos: empregos.length ? empregos : [{ emoji: "💼", texto: "Sem emprego agora: vagas no MiJobs" }],
     estudos: [textoDosDiplomas(u) ?? "Nenhum diploma ainda", cursando ? `cursando ${cursoPorId(cursando.curso)!.nome}` : null].filter(Boolean).join(" ・ "),
@@ -156,7 +154,7 @@ function vitrineEmTexto(v: Vitrine): string {
     v.dinheiro.map((d) => `${d.rotulo}: ${d.valor}`).join(", ") + ".",
     `Imóveis: ${v.imoveis.length ? v.imoveis.map((i) => `${i.titulo} (${i.selo.texto})`).join(", ") : "nenhum"}.`,
     `Garagem: ${v.veiculos.length ? v.veiculos.map((x) => `${x.nome}${x.parado ? " (parado)" : ""}`).join(", ") : "nenhum"}.`,
-    `Nível ${e.nivel} (${e.titulo}), ${e.xp}, XP profissional ${e.xpProfissional}.`,
+    `${e.xp}, XP profissional ${e.xpProfissional}.`,
   ].filter(Boolean).join(" ").slice(0, 1000);
 }
 

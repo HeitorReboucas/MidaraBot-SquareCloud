@@ -270,8 +270,8 @@ export function patrimonio(n: number, cor: number): Promise<Buffer> {
     dinheiro: [{ emoji: "👛", rotulo: "Carteira", valor: p.dinheiro[0] }, { emoji: "🏦", rotulo: "Conta", valor: p.dinheiro[1] }, { emoji: "📈", rotulo: "Investido", valor: p.dinheiro[2] }],
     imoveis: p.imoveis, veiculos: p.veiculos,
     experiencia: {
-      nivel: p.nivel, titulo: p.titulo[1], emojiDoTitulo: p.titulo[0], xp: `${(p.nivel * p.nivel * 50).toLocaleString("pt-BR")} XP acumulado`,
-      noNivel: p.xp, precisa: (p.nivel + 1) * 100, maximo: false, xpProfissional: (p.nivel * 30).toLocaleString("pt-BR"),
+      xp: `${(p.nivel * p.nivel * 50).toLocaleString("pt-BR")} XP acumulado`,
+      xpProfissional: (p.nivel * 30).toLocaleString("pt-BR"),
       empregos: [{ emoji: "☕", texto: `Barista em Cafeteria Sakura ・ ${p.nivel * 3} turno(s)` }],
       estudos: p.nivel >= 20 ? "Técnico Geral 3 ・ cursando Faculdade de Exatas" : p.nivel >= 10 ? "cursando Técnico Geral 2" : "Nenhum diploma ainda",
     },

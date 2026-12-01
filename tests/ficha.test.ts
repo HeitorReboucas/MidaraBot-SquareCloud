@@ -150,7 +150,9 @@ const ctx = { c: () => "<#1>", r: () => "<@&1>" };
 test("toda tela da ficha é um container dentro dos limites (com textos no máximo)", async () => {
   await conferir("painel", painelDaFicha(ctx));
   const racas = await conferir("raças", telaDasRacas());
-  assert.equal(comImagemADireita(racas), RACAS.length + 1, "cada raça e o título com ícone grande");
+  // As raças são a VITRINE em imagem (a mesma da etapa 🎲; uma versão só, pedido do dono, 01/12/2026).
+  const galerias = (racas.components[0]!.toJSON().components as { type: number }[]).filter((c) => c.type === 12).length;
+  assert.equal(galerias, 1, "a vitrine das raças em imagem");
   // Um campo de cada etapa: tirando ele, a tela mostra aquela etapa.
   const campoDa = { nome: "nome", genero: "genero", origem: "origem", aparencia: "aparencia", textos: "personalidade", cidade: "cidade", raca: "raca", idade: "idade", atributos: "atributos", destino: "destino", dotes: "dotes" } as const;
   for (const e of ETAPAS) {

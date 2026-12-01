@@ -83,30 +83,12 @@ function linhaDaEmpresa(u: string, e: Empresa) {
   };
 }
 
-async function telaJobs(u: string, cor: number, recado?: Recado): Promise<Payload> {
+/**
+ * 💼 MiJobs sem emprego: UMA tela (pedido do dono, 01/12/2026: a inicial era só o começo da "Ver todas as vagas"). Todas as vagas,
+ * as que você já pode primeiro (com contorno) e depois pelo salário, o menu que abre o cartaz, a rolagem e como funciona.
+ */
+async function telaJobs(u: string, cor: number, recado?: Recado, inicio = 0): Promise<Payload> {
   const celular = temCelular(u);
-  const abertas = EMPRESAS.filter((e) => podeContratar(u, e, vagaNova(u)).ok).sort((a, b) => cargosDe(b)[0]!.salario - cargosDe(a)[0]!.salario);
-  const janela = linhasDaLista({ resumo: true, rotulo: true });
-  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiJobs", emoji: "💼" }, "O que você quer fazer da vida?", {
-    resumo: [{ rotulo: "Vagas para você", valor: String(abertas.length) }, { rotulo: "Empresas", valor: String(EMPRESAS.length) }],
-    rotulo: "Onde você já pode entrar (o salário é por turno)",
-    linhas: abertas.slice(0, janela).map((e) => linhaDaEmpresa(u, e)),
-    vazio: { emoji: "💼", frase: "Ainda nenhuma vaga com os seus requisitos. Faça RP para subir de nível e veja todas as vagas." },
-  });
-  return cartao(cor, [
-    imagem("attachment://app.png", "MiJobs"),
-    recado ? aviso(recado.tipo, recado.frase) : null,
-    texto([
-      `🎤 Para entrar, passe na **entrevista** (o minigame da empresa, 1 tentativa por dia em cada) ・ 🕐 **Bata o ponto** e faça RP no lugar do trabalho: com **${minimoDoTurno("principal", u)}** caracteres, o turno vale e o salário cai na conta.`,
-      `-# A promoção vem sozinha ・ até dois empregos (o segundo de meio período: metade do salário, ${minimoDoTurno("meio", u)} caracteres) ・ 14 dias sem turno e a vaga volta a abrir`,
-    ].join("\n")),
-    estudando(u) ? texto(`-# 🎓 ${linhaDosEstudos(u)} ・ estudante trabalha só de meio período`) : null,
-    !celular ? texto("-# O MiJobs é um app: com um 📱 celular na mochila, as vagas aparecem aqui.") : null,
-    navegacao(null, botao({ id: "trab:vagas", rotulo: "Ver todas as vagas", emoji: "📋", estilo: ButtonStyle.Primary, desativado: !celular }), botaoEstudos()),
-  ], { anexos: png(img), efemera: true, modulo: "sistema" });
-}
-
-async function telaVagas(u: string, cor: number, inicio = 0): Promise<Payload> {
   const opcoes = (lista: Empresa[]) => lista.map((e) => {
     const ok = podeContratar(u, e, vagaNova(u)).ok;
     const at = ATRIBUTOS.find((x) => x.chave === e.atributo)!;
@@ -116,24 +98,38 @@ async function telaVagas(u: string, cor: number, inicio = 0): Promise<Payload> {
     };
   });
   // Primeiro as que você já pode, depois pelo salário.
-  const todas = [...EMPRESAS].sort((a, b) => Number(podeContratar(u, b, vagaNova(u)).ok) - Number(podeContratar(u, a, vagaNova(u)).ok) || cargosDe(b)[0]!.salario - cargosDe(a)[0]!.salario);
+  const pode = (e: Empresa) => podeContratar(u, e, vagaNova(u)).ok;
+  const todas = [...EMPRESAS].sort((a, b) => Number(pode(b)) - Number(pode(a)) || cargosDe(b)[0]!.salario - cargosDe(a)[0]!.salario);
+  const abertas = todas.filter(pode).length;
   const janela = linhasDaLista({ rotulo: true, frase: true });
   const i = inicioValido(inicio, todas.length, janela);
   const meio = vagaNova(u) === "meio";
-  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiJobs", emoji: "📋" }, meio ? "Vagas de meio período" : "Vagas abertas", {
-    frase: meio ? `Seu segundo emprego: metade do salário, turno de ${minimoDoTurno("meio", u)} caracteres e no máximo o 2º cargo.` : "Contorno: você já cumpre os requisitos. Escolha no menu para ver o cartaz.",
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiJobs", emoji: "💼" }, meio ? "Vagas de meio período" : "O que você quer fazer da vida?", {
+    frase: meio
+      ? `Seu segundo emprego: metade do salário, turno de ${minimoDoTurno("meio", u)} caracteres e no máximo o 2º cargo.`
+      : `${abertas ? `${abertas} vaga(s) para você agora (com contorno)` : "Ainda nenhuma vaga com os seus requisitos: faça RP para subir de nível"}. O salário é por turno.`,
     rotulo: `Empresas ・ ${i + 1}-${Math.min(todas.length, i + janela)} de ${todas.length}`,
     linhas: todas.slice(i, i + janela).map((e) => linhaDaEmpresa(u, e)),
     posicao: { inicio: i, total: todas.length },
   });
   return cartao(cor, [
-    imagem("attachment://app.png", "Vagas do MiJobs"),
+    imagem("attachment://app.png", "MiJobs"),
+    recado ? aviso(recado.tipo, recado.frase) : null,
+    texto([
+      `🎤 Para entrar, passe na **entrevista** (o minigame da empresa, 1 tentativa por dia em cada) ・ 🕐 **Bata o ponto** e faça RP no lugar do trabalho: com **${minimoDoTurno("principal", u)}** caracteres, o turno vale e o salário cai na conta.`,
+      `-# A promoção vem sozinha ・ até dois empregos (o segundo de meio período: metade do salário, ${minimoDoTurno("meio", u)} caracteres) ・ 14 dias sem turno e a vaga volta a abrir`,
+    ].join("\n")),
+    estudando(u) ? texto(`-# 🎓 ${linhaDosEstudos(u)} ・ estudante trabalha só de meio período`) : null,
+    !celular ? texto("-# O MiJobs é um app: com um 📱 celular na mochila, dá para abrir o cartaz de cada vaga.") : null,
     // Em grupos de até 25 (o teto de um menu do Discord).
-    ...gruposDeEmpresas().map((g) => menu(`trab:empresa:${g.id}`, g.rotulo, opcoes(g.lista))),
+    ...(celular ? gruposDeEmpresas().map((g) => menu(`trab:empresa:${g.id}`, g.rotulo, opcoes(g.lista))) : []),
     rolagem("trab:vagas", i, todas.length, janela, Math.max(1, janela - 2)),
-    navegacao({ id: "trab:jobs", rotulo: "Voltar" }),
+    navegacao(null, botaoEstudos()),
   ], { anexos: png(img), efemera: true, modulo: "sistema" });
 }
+
+/** A rolagem da lista (`trab:vagas:<início>`) é a mesma tela. */
+const telaVagas = (u: string, cor: number, inicio = 0) => telaJobs(u, cor, undefined, inicio);
 
 async function telaVaga(u: string, e: Empresa, cor: number): Promise<Payload> {
   const cargos = cargosDe(e);

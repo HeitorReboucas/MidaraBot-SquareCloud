@@ -3,7 +3,8 @@
 //   - 🏠 Imóveis: um cartão por moradia (arte do tipo, cidade, os ícones dos cômodos, valor e um selo: Dono,
 //     Morador, Hóspede, IPTU atrasado, Sem luz);
 //   - 🚗 Garagem: um cartão por veículo (arte do modelo, valor, lugares, manutenção, selo Parado);
-//   - 🌟 Experiência: nível num medalhão, título, barra de XP, XP profissional, empregos e estudos.
+//   - 🌟 Experiência: XP acumulado, XP profissional, os empregos (com o tempo de experiência) e os estudos. Nível, título e a
+//     barra de XP ficam só no /perfil (pedido do dono, 01/12/2026: uma versão só).
 // O FUNDO é a melhor moradia onde o personagem vive (dono ou morador): sem casa, a rua ao anoitecer; apartamento,
 // papel de parede listrado; casa, o jardim; mansão, salão vinho com dourado. Subir de vida aparece na tela.
 // A cor do cargo fica nas abas das seções, nos selos e nas barras.
@@ -43,13 +44,7 @@ export interface Vitrine {
   imoveis: readonly ImovelNaVitrine[];
   veiculos: readonly VeiculoNaVitrine[];
   experiencia: {
-    nivel: number;
-    titulo: string;
-    emojiDoTitulo: string;
     xp: string;
-    noNivel: number;
-    precisa: number;
-    maximo: boolean;
     xpProfissional: string;
     empregos: readonly { emoji: string; texto: string }[];
     estudos: string;
@@ -259,35 +254,16 @@ export async function desenharVitrine(corNumero: number, v: Vitrine): Promise<Bu
 
   // 🌟 Experiência.
   const e = v.experiencia;
-  // Linhas: barra (até 98), XP profissional, cada emprego e os estudos, 30 cada.
-  const hE = PAD_PAINEL * 2 + Math.max(140, 98 + 30 * (2 + e.empregos.length));
+  // Uma linha de 34 para cada: XP acumulado, XP profissional, cada emprego e os estudos.
+  const hE = PAD_PAINEL * 2 + 34 * (3 + e.empregos.length) - 8;
   const ye = await secao(t, "🌟", "Experiência", y, hE);
-  const mx = PAD + PAD_PAINEL + 66;
-  const my = ye + 70;
-  t.svg.push(`<circle cx="${mx}" cy="${my}" r="64" fill="${cor}"/><circle cx="${mx}" cy="${my}" r="54" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-dasharray="6 5"/>`);
-  const rn = await texto("NÍVEL", 13, "#FFFFFF", 2);
-  t.pecas.push({ input: rn.input, left: Math.round(mx - rn.w / 2), top: my - 34 });
-  const nn = await texto(String(e.nivel), 44, "#FFFFFF");
-  t.pecas.push({ input: nn.input, left: Math.round(mx - nn.w / 2), top: Math.round(my - 14) });
-  const ex = PAD + PAD_PAINEL + 152;
+  const ex = PAD + PAD_PAINEL + 8;
   const el = L - PAD - PAD_PAINEL - ex;
-  await porIcone(t, e.emojiDoTitulo, 30, ex, ye + 4);
-  await escrever(t, e.titulo, 24, t.escuro, ex + 38, ye + 6, el - 260);
-  await escreverDireita(t, e.xp, 16, t.suave, ex + el, ye + 12);
-  const fr = e.maximo ? 1 : Math.min(1, e.noNivel / Math.max(1, e.precisa));
-  t.svg.push(`<rect x="${ex}" y="${ye + 46}" width="${el}" height="16" rx="8" fill="${tom(cor, 0.78)}"/><rect x="${ex}" y="${ye + 46}" width="${Math.max(16, el * fr)}" height="16" rx="8" fill="${cor}"/>`);
-  await escrever(t, e.maximo ? "Nível máximo!" : `${e.noNivel.toLocaleString("pt-BR")} / ${e.precisa.toLocaleString("pt-BR")} XP para o próximo`, 15, t.suave, ex, ye + 68, el);
-  let yl = ye + 98;
-  await porIcone(t, "💼", 24, ex, yl);
-  await escrever(t, `XP profissional: ${e.xpProfissional}`, 17, t.escuro, ex + 32, yl + 2, el - 32);
-  yl += 30;
-  for (const emp of e.empregos) {
-    await porIcone(t, emp.emoji, 24, ex, yl);
-    await escrever(t, emp.texto, 17, t.escuro, ex + 32, yl + 2, el - 32);
-    yl += 30;
+  const linhas: [string, string][] = [["🌟", e.xp], ["💼", `XP profissional: ${e.xpProfissional}`], ...e.empregos.map((x): [string, string] => [x.emoji, x.texto]), ["🎓", e.estudos]];
+  for (const [n, [emoji, frase]] of linhas.entries()) {
+    await porIcone(t, emoji, 26, ex, ye + 4 + n * 34);
+    await escrever(t, frase, 18, t.escuro, ex + 36, ye + 7 + n * 34, el - 36);
   }
-  await porIcone(t, "🎓", 24, ex, yl);
-  await escrever(t, e.estudos, 17, t.escuro, ex + 32, yl + 2, el - 32);
   y += 44 + hE + PAD;
 
   const A = Math.round(y);

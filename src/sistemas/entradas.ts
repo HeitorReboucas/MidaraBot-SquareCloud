@@ -13,6 +13,7 @@
 // Bots não ganham cartão. Precisa da intent GuildMembers (Server Members Intent, ligada no Developer Portal) e do
 // partial GuildMember (quem saiu sem estar no cache chega incompleto, mas com o usuário).
 
+import { passosDoComeco } from "../mensagens/primeiros-passos.ts";
 import { AttachmentBuilder, ButtonStyle, escapeMarkdown, type Guild, type GuildMember, type PartialGuildMember } from "discord.js";
 import { colecao } from "../data/banco.ts";
 import { lerEstado } from "../data/estado.ts";
@@ -107,12 +108,8 @@ function textoDaChegada(m: DadosDaChegada): string {
   return `<@${m.id}> acabou de descer do trem e chegou à cidade ${kaomoji("animado", m.id)}\nQue bom ter você aqui: a sua história começa agora ♡`;
 }
 
-const passos = () => secao("🗺️", "Primeiros passos", galhos([
-  `Leia as ${canal("regras")}`,
-  `Passeie pelo ${canal("guia")}`,
-  `Diga oi em ${canal("apresentacoes")}`,
-  `Crie seu personagem em ${canal("fichas")}`,
-]));
+// A MESMA lista do boas-vindas e do guia do servidor (mensagens/primeiros-passos.ts).
+const passos = () => secao("🗺️", "Primeiros passos", galhos(passosDoComeco(canal)));
 
 /** Cartão de boas-vindas: a imagem da plataforma; se o desenho falhar, o cartão de texto. */
 export async function cartaoDeEntrada(m: DadosDaChegada): Promise<Payload> {

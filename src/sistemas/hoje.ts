@@ -34,7 +34,7 @@ import {
   podeTrocarMissao, sorteioDasMissoes, trocarMissao, trocarSorteio, type MissaoAgora, type Pode,
 } from "./missoes.ts";
 import { somarOnyra } from "./onyra.ts";
-import { consumiveisDe, consumirUm, ienes, mochilaDe } from "./mochila.ts";
+import { consumiveisDe, consumirUm, ienes, mochilaDe, resultadoDoConsumo, type Consumido } from "./mochila.ts";
 import { fatorDoImpulso } from "./impulsos.ts";
 import { MORADIAS_, moraEm } from "./moradia.ts";
 import { necessidadesDe } from "./necessidades.ts";
@@ -183,7 +183,7 @@ export async function telaGrupoDeConquistas(u: string, cor: number, n: number, o
 }
 
 /** 🍙 Consumo rápido: o item da mochila que mais repõe a necessidade mais baixa (fome ou sede). */
-export function comerRapido(u: string): Recado {
+export function comerRapido(u: string): Recado & { consumido?: Extract<Consumido, { ok: true }> } {
   const n = necessidadesDe(u);
   const campo = n.sede < n.fome ? "sede" : "fome";
   if (n[campo] >= 90) return { tipo: "info", frase: "Você está bem alimentado(a) e hidratado(a)." };
@@ -193,7 +193,7 @@ export function comerRapido(u: string): Recado {
     .sort((a, b) => (b.c[campo] ?? 0) - (a.c[campo] ?? 0))[0];
   if (!melhor) return { tipo: "erro", frase: `Nada na mochila que mate a ${campo}. Passe numa loja!` };
   const r = consumirUm(u, melhor.x.nome);
-  return r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro };
+  return r.ok ? { tipo: "sucesso", frase: r.frase, consumido: r } : { tipo: "erro", frase: r.erro };
 }
 
 /** Paga o resgate: XP no progresso e Mi-Yens da reserva (se a reserva tiver). */
@@ -273,7 +273,18 @@ export async function tratarHoje(i: Interaction): Promise<boolean> {
   let recado: Recado | undefined;
   if (acao === "conquistas") return void (await i.editReply(edicao(await telaConquistas(u, cor, o)))), true;
   if (acao === "grupo" && i.isStringSelectMenu()) return void (await i.editReply(edicao(await telaGrupoDeConquistas(u, cor, Number(i.values[0]), o)))), true;
-  if (acao === "comer") recado = comerRapido(u);
+  if (acao === "comer") {
+    // O resultado é a MESMA imagem do 🍽️ Consumir da mochila (antes → depois; pedido do dono, 01/12/2026: uma versão só), com ↩️ Hoje.
+    const r = comerRapido(u);
+    const feito = r.consumido ? await resultadoDoConsumo(u, r.consumido, cor) : null;
+    if (feito && "consumo" in feito) {
+      return void (await i.editReply(edicao(cartao(cor, [
+        imagem(feito.consumo.url, feito.consumo.alt),
+        linha(botao({ id: `hoje:ver:${o}`, rotulo: "Hoje", emoji: "↩️" })),
+      ], { anexos: [feito.consumo.arquivo], efemera: true, modulo: "perfil" })))), true;
+    }
+    recado = r;
+  }
   else if (acao === "resgatar") {
     const antes = nivelDe(progressoDe(u).xp).nivel;
     recado = resgatar(u, a1, a2);

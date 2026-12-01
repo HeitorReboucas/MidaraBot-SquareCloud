@@ -130,7 +130,7 @@ Já funcionam (24/11/2026):
   botões 🎒 Mochila e 💎 **Patrimônio** (`src/sistemas/patrimonio.ts`, pedido do dono 26/11/2026: a mochila é o que o
   personagem CARREGA; o patrimônio é o resto: 💴 carteira, conta e investido (conta e investido só o dono vê, e o total
   estimado), 🏠 imóveis (moradias, onde é morador, quarto do hotel), 🚗 veículos (guardados como item, mas **fora das telas
-  da mochila**) e 🌟 experiência (nível, XP acumulado, XP profissional, empregos). A tela é uma **imagem de vitrine**
+  da mochila**) e 🌟 experiência (XP acumulado, XP profissional, empregos e estudos; o nível fica no /perfil). A tela é uma **imagem de vitrine**
   (`src/ui/patrimonio-imagem.ts`, pedido do dono 26/11/2026): caixinhas do dinheiro, cartões dos imóveis (ícones dos
   cômodos, selo Dono/Morador/Hóspede/Sem luz), cartões da garagem com a arte do modelo e a faixa de experiência; o **fundo
   é a melhor moradia onde vive** (`fundoDoPatrimonio`: rua ao anoitecer, apartamento, jardim da casa, salão da mansão); imóvel e veículo valem o preço de
@@ -731,7 +731,7 @@ Já funcionam (24/11/2026):
   com combate/poderes. `/perfil` → 🌠 Destino (quem visita vê a carta) e 🧩 Dotes; `/premium` → 🌠 Destinos. `/admin destino
   ver|definir|dar-roll|fragmentos|zerar-pity|dar-dote|tirar-dote|dar-escolha|slot`. **🗄️ Slot de Destino** (pedido do dono, 30/11/2026;
   `PRECO_DO_SLOT` 💎 800, compra única da CONTA): guarda um 2º Destino SEM efeito (`guardado`); no roll, "guardar o novo" (g) ou "novo +
-  guardar o atual" (s); 🔁 troca com o ativo 1 vez por dia, pelo botão da tela 🌠 Destinos (no lugar do comprar) ou em 📜 Meu Destino (`TROCA_DO_SLOT_MS`, não no meio de turno/aula/minigame/viagem), levando
+  guardar o atual" (s); 🔁 troca com o ativo 1 vez por dia, só pelo botão da tela 🌠 Destinos (no lugar do comprar; o 📜 Meu Destino só aponta para lá) (`TROCA_DO_SLOT_MS`, não no meio de turno/aula/minigame/viagem), levando
   recarga, profecias e joia. Os 🔹 Fragmentos aparecem em texto na vitrine (quanto tem, quanto falta, de onde vêm). Botões com preço em
   Onyra usam o ÍCONE da Onyra (o 💎 vira `rp_onyra`; rótulo de botão não mostra emoji próprio, então o número vai sem 💎). Guias 🌠 e 🧩 no grupo Personagem (o menu do `/guia`
   virou dois quando passou de 25 guias).
@@ -998,7 +998,11 @@ mantém permanente". Vale para a troca de personagem e para o reset (os dois pas
 - **Tela inicial de app é UMA**: com o ❓ Como funciona venha de onde vier (`comAtalhoDoGuia` dentro de `telaBanco`, `telaHome`,
   `telaDoTrabalho`, `telaApp`, `telaMapa`); a linha da navegação (↩️ Voltar 🏠 Início) é sempre a de baixo.
 - **Uma versão de cada coisa**: antes de criar uma tela, veja se a coisa já tem uma e melhore essa; a versão pior sai (foi assim com os
-  detalhes da loja premium, a central do /premium, o painel em texto da moradia e o catálogo dentro da vitrine de pacotes).
+  detalhes da loja premium, a central do /premium, o painel em texto da moradia e o catálogo dentro da vitrine de pacotes; e em
+  01/12/2026: 🧬 Raças do painel de fichas = a vitrine em imagem; 📋 Minha ficha = a folha da ficha aprovada (`folhaDaFicha`); barras do
+  corpo só no /perfil (saíram da mochila); o 🌟 do patrimônio sem nível/título/barra; 🍙 Consumo rápido = a imagem do Consumir; a 🪟
+  janela só no chat da viagem quando ele existe; `servicosDoLugar` do MiMap com tudo do cartão fixado; MiJobs numa tela só (as vagas);
+  🗄️ Slot só na tela 🌠 Destinos; "Primeiros passos" numa lista só, `passosDoComeco` em `mensagens/primeiros-passos.ts`).
 
 ## Trailer das atualizações
 

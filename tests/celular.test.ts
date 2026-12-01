@@ -318,7 +318,7 @@ test("📖 Guia das cidades: todo lugar tem seção, a página do lugar sai em p
   const servicos = (slug: string) => G.servicosDoLugar(tokyo, tokyo.lugares.find((l) => l.slug === slug)!).map((s) => s.emoji);
   assert.deepEqual(servicos("estação-de-shibuya"), ["🎫", "💼"], "a estação não é loja: o Passe é na bilheteria");
   assert.deepEqual(servicos("shopping-hoshizora").slice(0, 1), ["🛒"]);
-  assert.deepEqual(servicos("bar-midnight-rose"), ["💼", "🍸"], "o bar é emprego e lazer");
+  assert.deepEqual(servicos("bar-midnight-rose"), ["🌙", "💼", "🍸"], "o bar é lazer (a noite), emprego e 20+");
   assert.deepEqual(servicos("cruzamento-de-shibuya"), ["🌸"]);
   const lugar = await sharp(await desenharLugar(0xd9659f, "21:45", {
     emoji: "🚉", titulo: "Estação de Shibuya", jp: "渋谷駅", cidade: "Tokyo", secao: "Serviços", topico: "O ponto de encontro.",

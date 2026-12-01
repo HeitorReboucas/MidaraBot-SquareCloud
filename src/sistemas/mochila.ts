@@ -436,11 +436,10 @@ export async function telaMochila(
       tituloComIcone(await retratoDe(a, f.usuario, EMOJI_MOCHILA), v.emoji, v.nome, resumo, "fita",
         `${EMOJI_DINHEIRO} **${MOEDA}:** ${ienes(dinheiroDe(m))}\n${EMOJI_MOCHILA} **Espaço:** ${progresso(ocupado(m), capacidade(f.usuario, m))}${extraDaBolsa(m) ? ` ・ 👜 +${extraDaBolsa(m)}` : ""}`),
       recado ? aviso(recado.tipo, recado.frase) : null,
-      // Acabou de consumir: a imagem já mostra as barras de agora (o texto do corpo não repete).
+      // Acabou de consumir: a imagem mostra as barras antes → depois. As barras do corpo NÃO repetem aqui: estão no /perfil
+      // (pedido do dono, 01/12/2026: uma versão só).
       consumo ? imagem(a.incluir(consumo)!, consumo.alt) : null,
       divisoria(),
-      consumo ? null : texto(textoDoCorpo(f.usuario)),
-      consumo ? null : divisoria(),
       texto([
         `${cabecalho("🗂️", "Bolsos")}\n${bolsos(m)}`,
         todos.length
@@ -572,7 +571,7 @@ async function telaConsumir(f: Ficha, m: Mochila, cor: number): Promise<Payload>
   ], { anexos: a.lista, efemera: true, modulo: "mochila" });
 }
 
-type Consumido =
+export type Consumido =
   | { ok: true; c: ItemDoCatalogo; mochila: Mochila; sobrou: number; frase: string; antes: Necessidades; depois: Necessidades }
   | { ok: false; erro: string };
 
@@ -638,7 +637,7 @@ export function efeitosDoConsumo(c: ItemDoCatalogo, antes: Necessidades, depois:
 }
 
 /** Desenha o consumo; se a imagem falhar, volta o recado em texto (a tela continua inteira). */
-async function resultadoDoConsumo(usuario: string, r: Extract<Consumido, { ok: true }>, cor: number): Promise<{ consumo: ImagemDoConsumo } | { recado: Recado }> {
+export async function resultadoDoConsumo(usuario: string, r: Extract<Consumido, { ok: true }>, cor: number): Promise<{ consumo: ImagemDoConsumo } | { recado: Recado }> {
   try {
     const vidaMax = vidaMaximaDe(usuario);
     const verbo = r.c.categoria === "comida" ? "comeu" : r.c.categoria === "bebidas" ? "bebeu" : "usou";

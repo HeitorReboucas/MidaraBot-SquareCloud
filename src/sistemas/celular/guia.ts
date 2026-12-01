@@ -15,7 +15,10 @@ import { EMPRESAS } from "../../data/empresas.ts";
 import { lerEstado } from "../../data/estado.ts";
 import { NOME_DA_REGIAO, ORDEM_DAS_SECOES, SECAO_DO_LUGAR, SECOES, type SecaoDoGuia } from "../../data/guia.ts";
 import { lojaDa } from "../../data/lojas.ts";
-import { CANAL_DOS_QUARTOS, QUARTOS } from "../../data/moradias.ts";
+import { CANAL_DO_DORMITORIO, CANAL_DOS_QUARTOS, QUARTOS } from "../../data/moradias.ts";
+import { CANAL_DA_LAVANDERIA, PRECO_DA_LIMPEZA } from "../acessorios.ts";
+import { CANAL_DO_BANDEJAO, PRECO_DO_BANDEJAO } from "../bandejao.ts";
+import { IDADE_DA_NOITE, LAZERES, TIPOS_DE_LAZER } from "../lazer.ts";
 import { desenharLista, desenharLugar, linhasDaLista } from "../../ui/apps-imagem.ts";
 import { botaoLink, cartao, imagem, menu, texto, type Payload } from "../../ui/container.ts";
 import { ienes } from "../mochila.ts";
@@ -39,7 +42,11 @@ function canalVisivel(membro: GuildMember | null, chave: string): string | null 
   return id && membro?.guild.channels.cache.get(id)?.permissionsFor(membro)?.has(PermissionFlagsBits.ViewChannel) ? id : null;
 }
 
-/** O que o lugar oferece, tirado dos sistemas (para a página do lugar). */
+/**
+ * O que o lugar oferece, tirado dos sistemas (para a página do lugar). Tem que ter TUDO o que o cartão fixado do canal tem
+ * (mensagens/lugares.ts: loja, bilheteria, hotel, dormitório, lazer, lavanderia, bandejão; pedido do dono, 01/12/2026: a lista
+ * daqui estava atrasada em relação a ele). Serviço novo num lugar: entra nos dois.
+ */
 export function servicosDoLugar(r: Regiao, l: Lugar): { emoji: string; texto: string }[] {
   const chave = chaveDoCanal(r, l);
   const e = EMPRESAS.find((x) => x.canal === chave);
@@ -51,6 +58,11 @@ export function servicosDoLugar(r: Regiao, l: Lugar): { emoji: string; texto: st
     const noites = Object.values(QUARTOS).map((q) => q.noite);
     s.push({ emoji: "🛏️", texto: `Hotel: quartos de ${ienes(Math.min(...noites))} a ${ienes(Math.max(...noites))} a noite` });
   }
+  if (chave === CANAL_DO_DORMITORIO) s.push({ emoji: "😴", texto: "Dormitório: descanso de quem está matriculado(a) na faculdade" });
+  const lazer = LAZERES[chave];
+  if (lazer) s.push({ emoji: TIPOS_DE_LAZER[lazer.tipo].emoji, texto: `Lazer (${TIPOS_DE_LAZER[lazer.tipo].nome.toLowerCase()}): entrada ${ienes(lazer.preco)}, sozinho ou em dupla${lazer.vinte ? ` ・ só ${IDADE_DA_NOITE}+` : ""}` });
+  if (chave === CANAL_DA_LAVANDERIA) s.push({ emoji: "🧺", texto: `Lavanderia: acessórios sujos saem limpos, ${ienes(PRECO_DA_LIMPEZA)} por peça` });
+  if (chave === CANAL_DO_BANDEJAO) s.push({ emoji: "🍛", texto: `Bandejão: ${ienes(PRECO_DO_BANDEJAO)} a bandeja, para quem estuda` });
   if (e) s.push({ emoji: "💼", texto: `${e.tipo === "publica" ? "Emprego público" : "Emprego"}: ${e.cargos.length} cargos no MiJobs` });
   if (l.vinte) s.push({ emoji: "🍸", texto: "Bebida alcoólica só para quem tem 20+" });
   if (!s.length) s.push({ emoji: "🌸", texto: "Lugar livre de RP: é só chegar e escrever" });

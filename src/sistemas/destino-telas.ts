@@ -285,16 +285,10 @@ export async function telaMeuDestino(u: string, cor: number, dono: boolean, reca
     }
     if (faltamDotesDeNascimento(u)) corpo.push(aviso("info", "Falta escolher os seus 2 Dotes de nascimento."), linha(botao({ id: "dote:nascer", rotulo: "Escolher os 2 Dotes", emoji: "🧩", estilo: ButtonStyle.Success })));
     const temSlot = contaAgora(u).slot;
-    const guardado = destinoPorChave(e.guardado);
-    const livre = trocaDoSlotEm(u, agora);
-    if (temSlot) {
-      corpo.push(texto(guardado
-        ? `🗄️ **Slot:** ${guardado.emoji} ${guardado.nome} (${RARIDADES[guardado.raridade].nome}), sem efeito.\n-# ${guardado.texto}\n-# Trocar põe ${guardado.nome} ativo e guarda ${d.nome}; 1 vez por dia${livre ? ` (de novo <t:${Math.floor(livre / 1000)}:R>)` : ""}. Recarga e profecias não renovam.`
-        : "🗄️ **Slot:** vazio.\n-# Quando tirar um Destino num roll, escolha guardar o novo ou guardar o atual."));
-    }
+    // 🗄️ O Slot (o que está guardado e o 🔁 Trocar) fica SÓ na tela 🌠 Destinos (pedido do dono, 01/12/2026: uma versão só).
+    if (temSlot && destinoPorChave(e.guardado)) corpo.push(texto("-# 🗄️ O Destino guardado no slot e o 🔁 Trocar ficam na tela 🌠 Destinos."));
     corpo.push(divisoria(), linha(
       ...(d.ativavel ? [botao({ id: "dest:ativar", rotulo: d.ativavel.nome, emoji: d.ativavel.emoji, estilo: ButtonStyle.Success, desativado: !pronta })] : []),
-      ...(temSlot && guardado ? [botao({ id: "dest:slot:trocar", rotulo: `Trocar com ${guardado.nome}`.slice(0, 80), emoji: "🔁", estilo: ButtonStyle.Primary, desativado: !!livre })] : []),
       botao({ id: "dest:inicio", rotulo: "Destinos", emoji: "🌠", estilo: ButtonStyle.Primary }),
       voltarAoPerfil(u),
     ));
@@ -447,7 +441,7 @@ export async function tratarDestino(i: Interaction): Promise<boolean> {
     const ocupado = atividadeEmCurso(u)?.replace(/de Dote/g, "de Destino");
     const r = ocupado ? { ok: false as const, erro: ocupado } : trocarComOSlot(u);
     const saiu = r.ok ? ajustarEquipados(u) : [];
-    await mostrar(await telaMeuDestino(u, cor, true, r.ok
+    await mostrar(await telaDestinos(u, cor, r.ok
       ? { tipo: "sucesso", frase: `Seu Destino agora é **${r.ativo.emoji} ${r.ativo.nome}**; ${r.guardado.nome} foi para o slot.${saiu.length ? ` (${saiu.length} Dote(s) saíram: os limites mudaram)` : ""}` }
       : { tipo: "erro", frase: r.erro }));
     return true;

@@ -1,4 +1,5 @@
 // Mensagens fixas da categoria INFORMAÇÕES (intensidade Festa, skill container-discord).
+import { passosDoComeco } from "./primeiros-passos.ts";
 import type { Fixa } from "./tipos.ts";
 import { ButtonStyle } from "discord.js";
 import { botao, cartao, divisoria, linha, rodape, secao, texto } from "../ui/container.ts";
@@ -19,13 +20,7 @@ export const INFO: Record<string, Fixa> = {
           `Aqui cada **categoria é uma cidade** e cada **canal é um lugar de verdade** — a cafeteria, a estação, o terraço da escola. ${kaomoji("feliz", "bv1")}`,
       ),
       divisoria(),
-      secao("🗺️", "Por onde começar", galhos([
-        `Leia as ${ctx.c("regras")}`,
-        `Passeie pelo ${ctx.c("guia")}`,
-        `Diga oi em ${ctx.c("apresentacoes")}`,
-        `Crie seu personagem em ${ctx.c("fichas")}`,
-        `Escolha uma cidade e comece a viver`,
-      ])),
+      secao("🗺️", "Primeiros passos", galhos(passosDoComeco(ctx.c))),
       divisoria(),
       secao("🔞", "Servidor +18", "Para participar, é preciso ter **18 anos ou mais**."),
       texto(`${DIVISORIAS.coracao}\n-# Dúvidas? Fale com a equipe em ${ctx.c("suporte")} ${kaomoji("fofo", "bv2")}`),
@@ -76,13 +71,7 @@ export const INFO: Record<string, Fixa> = {
         `${e.emoji} **${e.nome}** ${e.jp} ・ ${ctx.c(`${e.chave}_${e.lugares[0].slug}`)}\n-# ${e.rotulo} em ${e.local}. ${e.lema}`,
       ).join("\n"), "Cada escola tem categoria própria, com todos os espaços do campus."),
       divisoria(),
-      secao("📜", "Primeiros passos", galhos([
-        `Leia as ${ctx.c("regras")}`,
-        `Crie sua ficha pelos botões de ${ctx.c("fichas")}`,
-        `A equipe responde no seu tópico; aprovada, sai em ${ctx.c("aprovacao")}`,
-        `Com ${ctx.r("ficha_aprovada")}, as cidades se abrem para você`,
-        `Ache parceiros em ${ctx.c("busca_rp")}`,
-      ])),
+      secao("📜", "Primeiros passos", galhos(passosDoComeco(ctx.c))),
       divisoria(),
       secao("💭", "Dicas para a cena", lista([
         "Comece dizendo **onde** e **quando** (hora, clima, estação)",
