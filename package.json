@@ -19,6 +19,8 @@
     "trailer:vida": "node scripts/trailer/vida-a-dois.ts",
     "trailer:personagem": "node scripts/trailer/personagem.ts",
     "trailer:cidade": "node scripts/trailer/cidade.ts",
+    "trailer:trabalho": "node scripts/trailer/trabalho.ts",
+    "trailer:mapas": "node scripts/trailer/mapas.ts",
     "anuncio": "node --env-file=.env scripts/anunciar-atualizacao.ts",
     "atividade": "node scripts/montar-atividade.ts",
     "atividade:demo": "node scripts/atividade-demo.ts",

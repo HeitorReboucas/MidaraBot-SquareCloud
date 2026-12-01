@@ -1011,7 +1011,13 @@ mantém permanente". Vale para a troca de personagem e para o reset (os dois pas
 **Trailers de 27/11** (`npm run trailer:vida|personagem|cidade`): Vida a dois, Seu personagem e Uma cidade viva, com as telas DE
 VERDADE num mundo de demonstração (`scripts/trailer/mundo.ts`: banco em memória, fotos em `dados/trailer/_fotos-de-demonstracao` via
 `MIDARA_IMAGENS`; Akemi e a Rin, a anja par dela) e um trecho em que a tela troca de cor com o cargo (`cenas.ts`). Cada atualização tem
-a sua pasta em `dados/trailer/` (`26-11 (telas e cozinha)`, `27-11 (vida, personagem, cidade)`); prévias em `previas/`.
+a sua pasta em `dados/trailer/` (`26-11 (telas e cozinha)`, `27-11 (vida, personagem, cidade)`, `01-12 (trabalho e mapas)`); prévias em `previas/`.
+**Trailers de 01/12** (`npm run trailer:trabalho|mapas`, pedido do dono): **Mãos à obra** (crachá, o cliente que pede do jeito dele, o
+pedido se montando nas 5 lojas, estagiário × CEO, a volta pelos empregos, o lazer que virou emprego, a porta do clube, o drinque do Yoru,
+a batida e o placar em dupla) e **Cada lugar tem um mapa** (/mapa, dia → pôr do sol → noite, o interior à noite, uma volta pelas
+regiões, andar com as setas, objetos quebrando na praia, a visão da luta e o cartão "o combate vem aí": no jogo os objetos ainda não
+quebram). As cenas dos jogos saem do PRÓPRIO jogo (`jogoDa(id).sortear` com semente + `corpo`, a montagem com as escolhas uma a uma) e
+os mapas do `desenharMapa`; a posição da grade na imagem do mapa (`GRADE` em mapas.ts) põe o 💥 no objeto.
 
 `npm run trailer` (`scripts/trailer/`, pedido do dono 26/11/2026) gera um vídeo Full HD deitado (~1 min e 25 s) com as telas
 DE VERDADE (as funções de `src/ui/`) e uma personagem de demonstração (Akemi Kurogane, retrato da mascote): perfil
