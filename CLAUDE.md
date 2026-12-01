@@ -300,7 +300,7 @@ Já funcionam (24/11/2026):
   mecânica em números, Consumir, Descartar, Voltar). **O bolso é uma IMAGEM de inventário de jogo** (pedido do dono,
   26/11/2026, `src/ui/mochila-imagem.ts`): abas em cima (Todos e categorias, a escolhida levantada), grade **5 × 4**
   de quadradinhos (arte do item, selo ×quantidade, nome embaixo, borda na cor da raridade, casa vazia tracejada),
-  Mi-Yens e espaço no topo. As abas são **botões** embaixo (Geral, Todos, categorias, Outros; a escolhida em azul);
+  Mi-Yens e espaço no topo. As abas são **botões** embaixo (Geral, Todos, categorias, Outros; a escolhida em azul; **sem aba Celulares**: eles moram no 🔮 Especiais, `BOLSO_DE` em mochila.ts, pedido do dono 01/12/2026; a Geral não tem mais "Mais raros");
   menu 🔎 Ver um item. **O fundo é a maior bolsa carregada** (`fundoDaMochila`): sem bolsa = bolsos de tecido na cor
   do cargo (sem flores, pedido do dono); 👜 couro bege matelassê; 👝 lona azul-marinho com tampa creme e fivelas;
   🧳 casco verde-menta com adesivos. Cada bolsa na cor da ARTE dela, para ficarem bem diferentes.
@@ -370,7 +370,7 @@ Já funcionam (24/11/2026):
   regras do XP), fecha sozinho em 3 h, 1 por dia; paga na conta; caixa vazio deixa **pendente**. Promoção automática
   (turnos + requisitos + vaga); XP profissional (10/turno). 14 dias sem turno: desligado (DM no 12º). Dia 1: repasse
   do MiBank = o que cada empresa pagou no mês anterior. Telas pelo **/celular → 💼 MiJobs** (saiu do /perfil), com **imagens** (crachá e
-  cartaz da vaga, `src/ui/trabalho-imagem.ts`). `/admin empresas ver|pessoa|contratar|cargo|desligar|liberar|ponto|editar-cargo|caixa|testar`: tudo (cargos, caixa, contratar,
+  cartaz da vaga, `src/ui/trabalho-imagem.ts`). **MiJobs sem emprego** é uma tela só (as vagas): primeiro as que você já pode, depois as mais PERTO dos seus requisitos, cada uma com o que falta (`faltaParaEntrar` em empregos.ts: "+2 níveis ・ Corpo +1"; pedido do dono, 01/12/2026). `/admin empresas ver|pessoa|contratar|cargo|desligar|liberar|ponto|editar-cargo|caixa|testar`: tudo (cargos, caixa, contratar,
   promover, desligar). **`testar jogo`** (pedido do dono, 26/11/2026): a equipe joga qualquer minigame (entrevista/ponto de uma
   empresa, vestibular/prova de um curso; modo "teste" do motor) só para ver como é; no fim, só o placar, nada muda.
 - **Carreira e CEO** (`src/data/empresas.ts`, `src/sistemas/ceo.ts`, 25/11/2026, decidido com o dono): cada empresa tem de **4 a 6

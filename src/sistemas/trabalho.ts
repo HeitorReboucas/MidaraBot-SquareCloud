@@ -28,6 +28,7 @@ import {
   CARGO_MAXIMO_MEIO, CARREIRAS, FATOR_MEIO_PERIODO, baterPonto, bonusDoPlacar, cargosDe, ehCeo, contratar, desligar, empregoDe, encerrarTurno, entrevistouHoje,
   liberarOutraEntrevista, marcarEntrevista, minimoDoTurno, passaNaEntrevista, podeContratar, podeTentarDeNovo, requisitos, resultadoDoPonto, temCelular,
   tentativasPorDia, turnoAberto, turnosPedidos, vagasLivres, type Vaga,
+  faltaParaEntrar,
 } from "./empregos.ts";
 import { podeUsarNaSemana, temEspecial } from "./especiais.ts";
 import {
@@ -78,7 +79,9 @@ function linhaDaEmpresa(u: string, e: Empresa) {
   const salario = Math.round(c.salario * (vagaNova(u) === "meio" ? FATOR_MEIO_PERIODO : 1));
   return {
     emoji: e.emoji, titulo: e.nome, destaque: ok, apagada: !vagasLivres(e, 0),
-    sub: `${ok ? "Você pode entrar ・ " : ""}${cidadeDa(e)} ・ ${e.tipo === "publica" ? "Pública" : "Comércio"} ・ ${at?.nome ?? ""} ・ ${vagasLivres(e, 0)} vaga(s)`,
+    sub: ok
+      ? `Você pode entrar ・ ${cidadeDa(e)} ・ ${at?.nome ?? ""} ・ ${vagasLivres(e, 0)} vaga(s)`
+      : `${faltaParaEntrar(u, e).texto ? `Falta: ${faltaParaEntrar(u, e).texto}` : "Sem vaga ou orçamento agora"} ・ ${cidadeDa(e)}`,
     direita: ienes(salario), corDireita: "#3F8F5A",
   };
 }
@@ -94,12 +97,14 @@ async function telaJobs(u: string, cor: number, recado?: Recado, inicio = 0): Pr
     const at = ATRIBUTOS.find((x) => x.chave === e.atributo)!;
     return {
       valor: e.id, rotulo: `${e.nome} (${vagasLivres(e, 0)} vaga(s))`.slice(0, 100), emoji: e.emoji,
-      descricao: `${ok ? "✅ Você pode se candidatar" : "Requisitos ou vaga faltando"} ・ ${e.tipo === "publica" ? "Pública" : "Comércio"} ・ ${at.nome}`.slice(0, 100),
+      descricao: `${ok ? "✅ Você pode se candidatar" : faltaParaEntrar(u, e).texto ? `Falta: ${faltaParaEntrar(u, e).texto}` : "Sem vaga ou orçamento agora"} ・ ${at.nome}`.slice(0, 100),
     };
   });
-  // Primeiro as que você já pode, depois pelo salário.
+  // Primeiro as que você já pode (pelo salário); depois as mais PERTO dos seus requisitos (pedido do dono, 01/12/2026: o iniciante
+  // acha o trabalho mais próximo), e no empate o salário.
   const pode = (e: Empresa) => podeContratar(u, e, vagaNova(u)).ok;
-  const todas = [...EMPRESAS].sort((a, b) => Number(pode(b)) - Number(pode(a)) || cargosDe(b)[0]!.salario - cargosDe(a)[0]!.salario);
+  const peso = new Map(EMPRESAS.map((e) => [e.id, faltaParaEntrar(u, e).peso]));
+  const todas = [...EMPRESAS].sort((a, b) => Number(pode(b)) - Number(pode(a)) || peso.get(a.id)! - peso.get(b.id)! || cargosDe(b)[0]!.salario - cargosDe(a)[0]!.salario);
   const abertas = todas.filter(pode).length;
   const janela = linhasDaLista({ rotulo: true, frase: true });
   const i = inicioValido(inicio, todas.length, janela);
@@ -107,7 +112,7 @@ async function telaJobs(u: string, cor: number, recado?: Recado, inicio = 0): Pr
   const img = await desenharLista(cor, horaDeBrasilia(), { nome: "MiJobs", emoji: "💼" }, meio ? "Vagas de meio período" : "O que você quer fazer da vida?", {
     frase: meio
       ? `Seu segundo emprego: metade do salário, turno de ${minimoDoTurno("meio", u)} caracteres e no máximo o 2º cargo.`
-      : `${abertas ? `${abertas} vaga(s) para você agora (com contorno)` : "Ainda nenhuma vaga com os seus requisitos: faça RP para subir de nível"}. O salário é por turno.`,
+      : `${abertas ? `${abertas} vaga(s) para você agora (com contorno)` : "Ainda nenhuma vaga para você"}; depois, as mais perto dos seus requisitos. O salário é por turno.`,
     rotulo: `Empresas ・ ${i + 1}-${Math.min(todas.length, i + janela)} de ${todas.length}`,
     linhas: todas.slice(i, i + janela).map((e) => linhaDaEmpresa(u, e)),
     posicao: { inicio: i, total: todas.length },

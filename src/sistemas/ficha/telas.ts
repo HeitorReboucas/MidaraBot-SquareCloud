@@ -167,10 +167,11 @@ export async function blocosDaFicha(d: Partial<DadosDoPersonagem>, a: Anexos, { 
  * 📋 Minha ficha: a MESMA folha em imagem do ✅・aprovação-de-fichas (pedido do dono, 01/12/2026: uma versão só; a ficha em texto
  * saiu daqui e fica só de reserva, se o desenho falhar), com personalidade e história em texto embaixo.
  */
-export async function telaMinhaFicha(f: Ficha): Promise<Payload> {
+export async function telaMinhaFicha(f: Ficha, recado?: string): Promise<Payload> {
   const a = anexos();
   const blocos = (await folhaDaFicha(f, a)) ?? await blocosDaFicha(f, a);
   return cartao("personagens", [
+    recado ? aviso("sucesso", recado) : null,
     ...blocos,
     f.aparenciaLiberada && divisoria(),
     f.aparenciaLiberada && aviso("aviso", "Sua aparência foi liberada por inatividade. Use **Editar ficha** para escolher outra (ou volte a falar no servidor: se ninguém pegou, ela volta)."),

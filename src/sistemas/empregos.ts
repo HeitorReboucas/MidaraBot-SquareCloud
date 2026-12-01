@@ -204,6 +204,21 @@ export function requisitos(u: string, e: Empresa, cargo: number, turnosNaEmpresa
   return lista;
 }
 
+/**
+ * Quanto falta para entrar no 1º cargo de `e` (pedido do dono, 01/12/2026: "um iniciante encontrar o trabalho mais próximo que ele
+ * pode"): níveis e pontos do atributo que faltam, e se falta o estudo. `peso` ordena o MiJobs (1 ponto de atributo ≈ 3 níveis, que é
+ * quando vem um ponto; estudo pesa mais, leva semanas). `texto` é a frase curta ("+2 níveis ・ Corpo +1").
+ */
+export function faltaParaEntrar(u: string, e: Empresa): { peso: number; texto: string } {
+  const c = cargosDe(e)[0]!;
+  const at = ATRIBUTOS.find((a) => a.chave === e.atributo)!;
+  const niveis = Math.max(0, nivelPedido(u, c.reqNivel, true) - nivelDe(progressoDe(u).xp).nivel);
+  const pontos = FICHAS.pegar(u) ? Math.max(0, c.reqAtributo - atributoNoRequisito(u, e.atributo)) : c.reqAtributo;
+  const estudo = !!c.estudo && !cumpreExigencia(u, c.estudo);
+  const partes = [niveis ? `+${niveis} ${niveis > 1 ? "níveis" : "nível"}` : null, pontos ? `${at.nome} +${pontos}` : null, estudo ? textoDaExigencia(c.estudo!) : null].filter(Boolean);
+  return { peso: niveis + pontos * 3 + (estudo ? 30 : 0), texto: partes.join(" ・ ") };
+}
+
 export type Resultado = { ok: true } | { ok: false; erro: string };
 
 /** Pode se candidatar ao cargo inicial dessa empresa (no emprego principal ou no de meio período)? */

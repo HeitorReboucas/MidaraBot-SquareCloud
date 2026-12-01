@@ -142,12 +142,13 @@ async function botaoDoPainel(i: ButtonInteraction<"cached">, acao: string): Prom
 
   if (acao === "racas") return void (await i.reply(await telaDasRacas()));
   const voltou = await devolverSeFaltar(i, ficha);
-  const deVolta = (f: Ficha) => `Bem-vindo(a) de volta! **${f.nome}** continua aqui: devolvi seus cargos e a cidade. A ficha não se perde quando alguém sai do servidor.`;
+  // Faltava o cargo de ficha aprovada (saiu do servidor e voltou, ou alguém tirou): o bot devolveu. O texto não supõe o motivo.
+  const deVolta = (f: Ficha) => `Os cargos de **${f.nome}** estavam faltando e voltaram (ficha aprovada, membro e a cidade). A ficha nunca se perde.`;
 
   if (acao === "minha") {
     if (!ficha) return void (await responder(i, efemera("info", r ? `Sua ficha ainda não foi aprovada. Continue em <#${r.topico}>.` : "Você ainda não tem ficha. Clique em **Criar personagem**.")));
-    await responder(i, await telaMinhaFicha(ficha));
-    if (voltou) await i.followUp(efemera("sucesso", deVolta(ficha)));
+    // O aviso vai DENTRO da tela da ficha (nada de mensagem a mais; seção 9 do CLAUDE.md).
+    await responder(i, await telaMinhaFicha(ficha, voltou ? deVolta(ficha) : undefined));
     return;
   }
   if (acao === "criar") {

@@ -286,7 +286,7 @@ export async function capaDaMochila(f: Ficha, cor: number): Promise<{ url: strin
 
 // ---------------- Telas ----------------
 // Molde: o inventário do One Piece (visão geral + categorias + ficha do item), refeito:
-//   🏠 Visão geral   banner, retrato, Mi-Yens, as barras do corpo, os bolsos com a contagem e os mais raros.
+//   🏠 Visão geral   banner, retrato, Mi-Yens, espaço e os bolsos com a contagem (celulares no 🔮 Especiais).
 //   🗂️ Bolsos        uma categoria por vez (ou Todos) em IMAGEM, como inventário de jogo (pedido do dono, 26/11/2026):
 //                    abas em cima, grade de 5 × 4 quadradinhos (arte, quantidade, nome, borda da raridade) e o FUNDO
 //                    da bolsa que o personagem carrega (src/ui/mochila-imagem.ts). As abas são botões embaixo.
@@ -299,17 +299,20 @@ export async function capaDaMochila(f: Ficha, cor: number): Promise<{ url: strin
 export type VistaDaMochila = ChaveCategoria | "geral" | "todas" | "outros";
 export const POR_PAGINA = POR_TELA;
 export const VISTAS: readonly string[] = ["geral", "todas", "outros", ...CATEGORIAS_DE_ITEM.map((c) => c.chave)];
-export const vistaValida = (v: string | undefined): VistaDaMochila => (v && VISTAS.includes(v) ? v : "geral") as VistaDaMochila;
+/**
+ * Os BOLSOS (abas) da mochila: as categorias do catálogo, menos as que moram dentro de outra (pedido do dono, 01/12/2026: "não
+ * precisa de uma aba na mochila só para celulares": eles ficam em 🔮 Especiais). A categoria do item no catálogo não muda.
+ */
+const BOLSO_DE: Partial<Record<string, ChaveCategoria>> = { celulares: "especiais" };
+const BOLSOS = CATEGORIAS_DE_ITEM.filter((c) => !BOLSO_DE[c.chave]);
+const bolsoDo = (x: Item) => { const c = categoriaDoItem(x); return BOLSO_DE[c] ?? c; };
+export const vistaValida = (v: string | undefined): VistaDaMochila =>
+  (v && BOLSO_DE[v] ? BOLSO_DE[v] : v && VISTAS.includes(v) ? v : "geral") as VistaDaMochila;
 
-const ORDEM_RARIDADE: readonly Raridade[] = ["comum", "incomum", "raro", "lendario"];
-const nivelDeRaridade = (x: Item) => {
-  const c = itemPorId(x.id);
-  return c ? ORDEM_RARIDADE.indexOf(c.raridade) : -1;
-};
 /** Veículo fica guardado na mochila mas é PATRIMÔNIO (src/sistemas/patrimonio.ts): não aparece nas telas dela. */
 const ehVeiculo = (x: Item) => !!itemPorId(x.id)?.veiculo;
 const ordenados = (m: Mochila) => m.itens.filter((x) => !ehVeiculo(x)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-const daVista = (m: Mochila, v: VistaDaMochila) => ordenados(m).filter((x) => v === "geral" || v === "todas" || categoriaDoItem(x) === v);
+const daVista = (m: Mochila, v: VistaDaMochila) => ordenados(m).filter((x) => v === "geral" || v === "todas" || bolsoDo(x) === v);
 const unidades = (lista: readonly Item[]) => lista.reduce((s, x) => s + x.qtd, 0);
 const num = (n: number) => n.toLocaleString("pt-BR");
 const vezes = (n: number) => (n > 1 ? ` ×${num(n)}` : "");
@@ -340,7 +343,7 @@ function vistaEmTexto(v: VistaDaMochila): { emoji: string; nome: string; resumo:
   if (cat) return { emoji: cat.emoji, nome: cat.nome, resumo: cat.resumo };
   if (v === "outros") return { emoji: EMOJI_PADRAO, nome: "Outros", resumo: "Itens de antes do catálogo." };
   if (v === "todas") return { emoji: EMOJI_MOCHILA, nome: "Todos os itens", resumo: "Tudo o que está na mochila, em ordem de nome." };
-  return { emoji: "🏠", nome: "Visão geral", resumo: "Os bolsos da mochila e o que tem de mais raro." };
+  return { emoji: "🏠", nome: "Visão geral", resumo: "Os bolsos da mochila." };
 }
 
 /** Item na lista, em duas linhas: o que é (ícone, nome, quantos) e, menor, a raridade e o efeito. */
@@ -358,7 +361,7 @@ function abas(m: Mochila, nav: string, atual: VistaDaMochila): Filho[] {
     botao({ id: `${nav}:${v}:0:a`, rotulo, emoji, estilo: v === atual ? ButtonStyle.Primary : ButtonStyle.Secondary });
   const todas = [
     aba("geral", "Geral", "🏠"), aba("todas", "Todos", EMOJI_MOCHILA),
-    ...CATEGORIAS_DE_ITEM.map((c) => aba(c.chave, c.nome, c.emoji)),
+    ...BOLSOS.map((c) => aba(c.chave, c.nome, c.emoji)),
     ...(temOutros ? [aba("outros", "Outros", EMOJI_PADRAO)] : []),
   ];
   return [linha(...todas.slice(0, 5)), linha(...todas.slice(5))];
@@ -386,7 +389,7 @@ async function imagemDoInventario(f: Ficha, m: Mochila, vista: VistaDaMochila, d
     espaco: { usado: ocupado(m), total: capacidade(f.usuario, m) },
     abas: [
       { emoji: EMOJI_MOCHILA, nome: "Todos", qtd: unidades(daVista(m, "todas")), selecionada: vista === "todas" },
-      ...CATEGORIAS_DE_ITEM.map((c) => ({ emoji: c.emoji, nome: c.nome, qtd: unidades(daVista(m, c.chave)), selecionada: vista === c.chave })),
+      ...BOLSOS.map((c) => ({ emoji: c.emoji, nome: c.nome, qtd: unidades(daVista(m, c.chave)), selecionada: vista === c.chave })),
       ...(temOutros ? [{ emoji: EMOJI_PADRAO, nome: "Outros", qtd: unidades(daVista(m, "outros")), selecionada: vista === "outros" }] : []),
     ],
     itens: daPagina.map((x) => ({ emoji: x.emoji, nome: x.nome, qtd: x.qtd, raridade: itemPorId(x.id)?.raridade ?? "antigo" })),
@@ -398,7 +401,7 @@ async function imagemDoInventario(f: Ficha, m: Mochila, vista: VistaDaMochila, d
 
 /** Bolsos em pares, para caber no celular: `🥢 Comida **3** ・ 🫗 Bebidas **1**`. */
 function bolsos(m: Mochila): string {
-  const partes = CATEGORIAS_DE_ITEM.map((c) => `${c.emoji} ${c.nome} **${num(unidades(daVista(m, c.chave)))}**`);
+  const partes = BOLSOS.map((c) => `${c.emoji} ${c.nome} **${num(unidades(daVista(m, c.chave)))}**`);
   const outros = unidades(daVista(m, "outros"));
   if (outros) partes.push(`${EMOJI_PADRAO} Outros **${num(outros)}**`);
   const linhas: string[] = [];
@@ -426,8 +429,6 @@ export async function telaMochila(
   ];
 
   if (vista === "geral") {
-    const raros = todos.filter((x) => nivelDeRaridade(x) >= 1)
-      .sort((x, y) => nivelDeRaridade(y) - nivelDeRaridade(x) || y.qtd - x.qtd).slice(0, 3);
     const resumo = todos.length ? `${itens(unidades(todos))} ・ ${num(todos.length)} ${todos.length === 1 ? "tipo" : "tipos"}` : "mochila vazia";
     const comer = dono && consumiveisDe(m).length > 0
       ? [botao({ id: "mochila:consumir", rotulo: "Comer ou beber", emoji: "🍽️", estilo: ButtonStyle.Success })] : [];
@@ -442,9 +443,7 @@ export async function telaMochila(
       divisoria(),
       texto([
         `${cabecalho("🗂️", "Bolsos")}\n${bolsos(m)}`,
-        todos.length
-          ? raros.length ? `${cabecalho("✦", "Mais raros")}\n${raros.map(linhaDoItem).join("\n")}` : null
-          : `-# Nada aqui ainda ${kaomoji("timido", f.usuario)} Itens chegam por eventos e cenas, ou de outros jogadores.`,
+        todos.length ? null : `-# Nada aqui ainda ${kaomoji("timido", f.usuario)} Itens chegam por eventos e cenas, ou de outros jogadores.`,
       ].filter(Boolean).join("\n\n")),
       // "❓ Como funciona" só na mochila do próprio jogador (o painel da equipe usa outro `nav`); o Voltar do guia reabre esta tela.
       ...fim(...comer, ...(dono && nav === `mochila:nav:${f.usuario}` ? [botaoDoGuia("mochila", `${nav}:geral:0`)] : [])),

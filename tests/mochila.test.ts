@@ -310,7 +310,9 @@ test("tela da mochila: categorias, páginas e limites do Discord", async () => {
   const geral = json(await telaMochila(ficha, cheia, { dono: true }));
   assert.ok(geral.includes("mochila:nav:1:todas:0:a"), "abas em botão");
   assert.ok(geral.includes("mochila:nav:1:outros:0:a"), "item antigo ganha a aba Outros");
-  assert.ok(geral.includes("Bolsos") && geral.includes("Mais raros"), "visão geral com bolsos e os mais raros");
+  assert.ok(geral.includes("Bolsos") && !geral.includes("Mais raros"), "visão geral só com os bolsos (os mais raros saíram, pedido do dono)");
+  // Celulares moram no bolso 🔮 Especiais: a aba deles não existe e a vista antiga cai lá.
+  assert.ok(!geral.includes("mochila:nav:1:celulares:0:a") && geral.includes("mochila:nav:1:especiais:0:a"), "sem a aba Celulares");
   const todas = json(await telaMochila(ficha, cheia, { dono: true, vista: "todas" }));
   const naLista = ITENS.filter((x) => !x.veiculo).length + 1; // veículo é patrimônio: fica fora da lista
   assert.ok(naLista > POR_PAGINA && todas.includes(`1/${Math.ceil(naLista / POR_PAGINA)}`), "paginação");
