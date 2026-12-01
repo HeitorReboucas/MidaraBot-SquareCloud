@@ -1,5 +1,5 @@
-// Anúncio da atualização de 27/11/2026 no 🆕・atualizações, em 4 mensagens: os três trailers em HD (um por mensagem; o bot
-// consegue mandar o HD, testado em 27/11) e a parte final com o resto e o que mudou. O anúncio de 26/11 está no histórico do Git.
+// Anúncio da atualização de 01/12/2026 no 🆕・atualizações, em 4 mensagens: os dois trailers em HD (um por mensagem),
+// Destinos e Dotes (sem trailer) e a parte final com o resto e o que mudou. Os anúncios de 26/11 e 27/11 estão no histórico do Git.
 //
 //   npm run anuncio                       -> só monta e mede (limites do Components V2); não manda nada
 //   npm run anuncio -- dm teceemi         -> manda a PRÉVIA na DM dessa pessoa (nome de usuário ou id)
@@ -7,7 +7,7 @@
 //   ... --partes 3,4                      -> só essas partes (completar um envio que parou no meio)
 // Limite do bot por mensagem: ~20 MB (o HD de 20,5 MB foi recusado, o de 19,6 MB passou): vídeo acima disso, recomprima.
 //
-// Os vídeos saem de `npm run trailer:vida|personagem|cidade` (dados/trailer/27-11 (vida, personagem, cidade)/).
+// Os vídeos saem de `npm run trailer:trabalho|mapas` (dados/trailer/01-12 (trabalho e mapas)/).
 
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
@@ -18,17 +18,16 @@ import { divisoria as enfeite, kaomoji, lista } from "../src/ui/enfeites.ts";
 import { lerEstado } from "../src/data/estado.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PASTA = path.join(RAIZ, "dados", "trailer", "27-11 (vida, personagem, cidade)");
+const PASTA = path.join(RAIZ, "dados", "trailer", "01-12 (trabalho e mapas)");
 const VIDEOS = {
-  vida: { arquivo: path.join(PASTA, "vida-a-dois.mp4"), nome: "trailer-vida-a-dois.mp4" },
-  personagem: { arquivo: path.join(PASTA, "personagem.mp4"), nome: "trailer-seu-personagem.mp4" },
-  cidade: { arquivo: path.join(PASTA, "cidade.mp4"), nome: "trailer-uma-cidade-viva.mp4" },
+  trabalho: { arquivo: path.join(PASTA, "trabalho.mp4"), nome: "trailer-maos-a-obra.mp4" },
+  mapas: { arquivo: path.join(PASTA, "mapas.mp4"), nome: "trailer-cada-lugar-tem-um-mapa.mp4" },
 };
-for (const v of Object.values(VIDEOS)) if (!existsSync(v.arquivo)) throw new Error(`Falta ${v.arquivo}: rode npm run trailer:vida, trailer:personagem e trailer:cidade`);
+for (const v of Object.values(VIDEOS)) if (!existsSync(v.arquivo)) throw new Error(`Falta ${v.arquivo}: rode npm run trailer:trabalho e trailer:mapas`);
 
 /** `--marcar`: o cargo 🆕 Atualizações vai no topo da parte 1 (marcação só avisa quando a mensagem é ENVIADA, não editada). */
 const CARGO_DO_AVISO = process.argv.includes("--marcar") ? lerEstado().cargos["ping_atualizacoes"] ?? null : null;
-const DATA = "27 de novembro";
+const DATA = "1º de dezembro";
 
 /** Uma parte com trailer: título, o vídeo e o que tem nele. */
 function parteComTrailer(n: number, emoji: string, nome: string, sub: string, video: { arquivo: string; nome: string }, itens: string[], fim: string, marcador: "coracao" | "flor" | "fita"): Payload {
@@ -45,59 +44,69 @@ function parteComTrailer(n: number, emoji: string, nome: string, sub: string, vi
   return n === 1 && CARGO_DO_AVISO ? { ...p, allowedMentions: { roles: [CARGO_DO_AVISO] } } : p;
 }
 
-const parte1 = () => parteComTrailer(1, "💞", "Vida a dois", "relações, encontros e família", VIDEOS.vida, [
-  "**Relações** em escada: 🤝 Amizade → 💓 Interesse → 💑 Namoro → 💟 Noivado → 💒 Casamento, cada passo um **pedido aceito** (poliamor só com o sim de todos)",
-  "A **afinidade** (10 corações) sobe com presentes pelo `/dar`, RP juntos, encontros e conversas no MiChat",
-  "🌸 **Encontros**: convide para um lugar da cidade e troquem RP lá, um respondendo ao outro: afinidade e XP para os dois",
-  "💒 O casamento sai no **MiNews**, e os casados escolhem o **sobrenome** da família",
-  "👶 **Filhos**: 7 dias de gestação; de raças diferentes nasce um **híbrido** (anjo com demônio = Nefilim)",
-  "🔄 **Assumir um filho** é trocar de personagem com herança, e **os pais decidem** quem assume",
-  "🌳 A **árvore** da família e o 🏆 ranking de **ships**",
-], "Abra o `/perfil` → 💞 Relações para começar ・ continua na parte 2", "coracao");
+const parte1 = () => parteComTrailer(1, "💼", "Mãos à obra", "trabalhos e lazer", VIDEOS.trabalho, [
+  "🧋 **O pedido se monta na tela**: no bubble tea, na cafeteria, na confeitaria, no ramen e na floricultura, o copo, a xícara, o bolo ou o buquê muda a cada escolha",
+  "🗣️ **O cliente pede do jeito dele** (\"sou intolerante a lactose\") e você descobre o que servir",
+  "🔥 **O CEO não joga o mesmo que o estagiário**: quanto mais alto o cargo, menos tempo e mais exigência",
+  "🎟️ **O lazer virou emprego**: os 12 lugares de lazer contratam pelo MiJobs, cada um com o seu turno ilustrado",
+  "🪩 **A porta do clube**: confira a idade, a roupa e a lista VIP",
+  "🍸 **O seu drinque** com o Bartender Yoru e 🎵 **Siga a batida** no clube: opcionais da noite que aumentam o bônus de XP",
+  "💼 O **MiJobs** mostra primeiro as vagas que você já pode pegar, e nas outras diz o que falta",
+], "Abra o `/celular` → 💼 MiJobs e procure a sua vaga ・ continua na parte 2", "flor");
 
-const parte2 = () => parteComTrailer(2, "🧬", "Seu personagem", "raças, níveis, combate e o seu dia", VIDEOS.personagem, [
-  "🧬 **Raças em carta**: lore, 2 vantagens e 1 desvantagem com efeito de verdade; **quanto mais rara, mais forte**",
-  "🌟 O aviso de **subiu de nível** chega só para você, e há 1 ponto de atributo a cada 3 níveis",
-  "⚔️ **Combate**: o hexágono dos 6 status (Ataque, Defesa, Precisão, Esquiva, Foco e Iniciativa) no `/perfil`",
-  "🎀 **Acessórios**: 3 espaços, do comum ao luxo; o bônus passa do potencial, mas eles **sujam** (lave na lavanderia ou em casa)",
-  "📅 **Hoje**: missões do dia e da semana, **55 conquistas** e 26 marcos, que dão 💎 Onyra",
-  "💎 **Premium**: rolls de raça e de potencial, com as chances à vista e a escolha entre o novo e o atual",
-  "🎨 Todas as telas novas seguem a **cor do seu cargo**",
-], "Abra o `/perfil` e veja o seu ・ continua na parte 3", "flor");
+const parte2 = () => parteComTrailer(2, "🗺️", "Cada lugar tem um mapa", "dia, noite e objetos que quebram", VIDEOS.mapas, [
+  "🗺️ **Os 106 lugares de RP têm mapa pintado**, em todas as cidades e nas duas escolas",
+  "**`/mapa`** no canal mostra o lugar na hora de Brasília: dia, pôr do sol e noite, com as lâmpadas acesas",
+  "👥 Aparece quem escreveu RP ali nos últimos 30 minutos",
+  "🚶 **Ande com as setas** em 8 direções: a sua posição fica guardada e os outros veem onde você está",
+  "💥 **Os objetos têm vida** (barracas, vitrines, bicicletas...) e quebram; a ⚔️ **visão da luta** mostra o que bloqueia e o que protege",
+  "⚔️ **O combate vem aí**: os mapas já estão prontos para ele",
+], "Use `/mapa` num canal de RP ・ continua na parte 3", "fita");
 
-const parte3 = () => parteComTrailer(3, "🏙️", "Uma cidade viva", "viagens, lazer e lojas", VIDEOS.cidade, [
-  "🛬 Quem chega e quem parte ganha um cartão na 🛎️ **Recepção**",
-  "🪟 **A janela da viagem**: a paisagem muda com o caminho, o transporte e a hora do dia",
-  "🚆 **Chat da viagem**: um tópico só de quem viaja junto, com o RP valendo XP; fecha na chegada",
-  "👥 **Trem e ônibus em grupo**: chame os amigos, cada um paga a sua passagem e vocês partem juntos",
-  "🎟️ **Lazer** em 12 lugares: relaxar, diversão com minigames (karaokê, boliche, tiro ao alvo...) e noite, sozinho ou em dupla",
-  "🛒 Balcão das lojas, consumir, mesa de troca e aniversários, tudo em imagem",
-  "📈 **MiBank**: poupança, CDB, ações das empresas do servidor e MiCoin, com gráfico; e empréstimos",
-], "Abra a bilheteria de uma estação e viaje ・ continua na parte 4", "fita");
+function parte3(): Payload {
+  return cartao("info", [
+    titulo("🌠", "Destinos e Dotes", `${DATA} ・ parte 3 de 4 ・ o que torna o seu personagem único`),
+    divisoria(),
+    secao("🌠", "Destinos", lista([
+      "**29 cartas em 5 raridades**, cada uma com um efeito próprio que vale no jogo todo; a revelação é animada, maior quanto mais rara",
+      "Rolls de 💎 160 (10 por 1.440) com **garantia** (pity), e rolls **grátis** nos níveis 10 a 50, nos marcos (casamento, CEO, mansão, primeiro milhão) e a cada 4 semanas de missões",
+      "🔹 **Fragmentos** viram rolls, e o 📚 **Arquivo** guarda os Destinos que você já teve",
+      "🗄️ **Slot de Destino** (💎 800): guarda um segundo Destino e troca com o ativo uma vez por dia",
+    ], "coracao")),
+    divisoria(),
+    secao("🧩", "Dotes", lista([
+      "**70 talentos** com custo em pontos, até 6 por personagem, escolhidos por nível e por marco",
+      "Personagem novo escolhe o Destino e os Dotes na ficha; **quem já tem ficha revela os seus pelo `/perfil`**",
+    ], "flor")),
+    divisoria(),
+    texto("-# Abra o `/perfil` → 🌠 Destino ・ continua na parte 4"),
+  ]);
+}
 
 function parte4(): Payload {
   return cartao("info", [
     titulo("✨", "E mais nesta atualização", `${DATA} ・ parte 4 de 4 ・ o resto e o que mudou`),
     divisoria(),
     secao("🌸", "E mais", lista([
-      "🔞 **MiFans** (assinatura semanal, no canal restrito) e 🚩 **denúncia** de post no MiGram",
-      "🍰 **63 itens novos**, comidas com efeito (XP ou tempo nos minigames) e presentes que sobem a afinidade",
-      "💼 **Minigames de emprego** que combinam com o lugar e ficam mais difíceis conforme o cargo",
-      "📥 Ficha aprovada e 🎫 tickets em imagem",
-      "🗺️ Canais com **divisórias**, organizados por seção",
+      "💳 **Onyra por Pix na hora**: 5 pacotes de R$ 5,90 a R$ 89,90, a Onyra cai sozinha e a primeira compra vem com **+50%**",
+      "🎁 **Pacote Inicial** (R$ 14,99, uma vez por pessoa): 1 Roll premium, 2 rolls de potencial e os dois bilhetes 2×",
+      "🚀 **Recompensas de booster**: 💎 10 por dia no 🎁・recompensas-booster e 5% de desconto nos pacotes, por boost (até 2)",
+      "🎰 Toda roleta do `/premium` tem revelação animada e o 🔁 **Girar de novo**",
+      "🗳️ **Votações** com tela, e quem impulsiona o servidor vota com **peso 2**",
+      "💋 **MiFans**: posts pelo app (📸 Postar), em imagem e em spoiler",
+      "🪟 **Janela da viagem** com sol, lua, nuvens e postes, janelas que acendem à noite e **neve no inverno**",
+      "🎨 Telas com uma cor por assunto; sem cargo de cor, azul-acinzentado em vez de rosa",
     ], "coracao")),
     divisoria(),
     secao("⚠️", "O que mudou", lista([
-      "**Preços +25%** (salários e dinheiro inicial continuam iguais)",
-      "**Teto de 25 mensagens de RP com XP por dia**; chegar nele é a missão diária fixa (💎 30 Onyra)",
-      "**Raças rebalanceadas**: as fichas foram ajustadas sozinhas, sem perder nada",
-      "**Potencial até 3×** e **1 ponto de atributo a cada 3 níveis**: quem já tinha nível ganhou os pontos",
-      "**Requisitos dos empregos ×1,2**, e \"turnos\" agora se chama **Tempo de experiência** (quem estava no cargo continua)",
-      "**MiFans**: a assinatura passou a ser de **7 dias** (era 30)",
-      "O canal 🌟・níveis saiu: o aviso de nível chega **só para você**",
+      "🎟️ Os **bilhetes 2× duram 6 h** (era 24 h); outro igual soma mais 6 h",
+      "🎯 O roll de potencial de **um atributo** custa **💎 400**, mais que o geral, porque você escolhe qual",
+      "✨ **Tudo o que foi pago com Onyra é permanente**: não se perde na troca de personagem nem no reset",
+      "🎒 Na mochila, os celulares ficam em 🔮 Especiais, e as barras do corpo aparecem só no `/perfil`",
+      "🧭 Os botões trocam a tela no lugar, e toda tela do `/perfil` tem ↩️ Perfil para voltar",
     ], "flor")),
     divisoria(),
-    texto(`${enfeite("coracao", "atualizacao-27")}\n-# Boas histórias na cidade! ${kaomoji("amor", "atualizacao-27")}`),
+    texto(`${enfeite("coracao", "atualizacao-01-12")}\n-# Bom trabalho e boas histórias na cidade! ${kaomoji("amor", "atualizacao-01-12")}`),
   ]);
 }
 
