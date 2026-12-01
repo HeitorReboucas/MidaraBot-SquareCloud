@@ -987,6 +987,18 @@ mantém permanente". Vale para a troca de personagem e para o reset (os dois pas
 - **Rolls já usados não voltam** (foram usados; decisão do dono): volta o que eles DERAM.
 - Coisa NOVA vendida por Onyra: guarde na conta (coleção protegida) ou ponha no cofre, e teste a troca (tests/permanentes.test.ts).
 
+### 9. Navegação: uma versão de cada tela, trocando no lugar (pedido do dono, 01/12/2026)
+
+"A navegação de botões é algo bem importante"; "não deixar 2 versões da mesma tela":
+- **Botão dentro de uma tela efêmera TROCA a tela no lugar** (`deferUpdate`/`update` + `editReply`); só o clique numa mensagem
+  PÚBLICA (cartão fixado, post do canal) abre uma efêmera nova. Aviso curto de dentro do celular também troca no lugar, com 🏠 Início.
+- **Toda tela aberta do `/perfil` termina com ↩️ Perfil** (`botaoDoPerfil`, `src/sistemas/perfil-botao.ts`): Mochila, Patrimônio,
+  Combate, Hoje, Acessórios, Relações, Destino, Dotes, Distribuir pontos, 🚗 Viajar (do MiMap, `via:v:c`, volta ao MiMap) e a 🪟 janela.
+- **Tela inicial de app é UMA**: com o ❓ Como funciona venha de onde vier (`comAtalhoDoGuia` dentro de `telaBanco`, `telaHome`,
+  `telaDoTrabalho`, `telaApp`, `telaMapa`); a linha da navegação (↩️ Voltar 🏠 Início) é sempre a de baixo.
+- **Uma versão de cada coisa**: antes de criar uma tela, veja se a coisa já tem uma e melhore essa; a versão pior sai (foi assim com os
+  detalhes da loja premium, a central do /premium, o painel em texto da moradia e o catálogo dentro da vitrine de pacotes).
+
 ## Trailer das atualizações
 
 **Trailers de 27/11** (`npm run trailer:vida|personagem|cidade`): Vida a dois, Seu personagem e Uma cidade viva, com as telas DE

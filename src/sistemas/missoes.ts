@@ -369,11 +369,6 @@ export function pagarConquistasAntigas(): number {
   return total;
 }
 export const conquistasDe = (u: string) => CONQUISTAS_LISTA.filter((c) => CONQUISTAS.pegar(u)?.[c.id]);
-/** As conquistas de alguém da mais nova para a mais antiga (o /perfil mostra só as últimas: 55 selos não cabem). */
-export const conquistasRecentes = (u: string) => {
-  const tem = CONQUISTAS.pegar(u) ?? {};
-  return conquistasDe(u).sort((a, b) => (tem[b.id] ?? 0) - (tem[a.id] ?? 0));
-};
 /** Os grupos da tela (uma linha por grupo: o que já tem e a próxima). */
 export const GRUPOS_DE_CONQUISTA: readonly { nome: string; emoji: string; de: (c: Conquista) => boolean }[] = [
   { nome: "RP", emoji: "✍️", de: (c) => c.acao === "rp" },

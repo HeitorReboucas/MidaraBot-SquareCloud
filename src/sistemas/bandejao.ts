@@ -4,10 +4,10 @@
 //
 // ID: band:comer (botão do cartão fixado do 🍛・bandejão)
 
-import { type Interaction } from "discord.js";
+import { MessageFlags, type Interaction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import { reajustado } from "../data/reajuste.ts";
-import { aviso, cartao } from "../ui/container.ts";
+import { aviso, botao, cartao, edicao, linha } from "../ui/container.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { SemSaldo, mover, saldoDe } from "./economia.ts";
 import { estudando } from "./estudos-dados.ts";
@@ -53,10 +53,15 @@ export function comerNoBandejao(u: string, agora = Date.now()): Resultado {
   return { ok: true, frase: `🍛 Bandeja do dia por ${ienes(PRECO_DO_BANDEJAO)}: fome +${REFEICAO_DO_BANDEJAO.fome}, sede +${REFEICAO_DO_BANDEJAO.sede}. (${n + 1}/${REFEICOES_POR_DIA} hoje)` };
 }
 
-/** Trata `band:comer` (resposta só para quem clicou). */
+/**
+ * Trata `band:comer`. Do cartão fixado (público): resposta só para quem clicou. Do /mapa (efêmero): troca a tela no lugar,
+ * com o ↩️ Mapa (pedido do dono, 01/12/2026: navegação no lugar, sem mensagens empilhadas).
+ */
 export async function tratarBandejao(i: Interaction): Promise<boolean> {
   if (!i.isButton() || i.customId !== "band:comer") return false;
   const r = comerNoBandejao(i.user.id);
-  await i.reply(cartao("aviso", [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true }));
+  const recado = aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro);
+  if (!i.message.flags.has(MessageFlags.Ephemeral)) return void (await i.reply(cartao("aviso", [recado], { efemera: true }))), true;
+  await i.update(edicao(cartao("aviso", [recado, linha(botao({ id: "mapa:ver", rotulo: "Mapa", emoji: "↩️" }))], { efemera: true })));
   return true;
 }

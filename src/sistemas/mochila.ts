@@ -11,6 +11,7 @@
 //      mochila:consumir | mochila:consumir-item (menu) | mochila:descartar:<item> | mochila:descartar-ok:<qtd>:<item>
 //      mochila:voltar | formulário mochilaform:descartar:<item>
 
+import { botaoDoPerfil } from "./perfil-botao.ts";
 import {
   AttachmentBuilder, ButtonStyle, LabelBuilder, type ButtonBuilder, ModalBuilder, TextInputBuilder, TextInputStyle,
   type ButtonInteraction, type Interaction, type ModalSubmitInteraction, type StringSelectMenuInteraction,
@@ -133,9 +134,6 @@ export function remover(m: Mochila, nome: string, qtd?: number | null): Resultad
 
 /** O que passa de um jogador para outro. */
 export type Coisa = { tipo: "item"; nome: string; qtd: number } | { tipo: "dinheiro"; valor: number };
-
-export const coisaEmTexto = (c: Coisa, emoji = EMOJI_PADRAO) =>
-  c.tipo === "dinheiro" ? `${EMOJI_DINHEIRO} **${ienes(c.valor)}**` : `${emoji} **${c.nome}** × ${c.qtd}`;
 
 export type Passagem = { ok: true; de: Mochila; para: Mochila } | { ok: false; erro: string };
 
@@ -418,9 +416,10 @@ export async function telaMochila(
   const todos = ordenados(m);
   const v = vistaEmTexto(vista);
   const topo: Filho[] = [capa ? imagem(capa, `Mochila de ${f.nome}`) : null];
+  const doJogador = nav === `mochila:nav:${f.usuario}`;
   const fim = (...botoes: ButtonBuilder[]): Filho[] => [
     divisoria(),
-    botoes.length ? linha(...botoes) : null,
+    botoes.length || doJogador ? linha(...botoes, ...(doJogador ? [botaoDoPerfil(f.usuario)] : [])) : null,
     ...abas(m, nav, vista),
     rodape(`Jogado por <@${f.usuario}> ・ para passar itens: /dar e /trocar`, "fofo", `mochila-${f.usuario}`),
     ...extras,

@@ -9,6 +9,7 @@
 //
 // ID do botão: perfil:patrimonio:<usuário dono da ficha> (tratado em perfil.ts)
 
+import { botaoDoPerfil } from "./perfil-botao.ts";
 import { AttachmentBuilder, ButtonStyle } from "discord.js";
 import { botao, cartao, COR, imagem, linha, rodape, type Payload } from "../ui/container.ts";
 import { COR_PESSOAL_PADRAO } from "../ui/banner.ts";
@@ -173,6 +174,7 @@ export async function telaPatrimonio(f: Ficha, { dono = false, cor = COR_PESSOAL
     linha(
       botao({ id: `perfil:mochila:${u}`, rotulo: "Mochila", emoji: "🎒", estilo: ButtonStyle.Primary }),
       ...(dono && veiculosDe(u).length ? [botaoDoVeiculo()] : []),
+      botaoDoPerfil(u),
     ),
     rodape(`Jogado por <@${u}> ・ imóvel e veículo valem o preço de compra`, "fofo", `patrimonio-${u}`),
   ], { anexos: [new AttachmentBuilder(png, { name: ARQUIVO_VITRINE })], efemera: true, modulo: "patrimonio" });

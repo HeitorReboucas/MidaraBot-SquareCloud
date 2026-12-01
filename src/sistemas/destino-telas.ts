@@ -7,12 +7,14 @@
 //   📚 Arquivo: os 29, os já tirados coloridos, e o Recordar por Fragmentos.
 //   Quem tinha ficha antes dos Destinos: "🌠 Revelar o Destino" (o roll de nascimento) e, depois, os 2 Dotes de nascimento.
 //
-// IDs: dest:abrir | dest:inicio | dest:ver:<dono> | dest:r:<onyra|pacote|gratis|estelar> | dest:d:<índice|atual> | dest:dp (menu)
+// IDs: dest:inicio | dest:ver:<dono> | dest:r:<onyra|pacote|gratis|estelar> | dest:d:<índice|atual> | dest:dp (menu)
 //      dest:comparar | dest:frag | dest:arq | dest:rec (menu) | dest:meu | dest:ativar | dest:pot (menu) | dest:joia (menu)
 //      dest:nascer | dest:prof:<id> | dest:slot:<comprar|trocar> (🗄️ Slot de Destino) | dest:dps (menu do slot no pacote)
 //      dest:cofre (menu: resgatar um Destino pago do personagem anterior, permanentes.ts)
 //      dest:carta e dest:carta:2 (menus do 📚 Arquivo: a carta de qualquer Destino, tirado ou não)
 
+// O ↩️ Perfil é o mesmo de toda tela que abre do /perfil (perfil-botao.ts).
+import { botaoDoPerfil as voltarAoPerfil } from "./perfil-botao.ts";
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
 import { girando, revelarEDepois } from "./revelacao.ts";
 import { transacao } from "../data/banco.ts";
@@ -48,7 +50,6 @@ type Recado = { tipo: TipoAviso; frase: string };
 const webp = (b: Buffer, nome: string) => new AttachmentBuilder(b, { name: nome });
 const naTela = (d: Destino) => ({ emoji: d.emoji, nome: d.nome, raridade: d.raridade });
 const FRAG = Object.fromEntries(ORDEM_DAS_RARIDADES.map((r) => [r, RARIDADES[r].fragmentos])) as Record<(typeof ORDEM_DAS_RARIDADES)[number], number>;
-const voltarAoPerfil = (dono?: string) => botao({ id: dono ? `perfil:voltar:${dono}` : "perfil:voltar", rotulo: "Perfil", emoji: "↩️" });
 
 // ---------------- Profecias (O Escolhido da Profecia) ----------------
 
@@ -379,11 +380,6 @@ export async function tratarDestino(i: Interaction): Promise<boolean> {
     await i.editReply(edicao(tela));
   };
 
-  if (acao === "abrir") {
-    await i.deferReply({ flags: MessageFlags.Ephemeral });
-    await i.editReply(edicao(await telaDestinos(u, cor)));
-    return true;
-  }
   if (acao === "ver") {
     const dono = arg || u;
     await i.deferUpdate();
@@ -488,8 +484,4 @@ export async function tratarDestino(i: Interaction): Promise<boolean> {
   }
   return true;
 }
-
-/** O botão do /perfil (de qualquer um: o dono vê a vitrine; quem visita vê a carta). */
-export const botaoDoDestino = (dono: string, eDono: boolean) =>
-  botao({ id: eDono ? "dest:inicio" : `dest:ver:${dono}`, rotulo: "Destino", emoji: "🌠", estilo: ButtonStyle.Primary });
 

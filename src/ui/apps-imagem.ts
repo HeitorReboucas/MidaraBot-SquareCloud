@@ -370,7 +370,7 @@ export async function desenharMapa(cor: number, hora: string, cidades: CidadeNoM
   const legenda = escolhida ? `Lugares de ${cidades.find((c) => c.chave === escolhida)?.nome ?? ""} logo abaixo, no chat` : "Escolha uma cidade no menu para ver os lugares";
   await escrever(t, legenda, 20, t.escuro, x + 18, ly, l - 36);
   ly += 36;
-  const itens: [string, string][] = [[t.cor, "Você está aqui"], [VERMELHO, "Cidade escolhida"]];
+  const itens: [string, string][] = [[t.cor, "Você está aqui"], ...(escolhida ? [[VERMELHO, "Cidade escolhida"] as [string, string]] : [])];
   let ix = x + 18;
   for (const [c, s] of itens) {
     t.svg.push(`<circle cx="${ix + 8}" cy="${ly + 11}" r="8" fill="${c}" stroke="#FFFFFF" stroke-width="2"/>`);

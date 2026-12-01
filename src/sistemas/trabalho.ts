@@ -7,6 +7,7 @@
 //      trab:vaga:<empresa> | trab:candidatar:<empresa> | trab:contratar:<empresa> (começa a entrevista)
 //      mg:* e o formulário "mgform": o MINIGAME do ponto e da entrevista (src/sistemas/minigames/).
 
+import { comAtalhoDoGuia } from "../guias/atalho.ts";
 import { segundosDoEscritorio } from "./casa-efeitos.ts";
 import {
   AttachmentBuilder, ButtonStyle, MessageFlags, type ButtonInteraction, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
@@ -61,7 +62,7 @@ const ehVaga = (x: string): x is Vaga => x === "principal" || x === "meio";
 // ---------------- Sem emprego: MiJobs ----------------
 
 /** A tela do trabalho de quem abre (crachá se tem emprego, MiJobs se não): o app do celular usa. */
-export async function telaDoTrabalho(u: string, cor: number, recado?: Recado, v: Vaga = "principal"): Promise<Payload> {
+async function telaDoTrabalhoSemAtalho(u: string, cor: number, recado?: Recado, v: Vaga = "principal"): Promise<Payload> {
   // A vaga pedida; senão o principal; senão o meio período (o estudante só tem ele); senão as vagas.
   const vaga: Vaga | null = empregoDe(u, v) ? v : empregoDe(u) ? "principal" : empregoDe(u, "meio") ? "meio" : null;
   return vaga ? telaEmprego(u, cor, recado, vaga) : telaJobs(u, cor, recado);
@@ -435,4 +436,10 @@ async function seguir(i: MessageComponentInteraction | ModalSubmitInteraction, a
   return inicio(r.ok
     ? { tipo: "sucesso", frase: `${placar} na entrevista: contratado(a) na **${e?.nome}**${nova === "meio" ? " (meio período)" : ""}! Bata o ponto quando for trabalhar.` }
     : { tipo: "erro", frase: `${placar} na entrevista, mas: ${r.erro}` }, r.ok ? nova : "principal");
+}
+
+// A tela inicial do app é UMA só (pedido do dono, 01/12/2026): com o ❓ Como funciona venha de onde vier (menu de apps,
+// Voltar, depois de uma ação). O Voltar do guia é `cel:app:<app>`.
+export async function telaDoTrabalho(u: string, cor: number, recado?: Recado, v: Vaga = "principal"): Promise<Payload> {
+  return comAtalhoDoGuia(await telaDoTrabalhoSemAtalho(u, cor, recado, v), "empregos", "cel:app:jobs");
 }

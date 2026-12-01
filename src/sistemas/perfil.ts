@@ -6,6 +6,7 @@
 // IDs dos botões: perfil:mochila:<usuário dono da ficha> | perfil:patrimonio:<usuário dono da ficha> | perfil:combate:<dono>
 //                 perfil:voltar[:<dono da ficha>] (o "↩️ Perfil" das telas que abrem do perfil: Acessórios, Relações, Hoje)
 
+import { botaoDoPerfil } from "./perfil-botao.ts";
 import { MAX_AFINIDADE, PRESENTES_POR_SEMANA, afinidadeEntre, textoDeCoracoes } from "./afinidade.ts";
 import { temContato } from "./celular/dados.ts";
 import { temEspecial } from "./especiais.ts";
@@ -166,8 +167,8 @@ export async function telaPerfil(f: Ficha, cor: number = COR_PESSOAL_PADRAO, don
   ], { anexos: [arquivo], efemera: true, modulo: "perfil" });
 }
 
-/** O "↩️ Perfil" das telas que abrem do perfil (Acessórios, Relações, Hoje): volta ao perfil de `dono` (padrão: quem clicou). */
-export const botaoDoPerfil = (dono?: string, rotulo = "Perfil") => botao({ id: dono ? `perfil:voltar:${dono}` : "perfil:voltar", rotulo, emoji: "↩️" });
+/** O "↩️ Perfil" de toda tela que abre do perfil (em perfil-botao.ts; reexportado para quem já importava daqui). */
+export { botaoDoPerfil } from "./perfil-botao.ts";
 
 export const semFicha = (usuario: string, proprio: boolean): Payload =>
   cartao("aviso", [aviso("info", proprio
@@ -203,9 +204,10 @@ export async function tratarPerfil(i: Interaction): Promise<boolean> {
     await i.reply(semFicha(dono, dono === i.user.id));
     return true;
   }
-  await i.deferReply({ flags: MessageFlags.Ephemeral }); // o banner leva um instante
+  // No lugar, como todo botão do perfil (pedido do dono, 01/12/2026); a tela aberta tem o ↩️ Perfil.
+  await i.deferUpdate();
   const opcoes = { dono: dono === i.user.id, cor: await corDoUsuario(i.guild, dono) };
   const tela = acao === "patrimonio" ? await telaPatrimonio(f, opcoes) : await telaMochila(f, mochilaDe(dono), opcoes);
-  await i.editReply(edicao(tela, { trocarAnexos: false }));
+  await i.editReply(edicao(tela));
   return true;
 }

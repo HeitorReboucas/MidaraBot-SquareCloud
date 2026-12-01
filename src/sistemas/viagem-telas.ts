@@ -11,11 +11,12 @@
 //      via:j (🪟 olhar pela janela durante a viagem)
 //      <o> = b (bilheteria) ou v (veículo)
 
+import { botaoDoPerfil } from "./perfil-botao.ts";
 import { sincronizarMoradiasDe } from "./moradia-canais.ts";
 import { randomUUID } from "node:crypto";
 import {
   AttachmentBuilder, ButtonStyle, LabelBuilder, MessageFlags, ModalBuilder, UserSelectMenuBuilder,
-  type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
+  type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction, type ButtonBuilder,
 } from "discord.js";
 import { colecao } from "../data/banco.ts";
 import { CIDADES, type ChaveCidade } from "../data/cidades.ts";
@@ -106,7 +107,7 @@ async function imagemDasRotas(u: string, o: Origem, cor: number) {
   return { url: `attachment://${ARQUIVO_ROTAS}`, arquivo: new AttachmentBuilder(png, { name: ARQUIVO_ROTAS }) };
 }
 
-export async function telaDestino(u: string, o: Origem, cor: number, recado?: Recado): Promise<Payload> {
+export async function telaDestino(u: string, o: Origem, cor: number, recado?: Recado, volta?: ButtonBuilder): Promise<Payload> {
   const a = anexos();
   const aqui = localDe(u).cidade;
   const meios = meiosDa(u, o);
@@ -126,6 +127,7 @@ export async function telaDestino(u: string, o: Origem, cor: number, recado?: Re
     linha(
       ...(o === "b" ? [botao({ id: `via:passe:${aqui}`, rotulo: `Passe de trem ・ ${ienes(PRECO_DO_PASSE)}`, emoji: "🚃" })] : []),
       botaoDoGuia("viagem", o === "b" ? `via:b:${aqui}` : "via:v"),
+      ...(volta ? [volta] : o === "v" ? [botaoDoPerfil(u)] : []),
     ),
   ], { anexos: a.lista, efemera: true, modulo: "viagem" });
 }
@@ -276,7 +278,7 @@ async function telaJanela(u: string, cor: number, chegou?: { destino: ChaveCidad
     texto(chegou
       ? `-# 🗺️ Você já está em **${nomeDaCidade(destino)}**: a categoria de lá já apareceu.`
       : `-# 🗺️ Chega <t:${Math.ceil(v!.chega / 1000)}:R> ・ enquanto viaja, nenhuma cidade aparece; ao chegar, a de lá aparece sozinha.${chat ? `\n-# 🚆 O chat da viagem, com a janela para todos: <#${chat}>` : ""}`),
-    chegou ? null : linha(botaoDaJanela()),
+    linha(...(chegou ? [] : [botaoDaJanela()]), botaoDoPerfil(u)),
   ], { anexos: [new AttachmentBuilder(gif, { name: ARQUIVO_JANELA })], efemera: true, modulo: "viagem" });
 }
 
@@ -384,7 +386,7 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
   }
 
   const publico = "message" in i && i.message && !i.message.flags.has(MessageFlags.Ephemeral);
-  if (publico || acao === "v") await i.deferReply({ flags: MessageFlags.Ephemeral });
+  if (publico) await i.deferReply({ flags: MessageFlags.Ephemeral });
   else await (i as MessageComponentInteraction | ModalSubmitInteraction).deferUpdate();
   const cor = await corDoUsuario(i.guild, u);
   const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));
@@ -428,7 +430,8 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
     }
     case "v": {
       if (!veiculosDe(u).length) return void (await mostrar(cartao(cor, [aviso("info", "Você não tem veículo. 🚲 Bicicleta no Shopping Hoshizora; 🏍️ moto e 🚗 carro na Minato Motors. Sem veículo, viaje pela bilheteria de uma estação.")], { efemera: true }))), true;
-      return void (await mostrar(await telaDestino(u, "v", cor))), true;
+      const volta = a1 === "c" ? botao({ id: "cel:map:todas", rotulo: "MiMap", emoji: "↩️" }) : botaoDoPerfil(u);
+      return void (await mostrar(await telaDestino(u, "v", cor, undefined, volta))), true;
     }
     case "dest": {
       const destino = (i.isStringSelectMenu() ? i.values[0] : a2) as ChaveCidade;
@@ -487,4 +490,5 @@ export const botaoDaBilheteria = (cidade: ChaveCidade) => botao({ id: `via:b:${c
 /** 🪟 Olhar pela janela (em viagem: no /perfil e na própria janela). */
 export const botaoDaJanela = () => botao({ id: "via:j", rotulo: "Olhar pela janela", emoji: "🪟", estilo: ButtonStyle.Primary });
 /** Botão de viajar com o próprio veículo (perfil e MiMap). */
-export const botaoDoVeiculo = () => botao({ id: "via:v", rotulo: "Viajar", emoji: "🚗" });
+/** 🚗 Viajar com o veículo. `de` = "c" quando sai do MiMap (o ↩️ volta para ele; sem, volta ao /perfil). */
+export const botaoDoVeiculo = (de?: "c") => botao({ id: de ? "via:v:c" : "via:v", rotulo: "Viajar", emoji: "🚗" });

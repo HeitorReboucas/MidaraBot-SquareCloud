@@ -4,6 +4,7 @@
 //
 // IDs: nivel:abrir (botão do /perfil) | nivel:pontos (voltar) | nivel:attr (menu) | nivel:ok:<atributo> (confirma)
 
+import { botaoDoPerfil } from "./perfil-botao.ts";
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
 import { colecao, transacao, type Colecao } from "../data/banco.ts";
 import { ATRIBUTOS, INICIAL_ANTES_DA_RARIDADE, POTENCIAL_X, STATUS_DE_COMBATE, racaPorChave, reescalarPotencial, type Atributos, type ChaveAtributo, type ChaveOrdinaria } from "../data/racas.ts";
@@ -117,6 +118,7 @@ export async function telaPontos(f: Ficha, recado?: { tipo: TipoAviso; frase: st
     livres && opcoes.length ? divisoria() : null,
     livres && opcoes.length ? menu("nivel:attr", "✨ Escolha o atributo", opcoes) : null,
     livres && !opcoes.length ? aviso("info", "Todos os atributos já estão no potencial.") : null,
+    linha(botaoDoPerfil(f.usuario)),
   ], { anexos: [webp(img, "pontos.webp")], efemera: true, modulo: "perfil" });
 }
 
@@ -148,9 +150,9 @@ export async function tratarPontos(i: Interaction): Promise<boolean> {
     await i.reply(cartao("aviso", [aviso("info", "Você ainda não tem ficha aprovada.")], { efemera: true, modulo: "perfil" }));
     return true;
   }
-  // As telas são imagem: responde ao clique antes de desenhar (3 s do Discord). Do /perfil abre uma tela nova; o
-  // resto troca a tela no lugar. Tudo na cor pessoal (a do cargo de cor).
-  if (id === "nivel:abrir") await i.deferReply({ flags: MessageFlags.Ephemeral });
+  // As telas são imagem: responde ao clique antes de desenhar (3 s do Discord). Troca a tela NO LUGAR (do /perfil e do aviso
+  // de nível, que são efêmeros; pedido do dono, 01/12/2026); só de uma mensagem pública abre uma nova. Na cor pessoal.
+  if (!i.message.flags.has(MessageFlags.Ephemeral)) await i.deferReply({ flags: MessageFlags.Ephemeral });
   else await i.deferUpdate();
   const cor = await corDoUsuario(i.guild, i.user.id);
   if (id === "nivel:abrir" || id === "nivel:pontos") {

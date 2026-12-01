@@ -64,7 +64,7 @@ import {
   idDaConversa, aoMudarConversa, vistaPor, type App, type Noticia, type Post,
 } from "./dados.ts";
 import { atualizarCartaoNoCanal, comprarPeloApp, encerrarAnuncio, formularioDeAnuncio, publicarAnuncio, telaAnuncio, telaClassificados, telaConfirmarCompra } from "./market.ts";
-import { horaDeBrasilia, inicioValido, navegacao, rolagem } from "./nav.ts";
+import { botaoInicio, horaDeBrasilia, inicioValido, navegacao, rolagem } from "./nav.ts";
 import { comAtalhoDoGuia } from "../../guias/atalho.ts";
 import { escolherPapel, opcoesDePapel, papelDaTela, papelEscolhido } from "./papel.ts";
 import { regiaoPorChave, telaGuia, telaLugar, telaSecao } from "./guia.ts";
@@ -90,13 +90,6 @@ const caminhoDaFoto = (n: Noticia) => {
   const f = n.foto && path.join(PASTA_NEWS, n.foto);
   return f && existsSync(f) ? f : null;
 };
-/** A foto da matéria como anexo + componente (null se não tem ou o arquivo sumiu): para o post no canal. */
-function fotoDaNoticia(n: Noticia) {
-  const f = caminhoDaFoto(n);
-  if (!f) return null;
-  const nome = `materia${path.extname(f)}`;
-  return { arquivo: new AttachmentBuilder(f, { name: nome }), componente: imagem(`attachment://${nome}`, n.titulo) };
-}
 
 /** Baixa a imagem de um formulário (até 8 MB). */
 async function baixarImagem(arquivo: { url: string; size: number; name: string; contentType: string | null } | undefined): Promise<{ erro: string } | { dados: Buffer; ext: string }> {
@@ -218,7 +211,7 @@ async function telaPapel(u: string, cor: number, inicio: number, recado?: Recado
 
 // ---------------- MiMap (imagem) ----------------
 
-async function telaMapa(u: string, cor: number, membro: GuildMember | null, chave?: string): Promise<Payload> {
+async function telaMapaSemAtalho(u: string, cor: number, membro: GuildMember | null, chave?: string): Promise<Payload> {
   const r = REGIOES.find((x) => x.chave === chave);
   const canais = lerEstado().canais;
   // Só marca (#canal) o lugar que a pessoa enxerga; o resto vai pelo nome, para não aparecer "canal trancado".
@@ -244,7 +237,7 @@ async function telaMapa(u: string, cor: number, membro: GuildMember | null, chav
       atalhos.length ? texto(`-# 🚪 ${atalhos.join(" ・ ")}`) : texto("-# Você não está aqui: para entrar nesses lugares, viaje até a cidade (🎫 bilheteria das estações ou 🚗 seu veículo)."),
       menu("cel:map", "🗺️ Outra cidade", REGIOES.map((x) => ({ valor: x.chave, rotulo: x.nome, padrao: x.chave === chave }))),
       navegacao({ id: "cel:map:todas", rotulo: "Mapa" },
-        botao({ id: `cel:guia:o:${r.chave}`, rotulo: "Guia", emoji: "📖", estilo: ButtonStyle.Primary }), ...(veiculosDe(u).length ? [botaoDoVeiculo()] : [])),
+        botao({ id: `cel:guia:o:${r.chave}`, rotulo: "Guia", emoji: "📖", estilo: ButtonStyle.Primary }), ...(veiculosDe(u).length ? [botaoDoVeiculo("c")] : [])),
     ], { anexos: telaPng(png, "mapa.png"), efemera: true, modulo: "celular" });
   }
   const png = await desenharMapa(cor, fmtData().hora, CIDADES.map((c) => ({ chave: c.chave, nome: c.nome })), null, ondeCurto(u), aqui);
@@ -252,7 +245,7 @@ async function telaMapa(u: string, cor: number, membro: GuildMember | null, chav
     imagem("attachment://app.png", "MiMap"),
     texto("-# Escolha uma cidade ou escola para ver o mapa dela, de cima, com os lugares, as 🛒 lojas e as 🏢 empresas, e o 📖 guia (pontos turísticos, serviços e onde comer). Viajar: 🎫 bilheteria das estações, ou 🚗 com o seu veículo."),
     menu("cel:map", "🗺️ Escolha a cidade", REGIOES.map((x) => ({ valor: x.chave, rotulo: x.nome }))),
-    navegacao(null, ...(veiculosDe(u).length ? [botaoDoVeiculo()] : [])),
+    navegacao(null, ...(veiculosDe(u).length ? [botaoDoVeiculo("c")] : [])),
   ], { anexos: telaPng(png), efemera: true, modulo: "celular" });
 }
 
@@ -903,10 +896,15 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
   if (!id.startsWith("cel:") && !id.startsWith("celform:")) return false;
   if (!(i.isButton() || i.isStringSelectMenu() || i.isModalSubmit())) return false;
   const u = i.user.id;
-  const erro = (frase: string) => i.reply(cartao("aviso", [aviso("info", frase)], { efemera: true, modulo: "celular" }));
-  if (!FICHAS.pegar(u)) return void (await erro("Você ainda não tem ficha aprovada.")), true;
   // Do canal (mensagem pública) ou do app (efêmera): do canal, a tela abre numa resposta nova, só para quem clicou.
   const doCanal = "message" in i && !!i.message && !i.message.flags.has(MessageFlags.Ephemeral);
+  const noApp = "message" in i && !!i.message && !doCanal && (i.isButton() || i.isStringSelectMenu() || (i.isModalSubmit() && i.isFromMessage()));
+  // Aviso curto: do canal numa resposta só sua; de dentro do app, NO LUGAR e com o 🏠 Início (pedido do dono, 01/12/2026: navegação
+  // no lugar, sem mensagens empilhadas).
+  const erro = (frase: string) => (noApp && (i.isButton() || i.isStringSelectMenu() || (i.isModalSubmit() && i.isFromMessage()))
+    ? i.update(edicao(cartao("aviso", [aviso("info", frase), linha(botaoInicio())], { efemera: true, modulo: "celular" })))
+    : i.reply(cartao("aviso", [aviso("info", frase)], { efemera: true, modulo: "celular" })));
+  if (!FICHAS.pegar(u)) return void (await erro("Você ainda não tem ficha aprovada.")), true;
   if (id.startsWith("cel:gram:apagar:") && i.isButton()) {
     const post = id.slice("cel:gram:apagar:".length);
     const p = POSTS.pegar(post);
@@ -938,7 +936,12 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
   if (id.startsWith("celform:denuncia:") && i.isModalSubmit()) {
     const post = id.slice("celform:denuncia:".length);
     const r = await denunciarPost(i.guild, post, u, i.fields.getTextInputValue("motivo").trim());
-    return void (await i.reply(cartao("aviso", [aviso(r.ok ? "sucesso" : "info", r.frase)], { efemera: true, modulo: "celular" }))), true;
+    const recado: Recado = { tipo: r.ok ? "sucesso" : "info", frase: r.frase };
+    if (noApp && i.isFromMessage()) {
+      await i.deferUpdate();
+      return void (await i.editReply(edicao(POSTS.pegar(post) ? await telaPost(u, await corDoUsuario(i.guild, u), post, i.guild, recado) : cartao("aviso", [aviso(recado.tipo, recado.frase), linha(botaoInicio())], { efemera: true, modulo: "celular" })))), true;
+    }
+    return void (await i.reply(cartao("aviso", [aviso(recado.tipo, recado.frase)], { efemera: true, modulo: "celular" }))), true;
   }
   if (!tierDe(u)) return void (await erro("Você não tem celular. Compre um no balcão do 🛍️ Shopping Hoshizora.")), true;
   const partes = id.split(":");
@@ -1198,4 +1201,11 @@ export async function tratarCelular(i: Interaction): Promise<boolean> {
     return void (await mostrar(await telaMatch(u, cor))), true;
   }
   return true;
+}
+
+// A tela inicial do app é UMA só (pedido do dono, 01/12/2026): com o ❓ Como funciona venha de onde vier (menu de apps,
+// Voltar, depois de uma ação). O Voltar do guia é `cel:app:<app>`.
+async function telaMapa(u: string, cor: number, membro: GuildMember | null, chave?: string): Promise<Payload> {
+  const p = await telaMapaSemAtalho(u, cor, membro, chave);
+  return chave ? p : comAtalhoDoGuia(p, "viagem", "cel:app:map");
 }

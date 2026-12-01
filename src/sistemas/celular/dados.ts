@@ -128,7 +128,6 @@ export interface Anuncio {
   img?: boolean;
 }
 export const ANUNCIOS = colecao<Anuncio>("anuncios");
-export const MAX_ANUNCIOS_ATIVOS = 3;
 export const maxAnuncios = (u: string) => POR_TIER.anuncios[tierDe(u)] ?? 0;
 export const anunciosAtivos = () => ANUNCIOS.todos().filter(([, a]) => a.ativo).sort(([, a], [, b]) => b.em - a.em);
 export const anunciosDe = (u: string) => anunciosAtivos().filter(([, a]) => a.autor === u);
@@ -176,8 +175,6 @@ function juntar(c: Conversa, m: Mensagem): Conversa {
 // mensagem a alguém, é preciso ter o número dele nos contatos. Conversa que já existe segue normal.
 export const NUMEROS = colecao<{ numero: string }>("numeros");
 export const CONTATOS = colecao<{ lista: string[] }>("contatos");
-/** Um menu do Discord mostra até 25. */
-export const MAX_CONTATOS = 50;
 /** Facilidade com Tecnologia: contatos a mais na agenda (com celular). */
 export const CONTATOS_A_MAIS = 5;
 export const maxContatos = (u: string) => {

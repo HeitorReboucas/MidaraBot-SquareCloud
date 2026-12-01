@@ -11,6 +11,7 @@
 //      loja:q:<empresa>:<via>:<item> (formulário da quantidade → lojaform:q:...)
 //      loja:p:<empresa>:<via>:<item>:<qtd>:<c|b> (confirmar) | loja:c:... (comprar)
 
+import { comAtalhoDoGuia } from "../guias/atalho.ts";
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction } from "discord.js";
 import { colecao } from "../data/banco.ts";
 import { empresaPorId, type Empresa } from "../data/empresas.ts";
@@ -108,7 +109,7 @@ const png = (b: Buffer) => [new AttachmentBuilder(b, { name: "app.png" })];
 const ate = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
 /** O app (imagem de celular): as lojas da cidade, com rolagem. Só no celular tier III+. */
-export async function telaApp(u: string, cor: number, inicio = 0, recado?: Recado): Promise<Payload> {
+async function telaAppSemAtalho(u: string, cor: number, inicio = 0, recado?: Recado): Promise<Payload> {
   const pode = tierDoCelular(u) >= TIER_DO_APP;
   const lojas = LOJAS.map((l) => empresaPorId(l.empresa)!);
   const janela = linhasDaLista({ resumo: true, rotulo: true });
@@ -399,4 +400,10 @@ export async function tratarLoja(i: Interaction): Promise<boolean> {
     }
   }
   return true;
+}
+
+// A tela inicial do app é UMA só (pedido do dono, 01/12/2026): com o ❓ Como funciona venha de onde vier (menu de apps,
+// Voltar, depois de uma ação). O Voltar do guia é `cel:app:<app>`.
+export async function telaApp(u: string, cor: number, inicio = 0, recado?: Recado): Promise<Payload> {
+  return comAtalhoDoGuia(await telaAppSemAtalho(u, cor, inicio, recado), "lojas", "cel:app:market");
 }

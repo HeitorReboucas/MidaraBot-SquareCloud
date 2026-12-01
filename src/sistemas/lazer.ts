@@ -407,9 +407,10 @@ export async function tratarLazer(i: Interaction): Promise<boolean> {
   const u = i.user.id;
   const l = LAZERES[chave];
   if (!l) return true;
-  // Do cartão fixado (público): resposta só para quem clicou.
+  // Do cartão fixado (público): resposta só para quem clicou; do /mapa (efêmero), no lugar.
   if (acao === "dupla" && i.isButton()) {
-    return void (await i.reply(cartao("aviso", [
+    const responder = (p: Payload) => (i.message.flags.has(MessageFlags.Ephemeral) ? i.update(edicao(p)) : i.reply(p));
+    return void (await responder(cartao("aviso", [
       texto(`**Entrada em dupla** ・ ${ienes(l.preco * 2)} (as duas)\n-# Escolha quem vai com você: a pessoa precisa estar nesta cidade e ACEITAR o convite. O efeito dobra para os dois; trocando RP aqui depois, conta como encontro.`),
       new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(new UserSelectMenuBuilder().setCustomId(`lazer:com:${chave}`).setPlaceholder("Quem vai com você?")),
     ], { efemera: true }))), true;
@@ -461,9 +462,11 @@ export async function tratarLazer(i: Interaction): Promise<boolean> {
     await i.editReply(edicao(cartao(cor, [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true })));
     return true;
   }
-  // O opcional da noite: sempre numa efêmera nova (o botão pode estar no ingresso público da dupla ou no cartão fixado).
+  // O opcional da noite: de mensagem pública (ingresso da dupla, cartão fixado) numa efêmera nova; de uma efêmera (o ingresso
+  // só seu, o /mapa), no lugar.
   if (acao === "op" && i.isButton()) {
-    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    if (i.message.flags.has(MessageFlags.Ephemeral)) await i.deferUpdate();
+    else await i.deferReply({ flags: MessageFlags.Ephemeral });
     const cor = await corDoUsuario(i.guild, u);
     const p = comecarOpcional(u, chave);
     if ("erro" in p) return void (await i.editReply(edicao(cartao(cor, [aviso("erro", p.erro)], { efemera: true })))), true;

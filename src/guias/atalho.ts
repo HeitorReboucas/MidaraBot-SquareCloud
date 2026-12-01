@@ -33,12 +33,18 @@ export const botaoDoGuia = (guia: string, volta?: string | null) =>
 export function comAtalhoDoGuia(p: Payload, guia: string, volta?: string | null): Payload {
   const c = p.components[0] as ContainerBuilder | undefined;
   if (!c) return p;
-  const linhas = c.components.filter((x): x is ActionRowBuilder<ButtonBuilder> => x instanceof ActionRowBuilder);
+  if (JSON.stringify(c.toJSON()).includes('"label":"Como funciona"')) return p;
+  // Pelo tipo do componente (1 = linha, 2 = botão), não por instanceof: as linhas podem vir de outra cópia da classe (discord.js x
+  // @discordjs/builders) e aí o instanceof falha e o atalho caía numa linha nova embaixo da navegação.
+  const tipo = (x: unknown) => (x as { data?: { type?: number } }).data?.type;
+  const linhas = c.components.filter((x): x is ActionRowBuilder<ButtonBuilder> => tipo(x) === 1);
   const ultima = linhas.at(-1);
-  const cabe = !!ultima && ultima.components.length < 5 && ultima.components.every((x) => x instanceof ButtonBuilder);
+  const cabe = !!ultima && ultima.components.length < 5 && ultima.components.every((x) => tipo(x) === 2);
   if (medirV2(p.components).componentes + (cabe ? 1 : 2) > LIMITES_V2.componentes) return p;
   const b = botaoDoGuia(guia, volta);
   if (cabe) ultima!.setComponents(b, ...ultima!.components);
+  // Linha nova ANTES da última (a da navegação, ↩️ Voltar 🏠 Início, continua sendo a de baixo).
+  else if (ultima) c.spliceComponents(c.components.indexOf(ultima), 0, linha(b));
   else c.addActionRowComponents(linha(b));
   return p;
 }

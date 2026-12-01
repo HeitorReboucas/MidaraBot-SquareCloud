@@ -15,6 +15,7 @@
 //      banco:enviar:<ordem> (ordem de uso único: dois cliques não transferem duas vezes) | banco:confirmarchave:<chave>
 //      formulários bancoform:<depositar|sacar|transferir|chave>
 
+import { comAtalhoDoGuia } from "../guias/atalho.ts";
 import { randomUUID } from "node:crypto";
 import { AttachmentBuilder, ButtonStyle, MessageFlags, ModalBuilder, type ButtonInteraction, type Interaction, type ModalSubmitInteraction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
@@ -72,7 +73,7 @@ const barraDoPay = () => barraDoApp("MiBank");
 const png = (b: Buffer) => [new AttachmentBuilder(b, { name: "app.png" })];
 
 /** A tela do MiBank (pedido do dono, 25/11/2026: "seguindo o celular"): o cartão do MiBank em imagem, na cor pessoal. */
-export async function telaBanco(usuario: string, recado?: Recado, cor: number = COR.personagens): Promise<Payload> {
+async function telaBancoSemAtalho(usuario: string, recado?: Recado, cor: number = COR.personagens): Promise<Payload> {
   const chave = chaveDe(usuario);
   const c: Conta = `banco:${usuario}`;
   const movimentos = extratoDe(c).slice(0, 8).map((l) => {
@@ -387,4 +388,10 @@ async function formularioEnviado(i: ModalSubmitInteraction, acao: string) {
     return erro(e.message);
   }
   return tela(inicioDoBanco({ tipo: "sucesso", frase: `${acao === "depositar" ? "Depositado" : "Sacado"}: ${ienes(valor)}.` }));
+}
+
+// A tela inicial do app é UMA só (pedido do dono, 01/12/2026): com o ❓ Como funciona venha de onde vier (menu de apps,
+// Voltar, depois de uma ação). O Voltar do guia é `cel:app:<app>`.
+export async function telaBanco(usuario: string, recado?: Recado, cor: number = COR.personagens): Promise<Payload> {
+  return comAtalhoDoGuia(await telaBancoSemAtalho(usuario, recado, cor), "dinheiro", "cel:app:pay");
 }

@@ -11,6 +11,8 @@
 //      dote:tirar (menu) | dote:conj (menu) | dote:escolha | dote:pega:<id>:<chave> | dote:livre:<id> (menu) | dote:caixa
 //      dote:ess | dote:nascer | dote:nasc (menu) | dote:resortear
 
+// O ↩️ Perfil é o mesmo de toda tela que abre do /perfil (perfil-botao.ts).
+import { botaoDoPerfil as voltarAoPerfil } from "./perfil-botao.ts";
 import { AttachmentBuilder, ButtonStyle, ContainerBuilder, MessageFlags, type Interaction } from "discord.js";
 import { girando, revelarEDepois } from "./revelacao.ts";
 import { animarRevelacao } from "../ui/destino-imagem.ts";
@@ -35,7 +37,6 @@ import { gemasDe } from "./onyra.ts";
 
 type Recado = { tipo: TipoAviso; frase: string };
 const webp = (b: Buffer, nome: string) => new AttachmentBuilder(b, { name: nome });
-const voltarAoPerfil = (dono?: string) => botao({ id: dono ? `perfil:voltar:${dono}` : "perfil:voltar", rotulo: "Perfil", emoji: "↩️" });
 const idNoBotao = (id: string) => id.replace(/:/g, "~");
 const idDoBotao = (s: string) => s.replace(/~/g, ":");
 const custoEmTexto = (c: number) => (c > 0 ? `${c} PD` : c === 0 ? "0 PD" : `devolve ${-c} PD`);
@@ -258,10 +259,6 @@ export async function tratarDotes(i: Interaction): Promise<boolean> {
   const ruim = (frase: string): Recado => ({ tipo: "erro", frase });
 
   switch (acao) {
-    case "abrir":
-      await i.deferReply({ flags: MessageFlags.Ephemeral });
-      await i.editReply(edicao(await telaDotes(u, cor)));
-      return true;
     case "ver":
       return void (await mostrar(await telaDotes(u, cor))), true;
     case "cat":
@@ -355,6 +352,5 @@ export async function tratarDotes(i: Interaction): Promise<boolean> {
   return true;
 }
 
-export const botaoDosDotes = () => botao({ id: "dote:ver", rotulo: "Dotes", emoji: "🧩" });
 
 

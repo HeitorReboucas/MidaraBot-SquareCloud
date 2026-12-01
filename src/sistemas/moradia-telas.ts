@@ -10,6 +10,7 @@
 //      hotel:menu | hotel:sel:<campo>:<tipo>:<noites> (menu) | hotel:pagar:<tipo>:<noites>:<carteira|banco> | hotel:desc
 //      dorm:desc
 
+import { comAtalhoDoGuia } from "../guias/atalho.ts";
 import {
   ActionRowBuilder, ButtonStyle, ChannelType, MessageFlags, UserSelectMenuBuilder, type Guild, type Interaction, type MessageComponentInteraction,
   type ModalSubmitInteraction,
@@ -50,7 +51,6 @@ const linkDoCanal = (guild: Guild | null, id: string | null) => (guild && id ? `
 export const AVISOS_DA_CASA = colecao<{ lista: { frase: string; em: number }[] }>("moradias-avisos");
 export const avisarNaCasa = (u: string, frase: string, agora = Date.now()) =>
   AVISOS_DA_CASA.gravar(u, { lista: [...(AVISOS_DA_CASA.pegar(u)?.lista ?? []), { frase, em: agora }].slice(-10) });
-export const avisosDaCasa = (u: string) => AVISOS_DA_CASA.pegar(u)?.lista.length ?? 0;
 // As obras prontas avisam pelo MiHome também quando concluem num clique (casa-telas.ts).
 usarAvisos((dono, frase) => avisarNaCasa(dono, frase));
 
@@ -72,7 +72,7 @@ export async function rotinaDasMoradias(guild: Guild, agora = Date.now()): Promi
 
 // ---------------- App 🏠 MiHome ----------------
 
-export async function telaHome(u: string, cor: number, guild: Guild | null, recado?: Recado): Promise<Payload> {
+async function telaHomeSemAtalho(u: string, cor: number, guild: Guild | null, recado?: Recado): Promise<Payload> {
   const minhas = moradiasDe(u).map(([, m]) => m);
   const avisos = AVISOS_DA_CASA.pegar(u)?.lista ?? [];
   AVISOS_DA_CASA.apagar(u);
@@ -156,8 +156,9 @@ export async function telaPainel(u: string, cor: number, guild: Guild | null, do
   const vence = new Date(m.vence).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
   const cargo = (x: string) => CARGOS[cargoNaCasa(x, m) ?? "convidado"];
   const linhaDe = (x: string, destaque = false) => ({ foto: caminhoDaImagem(FICHAS.pegar(x)?.aparencia), emoji: cargo(x).emoji, titulo: nome(x), sub: cargo(x).nome, destaque });
-  // No celular, o painel é uma tela do MiHome em imagem; do canal da moradia, continua em texto.
-  const img = noCelular ? await desenharLista(cor, horaDeBrasilia(), { nome: nomeDaMoradia(m).replace(/^\S+ /, ""), emoji: MORADIAS[tipo].emoji },
+  // O painel é SEMPRE a tela do MiHome em imagem (pedido do dono, 01/12/2026: uma versão só; a de texto do canal saiu). Do canal
+  // da moradia (`noCelular` falso) só muda a última linha: sem o Voltar/Início do celular.
+  const img = await desenharLista(cor, horaDeBrasilia(), { nome: nomeDaMoradia(m).replace(/^\S+ /, ""), emoji: MORADIAS[tipo].emoji },
     `${cidadeDe(m)} ・ ${comodosDe(m).length} cômodos ・ ${m.privada ? "privada" : "aberta a visitas"}`, {
       resumo: [
         { rotulo: "Baú", valor: textoDoBau(m) }, { rotulo: "Moradores", valor: `${m.moradores.length}/${maxMoradores(m)}` },
@@ -168,23 +169,12 @@ export async function telaPainel(u: string, cor: number, guild: Guild | null, do
         : `Fica em ${cidadeDe(m)}: viaje até lá para entrar e usar os cômodos.`,
       rotulo: "Quem entra",
       linhas: [linhaDe(dono, true), ...m.moradores.map((x) => linhaDe(x)), ...m.convidados.map((x) => linhaDe(x))],
-    }) : null;
-  const pessoas = [...m.moradores, ...m.convidados].map((x) => `${cargo(x).emoji} **${nome(x)}** (${cargo(x).nome.toLowerCase()})`);
+    });
   const pedidos = pedidosDe(m).length && pode(u, m, "convidar") ? pedidosDe(m).length : 0;
   return cartao(cor, [
-    ...(img ? [imagem("attachment://app.png", nomeDaMoradia(m))] : [
-      tituloComIcone(await a.icone(MORADIAS[tipo].emoji), MORADIAS[tipo].emoji, nomeDaMoradia(m).replace(/^\S+ /, ""), `${cidadeDe(m)} ・ ${comodosDe(m).length} cômodos`, "brilho",
-        `-# ${m.privada ? "🔒 Privada: só quem mora e quem foi convidado" : "🚪 Aberta a visitas (quem tem ficha)"}`),
-    ]),
+    imagem("attachment://app.png", nomeDaMoradia(m)),
     recado ? aviso(recado.tipo, recado.frase) : null,
-    img && obra ? texto(`-# ${obra}`) : null,
-    ...(img ? [] : [divisoria(), texto([
-      `📦 Baú: **${textoDoBau(m)}** ・ 🫂 Moradores: **${m.moradores.length}/${maxMoradores(m)}**`,
-      obra,
-      devendo ? `💡 **Sem luz e água**: contas atrasadas (${ienes(devendo)})` : `💡 Contas: **${ienes(semana)}/semana**${iptu ? ` (com o IPTU de ${ienes(iptu)})` : ""}, próximas <t:${Math.floor(m.vence / 1000)}:R>`,
-      pessoas.length ? pessoas.join("\n") : "-# Ninguém mais entra aqui ainda.",
-      naCidade(u, m) ? null : `📍 Fica em **${cidadeDe(m)}**: viaje até lá para entrar e usar os cômodos.`,
-    ].filter(Boolean).join("\n"))]),
+    obra ? texto(`-# ${obra}`) : null,
     pedidos ? texto(`-# 🙋 ${pedidos} pedido(s) de convidado esperando resposta em 👥 Convivência.`) : null,
     devendo && mora ? linha(botao({ id: `casa:contas:${id}`, rotulo: `Pagar as contas (${ienes(devendo)})`, emoji: "💡", estilo: ButtonStyle.Success })) : null,
     linha(
@@ -201,7 +191,7 @@ export async function telaPainel(u: string, cor: number, guild: Guild | null, do
     ),
     tipo === "apartamento" && pode(u, m, "privacidade") ? texto("-# Mudar a privacidade do apartamento abre um tópico novo: o antigo fica trancado, só para ler.") : null,
     noCelular ? navegacao({ id: "casa:app", rotulo: "MiHome" }) : null,
-  ], { anexos: [...a.lista, ...(img ? [new AttachmentBuilder(img, { name: "app.png" })] : [])], efemera: true, modulo: "celular" });
+  ], { anexos: [new AttachmentBuilder(img, { name: "app.png" })], efemera: true, modulo: "celular" });
 }
 
 async function telaSair(u: string, cor: number, tipo: TipoDeMoradia): Promise<Payload> {
@@ -471,4 +461,10 @@ export async function tratarMoradia(i: Interaction): Promise<boolean> {
     }
   }
   return true;
+}
+
+// A tela inicial do app é UMA só (pedido do dono, 01/12/2026): com o ❓ Como funciona venha de onde vier (menu de apps,
+// Voltar, depois de uma ação). O Voltar do guia é `cel:app:<app>`.
+export async function telaHome(u: string, cor: number, guild: Guild | null, recado?: Recado): Promise<Payload> {
+  return comAtalhoDoGuia(await telaHomeSemAtalho(u, cor, guild, recado), "moradia", "cel:app:home");
 }
