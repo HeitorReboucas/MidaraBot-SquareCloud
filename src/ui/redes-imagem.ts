@@ -2,7 +2,8 @@
 // "coisas das redes sociais seriam melhor se fossem imagens, tipo foto da rede social mesmo"):
 //   - 📸 MiGram → o post do Instagram (cabeçalho com o anel, foto, ações, curtidas, legenda e comentários);
 //   - 📰 MiNews → a matéria de um portal de notícias (cabeçalho do jornal, manchete, assinatura, foto, texto);
-//   - 🛍️ MiMarket → o anúncio de um app de classificados (foto do item, preço, vendedor, VENDIDO).
+//   - 🛍️ MiMarket → o anúncio de um app de classificados (foto do item, preço, vendedor, VENDIDO);
+//   - 💋 MiFans → o post de uma rede de assinatura (a marca, o criador, a foto, o texto e as curtidas), que vai em spoiler.
 // Não é tela de celular: é o "print" do post. Fundo transparente fora do cartão (fica bem no tema claro e no escuro).
 
 import sharp from "sharp";
@@ -97,6 +98,71 @@ export async function desenharPostDoGram(corNumero: number, p: PostDoGram): Prom
   y += 4;
   y += por(f, await texto(p.quando.toUpperCase(), 17, CINZA, 1), 32, y).h + 30;
   f.svg.push(`<rect x="1.5" y="1.5" width="${L - 3}" height="${y - 3}" rx="33" fill="none" stroke="${tom(cor, 0.55)}" stroke-width="3"/>`);
+  return fechar(f, y, "#FFFFFF");
+}
+
+// ---------------- 💋 MiFans: o post do criador ----------------
+// Pedido do dono, 01/12/2026: o post do MiFans pelo bot "como o MiGram e o MiNews", isto é, o PRINT do post numa rede de assinatura
+// (a inspiração do MiFans): a faixa da marca com o ícone dele (rp_mifans, o cadeado na moldura), o criador e quantos assinam, a foto
+// (se tiver), o texto, as curtidas e o selo "só para assinantes". A imagem inteira vai em SPOILER no tópico (celular/fans.ts).
+
+export interface PostDoFansNaImagem {
+  autor: string; retrato: string | null; emoji: string;
+  foto: string | null; texto: string; curtidas: number; assinantes: number;
+  /** "1 de dezembro" */
+  quando: string;
+}
+/** Os tons do MiFans (os da arte do ícone: moldura azul, fundo lilás, cadeado creme). */
+const FANS = { azul: "#8EC2EE", lilas: "#B7A3EE", escuro: "#5B4A86", creme: "#FFF4DC" };
+
+export async function desenharPostDoFans(corNumero: number, p: PostDoFansNaImagem): Promise<Buffer> {
+  const cor = corDaTela(corNumero);
+  const f: Folha = { svg: [], pecas: [] };
+  // A faixa da marca.
+  f.svg.push(
+    `<defs><linearGradient id="marca" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${FANS.lilas}"/><stop offset="1" stop-color="${FANS.azul}"/></linearGradient></defs>`,
+    `<rect width="${L}" height="76" fill="url(#marca)"/>`,
+  );
+  const marca = await icone("💋", 52);
+  if (marca) f.pecas.push({ input: marca, left: 26, top: 12 });
+  por(f, await texto("MiFans", 32, "#FFFFFF"), 90, 18);
+  const selo = await texto("só para assinantes", 19, FANS.escuro);
+  const ls = selo.w + 64;
+  f.svg.push(`<rect x="${L - 26 - ls}" y="19" width="${ls}" height="38" rx="19" fill="#FFFFFF" fill-opacity="0.85"/>`);
+  const cadeado = await icone("🔒", 24);
+  if (cadeado) f.pecas.push({ input: cadeado, left: L - 26 - ls + 16, top: 26 });
+  por(f, selo, L - 26 - ls + 48, 38 - selo.h / 2);
+  // O criador: retrato com anel nos tons da marca, nome e quantos assinam.
+  let y = 96;
+  f.svg.push(`<circle cx="66" cy="${y + 40}" r="44" fill="url(#marca)"/><circle cx="66" cy="${y + 40}" r="39.5" fill="#FFFFFF"/>`);
+  f.pecas.push({ input: await recorte(p.retrato, p.emoji, cor, 72, 72, 36), left: 30, top: y + 4 });
+  por(f, await linhaQueCabe(p.autor, 30, 720, FANS.escuro), 128, y + 4);
+  por(f, await linhaQueCabe(`criador(a) ・ ${p.assinantes.toLocaleString("pt-BR")} assinante${p.assinantes === 1 ? "" : "s"}`, 21, 720, CINZA), 129, y + 46);
+  y += 106;
+  // A foto, na proporção dela (como no MiGram), com respiro dos lados.
+  if (p.foto) {
+    const lf = L - 52;
+    let alto = lf;
+    const m = await sharp(p.foto).metadata().catch(() => null);
+    if (m?.width && m.height) alto = Math.round(lf / Math.min(1.91, Math.max(1, m.width / m.height)));
+    f.pecas.push({ input: await recorte(p.foto, "🔒", cor, lf, alto, 24), left: 26, top: y });
+    y += alto + 22;
+  }
+  // O texto (maior quando é só texto).
+  if (p.texto) {
+    const t = await paragrafo(corrido(p.texto), p.foto ? 24 : 30, TINTA, L - 64);
+    y += por(f, await cortar(t, p.foto ? 360 : 640), 32, y).h + 18;
+  }
+  // As curtidas e a data.
+  f.svg.push(`<line x1="32" y1="${y}" x2="${L - 32}" y2="${y}" stroke="${tom(FANS.lilas, 0.55)}" stroke-width="2"/>`);
+  y += 18;
+  f.svg.push(traco(CORACAO, 30, y, 1.7, "#E5668F", p.curtidas > 0));
+  const curt = p.curtidas ? `${p.curtidas.toLocaleString("pt-BR")} curtida${p.curtidas > 1 ? "s" : ""}` : "Seja a primeira pessoa a curtir";
+  por(f, await texto(curt, 24, p.curtidas ? FANS.escuro : CINZA), 80, y + 6);
+  const quando = await texto(p.quando.toUpperCase(), 17, CINZA, 1);
+  por(f, quando, L - 32 - quando.w, y + 12);
+  y += 64;
+  f.svg.push(`<rect x="1.5" y="1.5" width="${L - 3}" height="${y - 3}" rx="33" fill="none" stroke="${FANS.lilas}" stroke-width="3"/>`);
   return fechar(f, y, "#FFFFFF");
 }
 

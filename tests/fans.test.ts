@@ -75,15 +75,17 @@ test("formulário: valor inicial só entra se couber no mínimo (o Discord recus
   assert.equal((comValorInicial(campo(), "uma bio comprida o bastante").toJSON() as { value?: string }).value, "uma bio comprida o bastante");
 });
 
-test("📸 post do MiFans pelo bot: foto e texto em SPOILER, ❤️ e 🗑️, dentro dos limites do Discord", async () => {
+test("📸 post do MiFans pelo bot: a IMAGEM do post inteira em spoiler, com ❤️ e 🗑️, dentro dos limites do Discord", async () => {
   const { medirV2, foraDosLimitesV2 } = await import("../src/ui/container.ts");
-  const p = { autor: "c", topico: "t", mensagem: "m", texto: "Um texto || com barras", foto: "SPOILER_fans.png", curtidas: ["a", "b"], em: Date.now() };
-  const payload = F.cartaoDoPostDoFans("x1", p, 0xe58fb5);
+  const sharp = (await import("sharp")).default;
+  const p = { autor: "c", topico: "t", mensagem: "m", texto: "Ensaio novo da semana ♡ ".repeat(20), foto: false, curtidas: ["a", "b"], em: Date.now() };
+  const payload = await F.cartaoDoPostDoFans("x1", p, 0xe58fb5);
   const json = JSON.stringify(payload.components[0]!.toJSON());
-  assert.ok(/"spoiler":true/.test(json), "a foto sai em spoiler");
-  assert.ok(json.includes("||Um texto | | com barras||"), "o texto sai em spoiler (sem quebrar o spoiler)");
+  assert.ok(/"spoiler":true/.test(json), "o post (imagem) sai em spoiler");
+  assert.ok(json.includes("attachment://SPOILER_"), "o anexo também tem o SPOILER_");
   assert.ok(json.includes("fans:curtir:x1") && json.includes("fans:apagar:x1"));
   assert.deepEqual(foraDosLimitesV2(medirV2(payload.components)), []);
-  const soTexto = JSON.stringify(F.cartaoDoPostDoFans("x2", { ...p, foto: null, texto: "a".repeat(F.MAX_TEXTO_DO_POST) }, 0).components[0]!.toJSON());
-  assert.ok(!soTexto.includes("attachment://"), "sem foto, sem imagem");
+  const png = payload.files?.[0] as { attachment: Buffer } | undefined;
+  const m = await sharp(png!.attachment).metadata();
+  assert.equal(m.width, 1000, "o print do post tem 1000 de largura, como o do MiGram");
 });
