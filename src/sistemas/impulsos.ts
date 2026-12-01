@@ -36,6 +36,6 @@ export function ativarImpulso(u: string, nome: string, agora = Date.now()): Resu
     MOCHILAS.gravar(u, r.mochila);
     const ate = Math.max(agora, impulsoAte(u, tipo, agora) ?? 0) + DURACAO_DO_IMPULSO;
     IMPULSOS.gravar(u, { ...IMPULSOS.pegar(u), [tipo]: ate });
-    return { ok: true as const, ate, frase: `${tipo === "xp" ? "🌟 2× XP" : "💴 2× Mi-Yens"} ativo até <t:${Math.floor(ate / 1000)}:f> (<t:${Math.floor(ate / 1000)}:R>).` };
+    return { ok: true as const, ate, frase: `${tipo === "xp" ? "🆙 2× XP" : "💹 2× Mi-Yens"} ativo até <t:${Math.floor(ate / 1000)}:f> (<t:${Math.floor(ate / 1000)}:R>).` };
   });
 }

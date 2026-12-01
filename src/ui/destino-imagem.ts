@@ -248,7 +248,7 @@ export async function desenharEscolhaDoDestino(corNumero: number, atual: OpcaoNa
   const t = novaTela(corNumero);
   if (opcoes.length === 1) {
     const novo = opcoes[0]!;
-    const y0 = await cabecalho(t, "🔮", "O destino mudou de ideia?", "fique com o novo ou mantenha o atual ・ o que sobrar vira Fragmentos");
+    const y0 = await cabecalho(t, "🌠", "O destino mudou de ideia?", "fique com o novo ou mantenha o atual ・ o que sobrar vira Fragmentos");
     const l = Math.floor((UTIL - 30) / 2);
     const LC = 200, AC = 300;
     const topo = y0 + 16;
@@ -277,7 +277,7 @@ export async function desenharEscolhaDoDestino(corNumero: number, atual: OpcaoNa
   }
   // Pacote: o atual e as 10, em 2 fileiras de 6.
   const A = 700;
-  const y0 = await cabecalho(t, "🔮", "Pacote de 10", "escolha 1 (ou mantenha o atual) no menu ・ os outros viram Fragmentos");
+  const y0 = await cabecalho(t, "🎴", "Pacote de 10", "escolha 1 (ou mantenha o atual) no menu ・ os outros viram Fragmentos");
   const todas = [{ ...atual, selo: "ATUAL" }, ...opcoes.map((o, n) => ({ ...o, selo: `${n + 1}` }))];
   const l = (UTIL - 5 * 14) / 6;
   const a = l * 1.42;

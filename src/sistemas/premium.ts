@@ -41,7 +41,7 @@ import { PROGRESSO, desfazerPontos, nivelDe, progressoDe } from "./progresso.ts"
 
 export const PRODUTOS = {
   raca: { nome: "Roll de raça", emoji: "🧬", preco: 350, texto: "Sorteia raça nova (chances normais) e o potencial dela. Você escolhe: a nova ou a atual. Até o nível 10" },
-  raca_premium: { nome: "Roll premium", emoji: "🌟", preco: 500, texto: "Sorteia raça nova com Humano em só 50% e o potencial dela. Você escolhe: a nova ou a atual. Até o nível 10" },
+  raca_premium: { nome: "Roll premium", emoji: "✳️", preco: 500, texto: "Sorteia raça nova com Humano em só 50% e o potencial dela. Você escolhe: a nova ou a atual. Até o nível 10" },
   potencial: { nome: "Roll de potencial", emoji: "🎲", preco: 300, texto: "Sorteia de novo o potencial (o máximo) dos 4 atributos de uma vez. Você escolhe: o novo ou o atual" },
   // Mais caro que o geral (pedido do dono, 30/11/2026: era 100): aqui a pessoa escolhe QUAL atributo tentar.
   atributo: { nome: "Roll de potencial (Único Atributo)", emoji: "🎯", preco: 400, texto: "Sorteia de novo o potencial (o máximo) de UM atributo à sua escolha. Você escolhe: o novo ou o atual" },
@@ -51,7 +51,7 @@ export const NIVEL_MAX_DA_RACA = 10;
 const ehRaca = (t: Produto) => t === "raca" || t === "raca_premium";
 
 /**
- * Chances do 🌟 Roll premium (pedido do dono, 27/11/2026): o Humano cai para 50% (`HUMANO_NO_PREMIUM`) e as outras raças dividem a
+ * Chances do ✳️ Roll premium (pedido do dono, 27/11/2026): o Humano cai para 50% (`HUMANO_NO_PREMIUM`) e as outras raças dividem a
  * outra metade na MESMA proporção do roll comum (regra de 3: cada uma × 50/20), então Anjo e Demônio continuam as mais raras.
  */
 export const HUMANO_NO_PREMIUM = 50;
@@ -303,7 +303,7 @@ export async function telaPremium(u: string, recado?: { tipo: TipoAviso; frase: 
 // ---------------- A navegação (pedido do dono, 30/11/2026: "muito botão", "girar de novo", "melhore a navegação") ----------------
 //
 //   💎 Central: uma imagem com os 6 blocos (Raça, Potencial, Destinos, Dotes, Bilhetes, Comprar Onyra) e 2 fileiras de botões.
-//   🧬 Raça / 🎲 Potencial / 🎫 Bilhetes: a seção com a sua imagem, só os botões dela e o ↩️ Premium. Depois de escolher o
+//   🧬 Raça / 🎲 Potencial / 🆙 Bilhetes: a seção com a sua imagem, só os botões dela e o ↩️ Premium. Depois de escolher o
 //   resultado (ou comprar um bilhete), a pessoa volta para a seção com o 🔁 Girar de novo na frente.
 //   Destinos e Dotes abrem as telas deles (dest:inicio, dote:ver).
 
@@ -342,7 +342,7 @@ export function itensDaOnyra(u?: string): ItemDaOnyra[] {
   return [
     produto("raca"), produto("raca_premium"), produto("potencial"), produto("atributo"),
     { emoji: "🌠", nome: "Roll de Destino", preco: PRECO_DO_ROLL, efeito: `Sorteia um dos ${DESTINOS.length} Destinos (o poder grande do personagem, um ativo por vez). Pity: Raro garantido a cada ${RARIDADES.raro.pity?.garantia ?? 10}. Você escolhe: o novo ou o atual.` },
-    { emoji: "🔮", nome: `${ROLLS_NO_PACOTE} rolls de Destino`, preco: PRECO_DO_PACOTE, efeito: `${ROLLS_NO_PACOTE} sorteios de uma vez, ${n(PRECO_DO_ROLL * ROLLS_NO_PACOTE - PRECO_DO_PACOTE)} mais barato que um por um. Você fica com um dos ${ROLLS_NO_PACOTE} ou mantém o atual.` },
+    { emoji: "🎴", nome: `${ROLLS_NO_PACOTE} rolls de Destino`, preco: PRECO_DO_PACOTE, efeito: `${ROLLS_NO_PACOTE} sorteios de uma vez, ${n(PRECO_DO_ROLL * ROLLS_NO_PACOTE - PRECO_DO_PACOTE)} mais barato que um por um. Você fica com um dos ${ROLLS_NO_PACOTE} ou mantém o atual.` },
     {
       emoji: "🗄️", nome: "Slot de Destino", preco: PRECO_DO_SLOT, efeito: `Compra única, fica na conta (a troca de personagem não tira). Guarda um 2º Destino sem efeito para trocar com o ativo, 1 vez a cada ${TROCA_DO_SLOT_MS / 3_600_000} h.`,
       etiqueta: u && contaAgora(u).slot ? { emoji: "✅", texto: "comprado" } : undefined,
@@ -372,7 +372,7 @@ async function telaCentral(u: string, recado?: { tipo: TipoAviso; frase: string 
       botao({ id: "prem:sec:pot", rotulo: "Potencial", emoji: "🎲", desativado: !f }),
       botao({ id: "dest:inicio", rotulo: "Destinos", emoji: "🌠", desativado: !f }),
       botao({ id: "dote:ver", rotulo: "Dotes", emoji: "🧩", desativado: !f }),
-      botao({ id: "prem:sec:bil", rotulo: "Bilhetes", emoji: "🎫", desativado: !f }),
+      botao({ id: "prem:sec:bil", rotulo: "Bilhetes", emoji: "🆙", desativado: !f }),
     ),
     linha(
       botao({ id: "prem:loja", rotulo: "Comprar Onyra", emoji: "💳", estilo: ButtonStyle.Success }),
@@ -456,11 +456,11 @@ export async function telaSecao(u: string, secao: Secao, recado?: { tipo: TipoAv
     ], recado);
   }
 
-  // 🎫 Bilhetes: o que tem na mochila, o que está ligado e comprar (o 🔁 compra outro igual).
+  // 🆙 Bilhetes: o que tem na mochila, o que está ligado e comprar (o 🔁 compra outro igual).
   const m = mochilaDe(u);
   const agora = Date.now();
   const folheto: Folheto = {
-    emoji: "🎫", titulo: "Bilhetes 2×", sub: `${HORAS_DO_BILHETE} h cada ・ vão para a mochila e você ativa quando quiser`, chips: [{ emoji: "💎", texto: ONYRA(p.gemas) }], colunas: 2,
+    emoji: "🆙", titulo: "Bilhetes 2×", sub: `${HORAS_DO_BILHETE} h cada ・ vão para a mochila e você ativa quando quiser`, chips: [{ emoji: "💎", texto: ONYRA(p.gemas) }], colunas: 2,
     caixas: Object.entries(ITENS_DA_LOJA).map(([id, preco], k) => {
       const it = itemPorId(id)!;
       const ate = it.impulso ? impulsoAte(u, it.impulso, agora) : null;

@@ -58,8 +58,8 @@ export const DESTINOS_GUIA: Guia = {
       {
         emoji: "💎", titulo: "Rolls",
         texto: lista([
-          `🔮 **1 roll** ・ 💎 ${num(PRECO_DO_ROLL)}`,
-          `🔮 **${num(ROLLS_NO_PACOTE)} rolls** ・ 💎 ${num(PRECO_DO_PACOTE)} (você fica com 1 dos ${num(ROLLS_NO_PACOTE)} ou mantém o atual)`,
+          `🌠 **1 roll** ・ 💎 ${num(PRECO_DO_ROLL)}`,
+          `🎴 **${num(ROLLS_NO_PACOTE)} rolls** ・ 💎 ${num(PRECO_DO_PACOTE)} (você fica com 1 dos ${num(ROLLS_NO_PACOTE)} ou mantém o atual)`,
           `🎁 **Grátis**: níveis ${NIVEIS_COM_ROLL.map(num).join(", ")}; marcos ${MARCOS_COM_ROLL.map(nomeDoMarco).join(", ")}; e a cada ${num(SEMANAS_POR_ROLL)} semanas com as missões semanais resgatadas (uma vez por conta)`,
           `⭐ **Estelar** (Épico ou melhor garantido): nível ${num(NIVEL_DO_ESTELAR)} e eventos da equipe; não se vende`,
         ]) + "\n" + nota("O resultado espera a sua escolha por 24 h: fique com o novo ou mantenha o atual. Os rolls grátis e Estelares também contam no pity."),

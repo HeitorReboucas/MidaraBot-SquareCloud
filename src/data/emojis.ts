@@ -191,6 +191,16 @@ export const EMOJIS: Record<string, readonly string[]> = {
   voltar: ["↩️"],
   anterior: ["◀️"],
   proxima: ["▶️"],
+  // Setas de andar do /mapa (pedido do dono, 01/12/2026: "uma versão só e editar"): a flecha do `anterior` girada por
+  // script nas 8 direções, todas na mesma escala. Valem também onde o ⬆️/⬇️ já aparecia (sacar, depositar, promover...).
+  seta_o: ["⬅️"],
+  seta_no: ["↖️"],
+  seta_n: ["⬆️"],
+  seta_ne: ["↗️"],
+  seta_l: ["➡️"],
+  seta_se: ["↘️"],
+  seta_s: ["⬇️"],
+  seta_so: ["↙️"],
   inanicao: ["💀"],
   desidratacao: ["🥵"],
   doenca: ["🤒"],
@@ -396,7 +406,7 @@ export const EMOJIS: Record<string, readonly string[]> = {
   bandana_de_trabalho: ["🧣"],
   bone_esportivo: ["🧢"],
   broche_de_coruja: ["🦉"],
-  broche_de_estrela: ["🌠"],
+  broche_de_estrela: ["✴️"], // era 🌠, que virou o Destino (lote 66)
   broche_de_fita: ["🎗️"],
   chapeu_de_aba: ["👒"],
   colar_de_perolas: ["🦪"],
@@ -526,6 +536,40 @@ export const EMOJIS: Record<string, readonly string[]> = {
   oleo: ["🛢️"],
   vento: ["🌬️"],
   salto_patinacao: ["⤴️"],
+  // Lote 66 (01/12/2026, pedido do dono: "quais ícones faltam"): o que ainda saía genérico fora de Destinos e Dotes.
+  // Loja premium e Destinos (o Broche de estrela saiu do 🌠 para o ✴️; o pacote de 10 era o 🔮 do baú, os bilhetes eram 🌟/💴).
+  destino: ["🌠"],
+  pacote_de_destinos: ["🎴"],
+  slot_de_destino: ["🗄️"],
+  dotes: ["🧩"],
+  fragmento: ["🔹"],
+  bilhete_xp: ["🆙"],
+  bilhete_ganhos: ["💹"],
+  boost: ["🚀"],
+  ajuda: ["🆘"],
+  // Navegação: rolagem do celular e cancelar (o ❌ do erro continua sendo a nuvem).
+  topo: ["⏫"],
+  subir: ["🔼"],
+  descer: ["🔽"],
+  fim: ["⏬"],
+  cancelar: ["✖️"],
+  votacao: ["🗳️"],
+  // /mapa: não dá para ir, e a hora do lugar (a 🌙 já é a `noite`).
+  bloqueado: ["🚧"],
+  por_do_sol: ["🌇"],
+  sol: ["☀️"],
+  // Minigames: delegacia, livraria, estação, lavanderia (tecidos) e bubble tea.
+  suspeito: ["🕵️"],
+  depoimento: ["🗣️"],
+  livro_vermelho: ["📕"],
+  livro_verde: ["📗"],
+  ponto_de_onibus: ["🚏"],
+  jeans: ["👖"],
+  la: ["🐑"],
+  seda: ["🐛"],
+  linho: ["🌾"],
+  alfaiataria: ["🎩"],
+  perolas: ["⚫"],
 };
 
 const semVariacao = (e: string) => e.replace(/️/g, "");
