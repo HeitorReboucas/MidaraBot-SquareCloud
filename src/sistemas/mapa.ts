@@ -7,7 +7,7 @@
 // ("mapa-posicoes", uma por pessoa: o lugar e a casa) e quem andou ali há pouco também aparece no mapa dos outros.
 
 import { marcarTelaDoMapa } from "./mapa-mensagens.ts";
-import { AttachmentBuilder, MessageFlags, type ChatInputCommandInteraction, type Interaction } from "discord.js";
+import { AttachmentBuilder, ButtonStyle, MessageFlags, type ChatInputCommandInteraction, type Interaction } from "discord.js";
 import { colecao } from "../data/banco.ts";
 import { lerEstado } from "../data/estado.ts";
 import { COLUNAS, LINHAS, MAPAS, casasDo, casasIsoladas, nomeDaCasa, objetoDe, type MapaDoCanal } from "../data/mapas.ts";
@@ -47,12 +47,18 @@ export function pisavel(m: MapaDoCanal, col: number, lin: number): boolean {
   return c.terreno !== "bloqueia" && c.terreno !== "agua" && !(c.objeto && objetoDe(c.objeto).bloqueia);
 }
 
-/** As setas: id do botão → passo. */
+/** As setas: id do botão → passo, na ordem do quadrado 3 × 3 (pedido do dono: "um para cada lado, incluindo diagonal"); o do
+ *  meio ("x") é o 🔄 Atualizar: redesenha sem andar (a tela efêmera não se atualiza sozinha quando os outros andam). */
 export const PASSOS: Record<string, { dc: number; dl: number; emoji: string }> = {
-  o: { dc: -1, dl: 0, emoji: "⬅️" },
+  no: { dc: -1, dl: -1, emoji: "↖️" },
   n: { dc: 0, dl: -1, emoji: "⬆️" },
-  s: { dc: 0, dl: 1, emoji: "⬇️" },
+  ne: { dc: 1, dl: -1, emoji: "↗️" },
+  o: { dc: -1, dl: 0, emoji: "⬅️" },
+  x: { dc: 0, dl: 0, emoji: "🔄" },
   l: { dc: 1, dl: 0, emoji: "➡️" },
+  so: { dc: -1, dl: 1, emoji: "↙️" },
+  s: { dc: 0, dl: 1, emoji: "⬇️" },
+  se: { dc: 1, dl: 1, emoji: "↘️" },
 };
 
 /** Uma casa por pessoa, sem duas no mesmo lugar: primeiro quem tem posição guardada neste lugar (e ela ainda é pisável), depois
@@ -84,6 +90,11 @@ export function posicoesDosTokens(
   return pos;
 }
 
+/** 🗺️ Ver o lugar / ⚔️ Visão da luta. */
+const botaoDaVista = (tatico: boolean) => (tatico
+  ? botao({ id: "mapa:ver", rotulo: "Ver o lugar", emoji: "🗺️" })
+  : botao({ id: "mapa:luta", rotulo: "Visão da luta", emoji: "⚔️" }));
+
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 
 /** A tela do /mapa para o canal `canalId`, vista por `u`. `tatico` = a visão da luta. */
@@ -114,10 +125,12 @@ export async function telaDoMapa(
   let recado: string | null = null;
   const minha = pos.get(u);
   const ir = passo ? PASSOS[passo] : undefined;
-  if (minha && ir) {
+  if (minha && ir && (ir.dc || ir.dl)) {
     const alvo = { col: minha.col + ir.dc, lin: minha.lin + ir.dl };
     const ocupada = [...pos].some(([x, c]) => x !== u && c.col === alvo.col && c.lin === alvo.lin);
-    if (!pisavel(m, alvo.col, alvo.lin)) recado = "🚧 Não dá para ir para lá.";
+    // Na diagonal não se passa espremido entre duas paredes no canto.
+    const espremido = ir.dc && ir.dl && !pisavel(m, minha.col + ir.dc, minha.lin) && !pisavel(m, minha.col, minha.lin + ir.dl);
+    if (!pisavel(m, alvo.col, alvo.lin) || espremido) recado = "🚧 Não dá para ir para lá.";
     else if (ocupada) recado = "👥 Tem alguém nessa casa.";
     else pos.set(u, alvo);
   }
@@ -142,17 +155,19 @@ export async function telaDoMapa(
     imagem("attachment://mapa.webp", `Mapa de ${lugar.titulo}`),
     texto([
       recado,
-      eu ? `-# 📍 Você está em **${nomeDaCasa(eu.col, eu.lin)}** ・ as setas andam uma casa` : null,
+      eu ? `-# 📍 Você está em **${nomeDaCasa(eu.col, eu.lin)}** ・ as setas andam uma casa e o 🔄 atualiza` : null,
       tatico
         ? "-# ⚔️ Visão da luta: o que bloqueia, a água, o terreno difícil e o que quebra."
         : `-# 👥 No mapa: quem escreveu RP ou andou aqui nos últimos ${JANELA_DO_MAPA / 60000} min.`,
     ].filter(Boolean).join("\n")),
-    linha(
-      ...(eu ? Object.entries(PASSOS).map(([d, p]) => botao({ id: `mapa:m:${d}:${vista}`, rotulo: "", emoji: p.emoji })) : []),
-      tatico
-        ? botao({ id: "mapa:ver", rotulo: "Ver o lugar", emoji: "🗺️" })
-        : botao({ id: "mapa:luta", rotulo: "Visão da luta", emoji: "⚔️" }),
-    ),
+    // O quadrado 3 × 3 das direções (o meio atualiza) e, ao lado da última fileira, a troca de vista.
+    ...(eu
+      ? [0, 1, 2].map((f) => linha(
+        ...Object.entries(PASSOS).slice(f * 3, f * 3 + 3).map(([d, p]) =>
+          botao({ id: `mapa:m:${d}:${vista}`, rotulo: "", emoji: p.emoji, estilo: d === "x" ? ButtonStyle.Primary : ButtonStyle.Secondary })),
+        ...(f === 2 ? [botaoDaVista(tatico)] : []),
+      ))
+      : [linha(botaoDaVista(tatico))]),
     ...botoes,
   ], { efemera: true, anexos: [arquivo] });
 }
