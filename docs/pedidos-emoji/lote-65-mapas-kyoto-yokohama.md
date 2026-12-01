@@ -200,19 +200,30 @@ torn. The stall buildings, grill, knife case, corridor and floor stay intact.
 
 ```
 Folder: `assets/mapas/_bruto/livraria-kotonoha/`
-THE PLACE: the ground floor of an old three-story used bookstore, seen from above with the roof removed (a cutaway). Old
-wood floor.
-- Tall bookshelves full of old books along all the walls (back to the wall, books facing the room; no text on the spines).
-- 3 freestanding double-sided bookshelves in the middle, aligned on the grid, with walkways at least one square wide
-  around them.
-- A creaky wooden staircase going up in one corner (nothing in front of it), a rolling library ladder on a wall shelf.
-- A wooden counter near the door with an old register facing the staff side, a walkway behind it, an empty cat cushion
-  basket on the counter.
-- A reading corner: an armchair facing a small table with a reading lamp. A book cart and piles of books on the floor.
-- The glass door at the bottom.
+THE PLACE: the ground floor of an old three-story used bookstore and the sidewalk in front of it, seen from above with the
+roof removed (a cutaway). Old wood floor inside, grey paving stones outside.
+- The bottom 2 rows: the sidewalk in front of the shop (grey paving, fully walkable), with a wooden planter of small flowers
+  against the shop front beside the door, a street lamp (off) at the curb and the edge of the street along the bottom.
+- The SHOP FRONT (the bottom wall of the shop, between the shop and the sidewalk) is NOT a bookshelf: it is a proper old
+  shopfront of dark wood and glass. A wide display window on each side of the door: big glass panes seen from above, with a
+  low wooden display ledge INSIDE the glass holding a few open books on small stands and a short stack of books, facing the
+  street. In the middle, a glass door 2 squares wide with a wooden frame and a small stone step outside it onto the sidewalk
+  (nothing in front of the door, inside or outside).
+- Tall bookshelves full of old books ONLY along the INTERIOR walls (the left wall, the top wall and the right wall): back to
+  the wall, books facing INTO the room (no text on the spines). No bookshelf on the shop front, no bookshelf facing outdoors.
+- 3 freestanding double-sided bookshelves in the middle, aligned on the grid, with walkways at least one square wide around
+  them.
+- A creaky wooden staircase going up in the top-left corner along the wall (nothing in front of it), a rolling library ladder
+  leaning on the top wall shelf.
+- The counter, on the left near the door: a wooden counter running up and down, the old register on it facing the STAFF side
+  (from the customer side we see its plain back), an empty cat cushion basket on the counter, the customer side facing the
+  room and the door. Behind the counter, against the left wall, a clear staff space at least one square wide with a stool
+  facing the counter, reached through an opening at the top end of the counter.
+- A reading corner on the right: an armchair facing a small table with a reading lamp. A book cart and 2 piles of books on the
+  floor, out of the way of the door.
 BREAKABLE (Image 2): one freestanding bookshelf toppled with books scattered; the book cart tipped; 2 piles of books knocked
-over; the reading table split with the lamp broken; the rolling ladder fallen. The walls, wall shelves, staircase, counter
-and floor stay intact.
+over; the reading table split with the lamp broken; the rolling ladder fallen; the planter on the sidewalk broken with soil
+spilled. The walls, wall shelves, shop front and its windows, staircase, counter, street lamp and floor stay intact.
 ```
 
 ## 🚲 ciclovia-do-rio-kamo
@@ -551,4 +562,259 @@ floor, white and mint walls.
 BREAKABLE (Image 2): one vending machine with cracked glass and cans on the floor; one row of chairs knocked over; the wheelchair
 tipped on its side; the stretcher tipped; the kids' low table split with crayons scattered; the garden bench split; 2 potted
 plants broken. The walls, reception counter, TV, corridor, garden tree and floor stay intact.
+```
+
+# Sapporo
+
+A cidade do norte no inverno: neve nos telhados, nos gramados e nas beiradas, mas calçadas e caminhos varridos para dar para
+andar; festival de neve, onsen fumegando e chocolate quente.
+
+## 🚉 estação-de-sapporo
+
+```
+Folder: `assets/mapas/_bruto/estação-de-sapporo/`
+THE PLACE: the heated concourse of Sapporo station on a snowy winter day, seen from above with the roof removed (a cutaway).
+Warm light stone floor, pale wood and glass.
+- Along the top edge: the ticket gate line, a row of 4 automatic ticket gates with walkways between them (all open to pass),
+  and beyond them a wide staircase going down to the platforms (nothing in front of it, a full square of open floor before it).
+- Left side: 2 small souvenir shops side by side with open fronts facing the concourse: shelves of chocolate boxes and cookie
+  tins with their backs to the walls, a low display table of gift boxes in each, and a small counter whose register faces the
+  STAFF side (from the concourse we see its plain grey BACK), with a staff walkway behind each counter and an opening at one end.
+- Right wall: 3 ticket vending machines (backs to the wall, screens facing the concourse); a drink vending machine (back to the
+  wall, front facing the concourse); a bank of coin lockers against the wall; a big wall map board made only of colored lines.
+- The middle: a big open concourse (fully walkable), 2 round columns, a big winter tree with little white lights (off) in a
+  round planter, 2 benches facing the concourse and the tree (never facing a wall), a trash station.
+- By the entrance: a wet floor mat area with a few melting snowy footprints, an umbrella stand beside the door (not in front
+  of it).
+- Along the bottom edge: the glass front of the station, a little fogged at the edges, with a wide automatic sliding door 2
+  squares wide in the middle (nothing in front of it, inside or outside), opening onto the bottom row: an outdoor strip of
+  paved plaza swept clear of snow, with low snow banks only along the very bottom edge and a street lamp (off).
+BREAKABLE (Image 2): the 2 benches split; the drink vending machine glass cracked with cans on the floor; 2 ticket vending
+machines with cracked screens; one souvenir shop's display table knocked over with chocolate boxes scattered; the trash
+station knocked over; the umbrella stand tipped with umbrellas scattered. The gates, stairs, walls, columns, lockers, map board,
+winter tree, shop shelves and counters, lamp and floor stay intact.
+```
+
+## 🎆 parque-odori
+
+```
+Folder: `assets/mapas/_bruto/parque-odori/`
+THE PLACE: Odori Park in the heart of Sapporo during the snow festival, seen from above. Fresh white snow everywhere, but the
+paths are swept clear.
+- A wide cleared promenade (3 squares tall, grey paving swept clean, fully walkable) runs left to right across the middle, with
+  a second cleared path 2 squares wide going up to the top edge on the left and another going down to the bottom edge on the
+  right.
+- Snow-covered lawns above and below the promenade, with bare trees and a few pines dusted with snow.
+- On the lawns (never on the paths): 2 big snow sculptures, a castle and a giant cute round bear, each about 3 x 2 squares;
+  a group of 3 smaller clear ice sculptures (a swan, a star, a fish) on a low ice base; a half-built snow sculpture with a
+  wooden ladder and 2 shovels leaning on it.
+- Along the promenade: 2 small festival stalls with their open fronts facing the promenade (one roasting corn on a grill, one
+  selling hot drinks), their counters at the edge of the promenade and the staff side behind them, toward the lawn; a standing
+  table; 3 benches facing the promenade with the snow brushed off them (never facing a lawn edge or a wall); 2 street lamps
+  (off); a trash station.
+- Along the top edge: the edge of a wide street with snow banks, and in one top corner the steel feet of a red-and-white TV
+  tower.
+BREAKABLE (Image 2): the 3 small ice sculptures smashed into chunks; the half-built snow sculpture collapsed with the ladder
+fallen; the 2 stalls knocked over with corn and cups scattered on the snow; the standing table tipped; the 3 benches split; the
+trash station knocked over. The big snow sculptures, trees, lamps, promenade, street and tower stay intact.
+```
+
+## ⛸️ pista-de-patinação
+
+```
+Folder: `assets/mapas/_bruto/pista-de-patinação/`
+THE PLACE: an outdoor ice skating rink on a city square in Sapporo in winter, seen from above (neutral daylight).
+- The middle: a big ice rink with rounded corners (about 12 x 6 squares), smooth pale blue ice with skate marks, surrounded by a
+  waist-high white board wall with a handrail; one opening 2 squares wide in the bottom side of the wall onto the deck
+  (nothing in front of it).
+- Strings of little light bulbs (off) hanging between thin poles over the edges of the rink; the poles stand on the deck just
+  outside the board wall, never on the ice.
+- Around the rink: a wooden deck with rubber mats, swept clear and fully walkable, at least one square wide all around.
+- Bottom left: a skate rental booth with its open front facing the deck, pairs of skates on shelves behind its counter (backs
+  to the booth wall), its register facing the STAFF side (from the deck we see its plain grey BACK), a staff walkway behind the
+  counter with an opening at one end; 2 long benches facing the rink where people put on their skates; a shoe rack beside them.
+- Bottom right: a hot chocolate stand with its open front facing the deck, a steaming pot and cups on its counter, the staff
+  side behind it; 2 small round standing tables on the deck.
+- Along the outer edges: snow banks and snowy pine trees, a loudspeaker on a pole (off), 2 street lamps (off), a trash bin.
+BREAKABLE (Image 2): the 2 long benches split; the shoe rack knocked over with shoes scattered; the hot chocolate stand knocked
+over with cocoa spilled on the deck; the 2 standing tables tipped; the trash bin knocked over. The ice, board wall, light poles,
+rental booth, loudspeaker, lamps, trees and deck stay intact.
+```
+
+## ♨️ onsen-jōzankei
+
+```
+Folder: `assets/mapas/_bruto/onsen-jōzankei/`
+THE PLACE: the open-air hot spring (rotenburo) of a mountain inn at Jōzankei in winter, seen from above. Snow all around,
+steam rising from the water.
+- The middle and the right: 2 natural hot spring pools of steaming turquoise water edged by big smooth rocks, with flat stone
+  steps going down into each one; a bamboo water spout pouring into the bigger pool.
+- The pools sit on a stone-paved deck swept clear of snow (fully walkable, at least one square wide between the pools and
+  around them), with a tall bamboo privacy fence along the top and right edges; snowy pine trees and snowy rocks beyond the
+  fence.
+- Near the pools: a stone lantern, a wooden stand of bath buckets, a washing spot along the fence (low taps on a wooden panel,
+  small wooden stools facing the taps, wooden pails).
+- The left third: the inn's covered wooden rest area (we see its wooden floor, the roof removed): a ping-pong table with its
+  net and 2 paddles (one square of floor free at both ends to play), a glass-front milk fridge with its back to the wall and
+  its glass front facing the room, a shelf of folded yukata and towels with its back to the wall, 2 rattan chairs facing a low
+  table, 2 low benches facing the pools. Wide sliding doors open from the rest area onto the stone deck (nothing in front of
+  them).
+BREAKABLE (Image 2): the ping-pong table split with the net torn; the milk fridge glass cracked with bottles on the floor; the 2
+low benches split; the yukata shelf knocked over with yukata scattered; the bucket stand knocked over with buckets rolling; the
+low table split. The pools, rocks, fence, trees, lantern, washing spot, rattan chairs and deck stay intact.
+```
+
+## 🍣 sushi-bar-otaru
+
+```
+Folder: `assets/mapas/_bruto/sushi-bar-otaru/`
+THE PLACE: the inside of a conveyor belt sushi bar, Otaru style, seen from above with the roof removed (a cutaway). Light wood
+floor and counters, warm and clean.
+- The middle: a long oval sushi counter (about 10 x 3 squares) with the conveyor belt running around its outer edge, carrying
+  small colorful plates of sushi. Inside the oval: the chef's work area, with a clear walkway at least one square wide all
+  around inside and an opening at one end of the oval to get in; a cutting board with a whole fish and a knife, a glass case of
+  fresh fish with its glass facing the customers, stacks of plates.
+- Stools along the outside of the oval counter, every stool facing the counter and the belt, with a walkway at least one
+  square wide behind the stools.
+- Along the top wall: 3 booths, each a table with 2 cushioned benches facing each other across it (the benches face the table,
+  never the wall).
+- Left wall: a tank of live crabs and scallops with its back to the wall and its glass front facing the room.
+- Bottom left, by the entrance: the register counter, the register facing the STAFF side (from the customer side we see its
+  plain grey BACK), a staff walkway behind it with an opening at one end.
+- The entrance in the bottom wall: a sliding wooden door with a plain noren curtain (no letters), nothing in front of it,
+  opening onto a strip of sidewalk along the bottom row, swept clear of snow, with low snow banks at the curb and a street lamp
+  (off).
+BREAKABLE (Image 2): 3 stacks of plates fallen and broken on the counter and the floor; 3 stools knocked over; one booth table
+split with plates broken; the live seafood tank glass cracked with water and a crab on the floor; the fish glass case cracked.
+The walls, the oval counter and belt, the register counter, the booth benches, the entrance, the lamp and the floor stay intact.
+```
+
+## 🍫 chocolateria-shirayuki
+
+```
+Folder: `assets/mapas/_bruto/chocolateria-shirayuki/`
+THE PLACE: a chocolate factory-shop, seen from above with the roof removed (a cutaway). Cream tiles, white and chocolate brown
+wood, little snowflake details.
+- The top half: the small factory behind a glass wall running left to right (seen from above as a thin clear wall line, with
+  one open staff doorway in it): a tempering machine with melted white chocolate, a long steel table with snowflake moulds and
+  white chocolate snowflakes, a rolling cooling rack, a packing table with gift boxes and ribbons, shelves of supplies with
+  their backs against the top wall. Walkways at least one square wide between the machines.
+- The bottom half: the shop. A glass display case of chocolates (bonbons, white chocolate snowflakes, truffles) facing the
+  customers, with the counter beside it; the register faces the STAFF side (from the customer side we see its plain grey BACK);
+  a staff walkway behind the counter leads to the factory doorway, with an opening at one end of the counter.
+- Shelves of chocolate gift boxes and cookie tins against the side walls (backs to the wall, fronts facing the room); a round
+  table in the middle with a tower of gift boxes; a hot chocolate tasting bar along a wall with 3 stools facing it.
+- The glass entrance door in the bottom wall, nothing in front of it, opening onto a strip of sidewalk along the bottom row,
+  swept clear of snow, with snow banks at the curb and a bench facing the street.
+BREAKABLE (Image 2): the display case glass cracked with chocolates spilled; the gift box tower knocked over; one wall shelf of
+gift boxes fallen with boxes scattered; the 3 stools knocked over; the cooling rack tipped with chocolate snowflakes broken; the
+bench outside split. The walls, glass wall, tempering machine, steel table, counter and floor stay intact.
+```
+
+## 🐈 pet-shop-nekomimi
+
+```
+Folder: `assets/mapas/_bruto/pet-shop-nekomimi/`
+THE PLACE: a cozy pet shop, seen from above with the roof removed (a cutaway). Warm wood floor with a few paw-print rugs.
+(This place may show animals: kittens and a puppy in their pens and a cat on the counter. Still no people.)
+- Left wall: a row of glass-front pens with their backs against the wall and their glass fronts facing the room, with kittens
+  sleeping in tiny beds and a shiba puppy playing with a toy.
+- Top: a grooming corner behind a low half wall with a small open gate (nothing in front of it): a steel grooming table, a raised
+  bath tub with a sprayer, a dryer on a stand, a shelf of towels and shampoos with its back to the wall.
+- The middle: 2 freestanding double-sided shelves of pet food bags and toys, aligned on the grid with walkways at least one
+  square wide around them; a pyramid of stacked pet beds; a rolling rack of tiny pet clothes on hangers with room to walk around.
+- Right side: the counter with the register facing the STAFF side (from the customer side we see its plain grey BACK), a fat
+  orange cat sleeping on the counter next to it, a staff walkway behind the counter with an opening at one end; a tall cat tree
+  in a corner; a shelf of pet clothes with its back to the right wall.
+- The glass entrance door in the bottom wall, nothing in front of it, opening onto a strip of sidewalk along the bottom row,
+  swept clear of snow, with snow banks at the curb.
+BREAKABLE (Image 2): the pyramid of pet beds knocked over; one shelf of pet food fallen with bags split and kibble scattered; the
+clothes rack tipped with clothes scattered; the cat tree toppled; the dryer stand knocked over. The pens, the animals, the walls,
+the grooming table, tub, counter and floor stay intact.
+```
+
+## 🦒 zoológico-maruyama
+
+```
+Folder: `assets/mapas/_bruto/zoológico-maruyama/`
+THE PLACE: a visitor path through Maruyama Zoo in winter, seen from above. Snow on the ground and on the rocks, the visitor
+paths swept clear. (This place shows animals: penguins, a polar bear and a giraffe, inside their enclosures. Still no people.)
+- A cleared visitor path, 2 to 3 squares wide, winds from the left edge to the right edge, with a branch going down to the
+  bottom edge.
+- Top left: the penguin enclosure: snowy rocks and a pool, 5 penguins walking in a line, behind a low glass wall with a railing
+  on the path side.
+- Top right: the polar bear enclosure: big rocks, a pool of icy water, a polar bear lying on a rock, behind a moat and a low wall
+  with a railing on the path side.
+- Bottom right: the giraffe paddock behind a tall wooden fence, with a feeding platform; a giraffe whose head and long neck lean
+  over the fence toward the path.
+- Along the path: 3 benches facing the enclosures (backs to the trees, never facing a fence up close), a small snack kiosk with
+  its open front facing the path and the staff side behind it, a drink vending machine with its back against a fence and its
+  front facing the path, 2 street lamps (off), 2 trash bins, a map board made only of colored shapes, snowy trees between the
+  areas.
+BREAKABLE (Image 2): the 3 benches split; the vending machine glass cracked with cans on the ground; the snack kiosk knocked over
+with snacks scattered; the 2 trash bins knocked over; the map board knocked down. The enclosures, animals, fences, walls, pools,
+lamps, trees and path stay intact.
+```
+
+## 🏞️ lago-shikotsu
+
+```
+Folder: `assets/mapas/_bruto/lago-shikotsu/`
+THE PLACE: the shore of Lake Shikotsu on a cold winter morning, seen from above. Crystal blue water with thin mist, snow on the
+ground.
+- The top half: the clear blue lake with thin mist on the water; the shore is a curve of pebbles along it.
+- A wooden pier 2 squares wide going up from the shore out into the lake, with 3 swan-shaped pedal boats moored along its sides
+  (in the water, never on the pier); a small boat rental hut at the start of the pier with its window counter facing the path
+  and the staff side inside.
+- The bottom half: a snowy shore with a cleared gravel path running left to right and a branch to the pier (nothing on the
+  paths). On the left, a campsite on a cleared patch: 2 tents, a stone fire ring with 3 logs around it facing the fire, a camping
+  table with 2 folding chairs facing it, a camping lantern on a post. On the right: 2 wooden benches facing the lake, a trash bin,
+  a street lamp (off).
+- Birch and pine trees dusted with snow along the bottom edge and the side edges.
+BREAKABLE (Image 2): the 2 tents collapsed; the camping table split and the folding chairs tipped; one swan pedal boat cracked and
+tilted in the water; the 2 benches split; the lantern post knocked over; the trash bin knocked over. The lake, pier, rental hut,
+other boats, trees, lamp and paths stay intact.
+```
+
+## 🏋️ academia-polaris
+
+```
+Folder: `assets/mapas/_bruto/academia-polaris/`
+THE PLACE: a modern gym on a high floor of a building, seen from above with the roof removed (a cutaway). Light grey rubber floor,
+white walls with lilac and mint accents.
+- Along the top edge: a big window wall looking over the snowy city (wide glass with a snowy outer sill and white rooftops far
+  below), and in front of it a row of 4 treadmills facing the window (their consoles toward the window, the belts behind them).
+- Left: a weights area on rubber mats, a dumbbell rack with its back to the left wall, 2 weight benches and a barbell rack, with
+  walkways between them.
+- Right: the dance studio corner, a light wood floor area with a big mirror on the right wall and a ballet barre along it, a
+  speaker on a stand (off).
+- The middle: 2 exercise bikes and a rowing machine aligned on the grid, facing the window; a stack of yoga mats and a rack of
+  exercise balls against a wall.
+- Bottom left: the reception counter by the entrance, its monitor facing the STAFF side (from the customer side we see its plain
+  grey BACK), a staff walkway behind it with an opening at one end; a water dispenser; a bench facing the room.
+- The entrance door in the bottom wall, nothing in front of it, opening onto a small lobby with lockers against the wall.
+BREAKABLE (Image 2): the 2 exercise bikes tipped over; the rack of exercise balls knocked over with balls rolling; the speaker
+stand knocked over; the stack of yoga mats scattered; the water dispenser tipped with water spilled; the dumbbell rack fallen with
+dumbbells on the floor. The walls, window, treadmills, mirror, barre, reception counter and floor stay intact.
+```
+
+## 🌌 mirante-moiwa
+
+```
+Folder: `assets/mapas/_bruto/mirante-moiwa/`
+THE PLACE: the observation deck on top of Mount Moiwa in winter, seen from above. Snow on the mountain, the deck swept clear.
+- The right third: the top station of the ropeway, a glass and steel building with a wide open door onto the deck (nothing in
+  front of it), a ropeway cabin docked inside (seen through the cut roof), the cables going off the top edge.
+- The middle: a wide wooden and stone observation deck (fully walkable) that bulges out toward the bottom edge, with a glass and
+  steel railing along its edge; beyond the railing, far below, the snowy city spread out in the bottom rows (tiny buildings and
+  roads).
+- The bell of happiness: a big bell hanging in a white arch on a small round platform with 2 steps in the middle of the deck,
+  its rope hanging down, with room to walk all around it; a short railing covered in padlocks with ribbons beside it.
+- On the deck: 3 benches facing the view (their backs to the station, facing the railing and the city), 2 coin binocular viewers
+  at the railing looking out to the city (their eyepieces on the deck side), 2 street lamps (off), a small café kiosk next to the
+  station with its open front facing the deck and the staff side behind it, a trash bin, snow banks and snowy pine trees at the
+  left edge.
+BREAKABLE (Image 2): the 3 benches split; the 2 binocular viewers knocked over with cracked lenses; the café kiosk knocked over
+with cups scattered; the trash bin knocked over; the padlock railing bent. The bell, arch, station, cabin, deck railing, lamps,
+trees, city and deck stay intact.
 ```

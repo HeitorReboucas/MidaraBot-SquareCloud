@@ -2210,38 +2210,28 @@ export const MAPAS: Record<string, MapaDoCanal> = {
     emoji: "📚",
     interior: true,
     pintado: true,
-    // Lote 65: estantes de parede em volta (fixas), a escada de madeira subindo no canto (B1-C4, difícil; nada na frente), a
-    // escada de rodinhas na estante do fundo (O2, cai), 3 estantes duplas no meio (G-H e M-N ficam; a do meio, J3-K8, tomba),
-    // o canto de leitura com a poltrona (Q4, difícil) e a mesinha com o abajur (R5, racha), 2 pilhas de livros (P6, S7: baixas,
-    // não bloqueiam), o carrinho de livros (Q8) e o balcão com a caixa antiga e a cestinha do gato encostado na parede da frente
-    // (B9-E10; atende-se pelo lado da sala), e a porta de vidro (J11-K11) para a calçada.
-    fora: [
-      "x..................x",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "xxxxxxxxxxxxxxxxxxxx",
-    ],
+    luzes: {
+      S12: { cabeca: [1488,705], pe: [1488,905] },
+    },
+    // Lote 65 (refeita a pedido do dono, 01/12/2026: a 1ª tinha a parede da frente feita de estantes viradas para a rua): estantes
+    // só nas paredes de dentro, a escada de madeira (C2-C5, difícil) que desce no cantinho dos funcionários atrás do balcão (C6-D8,
+    // o banquinho C7; entra-se pela fresta D4-D5, na ponta de cima do balcão E5-E8), a escada de rodinhas na estante do fundo
+    // (M2-M3, cai), 3 estantes duplas no meio (G-H e M-N ficam; a do meio, J4-K7, tomba), a poltrona (P4-P5, difícil), a mesinha
+    // com o abajur (Q5-R5, racha), o carrinho de livros (Q6-Q7), 2 pilhas de livros (R7, S8: baixas), a vitrine com livros nos
+    // suportes dos dois lados da porta de vidro (J9-K10, com o degrau), a jardineira na calçada (G11-H11, quebra) e o poste (S12).
     planta: [
-      "#,,###########O#####",
-      "#,,###########o#####",
-      "#,,...##.EE.##.....#",
-      "#,,...##.EE.##..,.##",
-      "#.....##.eE.##..,d.#",
-      "#.....##.EE.##.h...#",
-      "#.....##.EE.##....h#",
-      "#.....##.EE.##..oO.#",
-      "#####..............#",
-      "#####..............#",
+      "####################",
+      "##,#########O#######",
+      "##,#########o#######",
+      "##,...##.EE.##.,..##",
+      "##,.#.##.eE.##.,dD##",
+      "##..#.##.EE.##..o.##",
+      "##,.#.##.EE.##.OOh##",
+      "##..#.............h#",
       "#########..#########",
       "#########..#########",
+      "......Vv............",
+      "..................p.",
     ],
   },
   "ciclovia-do-rio-kamo": {
@@ -2851,6 +2841,159 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "..,,..........v...#.",
       "########..##########",
       "....................",
+    ],
+  },
+  "estação-de-sapporo": {
+    canal: "estação-de-sapporo",
+    nome: "Estação de Sapporo",
+    emoji: "🚉",
+    interior: true,
+    pintado: true,
+    luzes: {
+      Q7: { cabeca: [1308,450], pe: [1290,590] },
+      R12: { cabeca: [1382,770], pe: [1382,905] },
+    },
+    // Lote 65 (2ª rodada: na 1ª as lojinhas eram caixas fechadas, sem entrada, e as telas das caixas viradas para o cliente): a
+    // escada para as plataformas (H1-M2, difícil), as 4 catracas (linha 3, difícil: passa-se por elas), as 2 colunas (G3-G5, O3-O5),
+    // as 2 lojinhas de lembrancinhas abertas para o saguão (estantes, caixa no balcão B4-B5 e B7-B8; a mesinha de baixo, C8, tomba), a
+    // árvore de inverno no canteiro (J7-L8), os 2 bancos (H7, N7, racham), as 3 máquinas de bilhete (Q, R, S 4-5: só a do meio fica),
+    // a máquina de bebidas (Q6-Q7), os armários de moedas (R7-T8), a lixeira (O8, cai), a porta automática (I10-L11), o porta-guarda-
+    // chuva lá fora (M11, tomba), a calçada com os montes de neve (difícil; o canto atrás do poste, S12-T12, fechado) e o poste (R12).
+    planta: [
+      "#######,,,,,,#######",
+      "#######,,,,,,#######",
+      "#####.#,,,,,,,#.####",
+      "#####.#.......#.O#O#",
+      "####..#.......#.o#o#",
+      "#####...........M###",
+      "#####..b.###Bb..m###",
+      "##d....B.###..x..###",
+      "....................",
+      "########....########",
+      "########....o#######",
+      ",,,,,,,.......,,,p##",
+    ],
+  },
+  "parque-odori": {
+    canal: "parque-odori",
+    nome: "Parque Odori",
+    emoji: "🎆",
+    interior: false,
+    pintado: true,
+    luzes: {
+      J6: { cabeca: [728,298], pe: [728,440] },
+      C9: { cabeca: [162,528], pe: [165,680] },
+    },
+    // Lote 65: a avenida com a faixa em cima (livre) e o pé da torre de TV (R1-T3, com o prédio), o caminho que sobe à esquerda
+    // (coluna C) e o que desce à direita (Q-R 9-12), os gramados de neve (difícil), as árvores e os arbustos (#), o castelo e o urso
+    // de neve (F-J e L-N 2-4, fixos), a escultura pela metade com a escada e as pás (Q3-R5, desmorona; a escada encostada em P4 fica difícil para não fechar o gramado de cima), as 2 barracas viradas para o
+    // calçadão (milho D5-F6, bebidas N5-O6; tombam), o banco (H6) e o poste (J6), a lixeira tripla (K6-L6), a mesinha alta (I8-I9),
+    // o poste de baixo (C9), os 2 bancos virados para o calçadão (E9-F9, M9-N9) e as 3 esculturas de gelo no pedestal (cisne G10-H11,
+    // estrela I10-I11, peixe J10-K11; quebram uma a uma).
+    planta: [
+      ".................###",
+      ",#.,################",
+      ",,.,,#####,###,,OO##",
+      "#,.,######,###,,oO##",
+      "#,.SsS,,,,,,,SS,,O##",
+      ",,.SSS.b.pxX,sS....#",
+      "....................",
+      "........d...........",
+      ",,p,bB,,D,,,bB,,..,,",
+      ",,##,,OOOOO,,,,,..,#",
+      "#,,,,,oOooO,,##,..##",
+      ",,,#,,,,,,,,,##,..##",
+    ],
+  },
+  "pista-de-patinação": {
+    canal: "pista-de-patinação",
+    nome: "Pista de Patinação",
+    emoji: "⛸️",
+    interior: false,
+    pintado: true,
+    luzes: {
+      B5: { cabeca: [130,195], pe: [130,350] },
+      S5: { cabeca: [1465,190], pe: [1465,345] },
+    },
+    // Lote 65 (2ª rodada: na 1ª os bancos davam as costas para a pista e as barracas abriam para a beirada de baixo): a mureta da
+    // pista em volta (#) com a entrada J7-K7, o gelo (E4-P6, difícil), o deque com o tapete de borracha, a caixa de som (D2), os 2
+    // postes (B5, S5), a lixeira (S6, cai), a cabine de aluguel de patins à esquerda (A8-D11, aberta para o meio, fica), a sapateira
+    // (F10-G10, tomba), os 2 bancos virados para a pista (H10-J10, K10-M10, racham), as 2 mesinhas altas (P9-P10, O10) e a barraca de
+    // chocolate quente à direita (Q9-S10 e R8-S8, desmorona); passa-se entre a mureta e as cabines por D7-D8 e Q7-Q8; a neve e as árvores em volta (difícil e #). Os postinhos do varal de luzes são
+    // finos e ficam livres.
+    planta: [
+      "####################",
+      ",#,#..............##",
+      ",..##############..,",
+      ",..#,,,,,,,,,,,,#..,",
+      ",p.#,,,,,,,,,,,,#.p,",
+      ",..#,,,,,,,,,,,,#.x,",
+      ",...#####,,#####...,",
+      "###..............SS#",
+      "####...........dSsS#",
+      "####.oOBbBBbB.dDSSS#",
+      "####............####",
+      ",,,,,,,,,,,,,,,,,,,,",
+    ],
+  },
+  "onsen-jōzankei": {
+    canal: "onsen-jōzankei",
+    nome: "Onsen Jōzankei",
+    emoji: "♨️",
+    interior: false,
+    pintado: true,
+    luzes: {
+      I6: { cabeca: [690,360], pe: [690,470] },
+    },
+    // Lote 65: o salão de descanso da pousada à esquerda (piso de madeira, sem teto; sai-se para as banheiras pelas portas de correr
+    // abertas em G6-G7), a geladeira de leite (B3-B4, racha), a estante de yukata (D3-E4, tomba), as 2 poltronas de vime (B5-C5, E5:
+    // difícil, ficam) viradas para a mesinha baixa (D5-D6, racha), a mesa de pingue-pongue (C7-E9, racha) com chão livre nas 2 pontas,
+    // os 2 bancos baixos (F7-F8, G9-G10, racham); lá fora o chão de pedra, o lavatório com as torneiras (H3-K3) e os banquinhos (difícil),
+    // a lanterna de pedra acesa à noite (I6), o suporte dos baldes (J9-K10, tomba), a banheira grande (água, desce-se pelos degraus L7)
+    // e a pequena (degraus O10-P11), as pedras em volta, a cerca de bambu e a mata nevada (#).
+    planta: [
+      "####################",
+      "####################",
+      "#GEeE.##############",
+      "#gEEE.#,,,,#~~~~####",
+      "#,,y,.#.#.#~~~~~~###",
+      "#..Y....p.#~~~~~####",
+      "#.DDDb....#,########",
+      "#.DdDB.#.....#######",
+      "#.DDDBb##oO..#~~~~##",
+      "#.....B##OO..#,,####",
+      "########......,,..##",
+      "########.###.....###",
+    ],
+  },
+  "sushi-bar-otaru": {
+    canal: "sushi-bar-otaru",
+    nome: "Sushi Bar Otaru",
+    emoji: "🍣",
+    interior: true,
+    pintado: true,
+    luzes: {
+      R12: { cabeca: [1365,718], pe: [1365,910] },
+    },
+    // Lote 65 (2ª rodada: na 1ª o balcão do caixa estava colado na parede da frente, de frente para ela, e o monitor virado para o
+    // cliente): o aquário de caranguejos e vieiras (B2-D4, racha), as 3 cabines com os sofás (difícil) virados para a mesa (a do meio,
+    // L2-L3, racha), o balcão do caixa em pé (B6-B9; o funcionário passa pela coluna A, entrando por cima), a esteira oval no meio
+    // (fixa; a área do chef ficou cheia de bancadas na arte, sem corredor, então é fechada), a vitrine de peixe (H6-J6, racha) e as
+    // pilhas de pratos (N6-O6, quebram), as banquetas em volta (difícil; G8, M8 e R7 tombam), a porta de correr com a noren (J10-L11)
+    // e a calçada com os montes de neve (difícil) e o poste (R12; o canto depois dele, S12-T12, fechado).
+    planta: [
+      "####################",
+      "#OOO.,##,,,D,,,##,.#",
+      "#OoO.,##,,,d,,,##,.#",
+      ".OOO...............#",
+      "....#############,.#",
+      ".#.,###OoO###oO##,.#",
+      ".#.,#############c.#",
+      ".#..,.c,.,,.c,,.,..#",
+      ".#.................#",
+      "#########...########",
+      "#########...########",
+      ",,,,..........,,,p##",
     ],
   },
 };
