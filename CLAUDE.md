@@ -993,7 +993,7 @@ mantém permanente". Vale para a troca de personagem e para o reset (os dois pas
 - **Botão dentro de uma tela efêmera TROCA a tela no lugar** (`deferUpdate`/`update` + `editReply`); só o clique numa mensagem
   PÚBLICA (cartão fixado, post do canal) abre uma efêmera nova. Aviso curto de dentro do celular também troca no lugar, com 🏠 Início.
 - **Toda tela aberta do `/perfil` termina com ↩️ Perfil** (`botaoDoPerfil`, `src/sistemas/perfil-botao.ts`): Mochila, Patrimônio,
-  Combate, Hoje, Acessórios, Relações, Destino, Dotes, Distribuir pontos, 🚗 Viajar (do MiMap, `via:v:c`, volta ao MiMap) e a 🪟 janela.
+  Combate, Hoje, Acessórios, Relações, Destino, Dotes, Distribuir pontos e 🚗 Viajar (do MiMap, `via:v:c`, volta ao MiMap); a 🪟 janela da viagem não leva (pedido do dono).
 - **Tela inicial de app é UMA**: com o ❓ Como funciona venha de onde vier (`comAtalhoDoGuia` dentro de `telaBanco`, `telaHome`,
   `telaDoTrabalho`, `telaApp`, `telaMapa`); a linha da navegação (↩️ Voltar 🏠 Início) é sempre a de baixo.
 - **Uma versão de cada coisa**: antes de criar uma tela, veja se a coisa já tem uma e melhore essa; a versão pior sai (foi assim com os

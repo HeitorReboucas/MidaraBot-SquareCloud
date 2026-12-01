@@ -278,7 +278,7 @@ async function telaJanela(u: string, cor: number, chegou?: { destino: ChaveCidad
     texto(chegou
       ? `-# 🗺️ Você já está em **${nomeDaCidade(destino)}**: a categoria de lá já apareceu.`
       : `-# 🗺️ Chega <t:${Math.ceil(v!.chega / 1000)}:R> ・ enquanto viaja, nenhuma cidade aparece; ao chegar, a de lá aparece sozinha.${chat ? `\n-# 🚆 O chat da viagem, com a janela para todos: <#${chat}>` : ""}`),
-    linha(...(chegou ? [] : [botaoDaJanela()]), botaoDoPerfil(u)),
+    chegou ? null : linha(botaoDaJanela()),
   ], { anexos: [new AttachmentBuilder(gif, { name: ARQUIVO_JANELA })], efemera: true, modulo: "viagem" });
 }
 
