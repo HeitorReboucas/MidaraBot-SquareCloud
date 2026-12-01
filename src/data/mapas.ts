@@ -3348,6 +3348,163 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "######.........#####",
     ],
   },
+  "café-do-campus": {
+    canal: "café-do-campus",
+    nome: "Café do Campus",
+    emoji: "☕",
+    interior: true,
+    pintado: true,
+    // Lote 65 (Universidade Seiran): o balcão do bar no canto de cima (K4-Q4, fixo) com a máquina de espresso e o moedor do lado do
+    // barista, o caixa de costas para quem pede e a vitrine de doces de frente para a sala (M4-P4, racha em 2 partes); o corredor do
+    // barista atrás do balcão (linha 3, pela porta dos fundos J2 e pela ponta do balcão R3-R4) com as prateleiras de xícaras e café
+    // na parede; o balcão da janela na parede da esquerda com as 4 banquetas (C5-D5, C6, C7, tombam); as 2 mesinhas de 2 cadeiras
+    // (F4 e E7, racham com as cadeiras), a mesa comprida com os notebooks e as 6 cadeiras viradas para ela (H7-M7, fixa; cadeiras
+    // difíceis), o canto das 2 poltronas viradas para a mesinha redonda (Q8, racha), o vaso alto (R6, quebra) e a estante de livros
+    // na parede da direita; a porta de vidro (J10-K11) para a calçada do campus com a ginkgo e o banco virado para a calçada (P12, racha).
+    planta: [
+      "####################",
+      "#########.##########",
+      "#########..........#",
+      "###.CdC...##oOOo#.##",
+      "##cccDc...........##",
+      "##c.....,,,,,....v##",
+      "#.cCdC.######.,..,##",
+      "##.cDc.,,,,,,.,,y,##",
+      "....................",
+      "#########..#########",
+      "#########..####BB###",
+      "##.............bB###",
+    ],
+  },
+  "sala-dos-clubes": {
+    canal: "sala-dos-clubes",
+    nome: "Sala dos Clubes",
+    emoji: "🎸",
+    interior: true,
+    pintado: true,
+    luzes: {
+      M6: { cabeca: [962,430], pe: [962,520] },
+    },
+    // Lote 65 (Universidade Seiran; 2ª rodada: na 1ª a TV do clube de anime ficava na frente da porta, o sofá de costas para ela e o
+    // pedestal do microfone e a mesa de shogi na frente das portas): o corredor de ponta a ponta (linhas 6-7) com o banco de costas
+    // para a parede (F6-G6, difícil), o mural de recrutamento (I6-J6), a máquina de bebidas (M6, racha) e a lixeira (N6, cai). Em cima,
+    // cada sala com a sua porta (E5, K5, Q5) e a faixa livre logo depois dela: a da banda (a bateria, D3, tomba; as guitarras no
+    // suporte, B4-C5, caem; os amplificadores e o microfone ficam), a do teatro (a arara de figurinos, H3, tomba; o espelho com a
+    // banqueta, o cenário e o baú ficam) e a do clube de jogos no tatame (a mesinha de shogi, P4, vira; as almofadas dos dois lados,
+    // difíceis). Embaixo, pelas portas F8 e O8: o clube de anime (a TV na parede da esquerda, a mesinha e o sofá virado para ela,
+    // difíceis; as estantes de mangá na parede; a mesa de desenho com as cadeiras, H9-I10) e o clube de fotografia (a mesa grande com
+    // as câmeras, L10-O10, racha em 2 partes; as cadeiras de cima M9-N9, as de baixo ficam encostadas na parede; o varal de fotos e
+    // a estante do equipamento). O gramado lá fora não se alcança.
+    planta: [
+      "####################",
+      "####################",
+      "##Oo###oO####.######",
+      "#oOO..#OO...#.,yY..#",
+      "#OO#.#####.#####.###",
+      ".....,,.##.Mmx......",
+      "....................",
+      "#####.########.#####",
+      "##,.,..##.#.,,...###",
+      "##,.,..,,.#dDDd....#",
+      "####################",
+      "####################",
+    ],
+  },
+  "ginásio-poliesportivo": {
+    canal: "ginásio-poliesportivo",
+    nome: "Ginásio Poliesportivo",
+    emoji: "🏟️",
+    interior: true,
+    pintado: true,
+    // Lote 65 (Universidade Seiran; 2ª rodada: na 1ª a parede de vidro entre a quadra e a piscina não tinha porta): as 4 fileiras
+    // da arquibancada em cima (difícil) com as 2 escadas (F, K), a quadra de basquete e vôlei com as 2 tabelas (C6, M6, fixas) e a
+    // margem em volta; embaixo, o banco do time (E10-H10, racha em 2 partes), o carrinho de bolas (I10, tomba), o bebedouro (K9-K10,
+    // cai), a pilha de colchonetes (L10-M10, espalha) e o poste da rede encostado; a porta dupla da entrada (C11) para a calçada e a
+    // porta do vestiário (F11, fechada). A parede de vidro fica na coluna N (a porta de vidro em N6, que se alcança por N7 por causa
+    // da tabela); do outro lado, a borda da piscina (O, linha 2 e linha 10), as 3 raias (P4-R9, água) com os blocos de largada (fixos),
+    // a cadeira do salva-vidas (S4) e o banco das toalhas (S7-S8, racha).
+    planta: [
+      "####################",
+      "#,,,,.,,,,.,,#.....#",
+      "#,,,,.,,,,.,,#.###.#",
+      "#............#.~~~##",
+      "#............#.~~~##",
+      "#.#.........#..~~~##",
+      "#..............~~~b#",
+      "#............#.~~~B#",
+      "#.........O..#.~~~.#",
+      "#...bBBboOooO#.....#",
+      "##.#################",
+      ".......#############",
+    ],
+  },
+  "gramado-central": {
+    canal: "gramado-central",
+    nome: "Gramado Central",
+    emoji: "🌳",
+    interior: false,
+    pintado: true,
+    luzes: {
+      P3: { cabeca: [1212,100], pe: [1212,238] },
+      D8: { cabeca: [252,575], pe: [252,712] },
+      R3: { cabeca: [1360,170], pe: [1360,250] },
+    },
+    // Lote 65 (Universidade Seiran): o gramado na primavera, com o prédio de tijolinho em cima (a porta em J2-K2, o resto fixo) e as
+    // sebes; o caminho em volta do gramado (linha 3 em cima, colunas B-C e R-S dos lados, linha 10 embaixo) com as saídas para a
+    // esquerda (A6), a direita (T6) e para baixo (J11-K12); as cerejeiras da beirada (fixas) e as 2 grandes no gramado (G5-G6 e
+    // O7-O8, só o tronco bloqueia); as 3 toalhas de piquenique: a da cesta, do bentô e da garrafa térmica (K5-L5, a cesta e a
+    // garrafa tombam), a do violão e dos livros (H7-I7, difícil) e a das almofadas (J8-K8, difícil); os 4 bancos (C3, S4, E10, P10,
+    // racham; os 2 de baixo olham para o caminho), os 2 postes (P3, D8), a máquina de bebidas de costas para a sebe (R3, racha),
+    // as 2 lixeiras (B10, C10, caem) e as 3 bicicletas no bicicletário (R11, S11, T10, tombam).
+    planta: [
+      "####################",
+      "#########..#########",
+      "##bB...........pMm##",
+      "##................b#",
+      "#.....#...hH.......#",
+      "......#.............",
+      "#......,,.....#....#",
+      "#..p.....,,...#....#",
+      "#..................#",
+      "#xx.b.........Bb.KKk",
+      "##X,,###...####,,kk#",
+      "###..###...####...##",
+    ],
+  },
+  "dormitório-estudantil": {
+    canal: "dormitório-estudantil",
+    nome: "Dormitório Estudantil",
+    emoji: "🏢",
+    interior: true,
+    pintado: true,
+    luzes: {
+      G12: { cabeca: [500,860], pe: [500,932] },
+      N12: { cabeca: [1085,860], pe: [1085,932] },
+    },
+    // Lote 65 (Universidade Seiran; 2ª rodada: na 1ª a lavanderia e o canto do mural eram salas fechadas sem porta, o balcão do
+    // zelador dava para a parede de fora e as sapateiras estavam de frente para a parede): o térreo comum do dormitório. Em cima,
+    // o corredor (linha 3) com as 4 portas dos quartos fechadas, os chinelos ao lado, o mural e os vasos; a sala comum à esquerda
+    // com a TV antiga no móvel da parede (C5-C6, cai e racha), as 2 almofadas (E4, E7, rasgam), a mesinha com os salgadinhos e os
+    // controles (E5-E6, racha) e o sofá virado para a TV (G5-G6, difícil); a cozinha à direita com a mesa (N5-O6, fixa) e as 4
+    // cadeiras (M5, M6, P5, P6, tombam), a geladeira (Q4-Q5), a bancada na parede da direita com a panela de arroz (S6, cai); a
+    // sala do zelador embaixo à esquerda (a porta em E8-E9; a mesa e a cadeira atrás dela ficam fechadas; a janela-balcão na parede
+    // da direita, F9-F10, virada para o salão); a lavanderia aberta embaixo à direita (as 2 máquinas, Q9-R10, e o cesto, O10, que tomba); o genkan
+    // rebaixado (I10-L10) entre as 2 sapateiras (H9-H11, M9-M11), a porta de vidro (J11-K11) e a calçada com os 2 balizadores (G12, N12).
+    planta: [
+      "####################",
+      "####################",
+      "###......#........##",
+      "###.c...........####",
+      "##o.Y.,.....c##c####",
+      "##O.yY,.....c##c.#o#",
+      "###.c............###",
+      "####.#...........###",
+      "####.#.#....#...####",
+      "####.#.#....#.o.####",
+      "########....########",
+      "######p......p######",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */

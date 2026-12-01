@@ -746,9 +746,8 @@ Já funcionam (24/11/2026):
 
 - **🗺️ Mapas dos canais e `/mapa`** (`src/data/mapas.ts` plantas, `src/ui/mapa-imagem.ts` desenho, `src/sistemas/mapa.ts` tela; pedido do
   dono, 29-30/11/2026): cada lugar de RP tem um mapa PINTADO (`assets/mapas/<canal>/chao.webp` e `chao_quebrado.webp`, 20 × 12 casas)
-  e a planta da luta (livre, bloqueia, água, difícil, objetos que quebram). Feitos: Hanazono, Escola Técnica, Tokyo, Osaka; Kyoto e Yokohama
-  em andamento (lote 65, com as regras de perspectiva no pedido). Moradia de jogador não tem mapa. **`/mapa`** (sem opção; o lugar é o
-  canal, efêmero): o mapa na hora de Brasília (de noite, interior só escurece o lado de fora), com tokens de quem escreveu RP ali nos
+  e a planta da luta (livre, bloqueia, água, difícil, objetos que quebram). Feitos os 106 (todas as cidades e as duas escolas; lote 65 com as regras de perspectiva no pedido). Moradia de jogador não tem mapa. **`/mapa`** (sem opção; o lugar é o
+  canal, efêmero): o mapa na hora de Brasília (de noite, interior só escurece o lado de fora: os contornos em pixels de `assets/mapas/<canal>/fora.json`, pedido do dono 01/12/2026; a grade `fora` antiga só vale sem eles), com tokens de quem escreveu RP ali nos
   últimos 30 min (`quemEscreveuNoCanal`) e de quem abriu, ⚔️ Visão da luta / 🗺️ Ver o lugar, e os MESMOS botões do cartão fixado
   (`botoesDoLugar` em mensagens/lugares.ts: loja, bilheteria, hotel, lazer, lavanderia, bandejão). Canal sem mapa diz que não tem.
   Arte que já está pronta NÃO se corrige com o Codex sem o dono pedir (lote 62: ele preferiu o antes em 10 mapas).
