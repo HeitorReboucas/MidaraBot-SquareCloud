@@ -8,17 +8,21 @@
 //     Cancelar só desliga a renovação: o acesso vai até o fim da semana paga. O preço novo vale na próxima renovação.
 //   - Encerrar o perfil de criador tranca o tópico e corta as renovações (sem reembolso da semana em curso).
 //
+//   - 📸 Postar (01/12/2026): o criador também posta PELO BOT, como no MiGram: foto e texto em SPOILER no tópico dele (abaixo).
+//
 // IDs: fans:app | fans:l:<início> (rolagem) | fans:ver (menu) | fans:c:<criador> | fans:assinar:<criador> | fans:cancelar:<criador>
 //      fans:perfil (formulário: virar criador / editar) | fans:encerrar | fans:encerrarok | formulário fansform:perfil
+//      fans:postar (formulário fansform:post) | fans:curtir:<post> | fans:apagar:<post> (no post do tópico)
 
 import {
-  AttachmentBuilder, ButtonStyle, ChannelType, LabelBuilder, MessageFlags, ModalBuilder, OverwriteType, TextInputBuilder,
+  AttachmentBuilder, ButtonStyle, ChannelType, FileUploadBuilder, LabelBuilder, MessageFlags, ModalBuilder, OverwriteType, TextInputBuilder,
   TextInputStyle, ThreadAutoArchiveDuration, type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction, type ThreadChannel,
 } from "discord.js";
 import { colecao, transacao } from "../../data/banco.ts";
 import { lerEstado } from "../../data/estado.ts";
 import { desenharLista, linhasDaLista } from "../../ui/apps-imagem.ts";
-import { aviso, botao, botaoLink, cartao, edicao, imagem, menu, texto, type Payload, type TipoAviso, comValorInicial } from "../../ui/container.ts";
+import { aviso, botao, botaoLink, cartao, edicao, imagem, linha, menu, texto, type Payload, type TipoAviso, comValorInicial } from "../../ui/container.ts";
+import { baixarImagem } from "./telas.ts";
 import { corDoUsuario } from "../cor-pessoal.ts";
 import { SemSaldo, mover, saldoDaConta } from "../economia.ts";
 import { FICHAS } from "../ficha/dados.ts";
@@ -173,6 +177,81 @@ export async function rotinaDoFans(guild: Guild, agora = Date.now()): Promise<vo
   for (const criador of renovarAssinaturas(agora)) await sincronizarTopico(guild, criador, agora).catch((e) => console.error("MiFans:", e));
 }
 
+// ---------------- 📸 Postagens pelo bot (pedido do dono, 01/12/2026) ----------------
+// "Permitir postagens no MiFans semelhantes ao MiGram ou o MiNews (pelo próprio bot)" + "que todas sejam marcadas com spoiler":
+// o criador posta pelo app (📸 Postar: foto e texto, os dois opcionais, um dos dois obrigatório) e o bot publica no tópico dele, com
+// a FOTO e o TEXTO em spoiler, ❤️ Curtir (quem está no tópico) e 🗑️ Apagar (só o autor). Escrever à mão no tópico continua valendo.
+
+export const MAX_TEXTO_DO_POST = 1500;
+export interface PostDoFans { autor: string; topico: string; mensagem: string; texto: string; foto: string | null; curtidas: string[]; em: number }
+/** id aleatório; o reset apaga os do autor (APAGA_SE_CITA em reset.ts). */
+export const POSTS_DO_FANS = colecao<PostDoFans>("fans-posts");
+
+function formularioDoPost(): ModalBuilder {
+  return new ModalBuilder().setCustomId("fansform:post").setTitle("Postar no MiFans").addLabelComponents(
+    new LabelBuilder().setLabel("Foto (opcional)").setDescription("Sai em spoiler, só no seu tópico do 🔞 mifans (até 8 MB)")
+      .setFileUploadComponent(new FileUploadBuilder().setCustomId("foto").setRequired(false).setMinValues(0).setMaxValues(1)),
+    new LabelBuilder().setLabel("Texto (opcional)").setDescription("Também sai em spoiler").setTextInputComponent(
+      new TextInputBuilder().setCustomId("texto").setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(MAX_TEXTO_DO_POST)),
+  );
+}
+
+/** O post no tópico: quem e quando, o texto e a foto em SPOILER, e os botões. `arquivo` = o nome do anexo da foto. */
+export function cartaoDoPostDoFans(id: string, p: PostDoFans, cor: number, anexos: AttachmentBuilder[] = []): Payload {
+  return cartao(cor, [
+    texto(`💋 **${nomeDe(p.autor)}** ・ <t:${Math.floor(p.em / 1000)}:f>`),
+    p.texto ? texto(`||${p.texto.replace(/\|\|/g, "| |")}||`) : null,
+    p.foto ? imagem(`attachment://${p.foto}`, "Conteúdo do MiFans", true) : null,
+    linha(
+      botao({ id: `fans:curtir:${id}`, rotulo: String(p.curtidas.length), emoji: "❤️" }),
+      botao({ id: `fans:apagar:${id}`, rotulo: "Apagar", emoji: "🗑️" }),
+    ),
+  ], { anexos });
+}
+
+/** Publica o post do formulário no tópico de quem enviou. */
+async function publicarNoFans(i: ModalSubmitInteraction, cor: number): Promise<Recado> {
+  const u = i.user.id;
+  const c = CRIADORES.pegar(u);
+  if (!c?.ativo) return { tipo: "erro", frase: "Só quem tem perfil de criador(a) posta no MiFans." };
+  if (!i.guild) return { tipo: "erro", frase: "Só dentro do servidor." };
+  const enviado = i.fields.getUploadedFiles("foto", false)?.first();
+  const textoDoPost = i.fields.getTextInputValue("texto").trim().slice(0, MAX_TEXTO_DO_POST);
+  if (!enviado && !textoDoPost) return { tipo: "erro", frase: "Mande uma foto, um texto ou os dois." };
+  const baixada = enviado ? await baixarImagem(enviado) : null;
+  if (baixada && "erro" in baixada) return { tipo: "erro", frase: baixada.erro };
+  const t = await sincronizarTopico(i.guild, u);
+  if (!t) return { tipo: "erro", frase: "Não achei o seu tópico no 🔞 mifans. Avise a equipe." };
+  // O nome com SPOILER_ deixa a foto escondida também onde o Discord mostra o anexo cru.
+  const foto = baixada ? `SPOILER_fans.${baixada.ext}` : null;
+  const id = `${Date.now().toString(36)}${u.slice(-4)}`;
+  const post: PostDoFans = { autor: u, topico: t.id, mensagem: "", texto: textoDoPost, foto, curtidas: [], em: Date.now() };
+  const msg = await t.send(cartaoDoPostDoFans(id, post, cor, baixada && foto ? [new AttachmentBuilder(baixada.dados, { name: foto })] : []));
+  POSTS_DO_FANS.gravar(id, { ...post, mensagem: msg.id });
+  return { tipo: "sucesso", frase: `Postado no seu tópico do 🔞 mifans, em spoiler: [ver](${msg.url})` };
+}
+
+/** ❤️ e 🗑️ no post do tópico (mensagem do canal: troca o post no lugar, ou apaga). Devolve true se era um deles. */
+async function botaoDoPost(i: MessageComponentInteraction, acao: string, id: string): Promise<boolean> {
+  if (acao !== "curtir" && acao !== "apagar") return false;
+  const p = POSTS_DO_FANS.pegar(id);
+  const u = i.user.id;
+  if (!p) return void (await i.reply(cartao("aviso", [aviso("info", "Esse post não existe mais.")], { efemera: true }))), true;
+  if (acao === "apagar") {
+    if (p.autor !== u) return void (await i.reply(cartao("aviso", [aviso("bloqueio", "Só quem postou apaga.")], { efemera: true }))), true;
+    await i.deferUpdate();
+    await i.message.delete().catch(() => {});
+    POSTS_DO_FANS.apagar(id);
+    return true;
+  }
+  const curtidas = p.curtidas.includes(u) ? p.curtidas.filter((x) => x !== u) : [...p.curtidas, u];
+  const novo = { ...p, curtidas };
+  POSTS_DO_FANS.gravar(id, novo);
+  const payload = cartaoDoPostDoFans(id, novo, await corDoUsuario(i.guild, p.autor));
+  await i.update({ ...edicao(payload, { trocarAnexos: false }), attachments: [...i.message.attachments.values()] });
+  return true;
+}
+
 // ---------------- Telas ----------------
 
 const png = (b: Buffer) => [new AttachmentBuilder(b, { name: "app.png" })];
@@ -204,6 +283,7 @@ export async function telaFans(u: string, cor: number, inicio = 0, recado?: Reca
     }))) : null,
     rolagem("fans:l", i, todos.length, janela),
     navegacao(null,
+      ...(eu?.ativo ? [botao({ id: "fans:postar", rotulo: "Postar", emoji: "📸", estilo: ButtonStyle.Success })] : []),
       botao({ id: "fans:perfil", rotulo: eu?.ativo ? "Meu perfil" : "Virar criador(a)", emoji: "✨", estilo: ButtonStyle.Primary }),
       ...(eu?.ativo ? [botao({ id: "fans:encerrar", rotulo: "Encerrar perfil", emoji: "🚪", estilo: ButtonStyle.Danger })] : []),
     ),
@@ -257,12 +337,18 @@ export async function tratarFans(i: Interaction): Promise<boolean> {
   }
   const [prefixo, acao = "", arg = ""] = id.split(":");
   if (prefixo === "fans" && i.isButton() && acao === "perfil") return void (await i.showModal(formularioDoPerfil(u))), true;
+  if (prefixo === "fans" && i.isButton() && acao === "postar") {
+    if (!CRIADORES.pegar(u)?.ativo) return void (await i.reply(cartao("aviso", [aviso("bloqueio", "Só quem tem perfil de criador(a) posta.")], { efemera: true, modulo: "celular" }))), true;
+    return void (await i.showModal(formularioDoPost())), true;
+  }
+  if (prefixo === "fans" && i.isButton() && (await botaoDoPost(i, acao, arg))) return true;
   if (i.isModalSubmit() && !i.isFromMessage()) await i.deferReply({ flags: MessageFlags.Ephemeral });
   else await (i as MessageComponentInteraction | ModalSubmitInteraction).deferUpdate();
   const cor = await corDoUsuario(i.guild, u);
   const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));
   const res = (r: Resultado): Recado => (r.ok ? { tipo: "sucesso", frase: r.frase } : { tipo: "erro", frase: r.erro });
 
+  if (prefixo === "fansform" && acao === "post" && i.isModalSubmit()) return void (await mostrar(await telaFans(u, cor, 0, await publicarNoFans(i, cor)))), true;
   if (prefixo === "fansform" && i.isModalSubmit()) {
     const r = salvarCriador(u, Number(i.fields.getTextInputValue("preco").replace(/\D/g, "")), i.fields.getTextInputValue("bio"));
     if (r.ok && i.guild) await sincronizarTopico(i.guild, u).catch((e) => console.error("MiFans:", e));

@@ -92,7 +92,7 @@ const caminhoDaFoto = (n: Noticia) => {
 };
 
 /** Baixa a imagem de um formulário (até 8 MB). */
-async function baixarImagem(arquivo: { url: string; size: number; name: string; contentType: string | null } | undefined): Promise<{ erro: string } | { dados: Buffer; ext: string }> {
+export async function baixarImagem(arquivo: { url: string; size: number; name: string; contentType: string | null } | undefined): Promise<{ erro: string } | { dados: Buffer; ext: string }> {
   if (!arquivo || !arquivo.contentType?.startsWith("image/")) return { erro: "Mande uma imagem (PNG, JPG, GIF ou WEBP)." };
   if (arquivo.size > 8 * 1024 * 1024) return { erro: "A imagem passa de 8 MB." };
   const resp = await fetch(arquivo.url).catch(() => null);

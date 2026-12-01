@@ -321,8 +321,9 @@ export function menu(
 // ---------------- Imagem ----------------
 
 /** Imagem solta dentro do container (ex.: a cartela de cores). Mande o anexo junto. */
-export function imagem(url: string, descricao?: string): MediaGalleryBuilder {
-  return new MediaGalleryBuilder().addItems({ media: { url }, description: descricao });
+/** Imagem num container. `spoiler`: sai borrada até a pessoa clicar (o MiFans usa). */
+export function imagem(url: string, descricao?: string, spoiler = false): MediaGalleryBuilder {
+  return new MediaGalleryBuilder().addItems({ media: { url }, description: descricao, ...(spoiler ? { spoiler: true } : {}) });
 }
 
 /** Imagem de assets/banners/<nome>.webp como anexo + componente. null se não existir. */

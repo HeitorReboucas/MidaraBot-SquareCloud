@@ -55,7 +55,8 @@ export const PERSONAGENS: Record<string, Fixa> = {
     tela("personagens", ["🔞", "MiFans", "Assinaturas dos criadores ・ +18", "brilho"], [
       secao("💋", "Como funciona", galhos([
         "Pelo **/celular → 💋 MiFans**: crie o seu perfil (preço e bio) ou assine o de alguém",
-        "Cada criador tem um **tópico privado** aqui: só ele posta; quem assina lê e reage",
+        "Cada criador tem um **tópico privado** aqui: só ele posta; quem assina lê, curte e reage",
+        "O criador posta escrevendo no tópico ou pelo app (**📸 Postar**: foto e texto, que o bot publica **em spoiler**)",
         `A assinatura dura ${DIAS_DA_ASSINATURA} dias e renova pela conta; cancelar só desliga a renovação`,
         "80% do valor vai para o criador; 20% é a taxa da plataforma",
       ], "coracao")),
