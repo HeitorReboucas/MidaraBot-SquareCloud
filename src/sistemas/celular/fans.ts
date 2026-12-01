@@ -2,7 +2,8 @@
 //
 //   - O conteúdo NUNCA aparece no app (as telas do celular são efêmeras e aparecem em qualquer canal, inclusive para
 //     menores): ele fica no canal 🔞・mifans, criado já "restrito por idade", num TÓPICO PRIVADO por criador. Só o
-//     criador posta no tópico dele (o bot dá a permissão só para ele); quem assina lê e reage.
+//     criador posta no tópico dele, SÓ pelo 📸 Postar do app (pedido do dono, 01/12/2026: tudo em spoiler; ninguém escreve à mão
+//     no tópico, nem o criador); quem assina lê, curte e reage.
 //   - Assinatura de 7 dias (era 30; pedido do dono, 27/11/2026) pelo preço do criador (M¥ 100 a 20.000), paga pela CONTA: 80% para a conta do criador,
 //     20% para a reserva do MiBank (a taxa da plataforma). Renova sozinha; sem saldo, acaba e a pessoa sai do tópico.
 //     Cancelar só desliga a renovação: o acesso vai até o fim da semana paga. O preço novo vale na próxima renovação.
@@ -16,7 +17,7 @@
 //      fans:postar (formulário fansform:post) | fans:curtir:<post> | fans:apagar:<post> (no post do tópico)
 
 import {
-  AttachmentBuilder, ButtonStyle, ChannelType, FileUploadBuilder, LabelBuilder, MessageFlags, ModalBuilder, OverwriteType, TextInputBuilder,
+  AttachmentBuilder, ButtonStyle, ChannelType, FileUploadBuilder, LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder,
   TextInputStyle, ThreadAutoArchiveDuration, type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction, type ThreadChannel,
 } from "discord.js";
 import { colecao, transacao } from "../../data/banco.ts";
@@ -162,8 +163,8 @@ export async function sincronizarTopico(guild: Guild, criador: string, agora = D
     await canal.permissionOverwrites.delete(criador).catch(() => {});
     return null;
   }
-  // Só o criador escreve nos tópicos do canal (o tópico dele é o único em que ele está).
-  await canal.permissionOverwrites.edit(criador, { SendMessagesInThreads: true, AttachFiles: true, EmbedLinks: true }, { type: OverwriteType.Member }).catch(() => {});
+  // Ninguém escreve à mão no tópico (nem o criador): o conteúdo entra só pelo 📸 Postar, em spoiler. Tira a permissão antiga.
+  if (canal.permissionOverwrites.cache.has(criador)) await canal.permissionOverwrites.delete(criador).catch(() => {});
   if (!t?.isThread()) {
     t = await canal.threads.create({
       name: `🔞・${nomeDe(criador)}`.slice(0, 100), type: ChannelType.PrivateThread, invitable: false, autoArchiveDuration: ThreadAutoArchiveDuration.OneWeek,
@@ -182,6 +183,9 @@ export async function sincronizarTopico(guild: Guild, criador: string, agora = D
 /** Rotina (10 em 10 min): renova/encerra assinaturas e refaz os tópicos de quem perdeu assinante. */
 export async function rotinaDoFans(guild: Guild, agora = Date.now()): Promise<void> {
   for (const criador of renovarAssinaturas(agora)) await sincronizarTopico(guild, criador, agora).catch((e) => console.error("MiFans:", e));
+  // Quem virou criador antes de 01/12/2026 ganhou a permissão de escrever no canal: sai (o conteúdo só entra pelo 📸 Postar).
+  const canal = await canalDosFans(guild);
+  if (canal) for (const [id, c] of CRIADORES.todos()) if (c.ativo && canal.permissionOverwrites.cache.has(id)) await canal.permissionOverwrites.delete(id).catch(() => {});
 }
 
 // ---------------- 📸 Postagens pelo bot (pedido do dono, 01/12/2026) ----------------

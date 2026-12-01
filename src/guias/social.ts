@@ -165,7 +165,7 @@ export const REDES: Guia = {
         titulo: "MiFans (🔞 +18)",
         texto: lista([
           `Crie um perfil com preço (${ienes(PRECO_MIN)} a ${ienes(PRECO_MAX)} por semana) e bio, ou assine o de alguém${fans ? ` (pede ${tier(fans.tier)})` : ""}.`,
-          `O conteúdo fica só no ${canal("mifans", "canal 🔞 mifans")} (restrito por idade), num tópico privado de cada criador: só ele posta, escrevendo no tópico ou pelo 📸 Postar do app (foto e texto, que o bot publica em spoiler, com ❤️ Curtir).`,
+          `O conteúdo fica só no ${canal("mifans", "canal 🔞 mifans")} (restrito por idade), num tópico privado de cada criador. O criador posta só pelo 📸 Postar do app (foto e texto) e o bot publica em spoiler, com ❤️ Curtir; ninguém escreve à mão nos tópicos.`,
           `A assinatura dura ${DIAS_DA_ASSINATURA} dias e renova pela conta; ${Math.round((1 - TAXA_DA_PLATAFORMA) * 100)}% vai para o criador e ${Math.round(TAXA_DA_PLATAFORMA * 100)}% é a taxa. Cancelar só desliga a renovação.`,
         ]),
       },
