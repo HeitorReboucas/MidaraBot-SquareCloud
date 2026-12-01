@@ -2574,6 +2574,285 @@ export const MAPAS: Record<string, MapaDoCanal> = {
     ],
   },
 
+  "quartos-lumière": {
+    canal: "quartos-lumière",
+    nome: "Quartos do Lumière",
+    emoji: "🛏️",
+    interior: true,
+    pintado: true,
+    luzes: {
+      J5: { cabeca: [787,300], pe: [787,415] },
+    },
+    // Lote 65 (2ª rodada: na 1ª as portas da parede de baixo davam para uma faixa de chão sem acesso e as máquinas olhavam para
+    // ela): o corredor dos quartos (linhas 6-8), as 4 portas de cima (F5, H5, L5, O5) e as 4 aberturas da parede de baixo (linha 8),
+    // os 2 elevadores à esquerda (entra-se por A8-C8), o aparador com o vaso de flores (D5, o vaso quebra), os 2 vasos de planta
+    // (G5, Q5, caem), a máquina de gelo (I5, fica) e a de bebidas (J5, racha), o carrinho do serviço de quarto (M5-N5, tomba), o
+    // carrinho da arrumação (P5, tomba), as 2 poltronas do canto da janela (difícil) e a mesinha redonda (S6, racha).
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "######V#############",
+      "###v#.v.#m#.oO.ov###",
+      "###.............V,d#",
+      "###...............D#",
+      "...................#",
+      "####################",
+      "####################",
+      "####################",
+      "####################",
+    ],
+  },
+  "aquário-umi-no-hoshi": {
+    canal: "aquário-umi-no-hoshi",
+    nome: "Aquário Umi no Hoshi",
+    emoji: "🐠",
+    interior: true,
+    pintado: true,
+    // Lote 65: o túnel de vidro (C1-D10, sai por cima e por baixo) no meio do tanque grande, o tanque de parede em cima, os 3
+    // tanques de águas-vivas (só o rosa, H4-H5, racha e faz a poça), o tanque de toque (J6-K6), os 2 bancos (H7, M7, racham), a
+    // lojinha com as prateleiras de pelúcia (J8-L9, caem; o funcionário entra pela abertura I8 e fica em I9, a caixa virada para
+    // ele), a lixeira (N10, tomba), a arquibancada (difícil, fixa: a rachadura quase não aparece) com as escadas Q2 e R9, a piscina dos
+    // golfinhos e as portas automáticas (J12-K12).
+    fora: [
+      "xx..xxx.......xxxxxx",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "x..................x",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "##..################",
+      "##..###.......#,,~~~",
+      "##..##...##...#,,~~~",
+      "##..##.O.##.#.#,,~~~",
+      "##..##.o....#.#,,~~~",
+      "##..##...##...#,,~~~",
+      "##..##.b....b..,,~~~",
+      "##..##.#.EeE#..,,~~~",
+      "##..##.#.EEE##.,,,~~",
+      "##..##..#####x...###",
+      "#..................#",
+      "#########..#########",
+    ],
+  },
+  "padaria-croissant-de-lune": {
+    canal: "padaria-croissant-de-lune",
+    nome: "Padaria Croissant de Lune",
+    emoji: "🥐",
+    interior: true,
+    pintado: true,
+    // Lote 65: a prateleira de pães no fundo (fica) e a da parede esquerda (B3-C7, duas: B4 e B6, tomba), a mesa-ilha com os
+    // cestos (F5-J7, duas metades: G6 e J6, racha e os cestos caem), o balcão com a vitrine de doces e a caixa virada para dentro
+    // (M5-R7; o funcionário passa pelo piso de ladrilho em volta, L4-M4 e S4-S7), a cozinha aberta: o forno, a mesa de sovar,
+    // o carrinho de esfriar pães (M2-N3, cai) e os sacos de farinha (S2-S3, rasgam); as 2 mesinhas da vitrine (D8, M8, tombam)
+    // com as cadeiras (difícil), a porta (I9-J10) e, na calçada, o banco (difícil) e o cavalete de giz (Q11, cai).
+    fora: [
+      "xx.................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "xxxxxxxx..xxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "####################",
+      "############OO####O#",
+      "#EE#########oO###.o#",
+      "#eE.#######........#",
+      "#EE..DDDDD..######.#",
+      "#eE..DdDDd..######.#",
+      "#E...DDDDD..######.#",
+      "#.,d,......,d,.....#",
+      "###D####..##########",
+      "########..##########",
+      "##..........,,,.o..#",
+      "....................",
+    ],
+  },
+  "confeitaria-ribbon": {
+    canal: "confeitaria-ribbon",
+    nome: "Confeitaria Ribbon",
+    emoji: "🍰",
+    interior: true,
+    pintado: true,
+    // Lote 65: a vitrine de bolos (D4-L5: a parte dos bolos, D4-G5, estilhaça; os macarons e as tortas ficam) e o balcão com a
+    // caixa virada para dentro (M4-Q5), o corredor dos funcionários atrás (linha 3, entra-se pela ponta direita R3-R4), a cozinha
+    // pela porta do fundo (K1-K2) com a batedeira e o carrinho de esfriar (L1-L2, tomba), o aparador com flores (C4-C5), a torre
+    // de macarons na mesinha (J7-K8, cai), as 4 mesas do salão de chá com as cadeiras (difícil; F7 e N9 tombam), a estante de
+    // caixas de presente (S4-T9, duas: S5 e S8, cai) e a porta de vidro (J11-K11) com os 2 vasos de rosas na calçada.
+    fora: [
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "##########.O########",
+      "##########.o########",
+      "#..................#",
+      "#.#OoOo##########.EE",
+      "#.#OOOO##########.eE",
+      "#.................EE",
+      "#...,dD,.OO.,##,..EE",
+      "#........oO.......eE",
+      "#...,##,....,dD,..EE",
+      "#..................#",
+      "#########..#########",
+      "....................",
+    ],
+  },
+  "floricultura-hanakotoba": {
+    canal: "floricultura-hanakotoba",
+    nome: "Floricultura Hanakotoba",
+    emoji: "💐",
+    interior: true,
+    pintado: true,
+    luzes: {
+      S11: { cabeca: [1507,548], pe: [1507,850] },
+    },
+    // Lote 65: as prateleiras de vasos nas paredes (3 vasos quebram: J1, B3, S3), o aparador, o limoeiro no vaso (B6), a geladeira
+    // de flores com porta de vidro (N2-Q3, duas: O3 e Q3, racha), a mesa de montar buquês (F5-K6, duas: G5 e J5, racha), o balcão
+    // em L com a caixa virada para dentro (N5-Q7; atrás dele O5-R7, entra-se pela linha 4, entre a geladeira e o balcão), a frente
+    // aberta da loja (I8-K8) e,
+    // na calçada, as 2 escadinhas de baldes de flores (F9-H11 e M9-O11, tombam), a bicicleta de entrega (B10-D11, cai), o regador
+    // (difícil), o vaso de barril (R9-R10), o canteiro com a cerejeira à esquerda e o poste (S11).
+    fora: [
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "xxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "#########v##########",
+      "#############GGGG###",
+      "#v###########GgGg#v#",
+      "###...............##",
+      "###..DdDDdD..#....##",
+      "##...DDDDDD..####.##",
+      "##...........####..#",
+      "########...#########",
+      "###..OOO....OOO..#..",
+      ".KKK.OoO....OoO.,#..",
+      ".KkK.OOO....OOO...p.",
+      "....................",
+    ],
+  },
+  "banco-mitsuboshi": {
+    canal: "banco-mitsuboshi",
+    nome: "Banco Mitsuboshi",
+    emoji: "🏦",
+    interior: true,
+    pintado: true,
+    // Lote 65 (2ª rodada: na 1ª as cadeiras de espera olhavam para a porta): as mesas dos funcionários no fundo, o corredor deles
+    // (linha 3; entra-se pela portinhola D4 ou pela ponta direita Q3-Q5), o balcão dos 5 guichês com os monitores virados para
+    // dentro (E4-P5), as 3 fileiras de cadeiras azuis viradas para o balcão (difícil; as do meio, F7-I7 e K7-N7, tombam), os 3
+    // caixas eletrônicos (B5-B10, fixos: a rachadura do B7 é pequena demais), o expositor de folhetos (D7-D8, cai), a cabine do empréstimo (a mesa R7 racha
+    // com o monitor; a cadeira do atendente fica presa atrás da mesa, #), a máquina de senhas (G10-G11, racha), o bebedouro (N10-N11),
+    // os 2 vasos (F11, O11, caem) e a porta automática (J11-K11).
+    fora: [
+      "xx.................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "x..................x",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "####################",
+      "####################",
+      "##................##",
+      "##..############...#",
+      "##..############...#",
+      "##...,,,,.,,,,.#####",
+      "##.o.CcCc.CcCc.#DdD#",
+      "##.O...........#,,.#",
+      "##...,,,,.,,,,.#...#",
+      "##..V.o......#.....#",
+      "####VvO.#..#.#vV####",
+      "####............####",
+    ],
+  },
+  "hospital-minato": {
+    canal: "hospital-minato",
+    nome: "Hospital Geral Minato",
+    emoji: "🏥",
+    interior: true,
+    pintado: true,
+    luzes: {
+      Q5: { cabeca: [1345,330], pe: [1300,420] },
+    },
+    // Lote 65 (3ª rodada: na 1ª as cadeiras olhavam para a porta, o corredor dos funcionários da recepção e o corredor dos
+    // consultórios ficavam fechados; na 2ª o cantinho das crianças só abria para a calçada): a recepção com os 3 monitores virados
+    // para dentro (A5-G5; os funcionários sentam em B4, D4, F4 e entram pela ponta direita G4), o vaso do canto (H3, cai), a TV e
+    // as cadeiras viradas para ela (difícil; o banco do meio, J6-K6, tomba), o jardim interno pela porta de vidro (N3-O3) com o
+    // banco (P2-Q2, racha), as máquinas de bebida (Q4-Q5, a rosa racha), a cadeira de rodas (Q7) e a maca (Q8-Q9), que tombam, a
+    // passagem para o corredor dos consultórios (R7-R10 para S/T), o vaso (O10, cai), o cantinho das crianças (aberto para a
+    // direita; a mesinha C9-D9 racha) e a porta automática (I11-J11).
+    fora: [
+      ".............xxxxxxx",
+      ".............xxxxxxx",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "xxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "#############.....##",
+      "#######V#####..bB###",
+      "#######v.......#####",
+      "#,.,.,..........M#.#",
+      "#######,,,,,,..#m#.#",
+      ".......,,cC,,,..M#..",
+      "#####...........o...",
+      "#.,,...,,,,,,,..o.#.",
+      "..yY..........V.O.#.",
+      "..,,..........v...#.",
+      "########..##########",
+      "....................",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
