@@ -36,17 +36,7 @@ const imagemDa = (files: AttachmentBuilder[] | undefined, nome: string) => {
 const LONGO = "Maria Fernanda de Albuquerque Kurogane Takahashi da Silva";
 const atr = (v: number[][]) => ["Corpo", "Destreza", "Mental", "Social"].map((nome, k) => ({ emoji: "💪", nome, atual: v[k]![0]!, potencial: v[k]![1]! }));
 
-test("vitrine e resultado do premium: 1200 de largura e até 820 de altura em todo caso", async () => {
-  const chances = RACAS.map((r) => ({ emoji: r.emoji, nome: r.nome, raridade: P.raridadeDaRaca(r), comum: r.chance, premium: P.chancesDoPremium()[r.chave]! }));
-  const produtos = (Object.keys(P.PRODUTOS) as (keyof typeof P.PRODUTOS)[]).map((k) => ({ ...P.PRODUTOS[k], trava: k === "atributo" ? "faltam 99.999 Onyra" : null }));
-  const pot = ["Corpo", "Destreza", "Mental", "Social"].map((nome) => ({ emoji: "💪", nome, valor: 18 }));
-  for (const [caso, personagem] of [
-    ["cheia", { nome: "Akemi", foto: null, raca: { emoji: "🧑", nome: "Humano", raridade: "comum" as const }, nivel: 5, potencial: pot }],
-    ["nome longo", { nome: LONGO, foto: null, raca: { emoji: "😈", nome: "Meio-demônio de nome comprido", raridade: "rara" as const }, nivel: 50, potencial: pot }],
-    ["sem ficha", null],
-  ] as const) {
-    await deitada(await PI.desenharLojaPremium(0xE58FB5, { gemas: 9_999_999, produtos, chances, personagem, rodape: "rodapé", subDasChances: "roll comum → Roll premium ・ raça só até o nível 10" }), `loja ${caso}`);
-  }
+test("resultado do premium: 1200 de largura e até 820 de altura em todo caso", async () => {
   for (const raridade of ["comum", "rara", "rarissima"] as const) {
     for (const ehRaca of [true, false]) {
       await deitada(await PI.desenharResultadoPremium(0xFFFFFF, {

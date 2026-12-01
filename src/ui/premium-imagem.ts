@@ -1,7 +1,5 @@
 // 💎 PREMIUM em imagem (pedido do dono, 27/11/2026), deitada como a do /perfil, no kit de painel-kit.ts. Os dados chegam
 // prontos de src/sistemas/premium.ts (este arquivo não lê sistema nenhum).
-//   - desenharLojaPremium: a vitrine dos 4 rolls (ícone, preço em Onyra, o que faz e se dá para rolar agora), a tabela das
-//     chances das raças (roll comum → 🌟 premium, com as estrelas da raridade) e o personagem de hoje (retrato, raça, potencial).
 //   - desenharResultadoPremium: o roll REVELADO como carta de gacha (moldura pela raridade: comum na cor pessoal, rara em
 //     lilás com brilhos, raríssima dourada com raios), e ao lado o "ATUAL × NOVO" (raça e os 4 atributos, atual / potencial,
 //     com ▲ ▼ do que muda), para a escolha ficar fácil.
@@ -13,28 +11,6 @@ import { LARGURA, PAD, UTIL, VERDE, VERMELHO, barraSvg, cabecalho, cartao, fecha
 /** A raridade da raça (pela chance) ou, no roll de potencial, a sorte do sorteio. */
 export type Raridade = "comum" | "rara" | "rarissima";
 export interface RacaNaTela { emoji: string; nome: string; raridade: Raridade }
-export interface ProdutoNaLoja {
-  emoji: string;
-  nome: string;
-  preco: number;
-  texto: string;
-  /** Por que não dá para rolar agora ("só até o nível 10", "falta 💎 120"); null = pode. */
-  trava: string | null;
-}
-export interface ChanceNaTela extends RacaNaTela { comum: number; premium: number }
-export interface AtributoNaLoja { emoji: string; nome: string; valor: number }
-export interface LojaPremium {
-  gemas: number;
-  produtos: readonly ProdutoNaLoja[];
-  chances: readonly ChanceNaTela[];
-  /** O personagem de hoje; null = sem ficha aprovada. */
-  personagem: { nome: string; foto: string | null; raca: RacaNaTela; nivel: number; potencial: readonly AtributoNaLoja[] } | null;
-  /** A linha de baixo (de onde vem a Onyra). */
-  rodape: string;
-  /** A linha à direita do título das chances ("roll comum → Roll premium ・ raça só até o nível 10"). */
-  subDasChances: string;
-}
-
 export interface LinhaDoRoll { emoji: string; nome: string; atual: number; potencial: number }
 export interface LadoDoRoll { raca: RacaNaTela; atributos: readonly LinhaDoRoll[] }
 export interface ResultadoPremium {
@@ -80,100 +56,7 @@ async function centro(t: Tela, s: string, tam: number, cor: string, cx: number, 
   return r.h;
 }
 
-/** Retrato redondo com aro. */
-async function retrato(t: Tela, foto: string | null, emoji: string, cx: number, cy: number, raio: number, aro: string): Promise<void> {
-  t.svg.push(`<circle cx="${cx}" cy="${cy}" r="${raio + 5}" fill="${aro}"/>`);
-  const img = await recorte(foto, emoji, t.cor, raio * 2, raio * 2, raio);
-  t.pecas.push({ input: img, left: Math.round(cx - raio), top: Math.round(cy - raio) });
-}
-
-const pct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
 const gemas = (n: number) => n.toLocaleString("pt-BR");
-
-// ---------------- 💎 A vitrine ----------------
-
-export async function desenharLojaPremium(corNumero: number, d: LojaPremium): Promise<Buffer> {
-  const t = novaTela(corNumero);
-  let y = (await cabecalho(t, "💎", "Premium", "rolls do personagem ・ você vê o resultado e escolhe qual fica", [{ emoji: "💎", texto: `${gemas(d.gemas)} Onyra` }])) + 20;
-
-  // Os 4 rolls, lado a lado.
-  const gap = 16;
-  const n = d.produtos.length;
-  const l = (UTIL - gap * (n - 1)) / n;
-  const a = 290;
-  for (const [k, p] of d.produtos.entries()) {
-    const x = PAD + k * (l + gap);
-    const pode = !p.trava;
-    t.svg.push(cartao(t, x, y, l, a, 26, pode ? tom(t.cor, 0.45) : undefined));
-    // Brilho atrás do ícone.
-    t.svg.push(`<circle cx="${x + 54}" cy="${y + 54}" r="40" fill="${pode ? tom(t.cor, 0.8) : "#F1ECEF"}"/>`);
-    await porIcone(t, p.emoji, 60, x + 24, y + 24, !pode);
-    const pl = await larguraDaPilula("💎", gemas(p.preco), 22, 44);
-    await pilula(t, "💎", gemas(p.preco), x + l - 18 - pl, y + 32, { tam: 22, altura: 44, fundo: pode ? tom(t.cor, 0.78) : "#F1ECEF" });
-    const hNome = await escreverParagrafo(t, p.nome, 22, t.escuro, x + 22, y + 104, l - 40, 56);
-    await escreverParagrafo(t, p.texto, 16, t.suave, x + 22, y + 108 + hNome + 6, l - 40, a - (108 + hNome + 6) - 62);
-    if (pode) await pilula(t, "✨", "pode rolar", x + 20, y + a - 50, { tam: 16, altura: 34, fundo: "#E3F4E8", cor: VERDE });
-    else await pilula(t, "🔒", p.trava!, x + 20, y + a - 50, { tam: 16, altura: 34, fundo: "#FBE6EA", cor: VERMELHO, max: l - 90 });
-  }
-  y += a + 18;
-
-  // As chances das raças e o personagem de hoje.
-  const ab = 268;
-  const lc = 728;
-  t.svg.push(cartao(t, PAD, y, lc, ab, 26));
-  await porIcone(t, "🌟", 34, PAD + 22, y + 16);
-  await escrever(t, "Chances das raças", 23, t.escuro, PAD + 64, y + 20, 340);
-  await escreverDireita(t, d.subDasChances, 17, t.suave, PAD + lc - 24, y + 26, lc - 330);
-  const colunas = 2;
-  const lCel = (lc - 48 - 16) / colunas;
-  const linhas = Math.ceil(d.chances.length / colunas);
-  const aCel = Math.min(62, (ab - 76) / Math.max(1, linhas));
-  for (const [k, c] of d.chances.entries()) {
-    const cx = PAD + 24 + (k % colunas) * (lCel + 16);
-    const cy = y + 68 + Math.floor(k / colunas) * aCel;
-    const cor = corDa(t, c.raridade);
-    t.svg.push(`<rect x="${cx}" y="${cy}" width="${lCel}" height="${aCel - 8}" rx="16" fill="${c.raridade === "comum" ? "#FBF7F9" : tom(cor, 0.88)}"/>`);
-    await porIcone(t, c.emoji, 34, cx + 12, cy + (aCel - 8) / 2 - 17);
-    const prem = await linhaQueCabe(pct(c.premium), 22, 90, cor === t.cor ? t.escuro : tom(cor, -0.35));
-    t.pecas.push({ input: prem.input, left: Math.round(cx + lCel - 14 - prem.w), top: Math.round(cy + (aCel - 8) / 2 - prem.h / 2) });
-    const xSeta = cx + lCel - 14 - prem.w - 28;
-    t.svg.push(`<path d="M${xSeta} ${cy + (aCel - 8) / 2} h16 m-6 -6 l6 6 l-6 6" fill="none" stroke="${t.suave}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`);
-    const com = await linhaQueCabe(pct(c.comum), 17, 70, "#A898A2");
-    t.pecas.push({ input: com.input, left: Math.round(xSeta - 8 - com.w), top: Math.round(cy + (aCel - 8) / 2 - com.h / 2) });
-    await escrever(t, c.nome, 19, t.escuro, cx + 56, cy + 7, xSeta - 8 - com.w - (cx + 56) - 10);
-    estrelas(t, c.raridade, cx + 56 + 16, cy + aCel - 21, 7);
-  }
-
-  // Hoje.
-  const xh = PAD + lc + 16;
-  const lh = UTIL - lc - 16;
-  t.svg.push(cartao(t, xh, y, lh, ab, 26));
-  if (d.personagem) {
-    const p = d.personagem;
-    await retrato(t, p.foto, p.raca.emoji, xh + 66, y + 70, 44, corDa(t, p.raca.raridade));
-    await escrever(t, `Hoje ・ nível ${p.nivel}`, 16, t.suave, xh + 128, y + 22, lh - 150);
-    await escrever(t, p.nome, 23, t.escuro, xh + 128, y + 42, lh - 150);
-    const pr = await pilula(t, p.raca.emoji, p.raca.nome, xh + 128, y + 78, { tam: 16, altura: 32, max: 160 });
-    estrelas(t, p.raca.raridade, xh + 128 + pr + 32, y + 94, 7);
-    await escrever(t, "potencial (o máximo de cada atributo)", 15, t.suave, xh + 24, y + 134, lh - 48);
-    const lp = (lh - 48 - 12) / 2;
-    for (const [k, at] of p.potencial.entries()) {
-      const px = xh + 24 + (k % 2) * (lp + 12);
-      const py = y + 162 + Math.floor(k / 2) * 48;
-      t.svg.push(`<rect x="${px}" y="${py}" width="${lp}" height="40" rx="14" fill="${tom(t.cor, 0.86)}"/>`);
-      await porIcone(t, at.emoji, 26, px + 10, py + 7);
-      await escrever(t, at.nome, 17, t.escuro, px + 42, py + 10, lp - 90);
-      await escreverDireita(t, String(at.valor), 22, t.escuro, px + lp - 12, py + 7);
-    }
-  } else {
-    t.svg.push(sakura(xh + lh - 40, y + 40, 18, 15, tom(t.cor, 0.45), "#FFFFFF", 0.8));
-    await porIcone(t, "📝", 76, xh + lh / 2 - 38, y + 46);
-    await escreverParagrafo(t, "Os rolls são do personagem: primeiro tenha uma ficha aprovada no canal de criação de fichas.", 19, t.escuro, xh + 28, y + 140, lh - 56, 90);
-  }
-  y += ab + 14;
-  await centro(t, d.rodape, 17, t.suave, LARGURA / 2, y, UTIL - 40);
-  return fechar(t, y + 50);
-}
 
 // ---------------- 🎲 O resultado ----------------
 

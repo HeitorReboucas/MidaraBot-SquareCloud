@@ -247,7 +247,7 @@ async function gradeDeItens(t: Tela, itens: readonly ItemDaOnyra[], y: number, d
 export async function desenharOQueAOnyraCompra(itens: readonly ItemDaOnyra[]): Promise<Buffer> {
   const t = novaTela(COR_DA_LOJA);
   let y = (await cabecalho(t, "🛍️", "O que a Onyra compra", "rolls, Destinos, Dotes e bilhetes ・ tudo pelo /premium", [{ emoji: "💎", texto: `${itens.length} opções` }])) + 20;
-  y = await gradeDeItens(t, itens, y, "No menu aqui embaixo: a carta de cada Destino, os Dotes de cada categoria, as raças e mais.");
+  y = await gradeDeItens(t, itens, y, "Cada um tem a sua tela no /premium, com o seu saldo, as chances e o botão de comprar.");
   return fechar(t, y + 12);
 }
 

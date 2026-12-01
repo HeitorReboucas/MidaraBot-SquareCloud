@@ -32,7 +32,7 @@ import { HORAS_DO_BILHETE, itemPorId } from "../data/itens.ts";
 import { MOCHILAS, acharItem, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
 import { PACOTE_INICIAL, jaComprouInicial, telaDosPacotes } from "./pagamentos.ts";
 import { boostsQueContam, descontoDosBoosts } from "./boosts.ts";
-import { desenharLojaPremium, desenharResultadoPremium, type Raridade } from "../ui/premium-imagem.ts";
+import { desenharResultadoPremium, type Raridade } from "../ui/premium-imagem.ts";
 import { aplicarPotencial } from "./ficha/analise.ts";
 import { FICHAS, ROLAGENS, caminhoDaImagem } from "./ficha/dados.ts";
 import type { Ficha } from "./ficha/regras.ts";
@@ -420,10 +420,12 @@ export async function telaSecao(u: string, secao: Secao, recado?: { tipo: TipoAv
         ], nota: f.potencial[a.chave] >= max ? "Já no máximo da raça." : `Pode subir até ${max}.` };
       }),
     };
+    const explica = texto(`-# Rolou: o novo aparece ao lado do atual e você escolhe qual fica. Ficou com o novo e um atributo passou do potencial? Ele desce e os pontos que sobram voltam livres.`);
     return comFolheto(folheto, `Potencial de ${f.nome}: ${ATRIBUTOS.map((a) => `${a.nome} ${f.atributos[a.chave]}/${f.potencial[a.chave]}`).join(", ")}.`, [
       at && pode("atributo")
         ? linha(botao({ id: `prem:ra:${at.chave}`, emoji: "🔁", rotulo: `Girar de novo: ${at.nome} ・ ${vale("atributo") ? `vale (${vale("atributo")})` : ONYRA(PRODUTOS.atributo.preco)}`, estilo: ButtonStyle.Success }))
         : null,
+      explica,
       linha(botaoDo("potencial"), voltarAoPremium()),
       pode("atributo")
         ? menu("prem:attr", `🎯 ${PRODUTOS.atributo.nome} (${vale("atributo") ? "vale" : ONYRA(PRODUTOS.atributo.preco)}): qual?`, ATRIBUTOS.map((a) => ({
@@ -451,6 +453,7 @@ export async function telaSecao(u: string, secao: Secao, recado?: { tipo: TipoAv
   const ids = Object.keys(ITENS_DA_LOJA);
   const ordem = deNovo?.startsWith("item:") ? [deNovo.slice(5), ...ids.filter((x) => x !== deNovo.slice(5))] : ids;
   return comFolheto(folheto, Object.entries(ITENS_DA_LOJA).map(([id, preco]) => `${itemPorId(id)?.nome} (${preco} Onyra): ${itemPorId(id)?.efeito}`).join(" "), [
+    texto(`-# Só começa a contar no ⏫ Ativar (${HORAS_DO_BILHETE} h); ativar outro igual soma mais ${HORAS_DO_BILHETE} h. Na troca de personagem, os bilhetes continuam seus.`),
     linha(...ordem.map((id) => {
       const it = itemPorId(id)!;
       const de = deNovo === `item:${id}`;
@@ -535,8 +538,10 @@ export async function tratarPremium(i: Interaction): Promise<boolean> {
   if (acao === "sec" && (arg === "raca" || arg === "pot" || arg === "bil")) return void (await trocar(telaSecao(u, arg))), true;
   if (acao === "inicio") return void (await trocar(telaPremium(u))), true;
   if (acao === "loja") {
-    // A vitrine é imagem: responde ao clique antes de desenhar (3 s do Discord).
-    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    // A vitrine é imagem: responde ao clique antes de desenhar (3 s do Discord). Do painel público abre só para quem clicou;
+    // de dentro do /premium troca a tela no lugar (pedido do dono, 01/12/2026: navegação sem mensagens repetidas).
+    if (i.message.flags.has(MessageFlags.Ephemeral)) await i.deferUpdate();
+    else await i.deferReply({ flags: MessageFlags.Ephemeral });
     const membro = i.inGuild() && i.guild ? await i.guild.members.fetch(u).catch(() => null) : null;
     await i.editReply(edicao(await telaDosPacotes(u, descontoDosBoosts(boostsQueContam(u, Boolean(membro?.premiumSinceTimestamp))))));
     return true;

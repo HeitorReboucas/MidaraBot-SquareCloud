@@ -11,13 +11,14 @@
 //      dest:comparar | dest:frag | dest:arq | dest:rec (menu) | dest:meu | dest:ativar | dest:pot (menu) | dest:joia (menu)
 //      dest:nascer | dest:prof:<id> | dest:slot:<comprar|trocar> (🗄️ Slot de Destino) | dest:dps (menu do slot no pacote)
 //      dest:cofre (menu: resgatar um Destino pago do personagem anterior, permanentes.ts)
+//      dest:carta e dest:carta:2 (menus do 📚 Arquivo: a carta de qualquer Destino, tirado ou não)
 
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction } from "discord.js";
 import { girando, revelarEDepois } from "./revelacao.ts";
 import { transacao } from "../data/banco.ts";
 import {
   DESTINOS, FRAGMENTOS_POR_ROLL, ORDEM_DAS_RARIDADES, PRECO_DO_PACOTE, PRECO_DO_ROLL, PRECO_DO_SLOT, RARIDADES, RARIDADES_COM_PITY,
-  chancesDoRoll, destinoPorChave, podeSerJoia, type Destino,
+  chancesDoRoll, destinoPorChave, destinosDa, podeSerJoia, type Destino,
 } from "../data/destinos.ts";
 import { ATRIBUTOS } from "../data/racas.ts";
 import { aviso, botao, cartao, divisoria, edicao, imagem, linha, menu, rodape, texto, type Filho, type Payload, type TipoAviso } from "../ui/container.ts";
@@ -315,8 +316,38 @@ async function telaArquivo(u: string, cor: number, recado?: Recado): Promise<Pay
         descricao: `${RARIDADES[d.raridade].nome} ・ ${d.texto}`.slice(0, 100),
       })))
       : texto("-# Recordar volta a um Destino do Arquivo por Fragmentos (Incomum 40, Raro 100, Épico 250). Lendário e Mítico só no roll."),
+    // 🔎 A carta de cada um dos 29 (antes nos "detalhes" da loja; a versão única agora é aqui, pedido do dono, 01/12/2026).
+    ...MENUS_DAS_CARTAS.map(([id, rotulo, raridades]) => {
+      const lista = DESTINOS.filter((d) => raridades.includes(d.raridade));
+      return menu(id, `🔎 Ver a carta: ${rotulo} (${lista.length})`, lista.map((d) => ({
+        valor: d.chave, rotulo: d.nome, emoji: d.emoji, descricao: `${tem.has(d.chave) ? "✓ já tirou ・ " : ""}${RARIDADES[d.raridade].nome}: ${d.texto}`.slice(0, 100),
+      })));
+    }),
     linha(botao({ id: "dest:inicio", rotulo: "Destinos", emoji: "🌠", estilo: ButtonStyle.Primary }), voltarAoPerfil(u)),
   ], { anexos: [webp(png, "arquivo.webp")], efemera: true, modulo: "destino" });
+}
+
+/** Os 29 não cabem num menu (25): Incomum e Raro num, Épico para cima no outro. */
+export const MENUS_DAS_CARTAS: readonly [id: string, rotulo: string, raridades: readonly Destino["raridade"][]][] = [
+  ["dest:carta", "Incomum e Raro", ["incomum", "raro"]],
+  ["dest:carta:2", "Épico, Lendário e Mítico", ["epico", "lendario", "mitico"]],
+];
+
+/** A carta de um Destino qualquer (pelo 📚 Arquivo, tirado ou não), com a chance dele no próximo roll da pessoa. */
+async function telaCarta(u: string, cor: number, chave: string): Promise<Payload> {
+  const d = destinoPorChave(chave);
+  if (!d) return telaArquivo(u, cor);
+  const ch = chancesDoRoll(contaAgora(u).contadores);
+  const chance = (ch[d.raridade] / destinosDa(d.raridade).length).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  const png = await desenharCartaDoDestino(cor, {
+    ...naTela(d), titulo: "DESTINO", sub: `${RARIDADES[d.raridade].nome} ・ ${chance}% no seu próximo roll`,
+    texto: d.texto, limites: d.limites, futuro: d.futuro ?? null,
+    ativavel: d.ativavel ? { emoji: d.ativavel.emoji, nome: d.ativavel.nome, texto: d.ativavel.texto, estado: "ativável" } : null,
+  });
+  return cartao(cor, [
+    imagem("attachment://carta.webp", `${d.nome} (${RARIDADES[d.raridade].nome}): ${d.texto}`.slice(0, 1000)),
+    linha(botao({ id: "dest:arq", rotulo: "Arquivo", emoji: "↩️" }), botao({ id: "dest:inicio", rotulo: "Destinos", emoji: "🌠", estilo: ButtonStyle.Primary })),
+  ], { anexos: [webp(png, "carta.webp")], efemera: true, modulo: "destino" });
 }
 
 /** A revelação em GIF de um Destino (Raro para cima; Incomum vira a carta parada). null = sem animação. */
@@ -362,6 +393,7 @@ export async function tratarDestino(i: Interaction): Promise<boolean> {
   if (acao === "inicio") return void (await mostrar(await telaDestinos(u, cor))), true;
   if (acao === "meu") return void (await mostrar(await telaMeuDestino(u, cor, true))), true;
   if (acao === "arq") return void (await mostrar(await telaArquivo(u, cor))), true;
+  if (acao === "carta" && i.isStringSelectMenu()) return void (await mostrar(await telaCarta(u, cor, i.values[0] ?? ""))), true;
   if (acao === "comparar") return void (await mostrar(await telaPendente(u, cor, undefined, null, true))), true;
 
   if (acao === "nascer") {

@@ -187,7 +187,9 @@ export async function telaDosPacotes(u: string, desconto = 0, para?: { id: strin
   // 🎁 Presente: escolher a pessoa (menu de usuário) ou voltar a comprar para si.
   const presente = linha(para
     ? botao({ id: "pag:mim", rotulo: "Comprar para mim", emoji: "↩️" })
-    : botao({ id: "pag:presente", rotulo: "Comprar de presente", emoji: "🎁", estilo: ButtonStyle.Success }));
+    : botao({ id: "pag:presente", rotulo: "Comprar de presente", emoji: "🎁", estilo: ButtonStyle.Success }),
+    // Volta à central do /premium (a mesma tela de onde se chega aqui; troca no lugar).
+    botao({ id: "prem:inicio", rotulo: "Premium", emoji: "💎" }));
   // A vitrine em imagem (pedido do dono, 30/11/2026); se o desenho falhar, a lista em texto.
   try {
     const buf = await vitrineDeOnyra(u, [], desconto, para?.id);
