@@ -818,3 +818,254 @@ BREAKABLE (Image 2): the 3 benches split; the 2 binocular viewers knocked over w
 with cups scattered; the trash bin knocked over; the padlock railing bent. The bell, arch, station, cabin, deck railing, lamps,
 trees, city and deck stay intact.
 ```
+
+# Universidade Seiran
+
+O campus da universidade em Tokyo (18+, adultos, nada de colégio): prédios de tijolinho, caminhos de ginkgo, cerejeiras em volta
+do gramado e tudo moderno e agradável. Mesmo molde de Sapporo, com a frente de cada objeto escrita no pedido.
+
+## 🎓 campus-central
+
+```
+Folder: `assets/mapas/_bruto/campus-central/`
+THE PLACE: the central plaza of a modern university campus in Tokyo on a sunny autumn day, seen from above. A university for
+adults (not a high school): red-brick buildings with big glass entrances, ginkgo trees with golden leaves, clean grey and
+beige paving.
+- Along the top edge: the fronts of 2 red-brick lecture buildings (we see their roofs cut off and their front walls), each with
+  wide stone steps and a glass entrance door (nothing in front of the steps, a full square of open paving before them); between
+  them, the base of a square brick clock tower with a big round clock face showing only hands (no numbers).
+- The middle: a wide paved plaza with a round fountain in the center (about 2 x 2 squares), with a ring of paving at least one
+  square wide all around it. Paths 2 to 3 squares wide leave the plaza to the left edge, the right edge and the bottom edge.
+- Ginkgo trees in round tree grates along the sides of the paths (never on the paths), a few golden leaves on the ground.
+- 4 benches around the fountain, each facing the fountain (never facing a wall or a tree up close).
+- A notice board on two legs covered in colorful flyers made only of pictures and shapes (no letters), facing the path.
+- A bicycle parking rack with 5 bicycles at the side of a path (not on it), a drink vending machine with its back against a
+  building wall and its front facing the plaza, 2 street lamps (off), 2 trash bins.
+- Small lawns in the bottom corners with low hedges.
+BREAKABLE (Image 2): the 4 benches split; the notice board knocked down with flyers scattered; the bicycles knocked over in a
+pile; the vending machine glass cracked with cans on the ground; the 2 trash bins knocked over. The buildings, clock tower,
+fountain, trees, hedges, lamps and paving stay intact.
+```
+
+## 🏛️ auditório
+
+```
+Folder: `assets/mapas/_bruto/auditório/`
+THE PLACE: the big lecture auditorium of a modern university, seen from above with the roof removed (a cutaway). Light wood
+stage, rows of seats with soft navy blue cushions, pale walls with wood panels.
+- Along the top wall: a big pale grey projection screen (blank) and, in front of it, a wooden stage 2 squares deep across most of
+  the width, with 3 steps up to it at both ends (nothing in front of the steps).
+- On the stage: a lectern near the front edge with a small microphone on a gooseneck, its sloped reading top toward the BACK of
+  the stage where the speaker stands facing the audience; a long panel table with 3 chairs behind it, the chairs facing the
+  audience; a tall flower arrangement on a stand at one side; a speaker on a stand (off) at each front corner of the stage.
+- One square of open floor across the whole room in front of the stage.
+- The rest of the room: 6 rows of fixed folding seats on shallow wooden steps (each row one square deep), EVERY seat facing the
+  stage, in 3 blocks separated by 2 aisles one square wide running from the back to the front; a cross aisle one square wide
+  behind the last row.
+- At the back in the middle: a small sound desk with a mixing console and a laptop facing the stage (the operator's chair behind
+  it, between it and the back wall).
+- Tall windows with light curtains on the left and right walls; 2 double doors in the bottom wall, one on each side, opening onto
+  the back aisle (nothing in front of them).
+BREAKABLE (Image 2): the lectern toppled with the microphone fallen; the 2 speaker stands knocked over; the panel table split with
+its 3 chairs knocked over; the flower stand knocked over with flowers and water on the stage; a few seats in the back row broken
+with cushions torn. The walls, screen, stage, steps, the other seats, sound desk, windows, doors and floor stay intact.
+```
+
+## 📖 salas-de-aula
+
+```
+Folder: `assets/mapas/_bruto/salas-de-aula/`
+THE PLACE: a university seminar room in a modern building, seen from above with the roof removed (a cutaway). Light wood floor,
+white walls, big windows. A university for adults, not a high school (no school desks in tiny rows, no cubby lockers).
+- Along the top wall: a long whiteboard covered in scribbled diagrams, arrows and squiggly lines (no letters, no numbers) and a
+  pull-down projection screen beside it; in front of them the teacher's desk with a laptop whose screen faces the teacher's side
+  (toward the whiteboard; from the students we see its plain grey BACK) and an office chair between the desk and the whiteboard;
+  a projector on a small rolling cart pointed at the screen.
+- The middle: 4 rows of long tables (each about 3 squares wide, 2 tables per row with an aisle one square wide between them and
+  along both walls), each table with 3 chairs on the side toward the back of the room, EVERY chair facing the table and the
+  whiteboard. Notebooks, laptops, pens and coffee cups on the tables, each a little different.
+- Bottom right: a group work corner with 2 tables pushed together and 6 chairs around them, each facing the table.
+- Left wall: big windows with ginkgo trees outside; a potted plant in a corner.
+- Right wall: a coat rack and a recycling bin station.
+- The door in the bottom wall, nothing in front of it, opening onto a strip of corridor along the bottom row.
+BREAKABLE (Image 2): 2 long tables split with their chairs knocked over; papers, notebooks and cups scattered; the projector cart
+toppled; the coat rack fallen; the potted plant broken with soil on the floor. The walls, whiteboard, screen, teacher's desk,
+windows, door and floor stay intact.
+```
+
+## 📚 biblioteca-central
+
+```
+Folder: `assets/mapas/_bruto/biblioteca-central/`
+THE PLACE: one floor of a big modern university library, seen from above with the roof removed (a cutaway). Warm wood floor,
+tall shelves, quiet and calm.
+- Tall bookshelves along the top wall and the right wall, backs to the walls (book spines in colors, no text).
+- Right half: 3 free-standing double-sided bookshelves in parallel rows, aligned on the grid, with aisles at least one square wide
+  between them and at both ends.
+- Left half: 2 long study tables with green banker's lamps (off), 4 chairs on each side, EVERY chair facing its table, with
+  walkways one square wide around the tables.
+- Top left: a wide staircase going up to the next floor (nothing in front of it, a full square of open floor before it).
+- Top right corner: a small group study room with glass walls and a glass door facing the library (nothing in front of it),
+  a round table inside with 4 chairs facing it and a small whiteboard with squiggles (no text).
+- Bottom: the entrance door in the bottom wall (nothing in front of it) with a pair of security gate posts beside it (walk between
+  them); the circulation counter to one side, its computer monitor facing the STAFF side (from the visitors we see its plain grey
+  BACK), a staff walkway behind it with an opening at one end; a book return cart beside it; a magazine rack and 2 armchairs
+  facing a low table by the big window on the left wall.
+BREAKABLE (Image 2): 2 of the free-standing bookshelves knocked over with books spread on the floor; one study table split with
+its chairs knocked over; the book return cart overturned; the magazine rack toppled; the low table split. The walls, wall shelves,
+staircase, glass room, counter, gates, windows and floor stay intact.
+```
+
+## 🔬 laboratórios
+
+```
+Folder: `assets/mapas/_bruto/laboratórios/`
+THE PLACE: a university research laboratory where the senior students practically live, seen from above with the roof removed (a
+cutaway). Light grey floor, white benches, clean but busy.
+- The top half: the wet lab. 2 long white island lab benches (about 5 x 1 squares each) aligned on the grid with walkways one
+  square wide all around, with microscopes, a centrifuge, racks of test tubes, pipettes and beakers on them, and stools on the
+  walking side facing the benches; along the top wall a fume hood, a sink and glass cabinets with bottles (no labels with text),
+  backs to the wall; a tall lab fridge with its back to the wall.
+- The bottom half: the students' office corner. 4 desks against the left wall and the bottom wall, each with a monitor facing its
+  office chair (the chair between the desk and the room), papers and mugs; a whiteboard on the right wall with diagrams and
+  arrows only (no letters, no numbers); a sofa with a crumpled blanket facing a low table (never facing a wall); a small table
+  with a coffee maker and mugs; a shelf of binders with its back to the wall.
+- The door in the bottom wall, nothing in front of it, opening onto a strip of corridor along the bottom row; a walkway at least
+  one square wide connects the door, the office corner and the wet lab.
+BREAKABLE (Image 2): glassware smashed on the benches and floor with colorful puddles; 2 stools and 2 office chairs knocked over;
+the coffee table knocked over with mugs broken and coffee spilled; the low table split; the binder shelf fallen with papers
+scattered. The walls, lab benches, fume hood, cabinets, fridge, sofa, desks, whiteboard, door and floor stay intact.
+```
+
+## 🍛 bandejão
+
+```
+Folder: `assets/mapas/_bruto/bandejão/`
+THE PLACE: the university canteen (gakushoku), seen from above with the roof removed (a cutaway). Light tile floor, pale wood
+tables, big windows, busy and cheerful.
+- Along the top: the tray line. A long steel serving counter running left to right with a glass sneeze guard and steaming pans
+  of curry, rice, miso soup, fried food and salad; behind it, a staff walkway at least one square wide with the kitchen's
+  stainless steel shelves and a big rice cooker against the top wall; an opening at the right end of the counter for the staff.
+  The line starts at the left with a stack of trays and a cutlery box and ends at the right with a small cashier stand whose
+  register faces the STAFF side (from the line we see its plain grey BACK).
+- In front of the counter: one full square of open floor for the line, the whole length of the counter.
+- The middle: 4 long tables in 2 columns, aligned on the grid, each with chairs on both long sides, EVERY chair facing its table;
+  aisles at least one square wide between the tables and along the walls. Trays with curry plates, cups and chopsticks on some.
+- Left wall: a meal ticket vending machine with its back to the wall and its buttons facing the room (only colored buttons and
+  food pictures, no text); a water and tea dispenser on a small stand.
+- Right wall: a tray return shelf with its open front facing the room; big windows with potted plants on the sills.
+- The entrance door in the bottom wall, nothing in front of it, opening onto a strip of campus sidewalk along the bottom row.
+BREAKABLE (Image 2): 2 long tables split with their chairs knocked over; trays, plates and cups scattered with spilled curry and
+rice; the stack of trays knocked over; the tea dispenser knocked over with a puddle; the ticket machine screen cracked. The walls,
+serving counter, kitchen shelves, tray return shelf, windows, door and floor stay intact.
+```
+
+## ☕ café-do-campus
+
+```
+Folder: `assets/mapas/_bruto/café-do-campus/`
+THE PLACE: a cozy modern café on a university campus, seen from above with the roof removed (a cutaway). Light wood floor, mint
+and cream walls, plants, warm and calm.
+- Top right: the bar counter (about 6 x 1 squares) with an espresso machine and a grinder facing the barista side, and a glass
+  pastry case at the front facing the customers; the register faces the STAFF side (from the customers we see its plain grey
+  BACK); behind the counter a staff walkway at least one square wide with shelves of cups and coffee bags against the top wall,
+  and an opening at one end of the counter.
+- The middle and left: small square tables with 2 chairs each, EVERY chair facing its table, and a long communal table with 6
+  chairs facing it and open laptops on it (screens toward the chair of their owner); walkways at least one square wide between
+  all the tables.
+- Left wall: a window bar counter along the big window with 4 stools facing the window and the ginkgo trees outside.
+- Bottom right: 2 armchairs facing a low round table, a bookshelf of paperbacks with its back to the wall, a tall potted plant.
+- The glass entrance door in the bottom wall, nothing in front of it, opening onto a strip of campus sidewalk along the bottom
+  row with a ginkgo tree and a bench facing the café.
+BREAKABLE (Image 2): 2 small tables split with their chairs knocked over and cups smashed; the 4 window stools knocked over; the
+pastry case glass cracked with pastries spilled; the low round table split; the potted plant broken with soil on the floor; the
+bench outside split. The walls, bar counter, espresso machine, communal table, bookshelf, door and floor stay intact.
+```
+
+## 🎸 sala-dos-clubes
+
+```
+Folder: `assets/mapas/_bruto/sala-dos-clubes/`
+THE PLACE: the clubs building of a university, seen from above with the roof removed (a cutaway): a corridor with club rooms on
+both sides, each room a different little world. Light grey corridor floor, each room with its own floor.
+- The middle: a corridor 2 squares tall running from the left edge to the right edge (fully walkable, nothing on it except
+  against its walls), with a bench against the wall facing across the corridor, a notice board covered in colorful recruitment
+  posters made only of pictures and shapes (no text), a drink vending machine with its back to the wall and its front facing the
+  corridor, a trash bin.
+- Above the corridor, 3 rooms, each with an open door onto the corridor (nothing in front of the doors): the band room (a drum
+  kit facing the room, 2 amplifiers, guitars on stands, a microphone stand, egg-crate foam on the walls); the theatre club (a rack
+  of costumes, a big mirror with lights around it (off) facing a stool, a trunk of props, cardboard scenery); the board game club
+  (a low table with a shogi board and cushions on both sides facing it, a shelf of game boxes with its back to the wall).
+- Below the corridor, 2 rooms, each with an open door onto the corridor (nothing in front of the doors): the anime and manga club
+  (a sofa facing a TV on a low cabinet, shelves of manga with their backs to the walls, a table with drawing tablets and chairs
+  facing it); the photo club (a big table with cameras and prints, 4 chairs facing it, a drying line of photos with only shapes).
+- Every room has floor space at least one square wide to walk in from its door.
+BREAKABLE (Image 2): the drum kit knocked over with cymbals fallen; the guitar stands toppled; the costume rack tipped with costumes
+scattered; the shogi table flipped with pieces scattered; the photo table split with prints scattered; the vending machine glass
+cracked with cans on the floor; the trash bin knocked over. The walls, doors, amplifiers, mirror, sofa, TV cabinet, shelves, bench
+and floors stay intact.
+```
+
+## 🏟️ ginásio-poliesportivo
+
+```
+Folder: `assets/mapas/_bruto/ginásio-poliesportivo/`
+THE PLACE: the university sports hall, seen from above with the roof removed (a cutaway). Polished light wood court floor with
+colored lines (no numbers, no logos).
+- The left two thirds: an indoor court (basketball with volleyball lines) with a basketball hoop on a padded stand at each end
+  and a margin of floor at least one square wide all around the court lines.
+- Along the top: 4 rows of low wooden bleacher steps running left to right above the court, every row facing the court, with 2
+  stairways through them (open, nothing in front of them).
+- Along the bottom side of the court: a team bench facing the court, a ball cart with basketballs and volleyballs, a water cooler
+  on a stand, a stack of folded gym mats, a volleyball net post leaning against the wall.
+- The right third, behind a glass wall with a glass door (nothing in front of it): the indoor pool, 3 swimming lanes of clear blue
+  water with lane ropes, starting blocks at one end, a tiled deck at least one square wide around the water, a lifeguard chair
+  facing the pool and a bench of towels facing the pool.
+- The entrance double door in the bottom wall on the left, nothing in front of it, and the locker room door beside it.
+BREAKABLE (Image 2): the ball cart tipped with balls rolling across the court; the team bench split; the water cooler knocked over
+with water spilled; the gym mats scattered; the towel bench split with towels on the deck. The walls, court, hoops, bleachers,
+glass wall, pool, starting blocks, lifeguard chair, doors and floor stay intact.
+```
+
+## 🌳 gramado-central
+
+```
+Folder: `assets/mapas/_bruto/gramado-central/`
+THE PLACE: the big central lawn of a university campus in spring, seen from above. Soft green grass, cherry trees in full bloom
+with petals on the ground, a relaxed and sunny place.
+- The middle: a wide open lawn (fully walkable grass), with 3 picnic blankets spread on it (each about 2 x 1 squares), one with a
+  picnic basket, bento boxes and a thermos, one with a guitar in its case and books, one with cushions.
+- All around the lawn: a paved path 2 squares wide forming a loop, with a branch leaving to the left edge, one to the right edge
+  and one to the bottom edge.
+- Cherry trees in bloom along the outer side of the path (never on the path), and 2 big ones on the lawn with roots and petals
+  around them.
+- Along the path: 4 benches facing the lawn (backs to the trees, never facing a wall), 2 street lamps (off), a drink vending
+  machine with its back to a hedge and its front facing the path, 2 trash bins, a bicycle rack with 3 bicycles beside the path.
+- Along the top edge: the red-brick wall of a university building with tall windows and a door onto the path (nothing in front of
+  it); low hedges in the corners.
+BREAKABLE (Image 2): the 4 benches split; the picnic basket and thermos knocked over with food spilled on the blanket; the
+bicycles knocked over; the vending machine glass cracked with cans on the path; the 2 trash bins knocked over. The trees, lawn,
+blankets, path, building, hedges and lamps stay intact.
+```
+
+## 🏢 dormitório-estudantil
+
+```
+Folder: `assets/mapas/_bruto/dormitório-estudantil/`
+THE PLACE: the shared ground floor of a university student dorm (the public common area, not a bedroom), seen from above with the
+roof removed (a cutaway). Light wood floor, cream walls, a bit worn and very lived-in.
+- Along the top: a corridor 2 squares tall running left to right, with 4 closed bedroom doors in the top wall, each with a small
+  blank wooden plaque (no text) and a pair of slippers beside it (never in front of the door).
+- The middle left: the common lounge, an old boxy TV on a low cabinet against the left wall facing the room, a sofa and 2 floor
+  cushions facing the TV, a low table between them with snacks and game controllers.
+- The middle right: the shared kitchen, a kitchen counter against the right wall with 2 stoves, a sink and a rice cooker, a big
+  shared fridge with its back to the wall, a dining table with 4 chairs facing it, a shelf of labeled-by-color boxes (no text).
+- The bottom: the entrance (genkan) with the glass entrance door in the bottom wall (nothing in front of it), a low step and wooden
+  shoe lockers with their backs to the wall; the dorm manager's little office beside it with a window counter facing the entrance
+  (the staff side inside, its door opening from the corridor side); a notice board with colorful papers (only shapes); a laundry
+  corner with 2 washing machines with their backs to the wall and a laundry basket.
+- Walkways at least one square wide connect the entrance, the lounge, the kitchen and the corridor.
+BREAKABLE (Image 2): the low table split with snacks scattered; the TV knocked off its cabinet with a cracked screen; the dining
+chairs knocked over; the rice cooker fallen with rice spilled; the laundry basket tipped with clothes scattered; the floor cushions
+torn. The walls, doors, sofa, kitchen counter, fridge, shoe lockers, office, washing machines and floor stay intact.
+```

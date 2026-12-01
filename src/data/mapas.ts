@@ -2855,7 +2855,8 @@ export const MAPAS: Record<string, MapaDoCanal> = {
     },
     // Lote 65 (2ª rodada: na 1ª as lojinhas eram caixas fechadas, sem entrada, e as telas das caixas viradas para o cliente): a
     // escada para as plataformas (H1-M2, difícil), as 4 catracas (linha 3, difícil: passa-se por elas), as 2 colunas (G3-G5, O3-O5),
-    // as 2 lojinhas de lembrancinhas abertas para o saguão (estantes, caixa no balcão B4-B5 e B7-B8; a mesinha de baixo, C8, tomba), a
+    // as 2 lojinhas de lembrancinhas abertas para o saguão (estantes; os 2 balcões com caixa saíram a pedido do dono, 01/12/2026, e o
+    // chão continua em B5 e B8; a mesinha de cima, C5-D5, é baixa: difícil; a mesinha de baixo, C8, tomba), a
     // árvore de inverno no canteiro (J7-L8), os 2 bancos (H7, N7, racham), as 3 máquinas de bilhete (Q, R, S 4-5: só a do meio fica),
     // a máquina de bebidas (Q6-Q7), os armários de moedas (R7-T8), a lixeira (O8, cai), a porta automática (I10-L11), o porta-guarda-
     // chuva lá fora (M11, tomba), a calçada com os montes de neve (difícil; o canto atrás do poste, S12-T12, fechado) e o poste (R12).
@@ -2864,10 +2865,10 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#######,,,,,,#######",
       "#####.#,,,,,,,#.####",
       "#####.#.......#.O#O#",
-      "####..#.......#.o#o#",
+      "#.,,..#.......#.o#o#",
       "#####...........M###",
       "#####..b.###Bb..m###",
-      "##d....B.###..x..###",
+      "#.d....B.###..x..###",
       "....................",
       "########....########",
       "########....o#######",
@@ -3174,6 +3175,177 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "#####oO......o.#####",
       "####################",
       "####################",
+    ],
+  },
+  "campus-central": {
+    canal: "campus-central",
+    nome: "Campus Central",
+    emoji: "🎓",
+    interior: false,
+    pintado: true,
+    luzes: {
+      F6: { cabeca: [465,315], pe: [465,445] },
+      O6: { cabeca: [1140,315], pe: [1140,445] },
+      S3: { cabeca: [1452,165], pe: [1452,250] },
+    },
+    // Lote 65 (Universidade Seiran): a praça do campus com os 2 prédios de tijolinho em cima (as escadarias D3-G3 e N3-Q3, difíceis,
+    // até as portas de vidro) e a torre do relógio no meio (fixa), a fonte redonda (I6-L8: o centro bloqueia, a bacia é água), as
+    // ginkgos nos canteiros redondos (H5, M5, E9, P9 e as das beiradas), o mural de panfletos (C5-D6, cai), os 4 bancos (J5, G7, N7,
+    // J9; o de baixo olha para o caminho de baixo, de costas para a fonte; racham), as 2 lixeiras (G9, N9, caem), as bicicletas no
+    // bicicletário (Q6-S6, tombam), a máquina de bebidas encostada no prédio (S3, racha), os 2 postes (F6, O6) e os gramados dos
+    // cantos de baixo atrás da cerca viva baixa (difícil).
+    planta: [
+      "####################",
+      "##################M#",
+      "###,,,,######,,,,#m#",
+      "....................",
+      "..OO...#.bB.#...###.",
+      "##oO.p..~##~..p.kKK#",
+      "......b.~##~.b......",
+      "........~~~~........",
+      "....#.x..bB..x.#....",
+      "#,,,,,........,,,,,#",
+      "#....,........,....#",
+      "....#,........,#....",
+    ],
+  },
+  "auditório": {
+    canal: "auditório",
+    nome: "Auditório",
+    emoji: "🏛️",
+    interior: true,
+    pintado: true,
+    // Lote 65 (Universidade Seiran; 2ª rodada: na 1ª os corredores entre os blocos de poltronas eram uma frestinha e a cadeira da mesa
+    // de som ficava dentro da parede): a tela de projeção em cima, o palco (D4-R5) com as 2 caixas de som no tripé (E3-E4, P3-P4,
+    // tombam), o púlpito com microfone (G4, tomba), a mesa da banca com as 3 cadeiras atrás (J3-L4, racha), o arranjo de flores no
+    // suporte (N3-N4, cai), as 6 fileiras de poltronas viradas para o palco em 3 blocos (difícil; 3 da última fileira, I9, L9, Q9,
+    // rasgam), os corredores (B, G, N, S), a mesa de som de frente para o palco (J11-L11, fixa; a cadeira atrás dela fica presa no
+    // recuo da parede, fechada) e as 2 portas duplas em baixo (C11-D12, Q11-R12). As janelas dos lados mostram as cerejeiras lá fora.
+    planta: [
+      "####################",
+      "####################",
+      "####O####DDD#O#O####",
+      "##..o.o..dDD.o.o..##",
+      "##.................#",
+      "#..,,,.,,,,,,.,,,,.#",
+      "#..,,,.,,,,,,.,,,,.#",
+      "#..,,,.,,,,,,.,,,,.#",
+      "#.,,,,.,c,,c,.,,c,.#",
+      "#..................#",
+      "#........###.......#",
+      "##..############..##",
+    ],
+  },
+  "salas-de-aula": {
+    canal: "salas-de-aula",
+    nome: "Salas de Aula",
+    emoji: "📖",
+    interior: true,
+    pintado: true,
+    // Lote 65 (Universidade Seiran): o quadro branco com rabiscos e a tela de projeção na parede de cima, a mesa do professor (H4-J4)
+    // com o notebook de costas para a turma e a cadeira dele atrás (I3, difícil), o vaso (D3, quebra), o carrinho do projetor
+    // (M3-M4, tomba) e a arara de casacos (R3-S4, cai); as mesas compridas em 4 fileiras e 2 colunas (cadeiras do lado de baixo,
+    // viradas para a mesa e o quadro: difícil; a 1ª da esquerda, E5-H5 com as cadeiras E6-G6, e a 2ª da direita, J7-N7, racham),
+    // o corredor do meio (I) e o da janela (C), o canto do trabalho em grupo (Q8-R9, fixo) com as cadeiras em volta, as lixeiras
+    // de reciclagem (S5), a parede de vidro com as ginkgos lá fora e a porta aberta em baixo (J12-K12).
+    planta: [
+      "####################",
+      "####################",
+      "###v##..,..#O####OO#",
+      "##.....###..o....oO#",
+      "##..dDdD.#####....##",
+      "##..ccc,.,,,,,.....#",
+      "##.#####.dDdDD..,,.#",
+      "#..#####.#####.,##,#",
+      "#..,,,,,.,,,,,.,##,#",
+      "#..#####.#####..,,.#",
+      "#..,,,,,.,,,,,.....#",
+      "#########..#########",
+    ],
+  },
+  "biblioteca-central": {
+    canal: "biblioteca-central",
+    nome: "Biblioteca Central",
+    emoji: "📚",
+    interior: true,
+    pintado: true,
+    // Lote 65 (Universidade Seiran): um andar da biblioteca. A escada para o andar de cima (B1-C3, difícil), as estantes na parede
+    // de cima (F1-N2) e na da direita (T), os vasos (E3, K3), a sala de estudo em grupo de vidro (só se entra pela porta de vidro,
+    // Q3-R3, onde ficam as cadeiras da mesa redonda), as 3 estantes soltas (J4-K8 e P4-Q8 tombam, cada uma em 2 partes; a do meio,
+    // N4-N8, fica), as 2 mesas de estudo com abajures verdes (a de cima, D5-H5, fixa; a de baixo, D8-H8, racha em 2 partes, e as
+    // cadeiras de baixo dela, D9-G9, tombam; cadeiras viradas para a mesa: difícil), o revisteiro (B10-C11, cai), as 2 poltronas
+    // viradas para a mesinha baixa (E11-F11, racha), o vaso grande (H11), os 2 postes do alarme (I11, L11) com a porta de vidro
+    // (J12-K12), o balcão de empréstimo (M10-Q11, fixo: a bibliotecária fica do lado da sala, com o monitor de costas para quem
+    // olha de baixo) e o carrinho de devolução (R10, tomba).
+    planta: [
+      "#,,#################",
+      "#,,#################",
+      "#,,##.....#....#,,##",
+      "#..,,,,,.EE..#.EE..#",
+      "#..#####.Ee..#.Ee..#",
+      "#..,,,,,.EE..#.EE..#",
+      "#..,,,,,.Ee..#.Ee..#",
+      "#..DdDDd.EE..#.EE..#",
+      "#..cccc,...........#",
+      "#OO,..,.....#####o.#",
+      "#oO,yY,##..######..#",
+      "#########..#########",
+    ],
+  },
+  "laboratórios": {
+    canal: "laboratórios",
+    nome: "Laboratórios de Pesquisa",
+    emoji: "🔬",
+    interior: true,
+    pintado: true,
+    // Lote 65 (Universidade Seiran; 2ª rodada: na 1ª as cadeiras das mesas de baixo ficavam presas entre a mesa e a parede): na parede
+    // de cima o vaso, o carrinho de prateleiras, a capela de exaustão, a pia, os armários de vidro e a geladeira do laboratório (fixos);
+    // as 2 bancadas brancas com microscópio, centrífuga e vidraria (D4-I5 e L4-P5, fixas; a vidraria quebra em cima delas) com os
+    // banquinhos do lado da sala (difícil; G5 e P5 tombam); o canto dos alunos com as 4 mesas na parede da esquerda (A6-B10), o
+    // monitor virado para a cadeira (C6-C10; as 2 de baixo, C9 e C10, tombam), o sofá virado para a mesinha baixa (K7-M8, difícil;
+    // a mesinha, K9-M9, racha), a mesinha do café (O8-P8, tomba), a estante de pastas na parede da direita (R7-T9, cai), o quadro
+    // branco encostado na parede (S4-S6) e a porta (J11-K11) para a calçada lá fora.
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "#..######..#####..##",
+      "#..#,#c,#..,#,#c..##",
+      "##,...............##",
+      "##,.......,,,....EEE",
+      "##........,,,.dD.EeE",
+      "##c.......YyY....EEE",
+      "##c................#",
+      "#########..#########",
+      "##................##",
+    ],
+  },
+  "bandejão": {
+    canal: "bandejão",
+    nome: "Bandejão",
+    emoji: "🍛",
+    interior: true,
+    pintado: true,
+    // Lote 65 (Universidade Seiran): a cozinha na parede de cima (fixa) e o corredor dos funcionários atrás do balcão (linha 3, que
+    // se alcança pela passagem R3-R5 entre a ponta do balcão e o poste da saída da fila), o balcão de inox com o vidro e as cubas
+    // (D4-Q4: a pilha de bandejas, D4, cai; o caixa, P4, de costas para a fila), a fila na frente do balcão (linha 5), a máquina de
+    // tíquetes na parede da esquerda (B6-B7, a tela racha), o bebedouro de água e o de chá no suporte (o de chá, B8, tomba), as 4
+    // mesas compridas com as cadeiras dos dois lados (difícil; as 2 da esquerda racham, cada uma em 2 partes: E7-I7, E9-I9), a
+    // estante de devolução das bandejas (S6-T9), as janelas dos lados com as árvores lá fora e a porta de vidro (J11-K11) para a
+    // calçada com os canteiros.
+    planta: [
+      "####################",
+      "####################",
+      "##................##",
+      "##.o#############.##",
+      "##................##",
+      "#O..,,,,,..,,,,,..##",
+      "#o..DdDDd..#####..##",
+      "#o..,,,,,..,,,,,..##",
+      "##..DdDDd..######.##",
+      "#...,,,,,..,,,,,,...",
+      "#########..#########",
+      "######.........#####",
     ],
   },
 };
