@@ -247,12 +247,13 @@ async function telaNascimento(u: string, cor: number, recado?: Recado): Promise<
 export async function tratarDotes(i: Interaction): Promise<boolean> {
   const id = "customId" in i ? i.customId : "";
   if (!id.startsWith("dote:") || !(i.isButton() || i.isStringSelectMenu())) return false;
+  // Confirma o clique ANTES de qualquer desenho: as telas são imagem e passavam dos 3 s do Discord (10062 no 📚 Arquivo).
+  await i.deferUpdate();
   const u = i.user.id;
   const [, acao, a1, a2] = id.split(":");
   const cor = await corDoUsuario(i.guild, u);
   const valor = i.isStringSelectMenu() ? i.values[0] ?? "" : "";
   const mostrar = async (tela: Payload) => {
-    if (!i.deferred && !i.replied) await i.deferUpdate();
     await i.editReply(edicao(tela));
   };
   const ok = (frase: string): Recado => ({ tipo: "sucesso", frase });
@@ -302,7 +303,6 @@ export async function tratarDotes(i: Interaction): Promise<boolean> {
       return true;
     }
     case "caixa": {
-      await i.deferUpdate();
       const r = abrirCaixa(u);
       if (!r.ok) return void (await i.editReply(edicao(await telaDotes(u, cor, ruim(r.erro))))), true;
       if (r.escolha) return void (await i.editReply(edicao(await telaEscolha(u, cor, ok("Filho da Fortuna: a caixa abriu 2. Fique com 1."))))), true;
@@ -324,7 +324,6 @@ export async function tratarDotes(i: Interaction): Promise<boolean> {
       return true;
     }
     case "nascer":
-      if (!i.deferred && !i.replied) await i.deferUpdate();
       return void (await i.editReply(edicao(await telaDotes(u, cor)))), true;
     case "resortear": {
       const g = transacao(() => {

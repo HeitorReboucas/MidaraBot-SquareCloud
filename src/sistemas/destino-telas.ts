@@ -366,17 +366,17 @@ function encherCorpo(u: string): void {
 export async function tratarDestino(i: Interaction): Promise<boolean> {
   const id = "customId" in i ? i.customId : "";
   if (!id.startsWith("dest:") || !(i.isButton() || i.isStringSelectMenu())) return false;
+  // Confirma o clique ANTES de qualquer desenho: as telas são imagem e passavam dos 3 s do Discord (10062 no 📚 Arquivo).
+  await i.deferUpdate();
   const u = i.user.id;
   const [, acao, arg] = id.split(":");
   const cor = await corDoUsuario(i.guild, u);
   const mostrar = async (tela: Payload) => {
-    if (!i.deferred && !i.replied) await i.deferUpdate();
     await i.editReply(edicao(tela));
   };
 
   if (acao === "ver") {
     const dono = arg || u;
-    await i.deferUpdate();
     await i.editReply(edicao(await telaMeuDestino(dono, await corDoUsuario(i.guild, dono), dono === u)));
     return true;
   }
@@ -387,7 +387,6 @@ export async function tratarDestino(i: Interaction): Promise<boolean> {
   if (acao === "comparar") return void (await mostrar(await telaPendente(u, cor, undefined, null, true))), true;
 
   if (acao === "nascer") {
-    await i.deferUpdate();
     const r = revelarNascimento(u);
     if (!r.ok) return void (await i.editReply(edicao(await telaDestinos(u, cor, { tipo: "erro", frase: r.erro })))), true;
     const frase = `O seu Destino é **${r.destino.emoji} ${r.destino.nome}** (${RARIDADES[r.destino.raridade].nome})!`;
@@ -400,7 +399,6 @@ export async function tratarDestino(i: Interaction): Promise<boolean> {
   if (acao === "r") {
     const pag = arg as Pagamento;
     if (!["onyra", "pacote", "gratis", "estelar"].includes(pag)) return true;
-    await i.deferUpdate();
     const r = rolarDestinos(u, pag);
     if (!r.ok) return void (await i.editReply(edicao(await telaDestinos(u, cor, { tipo: "erro", frase: r.erro })))), true;
     // Primeiro o GIF sozinho, depois a escolha (pedido do dono: "nunca os 2 juntos"; revelacao.ts).

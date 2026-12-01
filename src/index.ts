@@ -296,10 +296,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
     // O detalhe vai para o 📋・logs da equipe (o console da hospedagem quase ninguém olha): o que foi clicado e o erro.
     const qual = "customId" in interaction ? interaction.customId : interaction.isChatInputCommand() ? `/${interaction.commandName} ${interaction.options.getSubcommandGroup(false) ?? ""} ${interaction.options.getSubcommand(false) ?? ""}`.trim() : interaction.type;
     const e = err as { message?: string; code?: unknown; stack?: string };
-    const onde = (e.stack ?? "").split("\n").find((l) => l.includes("src")) ?? "";
+    // A linha do NOSSO código (o caminho do discord.js também tem "src", e era ele que aparecia).
+    const onde = (e.stack ?? "").split("\n").find((l) => l.includes("src") && !l.includes("node_modules")) ?? "";
+    // 10062 = o clique passou dos 3 s do Discord: quanto tempo depois do clique o bot respondeu diz se foi o bot que travou.
+    const atraso = e.code === 10062 ? `\nrespondeu ${((Date.now() - interaction.createdTimestamp) / 1000).toFixed(1)} s depois do clique` : "";
     const logs = interaction.guild && lerEstado().canais.staff_logs ? await interaction.guild.channels.fetch(lerEstado().canais.staff_logs!).catch(() => null) : null;
     if (logs?.isSendable()) {
-      await logs.send({ ...cartao("erro", [texto(`## ⚠️ Erro numa interação\n-# <@${interaction.user.id}> ・ \`${String(qual).slice(0, 100)}\`\n\`\`\`\n${String(e.message ?? err).slice(0, 900)}${e.code ? ` (código ${String(e.code)})` : ""}\n${onde.trim().slice(0, 300)}\n\`\`\``)]), allowedMentions: { parse: [] } }).catch(() => {});
+      await logs.send({ ...cartao("erro", [texto(`## ⚠️ Erro numa interação\n-# <@${interaction.user.id}> ・ \`${String(qual).slice(0, 100)}\`\n\`\`\`\n${String(e.message ?? err).slice(0, 900)}${e.code ? ` (código ${String(e.code)})` : ""}${atraso}\n${onde.trim().slice(0, 300)}\n\`\`\``)]), allowedMentions: { parse: [] } }).catch(() => {});
     }
     if (!interaction.isRepliable()) return;
     const p = cartao("erro", [aviso("erro", "Algo deu errado. Tente de novo ou fale com a equipe.")], { efemera: true });
