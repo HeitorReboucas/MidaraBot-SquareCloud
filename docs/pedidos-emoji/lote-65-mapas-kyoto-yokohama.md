@@ -249,3 +249,306 @@ BREAKABLE (Image 2): the dining table split with dishes broken; the kitchen shel
 folding screen knocked down and torn; 2 shoji doors torn; the umbrella stand broken; the bonsai knocked over. The walls,
 tatami, stove, courtyard garden, stone lantern and staircase stay intact.
 ```
+
+# Yokohama
+
+O porto romântico: calçadão à beira da baía, hotel de luxo, docerias finas e tudo com cheiro de maresia.
+
+## 🌉 ponte-da-baía
+
+```
+Folder: `assets/mapas/_bruto/ponte-da-baía/`
+THE PLACE: the public pedestrian walkway and viewpoint on a big white suspension bridge over Yokohama bay, seen from above.
+- Along the top edge (2 squares): the car deck of the bridge, 2 lanes with white lane stripes (no letters, no numbers) and
+  2 cars driving along it, separated from the walkway by a solid concrete barrier with a metal railing on top.
+- One of the bridge's huge white steel towers stands on the left part of the map: its two big legs sit on the top barrier
+  line, with thick white cables coming down from it to the deck (the cables are anchored at the barrier, never on the walkway).
+- The middle: a wide pedestrian walkway, 6 squares tall, light concrete tiles, fully walkable, running left to right across
+  the whole map. In the middle of the right half it widens into a viewing platform that bulges out toward the sea.
+- Along the bottom edge: a waist-high parapet with a glass and steel railing; beyond it, far below, the blue water of the bay
+  with a small white ship passing and its wake (bottom 2 squares).
+- On the walkway: 3 benches with their backs to the road barrier, facing DOWN toward the sea railing; 2 coin-operated
+  binocular viewers on short posts at the sea railing, looking out to the sea (their eyepieces on the walkway side); 3 street
+  lamps (off) along the walkway; a drink vending machine with its back against the road barrier and its front facing the
+  walkway; 2 trash bins; a parked bicycle near one bench; 2 big planters with low shrubs on the viewing platform.
+BREAKABLE (Image 2): the 3 benches split; the 2 binocular viewers knocked over with cracked lenses; the vending machine glass
+cracked with cans on the ground; one trash bin knocked over with trash spilled; the bicycle fallen and bent. The bridge tower,
+cables, road, cars, barrier, railing, lamps, planters, walkway and sea stay intact.
+```
+
+## 🚉 estação-minato-mirai
+
+```
+Folder: `assets/mapas/_bruto/estação-minato-mirai/`
+THE PLACE: the inside of a modern seaside train station concourse, seen from above with the roof removed (a cutaway). Light
+stone floor, glass and white steel.
+- Along the top edge: the ticket gate line, a row of 5 automatic ticket gates with walkways between them (all open to pass),
+  and beyond them 2 long escalators and a wide staircase going down to the platforms (nothing in front of them, a full
+  square of open floor before each one).
+- Left wall: 4 ticket vending machines with their backs against the wall and their fronts facing the concourse; a ticket
+  office counter with a glass window, its monitor facing the staff side, with a walkway behind it for the staff and an
+  opening at one end.
+- The middle: a big open concourse (fully walkable), 2 round white columns, 2 benches back to back around a planter, facing
+  the walkways.
+- Right wall: a small kiosk shop with its open front facing the concourse (snacks and drinks on shelves, its register facing
+  the staff inside, a gap in its counter to get in), a bank of coin lockers with their backs to the wall, a drink vending
+  machine (back to the wall, front facing the concourse), a trash station.
+- Along the bottom edge: the glass front of the station with a wide automatic sliding door in the middle opening onto a strip
+  of outdoor plaza (pale paving, the bottom row of the map) with a potted tree and a street lamp (off).
+BREAKABLE (Image 2): the 2 benches split; the drink vending machine glass cracked with cans on the ground; 2 ticket vending
+machines with cracked screens; the kiosk's shelves tipped with snacks scattered; the trash station knocked over; the potted
+tree outside fallen with soil spilled. The gates, escalators, stairs, walls, columns, lockers, ticket office and floor stay
+intact.
+```
+
+## 🛠️ minato-motors
+
+```
+Folder: `assets/mapas/_bruto/minato-motors/`
+THE PLACE: the inside of a car and motorcycle dealership by the sea, seen from above with the roof removed (a cutaway).
+- The left two thirds: the showroom, polished light grey floor. 3 shiny new cars on display (a pastel blue compact, a white
+  sedan and a red sports car), each one aligned on the grid with at least one square of floor all around it; 2 motorcycles
+  side by side on a low round platform; a sales desk with its monitor facing the salesperson's chair behind it and 2 customer
+  chairs in front facing the desk; a waiting corner with a sofa facing a low coffee table; a brochure rack with its back to
+  the wall; 2 potted plants.
+- Along the bottom edge: the glass front of the showroom with a wide double glass door (and the big glass garage door the
+  cars come out of) opening onto a strip of sidewalk along the bottom row, with a street lamp (off).
+- The right third: the workshop behind a wide open doorway in the dividing wall (2 squares wide). Concrete floor with oil
+  stains. A car raised on a two-post lift; a red tool chest with its back to the wall; a workbench against the wall with a
+  small radio and tools; a stack of tires; an oil drum; a jack on the floor.
+BREAKABLE (Image 2): the white sedan with a cracked windshield and a dented door; one motorcycle fallen over; the sales desk
+split with the monitor broken; the coffee table split; the brochure rack knocked over with brochures scattered; the tire stack
+toppled with tires rolling; the tool chest tipped with tools scattered. The walls, glass front, other cars, the lift, the
+workbench, the oil drum and the floor stay intact.
+```
+
+## 🌆 orla-minato-mirai
+
+```
+Folder: `assets/mapas/_bruto/orla-minato-mirai/`
+THE PLACE: the seaside promenade of Minato Mirai in Yokohama, seen from above.
+- Along the top edge: the blue water of the bay (top 3 squares) with gentle waves, separated from the promenade by a low
+  stone edge with a black iron railing and round mooring bollards.
+- The middle: a wide wooden boardwalk (3 squares tall) along the railing, then a big paved plaza with light tiles, fully
+  walkable.
+- Top right corner on land: the boarding platform at the base of a big Ferris wheel (the platform, the turnstiles and the
+  lowest colorful gondola; the wheel itself goes off the top edge of the map).
+- On the boardwalk: 3 benches with their backs to the plaza, facing UP toward the sea; 3 street lamps (off).
+- On the plaza: a street performer's spot (an open guitar case and a small portable speaker on the ground, no person); a
+  shared-bike dock with 3 pastel bicycles; a crepe food truck with its serving window and awning facing the plaza; a grass
+  lawn at the bottom with 2 picnic tables and a couple of young trees; 2 trash bins; 2 round flower planters.
+- Along the bottom edge: a row of trees and the base of tall glass buildings (only their ground floor glass, with entrances).
+BREAKABLE (Image 2): the 3 benches split; 2 shared bicycles fallen and bent; the food truck's awning torn and its window
+cracked; the 2 picnic tables split; the guitar case and speaker knocked over and broken; one trash bin knocked over with
+trash spilled. The sea, railing, bollards, Ferris wheel platform, lamps, trees, planters, buildings and paving stay intact.
+```
+
+## 🌃 rua-motomachi
+
+```
+Folder: `assets/mapas/_bruto/rua-motomachi/`
+THE PLACE: Motomachi, the elegant shopping street of Yokohama, seen from above.
+- A narrow brick-paved street 3 squares wide runs left to right across the middle, with a wide brick sidewalk (2 squares)
+  on each side, all walkable.
+- Along the top edge and along the bottom edge: rows of chic little shop fronts (2 squares deep), European style, each one a
+  different pastel: glass shop windows with handbags, shoes, cakes and hats on display, striped canvas awnings, wooden or
+  glass doors that open onto the sidewalk. No letters on signs or awnings.
+- On the sidewalks: 4 old-fashioned iron street lamps (off), 3 big flower planters, a bench facing the street, a bicycle
+  parked at a bike stand, a blank wooden sandwich board in front of a shop, a small dog water bowl by a door.
+- In front of one shop on the bottom side: a little café terrace on the sidewalk with 2 small round tables, chairs facing
+  them and a big square parasol over them, with a walkway left free between the terrace and the street.
+BREAKABLE (Image 2): the 2 café tables tipped with cups broken; the parasol fallen and torn; 2 flower planters broken with soil
+spilled; the sandwich board knocked flat; the bench split; the bicycle fallen. The shop fronts, awnings, lamps, street and
+sidewalks stay intact.
+```
+
+## 🏨 hotel-lumière
+
+```
+Folder: `assets/mapas/_bruto/hotel-lumière/`
+THE PLACE: the grand lobby (saguão) of a luxury hotel in Yokohama, seen from above with the roof removed (a cutaway).
+Polished cream marble floor with a gold inlaid pattern, gold-framed mirrors and soft cream walls. (The reception desk is NOT in
+this room: no counter here.)
+- Top middle: a wide grand staircase with a red carpet going up (nothing in front of it, a square of open floor before it).
+- Top right: tall double doors, open, leading to the wedding ballroom (we see a little of its floor through them).
+- The left part: a low round stage with a black grand piano (its keyboard and bench facing the lobby), and a lounge of 4
+  armchairs around 2 low coffee tables (armchairs facing their table).
+- The middle: an open marble floor (fully walkable) with a big round table holding a tall flower arrangement in a vase in the
+  very center.
+- The right part: 2 velvet sofas facing each other across a low table, 2 tall potted palms, a brass luggage cart.
+- Along the bottom edge: the glass front of the hotel with a big revolving door and 2 side glass doors opening onto a strip
+  of entrance driveway (the bottom row of the map, paved, with a red carpet at the door and 2 potted topiary trees).
+BREAKABLE (Image 2): the center vase knocked over with flowers and water spilled (the round table cracked); the 2 coffee tables
+split; 2 armchairs knocked over; the sofas' low table split; the 2 potted palms fallen with soil spilled; the luggage cart
+tipped with suitcases scattered. The walls, staircase, ballroom doors, piano, stage, revolving door and floor stay intact.
+```
+
+## 🛎️ recepção-lumière
+
+```
+Folder: `assets/mapas/_bruto/recepção-lumière/`
+THE PLACE: the reception hall of a luxury hotel, seen from above with the roof removed (a cutaway). Cream marble floor, dark
+wood and gold. A different room from the lobby: here everything is about checking in.
+- Along the top: a long curved white marble reception counter (about 10 squares) with 3 computer monitors and a card reader
+  facing the STAFF side (we see their backs from the guest side), a small gold service bell on the guest side. Behind it, a
+  clear staff walkway at least one square wide with an opening at the left end (a little swing gate), then the back wall with
+  a wooden cubby wall of room keys, and a door to the back office.
+- Left side: a concierge desk (its monitor facing the concierge chair behind it) and a luggage room door with a brass luggage
+  cart and 3 suitcases next to it.
+- The middle: open floor (fully walkable) with a queue line in front of the counter made of brass stanchions with velvet
+  ropes, leaving walkways around it.
+- Right side: a bank of 2 elevators with their doors facing the room (nothing in front of them), a waiting area with a sofa and
+  2 armchairs facing a low table, a lost-and-found shelf with its back to the wall (an umbrella, a hat, a teddy bear), a tall
+  potted plant.
+- Along the bottom: an open archway (3 squares wide) that leads out of the bottom edge toward the lobby.
+BREAKABLE (Image 2): the stanchions knocked over with the ropes on the floor; the luggage cart tipped with suitcases spilled; the
+waiting area's low table split; the concierge desk's monitor broken; the lost-and-found shelf fallen with its things scattered;
+the potted plant knocked over with soil spilled. The counter, key wall, elevators, walls, archway and floor stay intact.
+```
+
+## 🛏️ quartos-lumière
+
+```
+Folder: `assets/mapas/_bruto/quartos-lumière/`
+THE PLACE: a guest floor corridor of a luxury hotel (NOT inside a room), seen from above with the roof removed (a cutaway).
+Soft carpet with a pastel pattern, cream walls, wooden doors.
+- A wide carpeted corridor (3 squares tall) runs left to right across the middle of the map, fully walkable.
+- Along the top and along the bottom: the walls of the guest rooms with 4 room doors on each side, each door opening onto
+  the corridor (closed doors, with a small brass plate without numbers); we do not see inside the rooms.
+- The left end: 2 elevator doors facing the corridor (nothing in front of them) and a small console table against the wall
+  with a flower vase.
+- The right end: the corridor ends at a big floor-to-ceiling window looking at the bay (blue sea and sky through the glass),
+  with a cozy nook in front of it: 2 armchairs facing the window and a small round table between them.
+- In the corridor: a room service cart with silver cloches and a teapot standing by one door; a housekeeping cart with towels
+  and a laundry bag by another door; a small alcove with an ice machine and a drink vending machine (backs to the wall,
+  fronts facing the corridor); 2 tall potted plants; wall sconces (off).
+BREAKABLE (Image 2): the room service cart tipped with plates and cloches on the carpet; the housekeeping cart knocked over with
+towels scattered; the console table's vase broken with flowers on the floor; the vending machine glass cracked with cans on the
+floor; the round table in the nook split; the 2 potted plants knocked over. The walls, doors, elevators, big window, ice
+machine and carpet stay intact.
+```
+
+## 🐠 aquário-umi-no-hoshi
+
+```
+Folder: `assets/mapas/_bruto/aquário-umi-no-hoshi/`
+THE PLACE: the inside of an aquarium, seen from above with the roof removed (a cutaway). Dark blue floor with soft light
+from the tanks.
+- The left third: a walk-through glass tunnel crossing a big tank from the top edge to the bottom edge: the tunnel is a
+  walkway 2 squares wide with a clear glass arch over it, and we see the floor through it; the water on both sides with rays,
+  fish and a small shark swimming.
+- The middle: an open hall (fully walkable) with 3 round floor-to-ceiling jellyfish tanks (glowing pink, blue and lilac
+  jellyfish), a low round touch pool with starfish and sea urchins in the center, 2 benches facing the tanks, a long wall tank
+  along the top edge with colorful fish.
+- The right third: the edge of the dolphin show pool (the pool along the right edge, blue water with 2 dolphins), with 3 rows
+  of light blue bleachers facing the pool, the first row close to the water; a walkway between the hall and the bleachers.
+- Bottom middle: a small gift kiosk with plush dolphins and jellyfish on shelves, its open front facing the hall, its register
+  facing the staff inside (a gap in the counter to get in); a trash bin; the exit doors on the bottom edge.
+BREAKABLE (Image 2): the 2 benches split; the gift kiosk shelves knocked over with plush toys scattered; one jellyfish tank glass
+cracked with a big puddle around it; the trash bin knocked over; the first row of bleachers cracked. The tunnel, big tank, wall
+tank, other jellyfish tanks, touch pool, dolphin pool and floor stay intact.
+```
+
+## 🥐 padaria-croissant-de-lune
+
+```
+Folder: `assets/mapas/_bruto/padaria-croissant-de-lune/`
+THE PLACE: the inside of a cozy French-style bakery, seen from above with the roof removed (a cutaway). Warm wooden floor and
+cream tiles.
+- Along the left wall and the top-left wall: wooden bread shelves full of melonpan, crescent-moon croissants and loaves (backs
+  to the wall, fronts facing the room); a station of trays and tongs by the entrance.
+- The middle: a big wooden island table with wicker baskets of bread, with walkways at least one square wide all around it.
+- The right side: the sales counter with a glass case of pastries facing the customers, the register facing the staff side,
+  a clear staff walkway behind it with an opening at one end.
+- The back (top right): the open bakery kitchen behind a doorway: a big deck oven with its back to the wall, a rolling
+  cooling rack full of bread, a floured kneading table, 3 flour sacks stacked on the floor.
+- By the front window: 2 small round tables with 2 chairs each, facing their tables.
+- The entrance door at the bottom, opening onto a strip of sidewalk (the bottom row) with a bench facing the street and a
+  blank chalkboard easel.
+BREAKABLE (Image 2): one bread shelf tipped with bread scattered; the island baskets knocked off with bread on the floor (the
+island table cracked); the cooling rack fallen; the flour sacks split with flour spilled; the 2 small tables tipped; the
+chalkboard easel knocked down. The walls, oven, counter, pastry case, kneading table and floor stay intact.
+```
+
+## 🍰 confeitaria-ribbon
+
+```
+Folder: `assets/mapas/_bruto/confeitaria-ribbon/`
+THE PLACE: the inside of an elegant patisserie, seen from above with the roof removed (a cutaway). Pastel checkered floor,
+white and mint walls with gold details.
+- Top: a long glass display case of cakes like a jewelry shop (strawberry shortcakes, pastel macarons, fruit tarts, each with
+  a satin ribbon) facing the customers, with the counter beside it; the register faces the staff side; a clear staff walkway
+  behind with an opening at one end.
+- Behind the counter, through an open doorway: the back kitchen with a stand mixer on a steel table and a rolling rack of
+  cooling trays.
+- The tea room: 4 round tables with pink and white gingham tablecloths, each with 2 chairs facing it and a little cake stand on
+  top, aligned on the grid with walkways between.
+- Against one wall: a shelf of gift boxes with ribbons (back to the wall); in the middle a tall macaron tower on a small round
+  pedestal table.
+- The glass entrance door at the bottom, opening onto a strip of sidewalk (the bottom row) with 2 potted rose bushes.
+BREAKABLE (Image 2): the display case glass cracked with cakes smashed; the macaron tower toppled with macarons scattered; 2 of
+the tea tables tipped with cakes and teacups broken; the gift box shelf fallen with boxes scattered; the cooling rack tipped.
+The walls, counter, kitchen, mixer table, entrance and floor stay intact.
+```
+
+## 💐 floricultura-hanakotoba
+
+```
+Folder: `assets/mapas/_bruto/floricultura-hanakotoba/`
+THE PLACE: a small flower shop and its sidewalk, seen from above with the roof removed (a cutaway). Terracotta tiles inside.
+- The top two thirds: the shop. Wooden wall shelves of potted plants along the walls (backs to the wall); a refrigerated
+  flower case with glass doors, its back against the wall and its glass front facing the room; hanging plants on the walls.
+- A big wooden work table in the middle for making bouquets (rolls of ribbon, wrapping paper, scissors), with room to walk all
+  around it.
+- The counter with the register facing the staff side, a clear walkway behind it with an opening at one end.
+- A wide open shop front at the bottom of the shop (a big door 2 squares wide).
+- The bottom third: the sidewalk in front of the shop: 2 tiered wooden stands of flower buckets facing the street (roses,
+  sunflowers, tulips, lilies), a delivery bicycle with a front basket parked at the curb, a watering can, a street lamp (off),
+  and the edge of the street along the bottom row.
+BREAKABLE (Image 2): the 2 flower bucket stands knocked over with water and flowers spilled; the flower case glass cracked; the
+work table split; 3 potted plants broken with soil spilled; the delivery bicycle fallen. The walls, wall shelves, counter, lamp,
+street and floor stay intact.
+```
+
+## 🏦 banco-mitsuboshi
+
+```
+Folder: `assets/mapas/_bruto/banco-mitsuboshi/`
+THE PLACE: the public hall of a bank branch, seen from above with the roof removed (a cutaway). Light grey stone floor, white
+and navy walls.
+- Along the top: a long teller counter with 5 service windows separated by glass panels; the monitors and card readers face
+  the STAFF side. Behind it, a clear staff walkway with an opening at one end (a low swing gate), then the staff desks with
+  their chairs facing their monitors.
+- The middle: the waiting area, 3 rows of blue chairs facing the counter, with an aisle in the middle and walkways on both
+  sides.
+- Left wall: an ATM corner with 3 ATMs (backs to the wall, screens facing the room) and a brochure stand.
+- Right side: a consultation booth for loans: a desk with its monitor facing the bank clerk's chair, 2 customer chairs facing
+  the desk, a low partition on one side (open toward the hall).
+- By the entrance: a queue number ticket machine on a stand (front facing the room), a water dispenser, 2 plastic potted plants.
+- The automatic glass doors at the bottom, opening onto a strip of sidewalk (the bottom row).
+BREAKABLE (Image 2): one row of blue chairs knocked over; the ticket machine with a cracked screen; one ATM screen cracked; the
+consultation desk split with the monitor broken; the 2 plastic plants knocked over; the brochure stand knocked over with
+brochures scattered. The walls, teller counter, glass panels, staff desks, other ATMs and floor stay intact.
+```
+
+## 🏥 hospital-minato
+
+```
+Folder: `assets/mapas/_bruto/hospital-minato/`
+THE PLACE: the reception and waiting area of a general hospital, seen from above with the roof removed (a cutaway). Bright pale
+floor, white and mint walls.
+- Top left: the reception counter with its monitors facing the STAFF side, a clear staff walkway behind it with an opening at
+  one end, a shelf of files behind against the wall.
+- The middle: the waiting area, rows of light green chairs facing a big TV on the wall (off), with walkways between the rows.
+- Right wall: 2 drink vending machines (backs to the wall, fronts facing the room), a hand sanitizer stand, a corridor going
+  off the right edge with doors to consultation rooms.
+- Bottom left: the pediatric corner: a soft play mat, a small low table with tiny chairs, colorful drawings on the wall (pictures
+  only, no writing), a toy box.
+- Top right: a glass wall with an open glass door to a small inner garden courtyard (grass, a small tree, a bench facing the
+  garden path).
+- Along a wall: a parked wheelchair and an empty stretcher. The automatic entrance doors at the bottom, opening onto a strip of
+  sidewalk (the bottom row).
+BREAKABLE (Image 2): one vending machine with cracked glass and cans on the floor; one row of chairs knocked over; the wheelchair
+tipped on its side; the stretcher tipped; the kids' low table split with crayons scattered; the garden bench split; 2 potted
+plants broken. The walls, reception counter, TV, corridor, garden tree and floor stay intact.
+```

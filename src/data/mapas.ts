@@ -2319,6 +2319,261 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "##..################",
     ],
   },
+  "ponte-da-baía": {
+    canal: "ponte-da-baía",
+    nome: "Ponte da Baía",
+    emoji: "🌉",
+    interior: false,
+    pintado: true,
+    luzes: {
+      B7: { cabeca: [148,420], pe: [148,565] },
+      K7: { cabeca: [815,420], pe: [815,565] },
+      S7: { cabeca: [1510,420], pe: [1510,565] },
+      J5: { cabeca: [744,320], pe: [744,395] },
+    },
+    // Lote 65: em cima a pista dos carros atrás da mureta (linhas 1 a 4) e a torre branca da ponte (as bases em B5-C5 e E5-F5);
+    // o passeio de pedestres no meio, com 3 bancos virados para o mar (G5, L5, P5), a lixeira que cai (I5; a de O5 fica), a
+    // máquina de bebidas encostada na mureta (J5), a bicicleta (R5), 3 postes (B7, K7, S7), os 2 canteiros (L8, P8-Q8, ficam),
+    // o mirante que avança sobre o mar (L9-Q9) e os 2 binóculos de moeda no parapeito (E9, N10); a baía lá embaixo.
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "####################",
+      ".##.##bBxm.bB.#bBkK.",
+      "....................",
+      ".p........p.......p.",
+      "...........#...##...",
+      "####o######......###",
+      "~~~~~~~~~~###o####~~",
+      "~~~~~~~~~~#######~~~",
+      "~~~~~~~~~~~~~~~~~~~~",
+    ],
+  },
+  "estação-minato-mirai": {
+    canal: "estação-minato-mirai",
+    nome: "Estação Minato Mirai",
+    emoji: "🚉",
+    interior: true,
+    pintado: true,
+    luzes: {
+      T7: { cabeca: [1530,520], pe: [1520,650] },
+      Q12: { cabeca: [1305,712], pe: [1305,935] },
+    },
+    // Lote 65 (2ª rodada: na 1ª o monitor da bilheteria e a caixa do quiosque estavam virados para o cliente): as escadas
+    // rolantes (I-J 1-2) e a escada (L-N 1-2) descendo às plataformas, a fila das 5 catracas (H4-N4, difícil: passa-se por elas),
+    // a bilheteria fechada à esquerda (atende-se pelo vidro; a porta dos funcionários é por trás), as máquinas de bilhete na
+    // parede (só A7 e B6 racham), as 2 colunas, os 2 bancos de costas em volta do canteiro (I7, L7), o quiosque com a gôndola de
+    // salgadinhos que tomba (P5-R5), os armários de moedas, a máquina de bebidas (T7) e a lixeira tripla (T9), a porta de vidro
+    // automática (J10-K11) e a praça lá fora com a árvore no vaso (C12, cai) e o poste (Q12).
+    fora: [
+      "xx................xx",
+      "xx................xx",
+      "x..................x",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "xxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "########,,#,,,######",
+      "########,,#,,,######",
+      "######.........#####",
+      "#######,,,,,,,######",
+      "######.........eEE##",
+      "#o....#..##..#....##",
+      "o#....#.b##b.#....#m",
+      "O.......B##B.......M",
+      "...................x",
+      "#########..#########",
+      "##VV#####..#########",
+      "##vV............p###",
+    ],
+  },
+  "minato-motors": {
+    canal: "minato-motors",
+    nome: "Minato Motors",
+    emoji: "🛠️",
+    interior: true,
+    pintado: true,
+    luzes: {
+      O11: { cabeca: [1142,765], pe: [1142,892] },
+    },
+    // Lote 65 (3ª rodada: nas outras o monitor da mesa de vendas olhava para o cliente e um carro tapava a porta): o salão com o
+    // compacto azul (C4-D5, fica), o sedã branco que racha e amassa (F4-H5), o esportivo vermelho (B7-D8, fica), o tablado das
+    // motos (difícil; a azul F6 fica, a vermelha G6 cai), o expositor de folhetos encostado na parede (J3, cai), o sofá (difícil) e
+    // a mesinha de centro (L4-M4, racha), a mesa de vendas com o vendedor atrás e 2 cadeiras na frente (J6-L6, racha), o vaso (M9);
+    // a passagem para a oficina (N5-N6), o elevador com o carro (P5-R7: passa-se por baixo entre as colunas), a bancada, o carrinho
+    // de ferramentas (S4, cai), o macaco (P8), o tambor de óleo (S9) e a pilha de pneus (T8, cai); a porta de vidro (J10-K11) para a
+    // calçada com os canteiros e o poste (O11). O portão de vidro dos carros (A10-D11) está fechado.
+    fora: [
+      "xxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "xxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "####################",
+      "####################",
+      "#########oO,,#######",
+      "#.##.RrR...yY#.###o#",
+      "#.##.RRR.......###.#",
+      "#...,#o,.DdD...###.#",
+      "####,,,,.,,..#.#.#.#",
+      "####.........#.,...o",
+      "#...........##....#O",
+      "#########..#########",
+      "#....###....##p.####",
+      "....................",
+    ],
+  },
+  "orla-minato-mirai": {
+    canal: "orla-minato-mirai",
+    nome: "Orla de Minato Mirai",
+    emoji: "🌆",
+    interior: false,
+    pintado: true,
+    luzes: {
+      B4: { cabeca: [152,195], pe: [152,318] },
+      G4: { cabeca: [488,195], pe: [488,318] },
+      K4: { cabeca: [825,195], pe: [825,318] },
+    },
+    // Lote 65: a baía em cima, o deque de madeira com o gradil, 3 postes (B4, G4, K4) e 3 bancos virados para o calçadão (D4, H4,
+    // L4); a plataforma da roda-gigante no canto (entra-se pelas catracas Q4-R4, difícil); na praça o estojo do violão e a caixa
+    // de som do artista de rua (E6, F6: baixos, não bloqueiam), as bicicletas compartilhadas (I6 e K6 caem; a do meio fica), o
+    // food truck de crepe (N5-Q6, racha), a lixeira bege (B7, cai), os canteiros; os 2 gramados com as mesas de piquenique (G8-H9,
+    // M8-N9) e as árvores (troncos D9 e P9); embaixo a fachada dos prédios de vidro com as 3 entradas (B11, J11-K11, S11).
+    planta: [
+      "~~~~~~~~~~~~~~~#####",
+      "~~~~~~~~~~~~~~~#####",
+      "..............##..##",
+      ".p.bB.pbB.pbB.##,,##",
+      ".............RRRR...",
+      ".#..hh..k#k..RrRR...",
+      "#x................#.",
+      "......TT....TT......",
+      "...#..tT....tT.#....",
+      "....................",
+      "#.#######..#######.#",
+      "####################",
+    ],
+  },
+  "hotel-lumière": {
+    canal: "hotel-lumière",
+    nome: "Hotel Lumière",
+    emoji: "🏨",
+    interior: true,
+    pintado: true,
+    // Lote 65: o saguão (a recepção é outro canal): a grande escadaria de tapete vermelho subindo (I1-L3, difícil; nada na
+    // frente), as portas abertas do salão de casamentos (Q2-R3), o tablado do piano de cauda (fica; o banquinho B4 é difícil),
+    // as 4 poltronas em volta de 2 mesinhas (as poltronas B6 e B7 tombam, as mesinhas D6 e D8 racham; E6-E7 ficam), a mesa
+    // redonda do meio com o arranjo de flores (J6-K7, racha e o vaso cai), as 2 palmeiras (O6, O8, caem), os 2 sofás de veludo
+    // (difícil) com a mesinha (Q7, racha), o carrinho de malas (S6-S7, tomba); a porta giratória (J10-K11, difícil), as 2 portas
+    // de vidro (F10, O10) e a entrada de carros lá fora com os 2 topiários (H12, M12).
+    fora: [
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "xxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "#########,,#########",
+      "#########,,#####..##",
+      "########,,,,####..##",
+      ".,##,...............",
+      "....................",
+      ".cYy,....DD...v,,,O.",
+      ".c..,....dD....Yy.o.",
+      ".CYy..........v,,,..",
+      "....................",
+      "#####.###,,###.#####",
+      "#####.###,,###.#####",
+      ".......#....#.......",
+    ],
+  },
+
+  "rua-motomachi": {
+    canal: "rua-motomachi",
+    nome: "Rua Motomachi",
+    emoji: "🌃",
+    interior: false,
+    pintado: true,
+    luzes: {
+      B5: { cabeca: [92,215], pe: [92,382] },
+      G5: { cabeca: [512,262], pe: [512,382] },
+      L5: { cabeca: [932,262], pe: [932,382] },
+      B10: { cabeca: [130,612], pe: [130,752] },
+      R10: { cabeca: [1432,612], pe: [1432,752] },
+    },
+    // Lote 65 (2ª rodada: na 1ª a fileira de lojas de baixo deixava uma calçada presa atrás dela, com o café): as lojas de cima
+    // com as portas para a calçada, 3 postes (B5, G5, L5), o floreira que racha (D5-E5; a de Q5-R5 fica), o banco (I5), a
+    // bicicleta no paraciclo (N5, cai), o cavalete de giz (P5, cai); a rua de tijolos (linhas 6 e 7); na calçada de baixo a
+    // floreira de hortênsias (E9-G9, racha), os 2 postes (B10, R10) e o terraço do café com as cadeiras (difícil), as 2
+    // mesinhas (K10, N10) e o guarda-sol (L10), que tombam; as lojas de baixo viradas para a calçada.
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "####################",
+      ".p.Oo.p.bB.p.k.o##..",
+      "....................",
+      "....................",
+      "....................",
+      "....OoO.............",
+      ".p.......,du,d...p..",
+      "####################",
+      "####################",
+    ],
+  },
+  "recepção-lumière": {
+    canal: "recepção-lumière",
+    nome: "Recepção do Lumière",
+    emoji: "🛎️",
+    interior: true,
+    pintado: true,
+    // Lote 65 (2ª rodada: na 1ª o monitor do concierge olhava para o hóspede): o balcão de mármore (G4-O5) com os 3 monitores
+    // virados para dentro e o corredor dos funcionários atrás (linha 3; entra-se pela portinhola F4), o painel das chaves e a
+    // porta do escritório no fundo, a porta do guarda-malas (C2-C4) e o carrinho de malas (E5-E6, tomba), a mesa do concierge
+    // (B7-D8; o monitor D7 quebra), a fila de pedestais com cordão (H6, J6, K7, I8, G8, I9: baixos, caem), os 2 elevadores
+    // (nada na frente), os achados e perdidos (R6-S7, cai), o vaso alto (Q7, cai), a sala de espera com as 2 poltronas e o
+    // sofá (difícil) e a mesinha (O9-P9, racha), e o arco para o saguão (I11-J12).
+    planta: [
+      "####################",
+      "####################",
+      "#####..........#####",
+      "###..,#########.####",
+      "##..O.#########....#",
+      "##,.o..h.h.......Ee#",
+      "###o......h.....vEE#",
+      "####..h.h....,...,,#",
+      "#.......h....,Yy.,,#",
+      "##...........,...,,#",
+      "########..##########",
+      "########..##########",
+    ],
+  },
+
 };
 
 /** "A1" ... "T12". */
