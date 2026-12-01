@@ -173,6 +173,7 @@ function luzesDo(m: MapaDoCanal, quebrados: ReadonlySet<string>): Luz[] {
 export interface ForaDoMapa { poligonos: [number, number][][] }
 const FORAS = new Map<string, ForaDoMapa | null>();
 export function foraDo(canal: string): ForaDoMapa | null {
+  if (process.env.MIDARA_MAPA_SEM_CONTORNO) return null; // só para desenhar o "antes" (a grade de casas) nas prévias
   if (!FORAS.has(canal)) {
     const arquivo = path.join(PASTA_DOS_MAPAS, canal, "fora.json");
     FORAS.set(canal, existsSync(arquivo) ? (JSON.parse(readFileSync(arquivo, "utf8")) as ForaDoMapa) : null);
