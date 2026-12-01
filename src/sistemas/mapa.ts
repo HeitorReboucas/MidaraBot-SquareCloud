@@ -3,6 +3,7 @@
 // Embaixo, os MESMOS botões do cartão fixado do lugar (abrir loja, bilheteria, hotel, lazer...). Canal sem mapa diz que não
 // tem (e, se for um lugar de RP, mostra os botões assim mesmo). Resposta efêmera: só quem usou vê.
 
+import { marcarTelaDoMapa } from "./mapa-mensagens.ts";
 import { AttachmentBuilder, MessageFlags, type ChatInputCommandInteraction, type Interaction } from "discord.js";
 import { lerEstado } from "../data/estado.ts";
 import { MAPAS, casasDo, casasIsoladas, nomeDaCasa, type MapaDoCanal } from "../data/mapas.ts";
@@ -97,7 +98,9 @@ export async function telaDoMapa(canalId: string, u: string, guild: Parameters<t
 /** O comando /mapa (src/comandos/mapa.ts). */
 export async function abrirMapa(i: ChatInputCommandInteraction): Promise<void> {
   await i.deferReply({ flags: MessageFlags.Ephemeral });
-  await i.editReply(edicao(await telaDoMapa(i.channelId, i.user.id, i.guild)));
+  const msg = await i.editReply(edicao(await telaDoMapa(i.channelId, i.user.id, i.guild)));
+  // Os botões dos lugares nesta tela abrem mensagem nova: o mapa não some (mapa-mensagens.ts).
+  marcarTelaDoMapa(msg.id);
 }
 
 /** Os botões 🗺️ / ⚔️ da tela do mapa: trocam a vista no lugar. */

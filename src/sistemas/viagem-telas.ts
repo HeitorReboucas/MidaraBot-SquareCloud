@@ -11,6 +11,7 @@
 //      via:j (🪟 olhar pela janela durante a viagem)
 //      <o> = b (bilheteria) ou v (veículo)
 
+import { abreNovaMensagem } from "./mapa-mensagens.ts";
 import { botaoDoPerfil } from "./perfil-botao.ts";
 import { sincronizarMoradiasDe } from "./moradia-canais.ts";
 import { randomUUID } from "node:crypto";
@@ -385,7 +386,8 @@ export async function tratarViagem(i: Interaction): Promise<boolean> {
     return true;
   }
 
-  const publico = "message" in i && i.message && !i.message.flags.has(MessageFlags.Ephemeral);
+  // Do cartão fixado ou do /mapa: tela nova só para quem clicou (o mapa não some); de uma tela só sua, no lugar.
+  const publico = abreNovaMensagem(i);
   if (publico) await i.deferReply({ flags: MessageFlags.Ephemeral });
   else await (i as MessageComponentInteraction | ModalSubmitInteraction).deferUpdate();
   const cor = await corDoUsuario(i.guild, u);

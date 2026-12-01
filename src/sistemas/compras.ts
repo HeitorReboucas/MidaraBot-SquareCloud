@@ -11,6 +11,7 @@
 //      loja:q:<empresa>:<via>:<item> (formulário da quantidade → lojaform:q:...)
 //      loja:p:<empresa>:<via>:<item>:<qtd>:<c|b> (confirmar) | loja:c:... (comprar)
 
+import { abreNovaMensagem } from "./mapa-mensagens.ts";
 import { comAtalhoDoGuia } from "../guias/atalho.ts";
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Guild, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction } from "discord.js";
 import { colecao } from "../data/banco.ts";
@@ -356,7 +357,8 @@ export async function tratarLoja(i: Interaction): Promise<boolean> {
     if (p?.estoque) return void (await i.showModal(formularioDeQuantidade(`lojaform:q:${e.id}:${v}:${item}`, `Quantos ${p.item.nome}?`, { max: Math.min(p.estoque, MAX_QTD), ajuda: `${p.estoque} em estoque.` }))), true;
   }
   // O painel fixado é público: a tela abre só para quem clicou. Dentro da tela efêmera, edita ela.
-  const publico = "message" in i && i.message && !i.message.flags.has(MessageFlags.Ephemeral);
+  // Do cartão fixado ou do /mapa: tela nova só para quem clicou (o mapa não some); de uma tela só sua, no lugar.
+  const publico = abreNovaMensagem(i);
   if (publico || acao === "abrir") await i.deferReply({ flags: MessageFlags.Ephemeral });
   else await (i as MessageComponentInteraction | ModalSubmitInteraction).deferUpdate();
   const mostrar = async (p: Payload) => void (await i.editReply(edicao(p)));

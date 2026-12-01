@@ -8,6 +8,7 @@
 // Tela: IMAGEM (src/ui/acessorios-imagem.ts) com os 3 espaços, o bônus e a sujeira; menus e botões embaixo; ↩️ Perfil volta.
 // IDs: aces:ver | aces:equipar:<nome do item> | aces:tirar (menu) | aces:casa | aces:lav:<carteira|banco> | aces:lavanderia
 
+import { abreNovaMensagem } from "./mapa-mensagens.ts";
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type Interaction, type MessageComponentInteraction } from "discord.js";
 import { transacao } from "../data/banco.ts";
 import { MARCAS, TIERS_DE_ACESSORIO, itemPorId } from "../data/itens.ts";
@@ -234,7 +235,7 @@ export async function tratarAcessorios(i: Interaction): Promise<boolean> {
   const [, acao = "", ...resto] = id.split(":");
   const arg = resto.join(":");
   // Do cartão público (lavanderia) ou do perfil/mochila: resposta nova só para quem clicou; de uma tela só sua, edita.
-  const publico = !i.message.flags.has(MessageFlags.Ephemeral);
+  const publico = abreNovaMensagem(i); // o /mapa também: a tela dele não some
   if (publico) await i.deferReply({ flags: MessageFlags.Ephemeral });
   else await (i as MessageComponentInteraction).deferUpdate();
   const cor = await corDoUsuario(i.guild, u);

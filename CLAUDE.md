@@ -991,7 +991,8 @@ mantém permanente". Vale para a troca de personagem e para o reset (os dois pas
 
 "A navegação de botões é algo bem importante"; "não deixar 2 versões da mesma tela":
 - **Botão dentro de uma tela efêmera TROCA a tela no lugar** (`deferUpdate`/`update` + `editReply`); só o clique numa mensagem
-  PÚBLICA (cartão fixado, post do canal) abre uma efêmera nova. Aviso curto de dentro do celular também troca no lugar, com 🏠 Início.
+  PÚBLICA (cartão fixado, post do canal) abre uma efêmera nova. **Exceção: o `/mapa`** (pedido do dono: o mapa não pode sumir): os
+  botões dos lugares na tela dele abrem mensagem nova (`marcarTelaDoMapa`/`abreNovaMensagem` em `src/sistemas/mapa-mensagens.ts`). Aviso curto de dentro do celular também troca no lugar, com 🏠 Início.
 - **Toda tela aberta do `/perfil` termina com ↩️ Perfil** (`botaoDoPerfil`, `src/sistemas/perfil-botao.ts`): Mochila, Patrimônio,
   Combate, Hoje, Acessórios, Relações, Destino, Dotes, Distribuir pontos e 🚗 Viajar (do MiMap, `via:v:c`, volta ao MiMap); a 🪟 janela da viagem não leva (pedido do dono).
 - **Tela inicial de app é UMA**: com o ❓ Como funciona venha de onde vier (`comAtalhoDoGuia` dentro de `telaBanco`, `telaHome`,

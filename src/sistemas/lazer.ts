@@ -16,6 +16,7 @@
 // Uma entrada por pessoa por lugar por dia (Brasília). Bar e clube: 20+.
 // Comprou sozinho: a resposta é um 🎟️ INGRESSO em imagem (src/ui/lazer-imagem.ts); na diversão o jogo abre numa efêmera logo abaixo.
 
+import { abreNovaMensagem } from "./mapa-mensagens.ts";
 import { ActionRowBuilder, AttachmentBuilder, ButtonStyle, MessageFlags, UserSelectMenuBuilder, type Interaction, type MessageComponentInteraction } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import { CIDADES } from "../data/cidades.ts";
@@ -407,9 +408,9 @@ export async function tratarLazer(i: Interaction): Promise<boolean> {
   const u = i.user.id;
   const l = LAZERES[chave];
   if (!l) return true;
-  // Do cartão fixado (público): resposta só para quem clicou; do /mapa (efêmero), no lugar.
+  // Do cartão fixado e do /mapa: resposta nova só para quem clicou (o mapa não some); de uma tela só sua, no lugar.
   if (acao === "dupla" && i.isButton()) {
-    const responder = (p: Payload) => (i.message.flags.has(MessageFlags.Ephemeral) ? i.update(edicao(p)) : i.reply(p));
+    const responder = (p: Payload) => (abreNovaMensagem(i) ? i.reply(p) : i.update(edicao(p)));
     return void (await responder(cartao("aviso", [
       texto(`**Entrada em dupla** ・ ${ienes(l.preco * 2)} (as duas)\n-# Escolha quem vai com você: a pessoa precisa estar nesta cidade e ACEITAR o convite. O efeito dobra para os dois; trocando RP aqui depois, conta como encontro.`),
       new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(new UserSelectMenuBuilder().setCustomId(`lazer:com:${chave}`).setPlaceholder("Quem vai com você?")),
@@ -462,17 +463,17 @@ export async function tratarLazer(i: Interaction): Promise<boolean> {
     await i.editReply(edicao(cartao(cor, [aviso(r.ok ? "sucesso" : "erro", r.ok ? r.frase : r.erro)], { efemera: true })));
     return true;
   }
-  // O opcional da noite: de mensagem pública (ingresso da dupla, cartão fixado) numa efêmera nova; de uma efêmera (o ingresso
-  // só seu, o /mapa), no lugar.
+  // O opcional da noite: de mensagem pública (ingresso da dupla, cartão fixado) e do /mapa numa efêmera nova; do ingresso só seu,
+  // no lugar.
   if (acao === "op" && i.isButton()) {
-    if (i.message.flags.has(MessageFlags.Ephemeral)) await i.deferUpdate();
-    else await i.deferReply({ flags: MessageFlags.Ephemeral });
+    if (abreNovaMensagem(i)) await i.deferReply({ flags: MessageFlags.Ephemeral });
+    else await i.deferUpdate();
     const cor = await corDoUsuario(i.guild, u);
     const p = comecarOpcional(u, chave);
     if ("erro" in p) return void (await i.editReply(edicao(cartao(cor, [aviso("erro", p.erro)], { efemera: true })))), true;
     return void (await i.editReply(edicao(await telaDoMinigame(p, cor)))), true;
   }
-  const publico = i.isButton() && !i.message.flags.has(MessageFlags.Ephemeral);
+  const publico = i.isButton() && abreNovaMensagem(i); // o /mapa também: a tela dele não some
   if (publico) await i.deferReply({ flags: MessageFlags.Ephemeral });
   else await i.deferUpdate();
   const cor = await corDoUsuario(i.guild, u);

@@ -10,6 +10,7 @@
 //      hotel:menu | hotel:sel:<campo>:<tipo>:<noites> (menu) | hotel:pagar:<tipo>:<noites>:<carteira|banco> | hotel:desc
 //      dorm:desc
 
+import { abreNovaMensagem } from "./mapa-mensagens.ts";
 import { comAtalhoDoGuia } from "../guias/atalho.ts";
 import {
   ActionRowBuilder, ButtonStyle, ChannelType, MessageFlags, UserSelectMenuBuilder, type Guild, type Interaction, type MessageComponentInteraction,
@@ -348,7 +349,8 @@ export async function tratarMoradia(i: Interaction): Promise<boolean> {
   }
 
   // Do cartão público (lugar, canal da moradia): resposta nova e só para quem clicou. Do celular: edita a tela.
-  const publico = !i.isModalSubmit() && !efemera(i as MessageComponentInteraction);
+  // (O /mapa conta como cartão público: a tela dele não some; mapa-mensagens.ts.)
+  const publico = !i.isModalSubmit() && abreNovaMensagem(i);
   if (publico) await i.deferReply({ flags: MessageFlags.Ephemeral });
   else if (i.isModalSubmit() && !i.isFromMessage()) await i.deferReply({ flags: MessageFlags.Ephemeral });
   else await (i as MessageComponentInteraction | ModalSubmitInteraction).deferUpdate();
