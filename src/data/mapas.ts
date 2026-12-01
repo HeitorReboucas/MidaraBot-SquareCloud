@@ -2138,6 +2138,187 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       "###......####,#.####",
     ],
   },
+  "doceria-tsukimi": {
+    canal: "doceria-tsukimi",
+    nome: "Doceria Tsukimi",
+    emoji: "🍡",
+    interior: true,
+    pintado: true,
+    // Lote 65: a cozinha no fundo (o fogão a vapor fica; o pilão do mochi H3 tomba), a mesa dos doces e a estante dos pratos
+    // (P3, cai), a porta de trás com o noren (R2-S2), o balcão com as 4 vitrines (só a E5 racha) e o caixa virado para dentro, com
+    // o corredor dos funcionários atrás (linha 4, entra por O5-P5), 3 mesas com cadeiras (racham as de D7 e M7; a do meio fica),
+    // o tablado de tatame com a mesa baixa à direita, a entrada com o noren (I10-L11) e, na calçada, o guarda-sol vermelho (B11)
+    // e o banco de pano vermelho (D11).
+    fora: [
+      "x..................x",
+      "x..................x",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "xxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "####################",
+      "######OO######EEE..#",
+      "#..##.Oo.####.EeE..#",
+      "#..................#",
+      "####oO########..####",
+      "#..................#",
+      "..DdD.###..DdD..,,,#",
+      "..,DD.,,,..DD,..,,,#",
+      "...................#",
+      "UUU#####....########",
+      "UuBbBB##....########",
+      "#.................##",
+    ],
+  },
+  "mercado-nishiki": {
+    canal: "mercado-nishiki",
+    nome: "Mercado Nishiki",
+    emoji: "🏮",
+    interior: false,
+    pintado: true,
+    // Lote 65 (2ª rodada: na 1ª as barracas de baixo davam as costas para o corredor): o corredor de pedra (linhas 5 a 8)
+    // entre as barracas viradas para ele, a viela do meio (J-K) descendo até a borda, as barracas de cima sem corredor atrás
+    // (prateleira logo atrás do balcão), as de baixo com o corredor dos funcionários (linha 10, entra pela viela). Quebram:
+    // as 3 barricas de picles (B4-D4), as 2 bandejas de peixe seco (F4, H4), as lanternas de papel (E3, P3), as 2 mesas de
+    // pé (E6, N6), o carrinho de mão (I6) e as caixas empilhadas (O9). A lixeira dupla (Q6-R6) fica.
+    planta: [
+      "####################",
+      "####################",
+      "####o##########o####",
+      "#ooo.oOo.######.####",
+      "....................",
+      "...Dd..OoO...d..##..",
+      "...DD..OOO...D......",
+      "....................",
+      "#########..###oO####",
+      "#..................#",
+      "#########..#########",
+      "#########..#########",
+    ],
+  },
+  "livraria-kotonoha": {
+    canal: "livraria-kotonoha",
+    nome: "Livraria Kotonoha",
+    emoji: "📚",
+    interior: true,
+    pintado: true,
+    // Lote 65: estantes de parede em volta (fixas), a escada de madeira subindo no canto (B1-C4, difícil; nada na frente), a
+    // escada de rodinhas na estante do fundo (O2, cai), 3 estantes duplas no meio (G-H e M-N ficam; a do meio, J3-K8, tomba),
+    // o canto de leitura com a poltrona (Q4, difícil) e a mesinha com o abajur (R5, racha), 2 pilhas de livros (P6, S7: baixas,
+    // não bloqueiam), o carrinho de livros (Q8) e o balcão com a caixa antiga e a cestinha do gato encostado na parede da frente
+    // (B9-E10; atende-se pelo lado da sala), e a porta de vidro (J11-K11) para a calçada.
+    fora: [
+      "x..................x",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "#,,###########O#####",
+      "#,,###########o#####",
+      "#,,...##.EE.##.....#",
+      "#,,...##.EE.##..,.##",
+      "#.....##.eE.##..,d.#",
+      "#.....##.EE.##.h...#",
+      "#.....##.EE.##....h#",
+      "#.....##.EE.##..oO.#",
+      "#####..............#",
+      "#####..............#",
+      "#########..#########",
+      "#########..#########",
+    ],
+  },
+  "ciclovia-do-rio-kamo": {
+    canal: "ciclovia-do-rio-kamo",
+    nome: "Ciclovia do Rio Kamo",
+    emoji: "🚲",
+    interior: false,
+    pintado: true,
+    luzes: {
+      E3: { cabeca: [385,88], pe: [385,252] },
+      S9: { cabeca: [1500,510], pe: [1500,695] },
+      H3: { cabeca: [560,140], pe: [560,240] },
+    },
+    // Lote 65: em cima o muro de pedra com a escada (O1-P2) e a trilha de cascalho, a máquina de bebidas encostada no muro
+    // (H3, racha), os chorões (troncos em B, K e S são #), o poste (E3); o rio raso no meio com as pedras-tartaruga (H5-H7,
+    // difícil) de margem a margem; embaixo 3 bancos virados para a ciclovia (C9, J9, M9), as 2 bicicletas no paraciclo (O9,
+    // P9: o paraciclo entorta junto), a lixeira (Q9), o outro poste (S9), a ciclovia (linha 10) e a escadinha que desce (D11-D12).
+    planta: [
+      "##############..####",
+      "######MM######..####",
+      "....p.Mm............",
+      ".#........#.......#.",
+      "~~~~~~~,~~~~~~~~~~~~",
+      "~~~~~~~,~~~~~~~~~~~~",
+      "~~~~~~~,~~~~~~~~~~~~",
+      "##..................",
+      "##bB.....bB.bBkkxXp.",
+      "....................",
+      "##................##",
+      "###.#.............##",
+    ],
+  },
+  "casas-machiya": {
+    canal: "casas-machiya",
+    nome: "Casas Machiya",
+    emoji: "🏡",
+    interior: true,
+    pintado: true,
+    luzes: {
+      J7: { cabeca: [757,410], pe: [757,505] },
+    },
+    // Lote 65 (2ª rodada: na 1ª os quartos de tatame e o corredor de terra estavam fechados por mureta): o corredor de terra à
+    // esquerda, do noren (C11-D11) à cozinha velha (fogão e pia ficam; a estante das panelas F2 cai), a mureta (E4-E6) e o degrau
+    // aberto para a madeira (E7-E10), o porta-guarda-chuva (E11), a escada-cômoda (I-K 2-3; nada na frente), o jardim interno
+    // (difícil; o bordo G6, a bacia e as pedras são #; entra-se pela falha da borda em H9) com a lanterna de pedra acesa à noite
+    // (J7), a varanda em volta; à direita o quarto do fundo (entra por L5; o biombo N3 cai, o tokonoma fica, o bonsai R4 tomba),
+    // o trilho das portas de correr abertas (M7-P7, difícil), o par de shōji que rasga (R6), a sala da frente (entra por L8-L10)
+    // com a mesa baixa (O9, racha) e as almofadas, e o shōji da frente da varanda (H10, rasga).
+    fora: [
+      "x..................x",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "xxxxxxxxxxxxxxxxxxxx",
+    ],
+    planta: [
+      "####################",
+      "#####eE#####OOO#####",
+      "#####EE#####OoO#####",
+      "#...#......#.....o##",
+      "#...#.,,,,,......O##",
+      "##..#.#,.#,#....OoO#",
+      "##....,..p,#,,,,####",
+      "##....#.##,...,,...#",
+      "#...........,YyYY,.#",
+      "#.....OoOO#.,YYYY,.#",
+      "##..v.##############",
+      "##..################",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
