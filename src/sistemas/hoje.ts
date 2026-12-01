@@ -3,7 +3,8 @@
 // opcional por DM (desligado por padrão: notificação continua no celular; quem liga recebe uma DM por dia com o que venceu).
 // Abre pelo /perfil e pela tela inicial do /celular.
 //
-// A tela é uma IMAGEM (src/ui/hoje-imagem.ts, pedido do dono 27/11/2026): agenda, corpo, missões e conquistas; botões embaixo.
+// A tela é uma IMAGEM (src/ui/hoje-imagem.ts, pedido do dono 27/11/2026): agenda e missões; botões embaixo. SEM corpo e atributos:
+// já estão no /perfil (o que está no perfil não se repete; seção 9 do CLAUDE.md). As conquistas abrem no 🏅.
 // O 🎁 Resgatar põe em cima dela o BAÚ abrindo com o XP, os Mi-Yens e a Onyra do resgate (src/ui/recompensa-imagem.ts).
 // IDs (o último pedaço é a ORIGEM: p = /perfil, c = celular; sem ele, perfil): hoje:ver:<o> | hoje:comer:<o> |
 //      hoje:resgatar:<d|s>:<missão>:<o> | hoje:conquistas:<o> | hoje:grupo:<o> (menu: um grupo de conquistas, valor = n)

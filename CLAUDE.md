@@ -997,6 +997,9 @@ mantém permanente". Vale para a troca de personagem e para o reset (os dois pas
   Combate, Hoje, Acessórios, Relações, Destino, Dotes, Distribuir pontos e 🚗 Viajar (do MiMap, `via:v:c`, volta ao MiMap); a 🪟 janela da viagem não leva (pedido do dono).
 - **Tela inicial de app é UMA**: com o ❓ Como funciona venha de onde vier (`comAtalhoDoGuia` dentro de `telaBanco`, `telaHome`,
   `telaDoTrabalho`, `telaApp`, `telaMapa`); a linha da navegação (↩️ Voltar 🏠 Início) é sempre a de baixo.
+- **O que já está no `/perfil` não se repete em outra tela** (pedido do dono, 27/11 e 01/12/2026): a tela Hoje (diárias e missões) não
+  mostra corpo nem atributos, a mochila não mostra as barras do corpo, o patrimônio não mostra nível/título/barra de XP. Cada tela mostra
+  só o que é DELA e, se precisar do resto, aponta para o perfil.
 - **Uma versão de cada coisa**: antes de criar uma tela, veja se a coisa já tem uma e melhore essa; a versão pior sai (foi assim com os
   detalhes da loja premium, a central do /premium, o painel em texto da moradia e o catálogo dentro da vitrine de pacotes; e em
   01/12/2026: 🧬 Raças do painel de fichas = a vitrine em imagem; 📋 Minha ficha = a folha da ficha aprovada (`folhaDaFicha`); barras do
