@@ -4,7 +4,7 @@
 // com a cor de dia por baixo (máscara radial). Por cima: a grade fraca, as coordenadas na borda e os tokens dos personagens
 // (aparência da ficha num círculo com o aro da cor pessoal). Sem a arte do chão ou de um objeto, um desenho de código entra.
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -167,16 +167,33 @@ function luzesDo(m: MapaDoCanal, quebrados: ReadonlySet<string>): Luz[] {
   return luzes;
 }
 
+/** Contornos do LADO DE FORA de um interior (pedido do dono, 01/12/2026: a grade de casas deixava cantos de dia), em pixels
+ *  da arte (1600 × 960): `assets/mapas/<canal>/fora.json` = `{ "poligonos": [[[x, y], ...], ...] }` (calçada, jardim, rua e o
+ *  que se vê pelas janelas). Um arquivo por mapa: quem marca não mexe em mapas.ts. */
+export interface ForaDoMapa { poligonos: [number, number][][] }
+const FORAS = new Map<string, ForaDoMapa | null>();
+export function foraDo(canal: string): ForaDoMapa | null {
+  if (!FORAS.has(canal)) {
+    const arquivo = path.join(PASTA_DOS_MAPAS, canal, "fora.json");
+    FORAS.set(canal, existsSync(arquivo) ? (JSON.parse(readFileSync(arquivo, "utf8")) as ForaDoMapa) : null);
+  }
+  return FORAS.get(canal)!;
+}
+
 /** A cena na hora: de dia como é; à tarde e à noite tingida, com as poças de luz devolvendo a cor (morna) por baixo. */
-/** Num interior com `fora`: a cena da noite só nas casas de fora (borda esfumada); o salão fica como de dia. */
+/** Num interior: a cena da noite só no lado de fora (os contornos de `fora.json`, ou as casas de `fora`), com a borda
+ *  esfumada; o salão fica como de dia. Interior sem nenhum dos dois não muda com a hora. */
 async function naHoraDoMapa(cena: Buffer, periodo: PeriodoDoDia, luzes: readonly Luz[], m: MapaDoCanal): Promise<Buffer> {
   if (!m.interior) return naHora(cena, periodo, luzes);
-  if (periodo === "dia" || !m.fora) return cena;
+  const contornos = foraDo(m.canal);
+  if (periodo === "dia" || (!m.fora && !contornos)) return cena;
   const W = LARGURA_DO_MAPA, H = ALTURA_DO_MAPA;
-  const r = m.fora.flatMap((l, lin) => [...l].map((c, col) => (c === "x" ? `<rect x="${col * CASA}" y="${lin * CASA}" width="${CASA}" height="${CASA}" fill="#fff"/>` : ""))).join("");
-  const um = { raw: { width: W, height: H, channels: 1 as const } };
+  const k = W / 1600;
+  const r = contornos
+    ? contornos.poligonos.map((p) => `<polygon points="${p.map(([x, y]) => `${(x * k).toFixed(1)},${(y * k).toFixed(1)}`).join(" ")}" fill="#fff"/>`).join("")
+    : m.fora!.flatMap((l, lin) => [...l].map((c, col) => (c === "x" ? `<rect x="${col * CASA}" y="${lin * CASA}" width="${CASA}" height="${CASA}" fill="#fff"/>` : ""))).join("");
   const mascara = await sharp(Buffer.from(`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#000"/>${r}</svg>`))
-    .extractChannel(0).blur(CASA * 0.18).toColourspace("b-w").raw().toBuffer();
+    .extractChannel(0).blur(contornos ? 2.5 : CASA * 0.18).toColourspace("b-w").raw().toBuffer();
   const noite = await sharp(await naHora(cena, periodo, luzes)).ensureAlpha().raw().toBuffer();
   for (let i = 0; i < W * H; i++) noite[i * 4 + 3] = mascara[i]!;
   return sharp(cena).composite([{ input: await sharp(noite, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer() }]).png().toBuffer();

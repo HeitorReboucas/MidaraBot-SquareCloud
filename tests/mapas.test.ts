@@ -54,3 +54,17 @@ test("nenhuma casa extra (maiúscula) solta, sem o objeto da mesma letra ao lado
   const { extensoesSoltas } = await import("../src/data/mapas.ts");
   for (const m of Object.values(MAPAS)) assert.deepEqual(extensoesSoltas(m), [], m.canal);
 });
+
+test("contornos do lado de fora (fora.json): só em interior, polígonos de 3+ pontos dentro da arte", async () => {
+  const { foraDo } = await import("../src/ui/mapa-imagem.ts");
+  for (const m of Object.values(MAPAS)) {
+    const f = foraDo(m.canal);
+    if (!f) continue;
+    assert.ok(m.interior, `${m.canal}: fora.json num mapa aberto (lá a noite já pega tudo)`);
+    assert.ok(f.poligonos.length > 0, `${m.canal}: fora.json vazio`);
+    for (const p of f.poligonos) {
+      assert.ok(p.length >= 3, `${m.canal}: polígono com menos de 3 pontos`);
+      for (const [x, y] of p) assert.ok(x >= 0 && x <= 1600 && y >= 0 && y <= 960, `${m.canal}: ponto fora da arte (${x}, ${y})`);
+    }
+  }
+});
