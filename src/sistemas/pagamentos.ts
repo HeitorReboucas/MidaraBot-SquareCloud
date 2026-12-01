@@ -192,7 +192,7 @@ export async function telaDosPacotes(u: string, desconto = 0, para?: { id: strin
     botao({ id: "prem:inicio", rotulo: "Premium", emoji: "💎" }));
   // A vitrine em imagem (pedido do dono, 30/11/2026); se o desenho falhar, a lista em texto.
   try {
-    const buf = await vitrineDeOnyra(u, [], desconto, para?.id);
+    const buf = await vitrineDeOnyra(u, desconto, para?.id);
     return cartao("personagens", [
       imagem("attachment://onyra.webp", altDaVitrine()),
       para ? aviso("info", `🎁 De presente para **${para.nome}**: o que você pagar cai na conta dela(e). Presente não tem o bônus da primeira compra.`) : null,
@@ -216,7 +216,7 @@ export async function telaDosPacotes(u: string, desconto = 0, para?: { id: strin
 }
 
 /** A vitrine dos pacotes em imagem. `u` = tela pessoal (saldo e o bônus da 1ª compra); null = o painel do canal. */
-export function vitrineDeOnyra(u: string | null, itens: readonly ItemDaOnyra[], desconto = 0, para?: string): Promise<Buffer> {
+export function vitrineDeOnyra(u: string | null, desconto = 0, para?: string): Promise<Buffer> {
   const base = PACOTES[0].onyra / PACOTES[0].valor;
   const primeira = u && !para ? ehPrimeiraCompra(u) : false;
   const precos = (v: number) => (desconto ? { preco: reais(comDesconto(v, desconto)), precoAntes: reais(v) } : { preco: reais(v) });
@@ -226,7 +226,7 @@ export function vitrineDeOnyra(u: string | null, itens: readonly ItemDaOnyra[], 
       ...precos(PACOTE_INICIAL.valor), comprado: para ? jaComprouInicial(para) : u ? jaComprouInicial(u) : false, vale: valorDoInicialEmOnyra(),
       itens: Object.entries(PACOTE_INICIAL.vales).map(([k, q]) => ({ ...nomeDoVale(k), quantos: q })),
     },
-    desconto, itens, pixNaHora: mercadoPagoLigado(), saldo: u ? PREMIUM.pegar(u)?.gemas ?? 0 : null, bonusDaPrimeira: BONUS_DA_PRIMEIRA,
+    desconto, pixNaHora: mercadoPagoLigado(), saldo: u ? PREMIUM.pegar(u)?.gemas ?? 0 : null, bonusDaPrimeira: BONUS_DA_PRIMEIRA,
   });
 }
 /** O nome e o emoji de um vale (um roll de PRODUTOS ou um bilhete de ITENS_DA_LOJA). */

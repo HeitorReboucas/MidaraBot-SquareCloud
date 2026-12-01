@@ -640,7 +640,7 @@ Já funcionam (24/11/2026):
   exatamente o que faz (com a duração). O resultado fica **pendente** e a pessoa escolhe (decisão do dono): novo ou atual; atributo acima do potencial
   novo desce e os pontos que sobram voltam livres. Guia 💎 no grupo Personagem.
   **Navegação do /premium** (pedido do dono, 30/11/2026: "muito botão", "girar de novo", "tudo gacha com animação"): uma **central** em
-  imagem (folheto: Raça, Potencial, Destinos, Dotes, Bilhetes, Comprar Onyra; vales e saldo nos chips) com 2 fileiras de botões; cada
+  imagem que é a MESMA do painel da loja (`desenharOQueAOnyraCompra` com `itensDaOnyra(u)` em premium.ts: as 10 coisas que a Onyra compra, o que cada uma faz e, no lugar do preço, o que vale para a pessoa: vale, comprado, fechado; personagem, vales e saldo no cabeçalho; pedido do dono, 01/12/2026: uma versão só) com 2 fileiras de botões; cada
   seção (`telaSecao`: raça com as cartinhas, potencial com hoje/potencial/faixa, bilhetes com o que tem e ⏫ Ativar) tem só os botões
   dela e o ↩️ Premium; depois de escolher o resultado (ou comprar), volta para a seção com o **🔁 Girar de novo** na frente. Toda roleta
   tem **revelação em GIF** (`animarRevelacao`): raça (cor pela raridade), potencial (cor pela sorte), Caixa de Dotes (cor pelo custo) e o

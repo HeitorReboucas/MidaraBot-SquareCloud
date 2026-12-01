@@ -8,7 +8,7 @@ import { botao, cartao, divisoria, imagem, linha, rodape, secao, texto } from ".
 import { lista } from "../ui/enfeites.ts";
 import { itemPorId } from "../data/itens.ts";
 import { PACOTES, TEXTO_DO_BONUS, altDaVitrine, vitrineDeOnyra } from "../sistemas/pagamentos.ts";
-import { ITENS_DA_LOJA, PRODUTOS } from "../sistemas/premium.ts";
+import { itensDaOnyra } from "../sistemas/premium.ts";
 import type { ItemDaOnyra } from "../ui/loja-paga-imagem.ts";
 import { DESTINOS, PRECO_DO_PACOTE, PRECO_DO_ROLL, PRECO_DO_SLOT, RARIDADES, ROLLS_NO_PACOTE, TROCA_DO_SLOT_MS } from "../data/destinos.ts";
 import { CAIXAS_POR_SEMANA, ESSENCIAS_POR_ESCOLHA, PRECO_DA_CAIXA } from "../data/dotes.ts";
@@ -18,21 +18,6 @@ import { tela } from "./tela.ts";
 
 const n = (x: number) => x.toLocaleString("pt-BR");
 
-/** Tudo o que a Onyra compra, com o que faz (os rolls, os Destinos e o Slot, a Caixa de Dotes e os bilhetes). Coisa nova paga com Onyra entra aqui. */
-export function itensDaOnyra(): ItemDaOnyra[] {
-  const garantiaDoRaro = RARIDADES.raro.pity?.garantia ?? 10;
-  return [
-    { emoji: "🌠", nome: "Roll de Destino", preco: PRECO_DO_ROLL, efeito: `Sorteia um dos ${DESTINOS.length} Destinos (o poder grande do personagem, um ativo por vez). Pity: Raro garantido a cada ${garantiaDoRaro}. Você escolhe: o novo ou o atual.` },
-    { emoji: "🔮", nome: `${ROLLS_NO_PACOTE} rolls de Destino`, preco: PRECO_DO_PACOTE, efeito: `${ROLLS_NO_PACOTE} sorteios de uma vez, ${n(PRECO_DO_ROLL * ROLLS_NO_PACOTE - PRECO_DO_PACOTE)} mais barato que um por um. Você fica com um dos ${ROLLS_NO_PACOTE} ou mantém o atual.` },
-    { emoji: "🗄️", nome: "Slot de Destino", preco: PRECO_DO_SLOT, efeito: `Compra única, fica na conta (a troca de personagem não tira). Guarda um 2º Destino sem efeito para trocar com o ativo, 1 vez a cada ${TROCA_DO_SLOT_MS / 3_600_000} h.` },
-    { emoji: "🧩", nome: "Caixa de Dotes", preco: PRECO_DA_CAIXA, efeito: `Sorteia 1 Dote (talento) para a sua coleção, até ${CAIXAS_POR_SEMANA} por semana. Repetido vira Essência; ${ESSENCIAS_POR_ESCOLHA} Essências = você escolhe um Dote.` },
-    ...Object.values(PRODUTOS).map((p) => ({ emoji: p.emoji, nome: p.nome, preco: p.preco, efeito: `${p.texto}.` })),
-    ...Object.entries(ITENS_DA_LOJA).flatMap(([id, preco]) => {
-      const it = itemPorId(id);
-      return it ? [{ emoji: it.emoji, nome: it.nome, preco, efeito: `${it.efeito}.` }] : [];
-    }),
-  ];
-}
 
 // Uma porta só para cada coisa (pedido do dono, 01/12/2026: "nada de duas versões da mesma tela"): comprar Onyra e o /premium,
 // onde cada roll, Destino, Dote e bilhete tem a sua tela com o saldo e o botão de comprar.
@@ -47,7 +32,7 @@ export const LOJA: Record<string, Fixa> = {
     // Duas imagens, uma embaixo da outra (pedido do dono, 30/11/2026): 1) comprar (pacotes e o Pacote Inicial) com os botões
     // de comprar; 2) o que a Onyra compra, com o menu de detalhes e os atalhos de Destinos e Dotes.
     try {
-      const [comprar, gastar] = await Promise.all([vitrineDeOnyra(null, []), desenharOQueAOnyraCompra(itens)]);
+      const [comprar, gastar] = await Promise.all([vitrineDeOnyra(null), desenharOQueAOnyraCompra(itens)]);
       return cartao("personagens", [
         imagem("attachment://loja-premium.webp", altDaVitrine().slice(0, 1000)),
         divisoria(),

@@ -16,8 +16,9 @@ import { girando, revelarEDepois } from "./revelacao.ts";
 import { desenharFolheto, type Folheto } from "../ui/folheto-imagem.ts";
 import { animarRevelacao } from "../ui/destino-imagem.ts";
 import { botaoDoGuia } from "../guias/atalho.ts";
-import { PRECO_DO_PACOTE, PRECO_DO_ROLL, PRECO_DO_SLOT, ROLLS_NO_PACOTE } from "../data/destinos.ts";
-import { CAIXAS_POR_SEMANA, PRECO_DA_CAIXA } from "../data/dotes.ts";
+import { DESTINOS, PRECO_DO_PACOTE, PRECO_DO_ROLL, PRECO_DO_SLOT, RARIDADES, ROLLS_NO_PACOTE, TROCA_DO_SLOT_MS } from "../data/destinos.ts";
+import { CAIXAS_POR_SEMANA, ESSENCIAS_POR_ESCOLHA, PRECO_DA_CAIXA } from "../data/dotes.ts";
+import { desenharOQueAOnyraCompra, type ItemDaOnyra } from "../ui/loja-paga-imagem.ts";
 import { contaAgora, destinoDe } from "./destino.ts";
 import { caixasNaSemana } from "./dotes.ts";
 import { ativarImpulso, impulsoAte } from "./impulsos.ts";
@@ -323,48 +324,49 @@ async function comFolheto(f: Folheto, alt: string, filhos: readonly Filho[], rec
   ], { anexos: [webp(png, "premium.webp")], efemera: true, modulo: "premium" });
 }
 
-/** 💎 A central: os 6 blocos e o que cada um tem de importante para ESTA pessoa. */
+/**
+ * 🛍️ TUDO o que a Onyra compra, com o que cada coisa faz: a MESMA lista (e a mesma imagem) no painel do 💎・loja-premium e na
+ * central do /premium (pedido do dono, 01/12/2026: "não deixar 2 versões da mesma tela"). Com `u`, a etiqueta de cada item diz o
+ * que vale para a pessoa (vale, comprado, fechado). Na ordem dos botões da central. Coisa nova paga com Onyra entra AQUI.
+ */
+export function itensDaOnyra(u?: string): ItemDaOnyra[] {
+  const p = u ? PREMIUM.pegar(u) : undefined;
+  const f = u ? FICHAS.pegar(u) : undefined;
+  const vale = (k: string) => (p?.vales?.[k] ? { emoji: "🎁", texto: `vale (${p.vales[k]})` } : undefined);
+  const racaFechada = u && f && nivelDe(progressoDe(u).xp).nivel > NIVEL_MAX_DA_RACA ? { emoji: "🔒", texto: `só até o nível ${NIVEL_MAX_DA_RACA}` } : undefined;
+  const caixas = u && f ? caixasNaSemana(u) : 0;
+  const produto = (k: Produto): ItemDaOnyra => ({
+    emoji: PRODUTOS[k].emoji, nome: PRODUTOS[k].nome, preco: PRODUTOS[k].preco, efeito: `${PRODUTOS[k].texto}.`,
+    etiqueta: (ehRaca(k) ? racaFechada : undefined) ?? vale(k),
+  });
+  return [
+    produto("raca"), produto("raca_premium"), produto("potencial"), produto("atributo"),
+    { emoji: "🌠", nome: "Roll de Destino", preco: PRECO_DO_ROLL, efeito: `Sorteia um dos ${DESTINOS.length} Destinos (o poder grande do personagem, um ativo por vez). Pity: Raro garantido a cada ${RARIDADES.raro.pity?.garantia ?? 10}. Você escolhe: o novo ou o atual.` },
+    { emoji: "🔮", nome: `${ROLLS_NO_PACOTE} rolls de Destino`, preco: PRECO_DO_PACOTE, efeito: `${ROLLS_NO_PACOTE} sorteios de uma vez, ${n(PRECO_DO_ROLL * ROLLS_NO_PACOTE - PRECO_DO_PACOTE)} mais barato que um por um. Você fica com um dos ${ROLLS_NO_PACOTE} ou mantém o atual.` },
+    {
+      emoji: "🗄️", nome: "Slot de Destino", preco: PRECO_DO_SLOT, efeito: `Compra única, fica na conta (a troca de personagem não tira). Guarda um 2º Destino sem efeito para trocar com o ativo, 1 vez a cada ${TROCA_DO_SLOT_MS / 3_600_000} h.`,
+      etiqueta: u && contaAgora(u).slot ? { emoji: "✅", texto: "comprado" } : undefined,
+    },
+    {
+      emoji: "🧩", nome: "Caixa de Dotes", preco: PRECO_DA_CAIXA, efeito: `Sorteia 1 Dote (talento) para a sua coleção, até ${CAIXAS_POR_SEMANA} por semana. Repetido vira Essência; ${ESSENCIAS_POR_ESCOLHA} Essências = você escolhe um Dote.`,
+      etiqueta: caixas >= CAIXAS_POR_SEMANA ? { emoji: "📅", texto: `${caixas}/${CAIXAS_POR_SEMANA} na semana` } : undefined,
+    },
+    ...Object.entries(ITENS_DA_LOJA).flatMap(([id, preco]) => {
+      const it = itemPorId(id);
+      return it ? [{ emoji: it.emoji, nome: it.nome, preco, efeito: `${it.efeito}.`, etiqueta: vale(id) }] : [];
+    }),
+  ];
+}
+
+/** 💎 A central: o "O que a Onyra compra" (a MESMA imagem do painel da loja) com o personagem, os vales e a Onyra em cima. */
 async function telaCentral(u: string, recado?: { tipo: TipoAviso; frase: string }): Promise<Payload> {
   const f = FICHAS.pegar(u);
   const p = PREMIUM.pegar(u) ?? { gemas: 0 };
   const raca = racaPorChave(f?.raca);
   const nivel = nivelDe(progressoDe(u).xp).nivel;
   const vales = Object.values(p.vales ?? {}).reduce((s: number, x) => s + (x ?? 0), 0);
-  const dest = f ? destinoDe(u) : null;
-  const caixas = f ? caixasNaSemana(u) : 0;
-  const naMochila = (id: string) => { const it = itemPorId(id); const x = it ? acharItem(mochilaDe(u), it.nome) : null; return x?.qtd ?? 0; };
-  const valeDe = (k: string) => (p.vales?.[k] ? `vale (${p.vales[k]})` : undefined);
-  const f_: Folheto = {
-    emoji: "💎", titulo: "Premium", sub: f ? `${f.nome} ・ ${raca?.emoji ?? ""} ${raca?.nome ?? ""} ・ nível ${nivel}` : "os rolls são do personagem: primeiro, a ficha aprovada",
-    chips: [...(vales ? [{ emoji: "🎁", texto: `${vales} vale(s)` }] : []), { emoji: "💎", texto: ONYRA(p.gemas) }],
-    colunas: 3,
-    caixas: [
-      { emoji: "🧬", titulo: "Raça", cor: "#B48CFF", linhas: [
-        { emoji: PRODUTOS.raca.emoji, texto: PRODUTOS.raca.nome, destaque: valeDe("raca") ?? ONYRA(PRODUTOS.raca.preco) },
-        { emoji: PRODUTOS.raca_premium.emoji, texto: PRODUTOS.raca_premium.nome, destaque: valeDe("raca_premium") ?? ONYRA(PRODUTOS.raca_premium.preco) },
-      ], nota: f && nivel > NIVEL_MAX_DA_RACA ? `Fechado: a raça só troca até o nível ${NIVEL_MAX_DA_RACA}.` : `Raça nova e o potencial dela; até o nível ${NIVEL_MAX_DA_RACA}.` },
-      { emoji: "🎲", titulo: "Potencial", cor: "#7FB8FF", linhas: [
-        { emoji: PRODUTOS.potencial.emoji, texto: "Os 4 atributos", destaque: valeDe("potencial") ?? ONYRA(PRODUTOS.potencial.preco) },
-        { emoji: PRODUTOS.atributo.emoji, texto: "Um à sua escolha", destaque: valeDe("atributo") ?? ONYRA(PRODUTOS.atributo.preco) },
-      ], nota: f ? `O seu potencial soma ${somaDe(f.potencial)}.` : "O máximo de cada atributo." },
-      { emoji: "🌠", titulo: "Destinos", cor: "#FFC46E", linhas: [
-        { emoji: "🔮", texto: "1 roll", destaque: ONYRA(PRECO_DO_ROLL) },
-        { emoji: "🔮", texto: `${ROLLS_NO_PACOTE} rolls`, destaque: ONYRA(PRECO_DO_PACOTE) },
-        { emoji: "🗄️", texto: "Slot de Destino", destaque: contaAgora(u).slot ? "comprado" : ONYRA(PRECO_DO_SLOT) },
-      ], nota: dest ? `Seu Destino: ${dest.nome}.` : "O poder grande do personagem." },
-      { emoji: "🧩", titulo: "Dotes", cor: "#8FE3B0", linhas: [
-        { emoji: "🎁", texto: "Caixa de Dotes", destaque: ONYRA(PRECO_DA_CAIXA) },
-      ], nota: f ? `${caixas} de ${CAIXAS_POR_SEMANA} caixas nesta semana.` : `Até ${CAIXAS_POR_SEMANA} caixas por semana.` },
-      { emoji: "🎫", titulo: "Bilhetes 2×", cor: "#FF8FB8", linhas: Object.entries(ITENS_DA_LOJA).map(([id, preco]) => ({
-        emoji: itemPorId(id)?.emoji, texto: itemPorId(id)?.nome.replace("Bilhete ", "") ?? id, destaque: valeDe(id) ?? ONYRA(preco),
-      })), nota: f ? `${HORAS_DO_BILHETE} h cada ・ na mochila: ${Object.keys(ITENS_DA_LOJA).reduce((s, id) => s + naMochila(id), 0)}.` : `${HORAS_DO_BILHETE} h cada, você ativa quando quiser.` },
-      { emoji: "💳", titulo: "Comprar Onyra", cor: "#A996E0", linhas: [
-        { emoji: "⚡", texto: "Pix na hora, cai sozinho" },
-        { emoji: "🎁", texto: "Pacote Inicial", destaque: jaComprouInicial(u) ? "já levou" : PACOTE_INICIAL.preco },
-      ], nota: "Também: missões, conquistas e boost." },
-    ],
-  };
-  return comFolheto(f_, `Premium: ${n(p.gemas)} Onyra${vales ? `, ${vales} vale(s)` : ""}. Raça, Potencial, Destinos, Dotes, Bilhetes e Comprar Onyra.`, [
+  const itens = itensDaOnyra(u);
+  const botoes = [
     linha(
       botao({ id: "prem:sec:raca", rotulo: "Raça", emoji: "🧬", desativado: !f }),
       botao({ id: "prem:sec:pot", rotulo: "Potencial", emoji: "🎲", desativado: !f }),
@@ -376,7 +378,25 @@ async function telaCentral(u: string, recado?: { tipo: TipoAviso; frase: string 
       botao({ id: "prem:loja", rotulo: "Comprar Onyra", emoji: "💳", estilo: ButtonStyle.Success }),
       botaoDoGuia("premium", "prem:inicio"),
     ),
-  ], recado);
+  ];
+  const alt = `Premium: ${n(p.gemas)} Onyra${vales ? `, ${vales} vale(s)` : ""}. ${itens.map((x) => `${x.nome} (${x.etiqueta?.texto ?? `${n(x.preco)} Onyra`})`).join(", ")}.`;
+  try {
+    const png = await desenharOQueAOnyraCompra(itens, {
+      emoji: "💎", titulo: "Premium",
+      sub: f ? `${f.nome} ・ ${raca?.nome ?? ""} ・ nível ${nivel} ・ os botões abrem cada um` : "os rolls são do personagem: primeiro, a ficha aprovada",
+      chips: [...(vales ? [{ emoji: "🎁", texto: `${vales} vale(s)` }] : []), { emoji: "💎", texto: ONYRA(p.gemas) }],
+    });
+    return cartao("personagens", [imagem("attachment://premium.webp", alt.slice(0, 1000)), recado ? aviso(recado.tipo, recado.frase) : null, ...botoes],
+      { anexos: [webp(png, "premium.webp")], efemera: true, modulo: "premium" });
+  } catch (e) {
+    console.error("Premium (central):", e);
+    return cartao("personagens", [
+      texto(`💎 **Premium** ・ ${ONYRA(p.gemas)}${vales ? ` ・ 🎁 ${vales} vale(s)` : ""}`),
+      recado ? aviso(recado.tipo, recado.frase) : null,
+      texto(itens.map((x) => `${x.emoji} **${x.nome}** ・ ${x.etiqueta?.texto ?? ONYRA(x.preco)}`).join("\n")),
+      ...botoes,
+    ], { efemera: true, modulo: "premium" });
+  }
 }
 
 /** Uma seção (Raça, Potencial ou Bilhetes), com o 🔁 Girar de novo na frente quando a pessoa acabou de rolar/comprar. */
