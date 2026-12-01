@@ -96,6 +96,22 @@ test("boosts: cada aviso soma um; parar de impulsionar zera os ativos e guarda o
   assert.equal(parou.desde, null);
 });
 
+test("boosts com o bot desligado: o aviso perdido conta uma vez só, e o de uma sequência antiga não conta", async () => {
+  const B = await import("../src/sistemas/boosts.ts");
+  const H = 3_600_000;
+  const novo = { ativos: 0, total: 0, desde: null };
+  assert.ok(B.avisoNovo(novo, 10 * H, 10 * H), "1º boost perdido conta");
+  assert.ok(!B.avisoNovo(novo, 2 * H, 10 * H), "aviso de antes da sequência de agora não conta");
+  const contado = B.contarBoost("ivo", 11 * H, 10 * H);
+  assert.equal(contado.vistoAte, 10 * H);
+  assert.ok(!B.avisoNovo(contado, 10 * H, 10 * H), "o mesmo aviso não conta duas vezes");
+  assert.ok(B.avisoNovo(contado, 12 * H, 10 * H), "o 2º boost, mais novo, conta");
+  // Contagem antiga (sem vistoAte): o 1º aviso, quase junto do "desde", já está contado.
+  const antigo = { ativos: 1, total: 1, desde: 10 * H };
+  assert.ok(!B.avisoNovo(antigo, 10 * H + 500, 10 * H));
+  assert.ok(B.avisoNovo(antigo, 12 * H, 10 * H));
+});
+
 test("📚 Arquivo: os dois menus das cartas cobrem todos os Destinos, cada um no limite de 25", async () => {
   const { DESTINOS } = await import("../src/data/destinos.ts");
   const { MENUS_DAS_CARTAS } = await import("../src/sistemas/destino-telas.ts");

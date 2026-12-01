@@ -32,7 +32,7 @@ import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, menu, roda
 import { HORAS_DO_BILHETE, itemPorId } from "../data/itens.ts";
 import { MOCHILAS, acharItem, darDoCatalogo, mochilaDe, semEspaco } from "./mochila.ts";
 import { PACOTE_INICIAL, jaComprouInicial, telaDosPacotes } from "./pagamentos.ts";
-import { boostsQueContam, descontoDosBoosts } from "./boosts.ts";
+import { boostsQueContam, descontoDosBoosts, estaImpulsionando } from "./boosts.ts";
 import { desenharResultadoPremium, type Raridade } from "../ui/premium-imagem.ts";
 import { aplicarPotencial } from "./ficha/analise.ts";
 import { FICHAS, ROLAGENS, caminhoDaImagem } from "./ficha/dados.ts";
@@ -562,8 +562,8 @@ export async function tratarPremium(i: Interaction): Promise<boolean> {
     // de dentro do /premium troca a tela no lugar (pedido do dono, 01/12/2026: navegação sem mensagens repetidas).
     if (i.message.flags.has(MessageFlags.Ephemeral)) await i.deferUpdate();
     else await i.deferReply({ flags: MessageFlags.Ephemeral });
-    const membro = i.inGuild() && i.guild ? await i.guild.members.fetch(u).catch(() => null) : null;
-    await i.editReply(edicao(await telaDosPacotes(u, descontoDosBoosts(boostsQueContam(u, Boolean(membro?.premiumSinceTimestamp))))));
+    const impulsionando = i.inGuild() && i.guild ? await estaImpulsionando(i.guild, u) : false;
+    await i.editReply(edicao(await telaDosPacotes(u, descontoDosBoosts(boostsQueContam(u, impulsionando)))));
     return true;
   }
   if (acao === "item") {

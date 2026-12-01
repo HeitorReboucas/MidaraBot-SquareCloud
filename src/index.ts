@@ -71,7 +71,7 @@ import { tratarMapa } from "./sistemas/mapa.ts";
 import { rotinaDosPagamentos, tratarPagamento } from "./sistemas/pagamentos.ts";
 import { tratarBoost } from "./sistemas/boosts.ts";
 import { rotinaDasVotacoes, tratarVotacao } from "./sistemas/votacao.ts";
-import { aoAvisoDeBoost, aoMudarBooster, contarBoostersAtuais, garantirCanalDeBoosts } from "./sistemas/boosts.ts";
+import { aoAvisoDeBoost, aoMudarBooster, contarBoostersAtuais, garantirCanalDeBoosts, recuperarBoostsPerdidos } from "./sistemas/boosts.ts";
 import { aoEntrar, aoSair } from "./sistemas/entradas.ts";
 import { avisarSubidaDeNivel } from "./sistemas/aviso-de-nivel.ts";
 
@@ -177,7 +177,9 @@ client.once(Events.ClientReady, async (c) => {
   setInterval(rodarMoradias, DEZ_MINUTOS);
   // 🚀 Boosts: o 🚀・boosts recebe os avisos de boost do Discord (se o servidor não tem canal de sistema) e quem já impulsiona é contado.
   await garantirCanalDeBoosts(guild).catch((e) => console.error("Boosts (canal de sistema):", e));
-  void contarBoostersAtuais(guild).catch((e) => console.error("Boosts (contagem):", e));
+  // Primeiro os avisos que chegaram com o bot desligado (com cartão), depois quem impulsiona e ainda não foi contado.
+  void recuperarBoostsPerdidos(guild).catch((e) => console.error("Boosts (recuperar):", e))
+    .then(() => contarBoostersAtuais(guild)).catch((e) => console.error("Boosts (contagem):", e));
   // 💳 Pix da Onyra (Mercado Pago): de minuto em minuto, os abertos pagos são creditados e os vencidos fecham.
   const rodarPagamentos = () => rotinaDosPagamentos(guild).catch((e) => console.error("Pagamentos:", e));
   await rodarPagamentos();

@@ -30,7 +30,7 @@ import { cancelarPix, consultarPagamento, criarPix, mercadoPagoLigado } from "./
 import { PREMIUM, somarVales } from "./onyra.ts";
 import { ITENS_DA_LOJA, PRODUTOS } from "./premium.ts";
 import { itemPorId } from "../data/itens.ts";
-import { boostsQueContam, descontoDosBoosts } from "./boosts.ts";
+import { boostsQueContam, descontoDosBoosts, estaImpulsionando } from "./boosts.ts";
 import { registrar } from "./registro.ts";
 
 /** Os pacotes (pedido do dono: acessível para a maioria e ainda nichado; preços em reais, pagos por Pix). */
@@ -482,8 +482,7 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
   }
   if ((acao === "para" && i.isUserSelectMenu()) || (acao === "mim" && i.isButton())) {
     await i.deferUpdate();
-    const membro = await guild.members.fetch(i.user.id).catch(() => null);
-    const desconto = descontoDosBoosts(boostsQueContam(i.user.id, Boolean(membro?.premiumSinceTimestamp)));
+    const desconto = descontoDosBoosts(boostsQueContam(i.user.id, await estaImpulsionando(guild, i.user.id)));
     if (acao === "mim") return void (await i.editReply(edicao(await telaDosPacotes(i.user.id, desconto)))), true;
     const alvo = i.isUserSelectMenu() ? i.users.first() : undefined;
     const problema = !alvo ? "Escolha alguém." : alvo.bot ? "Bots não usam Onyra." : alvo.id === i.user.id ? "Para você mesmo(a) é o \"Comprar para mim\"." : null;
@@ -502,8 +501,7 @@ export async function tratarPagamento(i: Interaction): Promise<boolean> {
     if (pac.vales && jaComprouInicial(para ?? i.user.id)) return void (await i.reply(erro(para ? "Essa pessoa já tem o Pacote Inicial (é um por pessoa)." : "O Pacote Inicial é uma compra só, e você já levou o seu."))), true;
     await i.deferReply({ flags: MessageFlags.Ephemeral });
     // Desconto de booster (boosts.ts): entra no valor do Pix.
-    const membro = await guild.members.fetch(i.user.id).catch(() => null);
-    const desconto = descontoDosBoosts(boostsQueContam(i.user.id, Boolean(membro?.premiumSinceTimestamp)));
+    const desconto = descontoDosBoosts(boostsQueContam(i.user.id, await estaImpulsionando(guild, i.user.id)));
     const valor = comDesconto(pac.valor, desconto);
     servidorDoBot = guild;
     const onde = canalDosTopicos();

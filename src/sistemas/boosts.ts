@@ -7,6 +7,8 @@
 // avisos de boost (`garantirCanalDeBoosts`); quando a mensagem do Discord chega, o bot posta o cartão e apaga a do Discord. Se
 // alguém tirar o canal de sistema, o bot ainda pega o PRIMEIRO boost (o membro ganha o "impulsionando desde") e o fim de todos.
 // Limite do Discord: ele não avisa quando a pessoa tira SÓ um de vários boosts; a contagem zera quando ela deixa de impulsionar.
+// Bot desligado (pedido do dono, 01/12/2026): ao ligar, `recuperarBoostsPerdidos` relê os últimos avisos do canal de sistema e
+// conta (com cartão) os que chegaram enquanto ele estava fora; `vistoAte` impede contar o mesmo aviso duas vezes.
 
 import { GuildSystemChannelFlags, MessageFlags, MessageType, type Guild, type GuildMember, type Interaction, type Message, type PartialGuildMember } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
@@ -24,6 +26,8 @@ export interface Booster {
   desde: number | null;
   /** Último cartão postado (ms): evita o cartão em dobro quando o aviso do Discord e a mudança do membro chegam juntos. */
   ultimoCartao?: number;
+  /** Hora (ms) do último aviso de boost já contado: aviso com hora até aqui não conta de novo (recuperação ao ligar). */
+  vistoAte?: number;
   /** O dia (Brasília, AAAA-MM-DD) do último resgate da Onyra de booster, e quanto já resgatou no total. */
   resgate?: string;
   resgatado?: number;
@@ -34,10 +38,22 @@ export const boosterDe = (u: string): Booster => BOOSTERS.pegar(u) ?? { ativos: 
 
 const TIPOS_DE_BOOST = new Set<MessageType>([MessageType.GuildBoost, MessageType.GuildBoostTier1, MessageType.GuildBoostTier2, MessageType.GuildBoostTier3]);
 
-/** Soma um boost na conta da pessoa (função pura de dados, para o teste). */
-export function contarBoost(u: string, agora = Date.now()): Booster {
+/** Soma um boost na conta da pessoa (função pura de dados, para o teste). `quando` = a hora do aviso do Discord. */
+export function contarBoost(u: string, agora = Date.now(), quando = agora): Booster {
   const b = boosterDe(u);
-  return BOOSTERS.gravar(u, { ...b, ativos: b.ativos + 1, total: b.total + 1, desde: b.desde ?? agora, ultimoCartao: agora });
+  return BOOSTERS.gravar(u, { ...b, ativos: b.ativos + 1, total: b.total + 1, desde: b.desde ?? quando, ultimoCartao: agora, vistoAte: Math.max(b.vistoAte ?? 0, quando) });
+}
+
+/** Folga entre o "impulsionando desde" do Discord e a hora do aviso dele (chegam quase juntos). */
+const FOLGA_DO_AVISO = 60_000;
+/**
+ * Um aviso de boost (hora `quando`) de quem impulsiona desde `desde` ainda não foi contado? Não conta o que é de antes da
+ * sequência de agora nem o que o bot já viu (`vistoAte`; contagem antiga sem ele: até o último cartão ou o começo, com folga).
+ */
+export function avisoNovo(b: Booster, quando: number, desde: number): boolean {
+  if (quando < desde - FOLGA_DO_AVISO) return false;
+  const visto = b.vistoAte ?? (b.ativos > 0 ? Math.max(b.ultimoCartao ?? 0, b.desde ?? 0) + FOLGA_DO_AVISO : 0);
+  return quando > visto;
 }
 /** A pessoa deixou de impulsionar: os ativos zeram (o total fica). */
 export function pararDeImpulsionar(u: string): Booster {
@@ -70,10 +86,33 @@ export async function aoAvisoDeBoost(m: Message): Promise<boolean> {
   if (!m.guild || !TIPOS_DE_BOOST.has(m.type)) return false;
   const membro = m.member ?? (await m.guild.members.fetch(m.author.id).catch(() => null));
   if (!membro) return true;
-  const b = contarBoost(membro.id);
-  await postarCartao(m.guild, membro, b);
+  const visto = boosterDe(membro.id).vistoAte;
+  if (visto === undefined || m.createdTimestamp > visto) await postarCartao(m.guild, membro, contarBoost(membro.id, Date.now(), m.createdTimestamp));
   if (m.channelId === lerEstado().canais.boosts) await m.delete().catch(() => {});
   return true;
+}
+
+/**
+ * Ao ligar, ANTES de `contarBoostersAtuais`: os avisos de boost que chegaram com o bot desligado (os últimos 100 do canal de
+ * sistema; no 🚀・boosts, os que o bot ainda não trocou pelo cartão) são contados e ganham o cartão, do mais antigo ao mais novo.
+ * Só de quem ainda impulsiona, e só os da sequência de agora.
+ */
+export async function recuperarBoostsPerdidos(guild: Guild): Promise<number> {
+  const canal = guild.systemChannelId ? await guild.channels.fetch(guild.systemChannelId).catch(() => null) : null;
+  if (!canal?.isTextBased()) return 0;
+  const mensagens = await canal.messages.fetch({ limit: 100 }).catch(() => null);
+  if (!mensagens) return 0;
+  const avisos = [...mensagens.values()].filter((m) => TIPOS_DE_BOOST.has(m.type)).sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+  let contados = 0;
+  for (const m of avisos) {
+    const membro = await guild.members.fetch({ user: m.author.id, force: true }).catch(() => null);
+    if (!membro?.premiumSinceTimestamp || !avisoNovo(boosterDe(membro.id), m.createdTimestamp, membro.premiumSinceTimestamp)) continue;
+    await postarCartao(guild, membro, contarBoost(membro.id, Date.now(), m.createdTimestamp));
+    if (m.channelId === lerEstado().canais.boosts) await m.delete().catch(() => {});
+    contados++;
+  }
+  if (contados) console.log(`Boosts: ${contados} aviso(s) de quando o bot estava desligado contado(s).`);
+  return contados;
 }
 
 /** Mudança do membro: começou a impulsionar (sem aviso do Discord em 20 s, conta o 1º) ou parou de vez (zera). */
@@ -111,7 +150,7 @@ export async function contarBoostersAtuais(guild: Guild): Promise<void> {
   if (!membros) return;
   for (const m of membros.values()) {
     const b = boosterDe(m.id);
-    if (m.premiumSinceTimestamp && b.ativos === 0) BOOSTERS.gravar(m.id, { ...b, ativos: 1, total: b.total + 1, desde: m.premiumSinceTimestamp });
+    if (m.premiumSinceTimestamp && b.ativos === 0) BOOSTERS.gravar(m.id, { ...b, ativos: 1, total: b.total + 1, desde: m.premiumSinceTimestamp, vistoAte: m.premiumSinceTimestamp + FOLGA_DO_AVISO });
     else if (!m.premiumSinceTimestamp && b.ativos > 0) pararDeImpulsionar(m.id);
   }
 }
@@ -123,6 +162,12 @@ export async function contarBoostersAtuais(guild: Guild): Promise<void> {
 export const ONYRA_POR_BOOST_POR_DIA = 10;
 export const DESCONTO_POR_BOOST = 5;
 export const BOOSTS_QUE_CONTAM = 2;
+
+/** Está impulsionando AGORA? Pergunta ao Discord (força a busca: o cache pode estar velho). */
+export async function estaImpulsionando(guild: Guild, u: string): Promise<boolean> {
+  const membro = await guild.members.fetch({ user: u, force: true }).catch(() => null);
+  return Boolean(membro?.premiumSinceTimestamp);
+}
 
 /** Quantos boosts valem para as recompensas: só quem está impulsionando agora; a contagem do bot, de 1 até 2. */
 export function boostsQueContam(u: string, impulsionando: boolean): number {
@@ -156,8 +201,7 @@ export async function tratarBoost(i: Interaction): Promise<boolean> {
   const id = "customId" in i ? i.customId : "";
   if (!id.startsWith("boost:") || !i.isButton() || !i.inGuild() || !i.guild) return false;
   await i.deferReply({ flags: MessageFlags.Ephemeral });
-  const membro = await i.guild.members.fetch(i.user.id).catch(() => null);
-  const boosts = boostsQueContam(i.user.id, Boolean(membro?.premiumSinceTimestamp));
+  const boosts = boostsQueContam(i.user.id, await estaImpulsionando(i.guild, i.user.id));
   const recado = id === "boost:resgatar" ? resgatarDoBoost(i.user.id, boosts) : null;
   const n = (x: number) => x.toLocaleString("pt-BR");
   const amanha = Math.floor((Date.parse(`${diaDeBrasilia()}T03:00:00Z`) + 24 * 60 * 60 * 1000) / 1000);
@@ -168,7 +212,7 @@ export async function tratarBoost(i: Interaction): Promise<boolean> {
       `🏷️ **${descontoDosBoosts(boosts)}% de desconto** nos pacotes da 💎 loja (já sai no valor do Pix)`,
       `💜 Total resgatado: 💎 ${n(boosterDe(i.user.id).resgatado ?? 0)}`,
     ].join("\n")
-    : `Você não está impulsionando o servidor agora. Com 1 boost: 💎 ${ONYRA_POR_BOOST_POR_DIA} por dia e ${DESCONTO_POR_BOOST}% de desconto nos pacotes; com ${BOOSTS_QUE_CONTAM}: 💎 ${BOOSTS_QUE_CONTAM * ONYRA_POR_BOOST_POR_DIA} e ${descontoDosBoosts(BOOSTS_QUE_CONTAM)}%.`;
+    : `O Discord diz que você não está impulsionando o servidor agora (se acabou de impulsionar, tente de novo em 1 minuto; se o boost venceu ou foi para outro servidor, confira em Configurações → Nitro). Com 1 boost: 💎 ${ONYRA_POR_BOOST_POR_DIA} por dia e ${DESCONTO_POR_BOOST}% de desconto nos pacotes; com ${BOOSTS_QUE_CONTAM}: 💎 ${BOOSTS_QUE_CONTAM * ONYRA_POR_BOOST_POR_DIA} e ${descontoDosBoosts(BOOSTS_QUE_CONTAM)}%.`;
   await i.editReply(cartao(recado?.ok ? "sucesso" : 0xe4a3e8, [
     recado ? aviso(recado.ok ? "sucesso" : "erro", recado.ok ? `+💎 ${n(recado.onyra)} Onyra! Obrigado por impulsionar ♡` : recado.erro) : null,
     texto(estado),
