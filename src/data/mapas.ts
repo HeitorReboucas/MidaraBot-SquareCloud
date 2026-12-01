@@ -2996,6 +2996,186 @@ export const MAPAS: Record<string, MapaDoCanal> = {
       ",,,,..........,,,p##",
     ],
   },
+  "chocolateria-shirayuki": {
+    canal: "chocolateria-shirayuki",
+    nome: "Chocolateria Shirayuki",
+    emoji: "🍫",
+    interior: true,
+    pintado: true,
+    // Lote 65 (3ª rodada: na 1ª o balcão estava colado na parede de vidro, sem passagem para o funcionário; na 2ª a porta da fábrica
+    // dava na mesa de embalagem): a fábrica em cima, com as prateleiras de insumos na parede (fixas), a temperadeira (D3-F4), a mesa de
+    // aço (H3-K4), o carrinho de resfriar (M2-N3 e M4, tomba) e a mesa de embalagem (O3-R4), o corredor da fábrica (linha 5) e a parede de
+    // vidro (linha 6) com a porta da equipe em O6; o corredor do funcionário atrás do balcão (linha 7), a vitrine de chocolates (E8-G8,
+    // racha; o resto da vitrine e o balcão do caixa ficam), a estante de caixas de presente na parede da esquerda (B7-C9, cai), a mesa
+    // redonda (I10-J10, fica) com a torre de presentes (I9-J9, desaba), o balcão de chocolate quente na parede da direita com as 3
+    // banquetas (Q8, R8, R9, tombam), a porta de vidro (J11-K11), a calçada com o banco virado para a rua (O12-P12, racha; ele fecha a calçada estreita, então o
+    // trecho depois dele, Q12-T12, fica fechado) e a neve.
+    planta: [
+      "####################",
+      "############O#######",
+      "#..###.####.oO####.#",
+      "#..###.####.O.####.#",
+      "#..................#",
+      "##############.#####",
+      "#EE...............##",
+      "#eE.OoO########.cc##",
+      "#EE.....oO.......c##",
+      "#.......##........##",
+      "#########..#########",
+      ",.............bB####",
+    ],
+  },
+  "pet-shop-nekomimi": {
+    canal: "pet-shop-nekomimi",
+    nome: "Pet Shop Nekomimi",
+    emoji: "🐈",
+    interior: true,
+    pintado: true,
+    // Lote 65 (2ª rodada: na 1ª o canto da tosa era raso demais e o portão dava direto na banheira): as baias de vidro na parede
+    // da esquerda (B2-D9, fixas, com os gatinhos e o shiba), o canto da tosa atrás da mureta (mesa de tosa, banheira, o secador
+    // no pedestal K3, tomba, e a estante de toalhas na parede; o corredor da tosa na linha 4 e o portão em J5), a pirâmide de
+    // caminhas (G6-I6, desaba), a arara de roupinhas (K6-M6, tomba), as 2 estantes de ração no meio (a da esquerda, F7-H8, cai; a
+    // outra fica), a árvore de gato no canto (Q2-Q4 e P3-P4, tomba), o canto em O5 onde a mureta acaba (passagem para o caixa), o balcão com o caixa de costas para o cliente e o gato dormindo (P6-Q9;
+    // o funcionário passa pela coluna R), a estante de roupinhas na parede da direita (S, fixa), a porta (K10-K11) e a calçada.
+    planta: [
+      "####################",
+      "################O###",
+      "#######.##o####Oo.##",
+      "#####.........#OO.##",
+      "#########.####....##",
+      "####..OoO.OoO..##.##",
+      "####.EeE..###..##..#",
+      "####.EEE..###..##..#",
+      "####...........##..#",
+      "##########.#########",
+      "##########.#########",
+      "....................",
+    ],
+  },
+  "zoológico-maruyama": {
+    canal: "zoológico-maruyama",
+    nome: "Zoológico Maruyama",
+    emoji: "🦒",
+    interior: false,
+    pintado: true,
+    luzes: {
+      I5: { cabeca: [668,258], pe: [670,420] },
+      M10: { cabeca: [993,562], pe: [993,758] },
+      M5: { cabeca: [1008,330], pe: [1008,430] },
+    },
+    // Lote 65: o recinto dos pinguins em cima à esquerda (rochas, lago, o vidro com o corrimão; fixo) e o do urso-polar à direita
+    // (fosso, mureta), a ilha de neve com as árvores, o poste (I5), a cerca de madeira, a lixeira (L5, cai) e a máquina de bebidas
+    // (M4-M5, racha), o caminho que entra pela esquerda (A6-A7) e sai pela direita (T5) e o que desce (I11-J12), os 3 bancos virados
+    // para o caminho (F5-G5, O5-P5, N7-O7, racham), o quiosque de lanches aberto para o caminho (B7-F9, duas metades que desabam), a
+    // lixeira do quiosque (B10, cai), o mapa de cores (J9-K10, tomba) na ilha com o outro poste (M10), a girafa atrás da cerca alta
+    // (P-T, fixa), e a neve (difícil) e as árvores (#) em volta.
+    planta: [
+      "####################",
+      "####################",
+      "####################",
+      "############M#######",
+      "#####bB.p##xm#Bb....",
+      ",.......,,,......###",
+      ".SSSS#.......bB#####",
+      "#SsSsS#....#...#####",
+      "#SSSSS...Oo#...#####",
+      ",xX.....,OOOp..,####",
+      ",.,,,#,,...,,.,,####",
+      "#,##,#,#..##########",
+    ],
+  },
+  "lago-shikotsu": {
+    canal: "lago-shikotsu",
+    nome: "Lago Shikotsu",
+    emoji: "🏞️",
+    interior: false,
+    pintado: true,
+    luzes: {
+      F7: { cabeca: [440,468], pe: [425,552] },
+      R8: { cabeca: [1420,430], pe: [1420,585] },
+    },
+    // Lote 65 (2ª rodada: na 1ª a casinha de aluguel estava em cima do começo do píer e os bancos davam as costas para o lago): o
+    // lago (água) com as pedrinhas da beira (difícil), o píer de 2 casas (J2-K8, ponte) com os 3 pedalinhos de cisne na água (o
+    // azul, H3-I4, racha; os outros ficam na água), a casinha de aluguel ao lado do píer (G6-H7, fixa) com o balcão virado para o
+    // acampamento, as 2 barracas (B7-C8 e D6-D7, desabam; entre a verde e o lampião, E6-E7, passa-se para a beira), a fogueira (D8, fixa; a borda
+    // de pedras em E8 e os troncos, difícil), a mesa de camping
+    // (G8, racha) com as 2 cadeiras (F8, H8, tombam), o lampião no poste (F7, tomba), o caminho de cascalho de lado a lado com o
+    // ramal até o píer, os 2 bancos virados para o lago (N8-O8, P8-Q8, racham), o poste (R8), a lixeira (S8, cai), a neve (difícil)
+    // e as bétulas e os pinheiros nas beiradas (#).
+    planta: [
+      "#~~~~~~~~~~~~~~~~~~#",
+      "#~~~~~~~~==~~~~~~~~#",
+      "#~~~~~~OO==~~~~~~~~#",
+      "#,~~~~~Oo==~~~~~~~~#",
+      "#,,,,~~~~==~~~~~~~,#",
+      "##,S,,##,==~~~~,,,,#",
+      "#SSs,l###==#,,,,,,,,",
+      ",sS#,cdc,==,,bBBbpx,",
+      ",..,,...,...........",
+      "............,,,,,###",
+      "#,##,,##,,,,##,#,###",
+      "####,###,,,###,#,,##",
+    ],
+  },
+  "academia-polaris": {
+    canal: "academia-polaris",
+    nome: "Academia Polaris",
+    emoji: "🏋️",
+    interior: true,
+    pintado: true,
+    // Lote 65 (3ª rodada: na 1ª a recepção dava as costas para a sala e o banco olhava para a parede; na 2ª o banco virou um sofá
+    // olhando para a parede): a janela com a cidade nevada em cima, as 4 esteiras viradas para ela (G3-M4, fixas), a área de pesos
+    // no tapete de borracha (o suporte de halteres na parede, B4-B6, cai; o rack de barra D3-E4 e os 2 bancos de supino, fixos), as
+    // 2 bicicletas (H6-H8, J6-J8, tombam) e o remo (L6-L8, fixo), o rack de bolas e colchonetes (O3-P5, tomba), o canto de dança com
+    // o espelho e a barra na parede da direita e a caixa de som no tripé (S3, tomba), a recepção paralela à parede da esquerda (C8-C11)
+    // com o funcionário e a cadeira entre ela e a parede (coluna B, entrando por cima) e o monitor de costas para o cliente, o
+    // bebedouro (D10-D11, tomba), o banco virado para a sala (F11-I11, difícil) e a porta de vidro com o saguão dos armários (L10-O12).
+    planta: [
+      "####################",
+      "##################O#",
+      "##.##.#######.OO..o#",
+      "#O.##.#######.oO...#",
+      "#o.##.........OO...#",
+      "#O.....O.O.#.......#",
+      "#..##..o.o.#.......#",
+      "#.#....O.O.#........",
+      "#.#.................",
+      "#.#o........###.....",
+      "#.#O.,,,,...........",
+      "###########....#####",
+    ],
+  },
+  "mirante-moiwa": {
+    canal: "mirante-moiwa",
+    nome: "Mirante do Monte Moiwa",
+    emoji: "🌌",
+    interior: false,
+    pintado: true,
+    luzes: {
+      E5: { cabeca: [392,205], pe: [392,345] },
+      S7: { cabeca: [1475,395], pe: [1475,545] },
+    },
+    // Lote 65: o deque de madeira e pedra do mirante, a estação do teleférico à direita com a cabine dentro (fixa; entra-se pela
+    // porta larga P5-S5), o quiosque de café aberto para o deque (J3-L4, desaba), a lixeira (I4, cai), o caminho de pedra que vem
+    // da cerca (D3-E4), os 2 postes (E5, S7), o sino da felicidade no arco (G6-I6, fixo) sobre o tablado redondo com degraus
+    // (G7-I7, difícil), o corrimão dos cadeados (J6-L7, entorta), os 3 bancos de costas para a estação e virados para a cidade
+    // (D8-E9, J8-K9, O8-P9, racham), as 2 lunetas no corrimão olhando a cidade (F9-F10, N9-N10, tombam), o corrimão de vidro na
+    // beira (fixo) com a cidade nevada lá embaixo, e a neve, as pedras e os pinheiros à esquerda (difícil e #).
+    planta: [
+      "####################",
+      "#####,##,###########",
+      "###..,,,,SSS########",
+      "##,.....xSsS####.###",
+      "###,p..............#",
+      "###,..###OoO........",
+      "##,...,,,OOO......p.",
+      "#,.BB....BB...Bb...#",
+      "##.bBO...bB..O....##",
+      "#####oO......o.#####",
+      "####################",
+      "####################",
+    ],
+  },
 };
 
 /** "A1" ... "T12". */
