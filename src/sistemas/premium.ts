@@ -167,8 +167,7 @@ export function decidir(u: string, ficarComNovo: boolean): Resultado<{ ficha?: F
     const { pendente, ...resto } = p;
     PREMIUM.gravar(u, resto);
     const f = FICHAS.pegar(u);
-    if (!ficarComNovo) return { ok: true as const };
-    // O roll é de UM personagem e a raça só até o nível 10: senão não se aplica e a Onyra volta.
+    // O roll é de UM personagem e a raça só até o nível 10: senão não se aplica e a Onyra volta (nos dois botões).
     const outro = !f || (pendente.ficha !== undefined && pendente.ficha !== f.aprovadaEm) || (pendente.racaDe !== undefined && pendente.racaDe !== f.raca);
     const passou = !!f && ehRaca(pendente.tipo) && nivelDe(progressoDe(u).xp).nivel > NIVEL_MAX_DA_RACA;
     if (outro || passou) {
@@ -180,6 +179,7 @@ export function decidir(u: string, ficarComNovo: boolean): Resultado<{ ficha?: F
       PREMIUM.gravar(u, { ...resto, gemas: resto.gemas + preco, gastas: Math.max(0, (resto.gastas ?? 0) - preco) });
       return { ok: true as const, devolvido: `${outro ? "Esse roll era de outro personagem" : `A raça só troca até o nível ${NIVEL_MAX_DA_RACA}`}: não foi aplicado e os 💎 ${preco} voltaram.` };
     }
+    if (!ficarComNovo) return { ok: true as const };
     if (!f) return { ok: true as const };
     let prog = progressoDe(u);
     let atributos = { ...f.atributos };

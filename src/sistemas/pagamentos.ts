@@ -87,6 +87,8 @@ export interface Pagamento {
   ajudaEm?: number;
   /** O Mercado Pago devolveu o dinheiro depois de creditado (estorno ou contestação): a equipe já foi avisada. */
   estornado?: boolean;
+  /** O Pix foi aprovado depois que o pedido venceu: a equipe já foi avisada para creditar à mão. */
+  pagoDepois?: boolean;
 }
 /** `por` de quem confirmou sozinho: o Pix do Mercado Pago. */
 export const AUTOMATICO = "mercadopago";
@@ -419,7 +421,17 @@ export async function avisoDoMercadoPago(idDoMP: string): Promise<void> {
   const guild = servidorDoBot;
   if (!guild || !/^\d{1,20}$/.test(idDoMP)) return;
   const achado = PAGAMENTOS.todos().find(([, p]) => p.mp === idDoMP && (p.status === "aberto" || (p.status === "pago" && !p.estornado)));
-  if (achado) await conferirNoMercadoPago(guild, achado[0]);
+  if (achado) return void (await conferirNoMercadoPago(guild, achado[0]));
+  // Pago DEPOIS que o pedido venceu (o relógio do Mercado Pago, ou entre a consulta e o cancelamento): o dinheiro entrou e a
+  // Onyra não. Não credita sozinho (o pedido já foi fechado); avisa a equipe uma vez, para creditar com /admin premium dar.
+  const vencido = PAGAMENTOS.todos().find(([, p]) => p.mp === idDoMP && p.status === "expirado" && !p.pagoDepois);
+  if (!vencido) return;
+  const [topico, p] = vencido;
+  const mp = await consultarPagamento(idDoMP);
+  if (mp.status !== "approved" || (mp.referencia && mp.referencia !== topico)) return;
+  PAGAMENTOS.gravar(topico, { ...p, pagoDepois: true });
+  const log = await canalDoLog(guild);
+  if (log?.isSendable()) await log.send(cartao("aviso", [aviso("aviso", `O Pix de <@${p.usuario}> foi **pago depois de vencer** (${reais(mp.valor)}, Mercado Pago nº ${idDoMP}, tópico <#${topico}>): o pedido estava fechado, então a Onyra **não** caiu. Credite com /admin premium dar (${oQueVem(p)}).`)])).catch(() => {});
 }
 
 /**
