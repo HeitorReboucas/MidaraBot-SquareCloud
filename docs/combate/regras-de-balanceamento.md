@@ -109,6 +109,7 @@ Cada um tem o porquê. O dono aprova, muda ou derruba na entrevista.
 | 01/12/2026 | **A magia escala com Foco ÷ 3; o físico com Ataque ÷ 2 + nível ÷ 4.** Feitiço maior multiplica a BASE, nunca muda o divisor. | Etapa 4. | Todo feitiço e técnica novos. |
 | 01/12/2026 | **PA: 3; 4 no nível 20 se Destreza + Mental de potencial ≥ 12; 5 no nível 40 se ≥ 18.** | Etapa 4. | Turno. |
 | 01/12/2026 | **Travas**: prática/prêmio/ranking só com até 15 níveis de diferença; prêmio 3 lutas/dia contra a mesma pessoa; reação em cadeia até 3 alvos; teto de 20 rodadas (vence a maior % de vida, empate < 5%); assíncrono fecha quando todos agem ou em 12 h (2 turnos perdidos = rendição); vida da luta = vida do corpo; conta de admin não luta PvP; morte só com o sim dos dois na tela do desafio ou em evento. | Etapa 4, abusos testados. | Anti-abuso. |
+| 01/12/2026 | **O preço do mestre particular varia** e **jogadores ensinam jogadores**, na magia e nas artes marciais (detalhes propostos em `regras-do-combate.md` §4.5). | Dono. | Aprendizado, economia. |
 
 ## §E. Especificação aprovada (o que já está desenhado)
 

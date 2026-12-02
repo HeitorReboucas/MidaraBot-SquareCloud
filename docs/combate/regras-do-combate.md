@@ -141,10 +141,35 @@ Reação em cadeia: **no máximo 3 alvos** por reação (`ALVOS_DA_REACAO = 3`).
 | Caminho | Quem | Como | Números (proposta) |
 |---|---|---|---|
 | 🎓 **Faculdade de Magia** (Universidade Seiran) | todos (Humano sem dom: SÓ ela) | como as faculdades de hoje: vestibular, 4 períodos × 8 aulas, prova, diploma | M¥ 5.000 por período (o das faculdades), nível 10; cada período aprovado = 1 degrau numa escola à escolha; diploma = "Graduado(a) em Magia" (`@f` da área nova `magia`) |
-| 🧙 Mestre particular | com dom; ou sem dom e não Humano | NPC no Templo/bairros: paga uma tentativa, espera 3 dias reais | M¥ 2.500 por tentativa; **sem dom falha 40%** (perde o dinheiro e os dias); com dom não falha |
+| 🧙 Mestre particular (NPC) | com dom; ou sem dom e não Humano | NPC no Templo e em bairros de várias cidades: paga uma tentativa, espera 3 dias reais | **preço varia** (§4.5); **sem dom falha 40%** (perde o dinheiro e os dias); com dom não falha |
+| 🧑‍🏫 **Outro jogador** | com dom; ou sem dom e não Humano | aula por RP com quem já tem o degrau (§4.5) | preço que o professor escolhe; sem dom falha **menos** quanto mais alto o professor |
 | 📚 Autodidata | com dom; ou sem dom e não Humano | livros da Livraria (item com mecânica: "Grimório de estudo") e 7 dias reais | M¥ 1.500 o livro; sem dom falha 50% |
 
 O **dom** (raça, Dote, Destino, §E) também dá afinidade em 1 elemento: os feitiços dele custam −1 de mana (mínimo 1).
+
+### 4.5 Ensinar: mestres NPC e jogadores (pedido do dono, 01/12/2026)
+
+**O preço do mestre NPC varia** por dois motivos:
+- **o degrau ensinado**: Aprendiz M¥ 1.500, Iniciado 3.000, Adepto 6.000, Mestre 12.000 (`PRECO_DO_DEGRAU`);
+- **o mestre**: cada mestre (um por cidade, com nome e escola) cobra de 85% a 130% da tabela, sorteado pela semente do id, como o
+  preço das lojas. Quem procura acha mais barato, quem tem pressa paga mais. O MiMap e o guia mostram o preço de cada um.
+
+**Jogador ensina jogador** (magia e artes marciais, a mesma regra):
+- **Quem ensina**: quem tem o degrau da escola **completo** (prática cheia) ensina até esse degrau; a técnica, quem a tem
+  **Dominada**. O degrau Mestre só é ensinado por quem é Mestre há 30 dias.
+- **Preço**: o professor escolhe, entre **50% e 200%** do preço do NPC (`FAIXA_DO_PROFESSOR`). O aluno paga pela conta; **90% vai para o
+  professor e 10% para a reserva** (taxa, sumidouro; o dinheiro só muda de mão pelo `mover`, economia fechada).
+- **A aula é RP**: no `/combate` (ou no `/perfil` do aluno) → 🧑‍🏫 Ensinar; o aluno aceita (e paga ao aceitar); os dois no mesmo
+  lugar, **3 trocas de RP em até 10 min cada** (A, B, A, B, como o encontro: `TROCAS_DO_ENCONTRO`). Completou: o aluno aprende; largou
+  no meio (2 h sem fechar): o dinheiro volta ao aluno.
+- **Falha sem dom** (magia; não Humano): 40% com NPC; com jogador **35% se o professor é Iniciado, 25% Adepto, 15% Mestre**. Falhou:
+  o professor fica com o pagamento (deu a aula), o aluno pode tentar de novo em 3 dias. Humano sem dom continua **só na faculdade**
+  (regra aprovada): nem NPC nem jogador ensinam magia a ele.
+- **Limites**: o professor dá até 3 aulas por dia; o aluno recebe 1 aula de magia e 2 de técnica por dia. Ensinar não dá domínio ao
+  professor (sem farm de prática). Conta de admin não ensina nem aprende por aula paga.
+- **Ganhos do professor**: o dinheiro, a missão `ensinar` e conquistas (Onyra pela tabela). **Aula entre dois jogadores conta como
+  interação** (afinidade +10, fonte `aula`, teto do dia).
+- **Instrutor(a) de dojô** (emprego) é outra coisa: dá aula pelo dojô, com o preço da academia, e ganha o salário (§5.3).
 
 ## 5. Físico
 
@@ -193,10 +218,13 @@ Ataque básico desarmado: base 3. Técnica própria (nível 30): nome e descriç
 ### 5.3 Dojô
 
 - A **🏋️ Academia Polaris** (Sapporo) é o 1º dojô; academias novas entram com a mesma regra. **Mestre NPC** sempre: aula de técnica
-  M¥ 400 (para o caixa da academia), 1 aula = aprende 1 técnica, até 2 aulas por dia. Treino (minigame da academia, Corpo): +3
+  com **preço que varia** pela técnica (1 PA M¥ 300, 2 PA 500, 3 PA 800) e pelo dojô (85% a 130%, semente do id), para o caixa da
+  academia, 1 aula = aprende 1 técnica, até 2 aulas por dia. Treino (minigame da academia, Corpo): +3
   usos na técnica treinada, 1× por dia.
 - **Instrutor(a)** (cargo que já existe na academia, emprego): aula com ele custa 25% menos e ensina 2 técnicas.
-- Estilo principal: escolhe na 1ª aula; trocar custa M¥ 2.000 e zera o domínio das técnicas do estilo antigo para "Aprendida".
+- **Jogador ensina técnica** fora do dojô pela regra de §4.5 (quem tem a técnica Dominada; preço 50-200% do dojô; aula por RP;
+  90% para ele, 10% à reserva). Técnica não falha: aprendeu, tem. O treino por minigame continua só no dojô.
+- Estilo principal: escolhe na 1ª aula (de dojô ou de jogador); trocar custa M¥ 2.000 e zera o domínio das técnicas do estilo antigo para "Aprendida".
 
 ## 6. Equipamento
 
@@ -299,5 +327,5 @@ mostra a luta, nada muda). Coleções no `arquitetura.md` §10; `historico-de-lu
 A do `arquitetura.md` §14 (motor 1 × 1 ao vivo → condições e reações → magia → físico → equipamento → grupo e assíncrono). Cada
 fase com teste do motor puro (as fórmulas daqui) e passa pelo checklist §D.
 
-**Para aprovar nesta etapa:** os números marcados (proposta) — marcos de nível da magia, preços e falha dos caminhos, dojô,
+**Para aprovar nesta etapa:** os números marcados (proposta) — marcos de nível da magia, preços e falha dos caminhos, ensinar (§4.5: faixas, taxa, falha por professor, limites), dojô,
 equipamento e mercado ilegal, afinidade de lutar junto, ranking.
