@@ -767,6 +767,13 @@ O dono mandou implementar o documento **por fases, perguntando cada decisão**. 
   d20 (junto do combate), economia, empregos/atividades, moradia, celulares/MiHub, poderes/combate.
 Lugares de RP (hotel, ruas, casas de bairro) continuam canais de texto; as moradias dos jogadores seguem a regra própria (apartamento tópico, casa canal, mansão fórum).
 
+### 2a. Balanceamento (pedido do dono, 01/12/2026)
+
+**`docs/combate/regras-de-balanceamento.md` manda** em tudo que mexe em poder (combate, magia, artes marciais, equipamento,
+efeitos, mapas, Destinos, Dotes, raças, itens e recompensas): as regras de §A e as decisões aprovadas de §C sempre valem, e toda
+mecânica nova passa pelo checklist de §D antes do código. Regra nova só com o ok do dono, registrada lá antes. O sistema de
+combate está em **entrevista de design** (etapa 1 de 6): nada de implementar antes da aprovação.
+
 ### 2b. Divisórias entre os canais (pedido do dono, 26/11/2026)
 
 Toda categoria fixa tem **divisórias**: canais de TEXTO trancados (`div()` em `estrutura.ts`, `divisoria: true`; o montar herda
