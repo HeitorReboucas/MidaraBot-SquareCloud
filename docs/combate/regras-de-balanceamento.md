@@ -35,11 +35,8 @@ ainda **em entrevista** (não valem até o dono aprovar; aprovado, sobe para §C
 
 Cada um tem o porquê. O dono aprova, muda ou derruba na entrevista.
 
-1. **Dinheiro real não compra vitória em PvP.** Onyra pode comprar aparência, conveniência, sorte em rolls com teto, mas o que
-   decide uma luta entre jogadores deve vir de escolha e jogo. *Por quê:* o Premium já sorteia potencial e Destinos; somado a
-   combate PvP, quem paga ganha luta, e o servidor perde quem não paga.
-2. **Teto de distância entre o mais forte e o novato** (ex.: o nível 50 não vence o nível 10 só por números; no máximo X% de
-   vantagem nos totais). *Por quê:* sem isso o PvP morre para os novos e ninguém novo fica.
+1. ~~Dinheiro real não compra vitória em PvP~~ **RECUSADO pelo dono (01/12/2026): o servidor é P2W de propósito** (ver §C).
+2. ~~Teto de distância entre o mais forte e o novato~~ **RECUSADO pelo dono (01/12/2026): progressão é poder** (ver §C).
 3. **Toda força tem custo ou contra-jogo.** Nenhuma magia, técnica, arma ou efeito sem limite (recurso, tempo, risco, abertura,
    contra-ataque). *Por quê:* pedido do dono ("evitar a magia que faz tudo").
 4. **Magia e corpo a corpo são iguais em força média**, diferentes em forma (alcance × consistência, por exemplo). *Por quê:*
@@ -59,7 +56,17 @@ Cada um tem o porquê. O dono aprova, muda ou derruba na entrevista.
 
 | Data | Decisão | Por quê | Onde vale |
 |---|---|---|---|
-| — | (nenhuma ainda: a entrevista começou em 01/12/2026) | | |
+| 01/12/2026 | **Combate é atividade do dia a dia** (treino, torneio, arena), não só evento raro. | Rodada 1, P1 = B. | Duração de luta curta e repetível. |
+| 01/12/2026 | **Perder = nocaute** na maioria dos casos; **morte só** em PvP com consentimento ou em eventos marcados. | Rodada 1, P2 = B. | Consequências da derrota. |
+| 01/12/2026 | **Turnos ao vivo na arena e assíncronos** (prazo longo) em eventos e guerras. | Rodada 1, P3 = C. | Formato do turno. |
+| 01/12/2026 | **O bot julga tudo** (acerto, dano, efeito); o RP escrito é cor, não número. | Rodada 1, P4 = A (a confirmar: escrito "1A"). | Resolução das ações. |
+| 01/12/2026 | **O servidor é P2W de propósito**: o que é pago (potencial, Destinos, rolls) vale no combate, inclusive PvP; o Premium continua vendendo potencial. | Dono: "deve ser P2W, é o propósito". | Tudo que é pago. |
+| 01/12/2026 | **Progressão é poder**: o nível alto vence o baixo quase sempre (sem teto de diferença). | Rodada 1, P6 = A (a confirmar: escrito "1A"). | PvP entre níveis. |
+| 01/12/2026 | **Magia só para quem estuda ou tem dom**; o resto é físico e tecnologia. | Rodada 1, P7 = C. | Acesso à magia. |
+| 01/12/2026 | **A faculdade é UM dos caminhos** da magia (também mestre, autodidata, organizações). | Rodada 1, P8 = B. | Aprendizado. |
+| 01/12/2026 | **Armas de fogo existem com licença e no crime** (organizações, mercado ilegal). | Rodada 1, P9 = B. | Equipamentos. |
+| 01/12/2026 | **Lutar gasta o corpo** (fome, sede, energia, higiene e vida), como o RP e o trabalho. | Dono. | Custo de lutar. |
+| 01/12/2026 | **Profundidade: um pouco complexo, não extremamente.** | Dono. | Tamanho das regras. |
 
 ## §D. Checklist antes de ir para o código
 
