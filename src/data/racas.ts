@@ -182,7 +182,7 @@ export const RACAS: readonly Raca[] = [
       { nome: "Encanto", emoji: "✨", texto: "+25% na afinidade ganha", efeito: { afinidade: 25 } },
       { nome: "Asas", emoji: "🦋", texto: "Viagens 25% mais rápidas", efeito: { viagem: 25 } },
     ],
-    desvantagem: { nome: "Delicado(a)", emoji: "💤", texto: "Cansa 15% mais rápido (energia)", efeito: { gasto: { energia: 1.15 } } },
+    desvantagem: { nome: "Delicado(a)", emoji: "rp:traco_delicado", texto: "Cansa 15% mais rápido (energia)", efeito: { gasto: { energia: 1.15 } } },
     lore: {
       origem: "Nasceram onde o mundo das fadas encosta no nosso: jardins, rios e noites de festival.",
       noJapao: "Adoram moda, música e redes sociais; dizem que metade dos influencers de Harajuku tem asas escondidas.",
@@ -201,7 +201,7 @@ export const RACAS: readonly Raca[] = [
       { nome: "Instinto", emoji: "🐺", texto: "+4 s por rodada nos minigames de Corpo", efeito: { minigame: { corpo: 4 } } },
       { nome: "Vigor", emoji: "💪", texto: "+15 de vida máxima", efeito: { vida: 15 } },
     ],
-    desvantagem: { nome: "Fome animal", emoji: "🍖", texto: "Fica com fome 15% mais rápido", efeito: { gasto: { fome: 1.15 } } },
+    desvantagem: { nome: "Fome animal", emoji: "rp:traco_fome_animal", texto: "Fica com fome 15% mais rápido", efeito: { gasto: { fome: 1.15 } } },
     lore: {
       origem: "Humanos com o sangue de espíritos animais: raposas, gatos, lobos, coelhos.",
       noJapao: "Ótimos em esportes, entregas e segurança; os cafés de Akihabara disputam os de orelha de gato.",
@@ -235,10 +235,10 @@ export const RACAS: readonly Raca[] = [
     destaque: "Mente e presença acima de todos",
     nota: "Não envelhece depois de adulto.",
     vantagens: [
-      { nome: "Aura serena", emoji: "🕊️", texto: "+5 s por rodada nos minigames de Social", efeito: { minigame: { social: 5 } } },
+      { nome: "Aura serena", emoji: "rp:traco_aura_serena", texto: "+5 s por rodada nos minigames de Social", efeito: { minigame: { social: 5 } } },
       { nome: "Pureza", emoji: "🦢", texto: "A higiene cai 60% mais devagar", efeito: { gasto: { higiene: 0.4 } } },
     ],
-    desvantagem: { nome: "Ingênuo(a)", emoji: "🪙", texto: "Paga 5% mais nas lojas (não sabe barganhar)", efeito: { preco: 5 } },
+    desvantagem: { nome: "Ingênuo(a)", emoji: "rp:traco_ingenuo", texto: "Paga 5% mais nas lojas (não sabe barganhar)", efeito: { preco: 5 } },
     lore: {
       origem: "Desceram dos céus há séculos; alguns por missão, outros por curiosidade, e ficaram.",
       noJapao: "Médicos, conselheiros e cantores; o MiNews adora quando um anjo é flagrado no karaokê.",
@@ -254,7 +254,7 @@ export const RACAS: readonly Raca[] = [
     nota: "Não envelhece depois de adulto.",
     vantagens: [
       { nome: "Força infernal", emoji: "🔥", texto: "+25 de vida máxima", efeito: { vida: 25 } },
-      { nome: "Calor interno", emoji: "♨️", texto: "Cansa 30% mais devagar (energia)", efeito: { gasto: { energia: 0.7 } } },
+      { nome: "Calor interno", emoji: "rp:traco_calor_interno", texto: "Cansa 30% mais devagar (energia)", efeito: { gasto: { energia: 0.7 } } },
     ],
     desvantagem: { nome: "Desconfiança", emoji: "👁️", texto: "−10% na afinidade ganha", efeito: { afinidade: -10 } },
     lore: {

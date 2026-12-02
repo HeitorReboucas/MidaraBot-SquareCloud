@@ -2377,5 +2377,20 @@
   },
   "rp_traco_precisa_de_agua": {
     "id": "1577694290988114111"
+  },
+  "rp_traco_aura_serena": {
+    "id": "1577698215971528834"
+  },
+  "rp_traco_calor_interno": {
+    "id": "1577698243347878079"
+  },
+  "rp_traco_delicado": {
+    "id": "1577698271227551866"
+  },
+  "rp_traco_fome_animal": {
+    "id": "1577698300050538546"
+  },
+  "rp_traco_ingenuo": {
+    "id": "1577698331075809340"
   }
 }
