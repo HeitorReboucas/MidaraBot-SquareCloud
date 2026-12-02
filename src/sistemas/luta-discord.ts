@@ -4,7 +4,7 @@
 //
 // IDs: cmb:aceitar|recusar|cancelar:<desafio> ・ cmb:j:<luta> (abre o painel) ・ cmb:m:<luta>:<lado>:<0|1 avançar> ・
 // cmb:t:<luta>:<0|1> (liga o 🏃) ・ cmb:a|d|f:<luta> (atacar, defender, passar) ・ cmb:p:<luta> (menu da postura) ・
-// cmb:r|rr:<luta> (render-se e confirmar).
+// cmb:r|rr:<luta> (render-se e confirmar) ・ cmb:le|so:<luta> (levantar, soltar-se).
 
 import { randomUUID } from "node:crypto";
 import {
@@ -34,7 +34,8 @@ import {
   type Acao, type Ficha1, type Luta, type Postura,
 } from "./luta.ts";
 import { chaveDoCanal, POSICOES } from "./mapa.ts";
-import { ferirAgora, gastarAgora, necessidadesDe, vidaDe, vidaMaximaDe } from "./necessidades.ts";
+import { energiaDe, ferirAgora, gastarAgora, necessidadesDe, vidaDe, vidaMaximaDe } from "./necessidades.ts";
+import { iconesDe, tem } from "./luta-efeitos.ts";
 import { estaNaCidade } from "./viagem.ts";
 
 // ---------------- Dados ----------------
@@ -80,9 +81,13 @@ function fichaDeLuta(u: string): Ficha1 {
   const s = Object.fromEntries(statusDeCombate(u).map((v) => [v.chave, v.total])) as unknown as Ficha1["status"];
   const nivel = nivelDoPersonagem(u);
   const max = vidaMaximaDe(u);
+  const n = necessidadesDe(u);
   return {
     u, nome: f.nome, nivel, status: s, postura: "esquivar",
-    vida: vidaDe(necessidadesDe(u), max), vidaMax: max,
+    atributos: { corpo: atributoDe(u, "corpo"), destreza: atributoDe(u, "destreza"), mental: atributoDe(u, "mental"), social: atributoDe(u, "social") },
+    // 😮‍💨 O corpo sem energia entra Exausto (−1 PA) a luta toda.
+    ...(energiaDe(n) <= 0 ? { cond: { exausto: { turnos: null, pilhas: 1 } } } : {}),
+    vida: vidaDe(n, max), vidaMax: max,
     manaMax: manaMaxima(atributoDe(u, "mental"), nivel),
     paMax: paPorTurno(nivel, f.potencial.destreza + f.potencial.mental),
   };
@@ -116,7 +121,7 @@ async function telaDaArena(guild: Guild | null, l: Luta): Promise<Payload> {
   const m = MAPAS[onde.lugar.slug]!;
   const anexo = await imagemDaArena(guild, l, m, onde.cidade.nome, COR.combate);
   const linhas = l.lutadores.map((x) =>
-    `**${x.nome}** (<@${x.u}>) ・ 📍 ${CASA(x)}\n-# ❤️ ${barra(x.vida / x.vidaMax)} ${Math.ceil(x.vida)}/${x.vidaMax} ・ 💧 ${x.mana}/${x.manaMax} ・ ${POSTURAS[x.postura].emoji} ${POSTURAS[x.postura].nome}${x.defendendo ? " ・ 🛡️ defendendo" : ""}`);
+    `**${x.nome}** (<@${x.u}>) ・ 📍 ${CASA(x)}\n-# ❤️ ${barra(x.vida / x.vidaMax)} ${Math.ceil(x.vida)}/${x.vidaMax} ・ 💧 ${x.mana}/${x.manaMax} ・ ${POSTURAS[x.postura].emoji} ${POSTURAS[x.postura].nome}${x.defendendo ? " ・ 🛡️ defendendo" : ""}${iconesDe(x) ? ` ・ ${iconesDe(x)}` : ""}`);
   const vez = daVez(l);
   const estado = l.fim
     ? `## 🏁 Fim da luta\n${l.fim.vencedor === null ? "🤝 **Empate**" : `🏆 **${l.lutadores.find((x) => x.lado === l.fim!.vencedor)!.nome}** venceu`} por ${MOTIVOS[l.fim.motivo]}.`
@@ -151,7 +156,7 @@ function telaDoPainel(l: Luta, u: string, avancar = false, recado: string | null
     texto([
       recado,
       minhaVez
-        ? `## 🎮 Sua vez ・ ${eu.pa} PA\n-# ❤️ ${Math.ceil(eu.vida)}/${eu.vidaMax} ・ 💧 ${eu.mana}/${eu.manaMax} ・ 📍 ${CASA(eu)}${alvo ? ` ・ 🎯 ${alvo.nome} em ${CASA(alvo)} (${distancia(eu, alvo)} casa${distancia(eu, alvo) === 1 ? "" : "s"})` : ""}`
+        ? `## 🎮 Sua vez ・ ${eu.pa} PA\n-# ❤️ ${Math.ceil(eu.vida)}/${eu.vidaMax} ・ 💧 ${eu.mana}/${eu.manaMax} ・ 📍 ${CASA(eu)}${iconesDe(eu) ? ` ・ ${iconesDe(eu)}` : ""}${alvo ? ` ・ 🎯 ${alvo.nome} em ${CASA(alvo)} (${distancia(eu, alvo)} casa${distancia(eu, alvo) === 1 ? "" : "s"})` : ""}`
         : `## ⏳ Vez de ${daVez(l).nome}\n-# Daqui você só escolhe a postura de reação ou se rende. 🔄 atualiza.`,
       minhaVez ? `-# 🚶 andar: 1 PA a casa (difícil e água: 2) ・ 🏃 avançar: ${avancar ? "**LIGADO**, as setas andam 2 casas por 1 PA" : "2 casas por 1 PA, uma vez por turno"}` : null,
     ].filter(Boolean).join("\n")),
@@ -163,6 +168,10 @@ function telaDoPainel(l: Luta, u: string, avancar = false, recado: string | null
       botao({ id: `cmb:d:${l.id}`, rotulo: `Defender (${DEFENDER.pa} PA)`, emoji: "🛡️", desativado: sem(DEFENDER.pa) || eu.defendendo }),
       botao({ id: `cmb:f:${l.id}`, rotulo: "Passar a vez", emoji: "⏭️", desativado: !minhaVez }),
     ),
+    ...(tem(eu, "derrubado") || tem(eu, "agarrado") ? [linha(
+      ...(tem(eu, "derrubado") ? [botao({ id: `cmb:le:${l.id}`, rotulo: "Levantar (1 PA)", emoji: "⬆️", desativado: sem(1) })] : []),
+      ...(tem(eu, "agarrado") ? [botao({ id: `cmb:so:${l.id}`, rotulo: "Soltar-se (1 PA)", emoji: "🤼", desativado: sem(1) })] : []),
+    )] : []),
     menu(`cmb:p:${l.id}`, "Postura de reação", (Object.keys(POSTURAS) as Postura[]).map((p) => ({
       valor: p, rotulo: POSTURAS[p].nome, emoji: POSTURAS[p].emoji, descricao: POSTURAS[p].como.slice(0, 100), padrao: eu.postura === p,
     }))),
@@ -327,6 +336,8 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
   } else if (acao === "d") feito = { tipo: "defender" };
   else if (acao === "f") feito = { tipo: "fim" };
   else if (acao === "rr") feito = { tipo: "render" };
+  else if (acao === "le") feito = { tipo: "levantar" };
+  else if (acao === "so") feito = { tipo: "soltar" };
   else if (acao === "p" && i.isStringSelectMenu()) feito = { tipo: "postura", postura: i.values[0] as Postura };
 
   if (!feito) { await i.update(edicao(telaDoPainel(l, u, avancar))); return true; }

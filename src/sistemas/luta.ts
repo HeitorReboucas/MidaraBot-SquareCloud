@@ -1,13 +1,20 @@
 // ⚔️ O MOTOR da luta (etapa 6, fase 1: docs/combate/regras-do-combate.md §2 e §3). Puro: recebe a luta, a planta do mapa e o
 // dado, devolve a luta nova e o que aconteceu. Não lê banco nem Discord (isso é o luta-discord.ts), então o teste roda sem nada.
 // Fase 1: 1 contra 1, desarmado, ao vivo: andar, 🏃 avançar, 👊 ataque básico, 🛡️ defender, postura de reação, render-se,
-// prazo perdido, nocaute e o teto de rodadas. Técnicas, feitiços, condições e grupo entram nas fases seguintes.
+// prazo perdido, nocaute e o teto de rodadas. Fase 2: condições e reações elementais (luta-efeitos.ts), ⬆️ levantar e
+// 🤼 soltar-se. Técnicas, feitiços, equipamento e grupo entram nas fases seguintes.
 
 import {
   ATAQUE_BASICO, AVANCAR, BLOQUEIO_REDUZ, CONTRA_ATAQUE_ACERTO, CRITICO, DEFENDER, EMPATE_ABAIXO_DE, MANA_POR_TURNO, PA_POR_CASA,
   RODADAS_MAXIMAS, TURNOS_PERDIDOS_PARA_RENDER, danoFisico, rolagem,
 } from "../data/combate.ts";
+import { CHANCE_DE_CONFUSAO, type Condicao, type Elemento } from "../data/condicoes.ts";
 import { COLUNAS, LINHAS, casasDo, objetoDe, type MapaDoCanal } from "../data/mapas.ts";
+import type { ChaveAtributo } from "../data/racas.ts";
+import {
+  acertoDe, aplicarElemento, causarDano, custoExtraDeAndar, danoExtraDe, defesaDe, inicioDoTurno, medoImpede, naoMira, novaRodada,
+  paDoTurno, parado, tem, tirarCondicao, type EstadoDaCondicao,
+} from "./luta-efeitos.ts";
 
 export type Postura = "esquivar" | "bloquear" | "contra";
 export const POSTURAS: Record<Postura, { nome: string; emoji: string; como: string }> = {
@@ -44,6 +51,18 @@ export interface Lutador {
   perdidos: number;
   /** PA gastos na luta toda (o corpo paga no fim). */
   gastos: number;
+  /** Os atributos que valem (resistência às condições). */
+  atributos: Record<ChaveAtributo, number>;
+  /** Condições de agora (luta-efeitos.ts). */
+  cond?: Partial<Record<Condicao, EstadoDaCondicao>>;
+  /** A marca do elemento (a de Água é o 💧 Molhado). */
+  marca?: { elemento: Elemento; turnos: number };
+  /** 🔰 Escudo (absorve dano antes da vida). */
+  escudo?: { pontos: number; turnos: number };
+  /** 🌱 Semente do Florescer: o próximo golpe nele soma isto. */
+  semente?: number;
+  /** Quem já encantou (Encantado é 1 vez por luta por alvo). */
+  encantadoPor?: string[];
 }
 
 export type ModoDaLuta = "vivo" | "assincrono";
@@ -64,6 +83,8 @@ export interface Luta {
   prazo: number;
   /** As últimas linhas do que aconteceu. */
   log: string[];
+  /** 🔥 Casas pegando fogo (Incendiar). */
+  fogo?: { col: number; lin: number; turnos: number }[];
   fim?: FimDaLuta;
 }
 
@@ -78,6 +99,7 @@ export const daVez = (l: Luta): Lutador => l.lutadores[l.ordem[l.vez]!]!;
 export const lutadorDe = (l: Luta, u: string) => l.lutadores.find((x) => x.u === u) ?? null;
 /** Distância em casas (8 direções: diagonal conta 1). */
 export const distancia = (a: { col: number; lin: number }, b: { col: number; lin: number }) => Math.max(Math.abs(a.col - b.col), Math.abs(a.lin - b.lin));
+export { golpe };
 export const inimigosDe = (l: Luta, x: Lutador) => l.lutadores.filter((y) => y.lado !== x.lado && y.vida > 0);
 
 // ---------------- O mapa na luta ----------------
@@ -107,6 +129,8 @@ export type Acao =
   | { tipo: "avancar"; dc: number; dl: number }
   | { tipo: "atacar"; alvo: string }
   | { tipo: "defender" }
+  | { tipo: "levantar" }
+  | { tipo: "soltar" }
   | { tipo: "postura"; postura: Postura }
   | { tipo: "fim" }
   | { tipo: "render" };
@@ -114,36 +138,43 @@ export type Acao =
 export type Resultado = { ok: true; luta: Luta; linhas: string[] } | { ok: false; erro: string };
 
 /** Um golpe físico de `a` em `b` (o ataque básico; as técnicas da fase 4 usam a mesma conta com a base delas). */
-function golpe(l: Luta, a: Lutador, b: Lutador, base: number, dado: Dado, extraAcerto = 0): string[] {
+function golpe(l: Luta, m: MapaDoCanal, a: Lutador, b: Lutador, base: number, dado: Dado, extraAcerto = 0, o: { pesado?: boolean; elemento?: Elemento | null } = {}): string[] {
   const bloqueia = b.postura === "bloquear";
-  const defesa = (bloqueia ? b.status.defesa : b.status.esquiva) + (b.defendendo ? DEFENDER.bonus : 0);
+  const defesa = defesaDe(b, bloqueia, b.defendendo ? DEFENDER.bonus : 0);
+  const bonus = a.status.precisao + extraAcerto + acertoDe(a, b, true);
   const d = dado();
-  const r = rolagem(d, a.status.precisao + extraAcerto, defesa);
-  const conta = `🎲 ${d} + ${a.status.precisao + extraAcerto} = **${r.total}** contra ${r.alvo}`;
+  const r = rolagem(d, bonus, defesa);
+  const conta = `🎲 ${d} + ${bonus} = **${r.total}** contra ${r.alvo}`;
   if (!r.acertou) {
     const linhas = [`👊 **${a.nome}** ataca **${b.nome}**: ${conta}, ${d === 1 ? "erra feio" : "erra"}.`];
     // ↩️ Contra-ataque: só corpo a corpo, 1× por rodada, quem estava em postura de contra e de pé.
     if (b.postura === "contra" && !b.contraUsado && b.vida > 0 && distancia(a, b) <= 1) {
       b.contraUsado = true;
-      linhas.push(...golpe(l, b, a, ATAQUE_BASICO.base, dado, CONTRA_ATAQUE_ACERTO).map((x) => `↩️ ${x}`));
+      linhas.push(...golpe(l, m, b, a, ATAQUE_BASICO.base, dado, CONTRA_ATAQUE_ACERTO, { pesado: true }).map((x) => `↩️ ${x}`));
     }
     return linhas;
   }
-  let dano = danoFisico(base, a.nivel, a.status.ataque);
+  let dano = Math.max(1, danoFisico(base, a.nivel, a.status.ataque) + danoExtraDe(a));
   if (r.critico) dano = Math.floor(dano * CRITICO);
   if (bloqueia) dano = Math.max(1, dano - BLOQUEIO_REDUZ);
-  b.vida = Math.max(0, b.vida - dano);
-  return [`👊 **${a.nome}** acerta **${b.nome}**: ${conta}${r.critico ? ", ✨ **CRÍTICO**" : ""}, **${dano}** de dano${bloqueia ? " (bloqueado em parte)" : ""}.${b.vida === 0 ? ` 💫 **${b.nome}** caiu!` : ""}`];
+  const el = aplicarElemento(l, m, a, b, o.elemento ?? null, dano, { dado, pesado: o.pesado });
+  const tirou = causarDano(b, el.dano);
+  return [
+    `👊 **${a.nome}** acerta **${b.nome}**: ${conta}${r.critico ? ", ✨ **CRÍTICO**" : ""}, **${tirou}** de dano${bloqueia ? " (bloqueado em parte)" : ""}${tirou < el.dano ? ` (🔰 o escudo segurou ${el.dano - tirou})` : ""}.`,
+    ...el.linhas,
+    ...(b.vida === 0 ? [`💫 **${b.nome}** caiu!`] : []),
+  ];
 }
 
-/** Começa o turno de quem tem a vez: PA cheio, +mana, sai do Defender. */
-function comecarTurno(l: Luta, agora: number, prazo: number): void {
+/** Começa o turno de quem tem a vez: PA (pelas condições), +mana, sai do Defender; depois o que dói ou cura por turno. */
+function comecarTurno(l: Luta, agora: number, prazo: number): string[] {
   const x = daVez(l);
-  x.pa = x.paMax;
+  x.pa = paDoTurno(x); // antes das durações andarem: o Congelado de 1 turno ainda tira este
   x.mana = Math.min(x.manaMax, x.mana + MANA_POR_TURNO);
   x.defendendo = false;
   x.avancou = false;
   l.prazo = agora + prazo;
+  return inicioDoTurno(l, x);
 }
 
 /** Acabou? (nocaute ou o teto de rodadas.) */
@@ -164,18 +195,25 @@ function conferirFim(l: Luta): void {
   }
 }
 
-/** Passa a vez (pula quem caiu); virar a ordem é rodada nova (zera o contra-ataque). */
+/** Passa a vez (pula quem caiu e quem ficou sem PA, como o Congelado); virar a ordem é rodada nova (zera o contra-ataque). */
 function passarAVez(l: Luta, agora: number, prazo: number): void {
-  for (let i = 0; i < l.ordem.length; i++) {
+  for (let i = 0; i < 2 * l.ordem.length + 1; i++) {
     l.vez = (l.vez + 1) % l.ordem.length;
     if (l.vez === 0) {
       l.rodada++;
+      novaRodada(l);
       for (const x of l.lutadores) x.contraUsado = false;
     }
-    if (daVez(l).vida > 0) break;
+    conferirFim(l);
+    if (l.fim) return;
+    const x = daVez(l);
+    if (x.vida <= 0) continue;
+    anotar(l, ...comecarTurno(l, agora, prazo));
+    conferirFim(l);
+    if (l.fim) return;
+    if (x.vida > 0 && x.pa > 0) return;
+    if (x.vida > 0) anotar(l, `⏸️ **${x.nome}** fica sem agir neste turno.`);
   }
-  conferirFim(l);
-  if (!l.fim) comecarTurno(l, agora, prazo);
 }
 
 /** Uma ação de `u`. `prazo`: o tempo de turno do modo (PRAZO_AO_VIVO_MS...). */
@@ -185,6 +223,8 @@ export function agir(luta: Luta, m: MapaDoCanal, u: string, acao: Acao, dado: Da
   const eu = lutadorDe(l, u);
   if (!eu) return { ok: false, erro: "Você não está nessa luta." };
   // Render-se e escolher a postura valem fora da vez; o resto, só na sua.
+  // Agir tira do 🫥 Oculto (menos render e postura, que nem são "agir").
+  if (acao.tipo !== "postura" && acao.tipo !== "render" && daVez(l) === eu && eu.cond?.oculto) delete eu.cond.oculto;
   if (acao.tipo === "render") {
     const outro = l.lutadores.find((x) => x.lado !== eu.lado)!;
     l.fim = { vencedor: outro.lado, motivo: "rendicao" };
@@ -200,36 +240,66 @@ export function agir(luta: Luta, m: MapaDoCanal, u: string, acao: Acao, dado: Da
   let linhas: string[] = [];
   switch (acao.tipo) {
     case "andar": {
-      const c = passo(l, m, eu, acao.dc, acao.dl, eu.col, eu.lin);
-      if (typeof c === "string") return { ok: false, erro: c };
+      if (parado(eu)) return { ok: false, erro: "Você não consegue sair do lugar (🌿 Enraizado ou 🤼 Agarrado)." };
+      if (tem(eu, "derrubado")) return { ok: false, erro: "Você está ⬇️ Derrubado(a): levante primeiro (1 PA)." };
+      const p = passo(l, m, eu, acao.dc, acao.dl, eu.col, eu.lin);
+      if (typeof p === "string") return { ok: false, erro: p };
+      const medo = medoImpede(eu, l, eu.col + acao.dc, eu.lin + acao.dl);
+      if (medo) return { ok: false, erro: medo };
+      const c = p + custoExtraDeAndar(eu);
       if (c > eu.pa) return { ok: false, erro: `Essa casa custa ${c} PA e você tem ${eu.pa}.` };
       eu.col += acao.dc; eu.lin += acao.dl; eu.pa -= c; eu.gastos += c;
       eu.perdidos = 0;
+      soltarQuemAgarrava(l, eu);
       break;
     }
     case "avancar": {
       if (eu.avancou) return { ok: false, erro: "O 🏃 Avançar é uma vez por turno." };
+      if (parado(eu) || tem(eu, "derrubado") || tem(eu, "lento")) return { ok: false, erro: "Agora não dá para avançar (preso, no chão ou 🐢 Lento)." };
       if (eu.pa < AVANCAR.pa) return { ok: false, erro: "Sem PA para avançar." };
       // 2 casas em linha; casa difícil ou água no caminho para na 1ª.
       let andou = 0;
       for (let k = 0; k < AVANCAR.casas; k++) {
         const c = passo(l, m, eu, acao.dc, acao.dl, eu.col, eu.lin);
-        if (typeof c === "string") { if (!andou) return { ok: false, erro: c }; break; }
+        const medo = typeof c === "string" ? c : medoImpede(eu, l, eu.col + acao.dc, eu.lin + acao.dl);
+        if (typeof c === "string" || medo) { if (!andou) return { ok: false, erro: medo! }; break; }
         eu.col += acao.dc; eu.lin += acao.dl; andou++;
         if (c > 1) break;
       }
       eu.avancou = true; eu.pa -= AVANCAR.pa; eu.gastos += AVANCAR.pa;
       eu.perdidos = 0;
+      soltarQuemAgarrava(l, eu);
       break;
     }
     case "atacar": {
       const alvo = lutadorDe(l, acao.alvo);
       if (!alvo || alvo.lado === eu.lado || alvo.vida <= 0) return { ok: false, erro: "Esse alvo não dá." };
       if (distancia(eu, alvo) > 1) return { ok: false, erro: `**${alvo.nome}** está longe: chegue numa casa vizinha (o soco é corpo a corpo).` };
+      const mira = naoMira(eu, alvo, true);
+      if (mira) return { ok: false, erro: mira };
       if (eu.pa < ATAQUE_BASICO.pa) return { ok: false, erro: `O ataque custa ${ATAQUE_BASICO.pa} PA e você tem ${eu.pa}.` };
       eu.pa -= ATAQUE_BASICO.pa; eu.gastos += ATAQUE_BASICO.pa;
       eu.perdidos = 0;
-      linhas = golpe(l, eu, alvo, ATAQUE_BASICO.base, dado);
+      // 😵 Confuso: a ação pode se perder (o PA vai embora).
+      if (tem(eu, "confuso") && dado() <= Math.round(CHANCE_DE_CONFUSAO * 20)) { linhas = [`😵 **${eu.nome}** se confunde e o golpe se perde.`]; break; }
+      linhas = golpe(l, m, eu, alvo, ATAQUE_BASICO.base, dado, 0, { pesado: ATAQUE_BASICO.pa >= 2 });
+      break;
+    }
+    case "levantar": {
+      if (!tem(eu, "derrubado")) return { ok: false, erro: "Você já está de pé." };
+      if (eu.pa < 1) return { ok: false, erro: "Sem PA para levantar." };
+      tirarCondicao(eu, "derrubado"); eu.pa -= 1; eu.gastos += 1; eu.perdidos = 0;
+      linhas = [`⬆️ **${eu.nome}** se levanta.`];
+      break;
+    }
+    case "soltar": {
+      const e = eu.cond?.agarrado;
+      if (!e) return { ok: false, erro: "Ninguém está te segurando." };
+      if (eu.pa < 1) return { ok: false, erro: "Sem PA para se soltar." };
+      eu.pa -= 1; eu.gastos += 1; eu.perdidos = 0;
+      const d = dado(), t = d + eu.atributos.corpo, cd = e.cd ?? 10;
+      if (t >= cd) { tirarCondicao(eu, "agarrado"); linhas = [`🤼 **${eu.nome}** se solta (🎲 ${d} → ${t} contra CD ${cd}).`]; }
+      else linhas = [`🤼 **${eu.nome}** tenta se soltar e não consegue (🎲 ${d} → ${t} contra CD ${cd}).`];
       break;
     }
     case "defender": {
@@ -272,9 +342,14 @@ export function prazoPerdido(luta: Luta, agora: number, prazo: number): Luta {
   return l;
 }
 
+/** Quem `x` agarrava fica solto quando `x` se afasta. */
+function soltarQuemAgarrava(l: Luta, x: Lutador): void {
+  for (const y of l.lutadores) if (y.cond?.agarrado?.de === x.u && distancia(x, y) > 1) tirarCondicao(y, "agarrado");
+}
+
 // ---------------- Começar ----------------
 
-export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "defendendo" | "avancou" | "contraUsado" | "perdidos" | "gastos"> & { mana?: number };
+export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "defendendo" | "avancou" | "contraUsado" | "perdidos" | "gastos" | "marca" | "escudo" | "semente" | "encantadoPor">;
 
 /** Monta a luta: posições, iniciativa (d20 + Iniciativa; empate: maior Iniciativa, depois o dado de novo) e o 1º turno. */
 export function comecarLuta(
@@ -289,9 +364,9 @@ export function comecarLuta(
   const ini = lutadores.map((x) => ({ x, r: dado() + x.status.iniciativa, d: dado() }));
   const ordem = [...ini.keys()].sort((a, b) => ini[b]!.r - ini[a]!.r || ini[b]!.x.status.iniciativa - ini[a]!.x.status.iniciativa || ini[b]!.d - ini[a]!.d);
   const l: Luta = { ...o, lutadores, ordem, vez: 0, rodada: 1, prazo: 0, log: [] };
-  comecarTurno(l, agora, prazo);
-  // O 1º turno não ganha a mana do turno (já começa cheia) nem perde nada: comecarTurno só limita no máximo.
   anotar(l, `⚔️ A luta começou! 🎲 Iniciativa: ${ordem.map((i) => `**${lutadores[i]!.nome}** ${ini[i]!.r}`).join(" ・ ")}.`);
+  // A mana já começa cheia (o +2 do turno só limita no máximo).
+  anotar(l, ...comecarTurno(l, agora, prazo));
   return l;
 }
 

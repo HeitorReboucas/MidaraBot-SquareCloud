@@ -10,7 +10,7 @@ const { MAPAS } = await import("../src/data/mapas.ts");
 const mapa = Object.values(MAPAS)[0]!;
 const fixo = (...valores: number[]) => { let i = 0; return () => valores[i++ % valores.length]!; };
 const status = { ataque: 8, defesa: 8, precisao: 8, esquiva: 7, foco: 7, iniciativa: 8 };
-const ficha = (u: string, nome: string) => ({ u, nome, vida: 105, vidaMax: 105, manaMax: 27, paMax: 3, nivel: 6, status: { ...status }, postura: "esquivar" as const });
+const ficha = (u: string, nome: string) => ({ u, nome, vida: 105, vidaMax: 105, manaMax: 27, paMax: 3, nivel: 6, status: { ...status }, postura: "esquivar" as const, atributos: { corpo: 4, destreza: 4, mental: 4, social: 4 } });
 const PRAZO = C.PRAZO_AO_VIVO_MS;
 
 function nova(dado = fixo(20, 1)) {
@@ -94,4 +94,46 @@ test("teto de rodadas: vence a maior % de vida", () => {
     assert.ok(r.ok); if (!r.ok) return; l = r.luta;
   }
   assert.deepEqual(l.fim, { vencedor: 1, motivo: "rodadas" });
+});
+
+const E = await import("../src/sistemas/luta-efeitos.ts");
+
+test("reações: Água + Raio eletrocarrega; Fogo sobre Gelo dobra; Vento dispersa; par sem reação troca a marca", () => {
+  const l = nova();
+  const [a, b] = l.lutadores as [any, any];
+  b.marca = { elemento: "agua", turnos: 2 };
+  E.aplicarElemento(l, mapa, a, b, "raio", 10, { dado: fixo(1) });
+  assert.ok(E.tem(b, "eletrocarregado"));
+  assert.equal(b.marca, undefined);
+  b.marca = { elemento: "gelo", turnos: 2 };
+  assert.equal(E.aplicarElemento(l, mapa, a, b, "fogo", 10, { dado: fixo(1) }).dano, 20);
+  assert.equal(E.reacaoEntre("fogo", "vento"), "dispersar");
+  assert.equal(E.reacaoEntre("luz", "fogo"), null);
+});
+
+test("condições: resistência, pilhas, dano por turno, Molhado apaga, Congelado zera o PA e Estilhaçar", () => {
+  const l = nova();
+  const [a, b] = l.lutadores as [any, any];
+  assert.match(E.aplicarCondicao(l, b, "queimando", { dado: fixo(20), cd: 12 })[0]!, /resistiu/);
+  E.aplicarCondicao(l, b, "queimando", { dado: fixo(1), cd: 12 });
+  E.aplicarCondicao(l, b, "queimando", { dado: fixo(1), cd: 12 });
+  assert.equal(b.cond.queimando.pilhas, 2);
+  const antes = b.vida;
+  E.inicioDoTurno(l, b);
+  assert.equal(b.vida, antes - 6);
+  E.aplicarCondicao(l, b, "molhado", { dado: fixo(1) });
+  assert.ok(!E.tem(b, "queimando"), "Molhado apaga o fogo");
+  E.aplicarCondicao(l, b, "congelado", { dado: fixo(1) });
+  assert.equal(E.paDoTurno(b), 0);
+  const r = E.aplicarElemento(l, mapa, a, b, null, 10, { dado: fixo(1), pesado: true });
+  assert.equal(r.dano, 18);
+  assert.ok(!E.tem(b, "congelado"));
+});
+
+test("escudo segura o dano antes da vida", () => {
+  const l = nova();
+  const b = l.lutadores[1] as any;
+  b.escudo = { pontos: 5, turnos: 2 };
+  assert.equal(E.causarDano(b, 8), 3);
+  assert.equal(b.escudo, undefined);
 });
