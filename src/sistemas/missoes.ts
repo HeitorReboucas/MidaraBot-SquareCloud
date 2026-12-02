@@ -372,7 +372,7 @@ export const CONQUISTAS_LISTA: readonly Conquista[] = [
   mc("amigos", "m_convite1", "Convidando amigos", "📨", "Convide 1 amigo e veja ele chegar ao nível 3"),
   mc("amigos", "m_convite5", "Formando grupos!", "👥", "Convide 5 amigos e vejam eles chegarem ao nível 3"),
   mc("amigos", "m_convite10", "Influencer", "🌟", "Convide 10 amigos e vejam eles chegarem ao nível 3 (+ Dote especial Influencer)"),
-  // 🏆 Conquistas de conquistas: contam todas as OUTRAS, menos as de convite (marcos.ts, `CONTAM_PARA_O_FIM`).
+  // 🏆 Conquistas de conquistas: contam TODAS, as de convite e estas três incluídas (marcos.ts, `REGRAS_DA_COLECAO`).
   mc("colecao", "m_comeco", "O Começo", "🌱", "Faça uma conquista"),
   mc("colecao", "m_metade", "Início do fim", "⏳", "Conclua 50% das conquistas"),
   mc("colecao", "m_fim", "O Fim?", "🏁", "Conclua 100% das conquistas"),

@@ -58,13 +58,16 @@ export const REGRAS_DOS_MARCOS: Record<string, (u: string) => boolean> = {
   m_convite10: (u) => amigosQueChegaram(u) >= 10,
 };
 
-/** As conquistas que contam para O Começo / Início do fim / O Fim? (todas, menos as de convite e as próprias). */
-export const CONTAM_PARA_O_FIM = CONQUISTAS_LISTA.filter((c) => c.marco !== "amigos" && c.marco !== "colecao");
-const feitas = (u: string) => { const tem = new Set(conquistasDe(u).map((c) => c.id)); return CONTAM_PARA_O_FIM.filter((c) => tem.has(c.id)).length; };
+/**
+ * O Começo / Início do fim / O Fim? contam TODAS as conquistas, as de convite e essas três incluídas (pedido do dono,
+ * 02/12/2026). Cada uma olha as OUTRAS que a pessoa tem: O Fim? liga quando só falta ela.
+ */
+const TOTAL = CONQUISTAS_LISTA.length;
+const outras = (u: string, id: string) => conquistasDe(u).filter((c) => c.id !== id).length;
 const REGRAS_DA_COLECAO: Record<string, (u: string) => boolean> = {
-  m_comeco: (u) => feitas(u) >= 1,
-  m_metade: (u) => feitas(u) >= Math.ceil(CONTAM_PARA_O_FIM.length / 2),
-  m_fim: (u) => feitas(u) >= CONTAM_PARA_O_FIM.length,
+  m_comeco: (u) => outras(u, "m_comeco") >= 1,
+  m_metade: (u) => outras(u, "m_metade") >= Math.ceil(TOTAL / 2),
+  m_fim: (u) => outras(u, "m_fim") >= TOTAL - 1,
 };
 
 /** Liga os marcos que a pessoa já cumpre. Devolve os NOVOS. */
@@ -72,5 +75,7 @@ export function conferirMarcos(u: string, agora = Date.now()): Conquista[] {
   const ids = (regras: Record<string, (u: string) => boolean>) => Object.entries(regras).filter(([, regra]) => regra(u)).map(([id]) => id);
   const novos = ganharConquistas(u, ids(REGRAS_DOS_MARCOS), agora);
   // Depois dos outros: o marco que acabou de ligar já conta para os de coleção.
-  return [...novos, ...ganharConquistas(u, ids(REGRAS_DA_COLECAO), agora)];
+  // Uma por vez, na ordem: a que acabou de ligar conta para a seguinte.
+  for (const [id, regra] of Object.entries(REGRAS_DA_COLECAO)) if (regra(u)) novos.push(...ganharConquistas(u, [id], agora));
+  return novos;
 }
