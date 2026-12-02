@@ -96,8 +96,13 @@ function etiquetasDaImagem(u: string, ocultarLocal = false): DadosDaImagem["etiq
   return etiquetas;
 }
 
-/** A imagem da ficha (PNG), na cor do cargo de cor do dono. `quemVe`: quem está olhando (o Furtivo esconde onde está). */
+/**
+ * A imagem da ficha (PNG), na cor do cargo de cor do dono. `quemVe`: quem está olhando (o Furtivo esconde onde está). O corpo
+ * (vida, fome, sede, energia, higiene) é só de quem é dono(a): visita vê o post-it fechado, menos quem tem o Dote Observador
+ * ("vê como o corpo dele está").
+ */
 export function imagemDaFicha(f: Ficha, cor: number = COR_PESSOAL_PADRAO, quemVe?: string): Promise<Buffer> {
+  const veOCorpo = !quemVe || quemVe === f.usuario || (!!FICHAS.pegar(quemVe) && temEspecial(quemVe, "ver_afinidade"));
   const raca = racaPorChave(f.raca);
   return desenharFicha({
     nome: f.nome,
@@ -107,7 +112,7 @@ export function imagemDaFicha(f: Ficha, cor: number = COR_PESSOAL_PADRAO, quemVe
     atributos: ATRIBUTOS.map((at) => ({ nome: at.nome, emoji: at.emoji, atual: f.atributos[at.chave], maximo: f.potencial[at.chave] })),
     cor,
     nivel: nivelDaImagem(f.usuario),
-    ...corpoDaImagem(f.usuario),
+    ...(veOCorpo ? corpoDaImagem(f.usuario) : { corpo: [], efeitos: [] }),
     etiquetas: etiquetasDaImagem(f.usuario, localOcultoPara(f.usuario, quemVe)),
   });
 }

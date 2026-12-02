@@ -215,7 +215,8 @@ export async function desenharVitrineDeOnyra(d: VitrineDeOnyra): Promise<Buffer>
 /** Os itens em duas colunas (ícone, nome, preço e o que faz). Sobrando uma casa, entra a dica do menu de detalhes. Devolve o y de baixo. */
 async function gradeDeItens(t: Tela, itens: readonly ItemDaOnyra[], y: number, dica?: string): Promise<number> {
   const li = Math.floor((UTIL - 12) / 2);
-  const ai = 112;
+  // Alto o bastante para 3 linhas do que faz sem encostar na borda de baixo.
+  const ai = 118;
   for (const [i, it] of itens.entries()) {
     const x = PAD + (i % 2) * (li + 12);
     const yi = y + Math.floor(i / 2) * (ai + 12);
@@ -226,7 +227,7 @@ async function gradeDeItens(t: Tela, itens: readonly ItemDaOnyra[], y: number, d
     const pl = await larguraDaPilula(pe, pt, 16, 30);
     await pilula(t, pe, pt, x + li - 16 - pl, yi + 12, { tam: 16, altura: 30 });
     await escrever(t, it.nome, 20, t.escuro, x + 92, yi + 14, li - 92 - pl - 28);
-    await escreverParagrafo(t, it.efeito, 15, t.suave, x + 92, yi + 46, li - 110, ai - 54);
+    await escreverParagrafo(t, it.efeito, 15, t.suave, x + 92, yi + 46, li - 110, ai - 58);
   }
   if (dica && itens.length % 2 === 1) {
     const x = PAD + li + 12;

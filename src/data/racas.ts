@@ -211,7 +211,7 @@ export const RACAS: readonly Raca[] = [
   },
   {
     // Slime (pedido do dono, 02/12/2026): raça RARA do sorteio, 5% (o Humano caiu de 80% para 75%).
-    chave: "slime", nome: "Slime", emoji: "🫧", chance: 5, combate: { defesa: 2, esquiva: 2, ataque: -1 },
+    chave: "slime", nome: "Slime", emoji: "🪼", chance: 5, combate: { defesa: 2, esquiva: 2, ataque: -1 },
     inicial: { corpo: 4, destreza: 4, mental: 3, social: 3 },
     idade: [18, 150], viveAte: 200,
     destaque: "Corpo elástico que aguenta tudo, mas vive com sede",

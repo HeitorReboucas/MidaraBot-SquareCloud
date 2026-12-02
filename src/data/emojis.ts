@@ -156,6 +156,8 @@ export const EMOJIS: Record<string, readonly string[]> = {
   anjo: ["😇"],
   demonio: ["😈"],
   demi_humano: ["🐾"],
+  // Lote 73 (02/12/2026): a Slime. O 🫧 dela já era o ramune; a raça usa o 🪼, que nada mais usa.
+  slime: ["🪼"],
   // Inventário e as categorias de item (lote 11): Unicode que nenhum item do catálogo usa.
   mochila: ["🎒"],
   roupas: ["👚"],

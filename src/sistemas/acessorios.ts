@@ -187,7 +187,7 @@ export async function telaAcessorios(u: string, cor: number, recado?: Recado, na
     }),
     atributos: (Object.keys(ESTILOS) as (keyof typeof ESTILOS)[]).map((k) => ({ emoji: ESTILOS[k].emoji, nome: ATRIBUTO[ESTILOS[k].atributo], bonus: bonusDeAcessorios(u, ESTILOS[k].atributo) })),
     maximo: tetoDosAcessoriosDe(u, BONUS_MAXIMO), sujo: SUJO, // o Destino pode subir o teto (+4/+5)
-    rodape: `Limpar: de graça em casa (🚿 Banheiro ${BANHEIRO_QUE_LIMPA}+, com luz) ou na Lavanderia Bolhas (Hanazono), ${ienes(PRECO_DA_LIMPEZA)} por peça`,
+    rodape: `Limpar: de graça em casa (Banheiro ${BANHEIRO_QUE_LIMPA}+, com luz) ou na Lavanderia Bolhas (Hanazono), ${ienes(PRECO_DA_LIMPEZA)} por peça`,
   });
   const mochila = mochilaDe(u).itens.filter((x) => itemPorId(x.id)?.acessorio);
   const casa = casaQueLimpa(u);

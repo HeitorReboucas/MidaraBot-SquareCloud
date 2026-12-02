@@ -162,6 +162,13 @@ export async function desenharFicha(d: DadosDaImagem): Promise<Buffer> {
   t.svg.push(`<g transform="rotate(-2 ${kx + kl / 2} ${ky + ka / 2})" filter="url(#sombra)"><rect x="${kx}" y="${ky}" width="${kl}" height="${ka}" rx="6" fill="#FFF6C9"/></g>`);
   t.pecas.push({ input: camadaSvg(120, 40, `<rect x="6" y="8" width="108" height="24" fill="${tom(cor, 0.5)}" opacity="0.8" transform="rotate(-6 60 20)"/>`), left: kx + 85, top: ky - 18 });
   await escrever(t, "✦ como estou ✦", 20, "#7A6420", kx + kl / 2, ky + 18, { alinhar: "meio" });
+  // Visita sem o Dote Observador: o corpo é da pessoa (o post-it fica fechado).
+  if (!d.corpo.length) {
+    await icone(t, "🔒", 64, kx + kl / 2 - 32, ky + 100);
+    await escrever(t, "só quem é dono(a)", 17, tinta, kx + kl / 2, ky + 182, { alinhar: "meio" });
+    await escrever(t, "vê como está ♡", 17, tinta, kx + kl / 2, ky + 206, { alinhar: "meio" });
+    await escrever(t, "(o Dote Observador repara)", 13, "#7A6420", kx + kl / 2, ky + 244, { alinhar: "meio" });
+  }
   for (const [i, c] of d.corpo.entries()) {
     const y = ky + 58 + i * 44;
     const f = c.max > 0 ? Math.max(0, Math.min(1, c.valor / c.max)) : 0;
@@ -172,8 +179,10 @@ export async function desenharFicha(d: DadosDaImagem): Promise<Buffer> {
     await escrever(t, String(Math.floor(c.valor)), 15, f < 0.25 ? vermelho : tinta, kx + kl - 14, y + 5, { alinhar: "dir" });
   }
   const ye = ky + 58 + d.corpo.length * 44 + 4;
-  t.svg.push(`<line x1="${kx + 18}" y1="${ye - 4}" x2="${kx + kl - 18}" y2="${ye - 4}" stroke="#E8D79A" stroke-width="2" stroke-dasharray="5 5"/>`);
-  if (d.efeitos.length) {
+  if (d.corpo.length) t.svg.push(`<line x1="${kx + 18}" y1="${ye - 4}" x2="${kx + kl - 18}" y2="${ye - 4}" stroke="#E8D79A" stroke-width="2" stroke-dasharray="5 5"/>`);
+  if (!d.corpo.length) {
+    // (fechado: sem barras nem efeitos)
+  } else if (d.efeitos.length) {
     let ex = kx + 16;
     const mostrados = d.efeitos.slice(0, 2);
     const largura = (kl - 32 - (mostrados.length - 1) * 6) / mostrados.length;

@@ -121,7 +121,8 @@ async function telaAppSemAtalho(u: string, cor: number, inicio = 0, recado?: Rec
     linhas: lojas.slice(i, i + janela).map((e) => {
       const itens = prateleira(e.id);
       const vazia = itens.every((p) => !p.estoque);
-      return { emoji: e.emoji, titulo: e.nome, sub: `${nomeDaCidade(e)} ・ ${itens.length} produto(s)${vazia ? " ・ esgotada" : ""}`, direita: `desde ${ienes(Math.min(...itens.map((p) => p.preco)))}`, apagada: vazia };
+      // O "desde M¥" vai na linha de baixo: na direita ele roubava o espaço do nome da loja ("Cafeteria Sa…").
+      return { emoji: e.emoji, titulo: e.nome, sub: `${nomeDaCidade(e)} ・ ${vazia ? "esgotada" : `desde ${ienes(Math.min(...itens.map((p) => p.preco)))}`}`, apagada: vazia };
     }),
     posicao: { inicio: i, total: lojas.length },
   });

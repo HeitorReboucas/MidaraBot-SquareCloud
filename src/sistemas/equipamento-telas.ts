@@ -58,7 +58,7 @@ export async function telaEquipamento(u: string, cor: number, recado?: { tipo: "
   const caixas = mochila.find((x) => x.id === "municao")?.qtd ?? 0;
   const png = await desenharCartas(cor, {
     emoji: "rp:eqp_katana", titulo: `Equipamento de ${FICHAS.pegar(u)?.nome ?? "você"}`,
-    sub: "a peça continua na mochila ・ cada golpe gasta 1 de durabilidade ・ quebrada não entra na luta",
+    sub: "a peça fica na mochila ・ cada golpe gasta durabilidade",
     chips: [{ emoji: "🔩", texto: `${e.balas} balas + ${caixas} caixa${caixas === 1 ? "" : "s"}` }, { emoji: "🪪", texto: temLicenca(u, agora) ? "Com licença" : "Sem licença" }],
     colunas: 3,
     cartas: (Object.keys(ESPACOS) as EspacoDeEquipamento[]).map((k) => {

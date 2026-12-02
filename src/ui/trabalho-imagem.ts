@@ -117,7 +117,7 @@ export async function desenharCracha(d: DadosDoCracha): Promise<Buffer> {
   const larg = 1100 - DIR;
   const [topo, rotulo, nome, cargo] = await Promise.all([
     caber(d.empresa, 40, 760, "#FFFFFF"),
-    texto("CRACHÁ ・ MIDARAJOBS", 18, tom(cor, 0.85), 4),
+    texto("CRACHÁ ・ MIJOBS", 18, tom(cor, 0.85), 4),
     caber(d.nome, 54, larg, escuro),
     caber(d.cargo, 28, 420, "#FFFFFF"),
   ]);
