@@ -58,7 +58,7 @@ export function usarTecnica(l: Luta, m: MapaDoCanal, eu: Lutador, id: string, da
   const cd = cdDaTecnica(minha.grau, eu.status.ataque)
     + (t.projecao ? de(BONUS.judoCd, pesoDoEstilo(eu, "judo")) : 0)
     + (id === "agarrar" ? de(BONUS.jiuCd, eu.estilo === "jiu_jitsu" ? 1 : eu.estilo === "mma" ? 0.5 : 0) : 0);
-  const nome = `${t.emoji} **${eu.nome}** usa **${t.nome}**${pa !== t.pa ? ` (${pa} PA, ${ESTILOS[eu.estilo!].nome})` : ""}`;
+  const nome = `${t.emoji} **${eu.nome}** usa **${minha.nome ?? t.nome}**${pa !== t.pa ? ` (${pa} PA, ${ESTILOS[eu.estilo!].nome})` : ""}`;
 
   if (t.emSi) return { ok: true, linhas: [`${nome}.`, ...aplicarCondicao(l, eu, t.condicao!, { dado, turnos: t.turnos })] };
   if (t.semAcerto) return { ok: true, linhas: [`${nome} em **${alvo!.nome}**.`, ...aplicarCondicao(l, alvo!, t.condicao!, { dado, cd, de: eu.u })] };

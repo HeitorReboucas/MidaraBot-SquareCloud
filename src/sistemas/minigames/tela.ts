@@ -20,6 +20,7 @@ const QUAL: Record<Modo, (nome: string) => string> = {
   cozinha: () => "Cozinhando com capricho",
   lazer: (n) => `🎟️ Diversão ・ ${n}`,
   licenca: () => "🪪 Prova da licença de arma",
+  treino: (n) => `🏋️ Treino no dojô ・ ${n}`,
 };
 
 export type Recado = { tipo: TipoAviso; frase: string };

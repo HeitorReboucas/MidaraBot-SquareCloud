@@ -50,7 +50,7 @@ const data = (ms: number) => new Date(ms).toLocaleString("pt-BR", { timeZone: "A
 /** O que a pessoa consegue fazer (as missões saem só entre essas). */
 export function podeDe(u: string): Pode {
   const casas = MORADIAS_.todos().map(([, m]) => m).filter((m) => moraEm(u, m));
-  return { emprego: !!empregoDe(u) || !!empregoDe(u, "meio"), estudo: !!matriculaAtiva(u), cozinha: casas.length > 0, celular: tierDe(u) >= 2 };
+  return { emprego: !!empregoDe(u) || !!empregoDe(u, "meio"), estudo: !!matriculaAtiva(u), cozinha: casas.length > 0, celular: tierDe(u) >= 2, luta: (contagemDaVida(u).luta ?? 0) > 0 };
 }
 
 /** As linhas "o que fazer / o que vence" (a tela e o resumo por DM usam). `urgente` = algo vencido ou parado. */

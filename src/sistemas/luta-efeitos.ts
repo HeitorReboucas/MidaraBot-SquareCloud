@@ -122,6 +122,7 @@ export function causarDano(x: Lutador, dano: number): number {
     if (x.escudo.pontos <= 0) delete x.escudo;
   }
   x.vida = Math.max(0, x.vida - resto);
+  x.vidaMin = Math.min(x.vidaMin ?? x.vidaMax, x.vida); // 🔄 a Virada épica (conquista) lê o menor da luta
   return resto;
 }
 

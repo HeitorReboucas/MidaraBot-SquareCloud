@@ -16,6 +16,9 @@ import { ganharConquistas, type Conquista } from "./missoes.ts";
 import { moradiaDe } from "./moradia.ts";
 import { MELHORES_AMIGOS, STATUS, TORCIDA, relacoesDe } from "./relacionamentos.ts";
 import { veiculosDe } from "./viagem.ts";
+import { tecnicasDe } from "./artes-marciais.ts";
+import { degrausDe } from "./magia.ts";
+import { DEGRAU_MAXIMO } from "../data/magia.ts";
 
 /** A regra de cada marco (os de momento que passam não estão aqui: `m_troca` e `m_quitou`). */
 export const REGRAS_DOS_MARCOS: Record<string, (u: string) => boolean> = {
@@ -47,6 +50,8 @@ export const REGRAS_DOS_MARCOS: Record<string, (u: string) => boolean> = {
   m_investidor: (u) => investimentoDe(u).saldo > 0,
   m_luxo: (u) => equipados(u).some((id) => itemPorId(id)?.acessorio?.tier === 4),
   m_visual: (u) => equipados(u).length >= 3,
+  m_faixa_preta: (u) => tecnicasDe(u).some((t) => t.grau >= 2),
+  m_arquimago: (u) => Object.values(degrausDe(u)).some((d) => (d ?? 0) >= DEGRAU_MAXIMO),
 };
 
 /** Liga os marcos que a pessoa já cumpre. Devolve os NOVOS. */

@@ -47,6 +47,7 @@ import { custoDaTecnica } from "./luta-tecnica.ts";
 import { aulasVencidas } from "./aulas.ts";
 import { estaNaCidade } from "./viagem.ts";
 import { somarAfinidade } from "./afinidade.ts";
+import { ganharConquistas, registrarAcao } from "./missoes.ts";
 
 // ---------------- Dados ----------------
 
@@ -108,7 +109,7 @@ function fichaDeLuta(u: string): Ficha1 {
     paMax: paPorTurno(nivel, f.potencial.destreza + f.potencial.mental),
     feiticos: feiticosDe(u), afinidade: elementoDoDom(u),
     ...(marcialDe(u).principal ? { estilo: marcialDe(u).principal } : {}),
-    tecnicas: tecnicasDe(u).map(({ id, grau }) => ({ id, grau })),
+    tecnicas: tecnicasDe(u).map(({ id, grau }) => ({ id, grau, ...(marcialDe(u).propria?.molde === id ? { nome: `✨ ${marcialDe(u).propria!.nome}` } : {}) })),
     ...(Object.keys(equip).length > 1 || equip.balas ? { equip } : {}),
   };
 }
@@ -210,7 +211,7 @@ function telaDoPainel(l: Luta, u: string, avancar = false, recado: string | null
     ...(minhaVez && eu.tecnicas?.length ? [menu(`cmb:tc:${l.id}`, "🥋 Usar técnica", eu.tecnicas.filter((x) => TECNICAS[x.id]).map((x) => {
       const t = TECNICAS[x.id]!, pa = custoDaTecnica(eu, x.id);
       return {
-        valor: x.id, rotulo: t.nome, emoji: t.emoji,
+        valor: x.id, rotulo: x.nome ?? t.nome, emoji: t.emoji,
         descricao: `${pa} PA${t.base ? ` ・ base ${t.base}` : ""} ・ ${t.efeito}${eu.pa < pa ? " ・ falta PA" : ""}`.slice(0, 100),
       };
     }))] : []),
@@ -256,6 +257,13 @@ async function encerrar(guild: Guild, l: LutaGuardada): Promise<void> {
     // 🥋 Domínio das técnicas: os usos (até 10 por dia).
     if (x.usosTecnica) praticarTecnicas(x.u, x.usosTecnica, agora);
   }
+  // 🏅 Missões e conquistas (o único prêmio das lutas, pedido do dono, 02/12/2026).
+  if (valeu) for (const x of l.lutadores) {
+    registrarAcao(x.u, "luta", 1, agora);
+    if (l.fim!.vencedor === x.lado) registrarAcao(x.u, "vitoria", 1, agora);
+    const ids = conquistasDaLuta(l, x);
+    if (ids.length) ganharConquistas(x.u, ids, agora);
+  }
   // 💞 Lutar do mesmo lado conta como interação (afinidade "luta", teto do dia).
   if (valeu) for (const lado of lados) for (let a = 0; a < lado.length; a++) for (let b = a + 1; b < lado.length; b++) somarAfinidade(lado[a]!, lado[b]!, AFINIDADE_DE_LUTAR_JUNTO, "luta");
   // 🗡️ Desgaste, balas e a 🚨 apreensão (vale em toda luta).
@@ -264,6 +272,23 @@ async function encerrar(guild: Guild, l: LutaGuardada): Promise<void> {
   if (extras.length) l.log = [...l.log, ...extras].slice(-8);
   LUTAS.apagar(l.id);
   await atualizarArena(guild, l, false);
+}
+
+/** As conquistas de momento que `x` fez nessa luta (ids de missoes.ts). */
+export function conquistasDaLuta(l: Luta, x: Lutador): string[] {
+  const venceu = !!l.fim && l.fim.vencedor === x.lado;
+  const meus = l.lutadores.filter((y) => y.lado === x.lado).length, deles = l.lutadores.length - meus;
+  return [
+    venceu && x.vida > 0 && Math.ceil(x.vida) === 1 ? "m_por_um_fio" : null,
+    venceu && x.vidaMin === undefined ? "m_intocavel" : null,
+    venceu && (x.vidaMin ?? x.vidaMax) < x.vidaMax * 0.2 ? "m_virada" : null,
+    venceu && meus === 1 && deles >= 2 ? "m_exercito" : null,
+    venceu && meus === MAXIMO_POR_LADO && deles === MAXIMO_POR_LADO ? "m_equipe" : null,
+    venceu && l.modo === "assincrono" ? "m_paciencia" : null,
+    venceu && l.fim!.motivo === "nocaute" && l.rodada <= 2 ? "m_relampago" : null,
+    x.golpesArma && Object.keys(x.usosTecnica ?? {}).length && Object.keys(x.acertosMagia ?? {}).length ? "m_arsenal" : null,
+    x.rendeu === "rendicao" ? "m_bandeira" : null,
+  ].filter((c): c is string => !!c);
 }
 
 /** Prêmio (prática, missão, conquista, ranking) só vale com até 15 níveis de diferença e 3 lutas por dia contra a mesma pessoa. */

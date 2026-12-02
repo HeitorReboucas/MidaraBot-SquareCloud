@@ -79,7 +79,7 @@ export interface Lutador {
   naArma?: { elemento: Elemento | null; dano: number; condicao?: Condicao; cd?: number; turnos: number };
   /** 🥋 Estilo principal e as técnicas que sabe (com o grau do domínio). */
   estilo?: Estilo;
-  tecnicas?: { id: string; grau: number }[];
+  tecnicas?: { id: string; grau: number; nome?: string }[];
   /** Usos das técnicas na luta (o domínio sobe no fim, se valeu). */
   usosTecnica?: Record<string, number>;
   /** Do turno: golpes do estilo (combo do Boxe), andou (Taekwondo), descontos já usados. */
@@ -95,6 +95,8 @@ export interface Lutador {
   tiros?: number;
   /** Saiu da luta sem cair: 🏳️ se rendeu ou ⌛ perdeu 2 turnos (no grupo, a luta segue para os outros). */
   rendeu?: "rendicao" | "prazo";
+  /** A menor vida na luta (conquista Virada épica). */
+  vidaMin?: number;
 }
 
 /** Ainda luta (de pé e não saiu). */
@@ -523,7 +525,7 @@ function soltarQuemAgarrava(l: Luta, x: Lutador): void {
 
 // ---------------- Começar ----------------
 
-export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "defendendo" | "avancou" | "contraUsado" | "perdidos" | "gastos" | "marca" | "escudo" | "semente" | "encantadoPor" | "acertosMagia" | "naArma" | "usosTecnica" | "golpesDoEstilo" | "andou" | "tkdUsado" | "agarrouGratis" | "golpesArma" | "golpesRecebidos" | "tiros" | "rendeu">;
+export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "defendendo" | "avancou" | "contraUsado" | "perdidos" | "gastos" | "marca" | "escudo" | "semente" | "encantadoPor" | "acertosMagia" | "naArma" | "usosTecnica" | "golpesDoEstilo" | "andou" | "tkdUsado" | "agarrouGratis" | "golpesArma" | "golpesRecebidos" | "tiros" | "rendeu" | "vidaMin">;
 
 /** Monta a luta: posições, iniciativa (d20 + Iniciativa; empate: maior Iniciativa, depois o dado de novo) e o 1º turno. */
 export function comecarLuta(

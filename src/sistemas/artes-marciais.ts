@@ -4,13 +4,14 @@
 
 import { colecao, transacao } from "../data/banco.ts";
 import {
-  AULAS_DE_DOJO_POR_DIA, DOJOS, ESTILOS, TECNICAS, TROCA_DE_ESTILO, USOS_POR_DIA, grauDaTecnica, precoNoDojo, type Estilo,
+  AULAS_DE_DOJO_POR_DIA, DOJOS, NIVEL_DA_TECNICA_PROPRIA, TREINO_DO_DOJO, ESTILOS, TECNICAS, TROCA_DE_ESTILO, USOS_POR_DIA, grauDaTecnica, precoNoDojo, type Estilo,
 } from "../data/artes-marciais.ts";
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
 import { SemSaldo, mover } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { estaNaCidade } from "./viagem.ts";
+import { nivelDoPersonagem } from "./estudos.ts";
 
 export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; erro: string };
 export type Pagamento = "carteira" | "banco";
@@ -21,6 +22,10 @@ export interface Marcial {
   tecnicas: Record<string, number>;
   usosDia?: { dia: string; n: number };
   aulasDia?: { dia: string; n: number };
+  /** 🏋️ O treino do dia no dojô (a técnica que está sendo treinada no minigame). */
+  treino?: { dia: string; tecnica: string };
+  /** ✨ Técnica própria (nível 30): nome e descrição do jogador sobre o molde de uma técnica que ele sabe. */
+  propria?: { molde: string; nome: string; descricao: string };
 }
 export const MARCIAIS = colecao<Marcial>("artes-marciais");
 export const marcialDe = (u: string): Marcial => MARCIAIS.pegar(u) ?? { tecnicas: {} };
@@ -102,4 +107,40 @@ export function praticarTecnicas(u: string, usos: Record<string, number>, agora 
     if (ganho) MARCIAIS.gravar(u, { ...m, tecnicas, usosDia: { dia: hoje, n: USOS_POR_DIA - livre } });
     return ganho;
   });
+}
+
+// ---------------- 🏋️ Treino no dojô (minigame da academia) ----------------
+
+/** Começa o treino de hoje numa técnica que sabe (no dojô, 1× por dia). O minigame abre pelas telas (modo "treino"). */
+export function comecarTreino(u: string, dojo: string, id: string, agora = Date.now()): Resultado<{ empresa: string }> {
+  const d = DOJOS.find((x) => x.id === dojo);
+  if (!d || !TECNICAS[id]) return { ok: false, erro: "Dojô ou técnica desconhecida." };
+  if (!estaNaCidade(u, d.cidade)) return { ok: false, erro: `O ${d.nome} fica em outra cidade: vá até lá.` };
+  if (!sabe(u, id)) return { ok: false, erro: "Treina-se uma técnica que você já sabe." };
+  const m = marcialDe(u);
+  if (m.treino?.dia === dia(agora) && !ehContaAdmin(u)) return { ok: false, erro: "Você já treinou hoje. Volte amanhã!" };
+  MARCIAIS.gravar(u, { ...m, treino: { dia: dia(agora), tecnica: id } });
+  return { ok: true, empresa: d.empresa };
+}
+
+/** Fim do treino: usos a mais na técnica pelo placar (TREINO_DO_DOJO; fora do teto de 10 por dia das lutas). */
+export function resultadoDoTreino(u: string, nivel: keyof typeof TREINO_DO_DOJO): { tecnica: string; usos: number } | null {
+  const m = marcialDe(u);
+  const id = m.treino?.tecnica;
+  if (!id || !TECNICAS[id]) return null;
+  const usos = TREINO_DO_DOJO[nivel];
+  if (usos) MARCIAIS.gravar(u, { ...m, tecnicas: { ...m.tecnicas, [id]: (m.tecnicas[id] ?? 0) + usos } });
+  return { tecnica: id, usos };
+}
+
+// ---------------- ✨ Técnica própria (nível 30) ----------------
+
+export function definirPropria(u: string, molde: string, nome: string, descricao: string): Resultado {
+  if (nivelDoPersonagem(u) < NIVEL_DA_TECNICA_PROPRIA && !ehContaAdmin(u)) return { ok: false, erro: `A técnica própria abre no nível ${NIVEL_DA_TECNICA_PROPRIA}.` };
+  if (!sabe(u, molde)) return { ok: false, erro: "O molde tem de ser uma técnica que você sabe." };
+  const n = nome.trim().replace(/\s+/g, " "), d = descricao.trim().replace(/\s+/g, " ");
+  if (n.length < 3 || n.length > 40) return { ok: false, erro: "O nome precisa ter de 3 a 40 caracteres." };
+  if (d.length > 200) return { ok: false, erro: "A descrição vai até 200 caracteres." };
+  MARCIAIS.gravar(u, { ...marcialDe(u), propria: { molde, nome: n, descricao: d } });
+  return { ok: true };
 }

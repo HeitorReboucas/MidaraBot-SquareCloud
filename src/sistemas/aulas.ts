@@ -7,7 +7,7 @@
 import { colecao, transacao } from "../data/banco.ts";
 import {
   AFINIDADE_DA_AULA, AULA_VALE_MS, CONVITE_DA_AULA_MS, ESPERA_DEPOIS_DA_FALHA_MS, FAIXA_DO_PROFESSOR, FALHA_COM_PROFESSOR, JANELA_DA_AULA_MS,
-  LIMITES_DA_AULA, MESTRE_HA_MS, PARTE_DO_PROFESSOR, PRECO_DA_TECNICA, TECNICAS, TROCAS_DA_AULA,
+  DESCONTO_DO_INSTRUTOR, DOJOS, LIMITES_DA_AULA, MESTRE_HA_MS, PARTE_DO_PROFESSOR, PRECO_DA_TECNICA, TECNICAS, TROCAS_DA_AULA,
 } from "../data/artes-marciais.ts";
 import { DEGRAUS, ESCOLAS, MESTRE, PRECO_DO_DEGRAU, type Escola } from "../data/magia.ts";
 import { somarAfinidade } from "./afinidade.ts";
@@ -16,6 +16,7 @@ import { darTecnica, sabe, tecnicasDe } from "./artes-marciais.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
 import { SemSaldo, mover } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
+import { empregoDe } from "./empregos.ts";
 import { dominioDe, podeEstudar, resultadoDaAula, soFaculdade, temDom } from "./magia.ts";
 
 export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; erro: string };
@@ -29,6 +30,8 @@ export interface Aula {
   alvo: string;
   /** Magia: o degrau que o aluno vai alcançar. */
   degrau?: number;
+  /** 🏋️ Instrutor(a) de dojô: a 2ª técnica da mesma aula. */
+  alvo2?: string;
   preco: number;
   canal: string;
   mensagem?: string;
@@ -54,13 +57,28 @@ export function oQueEnsina(u: string, agora = Date.now()): { magia: { escola: Es
   return { magia, tecnicas: tecnicasDe(u).filter((t) => t.grau === 2).map((t) => t.id) };
 }
 
-/** O preço do NPC (a base da faixa do professor). */
-export const precoBase = (tipo: TipoDeAula, alvo: string, degrau = 1) =>
-  tipo === "magia" ? PRECO_DO_DEGRAU[degrau] ?? 0 : PRECO_DA_TECNICA[TECNICAS[alvo]?.pa ?? 1] ?? 0;
+/** 🏋️ Instrutor(a): trabalha num dojô do 2º cargo para cima (o Recepcionista não ensina). */
+export const ehInstrutor = (u: string) => (["principal", "meio"] as const).some((v) => {
+  const e = empregoDe(u, v);
+  return !!e && e.cargo >= 1 && DOJOS.some((d) => d.empresa === e.empresa);
+});
+
+/** O preço do NPC (a base da faixa do professor). Técnica com Instrutor(a): 25% menos. */
+export const precoBase = (tipo: TipoDeAula, alvo: string, degrau = 1, prof?: string) =>
+  tipo === "magia" ? PRECO_DO_DEGRAU[degrau] ?? 0
+    : Math.round((PRECO_DA_TECNICA[TECNICAS[alvo]?.pa ?? 1] ?? 0) * (prof && ehInstrutor(prof) ? 1 - DESCONTO_DO_INSTRUTOR : 1));
+
+/** A 2ª técnica do Instrutor(a): outra Dominada dele que o aluno não sabe (a do mesmo estilo primeiro). */
+function segundaTecnica(prof: string, aluno: string, alvo: string, agora: number): string | undefined {
+  if (!ehInstrutor(prof)) return undefined;
+  const estilo = TECNICAS[alvo]?.estilo;
+  return oQueEnsina(prof, agora).tecnicas.filter((id) => id !== alvo && !sabe(aluno, id))
+    .sort((a, b) => Number(TECNICAS[b]!.estilo === estilo) - Number(TECNICAS[a]!.estilo === estilo))[0];
+}
 export const faixaDoPreco = (base: number) => [Math.ceil(base * FAIXA_DO_PROFESSOR[0]), Math.floor(base * FAIXA_DO_PROFESSOR[1])] as const;
 
 /** Por que o aluno não pode ter essa aula com esse professor (ou o degrau que ele alcança). */
-export function conferirAula(prof: string, aluno: string, tipo: TipoDeAula, alvo: string, agora = Date.now()): Resultado<{ degrau?: number; nome: string }> {
+export function conferirAula(prof: string, aluno: string, tipo: TipoDeAula, alvo: string, agora = Date.now()): Resultado<{ degrau?: number; nome: string; alvo2?: string }> {
   if (prof === aluno) return { ok: false, erro: "Ninguém dá aula a si mesmo." };
   if (!FICHAS.pegar(prof) || !FICHAS.pegar(aluno)) return { ok: false, erro: "Os dois precisam de ficha aprovada." };
   if (ehContaAdmin(prof) || ehContaAdmin(aluno)) return { ok: false, erro: "Conta de admin não dá nem recebe aula paga." };
@@ -69,7 +87,8 @@ export function conferirAula(prof: string, aluno: string, tipo: TipoDeAula, alvo
     const t = TECNICAS[alvo];
     if (!t || !pode.tecnicas.includes(alvo)) return { ok: false, erro: "Só se ensina técnica Dominada." };
     if (sabe(aluno, alvo)) return { ok: false, erro: `${FICHAS.pegar(aluno)!.nome} já sabe ${t.nome}.` };
-    return { ok: true, nome: t.nome };
+    const dois = segundaTecnica(prof, aluno, alvo, agora);
+    return { ok: true, nome: dois ? `${t.nome} + ${TECNICAS[dois]!.nome} (🏋️ Instrutor(a))` : t.nome, ...(dois ? { alvo2: dois } : {}) };
   }
   const escola = alvo as Escola;
   const ate = pode.magia.find((x) => x.escola === escola)?.ate ?? 0;
@@ -89,12 +108,12 @@ const ocupado = (u: string) => AULAS.todos().some(([, a]) => a.professor === u |
 export function oferecerAula(prof: string, aluno: string, tipo: TipoDeAula, alvo: string, preco: number, canal: string, agora = Date.now()): Resultado<{ id: string; aula: Aula; nome: string }> {
   const c = conferirAula(prof, aluno, tipo, alvo, agora);
   if (!c.ok) return c;
-  const [min, max] = faixaDoPreco(precoBase(tipo, alvo, c.degrau));
+  const [min, max] = faixaDoPreco(precoBase(tipo, alvo, c.degrau, prof));
   if (!Number.isInteger(preco) || preco < min || preco > max) return { ok: false, erro: `O preço tem de ficar entre M¥ ${min.toLocaleString("pt-BR")} e M¥ ${max.toLocaleString("pt-BR")}.` };
   if (ocupado(prof) || ocupado(aluno)) return { ok: false, erro: "Um de vocês já tem uma aula combinada: termine essa antes." };
   if (noDia(prof, "professor", agora) >= LIMITES_DA_AULA.professor) return { ok: false, erro: `Até ${LIMITES_DA_AULA.professor} aulas dadas por dia.` };
   const id = Math.random().toString(36).slice(2, 10);
-  const aula: Aula = { professor: prof, aluno, tipo, alvo, ...(c.degrau ? { degrau: c.degrau } : {}), preco, canal, criada: agora, trocas: 0 };
+  const aula: Aula = { professor: prof, aluno, tipo, alvo, ...(c.degrau ? { degrau: c.degrau } : {}), ...(c.alvo2 ? { alvo2: c.alvo2 } : {}), preco, canal, criada: agora, trocas: 0 };
   AULAS.gravar(id, aula);
   return { ok: true, id, aula, nome: c.nome };
 }
@@ -132,14 +151,14 @@ export function desistirDoConvite(id: string, u: string): Resultado<{ aula: Aula
 }
 
 export interface FimDaAula { id: string; aula: Aula; nome: string; falhou: boolean }
-const nomeDa = (a: Aula) => (a.tipo === "tecnica" ? TECNICAS[a.alvo]?.nome ?? a.alvo : `${ESCOLAS[a.alvo as Escola].nome} (${DEGRAUS[a.degrau ?? 1].nome})`);
+const nomeDa = (a: Aula) => (a.tipo === "tecnica" ? `${TECNICAS[a.alvo]?.nome ?? a.alvo}${a.alvo2 ? ` + ${TECNICAS[a.alvo2]?.nome ?? a.alvo2}` : ""}` : `${ESCOLAS[a.alvo as Escola].nome} (${DEGRAUS[a.degrau ?? 1].nome})`);
 
 /** Fecha: 90% ao professor, o aluno aprende (ou a magia falha), afinidade da aula. */
 function concluir(id: string, a: Aula, sorte: () => number, agora: number): FimDaAula {
   const parte = Math.floor(a.preco * PARTE_DO_PROFESSOR);
   if (parte) mover("mibank", `banco:${a.professor}`, parte, "salario", `Aula dada: ${nomeDa(a)}`);
   let falhou = false;
-  if (a.tipo === "tecnica") darTecnica(a.aluno, a.alvo);
+  if (a.tipo === "tecnica") { darTecnica(a.aluno, a.alvo); if (a.alvo2 && !sabe(a.aluno, a.alvo2)) darTecnica(a.aluno, a.alvo2); }
   else {
     const grauDoProf = dominioDe(a.professor, agora).escolas[a.alvo as Escola]?.degrau ?? 1;
     falhou = !temDom(a.aluno, agora) && sorte() < (FALHA_COM_PROFESSOR[grauDoProf] ?? MESTRE.falha);

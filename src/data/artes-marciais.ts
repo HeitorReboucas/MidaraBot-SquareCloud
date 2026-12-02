@@ -90,6 +90,13 @@ export const TROCA_DE_ESTILO = 2_000;
 
 export interface Dojo { id: string; nome: string; emoji: string; cidade: string; empresa: string }
 /** Academia nova que vira dojô entra aqui. */
+/** 🏋️ Instrutor(a) de dojô (emprego): aula de técnica 25% mais barata e ensina 2 técnicas. */
+export const DESCONTO_DO_INSTRUTOR = 0.25;
+/** ✨ Técnica própria: nível do personagem (nome e descrição dele sobre o molde de uma técnica que ele sabe). */
+export const NIVEL_DA_TECNICA_PROPRIA = 30;
+/** Treino no dojô (minigame da academia, Corpo): usos a mais na técnica treinada pelo placar, 1× por dia. */
+export const TREINO_DO_DOJO = { excelente: 3, bom: 3, raspando: 1, mal: 0 } as const;
+
 export const DOJOS: readonly Dojo[] = [
   { id: "polaris", nome: "Academia Polaris", emoji: "🏋️", cidade: "sapporo", empresa: "academia" },
 ];

@@ -44,6 +44,8 @@ import { estudando } from "./estudos-dados.ts";
 import { fimDoEstudo, linhaDosEstudos } from "./estudos-telas.ts";
 import { servirPrato } from "./casa.ts";
 import { resultadoDaLicenca } from "./equipamento.ts";
+import { resultadoDoTreino } from "./artes-marciais.ts";
+import { TECNICAS } from "../data/artes-marciais.ts";
 import { telaDoPratoPronto } from "./casa-telas.ts";
 import { atributoDe } from "./acessorios-dados.ts";
 import { BONUS_DO_OPCIONAL, LAZERES, XP_DA_DIVERSAO, premioDaDiversao, telaDoPlacar } from "./lazer.ts";
@@ -417,6 +419,14 @@ async function seguir(i: MessageComponentInteraction | ModalSubmitInteraction, a
   // A 🍳 Cozinha de casa: as porções entram pelo placar (antes de qualquer await, para a rotina não servir junto).
   if (a.modo === "cozinha") return mostrar(await telaDoPratoPronto(cor, servirPrato(u, a.nivel), a.nivel, a.acertos));
   if (a.modo === "teste") return mostrar(fimDoTeste(a));
+  // 🏋️ Treino no dojô (artes-marciais.ts): usos a mais na técnica treinada.
+  if (a.modo === "treino") {
+    const r = resultadoDoTreino(u, a.nivel);
+    const placar = `${RESULTADOS[a.nivel].emoji} **${RESULTADOS[a.nivel].nome}** (${a.acertos}/3)`;
+    const t = r ? TECNICAS[r.tecnica] : null;
+    return mostrar(cartao(cor, [aviso(r?.usos ? "sucesso" : "aviso", r && t ? `${placar} no treino: **+${r.usos}** uso${r.usos === 1 ? "" : "s"} em ${t.emoji} ${t.nome}.` : `${placar}: o treino não contou.`),
+      linha(botao({ id: "art:v", rotulo: "Artes marciais", emoji: "🥋" }))], { efemera: true }));
+  }
   // 🪪 A prova da licença de arma (equipamento.ts): Bom+ paga a taxa e ganha 30 dias.
   if (a.modo === "licenca") {
     const r = resultadoDaLicenca(u, a.nivel);

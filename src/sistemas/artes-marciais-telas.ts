@@ -6,10 +6,14 @@
 
 import { ActionRowBuilder, ButtonStyle, ModalBuilder, UserSelectMenuBuilder, type Interaction, type Message } from "discord.js";
 import { colecao } from "../data/banco.ts";
-import { DOJOS, ESTILOS, PARTE_DO_PROFESSOR, GRAUS_DA_TECNICA, TECNICAS, TROCAS_DA_AULA, TROCA_DE_ESTILO, precoNoDojo, type Estilo } from "../data/artes-marciais.ts";
+import { DOJOS, ESTILOS, NIVEL_DA_TECNICA_PROPRIA, TREINO_DO_DOJO, PARTE_DO_PROFESSOR, GRAUS_DA_TECNICA, TECNICAS, TROCAS_DA_AULA, TROCA_DE_ESTILO, precoNoDojo, type Estilo } from "../data/artes-marciais.ts";
 import { DEGRAUS, ESCOLAS, type Escola } from "../data/magia.ts";
 import { COR, aviso, botao, cartao, edicao, linha, menu, texto, type Payload } from "../ui/container.ts";
-import { aulaNoDojo, marcialDe, sabe, tecnicasDe, trocarEstilo, type Pagamento } from "./artes-marciais.ts";
+import { aulaNoDojo, comecarTreino, definirPropria, marcialDe, sabe, tecnicasDe, trocarEstilo, type Pagamento } from "./artes-marciais.ts";
+import { iniciarPartida } from "./minigames/motor.ts";
+import { telaDoMinigame } from "./minigames/tela.ts";
+import { corDoUsuario } from "./cor-pessoal.ts";
+import { nivelDoPersonagem } from "./estudos.ts";
 import {
   AULAS, aceitarAula, conferirAula, desistirDoConvite, faixaDoPreco, oQueEnsina, oferecerAula, precoBase, rpNaAula, type TipoDeAula,
 } from "./aulas.ts";
@@ -38,10 +42,18 @@ function telaArtes(u: string, pag: Pagamento = "banco", recado: string | null = 
       }).join("\n"),
       aqui ? `🏋️ Você está perto do **${aqui.nome}**: aula de técnica pelo menu (até 2 por dia).` : `-# 🏋️ Dojôs: ${DOJOS.map((d) => `${d.nome} (${d.cidade})`).join(", ")}. As técnicas se aprendem lá ou com um jogador (🧑‍🏫 Ensinar).`,
       "-# Domínio: usos em lutas que valem (até 10 por dia). Treinada +1 no acerto; Dominada +2 e CD maior, e você pode ensinar.",
+      m.propria ? `✨ **Técnica própria:** ${m.propria.nome} (molde: ${TECNICAS[m.propria.molde]?.nome ?? "?"})${m.propria.descricao ? `
+-# ${m.propria.descricao}` : ""}` : null,
       `-# Pagando com: **${pag === "banco" ? "🏦 conta" : "👛 carteira"}**`,
     ].filter(Boolean).join("\n")),
     ...(aqui && novas.length ? [menu(`art:d:${pag}:${aqui.id}`, "🏋️ Aprender no dojô", novas.slice(0, 25).map(([id, t]) => ({
       valor: id, rotulo: `${t.nome}: ${m$(precoNoDojo(aqui, t))}`, emoji: t.emoji, descricao: `${t.estilo ? ESTILOS[t.estilo].nome : "todos"} ・ ${t.pa} PA ・ ${t.efeito}`.slice(0, 100),
+    })))] : []),
+    ...(aqui && lista.length ? [menu(`art:tr:${aqui.id}`, `🏋️ Treinar no dojô (minigame, 1× por dia: até +${TREINO_DO_DOJO.excelente} usos)`, lista.slice(0, 25).map((x) => ({
+      valor: x.id, rotulo: TECNICAS[x.id]!.nome, emoji: TECNICAS[x.id]!.emoji, descricao: `${GRAUS_DA_TECNICA[x.grau]!.nome} ・ ${x.usos} usos`,
+    })))] : []),
+    ...(nivelDoPersonagem(u) >= NIVEL_DA_TECNICA_PROPRIA && lista.length ? [menu("art:pm", m.propria ? "✨ Refazer a técnica própria (escolha o molde)" : "✨ Criar a técnica própria (escolha o molde)", lista.slice(0, 25).map((x) => ({
+      valor: x.id, rotulo: TECNICAS[x.id]!.nome, emoji: TECNICAS[x.id]!.emoji, descricao: TECNICAS[x.id]!.efeito.slice(0, 100),
     })))] : []),
     menu(`art:e:${pag}`, m.principal ? `Trocar o estilo principal (${m$(TROCA_DE_ESTILO)})` : "Escolher o estilo principal", (Object.keys(ESTILOS) as Estilo[]).map((e) => ({
       valor: e, rotulo: ESTILOS[e].nome, emoji: ESTILOS[e].emoji, descricao: ESTILOS[e].bonus.slice(0, 100), padrao: m.principal === e,
@@ -66,7 +78,7 @@ function telaEnsinar(u: string, recado: string | null = null): Payload {
     ...pode.tecnicas.map((id) => ({ valor: `tecnica:${id}`, rotulo: TECNICAS[id]!.nome, emoji: TECNICAS[id]!.emoji, padrao: r.tipo === "tecnica" && r.alvo === id })),
   ];
   const conf = r.aluno && r.tipo && r.alvo ? conferirAula(u, r.aluno, r.tipo, r.alvo) : null;
-  const faixa = conf?.ok ? faixaDoPreco(precoBase(r.tipo!, r.alvo!, conf.degrau)) : null;
+  const faixa = conf?.ok ? faixaDoPreco(precoBase(r.tipo!, r.alvo!, conf.degrau, u)) : null;
   return cartao(COR.combate, [
     texto([
       recado, "## 🧑‍🏫 Ensinar",
@@ -125,6 +137,13 @@ export async function tratarArtes(i: Interaction): Promise<boolean> {
     return true;
   }
 
+  // ✨ Técnica própria: o formulário do nome e da descrição.
+  if (id.startsWith("artform:pr:") && i.isModalSubmit()) {
+    const r = definirPropria(u, a1 ?? "", i.fields.getTextInputValue("nome"), i.fields.getTextInputValue("descricao"));
+    await trocar(telaArtes(u, "banco", r.ok ? "✨ Técnica própria salva: ela aparece com o seu nome nas lutas." : `🚫 ${r.erro}`));
+    return true;
+  }
+
   const rascunho = ENSINO.pegar(u) ?? {};
   if (id === "artform:p" && i.isModalSubmit()) {
     const preco = Number(i.fields.getTextInputValue("preco").replace(/\D/g, ""));
@@ -153,6 +172,27 @@ export async function tratarArtes(i: Interaction): Promise<boolean> {
       return true;
     }
     case "en": await trocar(telaEnsinar(u)); return true;
+    case "tr": {
+      if (!i.isStringSelectMenu()) return true;
+      const r = comecarTreino(u, a1 ?? "", i.values[0]!);
+      if (!r.ok) { await trocar(telaArtes(u, "banco", `🚫 ${r.erro}`)); return true; }
+      const p = iniciarPartida(u, r.empresa, "treino");
+      if (!p) { await trocar(telaArtes(u, "banco", "🚫 O treino não abriu agora.")); return true; }
+      await i.deferUpdate();
+      await i.editReply(edicao(await telaDoMinigame(p, await corDoUsuario(i.guild, u))));
+      return true;
+    }
+    case "pm": {
+      if (!i.isStringSelectMenu()) return true;
+      const molde = i.values[0]!;
+      const atual = marcialDe(u).propria;
+      await i.showModal(new ModalBuilder().setCustomId(`artform:pr:${molde}`).setTitle(`Técnica própria (${TECNICAS[molde]?.nome ?? "molde"})`.slice(0, 45))
+        .addLabelComponents(
+          campoDeTexto("nome", "Nome da técnica", { valor: atual?.nome, max: 40 }),
+          campoDeTexto("descricao", "Como ela é (até 200)", { valor: atual?.descricao, max: 200, min: 3, longo: true }),
+        ));
+      return true;
+    }
     case "al": {
       if (!i.isUserSelectMenu()) return true;
       ENSINO.gravar(u, { ...rascunho, aluno: i.values[0] });
@@ -170,9 +210,9 @@ export async function tratarArtes(i: Interaction): Promise<boolean> {
       if (!i.isButton() || !rascunho.aluno || !rascunho.tipo || !rascunho.alvo) return true;
       const c = conferirAula(u, rascunho.aluno, rascunho.tipo, rascunho.alvo);
       if (!c.ok) { await trocar(telaEnsinar(u, `🚫 ${c.erro}`)); return true; }
-      const [min, max] = faixaDoPreco(precoBase(rascunho.tipo, rascunho.alvo, c.degrau));
+      const [min, max] = faixaDoPreco(precoBase(rascunho.tipo, rascunho.alvo, c.degrau, u));
       await i.showModal(new ModalBuilder().setCustomId("artform:p").setTitle("Preço da aula")
-        .addLabelComponents(campoDeTexto("preco", `Preço em M¥ (de ${min} a ${max})`, { valor: String(precoBase(rascunho.tipo, rascunho.alvo, c.degrau)), max: 7 })));
+        .addLabelComponents(campoDeTexto("preco", `Preço em M¥ (de ${min} a ${max})`, { valor: String(precoBase(rascunho.tipo, rascunho.alvo, c.degrau, u)), max: 7 })));
       return true;
     }
   }

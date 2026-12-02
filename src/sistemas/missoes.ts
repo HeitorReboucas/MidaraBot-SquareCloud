@@ -12,7 +12,7 @@ import { hojeEmBrasilia } from "./aniversarios.ts";
 import { pagarConquistas } from "./onyra.ts";
 import { podeUsarHoje, temEspecial, usarHoje } from "./especiais.ts";
 
-export type Acao = "rp" | "turno" | "turno_bom" | "aula" | "presente" | "cozinhar" | "capricho" | "compra" | "viagem" | "post" | "lazer";
+export type Acao = "rp" | "turno" | "turno_bom" | "aula" | "presente" | "cozinhar" | "capricho" | "compra" | "viagem" | "post" | "lazer" | "luta" | "vitoria";
 
 /** Contagens: id `${u}:d:${dia}`, `${u}:s:${semana}` e `${u}:vida`. Resgates: id `${u}:r:${dia ou semana}`. */
 const CONTAGENS = colecao<Partial<Record<Acao, number>>>("missoes");
@@ -46,7 +46,7 @@ export const contagemDaVida = (u: string) => CONTAGENS.pegar(`${u}:vida`) ?? {};
 
 export interface Missao { id: string; acao: Acao; meta: number; texto: string; emoji: string; xp: number; ienes: number; onyra?: number }
 /** O que a pessoa consegue fazer (as missões só saem entre as possíveis). */
-export interface Pode { emprego: boolean; estudo: boolean; cozinha: boolean; celular: boolean }
+export interface Pode { emprego: boolean; estudo: boolean; cozinha: boolean; celular: boolean; /** Já lutou alguma vez (as missões de luta só saem para quem luta). */ luta?: boolean }
 
 export const DIARIAS: readonly (Missao & { pede?: keyof Pode })[] = [
   { id: "rp5", acao: "rp", meta: 5, texto: "Escreva 5 mensagens de RP que valem XP", emoji: "✍️", xp: 60, ienes: 150 },
@@ -59,6 +59,7 @@ export const DIARIAS: readonly (Missao & { pede?: keyof Pode })[] = [
   { id: "lazer", acao: "lazer", meta: 1, texto: "Divirta-se num lugar de lazer", emoji: "🎟️", xp: 50, ienes: 100 },
   { id: "presente", acao: "presente", meta: 1, texto: "Dê um presente pelo /dar", emoji: "🎁", xp: 60, ienes: 150 },
   { id: "post", acao: "post", meta: 1, texto: "Poste uma foto no MiGram", emoji: "📸", xp: 50, ienes: 120, pede: "celular" },
+  { id: "luta", acao: "luta", meta: 1, texto: "Lute uma luta (/combate)", emoji: "⚔️", xp: 60, ienes: 150, pede: "luta" },
 ];
 export const SEMANAIS: readonly (Missao & { pede?: keyof Pode })[] = [
   { id: "s_rp", acao: "rp", meta: 50, texto: "Escreva 50 mensagens de RP na semana", emoji: "📖", xp: 500, ienes: 1_200 },
@@ -67,6 +68,7 @@ export const SEMANAIS: readonly (Missao & { pede?: keyof Pode })[] = [
   { id: "s_capricho", acao: "capricho", meta: 2, texto: "Cozinhe 2 pratos com capricho", emoji: "👩‍🍳", xp: 300, ienes: 800, pede: "cozinha" },
   { id: "s_presentes", acao: "presente", meta: 3, texto: "Dê 3 presentes na semana", emoji: "💝", xp: 300, ienes: 800 },
   { id: "s_viagem", acao: "viagem", meta: 2, texto: "Viaje 2 vezes na semana", emoji: "🚆", xp: 250, ienes: 600 },
+  { id: "s_vitorias", acao: "vitoria", meta: 3, texto: "Vença 3 lutas na semana", emoji: "🏆", xp: 300, ienes: 800, pede: "luta" },
 ];
 export const POR_DIA = 3;
 
@@ -208,7 +210,7 @@ export function semanasCompletas(u: string): number {
 // ---------------- Conquistas ----------------
 
 /** `marco`: conquista de MOMENTO (casar, virar CEO...), conferida pelo estado do jogo em marcos.ts, não por contagem. */
-export type GrupoDeMarco = "familia" | "carreira" | "patrimonio" | "vida";
+export type GrupoDeMarco = "familia" | "carreira" | "patrimonio" | "vida" | "luta";
 export interface Conquista { id: string; nome: string; emoji: string; texto: string; acao?: Acao; nivel?: number; meta: number; marco?: GrupoDeMarco; onyra: number }
 /**
  * 💎 Onyra de cada conquista (pedido do dono, 27/11/2026; proposta aprovada). Pela DIFICULDADE (dias de jogo ativo até ela; o
@@ -233,6 +235,10 @@ export const ONYRA_DAS_CONQUISTAS: Readonly<Record<string, number>> = {
   m_casamento: 150, m_filho: 150,
   m_troca: 200, m_aeronave: 200,
   m_ceo: 300, m_mansao: 300, m_milhao: 300,
+  // ⚔️ Lutas (pedido do dono, 02/12/2026: só conquistas e missões como prêmio).
+  luta1: 10, luta10: 30, luta50: 70, luta150: 150, vitoria1: 15, vitoria10: 45, vitoria50: 100, vitoria100: 175,
+  m_por_um_fio: 50, m_intocavel: 75, m_virada: 75, m_exercito: 100, m_equipe: 50, m_paciencia: 40, m_relampago: 50, m_arsenal: 60,
+  m_bandeira: 10, m_faixa_preta: 75, m_arquimago: 150,
 };
 const onyraDe = (id: string) => ONYRA_DAS_CONQUISTAS[id] ?? 0;
 
@@ -339,6 +345,26 @@ export const CONQUISTAS_LISTA: readonly Conquista[] = [
   mc("vida", "m_quitou", "Nome limpo", "✅", "Quite um empréstimo"),
   mc("vida", "m_luxo", "Toque de luxo", "♛", "Equipe um acessório de luxo"),
   mc("vida", "m_visual", "Visual completo", "🎀", "Equipe 3 acessórios"),
+  // ⚔️ Lutas: escadas (lutas e vitórias) e momentos, dados no fim da luta (luta-discord.ts, `conquistasDaLuta`).
+  cq("luta", "luta", 1, "Primeira briga", "🥊", "luta"),
+  cq("luta", "luta", 10, "Brigão(ona)", "⚔️", "lutas"),
+  cq("luta", "luta", 50, "Casca grossa", "🛡️", "lutas"),
+  cq("luta", "luta", 150, "Veterano(a) de guerra", "🎖️", "lutas"),
+  cq("vitoria", "vitoria", 1, "Primeira vitória", "🏅", "vitória"),
+  cq("vitoria", "vitoria", 10, "Invicto(a) na rua", "🥇", "vitórias"),
+  cq("vitoria", "vitoria", 50, "Campeão(ã) do bairro", "🏆", "vitórias"),
+  cq("vitoria", "vitoria", 100, "Lenda dos ringues", "👊", "vitórias"),
+  mc("luta", "m_por_um_fio", "Por um fio", "❤️‍🩹", "Vença uma luta com 1 de vida"),
+  mc("luta", "m_intocavel", "Intocável", "✨", "Vença uma luta sem perder vida"),
+  mc("luta", "m_virada", "Virada épica", "🔄", "Vença depois de ficar abaixo de 20% da vida"),
+  mc("luta", "m_exercito", "Exército de um(a) só", "🦸", "Vença sozinho(a) contra 2 ou mais"),
+  mc("luta", "m_equipe", "Trabalho em equipe", "👥", "Vença uma luta 4 contra 4"),
+  mc("luta", "m_paciencia", "Xadrez lento", "🐢", "Vença uma luta assíncrona"),
+  mc("luta", "m_relampago", "Nocaute relâmpago", "⚡", "Vença por nocaute nas 2 primeiras rodadas"),
+  mc("luta", "m_arsenal", "Arsenal completo", "🧰", "Use arma, técnica e feitiço na mesma luta"),
+  mc("luta", "m_bandeira", "Bandeira branca", "🏳️", "Renda-se numa luta"),
+  mc("luta", "m_faixa_preta", "Faixa preta", "🥋", "Deixe uma técnica Dominada"),
+  mc("luta", "m_arquimago", "Arquimago(a)", "🔮", "Chegue a Mestre numa escola de magia"),
 ];
 
 /** Liga as conquistas que chegaram (com o nível atual). Devolve as NOVAS. */
@@ -386,4 +412,5 @@ export const GRUPOS_DE_CONQUISTA: readonly { nome: string; emoji: string; de: (c
   { nome: "Carreira e estudo", emoji: "🏢", de: (c) => c.marco === "carreira" },
   { nome: "Patrimônio", emoji: "🏠", de: (c) => c.marco === "patrimonio" },
   { nome: "Vida", emoji: "🌟", de: (c) => c.marco === "vida" },
+  { nome: "Lutas", emoji: "⚔️", de: (c) => c.acao === "luta" || c.acao === "vitoria" || c.marco === "luta" },
 ];
