@@ -77,6 +77,16 @@ Cada um tem o porquê. O dono aprova, muda ou derruba na entrevista.
 | 01/12/2026 | **Turno por pontos de ação** (cada coisa custa pontos). | Rodada 2, P16 = B. | Turno. |
 | 01/12/2026 | **Acerto: d20 + status contra a defesa do alvo.** | Rodada 2, P17 = A. | Resolução. |
 | 01/12/2026 | **Luta 1 contra 1 na arena: 5 a 10 minutos.** | Rodada 2, P18 = B. | Ritmo. |
+| 01/12/2026 | **Equipamento pesa POUCO**: o personagem decide; a arma muda o jeito de lutar. | Rodada 3, P19 = A. | Equipamentos. |
+| 01/12/2026 | **Raridade = os tiers dos acessórios** (☆ Comum, ✦ De marca, ❀ Grife, ♛ Luxo com estoque 1). | Rodada 3, P20 = A. | Equipamentos. |
+| 01/12/2026 | **Durabilidade gasta com o uso e se conserta com Mi-Yens** (sumidouro). | Rodada 3, P21 = B. | Equipamentos e economia. |
+| 01/12/2026 | **Equipamento só se compra** (sem fabricação por jogador). | Rodada 3, P22 = A. | Equipamentos. |
+| 01/12/2026 | **Espaços: arma principal + secundária/escudo + armadura + os 3 acessórios** (sem catalisador obrigatório). | Rodada 3, P23 = A. | Equipamentos. |
+| 01/12/2026 | **Mais condições que as 10 propostas** (quais: rodada 4). Combinações entre elas (molhado + raio...). | Rodada 3, P24 = C. | Efeitos. |
+| 01/12/2026 | **Acúmulo: cada efeito com a sua regra.** **Resistência por atributo** (Corpo contra veneno/sangramento, Mental contra medo/confusão...). | Rodada 3, P25 = C + aprovado. | Efeitos. |
+| 01/12/2026 | **Turno ao vivo de 90 s**; quem não age perde os pontos e fica em "defender". | Rodada 3, P26 = B. | Turno. |
+| 01/12/2026 | **A luta usa o mapa do canal onde começou**: andar custa PA, cobertura tira acerto, terreno difícil custa o dobro, objetos quebram. Sem altura. | Rodada 3, P27 = A. | Mapa. |
+| 01/12/2026 | **Grupo até 4 contra 4.** | Rodada 3, P28 = B. | Combate em grupo. |
 
 ## §D. Checklist antes de ir para o código
 
