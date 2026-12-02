@@ -179,7 +179,7 @@ export function prepararPartida(u: string, id: string, modo: Modo, atributo: Cha
     const nivel = nivelDe(progressoDe(u).xp).nivel;
     if ((nivel <= 15 || modo === "entrevista" || modo === "vestibular") && usarHoje(u, "perdao_primeiro_do_dia", o.agora)) {
       perdao += 1;
-      bonus.push("🍀 1º minigame do dia: +1 chance");
+      bonus.push("☘️ 1º minigame do dia: +1 chance");
     }
   }
   // Fio do destino: +1 perdão fora do teto.

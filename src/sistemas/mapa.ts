@@ -9,6 +9,7 @@
 import { marcarTelaDoMapa } from "./mapa-mensagens.ts";
 import { AttachmentBuilder, ButtonStyle, MessageFlags, type ChatInputCommandInteraction, type Interaction } from "discord.js";
 import { colecao } from "../data/banco.ts";
+import { emojiPeloNome } from "../data/emojis.ts";
 import { lerEstado } from "../data/estado.ts";
 import { COLUNAS, LINHAS, MAPAS, casasDo, casasIsoladas, nomeDaCasa, objetoDe, type MapaDoCanal } from "../data/mapas.ts";
 import { botoesDoLugar, lugarDoCanal } from "../mensagens/lugares.ts";
@@ -47,7 +48,7 @@ export function pisavel(m: MapaDoCanal, col: number, lin: number): boolean {
   return c.terreno !== "bloqueia" && c.terreno !== "agua" && !(c.objeto && objetoDe(c.objeto).bloqueia);
 }
 
-/** As setas: id do botão → passo, na ordem do quadrado 3 × 3 (pedido do dono: "um para cada lado, incluindo diagonal"); o do
+/** As setas (arte pelo nome, `rp_seta_<id>`, lote 66: o ⬆️ das outras telas segue o Unicode): id do botão → passo, na ordem do quadrado 3 × 3 (pedido do dono: "um para cada lado, incluindo diagonal"); o do
  *  meio ("x") é o 🔄 Atualizar: redesenha sem andar (a tela efêmera não se atualiza sozinha quando os outros andam). */
 export const PASSOS: Record<string, { dc: number; dl: number; emoji: string }> = {
   no: { dc: -1, dl: -1, emoji: "↖️" },
@@ -164,7 +165,7 @@ export async function telaDoMapa(
     ...(eu
       ? [0, 1, 2].map((f) => linha(
         ...Object.entries(PASSOS).slice(f * 3, f * 3 + 3).map(([d, p]) =>
-          botao({ id: `mapa:m:${d}:${vista}`, rotulo: "", emoji: p.emoji, estilo: d === "x" ? ButtonStyle.Primary : ButtonStyle.Secondary })),
+          botao({ id: `mapa:m:${d}:${vista}`, rotulo: "", emoji: d === "x" ? p.emoji : emojiPeloNome(`seta_${d}`, p.emoji), estilo: d === "x" ? ButtonStyle.Primary : ButtonStyle.Secondary })),
         ...(f === 2 ? [botaoDaVista(tatico)] : []),
       ))
       : [linha(botaoDaVista(tatico))]),

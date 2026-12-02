@@ -706,8 +706,8 @@ Já funcionam (24/11/2026):
   (sai do 🎭・aparências-em-uso); ao desligar, volta (a aparência só se ninguém pegou): `ajustarFichaDaContaAdmin` em ficha/analise.ts.
   Afinidade (presentes/semana, teto do dia) continua com limite: mexe com o jogador do outro lado.
 
-- **🌠 Destinos e 🧩 Dotes** (plano no Claude Doc "Midara — Destinos e Dotes", decisões do dono em 30/11/2026; **feito**, falta só a
-  arte: lotes 63 e 64 em `docs/pedidos-emoji/`). **Nomes dos Destinos e Dotes não mudam** (pedido). Dados e regras puras em
+- **🌠 Destinos e 🧩 Dotes** (plano no Claude Doc "Midara — Destinos e Dotes", decisões do dono em 30/11/2026; **feito**, com a
+  arte dos lotes 63 e 64 desde 02/12/2026: cada Destino e Dote tem um Unicode só dele em destinos.ts/dotes.ts, ligado em `destino_`/`dote_` de EMOJIS). **Nomes dos Destinos e Dotes não mudam** (pedido). Dados e regras puras em
   `src/data/destinos.ts` (29 Destinos em 5 raridades, chances, pity em escada `chancesDoRoll`/`avancarPity`: Raro 10, Épico 30/45,
   Lendário 60/85, Mítico 220/280; nascimento sem Mítico; Estelar = Épico+) e `src/data/dotes.ts` (70 Dotes, custo −1 a 3, `PD`,
   `pontosDeDote`, `espacosDeDote`, `problemaDoConjunto`: 6 no máximo, 3 por categoria, 1 de perdão, 2 peculiaridades, pares que não

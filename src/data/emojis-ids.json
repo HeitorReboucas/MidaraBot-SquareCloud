@@ -1756,5 +1756,305 @@
   },
   "rp_votacao": {
     "id": "1577377363522490500"
+  },
+  "rp_destino_abencoado_destino": {
+    "id": "1577647524389584996"
+  },
+  "rp_destino_abencoado_fortuna": {
+    "id": "1577647551937515570"
+  },
+  "rp_destino_alem_dos_limites": {
+    "id": "1577647579548618782"
+  },
+  "rp_destino_alma_de_um_rei": {
+    "id": "1577647606803337322"
+  },
+  "rp_destino_alma_indomavel": {
+    "id": "1577647634632544316"
+  },
+  "rp_destino_anomalia_do_mundo": {
+    "id": "1577647662176669808"
+  },
+  "rp_destino_coroa_do_destino": {
+    "id": "1577647690072985680"
+  },
+  "rp_destino_desafiante_do_destino": {
+    "id": "1577647717608587416"
+  },
+  "rp_destino_destinado_a_grandeza": {
+    "id": "1577647746335379576"
+  },
+  "rp_destino_escolhido_da_profecia": {
+    "id": "1577647774055272579"
+  },
+  "rp_destino_espirito_inabalavel": {
+    "id": "1577647801578561557"
+  },
+  "rp_destino_estrela_ascendente": {
+    "id": "1577647829562957875"
+  },
+  "rp_destino_filho_da_fortuna": {
+    "id": "1577647857190703174"
+  },
+  "rp_destino_genio_entre_genios": {
+    "id": "1577647884847943861"
+  },
+  "rp_destino_herdeiro_celeste": {
+    "id": "1577647912488271872"
+  },
+  "rp_destino_herdeiro_de_uma_lenda": {
+    "id": "1577647940141584506"
+  },
+  "rp_destino_instinto_agucado": {
+    "id": "1577647968427708446"
+  },
+  "rp_destino_legado_dos_deuses": {
+    "id": "1577647996240138320"
+  },
+  "rp_destino_lider_nato": {
+    "id": "1577648023893188700"
+  },
+  "rp_destino_livre_das_amarras": {
+    "id": "1577648051877838888"
+  },
+  "rp_destino_mente_brilhante": {
+    "id": "1577648083158966282"
+  },
+  "rp_destino_o_improvavel": {
+    "id": "1577648110623260683"
+  },
+  "rp_destino_persistencia": {
+    "id": "1577648138888413224"
+  },
+  "rp_destino_predestinado": {
+    "id": "1577648166939926638"
+  },
+  "rp_destino_prodigio_inigualavel": {
+    "id": "1577648194937036981"
+  },
+  "rp_destino_protagonista": {
+    "id": "1577648222552461322"
+  },
+  "rp_destino_sangue_de_guerreiro": {
+    "id": "1577648250415087717"
+  },
+  "rp_destino_sorte_de_principiante": {
+    "id": "1577648278089244762"
+  },
+  "rp_destino_vontade_de_ferro": {
+    "id": "1577648305901666356"
+  },
+  "rp_dote_afinidade_elemental": {
+    "id": "1577648333672157315"
+  },
+  "rp_dote_afinidade_magica": {
+    "id": "1577648361002106890"
+  },
+  "rp_dote_agilidade_natural": {
+    "id": "1577648389313790043"
+  },
+  "rp_dote_aprendizado_acelerado": {
+    "id": "1577648417478410324"
+  },
+  "rp_dote_artesao_nato": {
+    "id": "1577648444955430993"
+  },
+  "rp_dote_atletico": {
+    "id": "1577648472973115492"
+  },
+  "rp_dote_autodidata": {
+    "id": "1577648502215938139"
+  },
+  "rp_dote_azarado": {
+    "id": "1577648530695135394"
+  },
+  "rp_dote_boa_constituicao": {
+    "id": "1577648557970821196"
+  },
+  "rp_dote_bom_negociador": {
+    "id": "1577648593886642257"
+  },
+  "rp_dote_bom_ouvinte": {
+    "id": "1577648621111738379"
+  },
+  "rp_dote_cacador_nato": {
+    "id": "1577648649234550854"
+  },
+  "rp_dote_carismatico": {
+    "id": "1577648676564766824"
+  },
+  "rp_dote_coordenacao_excepcional": {
+    "id": "1577648703886458960"
+  },
+  "rp_dote_criatividade_natural": {
+    "id": "1577648731514347601"
+  },
+  "rp_dote_curioso_por_natureza": {
+    "id": "1577648759930618019"
+  },
+  "rp_dote_desastrado": {
+    "id": "1577648787378147488"
+  },
+  "rp_dote_desenrolado": {
+    "id": "1577648815589036052"
+  },
+  "rp_dote_determinacao_inabalavel": {
+    "id": "1577648843183620157"
+  },
+  "rp_dote_diplomatico": {
+    "id": "1577648871360831488"
+  },
+  "rp_dote_empatico": {
+    "id": "1577648898913345557"
+  },
+  "rp_dote_enciclopedico": {
+    "id": "1577648926629036032"
+  },
+  "rp_dote_equilibrio_perfeito": {
+    "id": "1577648954194264125"
+  },
+  "rp_dote_espirito_aventureiro": {
+    "id": "1577648981780070542"
+  },
+  "rp_dote_espirito_competitivo": {
+    "id": "1577649009185656923"
+  },
+  "rp_dote_facilidade_de_adaptacao": {
+    "id": "1577649036926918778"
+  },
+  "rp_dote_flexibilidade_natural": {
+    "id": "1577649064454135828"
+  },
+  "rp_dote_forca_natural": {
+    "id": "1577649092140474528"
+  },
+  "rp_dote_furtivo": {
+    "id": "1577649119797841930"
+  },
+  "rp_dote_genio_natural": {
+    "id": "1577649147094503526"
+  },
+  "rp_dote_improvisador": {
+    "id": "1577649175430959195"
+  },
+  "rp_dote_inquieto": {
+    "id": "1577649203419545600"
+  },
+  "rp_dote_instinto_arcano": {
+    "id": "1577649231370518609"
+  },
+  "rp_dote_instinto_de_combate": {
+    "id": "1577649259333947452"
+  },
+  "rp_dote_instinto_de_perigo": {
+    "id": "1577649287364608060"
+  },
+  "rp_dote_intelectual": {
+    "id": "1577649315126575164"
+  },
+  "rp_dote_intimidador": {
+    "id": "1577649343005982751"
+  },
+  "rp_dote_intuicao_extraordinaria": {
+    "id": "1577649370977804430"
+  },
+  "rp_dote_inventivo": {
+    "id": "1577649398421393469"
+  },
+  "rp_dote_lider_nato": {
+    "id": "1577649426200264734"
+  },
+  "rp_dote_madrugador": {
+    "id": "1577649453458788494"
+  },
+  "rp_dote_maos_habilidosas": {
+    "id": "1577649482626244669"
+  },
+  "rp_dote_maos_leves": {
+    "id": "1577649509993943062"
+  },
+  "rp_dote_memoria_fotografica": {
+    "id": "1577649537755914381"
+  },
+  "rp_dote_mente_analitica": {
+    "id": "1577649565501362256"
+  },
+  "rp_dote_meticuloso": {
+    "id": "1577649594580607016"
+  },
+  "rp_dote_mira_precisa": {
+    "id": "1577649622959259758"
+  },
+  "rp_dote_noturno": {
+    "id": "1577649650888867943"
+  },
+  "rp_dote_no_lugar_certo": {
+    "id": "1577649678546378872"
+  },
+  "rp_dote_no_momento_certo": {
+    "id": "1577649706195230860"
+  },
+  "rp_dote_observador": {
+    "id": "1577649733944737935"
+  },
+  "rp_dote_organizado": {
+    "id": "1577649762071609475"
+  },
+  "rp_dote_pensamento_estrategico": {
+    "id": "1577649798486556775"
+  },
+  "rp_dote_percepcao_espiritual": {
+    "id": "1577649826244464781"
+  },
+  "rp_dote_persuasivo": {
+    "id": "1577649855411785889"
+  },
+  "rp_dote_planejador": {
+    "id": "1577649883471675423"
+  },
+  "rp_dote_poliglota": {
+    "id": "1577649911413874708"
+  },
+  "rp_dote_raciocinio_rapido": {
+    "id": "1577649939021041796"
+  },
+  "rp_dote_reflexos_rapidos": {
+    "id": "1577649966602788905"
+  },
+  "rp_dote_resistencia_fisica": {
+    "id": "1577649994008363079"
+  },
+  "rp_dote_resistencia_mental": {
+    "id": "1577650021552095242"
+  },
+  "rp_dote_sangue_frio": {
+    "id": "1577650048907346081"
+  },
+  "rp_dote_sentidos_agucados": {
+    "id": "1577650076174655559"
+  },
+  "rp_dote_sobrenatural": {
+    "id": "1577650103597138052"
+  },
+  "rp_dote_sobrevivente": {
+    "id": "1577650131228958884"
+  },
+  "rp_dote_sortudo": {
+    "id": "1577650159247036566"
+  },
+  "rp_dote_talentoso": {
+    "id": "1577650186786709554"
+  },
+  "rp_dote_talento_artistico": {
+    "id": "1577650214129508512"
+  },
+  "rp_dote_tecnologia": {
+    "id": "1577650241161920543"
+  },
+  "rp_dote_teimoso": {
+    "id": "1577650269162836048"
+  },
+  "rp_roll_premium": {
+    "id": "1577650296425807882"
   }
 }

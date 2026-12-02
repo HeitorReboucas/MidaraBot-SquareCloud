@@ -145,7 +145,7 @@ const todos = (n: number): Partial<Record<StatusDeCombate, number>> =>
 export const DESTINOS: readonly Destino[] = [
   // ---------------- Incomum ----------------
   {
-    chave: "sorte_de_principiante", nome: "Sorte de Principiante", emoji: "🍀", raridade: "incomum", pp: 9,
+    chave: "sorte_de_principiante", nome: "Sorte de Principiante", emoji: "☘️", raridade: "incomum", pp: 9,
     texto: "Até o nível 15: +15% de XP de RP e +1 perdão no primeiro minigame do dia. Do 16 em diante: +6% de XP e o perdão só em entrevista e vestibular.",
     limites: "Feito para enfraquecer: é o Destino do novato.",
     efeito: (c) => ({ xp: c.nivel <= 15 ? 15 : 6 }), especiais: ["perdao_primeiro_do_dia"],
@@ -157,19 +157,19 @@ export const DESTINOS: readonly Destino[] = [
     efeito: { combate: { defesa: 1 } }, especiais: ["debuff_leve"],
   },
   {
-    chave: "lider_nato", nome: "Líder Nato", emoji: "🚩", raridade: "incomum", pp: 8,
+    chave: "lider_nato", nome: "Líder Nato", emoji: "📯", raridade: "incomum", pp: 8,
     texto: "Em atividade com outra pessoa (lazer em dupla, cozinhar junto, encontro, viagem em grupo, RP juntos), ela ganha +10% do que a atividade dá e você +5%. +2 Iniciativa.",
     limites: "1 vez por par, por dia, por tipo de atividade; a outra ficha aprovada há 7+ dias.",
     efeito: { combate: { iniciativa: 2 } }, especiais: ["puxar_o_grupo"],
   },
   {
-    chave: "mente_brilhante", nome: "Mente Brilhante", emoji: "💡", raridade: "incomum", pp: 9,
+    chave: "mente_brilhante", nome: "Mente Brilhante", emoji: "🔦", raridade: "incomum", pp: 9,
     texto: "+3 s nos minigames de Mental; vestibular e provas com +1 perdão. +1 Foco.",
     limites: "O perdão não soma com outro perdão (teto do Destino + Dotes).",
     efeito: { segundosEm: { mental: 3 }, perdao: { prova: 1 }, combate: { foco: 1 } },
   },
   {
-    chave: "estrela_ascendente", nome: "Estrela Ascendente", emoji: "🌟", raridade: "incomum", pp: 9,
+    chave: "estrela_ascendente", nome: "Estrela Ascendente", emoji: "🔯", raridade: "incomum", pp: 9,
     texto: "+2% de XP de RP e mais +2% a cada 10 níveis (12% no 50). +1% de salário a cada 10 níveis.",
     limites: "Cresce com a jornada: fraco no começo, forte no fim.",
     efeito: (c) => ({ xp: 2 + 2 * Math.floor(c.nivel / 10), salario: Math.floor(c.nivel / 10) }),
@@ -182,20 +182,20 @@ export const DESTINOS: readonly Destino[] = [
     futuro: "No combate: o primeiro golpe de cada luta +2.",
   },
   {
-    chave: "alma_indomavel", nome: "Alma Indomável", emoji: "🔥", raridade: "incomum", pp: 8,
+    chave: "alma_indomavel", nome: "Alma Indomável", emoji: "🪔", raridade: "incomum", pp: 8,
     texto: "Depois de um minigame Mal, o próximo (até 24 h) tem +1 perdão e +4 s. 1 vez por semana, uma entrevista recusada pode ser tentada de novo no mesmo dia.",
     limites: "O bônus depois do Mal não acumula: um Mal novo só renova o prazo.",
     efeito: {}, especiais: ["depois_do_mal", "entrevista_de_novo"],
   },
   {
-    chave: "instinto_agucado", nome: "Instinto Aguçado", emoji: "👁️", raridade: "incomum", pp: 8,
+    chave: "instinto_agucado", nome: "Instinto Aguçado", emoji: "🪬", raridade: "incomum", pp: 8,
     texto: "+6 s na primeira rodada de todo minigame e +1 s nas outras. +2 Esquiva, +1 Iniciativa.",
     limites: "Os segundos entram no teto de +8 s do Destino + Dotes.",
     efeito: { segundosEm: { primeira: 5, todos: 1 }, combate: { esquiva: 2, iniciativa: 1 } },
     futuro: "No combate: nunca é pego de surpresa.",
   },
   {
-    chave: "abencoado_pela_fortuna", nome: "Abençoado pela Fortuna", emoji: "🪙", raridade: "incomum", pp: 8,
+    chave: "abencoado_pela_fortuna", nome: "Abençoado pela Fortuna", emoji: "🧧", raridade: "incomum", pp: 8,
     texto: "−4% nas lojas; +10% nos Mi-Yens das missões; 1 vez por dia, ao bater ponto, 20% de chance de um achado de M¥ 50 a 200.",
     limites: "O achado sai da reserva; sem reserva, não acontece.",
     efeito: { preco: -4 }, especiais: ["missoes_ienes", "achado"],
@@ -208,13 +208,13 @@ export const DESTINOS: readonly Destino[] = [
   },
   // ---------------- Raro ----------------
   {
-    chave: "destinado_a_grandeza", nome: "Destinado à Grandeza", emoji: "🏛️", raridade: "raro", pp: 15,
+    chave: "destinado_a_grandeza", nome: "Destinado à Grandeza", emoji: "🔱", raridade: "raro", pp: 15,
     texto: "Promoções pedem 25% menos tempo de experiência; o nível pedido pelos cargos cai 2; +5% de salário.",
     limites: "Atributo, diploma e vaga continuam obrigatórios; o CEO continua vaga única.",
     efeito: { salario: 5 }, especiais: ["promocao_rapida", "nivel_do_cargo"],
   },
   {
-    chave: "filho_da_fortuna", nome: "Filho da Fortuna", emoji: "🎲", raridade: "raro", pp: 15,
+    chave: "filho_da_fortuna", nome: "Filho da Fortuna", emoji: "🎰", raridade: "raro", pp: 15,
     texto: "1 vez por partida, uma rodada errada tem 40% de chance de virar acerto. −6% nas lojas. Missões do dia sorteadas 2 vezes, você escolhe. Caixa de Dotes abre 2 e você fica com 1.",
     limites: "O golpe de sorte não vale em teste da equipe nem em lazer em dupla.",
     efeito: { preco: -6 }, especiais: ["golpe_de_sorte", "missoes_duas_vezes", "caixa_dupla"],
@@ -227,20 +227,20 @@ export const DESTINOS: readonly Destino[] = [
     futuro: "Poderes mentais contra você duram 25% menos.",
   },
   {
-    chave: "predestinado_a_vitoria", nome: "Predestinado à Vitória", emoji: "🏆", raridade: "raro", pp: 15,
+    chave: "predestinado_a_vitoria", nome: "Predestinado à Vitória", emoji: "⚜️", raridade: "raro", pp: 15,
     texto: "No placar dos minigames, Excelente paga +40% e Bom +15%. +2 s em todo minigame. XP do placar do lazer +30%.",
     limites: "O bônus do placar sai do caixa da empresa, como hoje.",
     efeito: { segundosEm: { todos: 2 } }, especiais: ["placar_melhor", "lazer_xp_30"],
     futuro: "No combate: ganha os empates de Iniciativa.",
   },
   {
-    chave: "herdeiro_de_uma_lenda", nome: "Herdeiro de uma Lenda", emoji: "📜", raridade: "raro", pp: 15,
+    chave: "herdeiro_de_uma_lenda", nome: "Herdeiro de uma Lenda", emoji: "📃", raridade: "raro", pp: 15,
     texto: "+1 potencial em dois atributos (escolhe ao receber). +8% de XP de RP. Filho seu nasce com +1 potencial; na troca de personagem, o filho herda 2 Dotes seus.",
     limites: "Ao trocar de Destino, o potencial extra sai (os pontos acima voltam livres).",
     efeito: { xp: 8 }, especiais: ["potencial_dois", "filho_potencial", "heranca_dupla"],
   },
   {
-    chave: "alma_de_um_rei", nome: "Alma de um Rei", emoji: "👑", raridade: "raro", pp: 15,
+    chave: "alma_de_um_rei", nome: "Alma de um Rei", emoji: "🫅", raridade: "raro", pp: 15,
     texto: "+1 Social que vale (como acessório). +15% de afinidade. Em entrevista, Raspando já passa. Como CEO, +10% no próprio salário.",
     limites: "O +1 divide o teto de +3 com os acessórios.",
     efeito: { afinidade: 15 }, especiais: ["social_que_vale", "entrevista_raspando", "ceo_salario"],
@@ -252,39 +252,39 @@ export const DESTINOS: readonly Destino[] = [
     efeito: { xp: 3 }, especiais: ["capricho_do_dia"],
   },
   {
-    chave: "alem_dos_limites", nome: "Além dos Limites", emoji: "🚀", raridade: "raro", pp: 14,
+    chave: "alem_dos_limites", nome: "Além dos Limites", emoji: "🛸", raridade: "raro", pp: 14,
     texto: "O teto dos acessórios sobe de +3 para +4 por atributo. +1 potencial no atributo de maior potencial. Depois do nível 50, cada 15.000 XP dá 1 ponto (até +4).",
     limites: "Os pontos depois do 50 continuam presos ao potencial.",
     efeito: {}, especiais: ["teto_acessorios_4", "potencial_maior", "pontos_pos_50"],
   },
   // ---------------- Épico ----------------
   {
-    chave: "protagonista_de_sua_era", nome: "O Protagonista de Sua Era", emoji: "🎬", raridade: "epico", pp: 23,
+    chave: "protagonista_de_sua_era", nome: "O Protagonista de Sua Era", emoji: "🎥", raridade: "epico", pp: 23,
     texto: "+12% de XP de RP; +15% de afinidade. Momento de protagonista: 3 h com +50% de XP de RP e +4 s em todo minigame. Notícia no MiNews a cada 10 níveis.",
     limites: "Recarga de 7 dias. O +50% entra na regra dos temporários.",
     efeito: { xp: 12, afinidade: 15 }, especiais: ["noticia_nivel"],
     ativavel: { nome: "Momento de protagonista", emoji: "🎬", recargaHoras: 7 * 24, texto: "3 h com +50% de XP de RP e +4 s em todo minigame" },
   },
   {
-    chave: "desafiante_do_destino", nome: "Desafiante do Destino", emoji: "⚡", raridade: "epico", pp: 23,
+    chave: "desafiante_do_destino", nome: "Desafiante do Destino", emoji: "🌩️", raridade: "epico", pp: 23,
     texto: "Anula a desvantagem da raça. Com debuff ou vida abaixo de 50%: +15% de XP e +3 em todos os status. Minigames 🔥 +4 s. Candidata-se com o nível até 3 abaixo.",
     limites: "O atributo pedido pela vaga continua obrigatório.",
     efeito: { segundosEm: { dificil: 4 } }, especiais: ["anula_desvantagem", "contra_a_mare", "nivel_do_cargo_3"],
   },
   {
-    chave: "anomalia_do_mundo", nome: "A Anomalia do Mundo", emoji: "🌀", raridade: "epico", pp: 22,
+    chave: "anomalia_do_mundo", nome: "A Anomalia do Mundo", emoji: "🪐", raridade: "epico", pp: 22,
     texto: "+1 espaço de Dote e +2 pontos de Dote. 1 vez por semana, quebra uma regra de \"uma por dia\" (turno a mais pagando 50%, entrada de lazer ou tentativa).",
     limites: "O espaço extra nunca passa do teto absoluto de 6.",
     efeito: {}, especiais: ["espaco_de_dote", "pd_2", "quebra_regra"],
   },
   {
-    chave: "genio_entre_genios", nome: "O Gênio entre Gênios", emoji: "🧠", raridade: "epico", pp: 23,
+    chave: "genio_entre_genios", nome: "O Gênio entre Gênios", emoji: "🧑‍🎓", raridade: "epico", pp: 23,
     texto: "Cursos pedem 25% menos aulas por período. Provas e vestibular com +1 perdão e +5 s. +4 s nos minigames de Mental. XP profissional +30%. +2 Foco.",
     limites: "Segundos e perdão entram no teto do Destino + Dotes.",
     efeito: { segundosEm: { mental: 4, prova: 5 }, perdao: { prova: 1 }, xpProfissional: 30, combate: { foco: 2 } }, especiais: ["aulas_menos"],
   },
   {
-    chave: "prodigio_inigualavel", nome: "Prodígio Inigualável", emoji: "✨", raridade: "epico", pp: 24,
+    chave: "prodigio_inigualavel", nome: "Prodígio Inigualável", emoji: "🎋", raridade: "epico", pp: 24,
     texto: "1 ponto de atributo a cada 2 níveis (era 3). Atributo que chega ao potencial ganha +1 de potencial (uma vez cada). Prática na cozinha e XP profissional ×1,5.",
     limites: "Os pontos continuam presos ao potencial; o ganho é chegar lá mais cedo.",
     efeito: {}, especiais: ["pontos_cada_2", "potencial_ao_chegar", "pratica_1_5", "xp_profissional_1_5"],
@@ -315,14 +315,14 @@ export const DESTINOS: readonly Destino[] = [
     futuro: "Poderes de luz.",
   },
   {
-    chave: "escolhido_da_profecia", nome: "O Escolhido da Profecia", emoji: "🔮", raridade: "lendario", pp: 31,
+    chave: "escolhido_da_profecia", nome: "O Escolhido da Profecia", emoji: "🌜", raridade: "lendario", pp: 31,
     texto: "3 Profecias por semana, cada uma paga 300 XP e M¥ 1.000; as 3 em 4 semanas dão 1 Escolha de Dote. +10% de XP de RP; +2 em todos os status de combate.",
     limites: "Profecia não paga Onyra. Sem reserva, só o XP.",
     efeito: { xp: 10, combate: todos(2) }, especiais: ["profecias"],
   },
   // ---------------- Mítico ----------------
   {
-    chave: "coroa_do_destino", nome: "Coroa do Destino", emoji: "💠", raridade: "mitico", pp: 45,
+    chave: "coroa_do_destino", nome: "Coroa do Destino", emoji: "🎇", raridade: "mitico", pp: 45,
     texto: "Joia da coroa: o efeito inteiro de um Destino Incomum ou Raro junto. +15% de XP de RP; +10% de salário; −10% nas lojas; +2 em todos os status. Título Coroado(a).",
     limites: "A joia troca 1 vez por semana e conta nos tetos como o resto.",
     efeito: { xp: 15, salario: 10, preco: -10, combate: todos(2) }, especiais: ["joia_da_coroa", "noticia_coroa"],
