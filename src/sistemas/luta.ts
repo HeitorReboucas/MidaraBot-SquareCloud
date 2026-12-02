@@ -1,0 +1,308 @@
+// ⚔️ O MOTOR da luta (etapa 6, fase 1: docs/combate/regras-do-combate.md §2 e §3). Puro: recebe a luta, a planta do mapa e o
+// dado, devolve a luta nova e o que aconteceu. Não lê banco nem Discord (isso é o luta-discord.ts), então o teste roda sem nada.
+// Fase 1: 1 contra 1, desarmado, ao vivo: andar, 🏃 avançar, 👊 ataque básico, 🛡️ defender, postura de reação, render-se,
+// prazo perdido, nocaute e o teto de rodadas. Técnicas, feitiços, condições e grupo entram nas fases seguintes.
+
+import {
+  ATAQUE_BASICO, AVANCAR, BLOQUEIO_REDUZ, CONTRA_ATAQUE_ACERTO, CRITICO, DEFENDER, EMPATE_ABAIXO_DE, MANA_POR_TURNO, PA_POR_CASA,
+  RODADAS_MAXIMAS, TURNOS_PERDIDOS_PARA_RENDER, danoFisico, rolagem,
+} from "../data/combate.ts";
+import { COLUNAS, LINHAS, casasDo, objetoDe, type MapaDoCanal } from "../data/mapas.ts";
+
+export type Postura = "esquivar" | "bloquear" | "contra";
+export const POSTURAS: Record<Postura, { nome: string; emoji: string; como: string }> = {
+  esquivar: { nome: "Esquivar", emoji: "💨", como: "o golpe precisa passar da sua Esquiva" },
+  bloquear: { nome: "Bloquear", emoji: "🧱", como: "o golpe precisa passar da sua Defesa e o dano cai 2" },
+  contra: { nome: "Contra-atacar", emoji: "↩️", como: "golpe corpo a corpo que errar leva um soco de volta (−2 no acerto)" },
+};
+
+export interface StatusNaLuta { ataque: number; defesa: number; precisao: number; esquiva: number; foco: number; iniciativa: number }
+
+export interface Lutador {
+  u: string;
+  nome: string;
+  lado: 0 | 1;
+  col: number;
+  lin: number;
+  vida: number;
+  vidaMax: number;
+  mana: number;
+  manaMax: number;
+  /** PA que sobram neste turno. */
+  pa: number;
+  paMax: number;
+  nivel: number;
+  status: StatusNaLuta;
+  postura: Postura;
+  /** 🛡️ Defender até a próxima vez dele. */
+  defendendo: boolean;
+  /** Já usou o 🏃 Avançar neste turno. */
+  avancou: boolean;
+  /** Já contra-atacou nesta rodada. */
+  contraUsado: boolean;
+  /** Turnos perdidos seguidos (prazo). */
+  perdidos: number;
+  /** PA gastos na luta toda (o corpo paga no fim). */
+  gastos: number;
+}
+
+export type ModoDaLuta = "vivo" | "assincrono";
+export type FimDaLuta = { vencedor: 0 | 1 | null; motivo: "nocaute" | "rendicao" | "prazo" | "rodadas" | "equipe" };
+
+export interface Luta {
+  id: string;
+  /** Id do canal do Discord e a chave do lugar (o mapa). */
+  canal: string;
+  lugar: string;
+  modo: ModoDaLuta;
+  lutadores: Lutador[];
+  /** Quem joga agora (índice em `lutadores`, na ordem da iniciativa: `ordem`). */
+  ordem: number[];
+  vez: number;
+  rodada: number;
+  /** Fim do prazo do turno de agora (ms). */
+  prazo: number;
+  /** As últimas linhas do que aconteceu. */
+  log: string[];
+  fim?: FimDaLuta;
+}
+
+/** O dado: devolve 1 a 20. */
+export type Dado = () => number;
+export const d20: Dado = () => 1 + Math.floor(Math.random() * 20);
+
+const LOG_MAXIMO = 6;
+const anotar = (l: Luta, ...linhas: string[]) => { l.log = [...l.log, ...linhas].slice(-LOG_MAXIMO); };
+
+export const daVez = (l: Luta): Lutador => l.lutadores[l.ordem[l.vez]!]!;
+export const lutadorDe = (l: Luta, u: string) => l.lutadores.find((x) => x.u === u) ?? null;
+/** Distância em casas (8 direções: diagonal conta 1). */
+export const distancia = (a: { col: number; lin: number }, b: { col: number; lin: number }) => Math.max(Math.abs(a.col - b.col), Math.abs(a.lin - b.lin));
+export const inimigosDe = (l: Luta, x: Lutador) => l.lutadores.filter((y) => y.lado !== x.lado && y.vida > 0);
+
+// ---------------- O mapa na luta ----------------
+
+/** Quanto custa entrar numa casa (null = não dá: parede, objeto que bloqueia, fora do mapa). Água entra, mas custa 2. */
+export function custoDaCasa(m: MapaDoCanal, col: number, lin: number): number | null {
+  if (col < 0 || lin < 0 || col >= COLUNAS || lin >= LINHAS) return null;
+  const c = casasDo(m)[lin * COLUNAS + col]!;
+  if (c.terreno === "bloqueia" || (c.objeto && objetoDe(c.objeto).bloqueia)) return null;
+  return c.terreno === "agua" ? PA_POR_CASA.agua : c.terreno === "dificil" ? PA_POR_CASA.dificil : PA_POR_CASA.livre;
+}
+
+/** O passo de `de` para `para` (vizinhas): o custo, ou o motivo de não dar. */
+function passo(l: Luta, m: MapaDoCanal, de: Lutador, dc: number, dl: number, col: number, lin: number): number | string {
+  const custo = custoDaCasa(m, col + dc, lin + dl);
+  if (custo === null) return "🚧 Não dá para ir para lá.";
+  // Na diagonal não se passa espremido entre duas paredes no canto (a regra do /mapa).
+  if (dc && dl && custoDaCasa(m, col + dc, lin) === null && custoDaCasa(m, col, lin + dl) === null) return "🚧 Não dá para passar espremido pelo canto.";
+  if (l.lutadores.some((y) => y !== de && y.vida > 0 && y.col === col + dc && y.lin === lin + dl)) return "👥 Tem alguém nessa casa.";
+  return custo;
+}
+
+// ---------------- As ações ----------------
+
+export type Acao =
+  | { tipo: "andar"; dc: number; dl: number }
+  | { tipo: "avancar"; dc: number; dl: number }
+  | { tipo: "atacar"; alvo: string }
+  | { tipo: "defender" }
+  | { tipo: "postura"; postura: Postura }
+  | { tipo: "fim" }
+  | { tipo: "render" };
+
+export type Resultado = { ok: true; luta: Luta; linhas: string[] } | { ok: false; erro: string };
+
+/** Um golpe físico de `a` em `b` (o ataque básico; as técnicas da fase 4 usam a mesma conta com a base delas). */
+function golpe(l: Luta, a: Lutador, b: Lutador, base: number, dado: Dado, extraAcerto = 0): string[] {
+  const bloqueia = b.postura === "bloquear";
+  const defesa = (bloqueia ? b.status.defesa : b.status.esquiva) + (b.defendendo ? DEFENDER.bonus : 0);
+  const d = dado();
+  const r = rolagem(d, a.status.precisao + extraAcerto, defesa);
+  const conta = `🎲 ${d} + ${a.status.precisao + extraAcerto} = **${r.total}** contra ${r.alvo}`;
+  if (!r.acertou) {
+    const linhas = [`👊 **${a.nome}** ataca **${b.nome}**: ${conta}, ${d === 1 ? "erra feio" : "erra"}.`];
+    // ↩️ Contra-ataque: só corpo a corpo, 1× por rodada, quem estava em postura de contra e de pé.
+    if (b.postura === "contra" && !b.contraUsado && b.vida > 0 && distancia(a, b) <= 1) {
+      b.contraUsado = true;
+      linhas.push(...golpe(l, b, a, ATAQUE_BASICO.base, dado, CONTRA_ATAQUE_ACERTO).map((x) => `↩️ ${x}`));
+    }
+    return linhas;
+  }
+  let dano = danoFisico(base, a.nivel, a.status.ataque);
+  if (r.critico) dano = Math.floor(dano * CRITICO);
+  if (bloqueia) dano = Math.max(1, dano - BLOQUEIO_REDUZ);
+  b.vida = Math.max(0, b.vida - dano);
+  return [`👊 **${a.nome}** acerta **${b.nome}**: ${conta}${r.critico ? ", ✨ **CRÍTICO**" : ""}, **${dano}** de dano${bloqueia ? " (bloqueado em parte)" : ""}.${b.vida === 0 ? ` 💫 **${b.nome}** caiu!` : ""}`];
+}
+
+/** Começa o turno de quem tem a vez: PA cheio, +mana, sai do Defender. */
+function comecarTurno(l: Luta, agora: number, prazo: number): void {
+  const x = daVez(l);
+  x.pa = x.paMax;
+  x.mana = Math.min(x.manaMax, x.mana + MANA_POR_TURNO);
+  x.defendendo = false;
+  x.avancou = false;
+  l.prazo = agora + prazo;
+}
+
+/** Acabou? (nocaute ou o teto de rodadas.) */
+function conferirFim(l: Luta): void {
+  if (l.fim) return;
+  const vivos = new Set(l.lutadores.filter((x) => x.vida > 0).map((x) => x.lado));
+  if (vivos.size < 2) {
+    l.fim = { vencedor: vivos.size ? ([...vivos][0] as 0 | 1) : null, motivo: "nocaute" };
+    return;
+  }
+  if (l.rodada > RODADAS_MAXIMAS) {
+    const pct = (lado: 0 | 1) => {
+      const xs = l.lutadores.filter((x) => x.lado === lado);
+      return xs.reduce((s, x) => s + x.vida, 0) / xs.reduce((s, x) => s + x.vidaMax, 0);
+    };
+    const a = pct(0), b = pct(1);
+    l.fim = { vencedor: Math.abs(a - b) < EMPATE_ABAIXO_DE ? null : a > b ? 0 : 1, motivo: "rodadas" };
+  }
+}
+
+/** Passa a vez (pula quem caiu); virar a ordem é rodada nova (zera o contra-ataque). */
+function passarAVez(l: Luta, agora: number, prazo: number): void {
+  for (let i = 0; i < l.ordem.length; i++) {
+    l.vez = (l.vez + 1) % l.ordem.length;
+    if (l.vez === 0) {
+      l.rodada++;
+      for (const x of l.lutadores) x.contraUsado = false;
+    }
+    if (daVez(l).vida > 0) break;
+  }
+  conferirFim(l);
+  if (!l.fim) comecarTurno(l, agora, prazo);
+}
+
+/** Uma ação de `u`. `prazo`: o tempo de turno do modo (PRAZO_AO_VIVO_MS...). */
+export function agir(luta: Luta, m: MapaDoCanal, u: string, acao: Acao, dado: Dado, agora: number, prazo: number): Resultado {
+  if (luta.fim) return { ok: false, erro: "Essa luta já acabou." };
+  const l: Luta = structuredClone(luta);
+  const eu = lutadorDe(l, u);
+  if (!eu) return { ok: false, erro: "Você não está nessa luta." };
+  // Render-se e escolher a postura valem fora da vez; o resto, só na sua.
+  if (acao.tipo === "render") {
+    const outro = l.lutadores.find((x) => x.lado !== eu.lado)!;
+    l.fim = { vencedor: outro.lado, motivo: "rendicao" };
+    const linhas = [`🏳️ **${eu.nome}** se rendeu.`];
+    anotar(l, ...linhas);
+    return { ok: true, luta: l, linhas };
+  }
+  if (acao.tipo === "postura") {
+    eu.postura = acao.postura;
+    return { ok: true, luta: l, linhas: [] };
+  }
+  if (daVez(l) !== eu) return { ok: false, erro: `Agora é a vez de **${daVez(l).nome}**.` };
+  let linhas: string[] = [];
+  switch (acao.tipo) {
+    case "andar": {
+      const c = passo(l, m, eu, acao.dc, acao.dl, eu.col, eu.lin);
+      if (typeof c === "string") return { ok: false, erro: c };
+      if (c > eu.pa) return { ok: false, erro: `Essa casa custa ${c} PA e você tem ${eu.pa}.` };
+      eu.col += acao.dc; eu.lin += acao.dl; eu.pa -= c; eu.gastos += c;
+      eu.perdidos = 0;
+      break;
+    }
+    case "avancar": {
+      if (eu.avancou) return { ok: false, erro: "O 🏃 Avançar é uma vez por turno." };
+      if (eu.pa < AVANCAR.pa) return { ok: false, erro: "Sem PA para avançar." };
+      // 2 casas em linha; casa difícil ou água no caminho para na 1ª.
+      let andou = 0;
+      for (let k = 0; k < AVANCAR.casas; k++) {
+        const c = passo(l, m, eu, acao.dc, acao.dl, eu.col, eu.lin);
+        if (typeof c === "string") { if (!andou) return { ok: false, erro: c }; break; }
+        eu.col += acao.dc; eu.lin += acao.dl; andou++;
+        if (c > 1) break;
+      }
+      eu.avancou = true; eu.pa -= AVANCAR.pa; eu.gastos += AVANCAR.pa;
+      eu.perdidos = 0;
+      break;
+    }
+    case "atacar": {
+      const alvo = lutadorDe(l, acao.alvo);
+      if (!alvo || alvo.lado === eu.lado || alvo.vida <= 0) return { ok: false, erro: "Esse alvo não dá." };
+      if (distancia(eu, alvo) > 1) return { ok: false, erro: `**${alvo.nome}** está longe: chegue numa casa vizinha (o soco é corpo a corpo).` };
+      if (eu.pa < ATAQUE_BASICO.pa) return { ok: false, erro: `O ataque custa ${ATAQUE_BASICO.pa} PA e você tem ${eu.pa}.` };
+      eu.pa -= ATAQUE_BASICO.pa; eu.gastos += ATAQUE_BASICO.pa;
+      eu.perdidos = 0;
+      linhas = golpe(l, eu, alvo, ATAQUE_BASICO.base, dado);
+      break;
+    }
+    case "defender": {
+      if (eu.defendendo) return { ok: false, erro: "Você já está defendendo." };
+      if (eu.pa < DEFENDER.pa) return { ok: false, erro: "Sem PA para defender." };
+      eu.defendendo = true; eu.pa -= DEFENDER.pa; eu.gastos += DEFENDER.pa;
+      eu.perdidos = 0;
+      linhas = [`🛡️ **${eu.nome}** se defende (+${DEFENDER.bonus} Defesa e Esquiva até a próxima vez).`];
+      break;
+    }
+    case "fim": {
+      eu.perdidos = 0;
+      linhas = [`⏭️ **${eu.nome}** passou a vez (${POSTURAS[eu.postura].emoji} ${POSTURAS[eu.postura].nome}).`];
+      passarAVez(l, agora, prazo);
+      break;
+    }
+  }
+  conferirFim(l);
+  // Sem PA nenhum, a vez passa sozinha.
+  if (!l.fim && acao.tipo !== "fim" && daVez(l) === eu && eu.pa <= 0) passarAVez(l, agora, prazo);
+  anotar(l, ...linhas);
+  return { ok: true, luta: l, linhas };
+}
+
+/** O prazo do turno acabou: quem tinha a vez fica em 🛡️ Defender (sem gastar PA); 2 seguidos = rendição. */
+export function prazoPerdido(luta: Luta, agora: number, prazo: number): Luta {
+  if (luta.fim || agora < luta.prazo) return luta;
+  const l: Luta = structuredClone(luta);
+  const x = daVez(l);
+  x.perdidos++;
+  if (x.perdidos >= TURNOS_PERDIDOS_PARA_RENDER) {
+    l.fim = { vencedor: x.lado === 0 ? 1 : 0, motivo: "prazo" };
+    anotar(l, `⌛ **${x.nome}** perdeu ${TURNOS_PERDIDOS_PARA_RENDER} turnos seguidos: conta como rendição.`);
+    return l;
+  }
+  x.defendendo = true;
+  anotar(l, `⌛ **${x.nome}** não jogou a tempo: fica em 🛡️ Defender.`);
+  passarAVez(l, agora, prazo);
+  // O Defender de quem perdeu o prazo vale até a próxima vez dele (o comecarTurno do outro não mexe nele).
+  return l;
+}
+
+// ---------------- Começar ----------------
+
+export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "defendendo" | "avancou" | "contraUsado" | "perdidos" | "gastos"> & { mana?: number };
+
+/** Monta a luta: posições, iniciativa (d20 + Iniciativa; empate: maior Iniciativa, depois o dado de novo) e o 1º turno. */
+export function comecarLuta(
+  o: { id: string; canal: string; lugar: string; modo: ModoDaLuta },
+  lados: [Ficha1, Ficha1], posicoes: [{ col: number; lin: number }, { col: number; lin: number }],
+  dado: Dado, agora: number, prazo: number,
+): Luta {
+  const lutadores: Lutador[] = lados.map((f, i) => ({
+    ...f, lado: i as 0 | 1, col: posicoes[i]!.col, lin: posicoes[i]!.lin, mana: f.manaMax, pa: f.paMax,
+    defendendo: false, avancou: false, contraUsado: false, perdidos: 0, gastos: 0,
+  }));
+  const ini = lutadores.map((x) => ({ x, r: dado() + x.status.iniciativa, d: dado() }));
+  const ordem = [...ini.keys()].sort((a, b) => ini[b]!.r - ini[a]!.r || ini[b]!.x.status.iniciativa - ini[a]!.x.status.iniciativa || ini[b]!.d - ini[a]!.d);
+  const l: Luta = { ...o, lutadores, ordem, vez: 0, rodada: 1, prazo: 0, log: [] };
+  comecarTurno(l, agora, prazo);
+  // O 1º turno não ganha a mana do turno (já começa cheia) nem perde nada: comecarTurno só limita no máximo.
+  anotar(l, `⚔️ A luta começou! 🎲 Iniciativa: ${ordem.map((i) => `**${lutadores[i]!.nome}** ${ini[i]!.r}`).join(" ・ ")}.`);
+  return l;
+}
+
+/** Duas casas livres a ~`distancia` uma da outra (a mais perto disso), perto de onde o desafiante está. */
+export function posicoesIniciais(
+  m: MapaDoCanal, distanciaAlvo: number, perto?: { col: number; lin: number } | null,
+): [{ col: number; lin: number }, { col: number; lin: number }] | null {
+  const livres = casasDo(m).filter((c) => custoDaCasa(m, c.col, c.lin) === 1);
+  if (livres.length < 2) return null;
+  const centro = perto ?? { col: Math.floor(COLUNAS / 2) - 2, lin: Math.floor(LINHAS / 2) };
+  const a = [...livres].sort((x, y) => distancia(x, centro) - distancia(y, centro))[0]!;
+  const b = livres.filter((c) => c !== a).sort((x, y) => Math.abs(distancia(x, a) - distanciaAlvo) - Math.abs(distancia(y, a) - distanciaAlvo) || x.lin - y.lin || x.col - y.col)[0]!;
+  return [{ col: a.col, lin: a.lin }, { col: b.col, lin: b.lin }];
+}

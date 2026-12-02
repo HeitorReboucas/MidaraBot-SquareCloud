@@ -107,6 +107,7 @@ export const CABECALHOS = {
   premium: "♡ PREMIUM SHOP ♡",
   destino: "✧ DESTINY ARCHIVE ✧",
   dotes: "❀ TALENT COLLECTION ❀",
+  combate: "✦ BATTLE ARENA ✦",
 };
 
 /** Rodapés da identidade MIDARA. */

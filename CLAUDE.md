@@ -772,7 +772,7 @@ Lugares de RP (hotel, ruas, casas de bairro) continuam canais de texto; as morad
 **`docs/combate/regras-de-balanceamento.md` manda** em tudo que mexe em poder (combate, magia, artes marciais, equipamento,
 efeitos, mapas, Destinos, Dotes, raças, itens e recompensas): as regras de §A e as decisões aprovadas de §C sempre valem, e toda
 mecânica nova passa pelo checklist de §D antes do código. Regra nova só com o ok do dono, registrada lá antes. O sistema de
-combate terminou a entrevista e está na **documentação** (etapa 5 de 6: `docs/combate/regras-do-combate.md` é o que o código implementa; `arquitetura.md`, `prototipos.md`, `balanceamento.md` aprovado em 01/12/2026 e a simulação `simulacao.mjs`): nada de implementar antes da aprovação. O **`/combate`** (de membro) já foi aprovado pelo dono como comando do combate.
+combate terminou a entrevista e está na **implementação** (etapa 6 de 6, aprovada em 02/12/2026: `docs/combate/regras-do-combate.md` é o que o código implementa, na ordem do §11; `arquitetura.md`, `prototipos.md`, `balanceamento.md` e a simulação `simulacao.mjs`). **Fase 1 feita** (02/12/2026): números em `src/data/combate.ts`, motor puro `src/sistemas/luta.ts` (teste `tests/luta.test.ts`), Discord em `src/sistemas/luta-discord.ts`: `/combate usuario` desafia no canal (lugar com mapa, fora das zonas seguras escolas/hotel; aceitar/recusar em 10 min), a mensagem vira a ARENA (mapa tático com os tokens, vida, mana, postura, log, aviso da vez marcando quem joga), 🎮 abre o painel efêmero (setas 3 × 3, 🏃 Avançar, 👊 ataque básico, 🛡️ Defender, ⏭️ passar, menu da postura de reação, 🏳️ render-se), rotina de 15 s (prazo de 90 s, desafio que expira), no fim o dano vai para o corpo (`ferirAgora`), o esforço (`ESFORCO_POR_PA`) e o histórico ("historico-de-lutas", protegida, `valeOPremio`). `/admin-mundo combate ver|encerrar`. Faltam as fases 2-6 (condições/reações, magia, técnicas/dojô/ensinar, equipamento, grupo/assíncrono) e os prêmios (prática, missão, conquistas). O **`/combate`** (de membro) já foi aprovado pelo dono como comando do combate.
 
 ### 2b. Divisórias entre os canais (pedido do dono, 26/11/2026)
 
@@ -808,11 +808,11 @@ quando o dono pedir), e o servidor não pode encher de comandos soltos (pedido d
   (`/admin mochila dar usuario item motivo [quantidade]`), com autocompletar para item/empresa/loja, e a ação
   acontece na hora. `motivo` é opção obrigatória (depois das outras obrigatórias). Só olhar é `ver`.
 
-- Poucos comandos raiz (hoje `/admin`, `/admin-economia`, `/admin-mundo`, `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia`, `/premium`, `/mapa` e `/ping`).
+- Poucos comandos raiz (hoje `/admin`, `/admin-economia`, `/admin-mundo`, `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia`, `/premium`, `/mapa`, `/combate` e `/ping`).
   **A equipe tem 3 raízes por ÁREA** (pedido do dono, 26/11/2026: o Discord recusa um comando raiz acima de 8000 caracteres
   e o /admin estava no limite): `/admin` (ficha, aparencia, progresso, mochila, aniversario, premium, destino), `/admin-economia` (banco,
-  empresas, lojas, estudos) e `/admin-mundo` (moradia, viagem, celular). Sistema novo entra na área dele; área nova só com pedido. **Exceções** pedidas pelo dono
-  (25-26/11/2026; `/mapa` em 30/11/2026): `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia`, `/premium`, `/mapa` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
+  empresas, lojas, estudos) e `/admin-mundo` (moradia, viagem, celular, combate). Sistema novo entra na área dele; área nova só com pedido. **Exceções** pedidas pelo dono
+  (25-26/11/2026; `/mapa` em 30/11/2026; `/combate` em 01/12/2026): `/perfil`, `/dar`, `/trocar`, `/celular`, `/guia`, `/premium`, `/mapa`, `/combate` e `/ping` são de membro e sem grupo (`ComandoSimples` em `comandos/tipos.ts`); não abrir outra sem pedido. **Sistema novo = grupo novo** dentro do raiz que já existe:
   `/admin <sistema> <ação>` (`/admin ficha ver`, `/admin aparencia liberar`; ou `/admin-economia`, `/admin-mundo`). Nunca
   comando raiz novo para um sistema.
 - Cada grupo num arquivo: `src/comandos/admin/<sistema>.ts` exporta um `Grupo` (`comandos/tipos.ts`),

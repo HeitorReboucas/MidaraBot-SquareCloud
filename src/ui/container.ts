@@ -52,6 +52,7 @@ export const COR = {
   banco: 0x5fa8a0, // verde-água: MiBank
   economia: 0x8fb07a, // sálvia: trabalho, lojas, pontos
   veiculos: 0xf0a27a, // pêssego: motos, carros, aeronaves
+  combate: 0x8fa3d9, // azul-lavanda: lutas, arena
   // Cidades (a identidade de cada uma)
   tokyo: 0x9b7fe0, // neon lilás
   kyoto: 0xe0704f, // vermelho do torii

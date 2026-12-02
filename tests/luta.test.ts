@@ -1,0 +1,97 @@
+// ⚔️ O motor da luta (fase 1): números aprovados, andar no mapa, ataque, posturas, prazo, nocaute e teto de rodadas.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+process.env.MIDARA_BANCO = ":memory:";
+const C = await import("../src/data/combate.ts");
+const L = await import("../src/sistemas/luta.ts");
+const { MAPAS } = await import("../src/data/mapas.ts");
+
+const mapa = Object.values(MAPAS)[0]!;
+const fixo = (...valores: number[]) => { let i = 0; return () => valores[i++ % valores.length]!; };
+const status = { ataque: 8, defesa: 8, precisao: 8, esquiva: 7, foco: 7, iniciativa: 8 };
+const ficha = (u: string, nome: string) => ({ u, nome, vida: 105, vidaMax: 105, manaMax: 27, paMax: 3, nivel: 6, status: { ...status }, postura: "esquivar" as const });
+const PRAZO = C.PRAZO_AO_VIVO_MS;
+
+function nova(dado = fixo(20, 1)) {
+  const pos = L.posicoesIniciais(mapa, 1)!;
+  return L.comecarLuta({ id: "x", canal: "c", lugar: mapa.canal, modo: "vivo" }, [ficha("a", "Akemi"), ficha("b", "Rin")], pos, dado, 0, PRAZO);
+}
+
+test("os números aprovados (etapa 4)", () => {
+  assert.equal(C.manaMaxima(4, 6), 29);
+  assert.equal(C.paPorTurno(19, 30), 3);
+  assert.equal(C.paPorTurno(20, 11), 3);
+  assert.equal(C.paPorTurno(20, 12), 4);
+  assert.equal(C.paPorTurno(45, 17), 4);
+  assert.equal(C.paPorTurno(45, 18), 5);
+  assert.equal(C.danoFisico(3, 6, 8), 3 + 3 + 1 + 4);
+  assert.equal(C.danoMagico(13, 14), 17);
+  assert.equal(C.rolagem(1, 99, 0).acertou, false);
+  assert.equal(C.rolagem(20, 0, 5).critico, true);
+});
+
+test("começa com a iniciativa e PA cheio; o ataque gasta 2 PA e tira vida", () => {
+  const l = nova();
+  const quem = L.daVez(l);
+  assert.equal(quem.pa, 3);
+  const alvo = l.lutadores.find((x) => x !== quem)!;
+  const r = L.agir(l, mapa, quem.u, { tipo: "atacar", alvo: alvo.u }, fixo(15), 0, PRAZO);
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.equal(L.lutadorDe(r.luta, quem.u)!.pa, 1);
+  assert.equal(L.lutadorDe(r.luta, alvo.u)!.vida, 105 - C.danoFisico(3, 6, 8));
+});
+
+test("fora da vez não age; longe não soca", () => {
+  const l = nova();
+  const outro = l.lutadores.find((x) => x !== L.daVez(l))!;
+  assert.equal(L.agir(l, mapa, outro.u, { tipo: "defender" }, fixo(10), 0, PRAZO).ok, false);
+  const longe = L.comecarLuta({ id: "y", canal: "c", lugar: mapa.canal, modo: "vivo" }, [ficha("a", "A"), ficha("b", "B")], L.posicoesIniciais(mapa, 5)!, fixo(10), 0, PRAZO);
+  const q = L.daVez(longe);
+  const r = L.agir(longe, mapa, q.u, { tipo: "atacar", alvo: longe.lutadores.find((x) => x !== q)!.u }, fixo(10), 0, PRAZO);
+  assert.equal(r.ok, false);
+});
+
+test("bloquear usa a Defesa e tira 2 do dano; sem PA a vez passa", () => {
+  let l = nova();
+  const quem = L.daVez(l);
+  const alvo = l.lutadores.find((x) => x !== quem)!;
+  const p = L.agir(l, mapa, alvo.u, { tipo: "postura", postura: "bloquear" }, fixo(1), 0, PRAZO);
+  assert.ok(p.ok); if (!p.ok) return; l = p.luta;
+  const r = L.agir(l, mapa, quem.u, { tipo: "atacar", alvo: alvo.u }, fixo(15), 0, PRAZO);
+  assert.ok(r.ok); if (!r.ok) return;
+  assert.equal(L.lutadorDe(r.luta, alvo.u)!.vida, 105 - (C.danoFisico(3, 6, 8) - C.BLOQUEIO_REDUZ));
+  const d = L.agir(r.luta, mapa, quem.u, { tipo: "defender" }, fixo(1), 0, PRAZO);
+  assert.ok(d.ok); if (!d.ok) return;
+  assert.equal(L.daVez(d.luta).u, alvo.u);
+});
+
+test("nocaute acaba a luta; 2 prazos perdidos = rendição", () => {
+  let l = nova();
+  const quem = L.daVez(l);
+  const alvo = l.lutadores.find((x) => x !== quem)!;
+  l.lutadores.find((x) => x.u === alvo.u)!.vida = 1;
+  const r = L.agir(l, mapa, quem.u, { tipo: "atacar", alvo: alvo.u }, fixo(15), 0, PRAZO);
+  assert.ok(r.ok); if (!r.ok) return;
+  assert.deepEqual(r.luta.fim, { vencedor: quem.lado, motivo: "nocaute" });
+
+  l = nova();
+  const primeiro = L.daVez(l).u;
+  l = L.prazoPerdido(l, PRAZO + 1, PRAZO);
+  assert.ok(L.lutadorDe(l, primeiro)!.defendendo);
+  l = L.prazoPerdido(l, 3 * PRAZO, PRAZO); // o outro perde uma
+  l = L.prazoPerdido(l, 5 * PRAZO, PRAZO); // o primeiro perde a 2ª
+  assert.equal(l.fim?.motivo, "prazo");
+  assert.notEqual(l.fim?.vencedor, L.lutadorDe(l, primeiro)!.lado);
+});
+
+test("teto de rodadas: vence a maior % de vida", () => {
+  let l = nova();
+  l.lutadores[0]!.vida = 50;
+  for (let i = 0; i < 2 * C.RODADAS_MAXIMAS && !l.fim; i++) {
+    const r = L.agir(l, mapa, L.daVez(l).u, { tipo: "fim" }, fixo(10), 0, PRAZO);
+    assert.ok(r.ok); if (!r.ok) return; l = r.luta;
+  }
+  assert.deepEqual(l.fim, { vencedor: 1, motivo: "rodadas" });
+});

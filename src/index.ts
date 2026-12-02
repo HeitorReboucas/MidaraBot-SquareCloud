@@ -68,6 +68,7 @@ import { ligarAtividade } from "./atividade/servidor.ts";
 import { tratarDiversaoEmDupla, tratarLazer } from "./sistemas/lazer.ts";
 import { tratarBandejao } from "./sistemas/bandejao.ts";
 import { tratarMapa } from "./sistemas/mapa.ts";
+import { rotinaDasLutas, tratarLuta } from "./sistemas/luta-discord.ts";
 import { rotinaDosPagamentos, tratarPagamento } from "./sistemas/pagamentos.ts";
 import { tratarBoost } from "./sistemas/boosts.ts";
 import { rotinaDasVotacoes, tratarVotacao } from "./sistemas/votacao.ts";
@@ -188,6 +189,8 @@ client.once(Events.ClientReady, async (c) => {
   const rodarVotacoes = () => rotinaDasVotacoes(guild).catch((e) => console.error("Votações:", e));
   await rodarVotacoes();
   setInterval(rodarVotacoes, 60 * 1000);
+  // ⚔️ Lutas: desafios sem resposta expiram e quem perdeu o prazo da vez fica em Defender (luta-discord.ts).
+  setInterval(() => rotinaDasLutas(guild).catch((e) => console.error("Lutas:", e)), 15 * 1000);
   // MiFans: assinaturas vencidas renovam (ou acabam, e a pessoa sai do tópico).
   const rodarFans = () => rotinaDoFans(guild).catch((e) => console.error("MiFans:", e));
   await rodarFans();
@@ -263,6 +266,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarLazer(interaction)) return;
     if (await tratarBandejao(interaction)) return;
     if (await tratarMapa(interaction)) return;
+    if (await tratarLuta(interaction)) return;
     if (await tratarDiversaoEmDupla(interaction)) return;
     if (await tratarOferta(interaction)) return;
     if (await tratarMontagem(interaction)) return;

@@ -26,7 +26,7 @@ export const JANELA_DO_MAPA = 30 * 60 * 1000;
 export const TOKENS_NO_MAPA = 12;
 
 /** A chave do canal ("tokyo_cinema-starlight") pelo id do Discord, ou null. */
-function chaveDoCanal(canalId: string): string | null {
+export function chaveDoCanal(canalId: string): string | null {
   return Object.entries(lerEstado().canais).find(([, id]) => id === canalId)?.[0] ?? null;
 }
 

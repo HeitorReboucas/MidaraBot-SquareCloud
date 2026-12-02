@@ -232,6 +232,18 @@ export function gastarAgora(usuario: string, esforco: number, agora = Date.now()
   return n;
 }
 
+/** ⚔️ Dano de luta no corpo (a vida da luta É a do corpo): soma `pontos` ao dano; chegou a 0, fica Inconsciente. */
+export function ferirAgora(usuario: string, pontos: number, agora = Date.now()): Necessidades {
+  const antes = necessidadesDe(usuario, agora);
+  if (ehContaAdmin(usuario) || !(pontos > 0)) return antes;
+  const max = vidaMaximaDe(usuario);
+  const dano = Math.min(max, arredondar(danoDe(antes) + pontos));
+  const depois: Necessidades = { ...antes, dano };
+  if (dano >= max && !depois.inconscienteDesde) depois.inconscienteDesde = agora;
+  guardar(usuario, depois);
+  return depois;
+}
+
 /** `derrubou`: o Desastrado deixou cair (a unidade se perde, sem efeito: `depois` = `antes`). */
 export type Consumo = { ok: true; antes: Necessidades; depois: Necessidades; derrubou?: boolean } | { ok: false; erro: string };
 
