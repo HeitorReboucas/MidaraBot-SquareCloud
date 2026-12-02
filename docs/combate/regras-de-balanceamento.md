@@ -87,6 +87,17 @@ Cada um tem o porquê. O dono aprova, muda ou derruba na entrevista.
 | 01/12/2026 | **Turno ao vivo de 90 s**; quem não age perde os pontos e fica em "defender". | Rodada 3, P26 = B. | Turno. |
 | 01/12/2026 | **A luta usa o mapa do canal onde começou**: andar custa PA, cobertura tira acerto, terreno difícil custa o dobro, objetos quebram. Sem altura. | Rodada 3, P27 = A. | Mapa. |
 | 01/12/2026 | **Grupo até 4 contra 4.** | Rodada 3, P28 = B. | Combate em grupo. |
+| 01/12/2026 | **Condições baseadas em RPGs clássicos** e **reações elementais no estilo Genshin**, adaptadas ao Midara (lista proposta na rodada 4, a aprovar). | Dono. | Efeitos. |
+| 01/12/2026 | **Turno assíncrono (eventos e guerras): 12 h.** | Dono. | Turno. |
+| 01/12/2026 | **Nenhuma arma mágica à venda: a magia na arma vem só de feitiço** (durante a luta). | Dono resolveu 22A × magia pelo modo B. | Equipamentos e magia. |
+| 01/12/2026 | **Marcos de nível liberam coisas novas** (2ª escola, 2º estilo, técnica própria...). | Rodada 4, P29 = C. | Progressão. |
+| 01/12/2026 | **Domínio: o estudo libera o degrau e a prática completa.** | Rodada 4, P30 = C. | Progressão. |
+| 01/12/2026 | **Faculdade de Magia = curso novo da Universidade Seiran** (períodos, aulas por RP, provas por minigame, diploma; estudante só com meio período). Os outros caminhos (mestre, autodidata, organizações) são **mais lentos e mais arriscados**. | Rodada 4, P31 = A. | Magia. |
+| 01/12/2026 | **Dom para magia** sem estudar: em **algumas raças (Elfo e derivados...)** e em **alguns Destinos e Dotes que JÁ existem** (nada novo, só ligar o dom neles). **Humano sem dom só estudando.** | Rodada 4, P32. | Magia, raças, Destinos, Dotes. |
+| 01/12/2026 | **Academias que já existem viram dojô** (aula paga, treino por minigame, libera técnica). | Rodada 4, P33 = A. | Físico. |
+| 01/12/2026 | **Organizações fixas do mundo** (polícia, yakuza, ordem dos magos...); o jogador entra numa. | Rodada 4, P34 = C. | Mundo. |
+| 01/12/2026 | **Morte: a critério do evento.** | Rodada 4, P35 = C. | Consequências. |
+| 01/12/2026 | **Nocaute comum = Inconsciente** (o estado que já existe: não trabalha nem viaja até curar). | Rodada 4, P36 = A. | Consequências. |
 
 ## §D. Checklist antes de ir para o código
 
