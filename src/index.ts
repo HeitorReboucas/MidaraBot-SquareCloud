@@ -78,7 +78,7 @@ import { tratarBoost } from "./sistemas/boosts.ts";
 import { rotinaDasVotacoes, tratarVotacao } from "./sistemas/votacao.ts";
 import { aoAvisoDeBoost, aoMudarBooster, contarBoostersAtuais, garantirCanalDeBoosts, recuperarBoostsPerdidos } from "./sistemas/boosts.ts";
 import { aoEntrar, aoSair } from "./sistemas/entradas.ts";
-import { lembrarConvites, registrarConvite } from "./sistemas/convites.ts";
+import { conviteCriado, lembrarConvites, registrarConvite } from "./sistemas/convites.ts";
 import { avisarSubidaDeNivel } from "./sistemas/aviso-de-nivel.ts";
 
 // UMA cópia só: duas ligadas respondem o mesmo clique e brigam pelo banco. A trava é uma batida de ponto no banco
@@ -100,7 +100,7 @@ process.on("uncaughtException", (e) => {
 // GuildMembers: o cartão de quem entra e de quem sai (src/sistemas/entradas.ts). Ligado no Developer Portal; o partial
 // GuildMember faz a saída chegar mesmo de quem não estava no cache.
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildInvites],
   partials: [Partials.GuildMember],
 });
 
@@ -258,6 +258,7 @@ client.on(Events.MessageCreate, (m) => {
     .catch((e) => console.error("XP:", e));
 });
 
+client.on(Events.InviteCreate, conviteCriado); // 📨 convites.ts: o de uso único usado logo depois
 client.on(Events.GuildMemberAdd, (m) => { if (!m.user.bot) void registrarConvite(m); aoEntrar(m).catch((e) => console.error("Entrada:", e)); });
 client.on(Events.GuildMemberRemove, (m) => { aoSair(m).catch((e) => console.error("Saída:", e)); });
 client.on(Events.GuildMemberUpdate, (antes, depois) => { aoMudarBooster(antes, depois).catch((e) => console.error("Boosts:", e)); });
