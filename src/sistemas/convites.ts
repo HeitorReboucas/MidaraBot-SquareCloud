@@ -6,6 +6,7 @@
 
 import type { Guild, GuildMember } from "discord.js";
 import { colecao } from "../data/banco.ts";
+import { FICHAS } from "./ficha/dados.ts";
 import { nivelDe, progressoDe } from "./progresso.ts";
 
 export interface Convite { por: string; em: number }
@@ -13,12 +14,16 @@ export const CONVITES = colecao<Convite>("convites");
 /** O nível que o amigo convidado precisa alcançar para contar. */
 export const NIVEL_DO_CONVIDADO = 3;
 
-const USOS = new Map<string, { usos: number; por: string | null }>();
+/** As entradas de cada pessoa (a coleção da recepção, entradas.ts, que grava antes desta fila rodar). */
+const VISITAS = colecao<{ entradas?: number }>("recepcao");
+
+interface Uso { usos: number; maximo: number; por: string | null }
+const USOS = new Map<string, Uso>();
 let fila: Promise<unknown> = Promise.resolve();
 
-async function lerConvites(guild: Guild): Promise<Map<string, { usos: number; por: string | null }>> {
+async function lerConvites(guild: Guild): Promise<Map<string, Uso>> {
   const lista = await guild.invites.fetch();
-  return new Map([...lista.values()].map((i) => [i.code, { usos: i.uses ?? 0, por: i.inviterId ?? null }]));
+  return new Map([...lista.values()].map((i) => [i.code, { usos: i.uses ?? 0, maximo: i.maxUses ?? 0, por: i.inviterId ?? null }]));
 }
 
 /** Ao ligar: guarda os usos de agora. */
@@ -35,13 +40,15 @@ export function registrarConvite(m: GuildMember): Promise<unknown> {
     const agora = await lerConvites(m.guild).catch(() => null);
     if (!agora) return;
     const subiu = [...agora].filter(([c, v]) => v.usos > (USOS.get(c)?.usos ?? 0)).map(([, v]) => v.por);
-    // Convite de uso único some ao ser usado: o que sumiu entre a última leitura e agora.
-    const sumiu = [...USOS].filter(([c]) => !agora.has(c)).map(([, v]) => v.por);
+    // Convite com limite some ao ser usado pela última vez; o que só VENCEU pelo tempo também some, então só conta o que
+    // estava a um uso do limite.
+    const sumiu = [...USOS].filter(([c, v]) => !agora.has(c) && v.maximo > 0 && v.usos === v.maximo - 1).map(([, v]) => v.por);
     USOS.clear();
     for (const [c, v] of agora) USOS.set(c, v);
     const candidatos = subiu.length ? subiu : sumiu;
     const por = candidatos.length === 1 ? candidatos[0] : null;
-    if (!por || por === m.id || CONVITES.pegar(m.id)) return;
+    // Só a PRIMEIRA entrada: quem já tem ficha ou já tinha entrado antes (sair e voltar) não conta como amigo novo.
+    if (!por || por === m.id || CONVITES.pegar(m.id) || FICHAS.pegar(m.id) || (VISITAS.pegar(m.id)?.entradas ?? 1) > 1) return;
     CONVITES.gravar(m.id, { por, em: Date.now() });
   }).catch((e) => console.error("Convites:", e));
   return fila;

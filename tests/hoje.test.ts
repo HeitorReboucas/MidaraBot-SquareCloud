@@ -86,7 +86,7 @@ test("conquistas: 50+, ids únicos, cada uma num grupo, e a tela cabe com todas 
   assert.ok(M.CONQUISTAS_LISTA.length >= 50);
   assert.equal(new Set(M.CONQUISTAS_LISTA.map((c) => c.id)).size, M.CONQUISTAS_LISTA.length);
   for (const c of M.CONQUISTAS_LISTA) assert.equal(M.GRUPOS_DE_CONQUISTA.filter((g) => g.de(c)).length, 1, c.id);
-  for (const a of ["rp", "turno", "turno_bom", "aula", "presente", "cozinhar", "capricho", "compra", "viagem", "post"] as const) M.registrarAcao("todas", a, 10_000);
+  for (const a of ["rp", "turno", "turno_bom", "aula", "presente", "cozinhar", "capricho", "compra", "viagem", "post", "luta", "vitoria"] as const) M.registrarAcao("todas", a, 10_000);
   assert.equal(M.conferirConquistas("todas", 50).length, M.CONQUISTAS_LISTA.filter((c) => !c.marco).length);
   M.ganharConquistas("todas", M.CONQUISTAS_LISTA.filter((c) => c.marco).map((c) => c.id));
   assert.equal(M.conquistasDe("todas").length, M.CONQUISTAS_LISTA.length);

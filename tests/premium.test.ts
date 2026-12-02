@@ -61,8 +61,9 @@ test("Roll premium: Humano em 50%, o resto na proporção do comum, soma 100, ra
   const soma = Object.values(ch).reduce((a, b) => a + b, 0);
   assert.ok(Math.abs(soma - 100) < 1e-9);
   assert.equal(ch.humano, P.HUMANO_NO_PREMIUM);
-  assert.equal(ch.elfo, 12.5);
-  assert.equal(ch.anjo, 6.25);
+  assert.equal(ch.elfo, 10);
+  assert.equal(ch.slime, 10);
+  assert.equal(ch.anjo, 5);
   assert.ok(ch.anjo! < ch.elfo! && ch.elfo! < ch.humano!);
   ficha("c");
   P.mudarGemas("c", P.PRODUTOS.raca_premium.preco);
