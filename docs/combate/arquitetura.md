@@ -9,7 +9,7 @@
 ## 1. Visão geral: uma luta, do desafio ao nocaute
 
 ```
-desafio (botão no /perfil de alguém, no canal)        zona segura? → recusado na hora
+desafio: /combate (ou o botão no /perfil de alguém)   zona segura? → recusado na hora
    ↓ o desafiado aceita ou recusa (10C)
 LUTA criada no canal (mapa do canal, 27A)
    ↓ iniciativa: d20 + Iniciativa (status que já existe)
@@ -31,7 +31,7 @@ Tudo sai do que já existe; o combate só **lê** (regra §A4).
 | Vida | `vidaDe`/`vidaMaximaDe` (necessidades.ts) | **A mesma vida do corpo**: o dano fica depois da luta. Vida 0 = Inconsciente. |
 | Ataque, Defesa, Precisão, Esquiva, Foco, Iniciativa | `statusDeCombate(u)` | Já soma raça, acessórios, Destino, Dotes e debuffs do corpo. |
 | Mana | nova: `10 + 2 × Mental + nível ÷ 5` (a calibrar) | **Por luta** (12A): enche no começo, não regenera fora de efeito. |
-| PA | 3 por turno | Marcos de nível podem dar +1 PA? (decidir na etapa 4; risco de "nível alto age o dobro"). |
+| PA | 3 por turno + PA extra por nível, **com teto pelo potencial** (decisão do dono) | Proposta para a etapa 4: +1 PA nos níveis 20 e 40; teto = 3 + 1 por cada 10 pontos de potencial de Destreza + Mental acima de 10 (no máximo 5). |
 | Gasto do corpo | `gastarAgora(u, esforço)` | Esforço = PA gastos × fator (a calibrar), como RP e turno. |
 | Bônus de Destino/Dote | os campos `futuro` e `especiais` que já existem | O combate "liga" o que estava escrito como futuro. |
 | Dom | raça / Dote / Destino (§E) | Função `temDom(u)` lê os três. |
@@ -116,7 +116,7 @@ o tempo todo).
 
 ## 9. Onde se luta e quem pode (10C, 2B)
 
-- Desafio pelo `/perfil` de alguém no canal (botão ⚔️ Desafiar) ou numa **arena** (canal de arena / torneio).
+- Desafio pelo **`/combate`** (decisão do dono), pelo botão ⚔️ Desafiar no `/perfil` de alguém, ou numa **arena** (canal de arena / torneio).
 - **Zonas seguras**: escolas, hospital, moradias, hotel e os canais marcados como seguros no mapa: o desafio é recusado sozinho.
 - O desafiado **pode recusar** sempre (consentimento). **Morte** só se o desafio disser "até a morte" e os dois aceitarem, ou num
   evento marcado (35C: o evento decide).
@@ -143,7 +143,8 @@ Tudo pelo `colecao<T>()`; ações da luta numa `transacao` (dois cliques não ag
 - **Painel de quem joga** (efêmero): botões das ações com o custo de PA, menu de alvo, menu de feitiço salvo e de técnica. Cabe numa
   tela; no máximo ~3 cliques por ação (§B7).
 - **Construtor de feitiço** e **ficha de luta** (estilo, técnicas, grimório, equipamento): no `/perfil` → ⚔️ Combate (a tela de hoje ganha abas).
-- **Comandos**: membro usa botões (sem comando novo; se o dono quiser um `/lutar usuario`, é exceção pedida). Equipe:
+- **Comandos**: **`/combate`** (de membro, exceção aprovada pelo dono): sem opção abre a sua ficha de luta (status, estilo, técnicas,
+  grimório, equipamento) e a luta em andamento; com `usuario`, desafia essa pessoa no canal. Equipe:
   `/admin-mundo combate ver|encerrar|curar|licenca|dar-tecnica|dar-peca` (com motivo e 📋 logs).
 
 ## 12. Integração com o resto do Midara
@@ -154,7 +155,7 @@ Tudo pelo `colecao<T>()`; ações da luta numa `transacao` (dois cliques não ag
 - **Destinos e Dotes**: os efeitos `futuro` passam a valer; Desafiante do Destino (contra a maré) já soma.
 - **Emprego**: Instrutor de dojô; Delegacia ganha a tarefa da licença.
 - **MiNews**: torneios e resultados viram notícia.
-- **Relacionamentos**: lutar junto (mesmo lado) conta como interação? (a decidir na etapa 4).
+- **Relacionamentos**: **lutar do mesmo lado conta como interação** (decisão do dono): afinidade pela fonte "rp" ou uma fonte nova "luta", com o teto do dia.
 
 ## 13. Anti-abuso
 

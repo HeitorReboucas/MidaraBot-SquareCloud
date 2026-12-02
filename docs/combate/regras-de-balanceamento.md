@@ -101,6 +101,9 @@ Cada um tem o porquê. O dono aprova, muda ou derruba na entrevista.
 | 01/12/2026 | **Aprovados: os 9 elementos e as 12 reações, as 26 condições e o dom** (detalhes em §E). | Rodada 5, P37. | Magia, efeitos, raças, Destinos, Dotes. |
 | 01/12/2026 | **Risco dos caminhos fora da faculdade: a tentativa pode falhar** (perde o dinheiro e o tempo dela). | Rodada 5, P38 = A. | Magia. |
 | 01/12/2026 | **Dojô: mestre NPC sempre + jogador instrutor (emprego)** que ensina mais barato ou mais rápido. | Rodada 5, P39 = C. | Físico e empregos. |
+| 01/12/2026 | **PA crescem com o nível, com TETO pelo potencial** (o nível dá PA extra, mas o máximo depende do potencial do personagem). | Dono, sobre a arquitetura. | Turno. |
+| 01/12/2026 | **Comando `/combate`** (de membro, exceção pedida pelo dono) para desafiar e abrir a ficha de luta. | Dono: "Crie o /combate". | Comandos. |
+| 01/12/2026 | **Lutar do MESMO lado conta como interação de relacionamento** (afinidade, como RP juntos). | Dono. | Relacionamentos. |
 | 01/12/2026 | **Organizações ficam para depois.** Já valem: **licença de arma de fogo** e um **mercado ilegal**, fora de organização. | Dono. | Equipamentos e mundo. |
 
 ## §E. Especificação aprovada (o que já está desenhado)

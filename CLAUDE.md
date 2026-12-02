@@ -772,7 +772,7 @@ Lugares de RP (hotel, ruas, casas de bairro) continuam canais de texto; as morad
 **`docs/combate/regras-de-balanceamento.md` manda** em tudo que mexe em poder (combate, magia, artes marciais, equipamento,
 efeitos, mapas, Destinos, Dotes, raças, itens e recompensas): as regras de §A e as decisões aprovadas de §C sempre valem, e toda
 mecânica nova passa pelo checklist de §D antes do código. Regra nova só com o ok do dono, registrada lá antes. O sistema de
-combate está em **entrevista de design** (etapa 1 de 6): nada de implementar antes da aprovação.
+combate terminou a entrevista e está na **arquitetura** (etapa 2 de 6, `docs/combate/arquitetura.md`): nada de implementar antes da aprovação. O **`/combate`** (de membro) já foi aprovado pelo dono como comando do combate.
 
 ### 2b. Divisórias entre os canais (pedido do dono, 26/11/2026)
 
