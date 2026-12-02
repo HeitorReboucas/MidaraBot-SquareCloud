@@ -59,14 +59,24 @@ Cada um tem o porquê. O dono aprova, muda ou derruba na entrevista.
 | 01/12/2026 | **Combate é atividade do dia a dia** (treino, torneio, arena), não só evento raro. | Rodada 1, P1 = B. | Duração de luta curta e repetível. |
 | 01/12/2026 | **Perder = nocaute** na maioria dos casos; **morte só** em PvP com consentimento ou em eventos marcados. | Rodada 1, P2 = B. | Consequências da derrota. |
 | 01/12/2026 | **Turnos ao vivo na arena e assíncronos** (prazo longo) em eventos e guerras. | Rodada 1, P3 = C. | Formato do turno. |
-| 01/12/2026 | **O bot julga tudo** (acerto, dano, efeito); o RP escrito é cor, não número. | Rodada 1, P4 = A (a confirmar: escrito "1A"). | Resolução das ações. |
+| 01/12/2026 | **O bot julga tudo** (acerto, dano, efeito); o RP escrito é cor, não número. | Rodada 1, P4 = A (confirmado). | Resolução das ações. |
 | 01/12/2026 | **O servidor é P2W de propósito**: o que é pago (potencial, Destinos, rolls) vale no combate, inclusive PvP; o Premium continua vendendo potencial. | Dono: "deve ser P2W, é o propósito". | Tudo que é pago. |
-| 01/12/2026 | **Progressão é poder**: o nível alto vence o baixo quase sempre (sem teto de diferença). | Rodada 1, P6 = A (a confirmar: escrito "1A"). | PvP entre níveis. |
+| 01/12/2026 | **Progressão é poder**: o nível alto vence o baixo quase sempre (sem teto de diferença). | Rodada 1, P6 = A (confirmado). | PvP entre níveis. |
 | 01/12/2026 | **Magia só para quem estuda ou tem dom**; o resto é físico e tecnologia. | Rodada 1, P7 = C. | Acesso à magia. |
 | 01/12/2026 | **A faculdade é UM dos caminhos** da magia (também mestre, autodidata, organizações). | Rodada 1, P8 = B. | Aprendizado. |
 | 01/12/2026 | **Armas de fogo existem com licença e no crime** (organizações, mercado ilegal). | Rodada 1, P9 = B. | Equipamentos. |
 | 01/12/2026 | **Lutar gasta o corpo** (fome, sede, energia, higiene e vida), como o RP e o trabalho. | Dono. | Custo de lutar. |
 | 01/12/2026 | **Profundidade: um pouco complexo, não extremamente.** | Dono. | Tamanho das regras. |
+| 01/12/2026 | **Onde se luta: em qualquer lugar, mas o desafiado pode recusar; há zonas seguras** (escola, hospital, casa...). | Rodada 1, P10 = C. | Quando uma luta pode começar. |
+| 01/12/2026 | **PvP livre**, sem área só de PvE para proteger quem não paga. | Dono: "o PvP fica livre mesmo". | PvP. |
+| 01/12/2026 | **Feitiço por peças** (1 forma + 1 a 3 efeitos + modificadores, cada peça custa mana); o feitiço salvo é o "feitiço próprio". **Construir só FORA do combate**; na luta só se escolhe um feitiço salvo. | Rodada 2, P11 = A. | Magia. |
+| 01/12/2026 | **Limites da magia: mana por luta + número de peças por feitiço limitado pelo domínio** (novato poucas, mestre mais). | Rodada 2, P12 = A e B. | Magia. |
+| 01/12/2026 | **Elemento + escola**: elementos com afinidade (base das reações, ex. molhado + raio) e escolas por função. | Rodada 2, P13 = C. | Magia e efeitos. |
+| 01/12/2026 | **Artes marciais: 1 estilo principal (com bônus) + técnicas de outros estilos (sem o bônus).** | Rodada 2, P14 = C. | Físico. |
+| 01/12/2026 | **Aprende na academia (aula paga, treino) e domina usando na luta.** | Rodada 2, P15 = C. | Físico e magia. |
+| 01/12/2026 | **Turno por pontos de ação** (cada coisa custa pontos). | Rodada 2, P16 = B. | Turno. |
+| 01/12/2026 | **Acerto: d20 + status contra a defesa do alvo.** | Rodada 2, P17 = A. | Resolução. |
+| 01/12/2026 | **Luta 1 contra 1 na arena: 5 a 10 minutos.** | Rodada 2, P18 = B. | Ritmo. |
 
 ## §D. Checklist antes de ir para o código
 
