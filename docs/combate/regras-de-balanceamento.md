@@ -112,6 +112,7 @@ Cada um tem o porquê. O dono aprova, muda ou derruba na entrevista.
 | 01/12/2026 | **O preço do mestre particular varia** e **jogadores ensinam jogadores**, na magia e nas artes marciais (detalhes propostos em `regras-do-combate.md` §4.5). | Dono. | Aprendizado, economia. |
 | 02/12/2026 | **Aprovadas as regras do combate (etapa 5)**, com as regras de ensino (§4.5) e todas as propostas de `regras-do-combate.md`; começa a implementação. | Dono: "Aprovo, implemente". | Tudo do combate. |
 | 02/12/2026 | **Preços do equipamento** (antes do +25%): faca 400, bastão 480, bō 800, bokken 960, katana 12.000, katana lendária 40.000, soco inglês 600, pistola 6.000, espingarda 9.600, escudo de choque 1.600, amuleto 2.400, jaqueta 1.200, colete 4.800, proteção de luta 1.600, munição 160 (caixa de 10). | Dono: "Aprovados". | Equipamento, economia. |
+| 02/12/2026 | **Prêmio das lutas: só missões e conquistas** (nada de dinheiro, XP ou ranking; conquistas como "Por um fio": vencer com 1 de vida). | Dono. | Lutas e recompensas. |
 
 ## §E. Especificação aprovada (o que já está desenhado)
 

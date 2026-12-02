@@ -138,6 +138,8 @@ export interface Luta {
   fogo?: { col: number; lin: number; turnos: number }[];
   /** ⏳ Assíncrono: quem já agiu nesta rodada (todos agem na mesma rodada, em qualquer ordem; fecha quando todos agiram ou no prazo). */
   agiram?: string[];
+  /** ☠️ Até a morte: todos aceitaram no desafio; quem cair (vida 0) morre no fim (luta-discord.ts). */
+  morte?: boolean;
   fim?: FimDaLuta;
 }
 
@@ -529,7 +531,7 @@ export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "def
 
 /** Monta a luta: posições, iniciativa (d20 + Iniciativa; empate: maior Iniciativa, depois o dado de novo) e o 1º turno. */
 export function comecarLuta(
-  o: { id: string; canal: string; lugar: string; modo: ModoDaLuta },
+  o: { id: string; canal: string; lugar: string; modo: ModoDaLuta; morte?: boolean },
   lados: [Ficha1[], Ficha1[]], posicoes: [{ col: number; lin: number }[], { col: number; lin: number }[]],
   dado: Dado, agora: number, prazo: number,
 ): Luta {

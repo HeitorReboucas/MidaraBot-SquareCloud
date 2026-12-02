@@ -48,6 +48,8 @@ import { aulasVencidas } from "./aulas.ts";
 import { estaNaCidade } from "./viagem.ts";
 import { somarAfinidade } from "./afinidade.ts";
 import { ganharConquistas, registrarAcao } from "./missoes.ts";
+import { virarNpc } from "./familia.ts";
+import { resetarPessoa } from "./reset.ts";
 
 // ---------------- Dados ----------------
 
@@ -56,7 +58,11 @@ export interface LutaGuardada extends Luta { mensagem: string; aviso?: string; v
 export const LUTAS = colecao<LutaGuardada>("lutas");
 
 /** O desafio: quem chamou (de) e quem foi chamado (para) lideram os lados; outros entram pelo cartão (até 4 por lado). */
-export interface Desafio { de: string; para: string; canal: string; lugar: string; mensagem?: string; ate: number; modo?: ModoDaLuta; lados?: [string[], string[]] }
+export interface Desafio {
+  de: string; para: string; canal: string; lugar: string; mensagem?: string; ate: number; modo?: ModoDaLuta; lados?: [string[], string[]];
+  /** ☠️ Até a morte (quem desafiou liga) e quem já disse sim (todos precisam, na tela do desafio). */
+  morte?: boolean; simMorte?: string[];
+}
 const ladosDo = (d: Desafio): [string[], string[]] => d.lados ?? [[d.de], [d.para]];
 export const prazoDo = (modo: ModoDaLuta) => (modo === "assincrono" ? PRAZO_ASSINCRONO_MS : PRAZO_AO_VIVO_MS);
 export const DESAFIOS = colecao<Desafio>("desafios-de-luta");
@@ -272,6 +278,21 @@ async function encerrar(guild: Guild, l: LutaGuardada): Promise<void> {
   if (extras.length) l.log = [...l.log, ...extras].slice(-8);
   LUTAS.apagar(l.id);
   await atualizarArena(guild, l, false);
+  // ☠️ Até a morte: quem caiu morre (vira NPC na árvore e o resto sai pelo reset; o pago com Onyra fica no cofre da conta).
+  if (l.morte && l.fim?.motivo !== "equipe") for (const x of l.lutadores.filter((y) => y.vida <= 0)) {
+    const f = FICHAS.pegar(x.u);
+    if (!f) continue;
+    try {
+      virarNpc(x.u, f);
+      await resetarPessoa(guild, x.u);
+      const canal = await guild.channels.fetch(l.canal).catch(() => null);
+      if (canal?.isSendable()) await canal.send(cartao(COR.combate, [texto(`## ☠️ ${f.nome} morreu
+<@${x.u}> caiu numa luta até a morte. ${f.nome} agora é lembrança na árvore da família.
+-# Para jogar de novo, crie um personagem novo no 📝・criação-de-fichas.`)], { modulo: "combate" })).catch(() => {});
+    } catch (e) {
+      console.error("Morte em luta:", e);
+    }
+  }
 }
 
 /** As conquistas de momento que `x` fez nessa luta (ids de missoes.ts). */
@@ -372,6 +393,8 @@ ${LADO[0]} ${a.map(nome).join(", ")}
 ${LADO[1]} ${b.map(nome).join(", ")}
 -# ${modo === "assincrono" ? `🐢 Assíncrona: todos agem na mesma rodada, que fecha em até ${PRAZO_ASSINCRONO_MS / 3_600_000} h` : `⚡ Ao vivo: ${PRAZO_AO_VIVO_MS / 1000} s por vez`} ・ até ${MAXIMO_POR_LADO} de cada lado (quem está na cidade entra pelos botões). Perder = nocaute (💫 inconsciente até se curar), nunca morte. A vida da luta é a do corpo.
 -# ⏳ Responda <t:${Math.ceil(d.ate / 1000)}:R>. Recusar é sempre livre; quem desafiou escolhe o modo.`),
+    ...(d.morte ? [aviso("aviso", `☠️ **ATÉ A MORTE.** Quem cair (vida 0) MORRE: o personagem vira NPC na árvore e a ficha some (como um reset; o que foi pago com Onyra fica na conta). Rendição não mata. Todos precisam dizer sim aqui.
+Sim: ${ladosDo(d).flat().map((x) => `${(d.simMorte ?? []).includes(x) ? "✅" : "⏳"} <@${x}>`).join(" ")}`)] : []),
     linha(
       botao({ id: `cmb:aceitar:${id}`, rotulo: "Aceitar", emoji: "⚔️", estilo: ButtonStyle.Success }),
       botao({ id: `cmb:recusar:${id}`, rotulo: "Recusar", emoji: "🙅" }),
@@ -382,6 +405,8 @@ ${LADO[1]} ${b.map(nome).join(", ")}
       botao({ id: `cmb:entrar:${id}:0`, rotulo: `Entrar no lado de ${FICHAS.pegar(d.de)?.nome ?? "quem desafiou"}`.slice(0, 80), emoji: LADO[0], desativado: a.length >= MAXIMO_POR_LADO }),
       botao({ id: `cmb:entrar:${id}:1`, rotulo: `Entrar no lado de ${FICHAS.pegar(d.para)?.nome ?? "quem foi desafiado"}`.slice(0, 80), emoji: LADO[1], desativado: b.length >= MAXIMO_POR_LADO }),
       botao({ id: `cmb:sair:${id}`, rotulo: "Sair", emoji: "🚪" }),
+      botao({ id: `cmb:morte:${id}`, rotulo: d.morte ? "Tirar o até a morte" : "Até a morte", emoji: "☠️", estilo: d.morte ? ButtonStyle.Secondary : ButtonStyle.Danger }),
+      ...(d.morte ? [botao({ id: `cmb:sim:${id}`, rotulo: "Aceito até a morte", emoji: "☠️", estilo: ButtonStyle.Danger })] : []),
     ),
   ], { modulo: "combate" });
 }
@@ -395,13 +420,21 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
   const nega = (frase: string) => i.reply(cartao("aviso", [aviso("bloqueio", frase)], { efemera: true }));
 
   // ---- Desafio: entrar num lado, sair e o modo (o cartão se redesenha) ----
-  if (acao === "entrar" || acao === "sair" || acao === "modo") {
+  if (acao === "entrar" || acao === "sair" || acao === "modo" || acao === "morte" || acao === "sim") {
     const d = DESAFIOS.pegar(id!);
     if (!d) return void (await nega("Esse desafio já foi respondido ou expirou.")), true;
     const lados = ladosDo(d).map((x) => [...x]) as [string[], string[]];
     if (acao === "modo") {
       if (u !== d.de) return void (await nega("Só quem desafiou escolhe o modo.")), true;
       d.modo = d.modo === "assincrono" ? "vivo" : "assincrono";
+    } else if (acao === "morte") {
+      if (u !== d.de) return void (await nega("Só quem desafiou liga ou tira o até a morte.")), true;
+      d.morte = !d.morte;
+      d.simMorte = d.morte ? [u] : [];
+    } else if (acao === "sim") {
+      if (!d.morte) return void (await nega("Esse desafio não é até a morte.")), true;
+      if (!lados.flat().includes(u)) return void (await nega("Você não está nesse desafio.")), true;
+      d.simMorte = [...new Set([...(d.simMorte ?? []), u])];
     } else if (acao === "sair") {
       if (u === d.de || u === d.para) return void (await nega("Quem lidera um lado cancela ou recusa o desafio.")), true;
       if (!lados.flat().includes(u)) return void (await nega("Você não está nesse desafio.")), true;
@@ -435,6 +468,9 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
     const onde = lugarDoCanal(d.lugar);
     const m = onde ? MAPAS[onde.lugar.slug] : undefined;
     const ids = ladosDo(d);
+    // ☠️ Até a morte: o "Aceitar" vale como o sim de quem foi desafiado; os outros precisam ter dito sim no cartão.
+    const faltaSim = d.morte ? ids.flat().filter((x) => x !== u && !(d.simMorte ?? []).includes(x)) : [];
+    if (faltaSim.length) return void (await nega(`☠️ Até a morte: falta o sim de ${faltaSim.map((x) => `<@${x}>`).join(", ")}.`)), true;
     const problema = !onde || !m ? "Esse lugar não tem mais mapa." : ids.flat().map((x) => naoPodeLutar(x, onde.cidade.chave, x === u)).find(Boolean) ?? null;
     if (problema) return void (await nega(problema)), true;
     const guardada = POSICOES.pegar(d.de);
@@ -444,7 +480,7 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
     const agora = Date.now();
     const modo = d.modo ?? "vivo";
     const lados: [Ficha1[], Ficha1[]] = [ids[0].map(fichaDeLuta), ids[1].map(fichaDeLuta)];
-    const luta = comecarLuta({ id: id!, canal: d.canal, lugar: d.lugar, modo }, lados, pos, d20, agora, prazoDo(modo));
+    const luta = comecarLuta({ id: id!, canal: d.canal, lugar: d.lugar, modo, ...(d.morte ? { morte: true } : {}) }, lados, pos, d20, agora, prazoDo(modo));
     const l: LutaGuardada = { ...luta, mensagem: i.message.id, vidaAntes: Object.fromEntries(lados.flat().map((x) => [x.u, x.vida])) };
     DESAFIOS.apagar(id!);
     LUTAS.gravar(l.id, l);

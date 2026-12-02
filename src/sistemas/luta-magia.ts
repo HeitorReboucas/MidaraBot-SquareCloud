@@ -3,7 +3,7 @@
 // Área: o círculo em volta do inimigo mais perto). Acerto: d20 + Foco contra a Esquiva.
 
 import { CRITICO, DEFENDER, danoMagico, rolagem } from "../data/combate.ts";
-import { CONDICOES } from "../data/condicoes.ts";
+import { CONDICOES, type Condicao } from "../data/condicoes.ts";
 import {
   DANO_DA_BATIDA, EFEITOS_DE_FEITICO, TURNOS_DO_ESCUDO, TURNOS_NA_ARMA, alcanceDo, ehDeAjuda, escolaDoFeitico, manaDo, multDo, paDo,
   raioDaArea, turnosExtra, type Feitico,
@@ -11,7 +11,7 @@ import {
 import type { MapaDoCanal } from "../data/mapas.ts";
 import { custoDaCasa, distancia, inimigosDe, reducaoDe, type Dado, type Luta, type Lutador } from "./luta.ts";
 import {
-  acertoDe, aplicarCondicao, aplicarElemento, causarDano, cdDoFoco, curar, danoExtraDe, defesaDe, naoMira, semFeitico, tem,
+  acertoDe, aplicarCondicao, aplicarElemento, causarDano, cdDoFoco, curar, danoExtraDe, defesaDe, naoMira, semFeitico, tem, tirarCondicao,
 } from "./luta-efeitos.ts";
 
 const turnosDa = (f: Feitico) => {
@@ -38,6 +38,9 @@ function mover(l: Luta, m: MapaDoCanal, a: Lutador, b: Lutador, casas: number, s
   }
   return andou ? [`${sinal === 1 ? "💨" : "🧲"} **${b.nome}** é ${sinal === 1 ? "empurrado(a)" : "puxado(a)"} ${andou} casa${andou === 1 ? "" : "s"}.`] : [];
 }
+
+/** O que a cura não tira (posição e o corpo). */
+const NAO_CURA: ReadonlySet<Condicao> = new Set(["agarrado", "derrubado", "desarmado", "exausto"]);
 
 /** Por que não dá para lançar (ou null). */
 export function naoLanca(eu: Lutador, f: Feitico): string | null {
@@ -87,7 +90,13 @@ export function lancar(l: Luta, m: MapaDoCanal, eu: Lutador, f: Feitico, dado: D
       : f.forma === "area" ? lado.filter((x) => distancia(eu, x) <= raioDaArea(f))
       : [[...lado].sort((a, b) => a.vida / a.vidaMax - b.vida / b.vidaMax)[0] ?? eu];
     for (const x of quem.length ? quem : [eu]) for (const e of f.efeitos) {
-      if (e === "curar") linhas.push(`💚 **${x.nome}** recupera **${curar(x, Math.round(danoMagico(EFEITOS_DE_FEITICO.curar.base, foco) * mult))}**.`);
+      if (e === "curar") {
+        linhas.push(`💚 **${x.nome}** recupera **${curar(x, Math.round(danoMagico(EFEITOS_DE_FEITICO.curar.base, foco) * mult))}**.`);
+        // A cura também tira 1 condição ruim (a que dura mais); posição (agarrado, no chão, desarmado) e o cansaço do corpo, não.
+        const ruim = (Object.entries(x.cond ?? {}) as [Condicao, { turnos: number | null }][])
+          .filter(([c]) => !CONDICOES[c].buff && !NAO_CURA.has(c)).sort((a, b) => (b[1].turnos ?? 99) - (a[1].turnos ?? 99))[0];
+        if (ruim) { tirarCondicao(x, ruim[0]); linhas.push(`✨ ${CONDICOES[ruim[0]].emoji} **${x.nome}** não está mais ${CONDICOES[ruim[0]].nome}.`); }
+      }
       if (e === "escudo") {
         const pontos = Math.round(danoMagico(EFEITOS_DE_FEITICO.escudo.base, foco) * mult);
         x.escudo = { pontos: Math.max(pontos, x.escudo?.pontos ?? 0), turnos: TURNOS_DO_ESCUDO + turnosExtra(f) };

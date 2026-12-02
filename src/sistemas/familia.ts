@@ -249,19 +249,27 @@ function quitarComOEspolio(u: string): void {
   else EMPRESTIMOS.gravar(u, { ...e, restante: falta, vencido: Math.min(e.vencido, falta) });
 }
 
+/**
+ * O personagem `u` vira NPC na árvore (troca de personagem e ☠️ morte em luta): quem o tinha como pai/mãe (e as vagas de filho,
+ * menos `fora`) passa a apontar para o NPC, e os posts do MiGram dele ficam com o NPC (não somem no reset). Devolve o id do NPC.
+ */
+export function virarNpc(u: string, antigo: Ficha, fora?: string): string {
+  const npc = `npc:${randomUUID().slice(0, 8)}`;
+  const meu = ARVORE.pegar(u);
+  ARVORE.gravar(npc, { pais: meu?.pais ?? [], nome: antigo.nome, raca: antigo.raca, npc: true, ...(meu?.sobrenome ? { sobrenome: meu.sobrenome } : {}) });
+  for (const [id, n] of ARVORE.todos()) if (n.pais.includes(u)) ARVORE.gravar(id, { ...n, pais: n.pais.map((p) => (p === u ? npc : p)) });
+  for (const [id, v] of VAGAS.todos()) if (v.pais.includes(u) && id !== fora) VAGAS.gravar(id, { ...v, pais: v.pais.map((p) => (p === u ? npc : p)) as [string, string] });
+  for (const [id, post] of POSTS.todos()) if (post.autor === u) POSTS.gravar(id, { ...post, autor: npc, nomeDoAutor: antigo.nome });
+  return npc;
+}
+
 export function trocarDePersonagem(u: string, vagaId: string, antigo: Ficha): { ok: true; imposto: number } | { ok: false; erro: string } {
   const vaga = VAGAS.pegar(vagaId);
   if (!vaga) return erro("Esse filho já foi assumido por outra pessoa.");
   return transacao(() => {
     // 1. O antigo vira NPC: quem tinha ele como pai/mãe passa a apontar para o NPC.
-    const npc = `npc:${randomUUID().slice(0, 8)}`;
-    const meu = ARVORE.pegar(u);
-    ARVORE.gravar(npc, { pais: meu?.pais ?? [], nome: antigo.nome, raca: antigo.raca, npc: true, ...(meu?.sobrenome ? { sobrenome: meu.sobrenome } : {}) });
-    for (const [id, n] of ARVORE.todos()) if (n.pais.includes(u)) ARVORE.gravar(id, { ...n, pais: n.pais.map((p) => (p === u ? npc : p)) });
-    for (const [id, v] of VAGAS.todos()) if (v.pais.includes(u) && id !== vagaId) VAGAS.gravar(id, { ...v, pais: v.pais.map((p) => (p === u ? npc : p)) as [string, string] });
+    const npc = virarNpc(u, antigo, vagaId);
     const pais = vaga.pais.map((p) => (p === u ? npc : p));
-    // Os posts do MiGram do antigo passam para o NPC, com o nome dele: não viram do filho e não somem no reset abaixo.
-    for (const [id, post] of POSTS.todos()) if (post.autor === u) POSTS.gravar(id, { ...post, autor: npc, nomeDoAutor: antigo.nome });
     // 2. O espólio: os investimentos viram dinheiro (sem multa) e pagam a dívida do empréstimo; só o que sobrar de dívida passa.
     liquidarInvestimentos(u);
     quitarComOEspolio(u);
