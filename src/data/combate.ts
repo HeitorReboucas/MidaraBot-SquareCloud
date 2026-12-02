@@ -47,6 +47,10 @@ export const EMPATE_ABAIXO_DE = 0.05;
 export const PRAZO_AO_VIVO_MS = 90 * 1000;
 export const PRAZO_ASSINCRONO_MS = 12 * 60 * 60 * 1000;
 export const PRAZO_DO_DESAFIO_MS = 10 * 60 * 1000;
+/** Grupo: até 4 de cada lado (fase 6). */
+export const MAXIMO_POR_LADO = 4;
+/** Lutar do MESMO lado: afinidade por luta que vale (fonte "luta", teto do dia em afinidade.ts). */
+export const AFINIDADE_DE_LUTAR_JUNTO = 15;
 /** Turnos perdidos seguidos que viram rendição. */
 export const TURNOS_PERDIDOS_PARA_RENDER = 2;
 

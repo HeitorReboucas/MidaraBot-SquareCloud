@@ -83,10 +83,10 @@ export function registrarPresente(de: string, para: string, ids: (string | undef
 // ---------------- Outras fontes (relacionamentos, 26/11/2026) ----------------
 
 /** Teto por DIA de cada fonte, por par (pedido do dono: RP juntos, encontros e conversa no MiChat também sobem a barra). */
-export const TETO_POR_DIA = { rp: 40, encontro: 80, chat: 10, aula: 20 } as const;
+export const TETO_POR_DIA = { rp: 40, encontro: 80, chat: 10, aula: 20, luta: 30 } as const;
 export type Fonte = keyof typeof TETO_POR_DIA;
 /** Empático (RP juntos 55, encontro 100) e Bom Ouvinte (MiChat 20). */
-export const TETO_COM_DOTE = { rp: 55, encontro: 100, chat: 20, aula: 30 } as const;
+export const TETO_COM_DOTE = { rp: 55, encontro: 100, chat: 20, aula: 30, luta: 45 } as const;
 /** O teto do dia da fonte para o PAR: vale o do Dote se QUALQUER UM dos dois tem (a afinidade é dos dois). */
 export function tetoDoDia(a: string, b: string, fonte: Fonte): number {
   const dote = fonte === "chat" ? "teto_chat_20" : "teto_afinidade_junto";

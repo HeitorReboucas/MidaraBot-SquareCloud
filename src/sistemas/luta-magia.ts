@@ -79,14 +79,21 @@ export function lancar(l: Luta, m: MapaDoCanal, eu: Lutador, f: Feitico, dado: D
     return { ok: true, linhas };
   }
   if (ajuda) {
-    for (const e of f.efeitos) {
-      if (e === "curar") linhas.push(`💚 **${eu.nome}** cura **${curar(eu, Math.round(danoMagico(EFEITOS_DE_FEITICO.curar.base, foco) * mult))}**.`);
+    // No grupo, a ajuda chega aos aliados: 🧍 Em si só você; Raio, você e os aliados no alcance; Área, os aliados em volta de você;
+    // as outras formas, quem do seu lado está com menos vida (em %) no alcance.
+    const lado = l.lutadores.filter((x) => x.lado === eu.lado && x.vida > 0 && !x.rendeu && distancia(eu, x) <= alcanceDo(f));
+    const quem = f.forma === "si" ? [eu]
+      : f.forma === "raio" ? lado
+      : f.forma === "area" ? lado.filter((x) => distancia(eu, x) <= raioDaArea(f))
+      : [[...lado].sort((a, b) => a.vida / a.vidaMax - b.vida / b.vidaMax)[0] ?? eu];
+    for (const x of quem.length ? quem : [eu]) for (const e of f.efeitos) {
+      if (e === "curar") linhas.push(`💚 **${x.nome}** recupera **${curar(x, Math.round(danoMagico(EFEITOS_DE_FEITICO.curar.base, foco) * mult))}**.`);
       if (e === "escudo") {
         const pontos = Math.round(danoMagico(EFEITOS_DE_FEITICO.escudo.base, foco) * mult);
-        eu.escudo = { pontos: Math.max(pontos, eu.escudo?.pontos ?? 0), turnos: TURNOS_DO_ESCUDO + turnosExtra(f) };
-        linhas.push(`🔰 **${eu.nome}** ganha um escudo de **${eu.escudo.pontos}**.`);
+        x.escudo = { pontos: Math.max(pontos, x.escudo?.pontos ?? 0), turnos: TURNOS_DO_ESCUDO + turnosExtra(f) };
+        linhas.push(`🔰 **${x.nome}** ganha um escudo de **${x.escudo.pontos}**.`);
       }
-      if (e === "condicao" && f.condicao) linhas.push(...aplicarCondicao(l, eu, f.condicao, { dado, turnos: turnosDa(f) }));
+      if (e === "condicao" && f.condicao) linhas.push(...aplicarCondicao(l, x, f.condicao, { dado, turnos: turnosDa(f) }));
     }
     eu.acertosMagia = somarEscola(eu, f);
     return { ok: true, linhas };

@@ -12,7 +12,7 @@ import {
 } from "discord.js";
 import { colecao, transacao } from "../data/banco.ts";
 import {
-  ATAQUE_BASICO, DEFENDER, DIFERENCA_PARA_PREMIO, DISTANCIA_INICIAL, ESFORCO_POR_PA, LUTAS_COM_PREMIO_POR_DIA, PRAZO_AO_VIVO_MS,
+  ATAQUE_BASICO, DEFENDER, DIFERENCA_PARA_PREMIO, DISTANCIA_INICIAL, ESFORCO_POR_PA, LUTAS_COM_PREMIO_POR_DIA, PRAZO_AO_VIVO_MS, PRAZO_ASSINCRONO_MS, MAXIMO_POR_LADO, AFINIDADE_DE_LUTAR_JUNTO,
   PRAZO_DO_DESAFIO_MS, manaMaxima, paPorTurno,
 } from "../data/combate.ts";
 import { ESCOLAS } from "../data/cidades.ts";
@@ -30,8 +30,8 @@ import { atividadeEmCurso } from "./dotes.ts";
 import { nivelDoPersonagem } from "./estudos.ts";
 import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
 import {
-  POSTURAS, agir, choqueDe, comecarLuta, d20, daVez, distancia, inimigosDe, lutadorDe, posicoesIniciais, prazoPerdido,
-  type Acao, type Ficha1, type Luta, type Lutador, type Postura,
+  POSTURAS, agir, choqueDe, comecarLuta, d20, daVez, distancia, faltamAgir, inimigosDe, lutadorDe, podeAgir, posicoesDoGrupo, prazoPerdido,
+  type Acao, type Ficha1, type Luta, type Lutador, type ModoDaLuta, type Postura,
 } from "./luta.ts";
 import { chaveDoCanal, POSICOES } from "./mapa.ts";
 import { energiaDe, ferirAgora, gastarAgora, necessidadesDe, vidaDe, vidaMaximaDe } from "./necessidades.ts";
@@ -46,6 +46,7 @@ import { depoisDaLuta, equipamentoNaLuta } from "./equipamento.ts";
 import { custoDaTecnica } from "./luta-tecnica.ts";
 import { aulasVencidas } from "./aulas.ts";
 import { estaNaCidade } from "./viagem.ts";
+import { somarAfinidade } from "./afinidade.ts";
 
 // ---------------- Dados ----------------
 
@@ -53,7 +54,10 @@ import { estaNaCidade } from "./viagem.ts";
 export interface LutaGuardada extends Luta { mensagem: string; aviso?: string; vidaAntes: Record<string, number> }
 export const LUTAS = colecao<LutaGuardada>("lutas");
 
-export interface Desafio { de: string; para: string; canal: string; lugar: string; mensagem?: string; ate: number }
+/** O desafio: quem chamou (de) e quem foi chamado (para) lideram os lados; outros entram pelo cartão (até 4 por lado). */
+export interface Desafio { de: string; para: string; canal: string; lugar: string; mensagem?: string; ate: number; modo?: ModoDaLuta; lados?: [string[], string[]] }
+const ladosDo = (d: Desafio): [string[], string[]] => d.lados ?? [[d.de], [d.para]];
+export const prazoDo = (modo: ModoDaLuta) => (modo === "assincrono" ? PRAZO_ASSINCRONO_MS : PRAZO_AO_VIVO_MS);
 export const DESAFIOS = colecao<Desafio>("desafios-de-luta");
 
 /** O resultado de cada luta (coleção protegida): base do anti-farm e, depois, dos torneios e do ranking. */
@@ -61,7 +65,7 @@ export interface LutaNoHistorico { lados: [string[], string[]]; vencedor: 0 | 1 
 export const HISTORICO = colecao<LutaNoHistorico>("historico-de-lutas");
 
 export const lutaDe = (u: string): LutaGuardada | null => LUTAS.todos().find(([, l]) => !l.fim && l.lutadores.some((x) => x.u === u))?.[1] ?? null;
-const desafioDe = (u: string) => DESAFIOS.todos().find(([, d]) => d.de === u || d.para === u) ?? null;
+const desafioDe = (u: string) => DESAFIOS.todos().find(([, d]) => ladosDo(d).flat().includes(u)) ?? null;
 
 // ---------------- Quem pode ----------------
 
@@ -127,6 +131,8 @@ async function imagemDaArena(guild: Guild | null, l: Luta, m: MapaDoCanal, cidad
   return new AttachmentBuilder(png, { name: "arena.webp" });
 }
 
+const LADO = ["🔴", "🔵"] as const;
+
 const MOTIVOS: Record<NonNullable<Luta["fim"]>["motivo"], string> = {
   nocaute: "💫 nocaute", rendicao: "🏳️ rendição", prazo: "⌛ dois turnos perdidos", rodadas: "⏱️ fim das rodadas (vence quem tem mais vida)", equipe: "🛡️ encerrada pela equipe",
 };
@@ -136,12 +142,16 @@ async function telaDaArena(guild: Guild | null, l: Luta): Promise<Payload> {
   const onde = lugarDoCanal(l.lugar)!;
   const m = MAPAS[onde.lugar.slug]!;
   const anexo = await imagemDaArena(guild, l, m, onde.cidade.nome, COR.combate);
+  const grupo = l.lutadores.length > 2;
   const linhas = l.lutadores.map((x) =>
-    `**${x.nome}** (<@${x.u}>) ・ 📍 ${CASA(x)}\n-# ❤️ ${barra(x.vida / x.vidaMax)} ${Math.ceil(x.vida)}/${x.vidaMax} ・ 💧 ${x.mana}/${x.manaMax} ・ ${POSTURAS[x.postura].emoji} ${POSTURAS[x.postura].nome}${x.defendendo ? " ・ 🛡️ defendendo" : ""}${iconesDe(x) ? ` ・ ${iconesDe(x)}` : ""}`);
+    `${grupo ? `${LADO[x.lado]} ` : ""}**${x.nome}** (<@${x.u}>)${x.rendeu ? " ・ 🏳️ fora da luta" : ""} ・ 📍 ${CASA(x)}\n-# ❤️ ${barra(x.vida / x.vidaMax)} ${Math.ceil(x.vida)}/${x.vidaMax} ・ 💧 ${x.mana}/${x.manaMax} ・ ${POSTURAS[x.postura].emoji} ${POSTURAS[x.postura].nome}${x.defendendo ? " ・ 🛡️ defendendo" : ""}${iconesDe(x) ? ` ・ ${iconesDe(x)}` : ""}`);
   const vez = daVez(l);
+  const venceram = l.fim && l.fim.vencedor !== null ? l.lutadores.filter((x) => x.lado === l.fim!.vencedor).map((x) => `**${x.nome}**`) : [];
   const estado = l.fim
-    ? `## 🏁 Fim da luta\n${l.fim.vencedor === null ? "🤝 **Empate**" : `🏆 **${l.lutadores.find((x) => x.lado === l.fim!.vencedor)!.nome}** venceu`} por ${MOTIVOS[l.fim.motivo]}.`
-    : `## ⚔️ Rodada ${l.rodada} ・ vez de **${vez.nome}**\n-# ⏳ a vez acaba <t:${Math.ceil(l.prazo / 1000)}:R> ・ ${vez.pa} PA sobrando`;
+    ? `## 🏁 Fim da luta\n${l.fim.vencedor === null ? "🤝 **Empate**" : `🏆 ${venceram.join(" e ")} ${venceram.length > 1 ? "venceram" : "venceu"}`} por ${MOTIVOS[l.fim.motivo]}.`
+    : l.modo === "assincrono"
+      ? `## ⚔️ Rodada ${l.rodada} ・ 🐢 assíncrona\n-# Faltam agir: ${faltamAgir(l).map((x) => `**${x.nome}**`).join(", ")} ・ ⏳ a rodada fecha <t:${Math.ceil(l.prazo / 1000)}:R> (ou quando todos agirem)`
+      : `## ⚔️ Rodada ${l.rodada} ・ vez de **${vez.nome}**\n-# ⏳ a vez acaba <t:${Math.ceil(l.prazo / 1000)}:R> ・ ${vez.pa} PA sobrando`;
   return cartao(COR.combate, [
     texto(`${estado}\n-# ${onde.lugar.emoji} ${onde.lugar.titulo}, ${onde.cidade.nome}`),
     imagem("attachment://arena.webp", "A arena"),
@@ -167,7 +177,7 @@ const armaDe = (x: Lutador) => (x.equip?.arma && EQUIPAMENTOS[x.equip.arma]?.pa 
 function telaDoPainel(l: Luta, u: string, avancar = false, recado: string | null = null): Payload {
   const eu = lutadorDe(l, u)!;
   if (l.fim) return cartao(COR.combate, [aviso("info", "A luta acabou: o resultado está na arena.")], { efemera: true, modulo: "combate" });
-  const minhaVez = daVez(l) === eu;
+  const minhaVez = podeAgir(l, eu);
   const alvo = inimigosDe(l, eu).sort((a, b) => distancia(eu, a) - distancia(eu, b))[0];
   const perto = !!alvo && distancia(eu, alvo) <= 1;
   const sem = (pa: number) => !minhaVez || eu.pa < pa;
@@ -176,7 +186,9 @@ function telaDoPainel(l: Luta, u: string, avancar = false, recado: string | null
       recado,
       minhaVez
         ? `## 🎮 Sua vez ・ ${eu.pa} PA\n-# ❤️ ${Math.ceil(eu.vida)}/${eu.vidaMax} ・ 💧 ${eu.mana}/${eu.manaMax} ・ 📍 ${CASA(eu)}${iconesDe(eu) ? ` ・ ${iconesDe(eu)}` : ""}${alvo ? ` ・ 🎯 ${alvo.nome} em ${CASA(alvo)} (${distancia(eu, alvo)} casa${distancia(eu, alvo) === 1 ? "" : "s"})` : ""}`
-        : `## ⏳ Vez de ${daVez(l).nome}\n-# Daqui você só escolhe a postura de reação ou se rende. 🔄 atualiza.`,
+        : l.modo === "assincrono"
+          ? `## ✅ Você já agiu nesta rodada\n-# Ela fecha quando todos agirem ou <t:${Math.ceil(l.prazo / 1000)}:R>. Daqui você escolhe a postura de reação ou se rende.`
+          : `## ⏳ Vez de ${daVez(l).nome}\n-# Daqui você só escolhe a postura de reação ou se rende. 🔄 atualiza.`,
       minhaVez ? `-# 🚶 andar: 1 PA a casa (difícil e água: 2) ・ 🏃 avançar: ${avancar ? "**LIGADO**, as setas andam 2 casas por 1 PA" : "2 casas por 1 PA, uma vez por turno"}` : null,
     ].filter(Boolean).join("\n")),
     ...[0, 1, 2].map((f) => linha(...Object.entries(SETAS).slice(f * 3, f * 3 + 3).map(([d, s]) =>
@@ -223,8 +235,8 @@ async function atualizarArena(guild: Guild, l: LutaGuardada, avisarVez: boolean)
   // O aviso da vez anterior sai; um novo marca quem joga agora (a edição da arena não notifica ninguém).
   if (l.aviso) await canal.messages.delete(l.aviso).catch(() => {});
   if (l.fim) return;
-  const vez = daVez(l);
-  const nova = await canal.send({ ...cartao(COR.combate, [texto(`🎯 <@${vez.u}>, é a sua vez na luta! ⏳ <t:${Math.ceil(l.prazo / 1000)}:R>`)]), allowedMentions: { users: [vez.u] } }).catch(() => null);
+  const vez = faltamAgir(l).map((x) => x.u);
+  const nova = await canal.send({ ...cartao(COR.combate, [texto(`🎯 ${vez.map((x) => `<@${x}>`).join(" ")}, ${l.modo === "assincrono" ? `rodada ${l.rodada} da luta: joguem a sua vez` : "é a sua vez na luta"}! ⏳ <t:${Math.ceil(l.prazo / 1000)}:R>`)]), allowedMentions: { users: vez } }).catch(() => null);
   if (nova) LUTAS.gravar(l.id, { ...(LUTAS.pegar(l.id) ?? l), aviso: nova.id });
 }
 
@@ -244,6 +256,8 @@ async function encerrar(guild: Guild, l: LutaGuardada): Promise<void> {
     // 🥋 Domínio das técnicas: os usos (até 10 por dia).
     if (x.usosTecnica) praticarTecnicas(x.u, x.usosTecnica, agora);
   }
+  // 💞 Lutar do mesmo lado conta como interação (afinidade "luta", teto do dia).
+  if (valeu) for (const lado of lados) for (let a = 0; a < lado.length; a++) for (let b = a + 1; b < lado.length; b++) somarAfinidade(lado[a]!, lado[b]!, AFINIDADE_DE_LUTAR_JUNTO, "luta");
   // 🗡️ Desgaste, balas e a 🚨 apreensão (vale em toda luta).
   const extras: string[] = [];
   for (const x of l.lutadores) if (x.equip) extras.push(...depoisDaLuta(x.u, { golpesArma: x.golpesArma, golpesRecebidos: x.golpesRecebidos, tiros: x.tiros }, Math.random, agora));
@@ -256,11 +270,14 @@ async function encerrar(guild: Guild, l: LutaGuardada): Promise<void> {
 export function valeOPremio(l: Luta, agora = Date.now()): boolean {
   const niveis = l.lutadores.map((x) => x.nivel);
   if (Math.max(...niveis) - Math.min(...niveis) > DIFERENCA_PARA_PREMIO) return false;
-  const um = l.lutadores[0]!.u, outro = l.lutadores.find((x) => x.lado !== l.lutadores[0]!.lado)!.u;
   const hoje = new Date(agora - 3 * 3600 * 1000).toISOString().slice(0, 10); // dia de Brasília
-  const vezes = HISTORICO.todos().filter(([, h]) => h.valeu && new Date(h.em - 3 * 3600 * 1000).toISOString().slice(0, 10) === hoje
-    && h.lados.flat().includes(um) && h.lados.flat().includes(outro)).length;
-  return vezes < LUTAS_COM_PREMIO_POR_DIA;
+  const doDia = HISTORICO.todos().filter(([, h]) => h.valeu && new Date(h.em - 3 * 3600 * 1000).toISOString().slice(0, 10) === hoje);
+  // No grupo, conta cada par de lados opostos: nenhum par passa de 3 lutas com prêmio no dia.
+  for (const a of l.lutadores.filter((x) => x.lado === 0)) for (const b of l.lutadores.filter((x) => x.lado === 1)) {
+    const vezes = doDia.filter(([, h]) => h.lados.flat().includes(a.u) && h.lados.flat().includes(b.u)).length;
+    if (vezes >= LUTAS_COM_PREMIO_POR_DIA) return false;
+  }
+  return true;
 }
 
 // ---------------- /combate ----------------
@@ -310,22 +327,38 @@ export async function abrirCombate(i: ChatInputCommandInteraction<"cached">): Pr
   if (meu) return void (await falha(meu));
   if (desafioDe(u) || desafioDe(alvo.id)) return void (await falha("Já tem um desafio esperando resposta (seu ou dessa pessoa)."));
   const id = randomUUID().slice(0, 8);
-  const d: Desafio = { de: u, para: alvo.id, canal: i.channelId, lugar: chave, ate: Date.now() + PRAZO_DO_DESAFIO_MS };
+  const d: Desafio = { de: u, para: alvo.id, canal: i.channelId, lugar: chave, ate: Date.now() + PRAZO_DO_DESAFIO_MS, modo: "vivo", lados: [[u], [alvo.id]] };
   DESAFIOS.gravar(id, d);
-  const nomeA = FICHAS.pegar(u)!.nome, nomeB = FICHAS.pegar(alvo.id)!.nome;
-  await i.reply({
-    ...cartao(COR.combate, [
-      texto(`## ⚔️ Desafio!\n**${nomeA}** (<@${u}>) desafiou **${nomeB}** (<@${alvo.id}>) para uma luta aqui, em ${onde.lugar.emoji} ${onde.lugar.titulo}.\n-# Ao vivo, 1 contra 1, desarmado: ${PRAZO_AO_VIVO_MS / 1000} s por vez. Perder = nocaute (💫 inconsciente até se curar), nunca morte. A vida da luta é a do corpo.\n-# ⏳ Responda <t:${Math.ceil(d.ate / 1000)}:R>. Recusar é sempre livre.`),
-      linha(
-        botao({ id: `cmb:aceitar:${id}`, rotulo: "Aceitar", emoji: "⚔️", estilo: ButtonStyle.Success }),
-        botao({ id: `cmb:recusar:${id}`, rotulo: "Recusar", emoji: "🙅" }),
-        botao({ id: `cmb:cancelar:${id}`, rotulo: "Cancelar", emoji: "✖️" }),
-      ),
-    ], { modulo: "combate" }),
-    allowedMentions: { users: [alvo.id] },
-  });
+  await i.reply({ ...cartaoDoDesafio(id, d), allowedMentions: { users: [alvo.id] } });
   const msg = await i.fetchReply().catch(() => null);
   if (msg) DESAFIOS.gravar(id, { ...d, mensagem: msg.id });
+}
+
+/** O cartão do desafio: os dois lados (até 4), o modo e quem pode fazer o quê. */
+function cartaoDoDesafio(id: string, d: Desafio): Payload {
+  const onde = lugarDoCanal(d.lugar);
+  const [a, b] = ladosDo(d);
+  const nome = (x: string) => `**${FICHAS.pegar(x)?.nome ?? "?"}** (<@${x}>)`;
+  const modo = d.modo ?? "vivo";
+  return cartao(COR.combate, [
+    texto(`## ⚔️ Desafio!
+${nome(d.de)} desafiou ${nome(d.para)} para uma luta aqui${onde ? `, em ${onde.lugar.emoji} ${onde.lugar.titulo}` : ""}.
+${LADO[0]} ${a.map(nome).join(", ")}
+${LADO[1]} ${b.map(nome).join(", ")}
+-# ${modo === "assincrono" ? `🐢 Assíncrona: todos agem na mesma rodada, que fecha em até ${PRAZO_ASSINCRONO_MS / 3_600_000} h` : `⚡ Ao vivo: ${PRAZO_AO_VIVO_MS / 1000} s por vez`} ・ até ${MAXIMO_POR_LADO} de cada lado (quem está na cidade entra pelos botões). Perder = nocaute (💫 inconsciente até se curar), nunca morte. A vida da luta é a do corpo.
+-# ⏳ Responda <t:${Math.ceil(d.ate / 1000)}:R>. Recusar é sempre livre; quem desafiou escolhe o modo.`),
+    linha(
+      botao({ id: `cmb:aceitar:${id}`, rotulo: "Aceitar", emoji: "⚔️", estilo: ButtonStyle.Success }),
+      botao({ id: `cmb:recusar:${id}`, rotulo: "Recusar", emoji: "🙅" }),
+      botao({ id: `cmb:cancelar:${id}`, rotulo: "Cancelar", emoji: "✖️" }),
+      botao({ id: `cmb:modo:${id}`, rotulo: modo === "assincrono" ? "Mudar para ao vivo" : "Mudar para assíncrona", emoji: modo === "assincrono" ? "⚡" : "🐢" }),
+    ),
+    linha(
+      botao({ id: `cmb:entrar:${id}:0`, rotulo: `Entrar no lado de ${FICHAS.pegar(d.de)?.nome ?? "quem desafiou"}`.slice(0, 80), emoji: LADO[0], desativado: a.length >= MAXIMO_POR_LADO }),
+      botao({ id: `cmb:entrar:${id}:1`, rotulo: `Entrar no lado de ${FICHAS.pegar(d.para)?.nome ?? "quem foi desafiado"}`.slice(0, 80), emoji: LADO[1], desativado: b.length >= MAXIMO_POR_LADO }),
+      botao({ id: `cmb:sair:${id}`, rotulo: "Sair", emoji: "🚪" }),
+    ),
+  ], { modulo: "combate" });
 }
 
 // ---------------- Botões ----------------
@@ -335,6 +368,34 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
   const [, acao, id, a1, a2] = i.customId.split(":");
   const u = i.user.id;
   const nega = (frase: string) => i.reply(cartao("aviso", [aviso("bloqueio", frase)], { efemera: true }));
+
+  // ---- Desafio: entrar num lado, sair e o modo (o cartão se redesenha) ----
+  if (acao === "entrar" || acao === "sair" || acao === "modo") {
+    const d = DESAFIOS.pegar(id!);
+    if (!d) return void (await nega("Esse desafio já foi respondido ou expirou.")), true;
+    const lados = ladosDo(d).map((x) => [...x]) as [string[], string[]];
+    if (acao === "modo") {
+      if (u !== d.de) return void (await nega("Só quem desafiou escolhe o modo.")), true;
+      d.modo = d.modo === "assincrono" ? "vivo" : "assincrono";
+    } else if (acao === "sair") {
+      if (u === d.de || u === d.para) return void (await nega("Quem lidera um lado cancela ou recusa o desafio.")), true;
+      if (!lados.flat().includes(u)) return void (await nega("Você não está nesse desafio.")), true;
+      for (const x of lados) x.splice(x.indexOf(u), x.includes(u) ? 1 : 0);
+    } else {
+      const lado = a1 === "1" ? 1 : 0;
+      if (lados.flat().includes(u)) return void (await nega("Você já está nesse desafio (🚪 Sair para trocar de lado).")), true;
+      if (lados[lado].length >= MAXIMO_POR_LADO) return void (await nega(`Esse lado já tem ${MAXIMO_POR_LADO}.`)), true;
+      if (desafioDe(u)) return void (await nega("Você já está em outro desafio.")), true;
+      const onde = lugarDoCanal(d.lugar);
+      const nao = onde ? naoPodeLutar(u, onde.cidade.chave, true) : "Esse lugar não tem mais mapa.";
+      if (nao) return void (await nega(nao)), true;
+      lados[lado].push(u);
+    }
+    const novo: Desafio = { ...d, lados };
+    DESAFIOS.gravar(id!, novo);
+    await i.update(edicao(cartaoDoDesafio(id!, novo)));
+    return true;
+  }
 
   // ---- Desafio ----
   if (acao === "aceitar" || acao === "recusar" || acao === "cancelar") {
@@ -348,16 +409,18 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
     }
     const onde = lugarDoCanal(d.lugar);
     const m = onde ? MAPAS[onde.lugar.slug] : undefined;
-    const problema = !onde || !m ? "Esse lugar não tem mais mapa." : naoPodeLutar(d.de, onde.cidade.chave, false) ?? naoPodeLutar(d.para, onde.cidade.chave, true);
+    const ids = ladosDo(d);
+    const problema = !onde || !m ? "Esse lugar não tem mais mapa." : ids.flat().map((x) => naoPodeLutar(x, onde.cidade.chave, x === u)).find(Boolean) ?? null;
     if (problema) return void (await nega(problema)), true;
     const guardada = POSICOES.pegar(d.de);
-    const pos = posicoesIniciais(m!, DISTANCIA_INICIAL, guardada?.chave === d.lugar ? guardada : null);
+    const pos = posicoesDoGrupo(m!, DISTANCIA_INICIAL, guardada?.chave === d.lugar ? guardada : null, [ids[0].length, ids[1].length]);
     if (!pos) return void (await nega("Não achei espaço livre no mapa para a luta.")), true;
     await i.deferUpdate();
     const agora = Date.now();
-    const lados: [Ficha1, Ficha1] = [fichaDeLuta(d.de), fichaDeLuta(d.para)];
-    const luta = comecarLuta({ id: id!, canal: d.canal, lugar: d.lugar, modo: "vivo" }, lados, pos, d20, agora, PRAZO_AO_VIVO_MS);
-    const l: LutaGuardada = { ...luta, mensagem: i.message.id, vidaAntes: Object.fromEntries(lados.map((x) => [x.u, x.vida])) };
+    const modo = d.modo ?? "vivo";
+    const lados: [Ficha1[], Ficha1[]] = [ids[0].map(fichaDeLuta), ids[1].map(fichaDeLuta)];
+    const luta = comecarLuta({ id: id!, canal: d.canal, lugar: d.lugar, modo }, lados, pos, d20, agora, prazoDo(modo));
+    const l: LutaGuardada = { ...luta, mensagem: i.message.id, vidaAntes: Object.fromEntries(lados.flat().map((x) => [x.u, x.vida])) };
     DESAFIOS.apagar(id!);
     LUTAS.gravar(l.id, l);
     await atualizarArena(i.guild, l, true);
@@ -372,7 +435,7 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
   if (acao === "j") { await i.reply(telaDoPainel(l, u)); return true; }
   if (acao === "r") {
     await i.reply(cartao(COR.combate, [
-      aviso("aviso", "Render-se é perder a luta agora (sem nocaute: a vida fica como está)."),
+      aviso("aviso", l.lutadores.length > 2 ? "Render-se é sair da luta agora (sem nocaute: a vida fica como está); o seu lado segue sem você." : "Render-se é perder a luta agora (sem nocaute: a vida fica como está)."),
       linha(botao({ id: `cmb:rr:${l.id}`, rotulo: "Sim, me rendo", emoji: "🏳️", estilo: ButtonStyle.Danger })),
     ], { efemera: true, modulo: "combate" }));
     return true;
@@ -409,15 +472,15 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
   const r = transacao(() => {
     const atual = LUTAS.pegar(l.id);
     if (!atual || atual.fim) return { ok: false as const, erro: "Essa luta já acabou." };
-    const res = agir(atual, m, u, feito!, d20, Date.now(), PRAZO_AO_VIVO_MS);
+    const res = agir(atual, m, u, feito!, d20, Date.now(), prazoDo(atual.modo));
     if (res.ok) LUTAS.gravar(l.id, { ...atual, ...res.luta });
-    return res.ok ? { ok: true as const, luta: { ...atual, ...res.luta }, antes: daVez(atual).u } : res;
+    return res.ok ? { ok: true as const, luta: { ...atual, ...res.luta }, antes: faltamAgir(atual).map((x) => x.u).join() } : res;
   });
   if (!r.ok) { await i.update(edicao(telaDoPainel(l, u, avancar, `🚫 ${r.erro}`))); return true; }
   const depois = r.luta;
   await i.update(edicao(telaDoPainel(depois, u, avancar && !lutadorDe(depois, u)!.avancou)));
   if (depois.fim) await encerrar(i.guild, depois);
-  else await atualizarArena(i.guild, depois, daVez(depois).u !== r.antes);
+  else await atualizarArena(i.guild, depois, faltamAgir(depois).map((x) => x.u).join() !== r.antes);
   return true;
 }
 
@@ -445,7 +508,7 @@ export async function rotinaDasLutas(guild: Guild): Promise<void> {
   for (const [, l] of LUTAS.todos()) {
     if (l.fim) { await encerrar(guild, l); continue; }
     if (agora < l.prazo) continue;
-    const depois: LutaGuardada = { ...l, ...prazoPerdido(l, agora, PRAZO_AO_VIVO_MS) };
+    const depois: LutaGuardada = { ...l, ...prazoPerdido(l, agora, prazoDo(l.modo)) };
     LUTAS.gravar(l.id, depois);
     if (depois.fim) await encerrar(guild, depois);
     else await atualizarArena(guild, depois, true);

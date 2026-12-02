@@ -2,7 +2,8 @@
 // dado, devolve a luta nova e o que aconteceu. Não lê banco nem Discord (isso é o luta-discord.ts), então o teste roda sem nada.
 // Fase 1: 1 contra 1, desarmado, ao vivo: andar, 🏃 avançar, 👊 ataque básico, 🛡️ defender, postura de reação, render-se,
 // prazo perdido, nocaute e o teto de rodadas. Fase 2: condições e reações elementais (luta-efeitos.ts), ⬆️ levantar e
-// 🤼 soltar-se. Técnicas, feitiços, equipamento e grupo entram nas fases seguintes.
+// 🤼 soltar-se. Fases 3-5: feitiços, técnicas e equipamento. Fase 6: grupo até 4 × 4 (`rendeu` tira um só) e o modo assíncrono
+// (todos agem na mesma rodada; fecha quando todos agiram ou no prazo de 12 h).
 
 import {
   ATAQUE_BASICO, AVANCAR, BLOQUEIO_REDUZ, CONTRA_ATAQUE_ACERTO, CRITICO, DEFENDER, EMPATE_ABAIXO_DE, MANA_POR_TURNO, PA_POR_CASA,
@@ -92,7 +93,12 @@ export interface Lutador {
   golpesArma?: number;
   golpesRecebidos?: number;
   tiros?: number;
+  /** Saiu da luta sem cair: 🏳️ se rendeu ou ⌛ perdeu 2 turnos (no grupo, a luta segue para os outros). */
+  rendeu?: "rendicao" | "prazo";
 }
+
+/** Ainda luta (de pé e não saiu). */
+export const ativo = (x: Lutador) => x.vida > 0 && !x.rendeu;
 
 /** Redução de dano do equipamento (armadura + secundária) contra físico, tiro (o maior dos dois) ou magia. */
 export function reducaoDe(b: Lutador, tipo: "fisico" | "tiro" | "magia"): number {
@@ -128,6 +134,8 @@ export interface Luta {
   log: string[];
   /** 🔥 Casas pegando fogo (Incendiar). */
   fogo?: { col: number; lin: number; turnos: number }[];
+  /** ⏳ Assíncrono: quem já agiu nesta rodada (todos agem na mesma rodada, em qualquer ordem; fecha quando todos agiram ou no prazo). */
+  agiram?: string[];
   fim?: FimDaLuta;
 }
 
@@ -143,7 +151,11 @@ export const lutadorDe = (l: Luta, u: string) => l.lutadores.find((x) => x.u ===
 /** Distância em casas (8 direções: diagonal conta 1). */
 export const distancia = (a: { col: number; lin: number }, b: { col: number; lin: number }) => Math.max(Math.abs(a.col - b.col), Math.abs(a.lin - b.lin));
 export { golpe };
-export const inimigosDe = (l: Luta, x: Lutador) => l.lutadores.filter((y) => y.lado !== x.lado && y.vida > 0);
+export const inimigosDe = (l: Luta, x: Lutador) => l.lutadores.filter((y) => y.lado !== x.lado && ativo(y));
+/** Pode agir agora? Ao vivo, só quem tem a vez; no assíncrono, quem ainda não agiu nesta rodada. */
+export const podeAgir = (l: Luta, x: Lutador) => (l.modo === "assincrono" ? ativo(x) && !(l.agiram ?? []).includes(x.u) : daVez(l) === x);
+/** Quem falta jogar agora (o aviso da vez marca essas pessoas). */
+export const faltamAgir = (l: Luta): Lutador[] => (l.fim ? [] : l.modo === "assincrono" ? l.lutadores.filter((x) => podeAgir(l, x)) : [daVez(l)]);
 
 // ---------------- O mapa na luta ----------------
 
@@ -224,8 +236,7 @@ function golpe(
 }
 
 /** Começa o turno de quem tem a vez: PA (pelas condições), +mana, sai do Defender; depois o que dói ou cura por turno. */
-function comecarTurno(l: Luta, agora: number, prazo: number): string[] {
-  const x = daVez(l);
+function comecarTurno(l: Luta, x: Lutador, agora: number, prazo: number): string[] {
   x.pa = paDoTurno(x); // antes das durações andarem: o Congelado de 1 turno ainda tira este
   x.mana = Math.min(x.manaMax, x.mana + MANA_POR_TURNO);
   x.defendendo = false;
@@ -239,9 +250,12 @@ function comecarTurno(l: Luta, agora: number, prazo: number): string[] {
 /** Acabou? (nocaute ou o teto de rodadas.) */
 function conferirFim(l: Luta): void {
   if (l.fim) return;
-  const vivos = new Set(l.lutadores.filter((x) => x.vida > 0).map((x) => x.lado));
+  const vivos = new Set(l.lutadores.filter(ativo).map((x) => x.lado));
   if (vivos.size < 2) {
-    l.fim = { vencedor: vivos.size ? ([...vivos][0] as 0 | 1) : null, motivo: "nocaute" };
+    const vencedor = vivos.size ? ([...vivos][0] as 0 | 1) : null;
+    // Quem perdeu saiu de pé (rendição ou prazo)? Senão, nocaute.
+    const saiu = l.lutadores.find((x) => x.lado !== vencedor && x.vida > 0 && x.rendeu)?.rendeu;
+    l.fim = { vencedor, motivo: saiu ?? "nocaute" };
     return;
   }
   if (l.rodada > RODADAS_MAXIMAS) {
@@ -266,13 +280,40 @@ function passarAVez(l: Luta, agora: number, prazo: number): void {
     conferirFim(l);
     if (l.fim) return;
     const x = daVez(l);
-    if (x.vida <= 0) continue;
-    anotar(l, ...comecarTurno(l, agora, prazo));
+    if (!ativo(x)) continue;
+    anotar(l, ...comecarTurno(l, x, agora, prazo));
     conferirFim(l);
     if (l.fim) return;
     if (x.vida > 0 && x.pa > 0) return;
     if (x.vida > 0) anotar(l, `⏸️ **${x.nome}** fica sem agir neste turno.`);
   }
+}
+
+/** ⏳ Assíncrono: rodada nova para todos (cada um começa o seu turno; quem fica sem PA já conta como agiu). */
+function rodadaAssincrona(l: Luta, agora: number, prazo: number, defendem: string[] = []): void {
+  for (let i = 0; i < RODADAS_MAXIMAS + 2; i++) {
+    l.rodada++;
+    novaRodada(l);
+    for (const x of l.lutadores) x.contraUsado = false;
+    l.agiram = [];
+    conferirFim(l);
+    if (l.fim) return;
+    for (const x of l.lutadores.filter(ativo)) {
+      anotar(l, ...comecarTurno(l, x, agora, prazo));
+      if (defendem.includes(x.u)) x.defendendo = true; // quem perdeu o prazo fica em 🛡️ Defender nesta rodada
+      if (ativo(x) && x.pa <= 0) { anotar(l, `⏸️ **${x.nome}** fica sem agir nesta rodada.`); l.agiram.push(x.u); }
+    }
+    conferirFim(l);
+    if (l.fim || l.lutadores.some((x) => podeAgir(l, x))) return;
+  }
+}
+
+/** `eu` terminou: ao vivo a vez passa; no assíncrono ele entra em "agiram" e, se todos agiram, a rodada fecha. */
+function terminou(l: Luta, eu: Lutador, agora: number, prazo: number): void {
+  if (l.modo !== "assincrono") return passarAVez(l, agora, prazo);
+  if (!(l.agiram ?? []).includes(eu.u)) l.agiram = [...(l.agiram ?? []), eu.u];
+  conferirFim(l);
+  if (!l.fim && !l.lutadores.some((x) => podeAgir(l, x))) rodadaAssincrona(l, agora, prazo);
 }
 
 /** Uma ação de `u`. `prazo`: o tempo de turno do modo (PRAZO_AO_VIVO_MS...). */
@@ -283,11 +324,14 @@ export function agir(luta: Luta, m: MapaDoCanal, u: string, acao: Acao, dado: Da
   if (!eu) return { ok: false, erro: "Você não está nessa luta." };
   // Render-se e escolher a postura valem fora da vez; o resto, só na sua.
   // Agir tira do 🫥 Oculto (menos render e postura, que nem são "agir").
-  if (acao.tipo !== "postura" && acao.tipo !== "render" && daVez(l) === eu && eu.cond?.oculto) delete eu.cond.oculto;
+  if (acao.tipo !== "postura" && acao.tipo !== "render" && podeAgir(l, eu) && eu.cond?.oculto) delete eu.cond.oculto;
   if (acao.tipo === "render") {
-    const outro = l.lutadores.find((x) => x.lado !== eu.lado)!;
-    l.fim = { vencedor: outro.lado, motivo: "rendicao" };
+    if (!ativo(eu)) return { ok: false, erro: "Você já está fora da luta." };
+    const vez = podeAgir(l, eu);
+    eu.rendeu = "rendicao";
     const linhas = [`🏳️ **${eu.nome}** se rendeu.`];
+    conferirFim(l);
+    if (!l.fim && vez) terminou(l, eu, agora, prazo);
     anotar(l, ...linhas);
     return { ok: true, luta: l, linhas };
   }
@@ -295,7 +339,7 @@ export function agir(luta: Luta, m: MapaDoCanal, u: string, acao: Acao, dado: Da
     eu.postura = acao.postura;
     return { ok: true, luta: l, linhas: [] };
   }
-  if (daVez(l) !== eu) return { ok: false, erro: `Agora é a vez de **${daVez(l).nome}**.` };
+  if (!podeAgir(l, eu)) return { ok: false, erro: l.modo === "assincrono" ? "Você já agiu nesta rodada: ela fecha quando todos agirem." : `Agora é a vez de **${daVez(l).nome}**.` };
   let linhas: string[] = [];
   switch (acao.tipo) {
     case "andar": {
@@ -332,7 +376,7 @@ export function agir(luta: Luta, m: MapaDoCanal, u: string, acao: Acao, dado: Da
     }
     case "atacar": {
       const alvo = lutadorDe(l, acao.alvo);
-      if (!alvo || alvo.lado === eu.lado || alvo.vida <= 0) return { ok: false, erro: "Esse alvo não dá." };
+      if (!alvo || alvo.lado === eu.lado || !ativo(alvo)) return { ok: false, erro: "Esse alvo não dá." };
       if (distancia(eu, alvo) > 1) return { ok: false, erro: `**${alvo.nome}** está longe: chegue numa casa vizinha (o soco é corpo a corpo).` };
       const mira = naoMira(eu, alvo, true);
       if (mira) return { ok: false, erro: mira };
@@ -436,13 +480,13 @@ export function agir(luta: Luta, m: MapaDoCanal, u: string, acao: Acao, dado: Da
     case "fim": {
       eu.perdidos = 0;
       linhas = [`⏭️ **${eu.nome}** passou a vez (${POSTURAS[eu.postura].emoji} ${POSTURAS[eu.postura].nome}).`];
-      passarAVez(l, agora, prazo);
+      terminou(l, eu, agora, prazo);
       break;
     }
   }
   conferirFim(l);
   // Sem PA nenhum, a vez passa sozinha.
-  if (!l.fim && acao.tipo !== "fim" && daVez(l) === eu && eu.pa <= 0) passarAVez(l, agora, prazo);
+  if (!l.fim && acao.tipo !== "fim" && podeAgir(l, eu) && eu.pa <= 0) terminou(l, eu, agora, prazo);
   anotar(l, ...linhas);
   return { ok: true, luta: l, linhas };
 }
@@ -451,16 +495,23 @@ export function agir(luta: Luta, m: MapaDoCanal, u: string, acao: Acao, dado: Da
 export function prazoPerdido(luta: Luta, agora: number, prazo: number): Luta {
   if (luta.fim || agora < luta.prazo) return luta;
   const l: Luta = structuredClone(luta);
-  const x = daVez(l);
-  x.perdidos++;
-  if (x.perdidos >= TURNOS_PERDIDOS_PARA_RENDER) {
-    l.fim = { vencedor: x.lado === 0 ? 1 : 0, motivo: "prazo" };
-    anotar(l, `⌛ **${x.nome}** perdeu ${TURNOS_PERDIDOS_PARA_RENDER} turnos seguidos: conta como rendição.`);
-    return l;
+  const defendem: string[] = [];
+  for (const x of faltamAgir(l)) {
+    x.perdidos++;
+    if (x.perdidos >= TURNOS_PERDIDOS_PARA_RENDER) {
+      // 2 seguidos = sai da luta (no 1 × 1, é a derrota por prazo).
+      x.rendeu = "prazo";
+      anotar(l, `⌛ **${x.nome}** perdeu ${TURNOS_PERDIDOS_PARA_RENDER} turnos seguidos: conta como rendição.`);
+      continue;
+    }
+    x.defendendo = true;
+    defendem.push(x.u);
+    anotar(l, `⌛ **${x.nome}** não jogou a tempo: fica em 🛡️ Defender.`);
   }
-  x.defendendo = true;
-  anotar(l, `⌛ **${x.nome}** não jogou a tempo: fica em 🛡️ Defender.`);
-  passarAVez(l, agora, prazo);
+  conferirFim(l);
+  if (l.fim) return l;
+  if (l.modo === "assincrono") rodadaAssincrona(l, agora, prazo, defendem);
+  else passarAVez(l, agora, prazo);
   // O Defender de quem perdeu o prazo vale até a próxima vez dele (o comecarTurno do outro não mexe nele).
   return l;
 }
@@ -472,24 +523,25 @@ function soltarQuemAgarrava(l: Luta, x: Lutador): void {
 
 // ---------------- Começar ----------------
 
-export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "defendendo" | "avancou" | "contraUsado" | "perdidos" | "gastos" | "marca" | "escudo" | "semente" | "encantadoPor" | "acertosMagia" | "naArma" | "usosTecnica" | "golpesDoEstilo" | "andou" | "tkdUsado" | "agarrouGratis" | "golpesArma" | "golpesRecebidos" | "tiros">;
+export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "defendendo" | "avancou" | "contraUsado" | "perdidos" | "gastos" | "marca" | "escudo" | "semente" | "encantadoPor" | "acertosMagia" | "naArma" | "usosTecnica" | "golpesDoEstilo" | "andou" | "tkdUsado" | "agarrouGratis" | "golpesArma" | "golpesRecebidos" | "tiros" | "rendeu">;
 
 /** Monta a luta: posições, iniciativa (d20 + Iniciativa; empate: maior Iniciativa, depois o dado de novo) e o 1º turno. */
 export function comecarLuta(
   o: { id: string; canal: string; lugar: string; modo: ModoDaLuta },
-  lados: [Ficha1, Ficha1], posicoes: [{ col: number; lin: number }, { col: number; lin: number }],
+  lados: [Ficha1[], Ficha1[]], posicoes: [{ col: number; lin: number }[], { col: number; lin: number }[]],
   dado: Dado, agora: number, prazo: number,
 ): Luta {
-  const lutadores: Lutador[] = lados.map((f, i) => ({
-    ...f, lado: i as 0 | 1, col: posicoes[i]!.col, lin: posicoes[i]!.lin, mana: f.manaMax, pa: f.paMax,
+  const lutadores: Lutador[] = lados.flatMap((fs, i) => fs.map((f, k) => ({
+    ...f, lado: i as 0 | 1, col: posicoes[i]![k]!.col, lin: posicoes[i]![k]!.lin, mana: f.manaMax, pa: f.paMax,
     defendendo: false, avancou: false, contraUsado: false, perdidos: 0, gastos: 0,
-  }));
+  })));
   const ini = lutadores.map((x) => ({ x, r: dado() + x.status.iniciativa, d: dado() }));
   const ordem = [...ini.keys()].sort((a, b) => ini[b]!.r - ini[a]!.r || ini[b]!.x.status.iniciativa - ini[a]!.x.status.iniciativa || ini[b]!.d - ini[a]!.d);
   const l: Luta = { ...o, lutadores, ordem, vez: 0, rodada: 1, prazo: 0, log: [] };
   anotar(l, `⚔️ A luta começou! 🎲 Iniciativa: ${ordem.map((i) => `**${lutadores[i]!.nome}** ${ini[i]!.r}`).join(" ・ ")}.`);
-  // A mana já começa cheia (o +2 do turno só limita no máximo).
-  anotar(l, ...comecarTurno(l, agora, prazo));
+  // A mana já começa cheia (o +2 do turno só limita no máximo). No assíncrono todos começam a rodada 1 juntos.
+  if (o.modo === "assincrono") { l.rodada = 0; rodadaAssincrona(l, agora, prazo); return l; }
+  anotar(l, ...comecarTurno(l, daVez(l), agora, prazo));
   return l;
 }
 
@@ -503,4 +555,25 @@ export function posicoesIniciais(
   const a = [...livres].sort((x, y) => distancia(x, centro) - distancia(y, centro))[0]!;
   const b = livres.filter((c) => c !== a).sort((x, y) => Math.abs(distancia(x, a) - distanciaAlvo) - Math.abs(distancia(y, a) - distanciaAlvo) || x.lin - y.lin || x.col - y.col)[0]!;
   return [{ col: a.col, lin: a.lin }, { col: b.col, lin: b.lin }];
+}
+
+/** Casas para os dois lados do grupo: cada lado em volta da sua âncora (`posicoesIniciais`), sem repetir casa. */
+export function posicoesDoGrupo(
+  m: MapaDoCanal, distanciaAlvo: number, perto: { col: number; lin: number } | null, quantos: [number, number],
+): [{ col: number; lin: number }[], { col: number; lin: number }[]] | null {
+  const ancoras = posicoesIniciais(m, distanciaAlvo, perto);
+  if (!ancoras) return null;
+  const usadas = new Set<string>();
+  const livres = casasDo(m).filter((c) => custoDaCasa(m, c.col, c.lin) === 1);
+  const lado = (i: 0 | 1) => {
+    const a = ancoras[i];
+    const pos = [...livres].sort((x, y) => distancia(x, a) - distancia(y, a) || distancia(y, ancoras[1 - i]!) - distancia(x, ancoras[1 - i]!))
+      .filter((c) => !usadas.has(`${c.col},${c.lin}`)).slice(0, quantos[i]).map((c) => ({ col: c.col, lin: c.lin }));
+    for (const c of pos) usadas.add(`${c.col},${c.lin}`);
+    return pos;
+  };
+  usadas.add(`${ancoras[0].col},${ancoras[0].lin}`); usadas.add(`${ancoras[1].col},${ancoras[1].lin}`);
+  const a = [ancoras[0], ...lado(0).slice(0, quantos[0] - 1)];
+  const b = [ancoras[1], ...lado(1).slice(0, quantos[1] - 1)];
+  return a.length === quantos[0] && b.length === quantos[1] ? [a, b] : null;
 }

@@ -15,7 +15,7 @@ const PRAZO = C.PRAZO_AO_VIVO_MS;
 
 function nova(dado = fixo(20, 1)) {
   const pos = L.posicoesIniciais(mapa, 1)!;
-  return L.comecarLuta({ id: "x", canal: "c", lugar: mapa.canal, modo: "vivo" }, [ficha("a", "Akemi"), ficha("b", "Rin")], pos, dado, 0, PRAZO);
+  return L.comecarLuta({ id: "x", canal: "c", lugar: mapa.canal, modo: "vivo" }, [[ficha("a", "Akemi")], [ficha("b", "Rin")]], [[pos[0]], [pos[1]]], dado, 0, PRAZO);
 }
 
 test("os números aprovados (etapa 4)", () => {
@@ -47,7 +47,7 @@ test("fora da vez não age; longe não soca", () => {
   const l = nova();
   const outro = l.lutadores.find((x) => x !== L.daVez(l))!;
   assert.equal(L.agir(l, mapa, outro.u, { tipo: "defender" }, fixo(10), 0, PRAZO).ok, false);
-  const longe = L.comecarLuta({ id: "y", canal: "c", lugar: mapa.canal, modo: "vivo" }, [ficha("a", "A"), ficha("b", "B")], L.posicoesIniciais(mapa, 5)!, fixo(10), 0, PRAZO);
+  const longe = L.comecarLuta({ id: "y", canal: "c", lugar: mapa.canal, modo: "vivo" }, [[ficha("a", "A")], [ficha("b", "B")]], (([p, q]) => [[p], [q]] as [typeof p[], typeof q[]])(L.posicoesIniciais(mapa, 5)!), fixo(10), 0, PRAZO);
   const q = L.daVez(longe);
   const r = L.agir(longe, mapa, q.u, { tipo: "atacar", alvo: longe.lutadores.find((x) => x !== q)!.u }, fixo(10), 0, PRAZO);
   assert.equal(r.ok, false);
@@ -222,4 +222,35 @@ test("equipamento: katana contra colete, tiro fixo gasta bala, escudo de choque 
   assert.equal(L.lutadorDe(r3.luta, a3.u)!.pa, 2);
   const r4 = L.agir(r3.luta, mapa, a3.u, { tipo: "arma" }, fixo(15), 0, PRAZO);
   assert.equal(r4.ok, false, "katana (2) + escudo de choque (+1) = 3 PA, e só sobram 2");
+});
+
+test("grupo 2 × 2: render-se só tira quem rendeu; o lado inteiro fora acaba a luta", () => {
+  const pos = L.posicoesDoGrupo(mapa, 5, null, [2, 2])!;
+  assert.equal(pos[0].length + pos[1].length, 4);
+  const l = L.comecarLuta({ id: "g", canal: "c", lugar: mapa.canal, modo: "vivo" },
+    [[ficha("a", "A"), ficha("c", "C")], [ficha("b", "B"), ficha("d", "D")]], pos, fixo(10), 0, PRAZO);
+  assert.equal(l.lutadores.length, 4);
+  const r = L.agir(l, mapa, "b", { tipo: "render" }, fixo(10), 0, PRAZO);
+  assert.ok(r.ok); if (!r.ok) return;
+  assert.equal(r.luta.fim, undefined, "o D ainda luta");
+  const r2 = L.agir(r.luta, mapa, "d", { tipo: "render" }, fixo(10), 0, PRAZO);
+  assert.ok(r2.ok); if (!r2.ok) return;
+  assert.deepEqual(r2.luta.fim, { vencedor: 0, motivo: "rendicao" });
+});
+
+test("assíncrono: todos agem na mesma rodada; ela fecha quando todos agiram ou no prazo", () => {
+  const pos = L.posicoesIniciais(mapa, 5)!;
+  const l = L.comecarLuta({ id: "z", canal: "c", lugar: mapa.canal, modo: "assincrono" }, [[ficha("a", "A")], [ficha("b", "B")]], [[pos[0]], [pos[1]]], fixo(10), 0, C.PRAZO_ASSINCRONO_MS);
+  assert.equal(l.rodada, 1);
+  assert.equal(L.faltamAgir(l).length, 2);
+  const r = L.agir(l, mapa, "b", { tipo: "fim" }, fixo(10), 0, C.PRAZO_ASSINCRONO_MS);
+  assert.ok(r.ok); if (!r.ok) return;
+  assert.equal(r.luta.rodada, 1);
+  assert.equal(L.agir(r.luta, mapa, "b", { tipo: "defender" }, fixo(10), 0, C.PRAZO_ASSINCRONO_MS).ok, false, "já agiu");
+  const r2 = L.agir(r.luta, mapa, "a", { tipo: "fim" }, fixo(10), 0, C.PRAZO_ASSINCRONO_MS);
+  assert.ok(r2.ok); if (!r2.ok) return;
+  assert.equal(r2.luta.rodada, 2);
+  const p = L.prazoPerdido(r2.luta, r2.luta.prazo, C.PRAZO_ASSINCRONO_MS);
+  assert.equal(p.rodada, 3, "o prazo fecha a rodada");
+  assert.ok(p.lutadores.every((x) => x.defendendo));
 });
