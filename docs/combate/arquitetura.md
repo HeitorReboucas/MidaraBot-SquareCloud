@@ -1,5 +1,6 @@
 # Midara — Arquitetura do combate (ETAPA 2)
 
+> **Os números finais estão em `regras-do-combate.md` (etapa 5)**; onde este arquivo divergir, vale aquele.
 > Feita sobre as decisões de `regras-de-balanceamento.md` (§C e §E). Nada aqui é código ainda: é o mapa do que vai existir, onde
 > e como as peças conversam. Números são **pontos de partida** para a etapa 4 (balanceamento), que os ajusta com simulação.
 > Propostas recomendadas aceitas pelo dono em 01/12/2026: licença de arma na 🚓 Delegacia de Namba; mercado ilegal escondido.
@@ -30,8 +31,8 @@ Tudo sai do que já existe; o combate só **lê** (regra §A4).
 |---|---|---|
 | Vida | `vidaDe`/`vidaMaximaDe` (necessidades.ts) | **A mesma vida do corpo**: o dano fica depois da luta. Vida 0 = Inconsciente. |
 | Ataque, Defesa, Precisão, Esquiva, Foco, Iniciativa | `statusDeCombate(u)` | Já soma raça, acessórios, Destino, Dotes e debuffs do corpo. |
-| Mana | nova: `10 + 2 × Mental + nível ÷ 5` (a calibrar) | **Por luta** (12A): enche no começo, não regenera fora de efeito. |
-| PA | 3 por turno + PA extra por nível, **com teto pelo potencial** (decisão do dono) | Proposta para a etapa 4: +1 PA nos níveis 20 e 40; teto = 3 + 1 por cada 10 pontos de potencial de Destreza + Mental acima de 10 (no máximo 5). |
+| Mana | `20 + 2 × Mental + nível ÷ 5` (etapa 4) | **Por luta** (12A): enche no começo e volta +2 por turno. |
+| PA | 3 por turno + PA extra por nível, **com teto pelo potencial** (decisão do dono) | Etapa 4: 4 no nível 20 se Destreza + Mental de potencial ≥ 12; 5 no nível 40 se ≥ 18. |
 | Gasto do corpo | `gastarAgora(u, esforço)` | Esforço = PA gastos × fator (a calibrar), como RP e turno. |
 | Bônus de Destino/Dote | os campos `futuro` e `especiais` que já existem | O combate "liga" o que estava escrito como futuro. |
 | Dom | raça / Dote / Destino (§E) | Função `temDom(u)` lê os três. |
@@ -57,7 +58,7 @@ o tempo todo).
 
 - **Acertar** (17A): `d20 + Precisão` (arma/técnica) ou `d20 + Foco` (feitiço) ≥ `10 + Esquiva do alvo` (ou Defesa, se ele está
   em postura de bloqueio). Cobertura meia: −2 no ataque; total: sem linha de visão. 20 natural = crítico (dano ×1,5); 1 natural = erra.
-- **Dano**: `base da arma/técnica/feitiço + Ataque ÷ 2` (físico) ou `+ Foco ÷ 2` (magia) − redução da armadura. Reação elemental
+- **Dano** (etapa 4): `base + 3 + nível ÷ 4 + Ataque ÷ 2` (físico) ou `base + Foco ÷ 3` (magia) − redução da armadura. Reação elemental
   multiplica (§E).
 - **Resistir a uma condição**: `d20 + atributo de resistência` ≥ `CD do efeito` (CD = 10 + força da peça/técnica). Corpo contra
   veneno, sangramento, agarrão; Destreza contra derrubar e lento; Mental contra medo, confusão, encanto; Social contra encanto.

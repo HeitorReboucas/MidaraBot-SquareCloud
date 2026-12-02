@@ -105,6 +105,10 @@ Cada um tem o porquê. O dono aprova, muda ou derruba na entrevista.
 | 01/12/2026 | **Comando `/combate`** (de membro, exceção pedida pelo dono) para desafiar e abrir a ficha de luta. | Dono: "Crie o /combate". | Comandos. |
 | 01/12/2026 | **Lutar do MESMO lado conta como interação de relacionamento** (afinidade, como RP juntos). | Dono. | Relacionamentos. |
 | 01/12/2026 | **Organizações ficam para depois.** Já valem: **licença de arma de fogo** e um **mercado ilegal**, fora de organização. | Dono. | Equipamentos e mundo. |
+| 01/12/2026 | **Números da V18** (simulação): mana 20 + 2 × Mental + nível ÷ 5 e +2 por turno; feitiço de dano simples 13 + Foco ÷ 3; físico = base da técnica + 3 + 1 a cada 4 níveis + Ataque ÷ 2; 🏃 Avançar (2 casas por 1 PA, 1× por turno); distância inicial 5; sem "20 sempre acerta". | Etapa 4: mesmo nível ≈ 50%, 5-10 min. | Fórmulas (`balanceamento.md` §3). |
+| 01/12/2026 | **A magia escala com Foco ÷ 3; o físico com Ataque ÷ 2 + nível ÷ 4.** Feitiço maior multiplica a BASE, nunca muda o divisor. | Etapa 4. | Todo feitiço e técnica novos. |
+| 01/12/2026 | **PA: 3; 4 no nível 20 se Destreza + Mental de potencial ≥ 12; 5 no nível 40 se ≥ 18.** | Etapa 4. | Turno. |
+| 01/12/2026 | **Travas**: prática/prêmio/ranking só com até 15 níveis de diferença; prêmio 3 lutas/dia contra a mesma pessoa; reação em cadeia até 3 alvos; teto de 20 rodadas (vence a maior % de vida, empate < 5%); assíncrono fecha quando todos agem ou em 12 h (2 turnos perdidos = rendição); vida da luta = vida do corpo; conta de admin não luta PvP; morte só com o sim dos dois na tela do desafio ou em evento. | Etapa 4, abusos testados. | Anti-abuso. |
 
 ## §E. Especificação aprovada (o que já está desenhado)
 
