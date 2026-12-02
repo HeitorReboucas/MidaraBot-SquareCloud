@@ -217,10 +217,10 @@ export const RACAS: readonly Raca[] = [
     destaque: "Corpo elástico que aguenta tudo, mas vive com sede",
     nota: "Pode tomar forma humana; o corpo continua de gel por dentro.",
     vantagens: [
-      { nome: "Corpo gelatinoso", emoji: "🫧", texto: "+15 de vida máxima", efeito: { vida: 15 } },
-      { nome: "Engolir", emoji: "👅", texto: "+3 espaços na mochila (guarda coisas dentro de si)", efeito: { mochila: 3 } },
+      { nome: "Corpo gelatinoso", emoji: "rp:traco_corpo_gelatinoso", texto: "+15 de vida máxima", efeito: { vida: 15 } },
+      { nome: "Engolir", emoji: "rp:traco_engolir", texto: "+3 espaços na mochila (guarda coisas dentro de si)", efeito: { mochila: 3 } },
     ],
-    desvantagem: { nome: "Precisa de água", emoji: "💧", texto: "Fica com sede 15% mais rápido", efeito: { gasto: { sede: 1.15 } } },
+    desvantagem: { nome: "Precisa de água", emoji: "rp:traco_precisa_de_agua", texto: "Fica com sede 15% mais rápido", efeito: { gasto: { sede: 1.15 } } },
     lore: {
       origem: "Nasceram das fontes termais e dos lagos de montanha, onde a magia da água se juntou e criou vontade própria.",
       noJapao: "Adoram onsen, piscinas e dias de chuva; muitos trabalham em limpeza, entregas e cozinha, onde ter mãos que esticam ajuda.",
