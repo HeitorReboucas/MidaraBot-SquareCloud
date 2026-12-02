@@ -98,6 +98,45 @@ Cada um tem o porquê. O dono aprova, muda ou derruba na entrevista.
 | 01/12/2026 | **Organizações fixas do mundo** (polícia, yakuza, ordem dos magos...); o jogador entra numa. | Rodada 4, P34 = C. | Mundo. |
 | 01/12/2026 | **Morte: a critério do evento.** | Rodada 4, P35 = C. | Consequências. |
 | 01/12/2026 | **Nocaute comum = Inconsciente** (o estado que já existe: não trabalha nem viaja até curar). | Rodada 4, P36 = A. | Consequências. |
+| 01/12/2026 | **Aprovados: os 9 elementos e as 12 reações, as 26 condições e o dom** (detalhes em §E). | Rodada 5, P37. | Magia, efeitos, raças, Destinos, Dotes. |
+| 01/12/2026 | **Risco dos caminhos fora da faculdade: a tentativa pode falhar** (perde o dinheiro e o tempo dela). | Rodada 5, P38 = A. | Magia. |
+| 01/12/2026 | **Dojô: mestre NPC sempre + jogador instrutor (emprego)** que ensina mais barato ou mais rápido. | Rodada 5, P39 = C. | Físico e empregos. |
+| 01/12/2026 | **Organizações ficam para depois.** Já valem: **licença de arma de fogo** e um **mercado ilegal**, fora de organização. | Dono. | Equipamentos e mundo. |
+
+## §E. Especificação aprovada (o que já está desenhado)
+
+### Elementos e reações (estilo Genshin, versão Midara)
+Elementos: 🔥 Fogo, 💧 Água, ⚡ Raio, ❄️ Gelo, 🌪️ Vento, 🪨 Terra, 🌿 Natureza, ✨ Luz, 🌑 Sombra. Um golpe deixa a MARCA do
+elemento no alvo; o próximo elemento diferente REAGE.
+
+| Reação | Combinação | Efeito |
+|---|---|---|
+| ♨️ Vaporizar | Fogo + Água | dano ×1,5, apaga as duas marcas |
+| 🫠 Derreter | Fogo + Gelo | dano ×2 (gelo sobre fogo ×1,5) |
+| 💥 Sobrecarga | Fogo + Raio | explosão em área, empurra 1 casa |
+| ⚡ Eletrocarregado | Água + Raio | dano por turno que passa para molhados encostados e pela água do mapa |
+| 🧊 Congelar | Água + Gelo | Congelado: perde os pontos de ação do próximo turno |
+| 💎 Estilhaçar | Congelado + golpe físico pesado | quebra o gelo com dano extra (a reação do lutador) |
+| 🥶 Supercondutor | Raio + Gelo | tira defesa física |
+| 🌀 Dispersar | Vento + marca | espalha a marca para os vizinhos |
+| 🛡️ Cristalizar | Terra + marca | escudo para quem fez |
+| 🔥 Incendiar | Fogo + Natureza | pega nos objetos do mapa e se espalha |
+| 🌸 Florescer | Água + Natureza | sementes que explodem no próximo golpe |
+| 🌗 Eclipse | Luz + Sombra | rara: cega e silencia |
+
+### Condições (molde D&D/Pathfinder)
+- Elementais: Molhado, Queimando, Congelado, Eletrizado, Enraizado.
+- Corpo a corpo: Agarrado, Derrubado, Desarmado, Sangrando.
+- Gerais: Envenenado, Atordoado, Lento, Cego, Silenciado, Fraco, Amedrontado, Confuso, Encantado, Marcado, Exausto (liga com o corpo).
+- Buffs: Fortalecido, Acelerado, Protegido, Regenerando, Focado, Oculto, Inspirado.
+- Acúmulo: cada uma com a sua regra; resistência por atributo (Corpo contra veneno e sangramento, Mental contra medo e confusão...).
+
+### Dom (só no que já existe)
+- Raças com dom: Elfo, Feérico, Anjo (Luz), Demônio (Sombra). Sem dom: Demi-humano, Humano. Híbrido herda o dom se um dos pais tiver.
+- Dotes com dom: Afinidade Mágica, Instinto Arcano, Afinidade Elemental (o elemento dele), Sensibilidade Sobrenatural.
+- Destinos com dom: Herdeiro Celeste, O Legado dos Deuses, O Escolhido da Profecia, Herdeiro de uma Lenda, Prodígio Inigualável.
+- O dom: aprende magia fora da faculdade sem o risco de falhar e começa com afinidade em 1 elemento. Sem dom e não Humano: só a
+  faculdade ou os caminhos lentos e arriscados. Humano sem dom: só estudando.
 
 ## §D. Checklist antes de ir para o código
 
