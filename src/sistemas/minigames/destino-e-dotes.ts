@@ -34,7 +34,7 @@ export const FAMILIA_DO_JOGO: Readonly<Record<string, FamiliaDeMinigame>> = {
   onsen: "atendimento", mirante: "atendimento", aquario: "atendimento", zoologico: "atendimento", karaoke: "atendimento", boliche: "atendimento",
   fliperama: "atendimento", patinacao: "atendimento", yumeland: "atendimento", bar: "atendimento", cinema: "atendimento", clube: "percepcao",
   // jogos-estudo.ts
-  "curso:tecnico": "coordenacao", "curso:exatas": "analise", "curso:humanas": "analise", "curso:saude": "analise", "curso:geral": "analise",
+  "curso:tecnico": "coordenacao", "curso:exatas": "analise", "curso:humanas": "analise", "curso:saude": "analise", "curso:geral": "analise", "curso:magia": "analise",
   // jogos-lazer.ts (a diversão e os opcionais da noite)
   "tokyo_bar-midnight-rose:drinque": "atendimento", "tokyo_clube-neon-heart:batida": "memoria",
   "tokyo_karaokê-utahime": "memoria", "osaka_boliche-strike": "percepcao", "osaka_fliperama-game-center": "memoria",

@@ -137,3 +137,34 @@ test("escudo segura o dano antes da vida", () => {
   assert.equal(E.causarDano(b, 8), 3);
   assert.equal(b.escudo, undefined);
 });
+
+const M = await import("../src/data/magia.ts");
+const LM = await import("../src/sistemas/luta-magia.ts");
+
+test("magia: custo, PA, limite do degrau e o que não combina", () => {
+  const bola = { id: "b", nome: "", forma: "projetil" as const, efeitos: ["dano" as const], mods: [], elemento: "fogo" as const };
+  assert.equal(M.manaDo(bola), 5);
+  assert.equal(M.manaDo(bola, "fogo"), 4, "a afinidade do dom tira 1");
+  assert.equal(M.paDo(bola), 1);
+  assert.equal(M.problemaDoFeitico(bola, { ataque: 1 }), null);
+  assert.match(M.problemaDoFeitico({ ...bola, mods: ["forte"] }, { ataque: 1 })!, /passam do seu degrau/);
+  assert.match(M.problemaDoFeitico(bola, { cura: 2 })!, /não estudou/);
+  assert.match(M.problemaDoFeitico({ ...bola, efeitos: ["curar"], elemento: null }, { cura: 1 })!, /Em si/);
+  assert.equal(M.problemaDoFeitico({ ...bola, forma: "si", efeitos: ["curar"], elemento: null }, { cura: 1 }), null);
+});
+
+test("feitiço na luta: gasta mana e PA, acerta com d20 + Foco e marca a prática", () => {
+  const l = nova();
+  const eu = L.daVez(l), outro = l.lutadores.find((x) => x !== eu)!;
+  const f = { id: "b", nome: "Projétil de Fogo", forma: "projetil" as const, efeitos: ["dano" as const], mods: [], elemento: "fogo" as const };
+  eu.feiticos = [f];
+  const r = L.agir(l, mapa, eu.u, { tipo: "feitico", indice: 0 }, fixo(15), 0, PRAZO);
+  assert.ok(r.ok); if (!r.ok) return;
+  const a = L.lutadorDe(r.luta, eu.u)!, b = L.lutadorDe(r.luta, outro.u)!;
+  assert.equal(a.mana, 27 - 5);
+  assert.equal(b.vida, 105 - C.danoMagico(13, 7));
+  assert.equal(b.marca?.elemento, "fogo");
+  assert.deepEqual(a.acertosMagia, { ataque: 1 });
+  a.cond = { silenciado: { turnos: 1, pilhas: 1 } };
+  assert.match(LM.naoLanca(a, f)!, /Silenciado/);
+});

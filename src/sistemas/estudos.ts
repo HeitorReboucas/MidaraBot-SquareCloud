@@ -40,6 +40,7 @@ import { estaNaCidade, localDe } from "./viagem.ts";
 import { registrarAcao } from "./missoes.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
 import { podeUsarNaSemana, quebrarRegra, temEspecial, usarNaSemana } from "./especiais.ts";
+import { darEstudoDeMagia } from "./magia.ts";
 
 export type Resultado = { ok: true } | { ok: false; erro: string };
 export type Pagamento = "carteira" | "banco";
@@ -378,6 +379,7 @@ export function resultadoDaProva(u: string, nivel: Nivel, agora = Date.now()): F
   if (!m) return null;
   if (!passouNaEntrevista(nivel)) return { passou: false };
   const c = cursoDa(m);
+  if (c.id === "magia") darEstudoDeMagia(u); // 🔮 cada período aprovado = 1 degrau de magia
   if (m.periodo + 1 < c.periodos) {
     MATRICULAS.gravar(u, { ...m, periodo: m.periodo + 1, aulas: 0, pago: false, ultimaAula: agora, avisado: false });
     return { passou: true, proximoPeriodo: m.periodo + 2, valor: valorDaMensalidade(c, m.bolsa) };

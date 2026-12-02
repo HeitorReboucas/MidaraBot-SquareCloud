@@ -7,6 +7,7 @@
 //   📜 Humanas        Linha do tempo  sequência de botões (do mais antigo ao mais recente)
 //   🩺 Saúde          Caso clínico    menu (o diagnóstico pelos sintomas)
 //   💼 Geral          Balanço do mês  formulário com escolha única + texto (lucro ou prejuízo, e quanto)
+//   🔮 Magia          Reação elemental menu (a marca no alvo + o elemento que chega = qual reação)
 // Cada um mostra a tarefa num CARTÃO em cima do cenário (a sala da escola, a universidade, o hospital, o banco), arte do
 // Codex (27/11/2026); sem o cenário, o cartão no fundo liso; se o desenho falhar, a tela de texto (`comCena`).
 
@@ -16,6 +17,8 @@ import { botao, menu, texto } from "../../ui/container.ts";
 import { abrir, comCena, entre, fim, formulario, grade, naOrdem, umaDe } from "./jogos.ts";
 import { desenharCartaz } from "../../ui/minigame-cenas.ts";
 import { embaralhar, escolher, registrarJogos, type Jogo } from "./motor.ts";
+import { ELEMENTOS, REACOES, type Elemento, type Reacao } from "../../data/condicoes.ts";
+import { reacaoEntre } from "../luta-efeitos.ts";
 
 const m = (n: number) => `M¥ ${n.toLocaleString("pt-BR")}`;
 const so = (t: string) => Number(t.replace(/[^\d]/g, "") || NaN);
@@ -214,8 +217,43 @@ const geral: Jogo<Balanco> = {
   },
 };
 
+// ---------------- 🔮 Magia: Reação elemental (menu) ----------------
+// A mesma tabela do combate (`reacaoEntre`): o alvo tem a marca de um elemento e chega outro; qual reação sai?
+
+const NENHUMA = "nenhuma";
+interface ReacaoNaProva { marca: Elemento; chegou: Elemento; opcoes: string[] }
+const magia: Jogo<ReacaoNaProva> = {
+  nome: "Reação elemental",
+  instrucao: "O alvo tem a **marca** de um elemento e chega **outro**: qual reação acontece?",
+  dono: { nome: "Faculdade de Magia", emoji: "🔮", atributo: cursoPorId("magia")!.atributo },
+  sortear(sorte) {
+    const els = Object.keys(ELEMENTOS) as Elemento[];
+    let marca: Elemento, chegou: Elemento;
+    // 3 em 4 vezes um par que reage (só "nenhuma" seria fácil demais de chutar).
+    const quer = sorte() < 0.75;
+    do { marca = escolher(els, sorte); chegou = escolher(els, sorte); } while (marca === chegou || !!reacaoEntre(marca, chegou) !== quer);
+    const certa = reacaoEntre(marca, chegou) ?? NENHUMA;
+    const outras = embaralhar([...(Object.keys(REACOES) as string[]), NENHUMA].filter((x) => x !== certa), sorte).slice(0, 4);
+    return { marca, chegou, opcoes: embaralhar([certa, ...outras], sorte) };
+  },
+  corpo: (d) => {
+    const frase = `Marca de ${ELEMENTOS[d.marca].emoji} ${ELEMENTOS[d.marca].nome} + chega ${ELEMENTOS[d.chegou].emoji} ${ELEMENTOS[d.chegou].nome}`;
+    return comCena(
+      () => desenharCartaz({ cenario: "universidade", cor: "#9B86D9", emoji: "🔮", titulo: "Reação elemental", grande: `**${frase}**` }),
+      frase,
+      [texto(`🔮 **Reação elemental**
+> ${frase}`)],
+      [menu("mg:s", "✨ Qual reação?", d.opcoes.map((o) => o === NENHUMA
+        ? { valor: o, rotulo: "Nenhuma (a marca troca)", emoji: "⚪" }
+        : { valor: o, rotulo: REACOES[o as Reacao].nome, emoji: REACOES[o as Reacao].emoji, descricao: REACOES[o as Reacao].efeito.slice(0, 100) }))],
+      `mag:${JSON.stringify(d)}`,
+    );
+  },
+  julgar: (d, r) => fim(umaDe(r, "s") === (reacaoEntre(d.marca, d.chegou) ?? NENHUMA)),
+};
+
 export const JOGOS_DE_ESTUDO: Record<string, Jogo> = {
-  "curso:tecnico": tecnico, "curso:exatas": exatas, "curso:humanas": humanas, "curso:saude": saude, "curso:geral": geral,
+  "curso:tecnico": tecnico, "curso:exatas": exatas, "curso:humanas": humanas, "curso:saude": saude, "curso:geral": geral, "curso:magia": magia,
 };
 // Todo curso tem o jogo dele.
 for (const c of CURSOS) if (!JOGOS_DE_ESTUDO[c.jogo]) throw new Error(`O curso ${c.id} não tem minigame (${c.jogo}).`);

@@ -10,9 +10,11 @@ import {
 } from "../data/combate.ts";
 import { CHANCE_DE_CONFUSAO, type Condicao, type Elemento } from "../data/condicoes.ts";
 import { COLUNAS, LINHAS, casasDo, objetoDe, type MapaDoCanal } from "../data/mapas.ts";
+import { manaDo, paDo, type Escola, type Feitico } from "../data/magia.ts";
 import type { ChaveAtributo } from "../data/racas.ts";
+import { lancar, naoLanca } from "./luta-magia.ts";
 import {
-  acertoDe, aplicarElemento, causarDano, custoExtraDeAndar, danoExtraDe, defesaDe, inicioDoTurno, medoImpede, naoMira, novaRodada,
+  acertoDe, aplicarCondicao, aplicarElemento, causarDano, custoExtraDeAndar, danoExtraDe, defesaDe, inicioDoTurno, medoImpede, naoMira, novaRodada,
   paDoTurno, parado, tem, tirarCondicao, type EstadoDaCondicao,
 } from "./luta-efeitos.ts";
 
@@ -63,6 +65,13 @@ export interface Lutador {
   semente?: number;
   /** Quem já encantou (Encantado é 1 vez por luta por alvo). */
   encantadoPor?: string[];
+  /** 🔮 Os feitiços do grimório (cópia do começo da luta) e o elemento da afinidade do dom (−1 de mana nele). */
+  feiticos?: Feitico[];
+  afinidade?: Elemento | null;
+  /** Feitiços que acertaram, por escola (a prática no fim, se a luta valeu). */
+  acertosMagia?: Partial<Record<Escola, number>>;
+  /** 🗡️ Magia na arma: os golpes levam o elemento, o dano a mais e a condição, por uns turnos. */
+  naArma?: { elemento: Elemento | null; dano: number; condicao?: Condicao; cd?: number; turnos: number };
 }
 
 export type ModoDaLuta = "vivo" | "assincrono";
@@ -131,6 +140,7 @@ export type Acao =
   | { tipo: "defender" }
   | { tipo: "levantar" }
   | { tipo: "soltar" }
+  | { tipo: "feitico"; indice: number }
   | { tipo: "postura"; postura: Postura }
   | { tipo: "fim" }
   | { tipo: "render" };
@@ -154,11 +164,13 @@ function golpe(l: Luta, m: MapaDoCanal, a: Lutador, b: Lutador, base: number, da
     }
     return linhas;
   }
-  let dano = Math.max(1, danoFisico(base, a.nivel, a.status.ataque) + danoExtraDe(a));
+  const arma = a.naArma;
+  let dano = Math.max(1, danoFisico(base, a.nivel, a.status.ataque) + danoExtraDe(a) + (arma?.dano ?? 0));
   if (r.critico) dano = Math.floor(dano * CRITICO);
   if (bloqueia) dano = Math.max(1, dano - BLOQUEIO_REDUZ);
-  const el = aplicarElemento(l, m, a, b, o.elemento ?? null, dano, { dado, pesado: o.pesado });
+  const el = aplicarElemento(l, m, a, b, o.elemento ?? arma?.elemento ?? null, dano, { dado, pesado: o.pesado });
   const tirou = causarDano(b, el.dano);
+  if (arma?.condicao) el.linhas.push(...aplicarCondicao(l, b, arma.condicao, { dado, cd: arma.cd, de: a.u }));
   return [
     `👊 **${a.nome}** acerta **${b.nome}**: ${conta}${r.critico ? ", ✨ **CRÍTICO**" : ""}, **${tirou}** de dano${bloqueia ? " (bloqueado em parte)" : ""}${tirou < el.dano ? ` (🔰 o escudo segurou ${el.dano - tirou})` : ""}.`,
     ...el.linhas,
@@ -173,6 +185,7 @@ function comecarTurno(l: Luta, agora: number, prazo: number): string[] {
   x.mana = Math.min(x.manaMax, x.mana + MANA_POR_TURNO);
   x.defendendo = false;
   x.avancou = false;
+  if (x.naArma && --x.naArma.turnos <= 0) delete x.naArma;
   l.prazo = agora + prazo;
   return inicioDoTurno(l, x);
 }
@@ -285,6 +298,23 @@ export function agir(luta: Luta, m: MapaDoCanal, u: string, acao: Acao, dado: Da
       linhas = golpe(l, m, eu, alvo, ATAQUE_BASICO.base, dado, 0, { pesado: ATAQUE_BASICO.pa >= 2 });
       break;
     }
+    case "feitico": {
+      const f = eu.feiticos?.[acao.indice];
+      if (!f) return { ok: false, erro: "Esse feitiço não está no seu grimório." };
+      const nao = naoLanca(eu, f);
+      if (nao) return { ok: false, erro: nao };
+      // 😵 Confuso: o feitiço pode se perder (PA e mana vão embora).
+      if (tem(eu, "confuso") && dado() <= Math.round(CHANCE_DE_CONFUSAO * 20)) {
+        const pa = paDo(f);
+        eu.pa -= pa; eu.gastos += pa; eu.mana -= manaDo(f, eu.afinidade); eu.perdidos = 0;
+        linhas = [`😵 **${eu.nome}** se confunde e o feitiço se perde.`];
+        break;
+      }
+      const r = lancar(l, m, eu, f, dado);
+      if (!r.ok) return r;
+      linhas = r.linhas;
+      break;
+    }
     case "levantar": {
       if (!tem(eu, "derrubado")) return { ok: false, erro: "Você já está de pé." };
       if (eu.pa < 1) return { ok: false, erro: "Sem PA para levantar." };
@@ -349,7 +379,7 @@ function soltarQuemAgarrava(l: Luta, x: Lutador): void {
 
 // ---------------- Começar ----------------
 
-export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "defendendo" | "avancou" | "contraUsado" | "perdidos" | "gastos" | "marca" | "escudo" | "semente" | "encantadoPor">;
+export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "defendendo" | "avancou" | "contraUsado" | "perdidos" | "gastos" | "marca" | "escudo" | "semente" | "encantadoPor" | "acertosMagia" | "naArma">;
 
 /** Monta a luta: posições, iniciativa (d20 + Iniciativa; empate: maior Iniciativa, depois o dado de novo) e o 1º turno. */
 export function comecarLuta(

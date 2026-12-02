@@ -4,7 +4,7 @@
 //
 // IDs: cmb:aceitar|recusar|cancelar:<desafio> ・ cmb:j:<luta> (abre o painel) ・ cmb:m:<luta>:<lado>:<0|1 avançar> ・
 // cmb:t:<luta>:<0|1> (liga o 🏃) ・ cmb:a|d|f:<luta> (atacar, defender, passar) ・ cmb:p:<luta> (menu da postura) ・
-// cmb:r|rr:<luta> (render-se e confirmar) ・ cmb:le|so:<luta> (levantar, soltar-se).
+// cmb:r|rr:<luta> (render-se e confirmar) ・ cmb:le|so:<luta> (levantar, soltar-se) ・ cmb:fe:<luta> (menu do feitiço).
 
 import { randomUUID } from "node:crypto";
 import {
@@ -36,6 +36,8 @@ import {
 import { chaveDoCanal, POSICOES } from "./mapa.ts";
 import { energiaDe, ferirAgora, gastarAgora, necessidadesDe, vidaDe, vidaMaximaDe } from "./necessidades.ts";
 import { iconesDe, tem } from "./luta-efeitos.ts";
+import { FORMAS, manaDo, paDo } from "../data/magia.ts";
+import { elementoDoDom, feiticosDe, praticar } from "./magia.ts";
 import { estaNaCidade } from "./viagem.ts";
 
 // ---------------- Dados ----------------
@@ -90,6 +92,7 @@ function fichaDeLuta(u: string): Ficha1 {
     vida: vidaDe(n, max), vidaMax: max,
     manaMax: manaMaxima(atributoDe(u, "mental"), nivel),
     paMax: paPorTurno(nivel, f.potencial.destreza + f.potencial.mental),
+    feiticos: feiticosDe(u), afinidade: elementoDoDom(u),
   };
 }
 
@@ -172,6 +175,10 @@ function telaDoPainel(l: Luta, u: string, avancar = false, recado: string | null
       ...(tem(eu, "derrubado") ? [botao({ id: `cmb:le:${l.id}`, rotulo: "Levantar (1 PA)", emoji: "⬆️", desativado: sem(1) })] : []),
       ...(tem(eu, "agarrado") ? [botao({ id: `cmb:so:${l.id}`, rotulo: "Soltar-se (1 PA)", emoji: "🤼", desativado: sem(1) })] : []),
     )] : []),
+    ...(minhaVez && eu.feiticos?.length ? [menu(`cmb:fe:${l.id}`, "✨ Lançar feitiço", eu.feiticos.map((f, n) => ({
+      valor: String(n), rotulo: f.nome.slice(0, 100), emoji: FORMAS[f.forma].emoji,
+      descricao: `${paDo(f)} PA ・ ${manaDo(f, eu.afinidade)} mana${eu.pa < paDo(f) || eu.mana < manaDo(f, eu.afinidade) ? " ・ falta PA ou mana" : ""}`,
+    })))] : []),
     menu(`cmb:p:${l.id}`, "Postura de reação", (Object.keys(POSTURAS) as Postura[]).map((p) => ({
       valor: p, rotulo: POSTURAS[p].nome, emoji: POSTURAS[p].emoji, descricao: POSTURAS[p].como.slice(0, 100), padrao: eu.postura === p,
     }))),
@@ -202,7 +209,10 @@ async function encerrar(guild: Guild, l: LutaGuardada): Promise<void> {
     if (x.gastos) gastarAgora(x.u, x.gastos * ESFORCO_POR_PA, agora);
   }
   const lados: [string[], string[]] = [l.lutadores.filter((x) => x.lado === 0).map((x) => x.u), l.lutadores.filter((x) => x.lado === 1).map((x) => x.u)];
-  HISTORICO.gravar(l.id, { lados, vencedor: l.fim!.vencedor, motivo: l.fim!.motivo, lugar: l.lugar, em: agora, valeu: valeOPremio(l, agora) });
+  const valeu = valeOPremio(l, agora);
+  HISTORICO.gravar(l.id, { lados, vencedor: l.fim!.vencedor, motivo: l.fim!.motivo, lugar: l.lugar, em: agora, valeu });
+  // ✨ Prática de magia: os feitiços que acertaram (só luta que vale).
+  if (valeu) for (const x of l.lutadores) if (x.acertosMagia) praticar(x.u, x.acertosMagia, agora);
   LUTAS.apagar(l.id);
   await atualizarArena(guild, l, false);
 }
@@ -221,24 +231,33 @@ export function valeOPremio(l: Luta, agora = Date.now()): boolean {
 // ---------------- /combate ----------------
 
 /** /combate sem ninguém: a ficha de luta; com `usuario`: desafia essa pessoa aqui. */
+/** ⚔️ A ficha de luta (o `/combate` sem ninguém): números, o painel da luta aberta, 📖 Grimório e 🔮 Aprender magia. */
+export function telaFichaDeLuta(u: string): Payload | null {
+  const f = FICHAS.pegar(u);
+  if (!f) return null;
+  const fl = fichaDeLuta(u);
+  const aberta = lutaDe(u);
+  const s = statusDeCombate(u);
+  return cartao(COR.combate, [
+    texto(`## ⚔️ Ficha de luta de ${f.nome}
+-# ❤️ ${Math.ceil(fl.vida)}/${fl.vidaMax} ・ 💧 Mana ${fl.manaMax} ・ ⚡ ${fl.paMax} PA por turno ・ nível ${fl.nivel}`),
+    texto(s.map((v) => `${v.emoji} **${v.nome}** ${v.total}`).join(" ・ ")),
+    texto(aberta ? "🥊 Você está numa luta agora: o painel abre no botão." : "-# Para desafiar alguém: `/combate usuario` num lugar de RP com mapa (escolas e hotel são zonas seguras). Técnicas e equipamento chegam nas próximas fases."),
+    linha(
+      ...(aberta ? [botao({ id: `cmb:j:${aberta.id}`, rotulo: "Abrir o painel", emoji: "🎮", estilo: ButtonStyle.Primary })] : []),
+      botao({ id: "mag:g", rotulo: `Grimório (${fl.feiticos?.length ?? 0})`, emoji: "📖" }),
+      botao({ id: "mag:a", rotulo: "Aprender magia", emoji: "🔮" }),
+      botao({ id: `perfil:combate:${u}`, rotulo: "Ver o hexágono", emoji: "⚔️" }),
+    ),
+  ], { efemera: true, modulo: "combate" });
+}
+
 export async function abrirCombate(i: ChatInputCommandInteraction<"cached">): Promise<void> {
   const alvo = i.options.getUser("usuario");
   const u = i.user.id;
   if (!alvo) {
-    const f = FICHAS.pegar(u);
-    if (!f) { await i.reply(cartao("aviso", [aviso("bloqueio", "Você ainda não tem personagem aprovado.")], { efemera: true })); return; }
-    const fl = fichaDeLuta(u);
-    const aberta = lutaDe(u);
-    const s = statusDeCombate(u);
-    await i.reply(cartao(COR.combate, [
-      texto(`## ⚔️ Ficha de luta de ${f.nome}\n-# ❤️ ${Math.ceil(fl.vida)}/${fl.vidaMax} ・ 💧 Mana ${fl.manaMax} ・ ⚡ ${fl.paMax} PA por turno ・ nível ${fl.nivel}`),
-      texto(s.map((v) => `${v.emoji} **${v.nome}** ${v.total}`).join(" ・ ")),
-      texto(aberta ? "🥊 Você está numa luta agora: o painel abre no botão." : "-# Para desafiar alguém: `/combate usuario` num lugar de RP com mapa (escolas e hotel são zonas seguras). Técnicas, feitiços e equipamento chegam nas próximas fases."),
-      linha(
-        ...(aberta ? [botao({ id: `cmb:j:${aberta.id}`, rotulo: "Abrir o painel", emoji: "🎮", estilo: ButtonStyle.Primary })] : []),
-        botao({ id: `perfil:combate:${u}`, rotulo: "Ver o hexágono", emoji: "⚔️" }),
-      ),
-    ], { efemera: true, modulo: "combate" }));
+    const tela = telaFichaDeLuta(u);
+    await i.reply(tela ?? cartao("aviso", [aviso("bloqueio", "Você ainda não tem personagem aprovado.")], { efemera: true }));
     return;
   }
   const chave = chaveDoCanal(i.channelId);
@@ -338,6 +357,7 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
   else if (acao === "rr") feito = { tipo: "render" };
   else if (acao === "le") feito = { tipo: "levantar" };
   else if (acao === "so") feito = { tipo: "soltar" };
+  else if (acao === "fe" && i.isStringSelectMenu()) feito = { tipo: "feitico", indice: Number(i.values[0]) };
   else if (acao === "p" && i.isStringSelectMenu()) feito = { tipo: "postura", postura: i.values[0] as Postura };
 
   if (!feito) { await i.update(edicao(telaDoPainel(l, u, avancar))); return true; }

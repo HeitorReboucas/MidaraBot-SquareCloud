@@ -15,7 +15,7 @@
 import type { ChaveAtributo } from "./racas.ts";
 import { reajustado } from "./reajuste.ts";
 
-export type Area = "exatas" | "humanas" | "saude" | "geral";
+export type Area = "exatas" | "humanas" | "saude" | "geral" | "magia";
 export type NivelTecnico = 1 | 2 | 3;
 /** O que um cargo pede de estudo. */
 export type Exigencia = { tipo: "tecnico"; nivel: NivelTecnico } | { tipo: "faculdade"; area: Area };
@@ -77,11 +77,13 @@ export const CURSOS: readonly Curso[] = [
   faculdade("humanas", "Humanas", "📜", "social", "Direito, letras e educação: governo, escolas, jornal e delegacia."),
   faculdade("saude", "Saúde", "🩺", "mental", "Medicina, enfermagem e farmácia: hospital, farmácia, academia e pet shop."),
   faculdade("geral", "Geral", "💼", "social", "Administração e gestão: a gerência de hotéis e do shopping."),
+  // 🔮 Cada período aprovado dá 1 estudo de magia (um degrau numa escola à escolha; o único jeito de humano sem dom aprender).
+  faculdade("magia", "Magia", "🔮", "mental", "Teoria arcana e as 5 escolas: cada período aprovado vale um degrau de magia."),
 ];
 
 export const cursoPorId = (id: string | undefined): Curso | undefined => CURSOS.find((c) => c.id === id);
 export const cursoDoTecnico = (n: NivelTecnico) => cursoPorId(`tecnico${n}`)!;
-export const AREAS: readonly Area[] = ["exatas", "humanas", "saude", "geral"];
+export const AREAS: readonly Area[] = ["exatas", "humanas", "saude", "geral", "magia"];
 export const aulasDoCurso = (c: Curso) => c.periodos * c.aulasPorPeriodo;
 
 /**
