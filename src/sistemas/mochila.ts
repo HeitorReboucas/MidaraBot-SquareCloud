@@ -38,6 +38,7 @@ import type { Ficha } from "./ficha/regras.ts";
 import { atributoDe } from "./acessorios-dados.ts";
 import { ehContaAdmin } from "./conta-admin.ts";
 import { efeitoDe } from "./tracos.ts";
+import { esquecerDesgaste } from "./equipamento.ts";
 
 export interface Item {
   /** ID do catálogo (src/data/itens.ts). Itens antigos, de antes do catálogo, não têm: vão em "Outros". */
@@ -774,7 +775,7 @@ async function botaoDaMochila(i: ButtonInteraction) {
     // Relê e grava junto: dois cliques no mesmo botão não descartam duas vezes.
     const r = transacao(() => {
       const res = remover(mochilaDe(i.user.id), nome, qtd);
-      if (res.ok) MOCHILAS.gravar(i.user.id, res.mochila);
+      if (res.ok) { MOCHILAS.gravar(i.user.id, res.mochila); esquecerDesgaste(i.user.id); }
       return res;
     });
     if (!r.ok) return mostrar(casa({ tipo: "erro", frase: r.erro }));

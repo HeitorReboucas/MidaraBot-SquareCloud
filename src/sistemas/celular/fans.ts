@@ -35,7 +35,7 @@ import { corDoUsuario } from "../cor-pessoal.ts";
 import { SemSaldo, mover, saldoDaConta } from "../economia.ts";
 import { FICHAS } from "../ficha/dados.ts";
 import { ienes } from "../mochila.ts";
-import { appPorId, nomeDe, podeUsar } from "./dados.ts";
+import { appPorId, avisoNaConversa, nomeDe, podeUsar } from "./dados.ts";
 import { horaDeBrasilia, inicioValido, navegacao, rolagem } from "./nav.ts";
 
 export const PRECO_MIN = 100;
@@ -71,8 +71,19 @@ export function salvarCriador(u: string, preco: number, bio: string, agora = Dat
   const limpo = bio.trim().slice(0, MAX_BIO_FANS);
   if (limpo.length < 10) return erro("Escreva uma bio de pelo menos 10 caracteres.");
   const c = CRIADORES.pegar(u);
-  CRIADORES.gravar(u, { preco, bio: limpo, topico: c?.topico ?? null, desde: c?.desde ?? agora, ativo: true });
-  return { ok: true, frase: c?.ativo ? "Perfil atualizado. O preço novo vale nas próximas renovações." : "Você agora é criador(a) no MiFans!" };
+  // Aumento de preço não cobra sozinho: quem já assina tem a renovação desligada e é avisado (religa pelo app se quiser).
+  const subiu = !!c?.ativo && preco > c.preco;
+  transacao(() => {
+    CRIADORES.gravar(u, { preco, bio: limpo, topico: c?.topico ?? null, desde: c?.desde ?? agora, ativo: true });
+    if (!subiu) return;
+    for (const [k, a] of ASSINATURAS.todos()) {
+      if (!k.endsWith(`:${u}`) || !a.renovar || a.ate <= agora) continue;
+      ASSINATURAS.gravar(k, { ...a, renovar: false });
+      avisoNaConversa(u, k.split(":")[0]!, `💋 ${nomeDe(u)} subiu o preço no MiFans para ${ienes(preco)} por semana. A sua assinatura NÃO renova sozinha: ela vale até <t:${Math.floor(a.ate / 1000)}:f>; para continuar, assine de novo pelo app.`, agora);
+    }
+  });
+  if (!c?.ativo) return { ok: true, frase: "Você agora é criador(a) no MiFans!" };
+  return { ok: true, frase: subiu ? "Perfil atualizado. Quem já assina foi avisado e só continua se assinar de novo com o preço novo." : "Perfil atualizado. O preço novo vale nas próximas renovações." };
 }
 
 /** Paga uma semana (da conta): 80% para o criador, 20% para a reserva. */
@@ -90,7 +101,7 @@ export function assinar(fa: string, criador: string, agora = Date.now()): Result
   if (atual?.renovar) return erro(`Você já assina: renova sozinho <t:${Math.floor(atual.ate / 1000)}:R>.`);
   if (atual) {
     ASSINATURAS.gravar(idDa(fa, criador), { ...atual, renovar: true }); // voltou atrás no cancelamento: sem cobrar de novo
-    return { ok: true, frase: "Renovação religada. Nada foi cobrado agora." };
+    return { ok: true, frase: `Renovação religada: ${ienes(c.preco)} por semana, a partir da próxima. Nada foi cobrado agora.` };
   }
   try {
     transacao(() => {

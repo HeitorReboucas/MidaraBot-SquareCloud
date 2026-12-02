@@ -24,6 +24,7 @@ import { desenharPresente, type Chip, type Presente } from "../ui/presente-image
 import { FICHAS, caminhoDaImagem } from "./ficha/dados.ts";
 import { MOCHILAS, ienes, mochilaDe, semEspaco, transferirVarias, type Coisa, type Mochila } from "./mochila.ts";
 import { coisasNaImagem } from "./oferecer.ts";
+import { gastoQueNaoPassa } from "./equipamento.ts";
 import { lancar } from "./economia.ts";
 
 export interface Oferta {
@@ -87,7 +88,7 @@ export async function imagemDoPresente(
 
 /** Abre o presente (já confirmado por quem dá) e devolve a mensagem para postar no canal. */
 export async function abrirOferta(o: Omit<Oferta, "estado" | "criada">): Promise<{ ok: true; id: string; mensagem: Payload } | { ok: false; erro: string }> {
-  const erro = conferirJogadores(o.de, o.para, false) ?? simular(o.itens, mochilaDe(o.de), mochilaDe(o.para));
+  const erro = conferirJogadores(o.de, o.para, false) ?? simular(o.itens, mochilaDe(o.de), mochilaDe(o.para)) ?? gastoQueNaoPassa(o.de, nomesDosItens(o.itens));
   if (erro) return { ok: false, erro };
   const id = randomUUID();
   const oferta: Oferta = { ...o, estado: "aberta", criada: Date.now() };
@@ -149,6 +150,7 @@ async function recusar(i: ButtonInteraction, id: string, o: Oferta) {
 }
 
 class Desfeita extends Error {}
+const nomesDosItens = (itens: readonly Coisa[]) => itens.flatMap((c) => (c.tipo === "item" ? [c.nome] : []));
 
 /**
  * Conclui a proposta aberta `id` (o aceite): numa transação, apaga a proposta e grava as duas
@@ -160,6 +162,8 @@ export function concluirOferta(id: string): { ok: true; oferta: Oferta; ganho: G
       const o = OFERTAS.pegar(id);
       if (!o || o.estado !== "aberta" || !Array.isArray(o.itens)) throw new Desfeita("Essa proposta já foi resolvida.");
       OFERTAS.apagar(id);
+      const gasto = gastoQueNaoPassa(o.de, nomesDosItens(o.itens));
+      if (gasto) throw new Desfeita(gasto);
       // Afinidade (presentes): os ids saem da mochila de quem deu, antes de passar; cada unidade conta.
       const daMochila = mochilaDe(o.de).itens;
       const ids = o.itens.flatMap((c) => (c.tipo === "item" ? Array<string | undefined>(c.qtd).fill(daMochila.find((x) => x.nome === c.nome)?.id) : []));

@@ -25,6 +25,7 @@ import { cabeNoBau, comPrecoGrande, comodosIniciais, espacoDoBau, maxMoradores, 
 import { SemSaldo, mover, saldoDaConta } from "./economia.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { MOCHILAS, mochilaDe, semEspaco, transferirVarias, type Item, type Mochila } from "./mochila.ts";
+import { gastoQueNaoPassa } from "./equipamento.ts";
 import { estaNaCidade, localDe } from "./viagem.ts";
 import { matriculaAtiva } from "./estudos-dados.ts";
 import { cursoPorId } from "../data/estudos.ts";
@@ -296,6 +297,8 @@ export function guardar(u: string, dono: string, tipo: TipoDeMoradia, nome: stri
   const item = mochilaDe(u).itens.find((x) => x.nome === nome);
   if (!item) return erro("Esse item não está na sua mochila.");
   if (itemPorId(item.id)?.veiculo) return erro("Veículo não cabe no baú.");
+  const gasto = gastoQueNaoPassa(u, [nome]);
+  if (gasto) return erro(gasto);
   if (!Number.isInteger(qtd) || qtd < 1 || qtd > item.qtd) return erro(`Escolha de 1 a ${item.qtd}.`);
   if (!cabeNoBau(m, item, qtd)) return erro(`O baú está cheio: ${textoDoBau(m)}. Um Armazém maior (obra) guarda mais.`);
   return transacao(() => {

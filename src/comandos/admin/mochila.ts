@@ -30,6 +30,7 @@ import { ACESSORIOS, acessoriosDe, equipados, sujeiraDe, type Acessorios } from 
 import { aviso, cartao, edicao, texto, type Payload } from "../../ui/container.ts";
 import type { Grupo } from "../tipos.ts";
 import { comMotivo, comUsuario, feito, motivoDoComando, responder, sugerir, usuarioDigitado } from "./comum.ts";
+import { esquecerDesgaste } from "../../sistemas/equipamento.ts";
 
 const AVISO_DA_EQUIPE = "-# 🛡️ Vista da equipe: para mudar algo, use os outros /admin mochila.";
 
@@ -132,6 +133,7 @@ export const GRUPO_MOCHILA: Grupo = {
         const r = remover(mochilaDe(u), nome, i.options.getInteger("quantidade"));
         if (!r.ok) return responder(i, "erro", r.erro);
         MOCHILAS.gravar(u, r.mochila);
+        esquecerDesgaste(u);
         const antes = `${r.item.nome} × ${tinha}`, depois = `${r.item.nome} × ${r.item.qtd}`;
         await registrar(i.guild, { quem: i.user.id, alvo: u, sistema: "Mochila", acao: "Tirar item", antes, depois, motivo: motivoDoComando(i) });
         await feito(i, `${r.item.emoji} **${r.item.nome}**: ${r.item.qtd ? `sobrou ${r.item.qtd}` : "saiu da mochila"}.`, antes, depois);

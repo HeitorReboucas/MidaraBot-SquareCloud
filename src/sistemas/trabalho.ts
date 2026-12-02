@@ -25,7 +25,7 @@ import { barraDoApp, horaDeBrasilia, inicioValido, navegacao, rolagem } from "./
 import { hojeEmBrasilia } from "./aniversarios.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import {
-  CARGO_MAXIMO_MEIO, CARREIRAS, FATOR_MEIO_PERIODO, baterPonto, bonusDoPlacar, cargosDe, ehCeo, contratar, desligar, empregoDe, encerrarTurno, entrevistouHoje,
+  CARGO_MAXIMO_MEIO, CARREIRAS, FATOR_MEIO_PERIODO, baterPonto, bonusDoPlacar, cargosDe, ehCeo, contratar, empregoDe, encerrarTurno, sairDoEmprego, entrevistouHoje,
   liberarOutraEntrevista, marcarEntrevista, minimoDoTurno, passaNaEntrevista, podeContratar, podeTentarDeNovo, requisitos, resultadoDoPonto, temCelular,
   tentativasPorDia, turnoAberto, turnosPedidos, vagasLivres, type Vaga,
   faltaParaEntrar,
@@ -334,11 +334,8 @@ async function clique(i: ButtonInteraction, acao: string, arg: string, cor: numb
     }
     case "demissao": return mostrar(await telaDemissao(u, vaga));
     case "demitir": {
-      const antes = desligar(u, vaga);
-      // Saiu do principal com um meio período: o meio período vira o principal (com as regras dele).
-      const meio = vaga === "principal" && empregoDe(u, "meio");
-      if (meio) { desligar(u, "meio"); contratar(u, meio.empresa, { cargo: meio.cargo, forcar: true }); }
-      const frase = antes ? `Você saiu da ${empresaPorId(antes.empresa)?.nome}.${meio ? " O meio período virou o seu emprego principal." : ""}` : undefined;
+      const { antes, promovido } = sairDoEmprego(u, vaga);
+      const frase = antes ? `Você saiu da ${empresaPorId(antes.empresa)?.nome}.${promovido ? " O meio período virou o seu emprego principal." : ""}` : undefined;
       return inicio(frase ? { tipo: "info", frase } : undefined, "principal");
     }
   }

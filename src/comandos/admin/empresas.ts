@@ -18,7 +18,7 @@
 import { MessageFlags, type AutocompleteInteraction, type ChatInputCommandInteraction, type SlashCommandSubcommandBuilder } from "discord.js";
 import { EMPRESAS, empresaPorId, type Empresa } from "../../data/empresas.ts";
 import { SemSaldo, mover, saldoDe } from "../../sistemas/economia.ts";
-import { CONFIG, EMPREGOS, ENTREVISTAS, PENDENTES, cargosDe, contratar, desligar, empregados, empregoDe, pagoNoMes, resultadoDoPonto } from "../../sistemas/empregos.ts";
+import { CONFIG, EMPREGOS, ENTREVISTAS, PENDENTES, cargosDe, contratar, desligar, empregados, empregoDe, pagoNoMes, resultadoDoPonto, sairDoEmprego } from "../../sistemas/empregos.ts";
 import { PARTIDAS, RESULTADOS, donoDoJogo, iniciarPartida, jogoDa, type Nivel } from "../../sistemas/minigames/motor.ts";
 import { telaDoMinigame } from "../../sistemas/minigames/tela.ts";
 import { JOGOS_DE_ESTUDO } from "../../sistemas/minigames/jogos-estudo.ts";
@@ -237,7 +237,7 @@ export const GRUPO_EMPRESAS: Grupo = {
         const vaga = i.options.getBoolean("meio-periodo") ? "meio" : "principal";
         if (!empregoDe(u, vaga)) return responder(i, "info", `${nome(u)} não tem emprego${vaga === "meio" ? " de meio período" : ""}.`);
         const antes = descrever(u);
-        desligar(u, vaga);
+        sairDoEmprego(u, vaga);
         const acao = vaga === "meio" ? "Desligar do meio período" : "Desligar";
         await log(i, acao, u, antes, descrever(u));
         await feito(i, `${acao}: feito.`, antes, descrever(u));

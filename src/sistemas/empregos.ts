@@ -277,6 +277,19 @@ export function desligar(u: string, vaga: Vaga = "principal"): Emprego | null {
   return e;
 }
 
+/**
+ * Saiu de um emprego (pediu demissão, demitido pelo CEO, inatividade ou equipe): do principal, o meio período vira o principal
+ * com tudo o que tinha (cargo, tempo de experiência). Quem estuda continua só com o meio período (estudante é a profissão
+ * principal). `promovido` = o meio período virou principal.
+ */
+export function sairDoEmprego(u: string, vaga: Vaga = "principal"): { antes: Emprego | null; promovido: boolean } {
+  return transacao(() => {
+    const antes = desligar(u, vaga);
+    const promovido = !!antes && vaga === "principal" && !estudando(u) && trocarDeVaga(u, "meio", "principal");
+    return { antes, promovido };
+  });
+}
+
 // ---------------- Turno ----------------
 
 /** O ponto batido: `achado` = os M¥ que o Abençoado pela Fortuna achou (da reserva); `extra` = o turno a mais da Anomalia. */
@@ -602,8 +615,8 @@ export async function rotinaDosEmpregos(agora = Date.now(), client?: Client): Pr
       continue;
     }
     if (dias >= DIAS_PARA_DESLIGAR) {
-      desligar(u, vaga);
-      await dm(client, u, `Você foi desligado(a) de **${e?.nome ?? emp.empresa}** por ${DIAS_PARA_DESLIGAR} dias sem turno. A vaga voltou a abrir; procure outra no MiJobs (/celular → 💼).`);
+      const { promovido } = sairDoEmprego(u, vaga);
+      await dm(client, u, `Você foi desligado(a) de **${e?.nome ?? emp.empresa}** por ${DIAS_PARA_DESLIGAR} dias sem turno. A vaga voltou a abrir; procure outra no MiJobs (/celular → 💼).${promovido ? " O seu meio período virou o emprego principal." : ""}`);
     } else if (dias >= DIAS_PARA_AVISO && !emp.avisado) {
       tabelaDa(vaga).gravar(u, { ...emp, avisado: true });
       await dm(client, u, `Faz ${DIAS_PARA_AVISO} dias sem turno em **${e?.nome ?? emp.empresa}**. Em ${DIAS_PARA_DESLIGAR - DIAS_PARA_AVISO} dias você é desligado(a): bata o ponto pelo /celular → 💼 MiJobs.`);

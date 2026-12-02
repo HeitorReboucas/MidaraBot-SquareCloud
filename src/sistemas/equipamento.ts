@@ -38,12 +38,34 @@ export const MERCADO = colecao<{ desde?: number; vendidos?: Record<string, numbe
 const qtdNaMochila = (u: string, id: string) => mochilaDe(u).itens.find((x) => x.id === id)?.qtd ?? 0;
 export const restante = (e: Equipado, id: string) => Math.max(0, durabilidadeDe(id) - (e.desgaste[id] ?? 0));
 
+/**
+ * O desgaste é de quem usou: item GASTO não passa adiante (/dar, mesa, MiMarket, baú) sem conserto, senão chegaria novo do outro
+ * lado. Devolve a recusa (o primeiro gasto entre `nomes`), ou null.
+ */
+export function gastoQueNaoPassa(u: string, nomes: readonly string[]): string | null {
+  const desgaste = EQUIPADOS.pegar(u)?.desgaste ?? {};
+  const itens = mochilaDe(u).itens;
+  for (const nome of nomes) {
+    const id = itens.find((x) => x.nome === nome)?.id;
+    if (id && (desgaste[id] ?? 0) > 0) return `🔧 ${nome} está gasto(a): conserte antes de passar adiante (🗡️ Equipamento).`;
+  }
+  return null;
+}
+
 /** O equipado de agora: o que saiu da mochila deixa o espaço vazio. */
 export function equipadoDe(u: string): Equipado {
   const e = EQUIPADOS.pegar(u) ?? { desgaste: {}, balas: 0 };
-  const r: Equipado = { desgaste: e.desgaste ?? {}, balas: e.balas ?? 0 };
+  // O desgaste de um item que saiu da mochila (descartado, apreendido) vai junto: o próximo que entrar chega novo.
+  const desgaste = Object.fromEntries(Object.entries(e.desgaste ?? {}).filter(([id]) => qtdNaMochila(u, id) > 0));
+  const r: Equipado = { desgaste, balas: e.balas ?? 0 };
   for (const k of Object.keys(ESPACOS) as EspacoDeEquipamento[]) if (e[k] && qtdNaMochila(u, e[k]!) > 0) r[k] = e[k];
   return r;
+}
+
+/** Item que saiu da mochila (descartado, tirado pela equipe) leva o desgaste junto: o próximo igual que entrar chega novo. */
+export function esquecerDesgaste(u: string): void {
+  const e = EQUIPADOS.pegar(u);
+  if (e && Object.keys(e.desgaste ?? {}).some((id) => qtdNaMochila(u, id) < 1)) EQUIPADOS.gravar(u, { ...e, desgaste: equipadoDe(u).desgaste });
 }
 
 export function equipar(u: string, id: string): Resultado<{ espaco: EspacoDeEquipamento }> {

@@ -21,7 +21,7 @@ import { avisoNaConversa } from "./celular/dados.ts";
 import { atualizarPainelDaLoja } from "./compras.ts";
 import { corDoUsuario } from "./cor-pessoal.ts";
 import { saldoDe } from "./economia.ts";
-import { CARGO_MAXIMO_MEIO, PENDENTES, cargosDe, desligar, empregados, empregoDe, empregoNa, pagoNoMes, requisitos, tabelaDa, vagasLivres, type Emprego, type Vaga } from "./empregos.ts";
+import { CARGO_MAXIMO_MEIO, PENDENTES, cargosDe, empregados, sairDoEmprego, empregoDe, empregoNa, pagoNoMes, requisitos, tabelaDa, vagasLivres, type Emprego, type Vaga } from "./empregos.ts";
 import { FICHAS, caminhoDaImagem } from "./ficha/dados.ts";
 import { LOJAS_CONFIG, prateleira, repor } from "./lojas.ts";
 import { ienes } from "./mochila.ts";
@@ -76,7 +76,7 @@ export function rebaixar(ceo: string, alvo: string): Resultado {
 export function demitir(ceo: string, alvo: string): Resultado {
   const f = funcionario(ceo, alvo);
   if ("erro" in f) return { ok: false, erro: f.erro };
-  desligar(alvo, f.vaga);
+  sairDoEmprego(alvo, f.vaga);
   return { ok: true, frase: `${nome(alvo)} foi demitido(a).` };
 }
 

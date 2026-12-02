@@ -54,10 +54,11 @@ const HISTORICO = 30;
 export const TAXA_POR_DIA = PRAZOS_DO_CDB[7];
 export const PRAZO_MS = 7 * DIA;
 
-export interface Cdb { id: string; valor: number; principal: number; desde: number; dias: PrazoDoCdb }
+/** `fracao`: o rendimento de menos de M¥ 1 que ainda não foi pago (soma dia a dia; sem ela, CDB pequeno nunca rendia). */
+export interface Cdb { id: string; valor: number; principal: number; desde: number; dias: PrazoDoCdb; fracao?: number }
 export interface Posicao { qtd: number; custo: number }
 /** O que fica em `Investimento` além do saldo (campos novos; o antigo `principal/desde` vira um CDB de 7 dias). */
-export interface Carteira { poupanca: number; cdbs: Cdb[]; acoes: Record<string, Posicao>; micoin: Posicao }
+export interface Carteira { poupanca: number; cdbs: Cdb[]; acoes: Record<string, Posicao>; micoin: Posicao; fracao?: number }
 
 const vazia = (): Carteira => ({ poupanca: 0, cdbs: [], acoes: {}, micoin: { qtd: 0, custo: 0 } });
 type InvestimentoNovo = Investimento & Partial<Carteira> & { ultimoDividendo?: string };
@@ -65,7 +66,7 @@ type InvestimentoNovo = Investimento & Partial<Carteira> & { ultimoDividendo?: s
 /** A carteira de investimentos (migra o investimento antigo para um CDB de 7 dias, sem gravar). */
 export function carteiraDe(u: string): Carteira {
   const inv = investimentoDe(u) as InvestimentoNovo;
-  if (inv.cdbs) return { poupanca: inv.poupanca ?? 0, cdbs: inv.cdbs, acoes: inv.acoes ?? {}, micoin: inv.micoin ?? { qtd: 0, custo: 0 } };
+  if (inv.cdbs) return { poupanca: inv.poupanca ?? 0, cdbs: inv.cdbs, acoes: inv.acoes ?? {}, micoin: inv.micoin ?? { qtd: 0, custo: 0 }, fracao: inv.fracao ?? 0 };
   const c = vazia();
   if (inv.saldo > 0) c.cdbs.push({ id: "antigo", valor: inv.saldo, principal: Math.min(inv.principal || inv.saldo, inv.saldo), desde: inv.desde, dias: 7 });
   return c;
@@ -344,11 +345,21 @@ export function renderInvestimentos(agora = Date.now()): number {
         pago += valor;
         return true;
       };
-      const juros = Math.floor(c.poupanca * POUPANCA_POR_DIA);
-      if (pagar(juros, "Rendimento da poupança")) c.poupanca += juros;
+      // O rendimento vem em M¥ inteiros: o que não chega a M¥ 1 fica em `fracao` e soma no dia seguinte.
+      const render = (valor: number, taxa: number, fracao: number | undefined, motivo: string) => {
+        const bruto = valor * taxa + (fracao ?? 0);
+        const j = Math.floor(bruto);
+        if (j === 0) return { j: 0, fracao: bruto };
+        return pagar(j, motivo) ? { j, fracao: bruto - j } : { j: 0, fracao };
+      };
+      const p = render(c.poupanca, POUPANCA_POR_DIA, c.fracao, "Rendimento da poupança");
+      c.poupanca += p.j;
+      c.fracao = c.poupanca > 0 ? p.fracao : 0;
       for (const cdb of c.cdbs) {
-        const j = Math.floor(cdb.valor * PRAZOS_DO_CDB[cdb.dias]);
-        if (agora < venceEm(cdb) && pagar(j, `Rendimento do CDB de ${cdb.dias} dias`)) cdb.valor += j;
+        if (agora >= venceEm(cdb)) continue;
+        const r = render(cdb.valor, PRAZOS_DO_CDB[cdb.dias], cdb.fracao, `Rendimento do CDB de ${cdb.dias} dias`);
+        cdb.valor += r.j;
+        cdb.fracao = r.fracao;
       }
       gravarCarteira(u, c, { ultimoDia: hoje.chave });
       // CDB vencido: volta sozinho para a conta.

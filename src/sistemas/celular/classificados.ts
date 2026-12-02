@@ -16,6 +16,7 @@ import { SemSaldo, mover, saldoDe } from "../economia.ts";
 import { FICHAS } from "../ficha/dados.ts";
 import { IDADE_PARA_ALCOOL } from "../lojas.ts";
 import { MOCHILAS, ienes, mochilaDe, semEspaco, transferir } from "../mochila.ts";
+import { gastoQueNaoPassa } from "../equipamento.ts";
 import { ANUNCIOS, anunciosAtivos, anunciosDe, avisoNaConversa, maxAnuncios, nomeDe, tierDe, type Anuncio } from "./dados.ts";
 import { ehContaAdmin } from "../conta-admin.ts";
 
@@ -47,6 +48,8 @@ export function validarAnuncio(u: string, d: { item: string; qtd: number; preco:
   if (!c || !v) return { ok: false, erro: "Esse item não está livre na sua mochila." };
   if (!Number.isInteger(d.qtd) || d.qtd < 1) return { ok: false, erro: "A quantidade é um número inteiro a partir de 1." };
   if (d.qtd > v.livre) return { ok: false, erro: `Você tem ${v.livre} ${c.nome} livre(s) para anunciar.` };
+  const gasto = gastoQueNaoPassa(u, [c.nome]);
+  if (gasto) return { ok: false, erro: gasto };
   if (!Number.isInteger(d.preco) || d.preco < 1 || d.preco > PRECO_MAXIMO) return { ok: false, erro: `O preço é um número inteiro de M¥ 1 a ${ienes(PRECO_MAXIMO)}.` };
   return {
     ok: true,
@@ -83,6 +86,8 @@ export function comprarAnuncio(comprador: string, id: string, agora = Date.now()
         ANUNCIOS.gravar(id, { ...atual, ativo: false });
         return { ok: false as const, erro: `${nomeDe(a.autor)} não tem mais esse item: o anúncio foi encerrado.`, encerrou: true };
       }
+      const gasto = gastoQueNaoPassa(a.autor, [c.nome]);
+      if (gasto) throw new Recusa(`${nomeDe(a.autor)} precisa consertar o item antes de vender: ${gasto}`);
       const r = transferir(vendedor, antes, { tipo: "item", nome: c.nome, qtd });
       if (!r.ok) throw new Recusa(r.erro);
       const cheia = semEspaco(comprador, antes, r.para);

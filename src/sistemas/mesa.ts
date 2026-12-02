@@ -34,6 +34,7 @@ import {
 import { MAX_NA_LISTA, VALOR_DINHEIRO, coisasNaImagem, disponivel, opcoesParaPor, opcoesParaTirar, porNaLista, tirarDaLista } from "./oferecer.ts";
 import { conferirJogadores, efemera, nomeDoPersonagem } from "./trocas.ts";
 import { lancar } from "./economia.ts";
+import { gastoQueNaoPassa } from "./equipamento.ts";
 
 export interface Mesa {
   /** Quem abriu a mesa e quem foi chamado. */
@@ -133,6 +134,9 @@ export function executarTroca(id: string): { ok: true; mesa: Mesa } | { ok: fals
       const m = MESAS.pegar(id);
       if (!m || !ativa(m)) throw new Desfeita("Essa mesa já foi fechada.");
       if (m.fase !== "revisao" || !osDoisConfirmaram(m)) throw new Desfeita("Os dois precisam confirmar na revisão.");
+      const nomes = (u: string) => ofertaDe(m, u).flatMap((c) => (c.tipo === "item" ? [c.nome] : []));
+      const gasto = gastoQueNaoPassa(m.a, nomes(m.a)) ?? gastoQueNaoPassa(m.b, nomes(m.b));
+      if (gasto) throw new Desfeita(gasto);
       const r = trocarVarias(mochilaDe(m.a), mochilaDe(m.b), ofertaDe(m, m.a), ofertaDe(m, m.b));
       if (!r.ok) throw new Desfeita(r.erro);
       const cheia = semEspaco(m.a, mochilaDe(m.a), r.a) ?? semEspaco(m.b, mochilaDe(m.b), r.b);
