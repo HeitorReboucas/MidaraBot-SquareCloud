@@ -30,6 +30,7 @@ import {
   DOTES_DOS_PERSONAGENS, DOTES_DE_NASCIMENTO, RESORTEIOS_DE_NASCIMENTO, abrirCaixa, abrirEscolha, caixasNaSemana,
   contaDosDotes, desequipar, dotesDe, emSintonia, equipar, faltamDotesDeNascimento, feitoDo, jornadaDe, limitesDe, nascerComDotes,
   opcoesDeNascimento, progressoDoFeito, salvarConjunto, sincronizarEscolhas, trocarEssencia, usarConjunto, usarEscolha, conferirFeito,
+  dotesEspeciaisDe,
 } from "./dotes.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { CONQUISTAS_LISTA, contagemDaVida } from "./missoes.ts";
@@ -114,6 +115,7 @@ export async function telaDotes(u: string, cor: number, recado?: Recado): Promis
     imagem("attachment://dotes.webp", `Dotes: ${d.equipados.map((e) => dotePorChave(e.chave)?.nome).filter(Boolean).join(", ") || "nenhum equipado"}. ${lim.pd} PD, ${lim.espacos} espaços.`.slice(0, 1000)),
     novas ? aviso("sucesso", `🎁 ${novas} Escolha(s) de Dote nova(s) (níveis e marcos)!`) : null,
     recado ? aviso(recado.tipo, recado.frase) : null,
+    ...dotesEspeciaisDe(u).map((x) => texto(`${x.emoji} **${x.nome}** (Dote especial, vale sempre, fora dos espaços): ${x.texto}`)),
     texto(`-# PD = 3 + potencial ${j.somaDoPotencial} ÷ 10 + nível ${j.nivel} ÷ 10 + ${j.marcos} marcos ÷ 5 (até +3)${j.extraPd ? ` + ${j.extraPd} do Destino` : ""} ・ Dote novo vale depois de 1 h de sintonia`),
     menu("dote:cat", "📂 Ver uma categoria (e equipar)", CATEGORIAS.map(([chave, c]) => ({
       valor: chave, rotulo: c.nome, emoji: c.emoji, descricao: `${dotesDa(chave).filter((x) => d.colecao.includes(x.chave)).length} de 10 na coleção`,

@@ -78,6 +78,7 @@ import { tratarBoost } from "./sistemas/boosts.ts";
 import { rotinaDasVotacoes, tratarVotacao } from "./sistemas/votacao.ts";
 import { aoAvisoDeBoost, aoMudarBooster, contarBoostersAtuais, garantirCanalDeBoosts, recuperarBoostsPerdidos } from "./sistemas/boosts.ts";
 import { aoEntrar, aoSair } from "./sistemas/entradas.ts";
+import { lembrarConvites, registrarConvite } from "./sistemas/convites.ts";
 import { avisarSubidaDeNivel } from "./sistemas/aviso-de-nivel.ts";
 
 // UMA cópia só: duas ligadas respondem o mesmo clique e brigam pelo banco. A trava é uma batida de ponto no banco
@@ -123,6 +124,7 @@ client.once(Events.ClientReady, async (c) => {
   setInterval(rodarInatividade, UMA_HORA);
   const guild = process.env.DISCORD_GUILD_ID ? await c.guilds.fetch(process.env.DISCORD_GUILD_ID).catch(() => null) : null;
   if (!guild) return;
+  void lembrarConvites(guild); // 📨 quem convidou quem (convites.ts)
   // Registra os comandos de barra a cada ligada: o deploy já leva comando novo (sem `npm run comandos`).
   await guild.commands.set(comandosEmJson()).then((l) => {
     lembrarComandos(l.values()); // os textos (ex.: o /guia) viram menção clicável
@@ -256,7 +258,7 @@ client.on(Events.MessageCreate, (m) => {
     .catch((e) => console.error("XP:", e));
 });
 
-client.on(Events.GuildMemberAdd, (m) => { aoEntrar(m).catch((e) => console.error("Entrada:", e)); });
+client.on(Events.GuildMemberAdd, (m) => { if (!m.user.bot) void registrarConvite(m); aoEntrar(m).catch((e) => console.error("Entrada:", e)); });
 client.on(Events.GuildMemberRemove, (m) => { aoSair(m).catch((e) => console.error("Saída:", e)); });
 client.on(Events.GuildMemberUpdate, (antes, depois) => { aoMudarBooster(antes, depois).catch((e) => console.error("Boosts:", e)); });
 

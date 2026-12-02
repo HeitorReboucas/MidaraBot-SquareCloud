@@ -210,7 +210,7 @@ export function semanasCompletas(u: string): number {
 // ---------------- Conquistas ----------------
 
 /** `marco`: conquista de MOMENTO (casar, virar CEO...), conferida pelo estado do jogo em marcos.ts, não por contagem. */
-export type GrupoDeMarco = "familia" | "carreira" | "patrimonio" | "vida" | "luta";
+export type GrupoDeMarco = "familia" | "carreira" | "patrimonio" | "vida" | "luta" | "amigos" | "colecao";
 export interface Conquista { id: string; nome: string; emoji: string; texto: string; acao?: Acao; nivel?: number; meta: number; marco?: GrupoDeMarco; onyra: number }
 /**
  * 💎 Onyra de cada conquista (pedido do dono, 27/11/2026; proposta aprovada). Pela DIFICULDADE (dias de jogo ativo até ela; o
@@ -239,6 +239,9 @@ export const ONYRA_DAS_CONQUISTAS: Readonly<Record<string, number>> = {
   luta1: 10, luta10: 30, luta50: 70, luta150: 150, vitoria1: 15, vitoria10: 45, vitoria50: 100, vitoria100: 175,
   m_por_um_fio: 50, m_intocavel: 75, m_virada: 75, m_exercito: 100, m_equipe: 50, m_paciencia: 40, m_relampago: 50, m_arsenal: 60,
   m_bandeira: 10, m_faixa_preta: 75, m_arquimago: 150,
+  // 📨 Convites e 🏆 conquistas de conquistas (pedido do dono, 02/12/2026; valores propostos, o dono pode ajustar).
+  m_convite1: 100, m_convite5: 300, m_convite10: 600,
+  m_comeco: 20, m_metade: 400, m_fim: 1_000,
 };
 const onyraDe = (id: string) => ONYRA_DAS_CONQUISTAS[id] ?? 0;
 
@@ -306,7 +309,7 @@ export const CONQUISTAS_LISTA: readonly Conquista[] = [
   cq("viagem", "viagem", 150, "Passaporte carimbado", "✈️", "viagens"),
   // 📸 MiGram
   cq("post", "post", 1, "Primeiro clique", "📷", "post no MiGram"),
-  cq("post", "post", 10, "Influencer", "📸", "posts no MiGram"),
+  cq("post", "post", 10, "Criador(a) de conteúdo", "📸", "posts no MiGram"),
   cq("post", "post", 40, "Feed impecável", "🖼️", "posts no MiGram"),
   cq("post", "post", 100, "Celebridade do MiGram", "🤳", "posts no MiGram"),
   // 🌱 Nível
@@ -365,6 +368,14 @@ export const CONQUISTAS_LISTA: readonly Conquista[] = [
   mc("luta", "m_bandeira", "Bandeira branca", "🏳️", "Renda-se numa luta"),
   mc("luta", "m_faixa_preta", "Faixa preta", "🥋", "Deixe uma técnica Dominada"),
   mc("luta", "m_arquimago", "Arquimago(a)", "🔮", "Chegue a Mestre numa escola de magia"),
+  // 📨 Convidar amigos (convites.ts): o amigo conta quando o personagem dele chega ao nível 3.
+  mc("amigos", "m_convite1", "Convidando amigos", "📨", "Convide 1 amigo e veja ele chegar ao nível 3"),
+  mc("amigos", "m_convite5", "Formando grupos!", "👥", "Convide 5 amigos e vejam eles chegarem ao nível 3"),
+  mc("amigos", "m_convite10", "Influencer", "🌟", "Convide 10 amigos e vejam eles chegarem ao nível 3 (+ Dote especial Influencer)"),
+  // 🏆 Conquistas de conquistas: contam todas as OUTRAS, menos as de convite (marcos.ts, `CONTAM_PARA_O_FIM`).
+  mc("colecao", "m_comeco", "O Começo", "🌱", "Faça uma conquista"),
+  mc("colecao", "m_metade", "Início do fim", "⏳", "Conclua 50% das conquistas"),
+  mc("colecao", "m_fim", "O Fim?", "🏁", "Conclua 100% das conquistas"),
 ];
 
 /** Liga as conquistas que chegaram (com o nível atual). Devolve as NOVAS. */
@@ -413,4 +424,6 @@ export const GRUPOS_DE_CONQUISTA: readonly { nome: string; emoji: string; de: (c
   { nome: "Patrimônio", emoji: "🏠", de: (c) => c.marco === "patrimonio" },
   { nome: "Vida", emoji: "🌟", de: (c) => c.marco === "vida" },
   { nome: "Lutas", emoji: "⚔️", de: (c) => c.acao === "luta" || c.acao === "vitoria" || c.marco === "luta" },
+  { nome: "Amigos", emoji: "📨", de: (c) => c.marco === "amigos" },
+  { nome: "Colecionador(a)", emoji: "🏆", de: (c) => c.marco === "colecao" },
 ];

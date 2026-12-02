@@ -12,7 +12,8 @@ import { investimentoDe, saldoDaConta, saldoDe } from "./economia.ts";
 import { empregoDe } from "./empregos.ts";
 import { diplomasDe } from "./estudos-dados.ts";
 import { VAGAS, filhosDe } from "./familia.ts";
-import { ganharConquistas, type Conquista } from "./missoes.ts";
+import { CONQUISTAS_LISTA, conquistasDe, ganharConquistas, type Conquista } from "./missoes.ts";
+import { amigosQueChegaram } from "./convites.ts";
 import { moradiaDe } from "./moradia.ts";
 import { MELHORES_AMIGOS, STATUS, TORCIDA, relacoesDe } from "./relacionamentos.ts";
 import { veiculosDe } from "./viagem.ts";
@@ -52,9 +53,24 @@ export const REGRAS_DOS_MARCOS: Record<string, (u: string) => boolean> = {
   m_visual: (u) => equipados(u).length >= 3,
   m_faixa_preta: (u) => tecnicasDe(u).some((t) => t.grau >= 2),
   m_arquimago: (u) => Object.values(degrausDe(u)).some((d) => (d ?? 0) >= DEGRAU_MAXIMO),
+  m_convite1: (u) => amigosQueChegaram(u) >= 1,
+  m_convite5: (u) => amigosQueChegaram(u) >= 5,
+  m_convite10: (u) => amigosQueChegaram(u) >= 10,
+};
+
+/** As conquistas que contam para O Começo / Início do fim / O Fim? (todas, menos as de convite e as próprias). */
+export const CONTAM_PARA_O_FIM = CONQUISTAS_LISTA.filter((c) => c.marco !== "amigos" && c.marco !== "colecao");
+const feitas = (u: string) => { const tem = new Set(conquistasDe(u).map((c) => c.id)); return CONTAM_PARA_O_FIM.filter((c) => tem.has(c.id)).length; };
+const REGRAS_DA_COLECAO: Record<string, (u: string) => boolean> = {
+  m_comeco: (u) => feitas(u) >= 1,
+  m_metade: (u) => feitas(u) >= Math.ceil(CONTAM_PARA_O_FIM.length / 2),
+  m_fim: (u) => feitas(u) >= CONTAM_PARA_O_FIM.length,
 };
 
 /** Liga os marcos que a pessoa já cumpre. Devolve os NOVOS. */
 export function conferirMarcos(u: string, agora = Date.now()): Conquista[] {
-  return ganharConquistas(u, Object.entries(REGRAS_DOS_MARCOS).filter(([, regra]) => regra(u)).map(([id]) => id), agora);
+  const ids = (regras: Record<string, (u: string) => boolean>) => Object.entries(regras).filter(([, regra]) => regra(u)).map(([id]) => id);
+  const novos = ganharConquistas(u, ids(REGRAS_DOS_MARCOS), agora);
+  // Depois dos outros: o marco que acabou de ligar já conta para os de coleção.
+  return [...novos, ...ganharConquistas(u, ids(REGRAS_DA_COLECAO), agora)];
 }

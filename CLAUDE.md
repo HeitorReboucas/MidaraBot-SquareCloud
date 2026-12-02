@@ -104,10 +104,10 @@ Já funcionam (24/11/2026):
   `desvantagem`, `Efeito` em racas.ts; `efeitoDe(u)` em `src/sistemas/tracos.ts`), lidas por XP de RP (progresso), preço nas lojas
   (`conta(..., u)`), vida máxima, afinidade ganha (dos dois do par), tempo de viagem (`cotarPara`), segundos de minigame (motor) e
   o gasto do corpo (`gastar(..., fator)`). **QUANTO MAIS RARA, MAIS FORTE** (regra do dono, 27/11/2026, vale para todo ajuste
-  futuro; o teste `tests/racas.test.ts` confere): comum (Humano) atributos somam 12 e combate +2; raras (Elfo, Feérico, Demi, 5%) 14
+  futuro; o teste `tests/racas.test.ts` confere): comum (Humano, 75%) atributos somam 12 e combate +2; raras (Elfo, Feérico, Demi, **Slime**, 5%) 14
   e +3; raríssimas (Anjo, Demônio, 2,5%) 17 e +5; vantagens crescem e desvantagens encolhem com a raridade. Humano +10% XP, −5% nas
   lojas / −5 vida ・ Elfo +4 s Mental, +3 s Destreza / −5 vida ・ Feérico +25% afinidade, viagem 25% mais rápida / energia 1,15× ・
-  Demi-humano +4 s Corpo, +15 vida / fome 1,15× ・ Anjo +5 s Social, higiene 0,4× / +5% nas lojas ・ Demônio +25 vida, energia 0,7× /
+  Demi-humano +4 s Corpo, +15 vida / fome 1,15× ・ 🫧 Slime (pedido do dono, 02/12/2026; sem dom) +15 vida, +3 mochila / sede 1,15× ・ Anjo +5 s Social, higiene 0,4× / +5% nas lojas ・ Demônio +25 vida, energia 0,7× /
   −10% afinidade. As fichas antigas foram levadas aos iniciais novos uma vez (`migrarRacasPorRaridade`: atributos + a diferença,
   potencial no mesmo lugar da faixa). **Lore** (`lore`: origem, no Japão de hoje,
   aparência, 3 ganchos de RP) no guia 🧬 Raças (grupo Começo). **Híbridos** herdam a 1ª vantagem de cada pai e uma das duas
@@ -257,7 +257,7 @@ Já funcionam (24/11/2026):
   🎁 Resgatar dá XP e Mi-Yens da reserva, numa transação), **55 conquistas** (pedido do dono: 50+; escada por ação e por nível,
   `cq`/`nv` em missoes.ts; o TOPO de cada escada leva ~1 ano de jogo ativo, pedido do dono: RP 7.000, turnos 300, compras 700,
   cozinha 300, viagens/presentes/capricho 150, posts 100; os 15 ids antigos não mudam; a tela agrupa por `GRUPOS_DE_CONQUISTA` com os selos e a próxima, porque a
-  lista inteira passa dos 4000 caracteres; o `/perfil` NÃO mostra conquistas (pedido do dono, 27/11/2026: não lotar); mais **26 marcos** de momento,
+  lista inteira passa dos 4000 caracteres; o `/perfil` NÃO mostra conquistas (pedido do dono, 27/11/2026: não lotar); mais **26 marcos** de momento (e, desde 02/12/2026, 📨 **convites**: "Convidando amigos" 1 / "Formando grupos!" 5 / "Influencer" 10 amigos que chegaram ao nível 3, `src/sistemas/convites.ts` lê os usos dos convites do servidor na entrada, só a 1ª entrada conta, coleção "convites" protegida, o bot precisa de Gerenciar servidor; o 10 dá o 🌟 **Dote especial Influencer** (`DOTES_ESPECIAIS`: vale sempre, fora dos espaços, +15% afinidade e +2 s em Social); e 🏆 **O Começo / Início do fim / O Fim?** = 1, 50% e 100% de `CONTAM_PARA_O_FIM` em marcos.ts, todas menos as de convite; Onyra 100/300/600 e 20/400/1.000),
   pedido do dono: amizade, namoro, noivado, casar, ter filho, trocar de personagem, emprego, promoção, CEO, dois empregos, diplomas,
   apartamento/casa/mansão, veículo, aeronave, primeiro milhão, Ginga, investir, quitar empréstimo, acessório de luxo, 3 acessórios:
   lista em missoes.ts (`marco`), regras em `src/sistemas/marcos.ts` (`REGRAS_DOS_MARCOS`, ligam ao abrir a tela Hoje e ficam para
@@ -634,7 +634,7 @@ Já funcionam (24/11/2026):
 
 - **💎 Premium** (`src/sistemas/premium.ts`, `/premium`, pedido do dono 27/11/2026): microtransações. A pessoa paga por fora e a
   equipe credita **Onyra** 💎 (a moeda premium, nome do dono; `/admin premium dar|tirar|ver`, motivo + 📋 logs). Onyra NÃO é Mi-Yens (fora do livro-razão, não compra
-  nada do jogo) e sobrevivem ao reset/troca (coleção "premium" em `PROTEGIDAS`). Rolls (`PRODUTOS`): 🧬 raça 350 e 🌟 **Roll premium** 500 (Humano 50%, `HUMANO_NO_PREMIUM`; as outras dividem os outros 50% na proporção do comum, regra de 3 em `chancesDoPremium`: 12,5 ×3 / 6,25 ×2; as chances aparecem na tela e no guia antes de pagar) (os dois só até o nível 10,
+  nada do jogo) e sobrevivem ao reset/troca (coleção "premium" em `PROTEGIDAS`). Rolls (`PRODUTOS`): 🧬 raça 350 e 🌟 **Roll premium** 500 (Humano 50%, `HUMANO_NO_PREMIUM`; as outras dividem os outros 50% na proporção do comum, regra de 3 em `chancesDoPremium`: 10 ×4 / 5 ×2; as chances aparecem na tela e no guia antes de pagar) (os dois só até o nível 10,
   `NIVEL_MAX_DA_RACA`; raça nova + potencial novo, devolve todos os pontos, idade entra na faixa), 🎲 potencial dos 4 atributos 300, 🎯
   potencial de um atributo 400 (MAIS caro que o geral: a pessoa escolhe qual; pedido do dono, 30/11/2026). O texto de cada roll e item diz
   exatamente o que faz (com a duração). O resultado fica **pendente** e a pessoa escolhe (decisão do dono): novo ou atual; atributo acima do potencial

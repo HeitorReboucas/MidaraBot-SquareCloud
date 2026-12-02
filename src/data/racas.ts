@@ -12,7 +12,7 @@
 //   demônio são os verdadeiros (não envelhecem); meio-anjo/meio-demônio virão como híbridos.
 // - Raças extraordinárias e híbridos não saem na criação (evolução, linhagem, hospital).
 
-export type ChaveOrdinaria = "humano" | "elfo" | "feerico" | "demi_humano" | "anjo" | "demonio";
+export type ChaveOrdinaria = "humano" | "elfo" | "feerico" | "demi_humano" | "anjo" | "demonio" | "slime";
 /** Híbrido (só por linhagem, nunca no sorteio): "hibrido:<raça>+<raça>", as duas em ordem alfabética. */
 export type ChaveHibrida = `hibrido:${string}+${string}`;
 export type ChaveRaca = ChaveOrdinaria | ChaveHibrida;
@@ -121,8 +121,8 @@ export interface Lore { origem: string; noJapao: string; aparencia: string; ganc
 
 /**
  * QUANTO MAIS RARA, MAIS FORTE (regra do dono, 27/11/2026; vale para todo ajuste futuro). Três faixas pela chance:
- *   comum (Humano, 80%)            atributos somam 12 ・ combate +2 ・ vantagens pequenas, desvantagem que pesa
- *   rara (Elfo, Feérico, Demi, 5%) atributos somam 14 ・ combate +3 ・ vantagens médias, desvantagem leve
+ *   comum (Humano, 75%)            atributos somam 12 ・ combate +2 ・ vantagens pequenas, desvantagem que pesa
+ *   rara (Elfo, Feérico, Demi, Slime, 5%) atributos somam 14 ・ combate +3 ・ vantagens médias, desvantagem leve
  *   raríssima (Anjo, Demônio, 2,5%) atributos somam 17 ・ combate +5 ・ vantagens fortes, desvantagem mínima
  * O teste (tests/racas.test.ts) confere que nenhuma raça mais rara fica abaixo de uma mais comum.
  * Os valores de ANTES desta regra estão em INICIAL_ANTES_DA_RARIDADE (a migração das fichas usa).
@@ -134,11 +134,12 @@ export const INICIAL_ANTES_DA_RARIDADE: Readonly<Record<ChaveOrdinaria, Atributo
   demi_humano: { corpo: 4, destreza: 4, mental: 2, social: 3 },
   anjo: { corpo: 3, destreza: 3, mental: 5, social: 5 },
   demonio: { corpo: 5, destreza: 4, mental: 3, social: 4 },
+  slime: { corpo: 4, destreza: 4, mental: 3, social: 3 },
 };
 
 export const RACAS: readonly Raca[] = [
   {
-    chave: "humano", nome: "Humano", emoji: "🧑", chance: 80, combate: { iniciativa: 1, foco: 1 },
+    chave: "humano", nome: "Humano", emoji: "🧑", chance: 75, combate: { iniciativa: 1, foco: 1 },
     inicial: { corpo: 3, destreza: 3, mental: 3, social: 3 },
     idade: [18, 60], viveAte: 80,
     destaque: "Equilibrado em tudo e ganha +10% de XP",
@@ -206,6 +207,25 @@ export const RACAS: readonly Raca[] = [
       noJapao: "Ótimos em esportes, entregas e segurança; os cafés de Akihabara disputam os de orelha de gato.",
       aparencia: "Orelhas e cauda do animal da família, olhos que brilham no escuro e sentidos aguçados.",
       ganchos: ["A cauda denunciar o que sente", "Uma família de raposas cheia de regras", "O faro achar algo que não devia"],
+    },
+  },
+  {
+    // Slime (pedido do dono, 02/12/2026): raça RARA do sorteio, 5% (o Humano caiu de 80% para 75%).
+    chave: "slime", nome: "Slime", emoji: "🫧", chance: 5, combate: { defesa: 2, esquiva: 2, ataque: -1 },
+    inicial: { corpo: 4, destreza: 4, mental: 3, social: 3 },
+    idade: [18, 150], viveAte: 200,
+    destaque: "Corpo elástico que aguenta tudo, mas vive com sede",
+    nota: "Pode tomar forma humana; o corpo continua de gel por dentro.",
+    vantagens: [
+      { nome: "Corpo gelatinoso", emoji: "🫧", texto: "+15 de vida máxima", efeito: { vida: 15 } },
+      { nome: "Engolir", emoji: "👅", texto: "+3 espaços na mochila (guarda coisas dentro de si)", efeito: { mochila: 3 } },
+    ],
+    desvantagem: { nome: "Precisa de água", emoji: "💧", texto: "Fica com sede 15% mais rápido", efeito: { gasto: { sede: 1.15 } } },
+    lore: {
+      origem: "Nasceram das fontes termais e dos lagos de montanha, onde a magia da água se juntou e criou vontade própria.",
+      noJapao: "Adoram onsen, piscinas e dias de chuva; muitos trabalham em limpeza, entregas e cozinha, onde ter mãos que esticam ajuda.",
+      aparencia: "Tomam forma humana com a pele levemente translúcida e brilhante, na cor do humor do dia; quando se distraem, escorrem um pouco.",
+      ganchos: ["Derreter de vergonha, literalmente", "Guardar dentro de si algo que não devia", "Mudar de cor quando mente"],
     },
   },
   {

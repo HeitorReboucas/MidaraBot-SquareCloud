@@ -105,7 +105,7 @@ test("marcos: 25+, todo marco tem regra (menos os de momento) e ligam pelo estad
   const J = await import("../src/sistemas/empregos.ts");
   const marcos = M.CONQUISTAS_LISTA.filter((c) => c.marco);
   assert.ok(marcos.length >= 25);
-  for (const c of marcos) if (!["m_troca", "m_quitou"].includes(c.id) && !(c.marco === "luta" && !["m_faixa_preta", "m_arquimago"].includes(c.id))) assert.ok(MC.REGRAS_DOS_MARCOS[c.id], `${c.id} sem regra`);
+  for (const c of marcos) if (!["m_troca", "m_quitou"].includes(c.id) && c.marco !== "colecao" && !(c.marco === "luta" && !["m_faixa_preta", "m_arquimago"].includes(c.id))) assert.ok(MC.REGRAS_DOS_MARCOS[c.id], `${c.id} sem regra`);
   R.RELACOES.gravar(["h", "outro"].sort().join(":"), { status: "casamento", desde: 0 });
   J.contratar("h", "konbini", { forcar: true });
   const novos = MC.conferirMarcos("h").map((c) => c.id);

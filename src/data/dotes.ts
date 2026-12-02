@@ -130,6 +130,8 @@ export interface Dote {
   /** Desvantagem com troco (Azarado, Desastrado, Teimoso). */
   peculiaridade?: boolean;
   futuro?: string;
+  /** Dote ESPECIAL: vem de um marco (o id da conquista), vale sempre, fora dos espaços e sem PD. */
+  marco?: string;
 }
 
 const d = (chave: string, nome: string, emoji: string, categoria: CategoriaDeDote, custo: number, texto: string,
@@ -233,7 +235,14 @@ export const DOTES: readonly Dote[] = [
     { especiais: ["desvantagem_metade", "emprego_novo"], incompativeis: ["teimoso"] }),
 ];
 
-export const dotePorChave = (chave: string | null | undefined): Dote | null => DOTES.find((x) => x.chave === chave) ?? null;
+/**
+ * 🌟 Dotes ESPECIAIS (pedido do dono, 02/12/2026): não saem em caixa nem em Escolha; o marco dá, e valem SEMPRE (fora dos 6
+ * espaços, sem PD), somando no teto do Destino + Dotes como os outros.
+ */
+export const DOTES_ESPECIAIS: readonly Dote[] = [
+  d("influencer", "Influencer", "🌟", "sociais", 0, "+15% de afinidade ganha e +2 s por rodada nos minigames de Social.", { afinidade: 15, segundosEm: { social: 2 } }, { marco: "m_convite10" }),
+];
+export const dotePorChave = (chave: string | null | undefined): Dote | null => DOTES.find((x) => x.chave === chave) ?? DOTES_ESPECIAIS.find((x) => x.chave === chave) ?? null;
 export const dotesDa = (c: CategoriaDeDote) => DOTES.filter((x) => x.categoria === c);
 /** O efeito de um Dote (com a escolha, para Talentoso e Afinidade Elemental). */
 export const efeitoDoDote = (x: Dote, escolha?: string): Efeito =>

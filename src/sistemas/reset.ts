@@ -37,6 +37,7 @@ export const PROTEGIDAS = new Set([
   "boosters", // os boosts contados da PESSOA (boosts.ts): base das recompensas de booster
   "historico-de-lutas", // ⚔️ o resultado de cada luta (luta-discord.ts): base do anti-farm e dos torneios
   "votacoes", // as votações da equipe (votacao.ts): são do servidor; os votos de quem foi resetado ficam
+  "convites", // 📨 quem convidou quem (convites.ts): é da PESSOA, não do personagem
   "recepcao", // quando a PESSOA entrou e saiu do servidor (não é do personagem: o "De volta" da recepção)
   // 💎 Pago com Onyra é permanente (pedido do dono, 30/11/2026; permanentes.ts):
   "impulsos", // o bilhete 2× ATIVO segue rodando no personagem novo

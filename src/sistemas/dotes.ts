@@ -11,7 +11,7 @@
 
 import { colecao, transacao } from "../data/banco.ts";
 import {
-  CAIXAS_POR_SEMANA, CATEGORIAS_DE_DOTE, CONJUNTOS_DE_DOTES, DOTES, ESSENCIAS_POR_ESCOLHA, PRECO_DA_CAIXA, SINTONIA_MS,
+  CAIXAS_POR_SEMANA, CATEGORIAS_DE_DOTE, CONJUNTOS_DE_DOTES, DOTES, DOTES_ESPECIAIS, ESSENCIAS_POR_ESCOLHA, PRECO_DA_CAIXA, SINTONIA_MS,
   ajustarAosLimites, dotePorChave, dotesDa, efeitoDoDote, escolhaValida, espacosDeDote, pontosDeDote, problemaAoEquipar,
   type CategoriaDeDote, type Dote, type EspecialDeDote, type Jornada, type Limites,
 } from "../data/dotes.ts";
@@ -77,8 +77,10 @@ export function efeitoDosDotesDe(u: string, agora = Date.now()): Efeito {
   return somarEfeitos(...dotesValendo(u, agora).flatMap((e) => {
     const x = dotePorChave(e.chave);
     return x ? [efeitoDoDote(x, e.escolha)] : [];
-  }));
+  }), ...dotesEspeciaisDe(u).map((x) => efeitoDoDote(x)));
 }
+/** Os Dotes especiais que a pessoa ganhou (pelo marco de cada um); valem sempre. */
+export const dotesEspeciaisDe = (u: string): Dote[] => DOTES_ESPECIAIS.filter((x) => x.marco && MARCOS.pegar(u)?.[x.marco]);
 /** As mecânicas especiais dos Dotes que valem. */
 export function especiaisDosDotes(u: string, agora = Date.now()): Set<EspecialDeDote> {
   return new Set(dotesValendo(u, agora).flatMap((e) => dotePorChave(e.chave)?.especiais ?? []));

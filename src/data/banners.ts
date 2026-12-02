@@ -85,6 +85,7 @@ const BASE: Record<string, DefinicaoDeBanner> = {
   raca_feerico: { rotulo: "Sua raça é", titulo: "Feérico", jp: "妖精", resumo: "Carismático e veloz, muito frágil.", cor: "personagens", emoji: "🧚" },
   raca_anjo: { rotulo: "Sua raça é", titulo: "Anjo", jp: "天使", resumo: "Mente e presença acima de todos.", cor: "personagens", emoji: "😇" },
   raca_demi_humano: { rotulo: "Sua raça é", titulo: "Demi-humano", jp: "獣人", resumo: "Sentidos aguçados e corpo ágil.", cor: "personagens", emoji: "🐾" },
+  raca_slime: { rotulo: "Sua raça é", titulo: "Slime", jp: "スライム", resumo: "Corpo elástico que aguenta tudo.", cor: "personagens", emoji: "🫧" },
   raca_demonio: { rotulo: "Sua raça é", titulo: "Demônio", jp: "悪魔", resumo: "Força bruta, mente inquieta.", cor: "personagens", emoji: "😈", tema: "noite" },
 
   // ---- Staff ----
