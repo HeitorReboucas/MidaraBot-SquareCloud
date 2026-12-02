@@ -1,0 +1,196 @@
+// 🥋 Telas das artes marciais e do ensino entre jogadores (abertas da ficha do `/combate`). Efêmeras, trocando no lugar; o convite
+// da aula é a única mensagem pública (no canal onde o professor está, que é onde a aula acontece por RP).
+//
+// IDs: art:v[:<pag>] (estilos e técnicas) ・ art:d:<pag>:<dojô> (aula no dojô) ・ art:e:<pag> (trocar estilo) ・ art:en (ensinar) ・
+// art:al (o aluno) ・ art:o (o que ensinar) ・ art:p (preço → artform:p) ・ aul:a|r:<aula> (aceitar, recusar/cancelar).
+
+import { ActionRowBuilder, ButtonStyle, ModalBuilder, UserSelectMenuBuilder, type Interaction, type Message } from "discord.js";
+import { colecao } from "../data/banco.ts";
+import { DOJOS, ESTILOS, PARTE_DO_PROFESSOR, GRAUS_DA_TECNICA, TECNICAS, TROCAS_DA_AULA, TROCA_DE_ESTILO, precoNoDojo, type Estilo } from "../data/artes-marciais.ts";
+import { DEGRAUS, ESCOLAS, type Escola } from "../data/magia.ts";
+import { COR, aviso, botao, cartao, edicao, linha, menu, texto, type Payload } from "../ui/container.ts";
+import { aulaNoDojo, marcialDe, sabe, tecnicasDe, trocarEstilo, type Pagamento } from "./artes-marciais.ts";
+import {
+  AULAS, aceitarAula, conferirAula, desistirDoConvite, faixaDoPreco, oQueEnsina, oferecerAula, precoBase, rpNaAula, type TipoDeAula,
+} from "./aulas.ts";
+import { FICHAS } from "./ficha/dados.ts";
+import { campoDeTexto } from "./registro.ts";
+import { localDe } from "./viagem.ts";
+
+const m$ = (v: number) => `M¥ ${v.toLocaleString("pt-BR")}`;
+const voltar = () => botao({ id: "mag:c", rotulo: "Combate", emoji: "↩️" });
+const ENSINO = colecao<{ aluno?: string; tipo?: TipoDeAula; alvo?: string }>("ensino-rascunho");
+
+// ---------------- 🥋 Estilos e técnicas ----------------
+
+function telaArtes(u: string, pag: Pagamento = "banco", recado: string | null = null): Payload {
+  const m = marcialDe(u);
+  const lista = tecnicasDe(u);
+  const aqui = localDe(u).viagem ? null : DOJOS.find((d) => d.cidade === localDe(u).cidade);
+  const novas = aqui ? Object.entries(TECNICAS).filter(([id]) => !sabe(u, id)) : [];
+  return cartao(COR.combate, [
+    texto([
+      recado, "## 🥋 Artes marciais",
+      m.principal ? `**Estilo principal:** ${ESTILOS[m.principal].emoji} ${ESTILOS[m.principal].nome}\n-# Bônus: ${ESTILOS[m.principal].bonus}` : "-# Sem estilo principal: a 1ª técnica de estilo que você aprender escolhe (ou escolha abaixo).",
+      lista.map((x) => {
+        const t = TECNICAS[x.id]!, prox = GRAUS_DA_TECNICA[x.grau + 1];
+        return `${t.emoji} **${t.nome}**${t.estilo ? ` ・ ${ESTILOS[t.estilo].nome}` : ""} ・ ${t.pa} PA${t.base ? ` ・ base ${t.base}` : ""} ・ ${GRAUS_DA_TECNICA[x.grau]!.nome}${prox ? ` (${x.usos}/${prox.usos} usos)` : ""}\n-# ${t.efeito}`;
+      }).join("\n"),
+      aqui ? `🏋️ Você está perto do **${aqui.nome}**: aula de técnica pelo menu (até 2 por dia).` : `-# 🏋️ Dojôs: ${DOJOS.map((d) => `${d.nome} (${d.cidade})`).join(", ")}. As técnicas se aprendem lá ou com um jogador (🧑‍🏫 Ensinar).`,
+      "-# Domínio: usos em lutas que valem (até 10 por dia). Treinada +1 no acerto; Dominada +2 e CD maior, e você pode ensinar.",
+      `-# Pagando com: **${pag === "banco" ? "🏦 conta" : "👛 carteira"}**`,
+    ].filter(Boolean).join("\n")),
+    ...(aqui && novas.length ? [menu(`art:d:${pag}:${aqui.id}`, "🏋️ Aprender no dojô", novas.slice(0, 25).map(([id, t]) => ({
+      valor: id, rotulo: `${t.nome}: ${m$(precoNoDojo(aqui, t))}`, emoji: t.emoji, descricao: `${t.estilo ? ESTILOS[t.estilo].nome : "todos"} ・ ${t.pa} PA ・ ${t.efeito}`.slice(0, 100),
+    })))] : []),
+    menu(`art:e:${pag}`, m.principal ? `Trocar o estilo principal (${m$(TROCA_DE_ESTILO)})` : "Escolher o estilo principal", (Object.keys(ESTILOS) as Estilo[]).map((e) => ({
+      valor: e, rotulo: ESTILOS[e].nome, emoji: ESTILOS[e].emoji, descricao: ESTILOS[e].bonus.slice(0, 100), padrao: m.principal === e,
+    }))),
+    linha(
+      botao({ id: `art:v:${pag === "banco" ? "carteira" : "banco"}`, rotulo: pag === "banco" ? "Pagar da carteira" : "Pagar da conta", emoji: pag === "banco" ? "👛" : "🏦" }),
+      botao({ id: "art:en", rotulo: "Ensinar", emoji: "🧑‍🏫" }),
+      voltar(),
+    ),
+  ], { efemera: true, modulo: "combate" });
+}
+
+// ---------------- 🧑‍🏫 Ensinar ----------------
+
+const nomeDoAlvo = (tipo: TipoDeAula, alvo: string) => (tipo === "magia" ? `${ESCOLAS[alvo as Escola].emoji} ${ESCOLAS[alvo as Escola].nome}` : `${TECNICAS[alvo]!.emoji} ${TECNICAS[alvo]!.nome}`);
+
+function telaEnsinar(u: string, recado: string | null = null): Payload {
+  const pode = oQueEnsina(u);
+  const r = ENSINO.pegar(u) ?? {};
+  const opcoes = [
+    ...pode.magia.map((x) => ({ valor: `magia:${x.escola}`, rotulo: `${ESCOLAS[x.escola].nome} (até ${DEGRAUS[x.ate].nome})`, emoji: ESCOLAS[x.escola].emoji, padrao: r.tipo === "magia" && r.alvo === x.escola })),
+    ...pode.tecnicas.map((id) => ({ valor: `tecnica:${id}`, rotulo: TECNICAS[id]!.nome, emoji: TECNICAS[id]!.emoji, padrao: r.tipo === "tecnica" && r.alvo === id })),
+  ];
+  const conf = r.aluno && r.tipo && r.alvo ? conferirAula(u, r.aluno, r.tipo, r.alvo) : null;
+  const faixa = conf?.ok ? faixaDoPreco(precoBase(r.tipo!, r.alvo!, conf.degrau)) : null;
+  return cartao(COR.combate, [
+    texto([
+      recado, "## 🧑‍🏫 Ensinar",
+      opcoes.length ? "Você ensina o degrau de magia que tem **completo** e as técnicas **Dominadas**." : "-# Ainda não há o que ensinar: complete um degrau de magia (prática cheia) ou domine uma técnica (50 usos).",
+      `-# O aluno paga pela conta ao aceitar; vocês trocam RP **neste canal**, ${TROCAS_DA_AULA} vezes cada um respondendo ao outro (até 10 min). Fechou: 90% para você e o aluno aprende; sem fechar em 2 h, o dinheiro volta. Magia sem dom pode falhar.`,
+      r.aluno ? `**Aluno:** <@${r.aluno}>` : null,
+      r.tipo && r.alvo ? `**Aula:** ${nomeDoAlvo(r.tipo, r.alvo)}` : null,
+      conf && !conf.ok ? `⚠️ ${conf.erro}` : null,
+      conf?.ok && faixa ? `✅ ${conf.nome} ・ preço entre **${m$(faixa[0])}** e **${m$(faixa[1])}**.` : null,
+    ].filter(Boolean).join("\n")),
+    ...(opcoes.length ? [
+      new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(new UserSelectMenuBuilder().setCustomId("art:al").setPlaceholder(r.aluno ? "Trocar o aluno" : "Quem vai aprender?").setMinValues(1).setMaxValues(1)),
+      menu("art:o", "O que ensinar", opcoes.slice(0, 25)),
+    ] : []),
+    linha(
+      botao({ id: "art:p", rotulo: "Preço e convite", emoji: "💰", estilo: ButtonStyle.Success, desativado: !conf?.ok }),
+      botao({ id: "art:v", rotulo: "Artes marciais", emoji: "🥋" }),
+      voltar(),
+    ),
+  ], { efemera: true, modulo: "combate" });
+}
+
+const convite = (id: string, prof: string, aluno: string, nome: string, preco: number): Payload => cartao(COR.combate, [
+  texto(`## 🧑‍🏫 Aula: ${nome}\n<@${prof}> oferece a <@${aluno}> uma aula por **${m$(preco)}**.\n-# Aceitar paga pela conta (fica guardado até a aula fechar). A aula é RP aqui: ${TROCAS_DA_AULA} trocas, um respondendo ao outro em até 10 min. Sem fechar em 2 h, o dinheiro volta.`),
+  linha(
+    botao({ id: `aul:a:${id}`, rotulo: "Aceitar e pagar", emoji: "✅", estilo: ButtonStyle.Success }),
+    botao({ id: `aul:r:${id}`, rotulo: "Recusar / cancelar", emoji: "✖️" }),
+  ),
+], { modulo: "combate" });
+
+// ---------------- Cliques ----------------
+
+export async function tratarArtes(i: Interaction): Promise<boolean> {
+  const id = "customId" in i ? i.customId : "";
+  if (!id.startsWith("art:") && !id.startsWith("artform:") && !id.startsWith("aul:")) return false;
+  if (!(i.isButton() || i.isStringSelectMenu() || i.isUserSelectMenu() || i.isModalSubmit())) return true;
+  const u = i.user.id;
+  const nega = (frase: string) => i.reply(cartao("aviso", [aviso("bloqueio", frase)], { efemera: true }));
+  if (!FICHAS.pegar(u)) return void (await nega("Você ainda não tem personagem aprovado.")), true;
+  const [, acao, a1, a2] = id.split(":");
+  const trocar = (p: Payload) => (i.isModalSubmit() ? (i.isFromMessage() ? i.update(edicao(p)) : i.reply(p)) : i.update(edicao(p)));
+
+  // ---- O convite público ----
+  if (id.startsWith("aul:")) {
+    if (!i.isButton()) return true;
+    const a = AULAS.pegar(a1 ?? "");
+    if (acao === "a") {
+      const r = aceitarAula(a1 ?? "", u);
+      if (!r.ok) return void (await nega(r.erro)), true;
+      await i.update(edicao(cartao(COR.combate, [texto(`## 🧑‍🏫 A aula começou!\n<@${r.aula.professor}> e <@${r.aula.aluno}>: troquem RP aqui, ${TROCAS_DA_AULA} vezes cada um respondendo ao outro (até 10 min entre as respostas).`)], { modulo: "combate" })));
+      return true;
+    }
+    const r = desistirDoConvite(a1 ?? "", u);
+    if (!r.ok) return void (await nega(r.erro)), true;
+    await i.update(edicao(cartao(COR.combate, [texto(u === a?.aluno ? `🙅 <@${u}> recusou a aula.` : `✖️ <@${u}> cancelou a aula.`)], { modulo: "combate" })));
+    return true;
+  }
+
+  const rascunho = ENSINO.pegar(u) ?? {};
+  if (id === "artform:p" && i.isModalSubmit()) {
+    const preco = Number(i.fields.getTextInputValue("preco").replace(/\D/g, ""));
+    if (!rascunho.aluno || !rascunho.tipo || !rascunho.alvo || !i.channel?.isSendable()) { await trocar(telaEnsinar(u, "🚫 Escolha o aluno e a aula de novo.")); return true; }
+    const r = oferecerAula(u, rascunho.aluno, rascunho.tipo, rascunho.alvo, preco, i.channelId!);
+    if (!r.ok) { await trocar(telaEnsinar(u, `🚫 ${r.erro}`)); return true; }
+    const msg = await i.channel.send({ ...convite(r.id, u, rascunho.aluno, r.nome, preco), allowedMentions: { users: [rascunho.aluno] } }).catch(() => null);
+    if (!msg) { desistirDoConvite(r.id, u); await trocar(telaEnsinar(u, "🚫 Não consegui postar o convite neste canal.")); return true; }
+    AULAS.gravar(r.id, { ...r.aula, mensagem: msg.id });
+    ENSINO.apagar(u);
+    await trocar(telaEnsinar(u, `📨 Convite enviado a <@${rascunho.aluno}> (expira em 10 min).`));
+    return true;
+  }
+  switch (acao) {
+    case "v": await trocar(telaArtes(u, (a1 as Pagamento) || "banco")); return true;
+    case "d": {
+      if (!i.isStringSelectMenu()) return true;
+      const r = aulaNoDojo(u, a2 ?? "", i.values[0]!, a1 as Pagamento);
+      await trocar(telaArtes(u, a1 as Pagamento, r.ok ? `🎉 Você aprendeu **${TECNICAS[i.values[0]!]!.nome}** (${m$(r.preco)}).` : `🚫 ${r.erro}`));
+      return true;
+    }
+    case "e": {
+      if (!i.isStringSelectMenu()) return true;
+      const r = trocarEstilo(u, i.values[0] as Estilo, a1 as Pagamento);
+      await trocar(telaArtes(u, a1 as Pagamento, r.ok ? `🥋 Estilo principal: **${ESTILOS[i.values[0] as Estilo].nome}**.` : `🚫 ${r.erro}`));
+      return true;
+    }
+    case "en": await trocar(telaEnsinar(u)); return true;
+    case "al": {
+      if (!i.isUserSelectMenu()) return true;
+      ENSINO.gravar(u, { ...rascunho, aluno: i.values[0] });
+      await trocar(telaEnsinar(u));
+      return true;
+    }
+    case "o": {
+      if (!i.isStringSelectMenu()) return true;
+      const [tipo, alvo] = i.values[0]!.split(":") as [TipoDeAula, string];
+      ENSINO.gravar(u, { ...rascunho, tipo, alvo });
+      await trocar(telaEnsinar(u));
+      return true;
+    }
+    case "p": {
+      if (!i.isButton() || !rascunho.aluno || !rascunho.tipo || !rascunho.alvo) return true;
+      const c = conferirAula(u, rascunho.aluno, rascunho.tipo, rascunho.alvo);
+      if (!c.ok) { await trocar(telaEnsinar(u, `🚫 ${c.erro}`)); return true; }
+      const [min, max] = faixaDoPreco(precoBase(rascunho.tipo, rascunho.alvo, c.degrau));
+      await i.showModal(new ModalBuilder().setCustomId("artform:p").setTitle("Preço da aula")
+        .addLabelComponents(campoDeTexto("preco", `Preço em M¥ (de ${min} a ${max})`, { valor: String(precoBase(rascunho.tipo, rascunho.alvo, c.degrau)), max: 7 })));
+      return true;
+    }
+  }
+  return true;
+}
+
+/** Depois de cada RP que contou: a troca das aulas daquele canal; a que fechou ganha o cartão no canal. */
+export async function aulasNoRP(m: Message): Promise<void> {
+  for (const f of rpNaAula(m.author.id, m.channelId)) {
+    const a = f.aula;
+    const fim = a.tipo === "magia" && f.falhou
+      ? `A aula foi dada, mas a magia não pegou desta vez (sem dom, falha às vezes): <@${a.aluno}> tenta de novo em 3 dias.`
+      : `🎉 <@${a.aluno}> aprendeu **${f.nome}**!`;
+    const texto1 = `## 🧑‍🏫 Aula concluída: ${f.nome}\n${fim}\n-# <@${a.professor}> recebeu ${m$(Math.floor(a.preco * PARTE_DO_PROFESSOR))} (o resto fica na reserva).`;
+    if (a.mensagem) {
+      const msg = await m.channel.messages.fetch(a.mensagem).catch(() => null);
+      await msg?.edit(edicao(cartao(COR.combate, [texto(texto1)], { modulo: "combate" }))).catch(() => {});
+    } else if (m.channel.isSendable()) await m.channel.send(cartao(COR.combate, [texto(texto1)], { modulo: "combate" })).catch(() => {});
+  }
+}
+

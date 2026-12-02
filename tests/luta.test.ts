@@ -168,3 +168,23 @@ test("feitiço na luta: gasta mana e PA, acerta com d20 + Foco e marca a prátic
   a.cond = { silenciado: { turnos: 1, pilhas: 1 } };
   assert.match(LM.naoLanca(a, f)!, /Silenciado/);
 });
+
+test("técnica: Jab gasta 1 PA, combo do Boxe, Agarrar e o que pede agarrão", () => {
+  const l = nova();
+  const eu = L.daVez(l), outro = l.lutadores.find((x) => x !== eu)!;
+  eu.estilo = "boxe";
+  eu.tecnicas = [{ id: "jab", grau: 0 }, { id: "agarrar", grau: 0 }, { id: "joelhada", grau: 0 }];
+  const r = L.agir(l, mapa, eu.u, { tipo: "tecnica", id: "jab" }, fixo(15), 0, PRAZO);
+  assert.ok(r.ok); if (!r.ok) return;
+  const a = L.lutadorDe(r.luta, eu.u)!;
+  assert.equal(a.pa, 2);
+  assert.equal(L.lutadorDe(r.luta, outro.u)!.vida, 105 - C.danoFisico(4, 6, 8));
+  const r2 = L.agir(r.luta, mapa, eu.u, { tipo: "tecnica", id: "jab" }, fixo(15), 0, PRAZO);
+  assert.ok(r2.ok); if (!r2.ok) return;
+  assert.equal(L.lutadorDe(r2.luta, eu.u)!.pa, 2, "o 2º golpe de Boxe do turno é de graça");
+  assert.equal(L.agir(r2.luta, mapa, eu.u, { tipo: "tecnica", id: "joelhada" }, fixo(15), 0, PRAZO).ok, false, "joelhada só no agarrão");
+  const r3 = L.agir(r2.luta, mapa, eu.u, { tipo: "tecnica", id: "agarrar" }, fixo(1), 0, PRAZO);
+  assert.ok(r3.ok); if (!r3.ok) return;
+  assert.equal(L.lutadorDe(r3.luta, outro.u)!.cond?.agarrado?.de, eu.u);
+  assert.deepEqual(L.lutadorDe(r3.luta, eu.u)!.usosTecnica, { jab: 2, agarrar: 1 });
+});

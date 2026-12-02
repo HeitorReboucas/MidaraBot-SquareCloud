@@ -30,7 +30,9 @@ export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; erro: stri
 export type Pagamento = "carteira" | "banco";
 
 export interface Dominio {
-  escolas: Partial<Record<Escola, { degrau: number; pratica: number }>>;
+  escolas: Partial<Record<Escola, { degrau: number; pratica: number; desde?: number }>>;
+  /** Falhou na aula de um jogador: tenta de novo nessa escola depois disto. */
+  espera?: Partial<Record<Escola, number>>;
   /** Estudos da faculdade ainda não usados. */
   estudos?: number;
   /** O elemento do dom, para quem a raça não dá um. */
@@ -57,7 +59,7 @@ export function dominioDe(u: string, agora = Date.now()): Dominio {
   const p = d.pendente;
   if (!p || p.fim > agora) return d;
   const escolas = { ...d.escolas };
-  if (!p.falhou) escolas[p.escola] = { degrau: p.degrau, pratica: 0 };
+  if (!p.falhou) escolas[p.escola] = { degrau: p.degrau, pratica: 0, desde: p.fim };
   const novo: Dominio = { ...d, escolas, terminou: { escola: p.escola, degrau: p.degrau, falhou: p.falhou } };
   delete novo.pendente;
   DOMINIOS.gravar(u, novo);
@@ -102,8 +104,15 @@ export function podeEstudar(u: string, escola: Escola, agora = Date.now()): Resu
   return { ok: true, degrau: atual.degrau + 1 };
 }
 
-const subir = (u: string, d: Dominio, escola: Escola, degrau: number, extra: Partial<Dominio> = {}) =>
-  DOMINIOS.gravar(u, { ...d, ...extra, escolas: { ...d.escolas, [escola]: { degrau, pratica: 0 } } });
+const subir = (u: string, d: Dominio, escola: Escola, degrau: number, extra: Partial<Dominio> = {}, agora = Date.now()) =>
+  DOMINIOS.gravar(u, { ...d, ...extra, escolas: { ...d.escolas, [escola]: { degrau, pratica: 0, desde: agora } } });
+
+/** 🧑‍🏫 A aula de um jogador terminou: sobe o degrau, ou (falhou) marca a espera. */
+export function resultadoDaAula(u: string, escola: Escola, degrau: number, falhou: boolean, espera: number, agora = Date.now()): void {
+  const d = dominioDe(u, agora);
+  if (falhou) DOMINIOS.gravar(u, { ...d, espera: { ...d.espera, [escola]: agora + espera } });
+  else subir(u, d, escola, degrau, {}, agora);
+}
 
 /** 🎓 A faculdade dá um estudo por período aprovado. */
 export function darEstudoDeMagia(u: string): void {
@@ -122,7 +131,7 @@ export function usarEstudo(u: string, escola: Escola): Resultado<{ degrau: numbe
   });
 }
 
-const soFaculdade = (u: string) => ladosDaRaca(u).every((r) => r === "humano") && !temDom(u);
+export const soFaculdade = (u: string) => ladosDaRaca(u).every((r) => r === "humano") && !temDom(u);
 
 function comecarEstudo(u: string, escola: Escola, via: "mestre" | "livro", pagar: () => void, sorte: () => number, agora: number): Resultado<{ degrau: number; fim: number }> {
   if (soFaculdade(u)) return { ok: false, erro: "Humano sem dom só aprende magia na 🎓 Faculdade de Magia." };

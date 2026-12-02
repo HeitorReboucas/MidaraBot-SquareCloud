@@ -46,7 +46,7 @@ export const PROTEGIDAS = new Set([
  * Só nestas (coisas da pessoa guardadas com id aleatório) citar a pessoa num campo de cima apaga o documento. Nas outras, o
  * documento é de OUTRA pessoa (ex.: ficha com `aprovadaPor` = quem foi resetado): ela só sai das listas.
  */
-const APAGA_SE_CITA = new Set(["ofertas", "mesas", "anuncios", "caronas", "transferencias", "gram-posts", "gram-denuncias", "fans-posts", "aparencias", "cozinha-convites",
+const APAGA_SE_CITA = new Set(["ofertas", "aulas-de-jogador", "mesas", "anuncios", "caronas", "transferencias", "gram-posts", "gram-denuncias", "fans-posts", "aparencias", "cozinha-convites",
   "salarios-pendentes", // senão a rotina paga depois o salário do personagem antigo
 ]);
 

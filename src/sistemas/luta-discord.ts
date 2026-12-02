@@ -38,6 +38,10 @@ import { energiaDe, ferirAgora, gastarAgora, necessidadesDe, vidaDe, vidaMaximaD
 import { iconesDe, tem } from "./luta-efeitos.ts";
 import { FORMAS, manaDo, paDo } from "../data/magia.ts";
 import { elementoDoDom, feiticosDe, praticar } from "./magia.ts";
+import { TECNICAS } from "../data/artes-marciais.ts";
+import { marcialDe, praticarTecnicas, tecnicasDe } from "./artes-marciais.ts";
+import { custoDaTecnica } from "./luta-tecnica.ts";
+import { aulasVencidas } from "./aulas.ts";
 import { estaNaCidade } from "./viagem.ts";
 
 // ---------------- Dados ----------------
@@ -93,6 +97,8 @@ function fichaDeLuta(u: string): Ficha1 {
     manaMax: manaMaxima(atributoDe(u, "mental"), nivel),
     paMax: paPorTurno(nivel, f.potencial.destreza + f.potencial.mental),
     feiticos: feiticosDe(u), afinidade: elementoDoDom(u),
+    ...(marcialDe(u).principal ? { estilo: marcialDe(u).principal } : {}),
+    tecnicas: tecnicasDe(u).map(({ id, grau }) => ({ id, grau })),
   };
 }
 
@@ -175,6 +181,13 @@ function telaDoPainel(l: Luta, u: string, avancar = false, recado: string | null
       ...(tem(eu, "derrubado") ? [botao({ id: `cmb:le:${l.id}`, rotulo: "Levantar (1 PA)", emoji: "⬆️", desativado: sem(1) })] : []),
       ...(tem(eu, "agarrado") ? [botao({ id: `cmb:so:${l.id}`, rotulo: "Soltar-se (1 PA)", emoji: "🤼", desativado: sem(1) })] : []),
     )] : []),
+    ...(minhaVez && eu.tecnicas?.length ? [menu(`cmb:tc:${l.id}`, "🥋 Usar técnica", eu.tecnicas.filter((x) => TECNICAS[x.id]).map((x) => {
+      const t = TECNICAS[x.id]!, pa = custoDaTecnica(eu, x.id);
+      return {
+        valor: x.id, rotulo: t.nome, emoji: t.emoji,
+        descricao: `${pa} PA${t.base ? ` ・ base ${t.base}` : ""} ・ ${t.efeito}${eu.pa < pa ? " ・ falta PA" : ""}`.slice(0, 100),
+      };
+    }))] : []),
     ...(minhaVez && eu.feiticos?.length ? [menu(`cmb:fe:${l.id}`, "✨ Lançar feitiço", eu.feiticos.map((f, n) => ({
       valor: String(n), rotulo: f.nome.slice(0, 100), emoji: FORMAS[f.forma].emoji,
       descricao: `${paDo(f)} PA ・ ${manaDo(f, eu.afinidade)} mana${eu.pa < paDo(f) || eu.mana < manaDo(f, eu.afinidade) ? " ・ falta PA ou mana" : ""}`,
@@ -212,7 +225,11 @@ async function encerrar(guild: Guild, l: LutaGuardada): Promise<void> {
   const valeu = valeOPremio(l, agora);
   HISTORICO.gravar(l.id, { lados, vencedor: l.fim!.vencedor, motivo: l.fim!.motivo, lugar: l.lugar, em: agora, valeu });
   // ✨ Prática de magia: os feitiços que acertaram (só luta que vale).
-  if (valeu) for (const x of l.lutadores) if (x.acertosMagia) praticar(x.u, x.acertosMagia, agora);
+  if (valeu) for (const x of l.lutadores) {
+    if (x.acertosMagia) praticar(x.u, x.acertosMagia, agora);
+    // 🥋 Domínio das técnicas: os usos (até 10 por dia).
+    if (x.usosTecnica) praticarTecnicas(x.u, x.usosTecnica, agora);
+  }
   LUTAS.apagar(l.id);
   await atualizarArena(guild, l, false);
 }
@@ -245,9 +262,13 @@ export function telaFichaDeLuta(u: string): Payload | null {
     texto(aberta ? "🥊 Você está numa luta agora: o painel abre no botão." : "-# Para desafiar alguém: `/combate usuario` num lugar de RP com mapa (escolas e hotel são zonas seguras). Técnicas e equipamento chegam nas próximas fases."),
     linha(
       ...(aberta ? [botao({ id: `cmb:j:${aberta.id}`, rotulo: "Abrir o painel", emoji: "🎮", estilo: ButtonStyle.Primary })] : []),
+      botao({ id: `perfil:combate:${u}`, rotulo: "Ver o hexágono", emoji: "⚔️" }),
+    ),
+    linha(
+      botao({ id: "art:v", rotulo: `Artes marciais (${fl.tecnicas?.length ?? 0})`, emoji: "🥋" }),
       botao({ id: "mag:g", rotulo: `Grimório (${fl.feiticos?.length ?? 0})`, emoji: "📖" }),
       botao({ id: "mag:a", rotulo: "Aprender magia", emoji: "🔮" }),
-      botao({ id: `perfil:combate:${u}`, rotulo: "Ver o hexágono", emoji: "⚔️" }),
+      botao({ id: "art:en", rotulo: "Ensinar", emoji: "🧑‍🏫" }),
     ),
   ], { efemera: true, modulo: "combate" });
 }
@@ -357,6 +378,7 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
   else if (acao === "rr") feito = { tipo: "render" };
   else if (acao === "le") feito = { tipo: "levantar" };
   else if (acao === "so") feito = { tipo: "soltar" };
+  else if (acao === "tc" && i.isStringSelectMenu()) feito = { tipo: "tecnica", id: i.values[0]! };
   else if (acao === "fe" && i.isStringSelectMenu()) feito = { tipo: "feitico", indice: Number(i.values[0]) };
   else if (acao === "p" && i.isStringSelectMenu()) feito = { tipo: "postura", postura: i.values[0] as Postura };
 
@@ -390,6 +412,14 @@ export async function rotinaDasLutas(guild: Guild): Promise<void> {
       const msg = await canal.messages.fetch(d.mensagem).catch(() => null);
       await msg?.edit(edicao(cartao(COR.combate, [texto(`⌛ O desafio de <@${d.de}> para <@${d.para}> expirou sem resposta.`)], { modulo: "combate" }))).catch(() => {});
     }
+  }
+  // 🧑‍🏫 Aulas entre jogadores: convite sem resposta some; aula sem fechar em 2 h devolve o dinheiro (aulas.ts).
+  for (const v of aulasVencidas(agora)) {
+    const canal = await guild.channels.fetch(v.aula.canal).catch(() => null);
+    const msg = canal?.isSendable() && v.aula.mensagem ? await canal.messages.fetch(v.aula.mensagem).catch(() => null) : null;
+    await msg?.edit(edicao(cartao(COR.combate, [texto(v.devolveu
+      ? `⌛ A aula de <@${v.aula.professor}> para <@${v.aula.aluno}> não terminou em 2 h: o dinheiro voltou para a conta do aluno.`
+      : `⌛ O convite de aula de <@${v.aula.professor}> para <@${v.aula.aluno}> expirou.`)], { modulo: "combate" }))).catch(() => {});
   }
   for (const [, l] of LUTAS.todos()) {
     if (l.fim) { await encerrar(guild, l); continue; }

@@ -70,6 +70,7 @@ import { tratarBandejao } from "./sistemas/bandejao.ts";
 import { tratarMapa } from "./sistemas/mapa.ts";
 import { rotinaDasLutas, tratarLuta } from "./sistemas/luta-discord.ts";
 import { tratarMagia } from "./sistemas/magia-telas.ts";
+import { aulasNoRP, tratarArtes } from "./sistemas/artes-marciais-telas.ts";
 import { rotinaDosPagamentos, tratarPagamento } from "./sistemas/pagamentos.ts";
 import { tratarBoost } from "./sistemas/boosts.ts";
 import { rotinaDasVotacoes, tratarVotacao } from "./sistemas/votacao.ts";
@@ -246,6 +247,7 @@ client.on(Events.MessageCreate, (m) => {
       if (!r) return;
       contarNoTurno(m.author.id, r.canal, r.contados);
       contarNaAula(m.author.id, r.canal, r.contados);
+      aulasNoRP(m).catch((e) => console.error("Aula de jogador:", e));
     })
     .catch((e) => console.error("XP:", e));
 });
@@ -269,6 +271,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarMapa(interaction)) return;
     if (await tratarLuta(interaction)) return;
     if (await tratarMagia(interaction)) return;
+    if (await tratarArtes(interaction)) return;
     if (await tratarDiversaoEmDupla(interaction)) return;
     if (await tratarOferta(interaction)) return;
     if (await tratarMontagem(interaction)) return;
