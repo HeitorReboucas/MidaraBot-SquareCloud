@@ -6,16 +6,16 @@ import type { Condicao } from "./condicoes.ts";
 
 export type Estilo = "boxe" | "muay_thai" | "kickboxing" | "karate" | "taekwondo" | "judo" | "jiu_jitsu" | "wrestling" | "sambo" | "mma";
 export const ESTILOS: Record<Estilo, { nome: string; emoji: string; bonus: string }> = {
-  boxe: { nome: "Boxe", emoji: "🥊", bonus: "o 2º golpe de Boxe do turno custa 0 PA (combo)" },
-  muay_thai: { nome: "Muay Thai", emoji: "🦵", bonus: "joelhada e cotovelada +2 de dano" },
-  kickboxing: { nome: "Kickboxing", emoji: "🥋", bonus: "chutes têm alcance 2" },
-  karate: { nome: "Karatê", emoji: "🥋", bonus: "+1 no acerto das técnicas de 1 PA" },
-  taekwondo: { nome: "Taekwondo", emoji: "🦶", bonus: "1× por turno, chute depois de andar ou avançar custa 1 PA a menos" },
-  judo: { nome: "Judô", emoji: "🥋", bonus: "projeções: CD +2 para o Derrubado" },
-  jiu_jitsu: { nome: "Jiu-jitsu", emoji: "🤼", bonus: "agarrão com CD +2; no chão (os dois Derrubados) +2 de dano" },
-  wrestling: { nome: "Wrestling", emoji: "🤼", bonus: "Agarrar custa 0 PA, 1× por turno" },
-  sambo: { nome: "Sambo", emoji: "🤼", bonus: "ao Derrubar, o alvo que falha por 5+ também fica Desarmado" },
-  mma: { nome: "MMA", emoji: "🥋", bonus: "os bônus de número dos outros estilos pela metade (dano, acerto e CD)" },
+  boxe: { nome: "Boxe", emoji: "rp:estilo_boxe", bonus: "o 2º golpe de Boxe do turno custa 0 PA (combo)" },
+  muay_thai: { nome: "Muay Thai", emoji: "rp:estilo_muay_thai", bonus: "joelhada e cotovelada +2 de dano" },
+  kickboxing: { nome: "Kickboxing", emoji: "rp:estilo_kickboxing", bonus: "chutes têm alcance 2" },
+  karate: { nome: "Karatê", emoji: "rp:estilo_karate", bonus: "+1 no acerto das técnicas de 1 PA" },
+  taekwondo: { nome: "Taekwondo", emoji: "rp:estilo_taekwondo", bonus: "1× por turno, chute depois de andar ou avançar custa 1 PA a menos" },
+  judo: { nome: "Judô", emoji: "rp:estilo_judo", bonus: "projeções: CD +2 para o Derrubado" },
+  jiu_jitsu: { nome: "Jiu-jitsu", emoji: "rp:estilo_jiu_jitsu", bonus: "agarrão com CD +2; no chão (os dois Derrubados) +2 de dano" },
+  wrestling: { nome: "Wrestling", emoji: "rp:estilo_wrestling", bonus: "Agarrar custa 0 PA, 1× por turno" },
+  sambo: { nome: "Sambo", emoji: "rp:estilo_sambo", bonus: "ao Derrubar, o alvo que falha por 5+ também fica Desarmado" },
+  mma: { nome: "MMA", emoji: "rp:estilo_mma", bonus: "os bônus de número dos outros estilos pela metade (dano, acerto e CD)" },
 };
 
 /** Como a técnica age. `exige`: o que precisa estar valendo no alvo. `chute`/`projecao`: para os bônus dos estilos. */
@@ -44,23 +44,23 @@ export interface Tecnica {
 }
 
 export const TECNICAS: Record<string, Tecnica> = {
-  jab: { nome: "Jab", emoji: "👊", estilo: "boxe", pa: 1, base: 4, efeito: "rápido e leve" },
-  direto: { nome: "Direto", emoji: "👊", estilo: "boxe", pa: 2, base: 9, efeito: "o soco cheio" },
-  gancho: { nome: "Gancho", emoji: "🥊", estilo: "boxe", pa: 2, base: 10, efeito: "crítico com 19-20", critico19: true },
-  joelhada: { nome: "Joelhada", emoji: "🦵", estilo: "muay_thai", pa: 2, base: 10, efeito: "só no agarrão (agarrando ou agarrado)", exige: "agarrado" },
-  cotovelada: { nome: "Cotovelada", emoji: "💪", estilo: "muay_thai", pa: 1, base: 6, efeito: "Sangrando (CD)", condicao: "sangrando" },
-  chute_baixo: { nome: "Chute baixo", emoji: "🦶", estilo: "kickboxing", pa: 1, base: 5, efeito: "Lento 1 turno (CD)", condicao: "lento", turnos: 1, chute: true },
-  chute_alto: { nome: "Chute alto", emoji: "🦶", estilo: "kickboxing", pa: 2, base: 11, efeito: "o chute forte", chute: true },
-  seiken: { nome: "Soco reto (Seiken)", emoji: "👊", estilo: "karate", pa: 1, base: 5, efeito: "o soco do karatê" },
-  kiai: { nome: "Kiai", emoji: "📢", estilo: "karate", pa: 1, base: null, efeito: "Focado em si por 1 turno", condicao: "focado", turnos: 1, emSi: true },
-  chute_giratorio: { nome: "Chute giratório", emoji: "🌀", estilo: "taekwondo", pa: 3, base: 14, efeito: "o chute mais forte", chute: true },
-  osoto_gari: { nome: "Osoto-gari", emoji: "🤸", estilo: "judo", pa: 2, base: 6, efeito: "projeção: Derrubado (CD)", condicao: "derrubado", projecao: true },
-  agarrar: { nome: "Agarrar", emoji: "🤼", estilo: null, pa: 1, base: null, efeito: "Agarrado (resiste com Corpo)", condicao: "agarrado", semAcerto: true },
-  chave_de_braco: { nome: "Chave de braço", emoji: "💪", estilo: "jiu_jitsu", pa: 2, base: 7, efeito: "no agarrado; Desarmado (CD)", condicao: "desarmado", exige: "agarrado" },
-  estrangulamento: { nome: "Estrangulamento", emoji: "🫁", estilo: "jiu_jitsu", pa: 3, base: 12, efeito: "no agarrado e Derrubado; Fraco 2 turnos (CD)", condicao: "fraco", turnos: 2, exige: "agarrado_e_derrubado" },
-  suplex: { nome: "Suplex", emoji: "🏋️", estilo: "wrestling", pa: 3, base: 12, efeito: "solta o agarrão e Derruba (sem teste)", exige: "agarrado", suplex: true },
-  leg_lock: { nome: "Leg lock", emoji: "🦵", estilo: "sambo", pa: 2, base: 8, efeito: "Lento 2 turnos (CD)", condicao: "lento", turnos: 2 },
-  ground_and_pound: { nome: "Ground and pound", emoji: "👊", estilo: "mma", pa: 2, base: 9, efeito: "só no Derrubado", exige: "derrubado" },
+  jab: { nome: "Jab", emoji: "rp:tec_soco", estilo: "boxe", pa: 1, base: 4, efeito: "rápido e leve" },
+  direto: { nome: "Direto", emoji: "rp:tec_soco", estilo: "boxe", pa: 2, base: 9, efeito: "o soco cheio" },
+  gancho: { nome: "Gancho", emoji: "rp:tec_soco", estilo: "boxe", pa: 2, base: 10, efeito: "crítico com 19-20", critico19: true },
+  joelhada: { nome: "Joelhada", emoji: "rp:tec_joelho_cotovelo", estilo: "muay_thai", pa: 2, base: 10, efeito: "só no agarrão (agarrando ou agarrado)", exige: "agarrado" },
+  cotovelada: { nome: "Cotovelada", emoji: "rp:tec_joelho_cotovelo", estilo: "muay_thai", pa: 1, base: 6, efeito: "Sangrando (CD)", condicao: "sangrando" },
+  chute_baixo: { nome: "Chute baixo", emoji: "rp:tec_chute", estilo: "kickboxing", pa: 1, base: 5, efeito: "Lento 1 turno (CD)", condicao: "lento", turnos: 1, chute: true },
+  chute_alto: { nome: "Chute alto", emoji: "rp:tec_chute", estilo: "kickboxing", pa: 2, base: 11, efeito: "o chute forte", chute: true },
+  seiken: { nome: "Soco reto (Seiken)", emoji: "rp:tec_soco", estilo: "karate", pa: 1, base: 5, efeito: "o soco do karatê" },
+  kiai: { nome: "Kiai", emoji: "rp:tec_kiai", estilo: "karate", pa: 1, base: null, efeito: "Focado em si por 1 turno", condicao: "focado", turnos: 1, emSi: true },
+  chute_giratorio: { nome: "Chute giratório", emoji: "rp:tec_chute", estilo: "taekwondo", pa: 3, base: 14, efeito: "o chute mais forte", chute: true },
+  osoto_gari: { nome: "Osoto-gari", emoji: "rp:tec_projecao", estilo: "judo", pa: 2, base: 6, efeito: "projeção: Derrubado (CD)", condicao: "derrubado", projecao: true },
+  agarrar: { nome: "Agarrar", emoji: "rp:tec_agarrao", estilo: null, pa: 1, base: null, efeito: "Agarrado (resiste com Corpo)", condicao: "agarrado", semAcerto: true },
+  chave_de_braco: { nome: "Chave de braço", emoji: "rp:tec_finalizacao", estilo: "jiu_jitsu", pa: 2, base: 7, efeito: "no agarrado; Desarmado (CD)", condicao: "desarmado", exige: "agarrado" },
+  estrangulamento: { nome: "Estrangulamento", emoji: "rp:tec_finalizacao", estilo: "jiu_jitsu", pa: 3, base: 12, efeito: "no agarrado e Derrubado; Fraco 2 turnos (CD)", condicao: "fraco", turnos: 2, exige: "agarrado_e_derrubado" },
+  suplex: { nome: "Suplex", emoji: "rp:tec_projecao", estilo: "wrestling", pa: 3, base: 12, efeito: "solta o agarrão e Derruba (sem teste)", exige: "agarrado", suplex: true },
+  leg_lock: { nome: "Leg lock", emoji: "rp:tec_finalizacao", estilo: "sambo", pa: 2, base: 8, efeito: "Lento 2 turnos (CD)", condicao: "lento", turnos: 2 },
+  ground_and_pound: { nome: "Ground and pound", emoji: "rp:tec_soco", estilo: "mma", pa: 2, base: 9, efeito: "só no Derrubado", exige: "derrubado" },
 };
 export type IdDaTecnica = keyof typeof TECNICAS;
 

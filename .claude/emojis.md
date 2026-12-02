@@ -2,7 +2,8 @@
 
 ## Tema
 a Discord roleplay server set in modern-day Japan, slice of life: school, friendships, romance, work and city life
-(cafés, train stations, shrines, beaches, karaoke). Cozy and cute, never fantasy, medieval or combat. The visual
+(cafés, train stations, shrines, beaches, karaoke). Cozy and cute. Since 02/12/2026 there is also a COMBAT system (street
+fights, martial arts, modern magic, a few weapons): drawn in the same cute sticker style, never gory or realistic. The visual
 identity is SOFT VARIED PASTELS (mint, baby blue, lilac, peach, butter yellow, sage, cream, with pink as just one of
 the tones), unisex, in the old "Amino" aesthetic: kawaii stickers, sparkles and small decorative motifs.
 
@@ -66,7 +67,12 @@ O motivo pequeno (pétala, laço, brilho, coração) é opcional em item, e na V
 - Combina no TRAÇO com os ícones vizinhos (contorno, sombreado, brilho, adesivo), no clima pastel; a cor não precisa
   ser rosa (telas novas e ícones em pastéis variados, pedido do dono de 27/11/2026).
 - Lê bem no disco BRANCO do medalhão do banner e no fundo escuro do Discord.
-- Japão moderno e cotidiano: nada de fantasia, arma ou combate.
+- Japão moderno e cotidiano. **Combate** (desde 02/12/2026, pedido do dono): armas, golpes, magia e condições entram no
+  MESMO estilo de adesivo fofo, legíveis e sem sangue realista nem gore (o sangrando é uma gotinha estilizada); fora dos
+  ícones do combate continua valendo "nada de arma".
+- **Ícones do combate vão por NOME** (`rp_elem_*`, `rp_cond_*`, `rp_mag_*`, `rp_estilo_*`, `rp_tec_*`, `rp_eqp_*`, `rp_luta_*`):
+  o combate usa o mesmo emoji Unicode para coisas diferentes (⚡ = Eletrizado, Raio, Eletrocarregado), então eles não entram
+  em `EMOJIS` pelo Unicode; o código chama `pngPeloNome`/`emojiPeloNome`.
 
 ## Referências
 - Enquanto não houver ícones aprovados: mandar com `-i` 2 banners convertidos para PNG (ex.: `boas_vindas` e `tokyo`),

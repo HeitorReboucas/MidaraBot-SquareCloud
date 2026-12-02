@@ -30,7 +30,7 @@ import {
   type ComponentEmojiResolvable,
 } from "discord.js";
 import { CABECALHOS, DIVISORIAS_MIDARA, MOLDURAS_MIDARA, ORNAMENTOS, escolher, kaomoji, pegar, type Humor, type Ornamento } from "./enfeites.ts";
-import { emTexto, emojiDoBot } from "../data/emojis.ts";
+import { emTexto, emojiDoBot, semIcones } from "../data/emojis.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PASTA_BANNERS = path.join(RAIZ, "assets", "banners");
@@ -257,7 +257,7 @@ export interface OpcoesBotao {
 export function botao({ id, rotulo, estilo = ButtonStyle.Secondary, emoji, desativado = false }: OpcoesBotao): ButtonBuilder {
   // Rótulo vazio = só o emoji (o Discord aceita botão sem texto quando tem emoji; o tiro ao alvo do Yumeland usa).
   const b = new ButtonBuilder().setCustomId(id).setStyle(estilo).setDisabled(desativado);
-  if (rotulo) b.setLabel(rotulo);
+  if (rotulo && semIcones(rotulo)) b.setLabel(semIcones(rotulo)); // rótulo não mostra emoji próprio: o `rp:<nome>` sai
   if (emoji) b.setEmoji(emojiDoBot(emoji)); // emoji próprio do bot, se já foi enviado
   return b;
 }
@@ -295,8 +295,8 @@ export interface OpcaoMenu {
 export function opcoesDeMenu(opcoes: readonly OpcaoMenu[]) {
   return opcoes.map((o) => ({
     value: o.valor,
-    label: o.rotulo,
-    ...(o.descricao ? { description: o.descricao } : {}),
+    label: semIcones(o.rotulo), // rótulo e descrição não mostram emoji próprio: o `rp:<nome>` sai
+    ...(o.descricao ? { description: semIcones(o.descricao) } : {}),
     ...(o.emoji ? { emoji: emojiDoBot(o.emoji) } : {}),
     ...(o.padrao ? { default: true } : {}),
   }));
@@ -311,7 +311,7 @@ export function menu(
 ): ActionRowBuilder<StringSelectMenuBuilder> {
   const m = new StringSelectMenuBuilder()
     .setCustomId(id)
-    .setPlaceholder(espera)
+    .setPlaceholder(semIcones(espera))
     .setMinValues(min)
     .setMaxValues(Math.min(max, opcoes.length))
     .setDisabled(desativado)

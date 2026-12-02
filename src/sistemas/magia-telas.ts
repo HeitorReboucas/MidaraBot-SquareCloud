@@ -16,6 +16,8 @@ import {
 } from "../data/magia.ts";
 import { COR, aviso, botao, cartao, edicao, imagem, linha, menu, texto, type Payload } from "../ui/container.ts";
 import { desenharCartas, type CartaNaGrade } from "../ui/cartas-imagem.ts";
+import { desenharMestres, type MestreNaTela } from "../ui/mestres-imagem.ts";
+import { CIDADES } from "../data/cidades.ts";
 import { nivelDoPersonagem } from "./estudos.ts";
 import { FICHAS } from "./ficha/dados.ts";
 import { telaFichaDeLuta } from "./luta-discord.ts";
@@ -49,11 +51,11 @@ function cartaDoFeitico(f: Omit<Feitico, "id">, af: Elemento | null): CartaNaGra
       f.mods.length ? `${MODIFICADORES[f.mods[0]!].emoji} ${f.mods.map((x) => MODIFICADORES[x].nome).join(", ")}` : "➖ Sem modificador",
       f.elemento ? `${ELEMENTOS[f.elemento].emoji} ${ELEMENTOS[f.elemento].nome}${af === f.elemento ? " (sua afinidade: −1 mana)" : ""}` : "⚪ Sem elemento",
     ],
-    pilulas: [`⚡ ${paDo(f)} PA`, `💧 ${manaDo(f, af)} mana`, ...(alcanceDo(f) > 1 ? [`🎯 ${alcanceDo(f)} casas`] : []), `🧩 ${pecasDo(f)} peças`],
+    pilulas: [`rp:luta_pa ${paDo(f)} PA`, `rp:luta_mana ${manaDo(f, af)} mana`, ...(alcanceDo(f) > 1 ? [`🎯 ${alcanceDo(f)} casas`] : []), `🧩 ${pecasDo(f)} peças`],
   };
 }
 
-async function telaGrimorio(u: string, cor: number, recado: string | null = null): Promise<Payload> {
+export async function telaGrimorio(u: string, cor: number, recado: string | null = null): Promise<Payload> {
   const lista = feiticosDe(u);
   const max = tamanhoDoGrimorio(nivelDoPersonagem(u));
   const af = elementoDoDom(u);
@@ -73,7 +75,7 @@ async function telaGrimorio(u: string, cor: number, recado: string | null = null
     ...(lista.length ? [menu("mag:d", "🗑️ Apagar um feitiço", lista.map((f) => ({ valor: f.id, rotulo: f.nome.slice(0, 100), emoji: FORMAS[f.forma].emoji })))] : []),
     linha(
       botao({ id: "mag:+", rotulo: "Novo feitiço", emoji: "➕", estilo: ButtonStyle.Success, desativado: lista.length >= max }),
-      botao({ id: "mag:a", rotulo: "Aprender magia", emoji: "🔮" }),
+      botao({ id: "mag:a", rotulo: "Aprender magia", emoji: "rp:mag_mestre" }),
       voltar(),
     ),
   ], { anexos: [new AttachmentBuilder(png, { name: "grimorio.webp" })], efemera: true, modulo: "combate" });
@@ -135,7 +137,7 @@ async function telaConstrutor(u: string, cor: number, recado: string | null = nu
 
 // ---------------- 🔮 Aprender ----------------
 
-async function telaAprender(u: string, cor: number, pag: Pagamento = "banco", recado: string | null = null): Promise<Payload> {
+export async function telaAprender(u: string, cor: number, pag: Pagamento = "banco", recado: string | null = null): Promise<Payload> {
   const d = dominioDe(u);
   const dom = temDom(u);
   const af = elementoDoDom(u);
@@ -146,7 +148,7 @@ async function telaAprender(u: string, cor: number, pag: Pagamento = "banco", re
   const doMestre = aqui ? podeEstudar(u, aqui.escola) : null;
   const livres = (Object.keys(ESCOLAS) as Escola[]).filter((e) => podeEstudar(u, e).ok);
   const png = await desenharCartas(cor, {
-    emoji: "🔮", titulo: "Aprender magia", sub: "o ESTUDO libera o próximo degrau ・ a PRÁTICA (feitiço que acerta numa luta que vale) completa o atual",
+    emoji: "rp:mag_forma_projetil", titulo: "Aprender magia", sub: "o ESTUDO libera o próximo degrau ・ a PRÁTICA (feitiço que acerta numa luta que vale) completa o atual",
     chips: [
       { emoji: dom ? "✨" : "🌑", texto: dom ? (af ? `Dom: ${ELEMENTOS[af].nome}` : "Tem o dom") : "Sem dom" },
       { emoji: "🏫", texto: `${Object.keys(d.escolas).length}/${escolasPermitidas(nivel)} escolas` },
@@ -166,8 +168,22 @@ async function telaAprender(u: string, cor: number, pag: Pagamento = "banco", re
       } as CartaNaGrade;
     }),
   });
+  // 🔮 Os mestres em imagem (lote 71): o retrato, a escola, a frase e o que vale para a pessoa.
+  const nomeDaCidade = (c: string) => CIDADES.find((x) => x.chave === c)?.nome ?? c;
+  const mestres: MestreNaTela[] = MESTRES.map((m) => {
+    const p = podeEstudar(u, m.escola);
+    const preco = p.ok ? `${DEGRAUS[p.degrau].nome} ・ ${m$(precoDoMestre(m, p.degrau))}` : "";
+    return {
+      id: m.id, nome: m.nome, cidade: nomeDaCidade(m.cidade), frase: m.frase,
+      escola: { emoji: ESCOLAS[m.escola].emoji, nome: ESCOLAS[m.escola].nome, cor: COR_DA_ESCOLA[m.escola] },
+      estado: !p.ok ? "nao" : aqui?.id === m.id ? "aqui" : "longe",
+      detalhe: !p.ok ? (d.escolas[m.escola]?.degrau === DEGRAUS.length - 1 ? "você já é Mestre" : "agora não dá") : preco,
+    };
+  });
+  const pngMestres = await desenharMestres(cor, { sub: `um por cidade ・ só em pessoa ・ ${MESTRE.dias} dias de estudo${dom ? "" : ` ・ sem dom, falha ${MESTRE.falha * 100}%`}`, mestres });
   return cartao(COR.combate, [
     imagem("attachment://magia.webp", "Escolas de magia"),
+    imagem("attachment://mestres.webp", "Mestres de magia"),
     texto([
       recado,
       terminou ? (terminou.falhou ? `❌ O estudo de ${ESCOLAS[terminou.escola].nome} não deu certo desta vez (sem dom, falha às vezes).` : `🎉 Você agora é **${DEGRAUS[terminou.degrau].nome}** em ${ESCOLAS[terminou.escola].emoji} ${ESCOLAS[terminou.escola].nome}!`) : null,
@@ -175,15 +191,12 @@ async function telaAprender(u: string, cor: number, pag: Pagamento = "banco", re
         : `-# Sem dom: com mestre falha ${MESTRE.falha * 100}%, com livro ${AUTODIDATA.falha * 100}% (o dinheiro não volta). Humano sem dom só aprende na 🎓 Faculdade de Magia.`,
       d.pendente ? `📚 Estudando **${ESCOLAS[d.pendente.escola].nome}** (${DEGRAUS[d.pendente.degrau].nome}) com ${d.pendente.via === "mestre" ? "mestre" : "o livro"}: termina <t:${Math.ceil(d.pendente.fim / 1000)}:R>.` : null,
       `-# 🎓 Cada período aprovado na Faculdade de Magia dá 1 estudo para usar aqui.`,
-      `**Mestres** (um por cidade, só em pessoa; ${MESTRE.dias} dias):\n${MESTRES.map((m) => {
-        const p = podeEstudar(u, m.escola);
-        return `${m.emoji} ${m.nome} ・ ${ESCOLAS[m.escola].nome} ・ ${p.ok ? `${DEGRAUS[p.degrau].nome} ${m$(precoDoMestre(m, p.degrau))}` : "—"}`;
-      }).join("\n")}`,
+      `-# rp:mag_mestre **Mestres**: um por cidade, só em pessoa, ${MESTRE.dias} dias de estudo (a segunda imagem).`,
       `-# 📚 Livro da Livraria: ${m$(AUTODIDATA.preco)}, ${AUTODIDATA.dias} dias. Prática: feitiço que acerta numa luta que vale (até 10 por dia).`,
       `-# Pagando com: **${pag === "banco" ? "🏦 conta" : "👛 carteira"}**`,
     ].filter(Boolean).join("\n")),
     ...(aqui && doMestre?.ok ? [linha(botao({
-      id: `mag:m:${pag}:${aqui.id}`, rotulo: `Estudar com ${aqui.nome}: ${m$(precoDoMestre(aqui, doMestre.degrau))}`, emoji: aqui.emoji, estilo: ButtonStyle.Primary, desativado: !!d.pendente,
+      id: `mag:m:${pag}:${aqui.id}`, rotulo: `Estudar com ${aqui.nome}: ${m$(precoDoMestre(aqui, doMestre.degrau))}`, emoji: "rp:mag_mestre", estilo: ButtonStyle.Primary, desativado: !!d.pendente,
     }))] : []),
     ...(livres.length && !d.pendente ? [menu(`mag:b:${pag}`, `📚 Estudar sozinho (livro ${m$(AUTODIDATA.preco)})`, livres.map((e) => ({ valor: e, rotulo: ESCOLAS[e].nome, emoji: ESCOLAS[e].emoji, descricao: ESCOLAS[e].resumo.slice(0, 100) })))] : []),
     ...(d.estudos && livres.length ? [menu("mag:u", "🎓 Usar um estudo da faculdade", livres.map((e) => ({ valor: e, rotulo: ESCOLAS[e].nome, emoji: ESCOLAS[e].emoji })))] : []),
@@ -193,7 +206,7 @@ async function telaAprender(u: string, cor: number, pag: Pagamento = "banco", re
       botao({ id: "mag:g", rotulo: "Grimório", emoji: "📖" }),
       voltar(),
     ),
-  ], { anexos: [new AttachmentBuilder(png, { name: "magia.webp" })], efemera: true, modulo: "combate" });
+  ], { anexos: [new AttachmentBuilder(png, { name: "magia.webp" }), new AttachmentBuilder(pngMestres, { name: "mestres.webp" })], efemera: true, modulo: "combate" });
 }
 
 // ---------------- Cliques ----------------

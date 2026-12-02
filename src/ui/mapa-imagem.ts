@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { sorteador, tom } from "./banner.ts";
-import { escrever, linhaQueCabe, recorte, type Peca } from "./celular-kit.ts";
+import { escrever, icone, linhaQueCabe, recorte, type Peca, type Tela } from "./celular-kit.ts";
 import { tingir, type PeriodoDoDia } from "./janela-imagem.ts";
 import { PAD, cabecalho, fechar, novaTela } from "./painel-kit.ts";
 import { COLUNAS, LINHAS, casasDo, objetoDe, objetosDo, quebrou, nomeDaCasa, type CasaDoMapa, type MapaDoCanal } from "../data/mapas.ts";
@@ -34,6 +34,12 @@ export interface TokenNoMapa {
   cor: string;
   /** Na luta: a vida (0 a 1), numa barrinha em cima do token. */
   vida?: number;
+  /** Na luta: os selos das condições (ícones rp:cond_..., até 3, na volta do token). */
+  selos?: readonly string[];
+  /** Na luta: é a vez dele (aro dourado). */
+  vez?: boolean;
+  /** Na luta: saiu (caiu ou se rendeu): o token fica apagado. */
+  fora?: boolean;
 }
 
 export interface VistaDoMapa {
@@ -48,6 +54,12 @@ export interface VistaDoMapa {
   tokens?: readonly TokenNoMapa[];
   /** Pinta o tipo de cada casa (bloqueia, água, difícil, cobertura): a visão da luta. */
   tatico?: boolean;
+  /** Troca o cabeçalho (a luta: "Rodada 3 ・ vez da Akemi"). */
+  titulo?: { emoji: string; texto: string; sub: string; chips: readonly { emoji: string | null; texto: string }[] };
+  /** Desenha mais coisa embaixo do mapa (os cartões da luta); recebe o y e devolve o novo. */
+  embaixo?: (t: Tela, y: number) => Promise<number>;
+  /** Sem a legenda das cores da visão da luta (quem desenha embaixo põe a sua). */
+  semLegenda?: boolean;
 }
 
 // ---------------- Cena de dia ----------------
@@ -306,6 +318,7 @@ async function token(tk: TokenNoMapa): Promise<{ pecas: Peca[]; svg: string }> {
   const raio = Math.round(CASA * 0.42);
   const cx = (tk.col + 0.5) * CASA, cy = (tk.lin + 0.46) * CASA;
   const svg = `<ellipse cx="${cx}" cy="${cy + raio + 1}" rx="${raio * 0.85}" ry="${raio * 0.28}" fill="#000000" opacity="0.28"/>` +
+    (tk.vez ? `<circle cx="${cx}" cy="${cy}" r="${raio + 8}" fill="none" stroke="#F2B33D" stroke-width="4"/>` : "") +
     `<circle cx="${cx}" cy="${cy}" r="${raio + 4}" fill="#FFFFFF"/><circle cx="${cx}" cy="${cy}" r="${raio + 2}" fill="${tk.cor}"/>`;
   const foto = await recorte(tk.foto, "👤", tk.cor, raio * 2 - 2, raio * 2 - 2, raio);
   const primeiro = tk.nome.split(" ")[0]!;
@@ -318,11 +331,20 @@ async function token(tk: TokenNoMapa): Promise<{ pecas: Peca[]; svg: string }> {
     return `<rect x="${bx - 2}" y="${by - 2}" width="${bl + 4}" height="11" rx="5.5" fill="#FFFFFF"/><rect x="${bx}" y="${by}" width="${bl}" height="7" rx="3.5" fill="#5B4A55" opacity="0.35"/>` +
       (v > 0 ? `<rect x="${bx}" y="${by}" width="${Math.max(7, bl * Math.min(1, v))}" height="7" rx="3.5" fill="${cor}"/>` : "");
   })();
+  // Os selos das condições: até 3, pequenos, descendo pela direita do token.
+  const selos: Peca[] = [];
+  const lado = 20;
+  for (const [n, s] of (tk.selos ?? []).slice(0, 3).entries()) {
+    const ic = await icone(s, lado);
+    if (ic) selos.push({ input: ic, left: Math.round(cx + raio - 4), top: Math.round(cy - raio + n * (lado - 2)) });
+  }
   return {
-    svg: svg + barra + `<rect x="${cx - l / 2}" y="${cy + raio + 2}" width="${l}" height="${r.h + 4}" rx="${(r.h + 4) / 2}" fill="${tom(tk.cor, -0.45)}" opacity="0.92"/>`,
+    svg: svg + barra + `<rect x="${cx - l / 2}" y="${cy + raio + 2}" width="${l}" height="${r.h + 4}" rx="${(r.h + 4) / 2}" fill="${tom(tk.cor, -0.45)}" opacity="0.92"/>` +
+      (tk.fora ? `<circle cx="${cx}" cy="${cy}" r="${raio}" fill="#3B2B33" opacity="0.45"/>` : ""),
     pecas: [
       { input: foto, left: Math.round(cx - raio + 1), top: Math.round(cy - raio + 1) },
       { input: r.input, left: Math.round(cx - r.w / 2), top: Math.round(cy + raio + 4) },
+      ...selos,
     ],
   };
 }
@@ -339,9 +361,11 @@ export async function desenharMapa(v: VistaDoMapa): Promise<Buffer> {
   const quebrados = new Set(objetosDo(v.mapa).filter((g) => quebrou(g, pedidos)).flatMap((g) => g.casas.map((c) => nomeDaCasa(c.col, c.lin))));
   const tokens = v.tokens ?? [];
   const h = DA_HORA[v.periodo];
-  const fim = await cabecalho(t, v.mapa.emoji, v.mapa.nome,
-    `${v.cidade} ・ ${tokens.length ? `${tokens.length} ${tokens.length === 1 ? "personagem" : "personagens"} aqui` : "ninguém por aqui agora"}`,
-    [...(v.tatico ? [{ emoji: "⚔️", texto: "Visão da luta" }] : []), { emoji: h.emoji, texto: `${v.hora} ・ ${h.nome}` }]);
+  const fim = v.titulo
+    ? await cabecalho(t, v.titulo.emoji, v.titulo.texto, v.titulo.sub, v.titulo.chips)
+    : await cabecalho(t, v.mapa.emoji, v.mapa.nome,
+      `${v.cidade} ・ ${tokens.length ? `${tokens.length} ${tokens.length === 1 ? "personagem" : "personagens"} aqui` : "ninguém por aqui agora"}`,
+      [...(v.tatico ? [{ emoji: "⚔️", texto: "Visão da luta" }] : []), { emoji: h.emoji, texto: `${v.hora} ・ ${h.nome}` }]);
 
   // A cena: chão + objetos, depois a hora.
   const cima = v.mapa.pintado ? await remendosQuebrados(v.mapa, quebrados) : await objetos(v.mapa, quebrados);
@@ -380,9 +404,10 @@ export async function desenharMapa(v: VistaDoMapa): Promise<Buffer> {
     t.pecas.push({ input: r.input, left: Math.round(x0 - 12 - r.w), top: Math.round(y0 + (l + 0.5) * CASA - r.h / 2) });
   }
   let A = y0 + ALTURA_DO_MAPA + 26;
-  if (v.tatico) {
+  if (v.tatico && !v.semLegenda) {
     await escrever(t, "Vermelho listrado: bloqueia ・ Azul: água ・ Amarelo: difícil ・ Aro laranja: quebra ・ Aro vermelho: fixo", 17, t.suave, x0, A - 4, LARGURA_DO_MAPA);
     A += 28;
   }
+  if (v.embaixo) A = (await v.embaixo(t, A)) + 16;
   return fechar(t, A + 8);
 }

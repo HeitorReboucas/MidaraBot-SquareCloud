@@ -117,11 +117,21 @@ export async function desenharConquistas(corNumero: number, p: { titulo: string;
     const cont = await escreverDireita(t, `${ganhas}/${g.selos.length}`, 19, completo ? OURO_ESCURO : t.suave, x + l - 16, yy + 20);
     await escrever(t, g.nome, 20, t.escuro, x + 56, yy + 19, l - 56 - cont.w - 24);
     t.svg.push(barraSvg(x + 16, yy + 62, l - 32, 10, ganhas / Math.max(1, g.selos.length), completo ? OURO : t.cor, tom(t.cor, 0.86)));
-    const passo = Math.min(34, (l - 32) / Math.max(1, g.selos.length));
-    for (const [k, s] of g.selos.entries()) {
+    // Os selos numa linha só: grupo grande (Lutas tem 19) mostra os que cabem e um "+N" no fim, sem amontoar.
+    const passo = 34;
+    const cabem = Math.max(1, Math.floor((l - 32 + 4) / passo));
+    const sobra = g.selos.length > cabem ? g.selos.length - (cabem - 1) : 0;
+    const vistos = sobra ? [...g.selos.filter((s) => s.tem), ...g.selos.filter((s) => !s.tem)].slice(0, cabem - 1) : g.selos;
+    for (const [k, s] of vistos.entries()) {
       const sx = x + 16 + k * passo;
       t.svg.push(`<circle cx="${sx + 15}" cy="${yy + 104}" r="15" fill="${s.tem ? tom(t.cor, 0.78) : "#F1ECEF"}"${s.tem ? "" : ' stroke="#D9CDD4" stroke-width="2" stroke-dasharray="4 4"'}/>`);
       await porIcone(t, s.emoji, 22, sx + 4, yy + 93, !s.tem);
+    }
+    if (sobra) {
+      const sx = x + 16 + (cabem - 1) * passo;
+      t.svg.push(`<circle cx="${sx + 15}" cy="${yy + 104}" r="15" fill="${tom(t.cor, 0.6)}"/>`);
+      const mais = await linhaQueCabe(`+${sobra}`, 13, 30, t.escuro);
+      t.pecas.push({ input: mais.input, left: Math.round(sx + 15 - mais.w / 2), top: Math.round(yy + 104 - mais.h / 2) });
     }
   }
   return fechar(t, y + Math.ceil(p.grupos.length / COLUNAS) * (ALTURA_DO_GRUPO + gap) - gap + 30);

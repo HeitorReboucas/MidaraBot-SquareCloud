@@ -6,9 +6,9 @@ import type { TierDeAcessorio } from "./itens.ts";
 
 export type EspacoDeEquipamento = "arma" | "secundaria" | "armadura";
 export const ESPACOS: Record<EspacoDeEquipamento, { nome: string; emoji: string }> = {
-  arma: { nome: "Arma principal", emoji: "🗡️" },
-  secundaria: { nome: "Secundária ou escudo", emoji: "🛡️" },
-  armadura: { nome: "Armadura", emoji: "🧥" },
+  arma: { nome: "Arma principal", emoji: "rp:eqp_katana" },
+  secundaria: { nome: "Secundária ou escudo", emoji: "rp:eqp_escudo_de_choque" },
+  armadura: { nome: "Armadura", emoji: "rp:eqp_colete_balistico" },
 };
 
 /** Tier: durabilidade e o que soma na base (☆ +0, ✦ +0, ❀ +1, ♛ +2). */

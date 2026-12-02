@@ -19,7 +19,7 @@ import { telaDoMinigame } from "./minigames/tela.ts";
 import { ienes, mochilaDe } from "./mochila.ts";
 import { estaNaCidade } from "./viagem.ts";
 
-const nome = (id: string) => `${itemPorId(id)?.emoji ?? "🗡️"} ${itemPorId(id)?.nome ?? id}`;
+const nome = (id: string) => `${itemPorId(id)?.emoji ?? "rp:eqp_katana"} ${itemPorId(id)?.nome ?? id}`;
 
 function detalhe(id: string): string {
   const e = EQUIPAMENTOS[id]!;
@@ -57,7 +57,7 @@ export async function telaEquipamento(u: string, cor: number, recado?: { tipo: "
   const estoque = achouOMercado(u) && estaNaCidade(u, MERCADO_ILEGAL.cidade) ? estoqueIlegal(agora) : null;
   const caixas = mochila.find((x) => x.id === "municao")?.qtd ?? 0;
   const png = await desenharCartas(cor, {
-    emoji: "🗡️", titulo: `Equipamento de ${FICHAS.pegar(u)?.nome ?? "você"}`,
+    emoji: "rp:eqp_katana", titulo: `Equipamento de ${FICHAS.pegar(u)?.nome ?? "você"}`,
     sub: "a peça continua na mochila ・ cada golpe gasta 1 de durabilidade ・ quebrada não entra na luta",
     chips: [{ emoji: "🔩", texto: `${e.balas} balas + ${caixas} caixa${caixas === 1 ? "" : "s"}` }, { emoji: "🪪", texto: temLicenca(u, agora) ? "Com licença" : "Sem licença" }],
     colunas: 3,

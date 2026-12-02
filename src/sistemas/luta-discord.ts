@@ -13,6 +13,7 @@ import {
 import { colecao, transacao } from "../data/banco.ts";
 import {
   ATAQUE_BASICO, DEFENDER, DIFERENCA_PARA_PREMIO, DISTANCIA_INICIAL, ESFORCO_POR_PA, LUTAS_COM_PREMIO_POR_DIA, PRAZO_AO_VIVO_MS, PRAZO_ASSINCRONO_MS, MAXIMO_POR_LADO, AFINIDADE_DE_LUTAR_JUNTO,
+  MAXIMO_DE_TIMES, MAXIMO_NA_LUTA,
   PRAZO_DO_DESAFIO_MS, manaMaxima, paPorTurno,
 } from "../data/combate.ts";
 import { ESCOLAS } from "../data/cidades.ts";
@@ -21,6 +22,7 @@ import { lugarDoCanal } from "../mensagens/lugares.ts";
 import { COR, aviso, barra, botao, cartao, edicao, imagem, linha, menu, texto, type Payload } from "../ui/container.ts";
 import { periodoDa } from "../ui/janela-imagem.ts";
 import { desenharMapa, type TokenNoMapa } from "../ui/mapa-imagem.ts";
+import { cartoesDaLuta, desenharFimDaLuta, type LutadorNaArena } from "../ui/luta-imagem.ts";
 import { atributoDe } from "./acessorios-dados.ts";
 import { horaDeBrasilia } from "./celular/nav.ts";
 import { statusDeCombate } from "./combate.ts";
@@ -30,12 +32,12 @@ import { atividadeEmCurso } from "./dotes.ts";
 import { nivelDoPersonagem } from "./estudos.ts";
 import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
 import {
-  POSTURAS, agir, choqueDe, comecarLuta, d20, daVez, distancia, faltamAgir, inimigosDe, lutadorDe, podeAgir, posicoesDoGrupo, prazoPerdido,
-  type Acao, type Ficha1, type Luta, type Lutador, type ModoDaLuta, type Postura,
+  POSTURAS, agir, ativo, choqueDe, comecarLuta, d20, daVez, distancia, faltamAgir, inimigosDe, lutadorDe, podeAgir, posicoesDoGrupo, prazoPerdido,
+  type Acao, type Ficha1, type FormatoDaLuta, type Luta, type Lutador, type ModoDaLuta, type Postura,
 } from "./luta.ts";
 import { chaveDoCanal, POSICOES } from "./mapa.ts";
 import { energiaDe, ferirAgora, gastarAgora, necessidadesDe, vidaDe, vidaMaximaDe } from "./necessidades.ts";
-import { iconesDe, tem } from "./luta-efeitos.ts";
+import { iconesDe, selosDe, tem } from "./luta-efeitos.ts";
 import { degrausDe, elementoDoDom, feiticosDe, praticar, temDom } from "./magia.ts";
 import { marcialDe, praticarTecnicas, tecnicasDe } from "./artes-marciais.ts";
 import { EQUIPAMENTOS, durabilidadeDe } from "../data/equipamento.ts";
@@ -44,15 +46,16 @@ import { ELEMENTOS } from "../data/condicoes.ts";
 import { ESTILOS, TECNICAS } from "../data/artes-marciais.ts";
 import { dadosDoCombate } from "./combate-tela.ts";
 import { desenharCombate } from "../ui/combate-imagem.ts";
-import { CORES_DOS_LADOS, desenharDesafio } from "../ui/desafio-imagem.ts";
+import { CORES_DOS_LADOS, TIMES, desenharDesafio } from "../ui/desafio-imagem.ts";
 import { botaoDoPerfil } from "./perfil-botao.ts";
 import { itemPorId } from "../data/itens.ts";
 import { depoisDaLuta, equipadoDe, equipamentoNaLuta, restante, temLicenca } from "./equipamento.ts";
 import { custoDaTecnica } from "./luta-tecnica.ts";
 import { aulasVencidas } from "./aulas.ts";
+import { cartaoDaAula } from "./artes-marciais-telas.ts";
 import { estaNaCidade } from "./viagem.ts";
 import { somarAfinidade } from "./afinidade.ts";
-import { ganharConquistas, registrarAcao } from "./missoes.ts";
+import { CONQUISTAS_LISTA, ganharConquistas, registrarAcao } from "./missoes.ts";
 import { virarNpc } from "./familia.ts";
 import { resetarPessoa } from "./reset.ts";
 
@@ -62,18 +65,28 @@ import { resetarPessoa } from "./reset.ts";
 export interface LutaGuardada extends Luta { mensagem: string; aviso?: string; vidaAntes: Record<string, number> }
 export const LUTAS = colecao<LutaGuardada>("lutas");
 
-/** O desafio: quem chamou (de) e quem foi chamado (para) lideram os lados; outros entram pelo cartão (até 4 por lado). */
+/**
+ * O desafio: quem chamou (de) e quem foi chamado (para) começam em times diferentes; outros entram pelo cartão. TIMES: até 4
+ * cores de até 4 pessoas (`lados` tem sempre os 4, vazios incluídos); TODOS CONTRA TODOS: cada pessoa é um lado. Até 8 na luta.
+ */
 export interface Desafio {
-  de: string; para: string; canal: string; lugar: string; mensagem?: string; ate: number; modo?: ModoDaLuta; lados?: [string[], string[]];
+  de: string; para: string; canal: string; lugar: string; mensagem?: string; ate: number; modo?: ModoDaLuta; lados?: string[][];
+  formato?: FormatoDaLuta;
   /** ☠️ Até a morte (quem desafiou liga) e quem já disse sim (todos precisam, na tela do desafio). */
   morte?: boolean; simMorte?: string[];
 }
-const ladosDo = (d: Desafio): [string[], string[]] => d.lados ?? [[d.de], [d.para]];
+/** Os lados do desafio: em times, sempre os 4 (o desafio antigo, de 2, ganha os vazios); no todos contra todos, um por pessoa. */
+function ladosDo(d: Desafio): string[][] {
+  const ls = (d.lados ?? [[d.de], [d.para]]).map((x) => [...x]);
+  if ((d.formato ?? "times") === "todos") return ls.filter((x) => x.length);
+  while (ls.length < MAXIMO_DE_TIMES) ls.push([]);
+  return ls;
+}
 export const prazoDo = (modo: ModoDaLuta) => (modo === "assincrono" ? PRAZO_ASSINCRONO_MS : PRAZO_AO_VIVO_MS);
 export const DESAFIOS = colecao<Desafio>("desafios-de-luta");
 
 /** O resultado de cada luta (coleção protegida): base do anti-farm e, depois, dos torneios e do ranking. */
-export interface LutaNoHistorico { lados: [string[], string[]]; vencedor: 0 | 1 | null; motivo: string; lugar: string; em: number; valeu: boolean }
+export interface LutaNoHistorico { lados: string[][]; vencedor: number | null; motivo: string; lugar: string; em: number; valeu: boolean }
 export const HISTORICO = colecao<LutaNoHistorico>("historico-de-lutas");
 
 export const lutaDe = (u: string): LutaGuardada | null => LUTAS.todos().find(([, l]) => !l.fim && l.lutadores.some((x) => x.u === u))?.[1] ?? null;
@@ -101,7 +114,7 @@ function naoPodeLutar(u: string, cidade: string, voce: boolean): string | null {
 }
 
 /** O personagem como entra na luta (status de agora, vida do corpo). */
-function fichaDeLuta(u: string): Ficha1 {
+export function fichaDeLuta(u: string): Ficha1 {
   const f = FICHAS.pegar(u)!;
   const s = Object.fromEntries(statusDeCombate(u).map((v) => [v.chave, v.total])) as unknown as Ficha1["status"];
   const nivel = nivelDoPersonagem(u);
@@ -130,51 +143,113 @@ function fichaDeLuta(u: string): Ficha1 {
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 const CASA = (x: { col: number; lin: number }) => nomeDaCasa(x.col, x.lin);
 
-/** A imagem do mapa com os lutadores: barrinha de vida em cada um e, no grupo, o aro na cor do lado. A mesma vai à arena e ao painel. */
-async function desenharArena(guild: Guild | null, l: Luta): Promise<Buffer> {
+/** A cor de cada lutador: no grupo e no todos contra todos, a do lado (a mesma do cartaz); no 1 contra 1, a pessoal. */
+async function coresDaLuta(guild: Guild | null, l: Luta): Promise<Map<string, string>> {
+  const grupo = l.lutadores.length > 2 || l.formato === "todos";
+  const cores = new Map<string, string>();
+  for (const x of l.lutadores) cores.set(x.u, grupo ? CORES_DOS_LADOS[x.lado % CORES_DOS_LADOS.length]! : hex(guild ? await corDoUsuario(guild, x.u) : COR.combate));
+  return cores;
+}
+
+/**
+ * A ARENA em imagem (a mesma vai à mensagem pública e ao painel): o cabeçalho com a rodada e de quem é a vez, o mapa da luta com
+ * os tokens (barrinha de vida, selos das condições, aro dourado em quem joga, apagado quem saiu) e, embaixo, um cartão por
+ * lutador (vida, mana, PA, postura, condições). No fim, a tela do resultado (`desenharFim`).
+ */
+export async function desenharArena(guild: Guild | null, l: Luta): Promise<Buffer> {
+  if (l.fim) return desenharFim(guild, l);
   const onde = lugarDoCanal(l.lugar)!;
-  const grupo = l.lutadores.length > 2;
+  const cores = await coresDaLuta(guild, l);
+  const vez = new Set(faltamAgir(l).map((x) => x.u));
+  const time = (x: Lutador) => (l.lutadores.length > 2 && l.formato !== "todos" ? TIMES[x.lado]?.icone ?? null : null);
   const tokens: TokenNoMapa[] = [];
+  const cartoes: LutadorNaArena[] = [];
   for (const x of l.lutadores) {
-    if (x.vida <= 0 && l.fim) continue;
     const f = FICHAS.pegar(x.u);
-    tokens.push({
-      col: x.col, lin: x.lin, nome: x.nome, foto: f ? caminhoDaImagem(f.aparencia) : null, vida: x.vida / x.vidaMax,
-      cor: grupo ? CORES_DOS_LADOS[x.lado] : hex(guild ? await corDoUsuario(guild, x.u) : COR.combate),
+    const foto = f ? caminhoDaImagem(f.aparencia) : null;
+    const cor = cores.get(x.u)!;
+    const fora = x.vida <= 0 ? "caiu" as const : x.rendeu === "rendicao" ? "rendeu" as const : x.rendeu ? "prazo" as const : undefined;
+    tokens.push({ col: x.col, lin: x.lin, nome: x.nome, foto, vida: x.vida / x.vidaMax, cor, selos: selosDe(x), vez: vez.has(x.u), fora: !ativo(x) });
+    cartoes.push({
+      nome: x.nome, foto, cor, time: time(x), vida: x.vida, vidaMax: x.vidaMax, mana: x.mana, manaMax: x.manaMax, pa: x.pa, paMax: x.paMax,
+      vez: vez.has(x.u), ...(l.modo === "assincrono" ? { agiu: (l.agiram ?? []).includes(x.u) } : {}), ...(fora ? { fora } : {}),
+      postura: POSTURAS[x.postura], defendendo: x.defendendo, selos: selosDe(x),
     });
   }
   const hora = horaDeBrasilia();
-  return desenharMapa({ mapa: MAPAS[onde.lugar.slug]!, cidade: onde.cidade.nome, periodo: periodoDa(Number(hora.slice(0, 2))), hora, corNumero: COR.combate, tokens, tatico: true });
+  const quem = l.modo === "assincrono"
+    ? `faltam agir: ${faltamAgir(l).map((x) => x.nome.split(" ")[0]).join(", ")}`
+    : `vez de ${daVez(l).nome.split(" ")[0]}`;
+  return desenharMapa({
+    mapa: MAPAS[onde.lugar.slug]!, cidade: onde.cidade.nome, periodo: periodoDa(Number(hora.slice(0, 2))), hora, corNumero: COR.combate, tokens,
+    tatico: true, semLegenda: true,
+    titulo: {
+      emoji: "⚔️", texto: `Rodada ${l.rodada} ・ ${quem}`, sub: `${onde.lugar.titulo}, ${onde.cidade.nome}`,
+      chips: [
+        { emoji: l.modo === "assincrono" ? "rp:luta_assincrono" : "rp:luta_ao_vivo", texto: l.modo === "assincrono" ? "Assíncrona" : "Ao vivo" },
+        ...(l.morte ? [{ emoji: "rp:luta_ate_a_morte", texto: "Até a morte" }] : []),
+      ],
+    },
+    embaixo: (t, y) => cartoesDaLuta(t, y, cartoes),
+  });
 }
 
-const LADO = ["🔴", "🔵"] as const;
+/** 🏁 A tela do fim: quem venceu, o motivo, cada um com a vida final, o que aconteceu e as conquistas que ganhou ali. */
+async function desenharFim(guild: Guild | null, l: Luta): Promise<Buffer> {
+  const onde = lugarDoCanal(l.lugar)!;
+  const cores = await coresDaLuta(guild, l);
+  const fim = l.fim!;
+  const times = l.lutadores.length > 2 && l.formato !== "todos";
+  const venceram = fim.vencedor === null ? [] : l.lutadores.filter((x) => x.lado === fim.vencedor);
+  const morrem = !!l.morte && fim.motivo !== "equipe";
+  const conquista = (id: string) => CONQUISTAS_LISTA.find((c) => c.id === id);
+  // O que o fim gravou no histórico (depois de gravado, a própria luta já conta no anti-farm).
+  const valeu = HISTORICO.pegar(l.id)?.valeu ?? valeOPremio(l);
+  return desenharFimDaLuta(COR.combate, {
+    lugar: { emoji: onde.lugar.emoji, nome: onde.lugar.titulo }, cidade: onde.cidade.nome,
+    motivo: MOTIVOS_NA_TELA[fim.motivo], rodadas: l.rodada, morte: !!l.morte,
+    vencedor: fim.vencedor === null ? null : times ? `Time ${TIMES[fim.vencedor]?.nome ?? ""}` : venceram[0]!.nome,
+    lutadores: l.lutadores.map((x) => {
+      const f = FICHAS.pegar(x.u);
+      return {
+        nome: x.nome, foto: f ? caminhoDaImagem(f.aparencia) : null, cor: cores.get(x.u)!, time: times ? TIMES[x.lado]?.icone ?? null : null,
+        vida: x.vida, vidaMax: x.vidaMax, venceu: x.lado === fim.vencedor,
+        fim: x.vida <= 0 ? (morrem ? "morreu" as const : "caiu" as const) : x.rendeu === "rendicao" ? "rendeu" as const : x.rendeu ? "prazo" as const : null,
+        conquistas: valeu ? conquistasDaLuta(l, x).map(conquista).filter((c) => !!c).map((c) => ({ emoji: c!.emoji, nome: c!.nome })) : [],
+      };
+    }),
+  });
+}
 
-const MOTIVOS: Record<NonNullable<Luta["fim"]>["motivo"], string> = {
-  nocaute: "💫 nocaute", rendicao: "🏳️ rendição", prazo: "⌛ dois turnos perdidos", rodadas: "⏱️ fim das rodadas (vence quem tem mais vida)", equipe: "🛡️ encerrada pela equipe",
+/** O ícone do lado no texto: a hachimaki do time (no todos contra todos, ninguém tem time). */
+const iconeDoLado = (l: { formato?: FormatoDaLuta }, lado: number) => (l.formato === "todos" ? "" : `${TIMES[lado]?.icone ?? ""} `);
+
+const MOTIVOS_NA_TELA: Record<NonNullable<Luta["fim"]>["motivo"], { emoji: string; texto: string }> = {
+  nocaute: { emoji: "rp:cond_atordoado", texto: "Nocaute" }, rendicao: { emoji: "rp:luta_render", texto: "Rendição" }, prazo: { emoji: "⌛", texto: "Turnos perdidos" },
+  rodadas: { emoji: "⏱️", texto: "Fim das rodadas" }, equipe: { emoji: "🛡️", texto: "Encerrada pela equipe" },
 };
 
-/** A mensagem pública da arena. */
-function telaDaArena(l: Luta, png: Buffer): Payload {
-  const onde = lugarDoCanal(l.lugar)!;
+const MOTIVOS: Record<NonNullable<Luta["fim"]>["motivo"], string> = {
+  nocaute: "💫 nocaute", rendicao: "rp:luta_render rendição", prazo: "⌛ dois turnos perdidos", rodadas: "⏱️ fim das rodadas (vence quem tem mais vida)", equipe: "🛡️ encerrada pela equipe",
+};
+
+/** A mensagem pública da arena: a imagem (mapa + cartões, ou o resultado no fim), quem joga, o que aconteceu e os botões. */
+export function telaDaArena(l: Luta, png: Buffer): Payload {
   const anexo = new AttachmentBuilder(png, { name: "arena.webp" });
-  const grupo = l.lutadores.length > 2;
-  const linhas = l.lutadores.map((x) =>
-    `${grupo ? `${LADO[x.lado]} ` : ""}${x.vida <= 0 ? "💫 " : ""}**${x.nome}** (<@${x.u}>)${x.rendeu ? " ・ 🏳️ fora da luta" : ""} ・ 📍 ${CASA(x)}\n-# ❤️ ${barra(x.vida / x.vidaMax)} ${Math.ceil(x.vida)}/${x.vidaMax} ・ 💧 ${x.mana}/${x.manaMax} ・ ${POSTURAS[x.postura].emoji} ${POSTURAS[x.postura].nome}${x.defendendo ? " ・ 🛡️ defendendo" : ""}${iconesDe(x) ? ` ・ ${iconesDe(x)}` : ""}`);
   const vez = daVez(l);
   const venceram = l.fim && l.fim.vencedor !== null ? l.lutadores.filter((x) => x.lado === l.fim!.vencedor).map((x) => `**${x.nome}**`) : [];
   const estado = l.fim
-    ? `## 🏁 Fim da luta\n${l.fim.vencedor === null ? "🤝 **Empate**" : `🏆 ${venceram.join(" e ")} ${venceram.length > 1 ? "venceram" : "venceu"}`} por ${MOTIVOS[l.fim.motivo]}.`
+    ? `## 🏁 Fim da luta ・ ${l.fim.vencedor === null ? "🤝 empate" : `🏆 ${venceram.join(" e ")} ${venceram.length > 1 ? "venceram" : "venceu"}`}\n-# por ${MOTIVOS[l.fim.motivo]}`
     : l.modo === "assincrono"
-      ? `## ⚔️ Rodada ${l.rodada} ・ 🐢 assíncrona\n-# Faltam agir: ${faltamAgir(l).map((x) => `**${x.nome}**`).join(", ")} ・ ⏳ a rodada fecha <t:${Math.ceil(l.prazo / 1000)}:R> (ou quando todos agirem)`
-      : `## ⚔️ Rodada ${l.rodada} ・ vez de **${vez.nome}**\n-# ⏳ a vez acaba <t:${Math.ceil(l.prazo / 1000)}:R> ・ ${vez.pa} PA sobrando`;
+      ? `## ⚔️ Rodada ${l.rodada} ・ rp:luta_assincrono assíncrona\n-# Faltam agir: ${faltamAgir(l).map((x) => `<@${x.u}>`).join(" ")} ・ ⏳ a rodada fecha <t:${Math.ceil(l.prazo / 1000)}:R> (ou quando todos agirem)`
+      : `## ⚔️ Rodada ${l.rodada} ・ vez de **${vez.nome}**\n-# <@${vez.u}> ・ ⏳ a vez acaba <t:${Math.ceil(l.prazo / 1000)}:R> ・ rp:luta_pa ${vez.pa} PA sobrando`;
   return cartao(COR.combate, [
-    texto(`${estado}\n-# ${onde.lugar.emoji} ${onde.lugar.titulo}, ${onde.cidade.nome}`),
-    imagem("attachment://arena.webp", "A arena"),
-    texto(linhas.join("\n")),
+    texto(estado),
+    imagem("attachment://arena.webp", l.fim ? "O fim da luta" : "A arena"),
     texto(`### 📜 O que aconteceu\n${l.log.map((x) => `-# ${x}`).join("\n") || "-# A luta começou."}`),
     ...(l.fim ? [] : [linha(
       botao({ id: `cmb:j:${l.id}`, rotulo: "Jogar a minha vez", emoji: "🎮", estilo: ButtonStyle.Primary }),
-      botao({ id: `cmb:r:${l.id}`, rotulo: "Render-se", emoji: "🏳️" }),
+      botao({ id: `cmb:r:${l.id}`, rotulo: "Render-se", emoji: "rp:luta_render" }),
     )]),
   ], { anexos: [anexo], modulo: "combate" });
 }
@@ -195,7 +270,7 @@ const pips = (n: number, max: number) => `${"●".repeat(Math.max(0, n))}${"○"
  * as 3 primeiras fileiras têm as setas à esquerda (o 🔄 no meio atualiza) e as ações à direita; condição e menus embaixo.
  * `avancar`: as setas viram o 🏃 Avançar (2 casas por 1 PA).
  */
-function telaDoPainel(l: Luta, u: string, png: Buffer, avancar = false, recado: string | null = null): Payload {
+export function telaDoPainel(l: Luta, u: string, png: Buffer, avancar = false, recado: string | null = null): Payload {
   const eu = lutadorDe(l, u)!;
   const mapa = imagem("attachment://painel.webp", "A luta");
   const anexos = [new AttachmentBuilder(png, { name: "painel.webp" })];
@@ -212,11 +287,11 @@ function telaDoPainel(l: Luta, u: string, png: Buffer, avancar = false, recado: 
     return botao({ id: `cmb:m:${l.id}:${d}:${avancar ? 1 : 0}`, rotulo: "", emoji: s.emoji, estilo: d === "x" ? ButtonStyle.Primary : avancar ? ButtonStyle.Success : ButtonStyle.Secondary, desativado: d !== "x" && sem(1) });
   };
   const terceira = tem(eu, "desarmado")
-    ? botao({ id: `cmb:pg:${l.id}`, rotulo: "Pegar a arma · 1", emoji: "🤲", desativado: sem(1) })
-    : arma ? botao({ id: `cmb:w:${l.id}`, rotulo: `${itemPorId(eu.equip!.arma)!.nome} · ${paArma}`.slice(0, 40), emoji: "🗡️", estilo: ButtonStyle.Danger, desativado: sem(paArma) })
+    ? botao({ id: `cmb:pg:${l.id}`, rotulo: "Pegar a arma · 1", emoji: "rp:luta_pegar", desativado: sem(1) })
+    : arma ? botao({ id: `cmb:w:${l.id}`, rotulo: `${itemPorId(eu.equip!.arma)!.nome} · ${paArma}`.slice(0, 40), emoji: itemPorId(eu.equip!.arma)?.emoji ?? "🗡️", estilo: ButtonStyle.Danger, desativado: sem(paArma) })
     : null;
   const cabeca = minhaVez
-    ? `## 🎮 Sua vez ・ ⚡ ${pips(eu.pa, eu.paMax)} ${eu.pa} PA`
+    ? `## 🎮 Sua vez ・ rp:luta_pa ${pips(eu.pa, eu.paMax)} ${eu.pa} PA`
     : l.modo === "assincrono" ? "## ✅ Você já agiu nesta rodada" : `## ⏳ Vez de ${daVez(l).nome}`;
   const sub = minhaVez
     ? `-# 🎯 ${alvo ? `${alvo.nome} em ${CASA(alvo)}, a ${distancia(eu, alvo)} casa${distancia(eu, alvo) === 1 ? "" : "s"}${perto ? " (ao alcance do soco)" : ""}` : "ninguém de pé do outro lado"} ・ 🚶 1 PA a casa (difícil e água: 2)${avancar ? " ・ 🏃 **AVANÇAR LIGADO**: 2 casas por 1 PA" : ""}`
@@ -225,30 +300,30 @@ function telaDoPainel(l: Luta, u: string, png: Buffer, avancar = false, recado: 
     mapa,
     texto([
       recado, cabeca,
-      `❤️ ${barra(eu.vida / eu.vidaMax)} **${Math.ceil(eu.vida)}**/${eu.vidaMax} ・ 💧 ${eu.mana}/${eu.manaMax} ・ 📍 ${CASA(eu)} ・ ${POSTURAS[eu.postura].emoji} ${POSTURAS[eu.postura].nome}${iconesDe(eu) ? ` ・ ${iconesDe(eu)}` : ""}`,
+      `❤️ ${barra(eu.vida / eu.vidaMax)} **${Math.ceil(eu.vida)}**/${eu.vidaMax} ・ rp:luta_mana ${eu.mana}/${eu.manaMax} ・ 📍 ${CASA(eu)} ・ ${POSTURAS[eu.postura].emoji} ${POSTURAS[eu.postura].nome}${iconesDe(eu) ? ` ・ ${iconesDe(eu)}` : ""}`,
       sub,
     ].filter(Boolean).join("\n")),
     linha(seta("no"), seta("n"), seta("ne"),
-      botao({ id: `cmb:a:${l.id}`, rotulo: (perto ? `Socar ${primeiro(alvo!.nome)} · ${ATAQUE_BASICO.pa}` : `Atacar · ${ATAQUE_BASICO.pa}`).slice(0, 40), emoji: "👊", estilo: ButtonStyle.Danger, desativado: sem(ATAQUE_BASICO.pa) || !perto }),
+      botao({ id: `cmb:a:${l.id}`, rotulo: (perto ? `Socar ${primeiro(alvo!.nome)} · ${ATAQUE_BASICO.pa}` : `Atacar · ${ATAQUE_BASICO.pa}`).slice(0, 40), emoji: "rp:luta_socar", estilo: ButtonStyle.Danger, desativado: sem(ATAQUE_BASICO.pa) || !perto }),
       botao({ id: `cmb:d:${l.id}`, rotulo: `Defender · ${DEFENDER.pa}`, emoji: "🛡️", estilo: ButtonStyle.Primary, desativado: sem(DEFENDER.pa) || eu.defendendo })),
     linha(seta("o"), seta("x"), seta("l"),
       botao({ id: `cmb:t:${l.id}:${avancar ? 0 : 1}`, rotulo: avancar ? "Andar normal" : "Avançar", emoji: "🏃", estilo: avancar ? ButtonStyle.Success : ButtonStyle.Secondary, desativado: !minhaVez || eu.avancou }),
-      botao({ id: `cmb:f:${l.id}`, rotulo: "Passar a vez", emoji: "⏭️", desativado: !minhaVez })),
+      botao({ id: `cmb:f:${l.id}`, rotulo: "Passar a vez", emoji: "rp:luta_passar", desativado: !minhaVez })),
     linha(seta("so"), seta("s"), seta("se"),
       ...(terceira ? [terceira] : []),
-      botao({ id: `cmb:r:${l.id}`, rotulo: "Render-se", emoji: "🏳️" })),
+      botao({ id: `cmb:r:${l.id}`, rotulo: "Render-se", emoji: "rp:luta_render" })),
     ...(tem(eu, "derrubado") || tem(eu, "agarrado") ? [linha(
       ...(tem(eu, "derrubado") ? [botao({ id: `cmb:le:${l.id}`, rotulo: "Levantar · 1 PA", emoji: "⬆️", estilo: ButtonStyle.Success, desativado: sem(1) })] : []),
-      ...(tem(eu, "agarrado") ? [botao({ id: `cmb:so:${l.id}`, rotulo: "Soltar-se · 1 PA", emoji: "🤼", estilo: ButtonStyle.Success, desativado: sem(1) })] : []),
+      ...(tem(eu, "agarrado") ? [botao({ id: `cmb:so:${l.id}`, rotulo: "Soltar-se · 1 PA", emoji: "rp:tec_agarrao", estilo: ButtonStyle.Success, desativado: sem(1) })] : []),
     )] : []),
-    ...(minhaVez && eu.tecnicas?.length ? [menu(`cmb:tc:${l.id}`, "🥋 Usar uma técnica", eu.tecnicas.filter((x) => TECNICAS[x.id]).map((x) => {
+    ...(minhaVez && eu.tecnicas?.length ? [menu(`cmb:tc:${l.id}`, "Usar uma técnica", eu.tecnicas.filter((x) => TECNICAS[x.id]).map((x) => {
       const t = TECNICAS[x.id]!, pa = custoDaTecnica(eu, x.id);
       return {
         valor: x.id, rotulo: `${x.nome ?? t.nome} · ${pa} PA`.slice(0, 100), emoji: t.emoji,
         descricao: `${eu.pa < pa ? "🚫 falta PA ・ " : ""}${t.base ? `base ${t.base} ・ ` : ""}${t.efeito}`.slice(0, 100),
       };
     }))] : []),
-    ...(minhaVez && eu.feiticos?.length ? [menu(`cmb:fe:${l.id}`, "✨ Lançar um feitiço", eu.feiticos.map((f, n) => ({
+    ...(minhaVez && eu.feiticos?.length ? [menu(`cmb:fe:${l.id}`, "Lançar um feitiço", eu.feiticos.map((f, n) => ({
       valor: String(n), rotulo: `${f.nome} · ${paDo(f)} PA · ${manaDo(f, eu.afinidade)} mana`.slice(0, 100), emoji: FORMAS[f.forma].emoji,
       descricao: `${eu.pa < paDo(f) || eu.mana < manaDo(f, eu.afinidade) ? "🚫 falta PA ou mana ・ " : ""}${FORMAS[f.forma].nome} (${FORMAS[f.forma].como})`.slice(0, 100),
     })))] : []),
@@ -264,7 +339,8 @@ async function atualizarArena(guild: Guild, l: LutaGuardada, avisarVez: boolean,
   const canal = await guild.channels.fetch(l.canal).catch(() => null);
   if (!canal?.isSendable()) return;
   const msg = await canal.messages.fetch(l.mensagem).catch(() => null);
-  await msg?.edit(edicao(telaDaArena(l, png ?? await desenharArena(guild, l)))).catch((e) => console.error("Arena:", e));
+  // No fim, a imagem é a do resultado (o png do último lance é o do mapa).
+  await msg?.edit(edicao(telaDaArena(l, l.fim || !png ? await desenharArena(guild, l) : png))).catch((e) => console.error("Arena:", e));
   if (!avisarVez && !l.fim) return;
   // O aviso da vez anterior sai; um novo marca quem joga agora (a edição da arena não notifica ninguém).
   if (l.aviso) await canal.messages.delete(l.aviso).catch(() => {});
@@ -281,9 +357,11 @@ async function encerrar(guild: Guild, l: LutaGuardada, png?: Buffer): Promise<vo
     ferirAgora(x.u, (l.vidaAntes[x.u] ?? x.vidaMax) - x.vida, agora);
     if (x.gastos) gastarAgora(x.u, x.gastos * ESFORCO_POR_PA, agora);
   }
-  const lados: [string[], string[]] = [l.lutadores.filter((x) => x.lado === 0).map((x) => x.u), l.lutadores.filter((x) => x.lado === 1).map((x) => x.u)];
+  const lados = [...new Set(l.lutadores.map((x) => x.lado))].sort((a, b) => a - b).map((lado) => l.lutadores.filter((x) => x.lado === lado).map((x) => x.u));
+  // O vencedor no histórico é o índice em `lados` (o lado da luta pode pular números: o time Verde sem o Azul).
+  const vencedor = l.fim!.vencedor === null ? null : lados.findIndex((g) => g.includes(l.lutadores.find((x) => x.lado === l.fim!.vencedor)!.u));
   const valeu = valeOPremio(l, agora);
-  HISTORICO.gravar(l.id, { lados, vencedor: l.fim!.vencedor, motivo: l.fim!.motivo, lugar: l.lugar, em: agora, valeu });
+  HISTORICO.gravar(l.id, { lados, vencedor, motivo: l.fim!.motivo, lugar: l.lugar, em: agora, valeu });
   // ✨ Prática de magia: os feitiços que acertaram (só luta que vale).
   if (valeu) for (const x of l.lutadores) {
     if (x.acertosMagia) praticar(x.u, x.acertosMagia, agora);
@@ -331,7 +409,8 @@ export function conquistasDaLuta(l: Luta, x: Lutador): string[] {
     venceu && x.vidaMin === undefined ? "m_intocavel" : null,
     venceu && (x.vidaMin ?? x.vidaMax) < x.vidaMax * 0.2 ? "m_virada" : null,
     venceu && meus === 1 && deles >= 2 ? "m_exercito" : null,
-    venceu && meus === MAXIMO_POR_LADO && deles === MAXIMO_POR_LADO ? "m_equipe" : null,
+    // Trabalho em equipe: o 4 contra 4 de dois times.
+    venceu && new Set(l.lutadores.map((y) => y.lado)).size === 2 && meus === MAXIMO_POR_LADO && deles === MAXIMO_POR_LADO ? "m_equipe" : null,
     venceu && l.modo === "assincrono" ? "m_paciencia" : null,
     venceu && l.fim!.motivo === "nocaute" && l.rodada <= 2 ? "m_relampago" : null,
     x.golpesArma && Object.keys(x.usosTecnica ?? {}).length && Object.keys(x.acertosMagia ?? {}).length ? "m_arsenal" : null,
@@ -346,7 +425,7 @@ export function valeOPremio(l: Luta, agora = Date.now()): boolean {
   const hoje = new Date(agora - 3 * 3600 * 1000).toISOString().slice(0, 10); // dia de Brasília
   const doDia = HISTORICO.todos().filter(([, h]) => h.valeu && new Date(h.em - 3 * 3600 * 1000).toISOString().slice(0, 10) === hoje);
   // No grupo, conta cada par de lados opostos: nenhum par passa de 3 lutas com prêmio no dia.
-  for (const a of l.lutadores.filter((x) => x.lado === 0)) for (const b of l.lutadores.filter((x) => x.lado === 1)) {
+  for (const a of l.lutadores) for (const b of l.lutadores.filter((x) => x.lado > a.lado)) {
     const vezes = doDia.filter(([, h]) => h.lados.flat().includes(a.u) && h.lados.flat().includes(b.u)).length;
     if (vezes >= LUTAS_COM_PREMIO_POR_DIA) return false;
   }
@@ -376,11 +455,11 @@ export async function telaFichaDeLuta(u: string, cor: number): Promise<Payload |
     ...d,
     nome: `Ficha de luta de ${f.nome}`,
     sub: `nível ${fl.nivel} ・ a vida da luta é a do corpo ・ ${fl.paMax} PA por turno`,
-    chips: [{ emoji: "❤️", texto: `${Math.ceil(fl.vida)}/${fl.vidaMax}` }, { emoji: "💧", texto: `${fl.manaMax} mana` }, { emoji: "⚡", texto: `${fl.paMax} PA` }],
+    chips: [{ emoji: "❤️", texto: `${Math.ceil(fl.vida)}/${fl.vidaMax}` }, { emoji: "rp:luta_mana", texto: `${fl.manaMax} mana` }, { emoji: "rp:luta_pa", texto: `${fl.paMax} PA` }],
     arsenal: [
-      { emoji: "🗡️", titulo: "Equipamento", linhas: [`Arma: ${peca(e.arma)}`, `Secundária: ${peca(e.secundaria)}`, `Armadura: ${peca(e.armadura)}`, `${e.balas} balas ・ ${lic ? "com licença" : "sem licença"}`] },
-      { emoji: "🥋", titulo: "Artes marciais", linhas: [m.principal ? `Estilo: ${ESTILOS[m.principal].nome}` : "Sem estilo principal", `${tecs.length} técnica${tecs.length === 1 ? "" : "s"} ・ ${tecs.filter((x) => x.grau >= 2).length} dominada${tecs.filter((x) => x.grau >= 2).length === 1 ? "" : "s"}`, m.propria ? `Própria: ${m.propria.nome}` : "Própria: no nível 30"] },
-      { emoji: "📖", titulo: "Grimório", linhas: [`${fl.feiticos?.length ?? 0}/${tamanhoDoGrimorio(fl.nivel)} feitiços`, escolas.length ? escolas.map((x) => `${ESCOLAS_DE_MAGIA[x].nome} ${DEGRAUS[graus[x]!].nome}`).join(", ") : "Nenhuma escola estudada", fl.afinidade ? `Afinidade: ${ELEMENTOS[fl.afinidade].nome}` : temDom(u) ? "Dom: escolha a afinidade" : "Sem dom"] },
+      { emoji: (e.arma && itemPorId(e.arma)?.emoji) || "rp:eqp_katana", titulo: "Equipamento", linhas: [`Arma: ${peca(e.arma)}`, `Secundária: ${peca(e.secundaria)}`, `Armadura: ${peca(e.armadura)}`, `${e.balas} balas ・ ${lic ? "com licença" : "sem licença"}`] },
+      { emoji: m.principal ? ESTILOS[m.principal].emoji : "rp:estilo_karate", titulo: "Artes marciais", linhas: [m.principal ? `Estilo: ${ESTILOS[m.principal].nome}` : "Sem estilo principal", `${tecs.length} técnica${tecs.length === 1 ? "" : "s"} ・ ${tecs.filter((x) => x.grau >= 2).length} dominada${tecs.filter((x) => x.grau >= 2).length === 1 ? "" : "s"}`, m.propria ? `Própria: ${m.propria.nome}` : "Própria: no nível 30"] },
+      { emoji: "rp:mag_escola_ataque", titulo: "Grimório", linhas: [`${fl.feiticos?.length ?? 0}/${tamanhoDoGrimorio(fl.nivel)} feitiços`, escolas.length ? escolas.map((x) => `${ESCOLAS_DE_MAGIA[x].nome} ${DEGRAUS[graus[x]!].nome}`).join(", ") : "Nenhuma escola estudada", fl.afinidade ? `Afinidade: ${ELEMENTOS[fl.afinidade].nome}` : temDom(u) ? "Dom: escolha a afinidade" : "Sem dom"] },
       { emoji: "🏆", titulo: "Lutas", linhas: [`${minhas.length} luta${minhas.length === 1 ? "" : "s"} ・ ${vitorias} vitória${vitorias === 1 ? "" : "s"}`, aberta ? "Numa luta agora!" : "Nenhuma luta aberta", "Prêmio: missões e conquistas"] },
     ],
   });
@@ -389,11 +468,11 @@ export async function telaFichaDeLuta(u: string, cor: number): Promise<Payload |
     texto(aberta ? "🥊 **Você está numa luta agora**: o painel abre no botão." : "-# ⚔️ Para desafiar alguém: `/combate usuario` num lugar de RP com mapa (escolas e hotel são zonas seguras)."),
     ...(aberta ? [linha(botao({ id: `cmb:j:${aberta.id}`, rotulo: "Abrir o painel da luta", emoji: "🎮", estilo: ButtonStyle.Primary }))] : []),
     linha(
-      botao({ id: "eqp:v", rotulo: "Equipamento", emoji: "🗡️" }),
-      botao({ id: "art:v", rotulo: "Artes marciais", emoji: "🥋" }),
-      botao({ id: "mag:g", rotulo: "Grimório", emoji: "📖" }),
-      botao({ id: "mag:a", rotulo: "Aprender magia", emoji: "🔮" }),
-      botao({ id: "art:en", rotulo: "Ensinar", emoji: "🧑‍🏫" }),
+      botao({ id: "eqp:v", rotulo: "Equipamento", emoji: "rp:eqp_katana" }),
+      botao({ id: "art:v", rotulo: "Artes marciais", emoji: "rp:estilo_karate" }),
+      botao({ id: "mag:g", rotulo: "Grimório", emoji: "rp:mag_escola_ataque" }),
+      botao({ id: "mag:a", rotulo: "Aprender magia", emoji: "rp:mag_mestre" }),
+      botao({ id: "art:en", rotulo: "Ensinar", emoji: "rp:mag_professor" }),
     ),
     linha(botaoDoPerfil(u)),
   ], { anexos: [new AttachmentBuilder(png, { name: "ficha-de-luta.webp" })], efemera: true, modulo: "combate" });
@@ -426,10 +505,16 @@ export async function abrirCombate(i: ChatInputCommandInteraction<"cached">): Pr
   if (msg) DESAFIOS.gravar(id, { ...d, mensagem: msg.id });
 }
 
-/** O cartão do desafio: o CARTAZ (os dois lados com os retratos, até 4, VS) e os botões em 3 fileiras por papel. */
-async function cartaoDoDesafio(id: string, d: Desafio): Promise<Payload> {
+/**
+ * O cartão do desafio: o CARTAZ (times com a hachimaki da cor, ou um cartão por pessoa no todos contra todos) e os botões por
+ * papel: responder (quem foi desafiado), entrar/sair (quem está na cidade) e os ajustes de quem desafiou (formato, modo, até a
+ * morte, cancelar).
+ */
+export async function cartaoDoDesafio(id: string, d: Desafio): Promise<Payload> {
   const onde = lugarDoCanal(d.lugar);
-  const [a, b] = ladosDo(d);
+  const lados = ladosDo(d);
+  const formato = d.formato ?? "times";
+  const total = lados.flat().length;
   const modo = d.modo ?? "vivo";
   const pessoa = (x: string) => {
     const f = FICHAS.pegar(x);
@@ -438,29 +523,41 @@ async function cartaoDoDesafio(id: string, d: Desafio): Promise<Payload> {
   const png = await desenharDesafio(COR.combate, {
     lugar: { emoji: onde?.lugar.emoji ?? "⚔️", nome: onde?.lugar.titulo ?? "Lugar" }, cidade: onde?.cidade.nome ?? "",
     modo: modo === "assincrono" ? `Assíncrona ・ ${PRAZO_ASSINCRONO_MS / 3_600_000} h por rodada` : `Ao vivo ・ ${PRAZO_AO_VIVO_MS / 1000} s por vez`,
-    lados: [a.map(pessoa), b.map(pessoa)], maximo: MAXIMO_POR_LADO, morte: !!d.morte,
+    assincrona: modo === "assincrono", formato,
+    lados: lados.map((g) => g.map(pessoa)), maximo: MAXIMO_POR_LADO, maximoNaLuta: MAXIMO_NA_LUTA, morte: !!d.morte,
   });
   const nome = (x: string) => FICHAS.pegar(x)?.nome.split(" ")[0] ?? "?";
+  const cheia = total >= MAXIMO_NA_LUTA;
+  const quem = formato === "todos"
+    ? lados.flat().map((x) => `<@${x}>`).join(" ・ ")
+    : lados.map((g, k) => (g.length ? `${TIMES[k]!.icone} ${g.map((x) => `<@${x}>`).join(" ")}` : "")).filter(Boolean).join(" ・ ");
   return cartao(COR.combate, [
-    texto(`## ⚔️ ${nome(d.de)} desafiou ${nome(d.para)}!
-${LADO[0]} ${a.map((x) => `<@${x}>`).join(" ")} ・ ${LADO[1]} ${b.map((x) => `<@${x}>`).join(" ")}`),
+    texto(`## ⚔️ ${nome(d.de)} desafiou ${nome(d.para)}${formato === "todos" ? " para um todos contra todos" : ""}!\n${quem}`),
     imagem("attachment://desafio.webp", "O desafio"),
-    texto(`-# ${modo === "assincrono" ? "🐢 **Assíncrona**: todos agem na mesma rodada, cada um na sua hora" : "⚡ **Ao vivo**: um de cada vez, com prazo curto"} ・ quem está na cidade entra num lado ・ perder = nocaute (💫 inconsciente até se curar)${d.morte ? "" : ", nunca morte"} ・ a vida da luta é a do corpo
+    texto(`-# ${modo === "assincrono" ? "rp:luta_assincrono **Assíncrona**: todos agem na mesma rodada, cada um na sua hora" : "rp:luta_ao_vivo **Ao vivo**: um de cada vez, com prazo curto"} ・ ${formato === "todos" ? `cada um por si, até ${MAXIMO_NA_LUTA}` : `até ${MAXIMO_DE_TIMES} times de ${MAXIMO_POR_LADO} (${MAXIMO_NA_LUTA} na luta)`} ・ quem está na cidade entra ・ perder = nocaute (💫 inconsciente até se curar)${d.morte ? "" : ", nunca morte"} ・ a vida da luta é a do corpo
 -# ⏳ Responda <t:${Math.ceil(d.ate / 1000)}:R> ・ recusar é sempre livre`),
-    ...(d.morte ? [aviso("aviso", `☠️ **ATÉ A MORTE**: quem cair (vida 0) MORRE. O personagem vira NPC na árvore e a ficha some (o que foi pago com Onyra fica na conta). Rendição não mata. Todos dizem sim aqui; o Aceitar vale como o sim de <@${d.para}>.`)] : []),
+    ...(d.morte ? [aviso("aviso", `rp:luta_ate_a_morte **ATÉ A MORTE**: quem cair (vida 0) MORRE. O personagem vira NPC na árvore e a ficha some (o que foi pago com Onyra fica na conta). Rendição não mata. Todos dizem sim aqui; o Aceitar vale como o sim de <@${d.para}>.`)] : []),
     linha(
       botao({ id: `cmb:aceitar:${id}`, rotulo: `Aceitar (${nome(d.para)})`.slice(0, 40), emoji: "⚔️", estilo: ButtonStyle.Success }),
       botao({ id: `cmb:recusar:${id}`, rotulo: "Recusar", emoji: "🙅", estilo: ButtonStyle.Danger }),
-      ...(d.morte ? [botao({ id: `cmb:sim:${id}`, rotulo: "Aceito até a morte", emoji: "☠️", estilo: ButtonStyle.Danger })] : []),
+      ...(d.morte ? [botao({ id: `cmb:sim:${id}`, rotulo: "Aceito até a morte", emoji: "rp:luta_ate_a_morte", estilo: ButtonStyle.Danger })] : []),
     ),
+    formato === "todos"
+      ? linha(
+        botao({ id: `cmb:entrar:${id}:x`, rotulo: cheia ? `Luta cheia (${MAXIMO_NA_LUTA})` : "Entrar na luta", emoji: "⚔️", estilo: ButtonStyle.Primary, desativado: cheia }),
+        botao({ id: `cmb:sair:${id}`, rotulo: "Sair", emoji: "🚪" }),
+      )
+      : linha(
+        ...TIMES.map((t, k) => botao({
+          id: `cmb:entrar:${id}:${k}`, rotulo: `${t.nome} ${lados[k]!.length}/${MAXIMO_POR_LADO}`, emoji: t.icone, estilo: ButtonStyle.Secondary,
+          desativado: cheia || lados[k]!.length >= MAXIMO_POR_LADO,
+        })),
+        botao({ id: `cmb:sair:${id}`, rotulo: "Sair", emoji: "🚪" }),
+      ),
     linha(
-      botao({ id: `cmb:entrar:${id}:0`, rotulo: `Lutar com ${nome(d.de)}`.slice(0, 40), emoji: LADO[0], estilo: ButtonStyle.Primary, desativado: a.length >= MAXIMO_POR_LADO }),
-      botao({ id: `cmb:entrar:${id}:1`, rotulo: `Lutar com ${nome(d.para)}`.slice(0, 40), emoji: LADO[1], estilo: ButtonStyle.Primary, desativado: b.length >= MAXIMO_POR_LADO }),
-      botao({ id: `cmb:sair:${id}`, rotulo: "Sair", emoji: "🚪" }),
-    ),
-    linha(
-      botao({ id: `cmb:modo:${id}`, rotulo: modo === "assincrono" ? "Mudar para ao vivo" : "Mudar para assíncrona", emoji: modo === "assincrono" ? "⚡" : "🐢" }),
-      botao({ id: `cmb:morte:${id}`, rotulo: d.morte ? "Tirar o até a morte" : "Até a morte", emoji: "☠️" }),
+      botao({ id: `cmb:formato:${id}`, rotulo: formato === "todos" ? "Mudar para times" : "Todos contra todos", emoji: formato === "todos" ? "rp:luta_time_azul" : "⚔️" }),
+      botao({ id: `cmb:modo:${id}`, rotulo: modo === "assincrono" ? "Mudar para ao vivo" : "Mudar para assíncrona", emoji: modo === "assincrono" ? "rp:luta_ao_vivo" : "rp:luta_assincrono" }),
+      botao({ id: `cmb:morte:${id}`, rotulo: d.morte ? "Tirar o até a morte" : "Até a morte", emoji: "rp:luta_ate_a_morte" }),
       botao({ id: `cmb:cancelar:${id}`, rotulo: "Cancelar", emoji: "✖️" }),
     ),
     texto(`-# 🔧 A última fileira é de quem desafiou (${nome(d.de)}).`),
@@ -475,14 +572,31 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
   const u = i.user.id;
   const nega = (frase: string) => i.reply(cartao("aviso", [aviso("bloqueio", frase)], { efemera: true }));
 
-  // ---- Desafio: entrar num lado, sair e o modo (o cartão se redesenha) ----
-  if (acao === "entrar" || acao === "sair" || acao === "modo" || acao === "morte" || acao === "sim") {
+  // ---- Desafio: entrar num time, sair, o formato e o modo (o cartão se redesenha) ----
+  if (acao === "entrar" || acao === "sair" || acao === "modo" || acao === "morte" || acao === "sim" || acao === "formato") {
     const d = DESAFIOS.pegar(id!);
     if (!d) return void (await nega("Esse desafio já foi respondido ou expirou.")), true;
-    const lados = ladosDo(d).map((x) => [...x]) as [string[], string[]];
+    let lados = ladosDo(d);
+    const formato = d.formato ?? "times";
     if (acao === "modo") {
       if (u !== d.de) return void (await nega("Só quem desafiou escolhe o modo.")), true;
       d.modo = d.modo === "assincrono" ? "vivo" : "assincrono";
+    } else if (acao === "formato") {
+      if (u !== d.de) return void (await nega("Só quem desafiou escolhe o formato.")), true;
+      if (formato === "times") {
+        // Cada um vira o seu lado (quem desafiou e quem foi desafiado primeiro).
+        lados = [d.de, d.para, ...lados.flat().filter((x) => x !== d.de && x !== d.para)].map((x) => [x]);
+        d.formato = "todos";
+      } else {
+        // De volta aos times: quem desafiou no Vermelho, quem foi desafiado no Azul, os outros alternando entre os dois.
+        const outros = lados.flat().filter((x) => x !== d.de && x !== d.para);
+        lados = [[d.de], [d.para], [], []];
+        for (const [k, x] of outros.entries()) {
+          const t = [k % 2, 0, 1, 2, 3].find((n) => lados[n]!.length < MAXIMO_POR_LADO)!;
+          lados[t]!.push(x);
+        }
+        d.formato = "times";
+      }
     } else if (acao === "morte") {
       if (u !== d.de) return void (await nega("Só quem desafiou liga ou tira o até a morte.")), true;
       d.morte = !d.morte;
@@ -492,18 +606,23 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
       if (!lados.flat().includes(u)) return void (await nega("Você não está nesse desafio.")), true;
       d.simMorte = [...new Set([...(d.simMorte ?? []), u])];
     } else if (acao === "sair") {
-      if (u === d.de || u === d.para) return void (await nega("Quem lidera um lado cancela ou recusa o desafio.")), true;
+      if (u === d.de || u === d.para) return void (await nega("Quem desafiou cancela; quem foi desafiado recusa.")), true;
       if (!lados.flat().includes(u)) return void (await nega("Você não está nesse desafio.")), true;
-      for (const x of lados) x.splice(x.indexOf(u), x.includes(u) ? 1 : 0);
+      lados = lados.map((g) => g.filter((x) => x !== u));
+      if (formato === "todos") lados = lados.filter((g) => g.length);
+      d.simMorte = (d.simMorte ?? []).filter((x) => x !== u);
     } else {
-      const lado = a1 === "1" ? 1 : 0;
-      if (lados.flat().includes(u)) return void (await nega("Você já está nesse desafio (🚪 Sair para trocar de lado).")), true;
-      if (lados[lado].length >= MAXIMO_POR_LADO) return void (await nega(`Esse lado já tem ${MAXIMO_POR_LADO}.`)), true;
+      if (lados.flat().includes(u)) return void (await nega("Você já está nesse desafio (🚪 Sair para trocar de time).")), true;
+      if (lados.flat().length >= MAXIMO_NA_LUTA) return void (await nega(`A luta já tem ${MAXIMO_NA_LUTA}.`)), true;
+      const time = formato === "todos" ? -1 : Number(a1);
+      if (formato === "times" && !(time >= 0 && time < MAXIMO_DE_TIMES)) return void (await nega("Escolha um time.")), true;
+      if (time >= 0 && lados[time]!.length >= MAXIMO_POR_LADO) return void (await nega(`Esse time já tem ${MAXIMO_POR_LADO}.`)), true;
       if (desafioDe(u)) return void (await nega("Você já está em outro desafio.")), true;
       const onde = lugarDoCanal(d.lugar);
       const nao = onde ? naoPodeLutar(u, onde.cidade.chave, true) : "Esse lugar não tem mais mapa.";
       if (nao) return void (await nega(nao)), true;
-      lados[lado].push(u);
+      if (time >= 0) lados[time]!.push(u);
+      else lados.push([u]);
     }
     const novo: Desafio = { ...d, lados };
     DESAFIOS.gravar(id!, novo);
@@ -524,20 +643,22 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
     }
     const onde = lugarDoCanal(d.lugar);
     const m = onde ? MAPAS[onde.lugar.slug] : undefined;
-    const ids = ladosDo(d);
+    // Só os lados com gente (o time Verde vazio não entra); no todos contra todos, cada um é o seu.
+    const ids = ladosDo(d).filter((g) => g.length);
     // ☠️ Até a morte: o "Aceitar" vale como o sim de quem foi desafiado; os outros precisam ter dito sim no cartão.
     const faltaSim = d.morte ? ids.flat().filter((x) => x !== u && !(d.simMorte ?? []).includes(x)) : [];
     if (faltaSim.length) return void (await nega(`☠️ Até a morte: falta o sim de ${faltaSim.map((x) => `<@${x}>`).join(", ")}.`)), true;
     const problema = !onde || !m ? "Esse lugar não tem mais mapa." : ids.flat().map((x) => naoPodeLutar(x, onde.cidade.chave, x === u)).find(Boolean) ?? null;
     if (problema) return void (await nega(problema)), true;
     const guardada = POSICOES.pegar(d.de);
-    const pos = posicoesDoGrupo(m!, DISTANCIA_INICIAL, guardada?.chave === d.lugar ? guardada : null, [ids[0].length, ids[1].length]);
+    if (ids.length < 2) return void (await nega("A luta precisa de pelo menos dois lados.")), true;
+    const pos = posicoesDoGrupo(m!, DISTANCIA_INICIAL, guardada?.chave === d.lugar ? guardada : null, ids.map((g) => g.length));
     if (!pos) return void (await nega("Não achei espaço livre no mapa para a luta.")), true;
     await i.deferUpdate();
     const agora = Date.now();
     const modo = d.modo ?? "vivo";
-    const lados: [Ficha1[], Ficha1[]] = [ids[0].map(fichaDeLuta), ids[1].map(fichaDeLuta)];
-    const luta = comecarLuta({ id: id!, canal: d.canal, lugar: d.lugar, modo, ...(d.morte ? { morte: true } : {}) }, lados, pos, d20, agora, prazoDo(modo));
+    const lados: Ficha1[][] = ids.map((g) => g.map(fichaDeLuta));
+    const luta = comecarLuta({ id: id!, canal: d.canal, lugar: d.lugar, modo, formato: d.formato ?? "times", ...(d.morte ? { morte: true } : {}) }, lados, pos, d20, agora, prazoDo(modo));
     const l: LutaGuardada = { ...luta, mensagem: i.message.id, vidaAntes: Object.fromEntries(lados.flat().map((x) => [x.u, x.vida])) };
     DESAFIOS.apagar(id!);
     LUTAS.gravar(l.id, l);
@@ -560,7 +681,7 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
     await mostrar(cartao(COR.combate, [
       aviso("aviso", l.lutadores.length > 2 ? "Render-se é sair da luta agora (sem nocaute: a vida fica como está); o seu lado segue sem você." : "Render-se é perder a luta agora (sem nocaute: a vida fica como está)."),
       linha(
-        botao({ id: `cmb:rr:${l.id}`, rotulo: "Sim, me rendo", emoji: "🏳️", estilo: ButtonStyle.Danger }),
+        botao({ id: `cmb:rr:${l.id}`, rotulo: "Sim, me rendo", emoji: "rp:luta_render", estilo: ButtonStyle.Danger }),
         botao({ id: `cmb:j:${l.id}`, rotulo: "Voltar ao painel", emoji: "↩️" }),
       ),
     ], { efemera: true, modulo: "combate" }));
@@ -628,9 +749,9 @@ export async function rotinaDasLutas(guild: Guild): Promise<void> {
   for (const v of aulasVencidas(agora)) {
     const canal = await guild.channels.fetch(v.aula.canal).catch(() => null);
     const msg = canal?.isSendable() && v.aula.mensagem ? await canal.messages.fetch(v.aula.mensagem).catch(() => null) : null;
-    await msg?.edit(edicao(cartao(COR.combate, [texto(v.devolveu
-      ? `⌛ A aula de <@${v.aula.professor}> para <@${v.aula.aluno}> não terminou em 2 h: o dinheiro voltou para a conta do aluno.`
-      : `⌛ O convite de aula de <@${v.aula.professor}> para <@${v.aula.aluno}> expirou.`)], { modulo: "combate" }))).catch(() => {});
+    await msg?.edit(edicao(await cartaoDaAula(v.id, v.aula, v.devolveu ? "devolvida" : "expirou", v.devolveu
+      ? "A aula não terminou em 2 h: o dinheiro voltou para a conta de quem ia aprender."
+      : "O convite expirou sem resposta."))).catch(() => {});
   }
   for (const [, l] of LUTAS.todos()) {
     if (l.fim) { await encerrar(guild, l); continue; }

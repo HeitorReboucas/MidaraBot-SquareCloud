@@ -113,6 +113,7 @@ Cada um tem o porquê. O dono aprova, muda ou derruba na entrevista.
 | 02/12/2026 | **Aprovadas as regras do combate (etapa 5)**, com as regras de ensino (§4.5) e todas as propostas de `regras-do-combate.md`; começa a implementação. | Dono: "Aprovo, implemente". | Tudo do combate. |
 | 02/12/2026 | **Preços do equipamento** (antes do +25%): faca 400, bastão 480, bō 800, bokken 960, katana 12.000, katana lendária 40.000, soco inglês 600, pistola 6.000, espingarda 9.600, escudo de choque 1.600, amuleto 2.400, jaqueta 1.200, colete 4.800, proteção de luta 1.600, munição 160 (caixa de 10). | Dono: "Aprovados". | Equipamento, economia. |
 | 02/12/2026 | **Prêmio das lutas: só missões e conquistas** (nada de dinheiro, XP ou ranking; conquistas como "Por um fio": vencer com 1 de vida). | Dono. | Lutas e recompensas. |
+| 02/12/2026 | **Times de até 4 cores ou todos contra todos, até 8 na luta** (substitui o "grupo até 4 contra 4"): em times, até 4 times de até 4; no todos contra todos, cada um é um lado. Quem desafiou escolhe o formato no cartão. Fim das rodadas: vence o lado com mais % de vida (empate se a diferença para o 2º for < 5%). "Trabalho em equipe" segue sendo o 4 contra 4 de dois times; afinidade de lutar junto só entre quem está no mesmo time. | Pedido na sessão de 02/12/2026: "ter times limitados nas lutas não é a melhor das ideias, tipo se quiserem fazer um todos vs todos". | Desafio, motor (`lado` é número), anti-farm (todo par de lados diferentes). |
 
 ## §E. Especificação aprovada (o que já está desenhado)
 

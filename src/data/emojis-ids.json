@@ -2056,5 +2056,314 @@
   },
   "rp_roll_premium": {
     "id": "1577650296425807882"
+  },
+  "rp_cond_acelerado": {
+    "id": "1577680677795667968"
+  },
+  "rp_cond_agarrado": {
+    "id": "1577680706073665656"
+  },
+  "rp_cond_amedrontado": {
+    "id": "1577680733647011842"
+  },
+  "rp_cond_atordoado": {
+    "id": "1577680771035037826"
+  },
+  "rp_cond_cego": {
+    "id": "1577680798616785000"
+  },
+  "rp_cond_confuso": {
+    "id": "1577680826143875264"
+  },
+  "rp_cond_congelado": {
+    "id": "1577680853725872231"
+  },
+  "rp_cond_derrubado": {
+    "id": "1577680882981142678"
+  },
+  "rp_cond_desarmado": {
+    "id": "1577680910579400836"
+  },
+  "rp_cond_eletrizado": {
+    "id": "1577680938232717383"
+  },
+  "rp_cond_eletrocarregado": {
+    "id": "1577680966015524884"
+  },
+  "rp_cond_encantado": {
+    "id": "1577680993945518141"
+  },
+  "rp_cond_enraizado": {
+    "id": "1577681021615345724"
+  },
+  "rp_cond_envenenado": {
+    "id": "1577681049016602694"
+  },
+  "rp_cond_exausto": {
+    "id": "1577681076112064727"
+  },
+  "rp_cond_focado": {
+    "id": "1577681104423362580"
+  },
+  "rp_cond_fortalecido": {
+    "id": "1577681132890226879"
+  },
+  "rp_cond_fraco": {
+    "id": "1577681160430157875"
+  },
+  "rp_cond_inspirado": {
+    "id": "1577681188502634626"
+  },
+  "rp_cond_lento": {
+    "id": "1577681216151232514"
+  },
+  "rp_cond_marcado": {
+    "id": "1577681244135759872"
+  },
+  "rp_cond_molhado": {
+    "id": "1577681271524561002"
+  },
+  "rp_cond_oculto": {
+    "id": "1577681299475533834"
+  },
+  "rp_cond_protegido": {
+    "id": "1577681337974915233"
+  },
+  "rp_cond_queimando": {
+    "id": "1577681365317722154"
+  },
+  "rp_cond_regenerando": {
+    "id": "1577681393390067905"
+  },
+  "rp_cond_sangrando": {
+    "id": "1577681421798084758"
+  },
+  "rp_cond_silenciado": {
+    "id": "1577681450671808684"
+  },
+  "rp_cond_supercondutor": {
+    "id": "1577681478635225118"
+  },
+  "rp_elem_agua": {
+    "id": "1577681505877229601"
+  },
+  "rp_elem_fogo": {
+    "id": "1577681534369144943"
+  },
+  "rp_elem_gelo": {
+    "id": "1577681563066437742"
+  },
+  "rp_elem_luz": {
+    "id": "1577681591809998959"
+  },
+  "rp_elem_natureza": {
+    "id": "1577681619479953488"
+  },
+  "rp_elem_raio": {
+    "id": "1577681647120154686"
+  },
+  "rp_elem_sombra": {
+    "id": "1577681674685251656"
+  },
+  "rp_elem_terra": {
+    "id": "1577681702376054904"
+  },
+  "rp_elem_vento": {
+    "id": "1577681730620366921"
+  },
+  "rp_eqp_amuleto_do_templo": {
+    "id": "1577681758563082260"
+  },
+  "rp_eqp_bastao_de_beisebol": {
+    "id": "1577681786471972965"
+  },
+  "rp_eqp_bo": {
+    "id": "1577681813961441391"
+  },
+  "rp_eqp_bokken": {
+    "id": "1577681845774983300"
+  },
+  "rp_eqp_colete_balistico": {
+    "id": "1577681873721888859"
+  },
+  "rp_eqp_escudo_de_choque": {
+    "id": "1577681910841475142"
+  },
+  "rp_eqp_espingarda": {
+    "id": "1577681938666360963"
+  },
+  "rp_eqp_faca_tatica": {
+    "id": "1577681966302629898"
+  },
+  "rp_eqp_jaqueta_reforcada": {
+    "id": "1577681994026844181"
+  },
+  "rp_eqp_katana": {
+    "id": "1577682021608718387"
+  },
+  "rp_eqp_katana_lendaria": {
+    "id": "1577682050079658004"
+  },
+  "rp_eqp_pistola": {
+    "id": "1577682078068244612"
+  },
+  "rp_eqp_protecao_de_luta": {
+    "id": "1577682105796796508"
+  },
+  "rp_eqp_soco_ingles": {
+    "id": "1577682133864943767"
+  },
+  "rp_estilo_boxe": {
+    "id": "1577682161665056848"
+  },
+  "rp_estilo_jiu_jitsu": {
+    "id": "1577682189640802528"
+  },
+  "rp_estilo_judo": {
+    "id": "1577682217705017567"
+  },
+  "rp_estilo_karate": {
+    "id": "1577682245580226560"
+  },
+  "rp_estilo_kickboxing": {
+    "id": "1577682273170489414"
+  },
+  "rp_estilo_mma": {
+    "id": "1577682300714483853"
+  },
+  "rp_estilo_muay_thai": {
+    "id": "1577682328266997841"
+  },
+  "rp_estilo_sambo": {
+    "id": "1577682355789897889"
+  },
+  "rp_estilo_taekwondo": {
+    "id": "1577682383648333915"
+  },
+  "rp_estilo_wrestling": {
+    "id": "1577682411498504202"
+  },
+  "rp_luta_ao_vivo": {
+    "id": "1577682438983909458"
+  },
+  "rp_luta_assincrono": {
+    "id": "1577682466829897818"
+  },
+  "rp_luta_ate_a_morte": {
+    "id": "1577682494482817186"
+  },
+  "rp_luta_mana": {
+    "id": "1577682522249367552"
+  },
+  "rp_luta_pa": {
+    "id": "1577682550036500481"
+  },
+  "rp_luta_passar": {
+    "id": "1577682578238869654"
+  },
+  "rp_luta_pegar": {
+    "id": "1577682606080925736"
+  },
+  "rp_luta_render": {
+    "id": "1577682634472165557"
+  },
+  "rp_luta_socar": {
+    "id": "1577682662011965621"
+  },
+  "rp_luta_time_amarelo": {
+    "id": "1577682690101215272"
+  },
+  "rp_luta_time_azul": {
+    "id": "1577682718500847616"
+  },
+  "rp_luta_time_verde": {
+    "id": "1577682746367807649"
+  },
+  "rp_luta_time_vermelho": {
+    "id": "1577682774762987582"
+  },
+  "rp_mag_efeito_empurrar": {
+    "id": "1577682803514937377"
+  },
+  "rp_mag_efeito_marca": {
+    "id": "1577682831864496213"
+  },
+  "rp_mag_escola_ataque": {
+    "id": "1577682860087972021"
+  },
+  "rp_mag_escola_controle": {
+    "id": "1577682888114180158"
+  },
+  "rp_mag_escola_cura": {
+    "id": "1577682915817562114"
+  },
+  "rp_mag_escola_ilusao": {
+    "id": "1577682943512682548"
+  },
+  "rp_mag_escola_protecao": {
+    "id": "1577682971488559174"
+  },
+  "rp_mag_forma_area": {
+    "id": "1577682999011450900"
+  },
+  "rp_mag_forma_arma": {
+    "id": "1577683027340042282"
+  },
+  "rp_mag_forma_projetil": {
+    "id": "1577683055152464073"
+  },
+  "rp_mag_forma_raio": {
+    "id": "1577683082713235627"
+  },
+  "rp_mag_forma_si": {
+    "id": "1577683110592774337"
+  },
+  "rp_mag_forma_toque": {
+    "id": "1577683138052755576"
+  },
+  "rp_mag_mestre": {
+    "id": "1577683165437366323"
+  },
+  "rp_mag_mod_area_maior": {
+    "id": "1577683193056854127"
+  },
+  "rp_mag_mod_duradouro": {
+    "id": "1577683220621693060"
+  },
+  "rp_mag_mod_forte": {
+    "id": "1577683248291782797"
+  },
+  "rp_mag_mod_longe": {
+    "id": "1577683275672199289"
+  },
+  "rp_mag_mod_rapido": {
+    "id": "1577683303648202895"
+  },
+  "rp_mag_mod_sem_escola": {
+    "id": "1577683331393265804"
+  },
+  "rp_mag_professor": {
+    "id": "1577683358807490594"
+  },
+  "rp_tec_agarrao": {
+    "id": "1577683386695294996"
+  },
+  "rp_tec_chute": {
+    "id": "1577683414684008568"
+  },
+  "rp_tec_finalizacao": {
+    "id": "1577683442077012119"
+  },
+  "rp_tec_joelho_cotovelo": {
+    "id": "1577683469570674729"
+  },
+  "rp_tec_kiai": {
+    "id": "1577683497399615558"
+  },
+  "rp_tec_projecao": {
+    "id": "1577683524918575167"
+  },
+  "rp_tec_soco": {
+    "id": "1577683554513461349"
   }
 }

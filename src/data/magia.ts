@@ -7,43 +7,43 @@ import type { ChaveOrdinaria } from "./racas.ts";
 
 export type Escola = "ataque" | "protecao" | "cura" | "controle" | "ilusao";
 export const ESCOLAS: Record<Escola, { nome: string; emoji: string; resumo: string }> = {
-  ataque: { nome: "Ataque", emoji: "💥", resumo: "dano e as condições do elemento" },
-  protecao: { nome: "Proteção", emoji: "🛡️", resumo: "escudos, Protegido e Focado" },
-  cura: { nome: "Cura", emoji: "💚", resumo: "curar, Regenerando e tirar condição" },
-  controle: { nome: "Controle", emoji: "🌀", resumo: "empurrar, puxar, Lento, Enraizado, Derrubado, Silenciado" },
-  ilusao: { nome: "Ilusão", emoji: "🎭", resumo: "Cego, Confuso, Amedrontado, Encantado e Oculto" },
+  ataque: { nome: "Ataque", emoji: "rp:mag_escola_ataque", resumo: "dano e as condições do elemento" },
+  protecao: { nome: "Proteção", emoji: "rp:mag_escola_protecao", resumo: "escudos, Protegido e Focado" },
+  cura: { nome: "Cura", emoji: "rp:mag_escola_cura", resumo: "curar, Regenerando e tirar condição" },
+  controle: { nome: "Controle", emoji: "rp:mag_escola_controle", resumo: "empurrar, puxar, Lento, Enraizado, Derrubado, Silenciado" },
+  ilusao: { nome: "Ilusão", emoji: "rp:mag_escola_ilusao", resumo: "Cego, Confuso, Amedrontado, Encantado e Oculto" },
 };
 
 export type Forma = "toque" | "projetil" | "raio" | "area" | "si" | "arma";
 export const FORMAS: Record<Forma, { nome: string; emoji: string; mana: number; alcance: number; mult: number; como: string }> = {
-  toque: { nome: "Toque", emoji: "👆", mana: 1, alcance: 1, mult: 1.2, como: "vizinho" },
-  projetil: { nome: "Projétil", emoji: "🔮", mana: 2, alcance: 6, mult: 1, como: "6 casas, 1 alvo" },
-  raio: { nome: "Raio", emoji: "⚡", mana: 3, alcance: 5, mult: 0.8, como: "linha de 5 casas, todos na linha" },
-  area: { nome: "Área", emoji: "🌀", mana: 4, alcance: 5, mult: 0.6, como: "círculo de raio 1 a até 5 casas" },
-  si: { nome: "Em si", emoji: "🧍", mana: 1, alcance: 0, mult: 1, como: "você" },
-  arma: { nome: "Na arma", emoji: "🗡️", mana: 2, alcance: 0, mult: 0.5, como: "seus golpes levam o elemento e metade do efeito por 2 turnos" },
+  toque: { nome: "Toque", emoji: "rp:mag_forma_toque", mana: 1, alcance: 1, mult: 1.2, como: "vizinho" },
+  projetil: { nome: "Projétil", emoji: "rp:mag_forma_projetil", mana: 2, alcance: 6, mult: 1, como: "6 casas, 1 alvo" },
+  raio: { nome: "Raio", emoji: "rp:mag_forma_raio", mana: 3, alcance: 5, mult: 0.8, como: "linha de 5 casas, todos na linha" },
+  area: { nome: "Área", emoji: "rp:mag_forma_area", mana: 4, alcance: 5, mult: 0.6, como: "círculo de raio 1 a até 5 casas" },
+  si: { nome: "Em si", emoji: "rp:mag_forma_si", mana: 1, alcance: 0, mult: 1, como: "você" },
+  arma: { nome: "Na arma", emoji: "rp:mag_forma_arma", mana: 2, alcance: 0, mult: 0.5, como: "seus golpes levam o elemento e metade do efeito por 2 turnos" },
 };
 
 export type EfeitoDeFeitico = "dano" | "curar" | "escudo" | "empurrar" | "puxar" | "condicao" | "marca";
 export const EFEITOS_DE_FEITICO: Record<EfeitoDeFeitico, { nome: string; emoji: string; mana: number; base: number; escola: Escola | null; como: string }> = {
-  dano: { nome: "Dano", emoji: "💥", mana: 3, base: 13, escola: "ataque", como: "13 + Foco ÷ 3" },
-  curar: { nome: "Curar", emoji: "💚", mana: 4, base: 10, escola: "cura", como: "cura 10 + Foco ÷ 3" },
-  escudo: { nome: "Escudo", emoji: "🔰", mana: 3, base: 10, escola: "protecao", como: "absorve 10 + Foco ÷ 3 por 2 turnos" },
-  empurrar: { nome: "Empurrar", emoji: "💨", mana: 2, base: 2, escola: "controle", como: "2 casas para longe; bater em parede/objeto: +4" },
+  dano: { nome: "Dano", emoji: "rp:mag_escola_ataque", mana: 3, base: 13, escola: "ataque", como: "13 + Foco ÷ 3" },
+  curar: { nome: "Curar", emoji: "rp:mag_escola_cura", mana: 4, base: 10, escola: "cura", como: "cura 10 + Foco ÷ 3" },
+  escudo: { nome: "Escudo", emoji: "rp:mag_escola_protecao", mana: 3, base: 10, escola: "protecao", como: "absorve 10 + Foco ÷ 3 por 2 turnos" },
+  empurrar: { nome: "Empurrar", emoji: "rp:mag_efeito_empurrar", mana: 2, base: 2, escola: "controle", como: "2 casas para longe; bater em parede/objeto: +4" },
   puxar: { nome: "Puxar", emoji: "🧲", mana: 2, base: 2, escola: "controle", como: "2 casas para perto" },
   condicao: { nome: "Condição", emoji: "🎯", mana: 3, base: 0, escola: null, como: "1 condição da escola, com teste" },
-  marca: { nome: "Marca elemental", emoji: "🔖", mana: 1, base: 0, escola: null, como: "só a marca (prepara a reação)" },
+  marca: { nome: "Marca elemental", emoji: "rp:mag_efeito_marca", mana: 1, base: 0, escola: null, como: "só a marca (prepara a reação)" },
 };
 /** Empurrar contra parede ou objeto: dano extra. */
 export const DANO_DA_BATIDA = 4;
 
 export type Modificador = "forte" | "longe" | "areaMaior" | "rapido" | "duradouro";
 export const MODIFICADORES: Record<Modificador, { nome: string; emoji: string; mana: number; como: string }> = {
-  forte: { nome: "Mais forte", emoji: "💪", mana: 3, como: "base × 1,4" },
-  longe: { nome: "Mais longe", emoji: "🎯", mana: 1, como: "+3 casas" },
-  areaMaior: { nome: "Área maior", emoji: "⭕", mana: 3, como: "raio +1 (só Área)" },
-  rapido: { nome: "Mais rápido", emoji: "⏩", mana: 3, como: "−1 PA (mínimo 1)" },
-  duradouro: { nome: "Duradouro", emoji: "⏳", mana: 2, como: "+1 turno na condição/escudo/arma" },
+  forte: { nome: "Mais forte", emoji: "rp:mag_mod_forte", mana: 3, como: "base × 1,4" },
+  longe: { nome: "Mais longe", emoji: "rp:mag_mod_longe", mana: 1, como: "+3 casas" },
+  areaMaior: { nome: "Área maior", emoji: "rp:mag_mod_area_maior", mana: 3, como: "raio +1 (só Área)" },
+  rapido: { nome: "Mais rápido", emoji: "rp:mag_mod_rapido", mana: 3, como: "−1 PA (mínimo 1)" },
+  duradouro: { nome: "Duradouro", emoji: "rp:mag_mod_duradouro", mana: 2, como: "+1 turno na condição/escudo/arma" },
 };
 export const MAIS_FORTE = 1.4;
 export const MAIS_LONGE = 3;
@@ -182,8 +182,8 @@ export function problemaDoFeitico(f: Feitico, degraus: Partial<Record<Escola, nu
   const ajuda = ehDeAjuda(f);
   if (ajuda && f.efeitos.some((e) => !AJUDA.has(e) && e !== "condicao" && e !== "marca")) return "Feitiço de ajuda não leva dano nem empurrão juntos.";
   if (ajuda !== (f.forma === "si")) return ajuda ? "Cura, escudo e condição boa vão 🧍 Em si." : "🧍 Em si é só para ajuda (cura, escudo, condição boa).";
-  if (f.forma === "arma" && f.efeitos.some((e) => e !== "dano" && e !== "marca" && e !== "condicao")) return "🗡️ Na arma leva só dano, marca e condição.";
-  if (f.forma === "arma" && !f.elemento) return "🗡️ Na arma precisa de um elemento.";
+  if (f.forma === "arma" && f.efeitos.some((e) => e !== "dano" && e !== "marca" && e !== "condicao")) return "rp:mag_forma_arma Na arma leva só dano, marca e condição.";
+  if (f.forma === "arma" && !f.elemento) return "rp:mag_forma_arma Na arma precisa de um elemento.";
   if (f.efeitos.includes("marca") && !f.elemento) return "🔖 Marca elemental precisa de um elemento.";
   if (f.mods.includes("areaMaior") && f.forma !== "area") return "⭕ Área maior é só da forma Área.";
   if (f.mods.includes("longe") && FORMAS[f.forma].alcance <= 1) return "🎯 Mais longe não serve para essa forma.";

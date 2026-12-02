@@ -290,7 +290,7 @@ export async function paragrafoMarcado(markup: string, tam: number, largura: num
 }
 
 /** Tira emoji do texto desenhado (na imagem ele sairia monocromático). */
-export const semEmoji = (t: string) => t.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").replace(/\s{2,}/g, " ").trim();
+export const semEmoji = (t: string) => t.replace(/rp:[a-z0-9_]+/g, "").replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").replace(/\s{2,}/g, " ").trim();
 
 /** Se passar da largura, redesenha numa fonte proporcionalmente menor. */
 export async function caber(t: string, tam: number, max: number, cor: string, espacamento = 0): Promise<TextoDesenhado> {

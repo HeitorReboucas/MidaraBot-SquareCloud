@@ -30,7 +30,7 @@ export function dadosDoCombate(f: Ficha, agora = Date.now()): TelaDeCombate {
     sub: doDestino || mare ? "a base do combate ・ Destino e Dotes somam junto dos acessórios" : "a base do combate ・ as lutas e os poderes vão ler daqui",
     chips: [
       ...(r ? [{ emoji: r.emoji, texto: r.nome }] : []),
-      ...(mare ? [{ emoji: "⚡", texto: `Contra a maré +${CONTRA_A_MARE}` }] : []),
+      ...(mare ? [{ emoji: "rp:cond_inspirado", texto: `Contra a maré +${CONTRA_A_MARE}` }] : []),
     ],
     status: status.map((v) => {
       const s = STATUS_DE_COMBATE.find((x) => x.chave === v.chave)!;

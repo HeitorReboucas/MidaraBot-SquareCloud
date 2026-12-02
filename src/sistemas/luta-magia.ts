@@ -73,12 +73,12 @@ export function lancar(l: Luta, m: MapaDoCanal, eu: Lutador, f: Feitico, dado: D
   }
   const pa = paDo(f), mana = manaDo(f, eu.afinidade);
   eu.pa -= pa; eu.gastos += pa; eu.mana -= mana; eu.perdidos = 0;
-  const linhas = [`🔮 **${eu.nome}** lança **${f.nome}** (${mana} mana).`];
+  const linhas = [`rp:mag_forma_projetil **${eu.nome}** lança **${f.nome}** (${mana} mana).`];
 
   if (f.forma === "arma") {
     const dano = f.efeitos.includes("dano") ? Math.max(1, Math.round(danoMagico(EFEITOS_DE_FEITICO.dano.base, foco) * mult)) : 0;
     eu.naArma = { elemento: f.elemento, dano, ...(f.condicao ? { condicao: f.condicao, cd: cdDoFoco(foco) } : {}), turnos: TURNOS_NA_ARMA + turnosExtra(f) };
-    linhas.push(`🗡️ Os golpes de **${eu.nome}** ganham ${f.elemento ? "o elemento" : "magia"}${dano ? ` e +${dano} de dano` : ""} por ${eu.naArma.turnos} turnos.`);
+    linhas.push(`rp:mag_forma_arma Os golpes de **${eu.nome}** ganham ${f.elemento ? "o elemento" : "magia"}${dano ? ` e +${dano} de dano` : ""} por ${eu.naArma.turnos} turnos.`);
     return { ok: true, linhas };
   }
   if (ajuda) {

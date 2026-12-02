@@ -35,7 +35,8 @@ export interface StatusNaLuta { ataque: number; defesa: number; precisao: number
 export interface Lutador {
   u: string;
   nome: string;
-  lado: 0 | 1;
+  /** O lado (time). Em times, 0 a 3; no todos contra todos, cada um é o seu (0 a 7). */
+  lado: number;
   col: number;
   lin: number;
   vida: number;
@@ -117,7 +118,9 @@ export const socoDe = (a: Lutador) => (a.equip?.arma && !a.cond?.desarmado ? EQU
 export const choqueDe = (b: Lutador) => (b.equip?.secundaria ? EQUIPAMENTOS[b.equip.secundaria]?.choque ?? 0 : 0);
 
 export type ModoDaLuta = "vivo" | "assincrono";
-export type FimDaLuta = { vencedor: 0 | 1 | null; motivo: "nocaute" | "rendicao" | "prazo" | "rodadas" | "equipe" };
+/** Times (até 4 cores) ou todos contra todos (cada um é um lado); pedido de 02/12/2026: "times limitados não é a melhor das ideias". */
+export type FormatoDaLuta = "times" | "todos";
+export type FimDaLuta = { vencedor: number | null; motivo: "nocaute" | "rendicao" | "prazo" | "rodadas" | "equipe" };
 
 export interface Luta {
   id: string;
@@ -140,6 +143,8 @@ export interface Luta {
   agiram?: string[];
   /** ☠️ Até a morte: todos aceitaram no desafio; quem cair (vida 0) morre no fim (luta-discord.ts). */
   morte?: boolean;
+  /** Times ou todos contra todos (sem: times). */
+  formato?: FormatoDaLuta;
   fim?: FimDaLuta;
 }
 
@@ -256,19 +261,21 @@ function conferirFim(l: Luta): void {
   if (l.fim) return;
   const vivos = new Set(l.lutadores.filter(ativo).map((x) => x.lado));
   if (vivos.size < 2) {
-    const vencedor = vivos.size ? ([...vivos][0] as 0 | 1) : null;
+    const vencedor = vivos.size ? [...vivos][0]! : null;
     // Quem perdeu saiu de pé (rendição ou prazo)? Senão, nocaute.
     const saiu = l.lutadores.find((x) => x.lado !== vencedor && x.vida > 0 && x.rendeu)?.rendeu;
     l.fim = { vencedor, motivo: saiu ?? "nocaute" };
     return;
   }
   if (l.rodada > RODADAS_MAXIMAS) {
-    const pct = (lado: 0 | 1) => {
+    // Vence o lado com mais vida (em %); perto demais do 2º = empate.
+    const pct = (lado: number) => {
       const xs = l.lutadores.filter((x) => x.lado === lado);
       return xs.reduce((s, x) => s + x.vida, 0) / xs.reduce((s, x) => s + x.vidaMax, 0);
     };
-    const a = pct(0), b = pct(1);
-    l.fim = { vencedor: Math.abs(a - b) < EMPATE_ABAIXO_DE ? null : a > b ? 0 : 1, motivo: "rodadas" };
+    const ranking = [...new Set(l.lutadores.map((x) => x.lado))].map((lado) => ({ lado, p: pct(lado) })).sort((a, b) => b.p - a.p);
+    const [a, b] = [ranking[0]!, ranking[1]!];
+    l.fim = { vencedor: a.p - b.p < EMPATE_ABAIXO_DE ? null : a.lado, motivo: "rodadas" };
   }
 }
 
@@ -531,12 +538,12 @@ export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "def
 
 /** Monta a luta: posições, iniciativa (d20 + Iniciativa; empate: maior Iniciativa, depois o dado de novo) e o 1º turno. */
 export function comecarLuta(
-  o: { id: string; canal: string; lugar: string; modo: ModoDaLuta; morte?: boolean },
-  lados: [Ficha1[], Ficha1[]], posicoes: [{ col: number; lin: number }[], { col: number; lin: number }[]],
+  o: { id: string; canal: string; lugar: string; modo: ModoDaLuta; morte?: boolean; formato?: FormatoDaLuta },
+  lados: Ficha1[][], posicoes: { col: number; lin: number }[][],
   dado: Dado, agora: number, prazo: number,
 ): Luta {
   const lutadores: Lutador[] = lados.flatMap((fs, i) => fs.map((f, k) => ({
-    ...f, lado: i as 0 | 1, col: posicoes[i]![k]!.col, lin: posicoes[i]![k]!.lin, mana: f.manaMax, pa: f.paMax,
+    ...f, lado: i, col: posicoes[i]![k]!.col, lin: posicoes[i]![k]!.lin, mana: f.manaMax, pa: f.paMax,
     defendendo: false, avancou: false, contraUsado: false, perdidos: 0, gastos: 0,
   })));
   const ini = lutadores.map((x) => ({ x, r: dado() + x.status.iniciativa, d: dado() }));
@@ -561,15 +568,20 @@ export function posicoesIniciais(
   return [{ col: a.col, lin: a.lin }, { col: b.col, lin: b.lin }];
 }
 
-/** Casas para os dois lados do grupo: cada lado em volta da sua âncora (`posicoesIniciais`), sem repetir casa. */
+/**
+ * Casas para cada lado: cada lado em volta da sua âncora, sem repetir casa. Dois lados: as âncoras de `posicoesIniciais`. Três
+ * ou mais (times de 3-4 cores, todos contra todos): a 1ª perto de quem desafiou e cada outra a casa livre mais longe das
+ * anteriores (até `distanciaAlvo` + 3, para ninguém começar do outro lado do mapa).
+ */
 export function posicoesDoGrupo(
-  m: MapaDoCanal, distanciaAlvo: number, perto: { col: number; lin: number } | null, quantos: [number, number],
-): [{ col: number; lin: number }[], { col: number; lin: number }[]] | null {
+  m: MapaDoCanal, distanciaAlvo: number, perto: { col: number; lin: number } | null, quantos: number[],
+): { col: number; lin: number }[][] | null {
+  if (quantos.length !== 2) return posicoesEspalhadas(m, distanciaAlvo, perto, quantos);
   const ancoras = posicoesIniciais(m, distanciaAlvo, perto);
   if (!ancoras) return null;
   const usadas = new Set<string>();
   const livres = casasDo(m).filter((c) => custoDaCasa(m, c.col, c.lin) === 1);
-  const lado = (i: 0 | 1) => {
+  const lado = (i: number) => {
     const a = ancoras[i];
     const pos = [...livres].sort((x, y) => distancia(x, a) - distancia(y, a) || distancia(y, ancoras[1 - i]!) - distancia(x, ancoras[1 - i]!))
       .filter((c) => !usadas.has(`${c.col},${c.lin}`)).slice(0, quantos[i]).map((c) => ({ col: c.col, lin: c.lin }));
@@ -580,4 +592,39 @@ export function posicoesDoGrupo(
   const a = [ancoras[0], ...lado(0).slice(0, quantos[0] - 1)];
   const b = [ancoras[1], ...lado(1).slice(0, quantos[1] - 1)];
   return a.length === quantos[0] && b.length === quantos[1] ? [a, b] : null;
+}
+
+function posicoesEspalhadas(
+  m: MapaDoCanal, distanciaAlvo: number, perto: { col: number; lin: number } | null, quantos: number[],
+): { col: number; lin: number }[][] | null {
+  const livres = casasDo(m).filter((c) => custoDaCasa(m, c.col, c.lin) === 1).map((c) => ({ col: c.col, lin: c.lin }));
+  if (livres.length < quantos.reduce((s, n) => s + n, 0)) return null;
+  const centro = perto ?? { col: Math.floor(COLUNAS / 2) - 2, lin: Math.floor(LINHAS / 2) };
+  const ancoras = [[...livres].sort((x, y) => distancia(x, centro) - distancia(y, centro))[0]!];
+  const teto = distanciaAlvo + 3;
+  while (ancoras.length < quantos.length) {
+    const longe = (c: { col: number; lin: number }) => Math.min(...ancoras.map((a) => distancia(a, c)));
+    const perto1 = (c: { col: number; lin: number }) => Math.max(...ancoras.map((a) => distancia(a, c)));
+    const melhor = livres.filter((c) => perto1(c) <= teto).sort((x, y) => longe(y) - longe(x) || x.lin - y.lin || x.col - y.col)[0]
+      ?? livres.sort((x, y) => longe(y) - longe(x))[0];
+    if (!melhor || longe(melhor) === 0) return null;
+    ancoras.push(melhor);
+  }
+  const usadas = new Set(ancoras.map((c) => `${c.col},${c.lin}`));
+  const grupos = ancoras.map((a) => [a]);
+  // Cada lado pega, por vez, a casa livre mais perto da sua âncora (a mais longe das outras âncoras no empate).
+  for (let rodada = 1; grupos.some((g, i) => g.length < quantos[i]!); rodada++) {
+    for (let i = 0; i < grupos.length; i++) {
+      if (grupos[i]!.length >= quantos[i]!) continue;
+      const a = ancoras[i]!;
+      const outras = ancoras.filter((_, j) => j !== i);
+      const c = livres.filter((x) => !usadas.has(`${x.col},${x.lin}`))
+        .sort((x, y) => distancia(x, a) - distancia(y, a) || Math.min(...outras.map((o) => distancia(y, o))) - Math.min(...outras.map((o) => distancia(x, o))))[0];
+      if (!c) return null;
+      usadas.add(`${c.col},${c.lin}`);
+      grupos[i]!.push(c);
+    }
+    if (rodada > 16) return null;
+  }
+  return grupos;
 }

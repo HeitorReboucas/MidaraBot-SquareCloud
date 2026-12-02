@@ -4,6 +4,7 @@
 // para o 📋・logs (src/sistemas/registro.ts).
 
 import type { AutocompleteInteraction, ChatInputCommandInteraction, SlashCommandSubcommandBuilder } from "discord.js";
+import { semIcones } from "../../data/emojis.ts";
 import { MOTIVO } from "../../sistemas/registro.ts";
 import { aviso, cartao, type TipoAviso } from "../../ui/container.ts";
 
@@ -39,7 +40,7 @@ export async function sugerir(i: AutocompleteInteraction, opcoes: { name: string
   await i.respond(opcoes
     .filter((o) => !busca || normal(o.name).includes(busca) || normal(String(o.value)).includes(busca))
     .slice(0, 25)
-    .map((o) => ({ name: o.name.slice(0, 100), value: o.value })));
+    .map((o) => ({ name: semIcones(o.name).slice(0, 100), value: o.value })));
 }
 
 /** O usuário já escolhido na opção `nome` (no autocompletar ele ainda vem só como id). */

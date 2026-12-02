@@ -23,7 +23,8 @@ export function novaTela(corNumero: number): Tela {
 
 /** Separa o emoji do começo de uma linha ("🕐 Em turno" → 🕐 + "Em turno"). */
 export function separarEmoji(s: string): { emoji: string | null; resto: string } {
-  const m = s.match(/^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\u{FE0F}|\u{200D}\p{Extended_Pictographic})*)\s*/u);
+  // Também o ícone pelo nome (`rp:<nome>`, src/data/emojis.ts).
+  const m = s.match(/^(rp:[a-z0-9_]+|(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\u{FE0F}|\u{200D}\p{Extended_Pictographic})*)\s*/u);
   return m ? { emoji: m[1]!, resto: s.slice(m[0].length) } : { emoji: null, resto: s };
 }
 

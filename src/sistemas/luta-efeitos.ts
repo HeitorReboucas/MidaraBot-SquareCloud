@@ -22,10 +22,20 @@ const somar = (x: Lutador, campo: "pa" | "acerto" | "defesa" | "esquiva" | "acer
 /** O que aparece na arena: os ícones das condições e a marca. */
 export function iconesDe(x: Lutador): string {
   const cs = Object.entries(x.cond ?? {}).map(([c, e]) => `${CONDICOES[c as Condicao].emoji}${e!.pilhas > 1 ? `×${e!.pilhas}` : ""}`);
-  if (x.marca && x.marca.elemento !== "agua") cs.unshift(`${ELEMENTOS[x.marca.elemento].emoji}marca`);
+  if (x.marca && x.marca.elemento !== "agua") cs.unshift(`${ELEMENTOS[x.marca.elemento].emoji} marca`);
   if (x.escudo) cs.push(`🔰${x.escudo.pontos}`);
   if (x.semente) cs.push("🌱");
   return cs.join(" ");
+}
+
+/** Os selos da imagem (arena e cartões): a marca do elemento, as condições, o 🔰 escudo e a 🌱 semente, sem números. */
+export function selosDe(x: Lutador): string[] {
+  return [
+    ...(x.marca && x.marca.elemento !== "agua" ? [ELEMENTOS[x.marca.elemento].emoji] : []),
+    ...Object.keys(x.cond ?? {}).map((c) => CONDICOES[c as Condicao].emoji),
+    ...(x.escudo ? ["🔰"] : []),
+    ...(x.semente ? ["🌱"] : []),
+  ];
 }
 
 // ---------------- Modificadores (o motor lê daqui) ----------------

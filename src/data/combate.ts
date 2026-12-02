@@ -49,6 +49,12 @@ export const PRAZO_ASSINCRONO_MS = 12 * 60 * 60 * 1000;
 export const PRAZO_DO_DESAFIO_MS = 10 * 60 * 1000;
 /** Grupo: até 4 de cada lado (fase 6). */
 export const MAXIMO_POR_LADO = 4;
+/**
+ * Times de até 4 cores ou todos contra todos (cada um é um lado), até 8 na luta (02/12/2026: "ter times limitados nas lutas
+ * não é a melhor das ideias, tipo se quiserem fazer um todos vs todos").
+ */
+export const MAXIMO_DE_TIMES = 4;
+export const MAXIMO_NA_LUTA = 8;
 /** Lutar do MESMO lado: afinidade por luta que vale (fonte "luta", teto do dia em afinidade.ts). */
 export const AFINIDADE_DE_LUTAR_JUNTO = 15;
 /** Turnos perdidos seguidos que viram rendição. */

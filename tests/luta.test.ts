@@ -254,3 +254,36 @@ test("assíncrono: todos agem na mesma rodada; ela fecha quando todos agiram ou 
   assert.equal(p.rodada, 3, "o prazo fecha a rodada");
   assert.ok(p.lutadores.every((x) => x.defendendo));
 });
+
+test("todos contra todos: cada um é um lado, as casas não se repetem e a luta acaba quando sobra um", () => {
+  const pos = L.posicoesDoGrupo(mapa, 5, null, [1, 1, 1, 1, 1])!;
+  assert.equal(pos.length, 5);
+  const casas = new Set(pos.flat().map((c) => `${c.col},${c.lin}`));
+  assert.equal(casas.size, 5, "ninguém começa na casa de outro");
+  const nomes = ["a", "b", "c", "d", "e"];
+  const l = L.comecarLuta({ id: "t", canal: "c", lugar: mapa.canal, modo: "vivo", formato: "todos" }, nomes.map((u) => [ficha(u, u.toUpperCase())]), pos, fixo(10), 0, PRAZO);
+  assert.deepEqual(l.lutadores.map((x) => x.lado).sort(), [0, 1, 2, 3, 4]);
+  const eu = l.lutadores.find((x) => x.u === "a")!;
+  assert.equal(L.inimigosDe(l, eu).length, 4, "todo mundo é inimigo");
+  let atual = l;
+  for (const u of ["b", "c", "d"]) {
+    const r = L.agir(atual, mapa, u, { tipo: "render" }, fixo(10), 0, PRAZO);
+    assert.ok(r.ok); if (!r.ok) return;
+    assert.equal(r.luta.fim, undefined, "ainda sobram dois de pé");
+    atual = r.luta;
+  }
+  const r = L.agir(atual, mapa, "e", { tipo: "render" }, fixo(10), 0, PRAZO);
+  assert.ok(r.ok); if (!r.ok) return;
+  assert.deepEqual(r.luta.fim, { vencedor: 0, motivo: "rendicao" }, "venceu quem sobrou (o lado da A)");
+});
+
+test("times de 3 e 4 cores: posições para cada time, juntos em volta da âncora; até 8 na luta", () => {
+  assert.equal(C.MAXIMO_DE_TIMES, 4);
+  assert.equal(C.MAXIMO_NA_LUTA, 8);
+  const pos = L.posicoesDoGrupo(mapa, 5, null, [2, 2, 2, 2])!;
+  assert.equal(pos.length, 4);
+  assert.equal(new Set(pos.flat().map((c) => `${c.col},${c.lin}`)).size, 8);
+  for (const g of pos) assert.ok(L.distancia(g[0]!, g[1]!) <= 2, "o time começa junto");
+  const tres = L.posicoesDoGrupo(mapa, 5, null, [3, 1, 2])!;
+  assert.deepEqual(tres.map((g) => g.length), [3, 1, 2]);
+});

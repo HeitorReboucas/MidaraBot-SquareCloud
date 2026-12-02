@@ -214,7 +214,7 @@ export async function desenharCartaDaRaca(corNumero: number, c: CartaDaRaca): Pr
   return fechar(t, A);
 }
 
-// ---------------- A vitrine das 6 ----------------
+// ---------------- A vitrine das raças (todas, em linhas de 3) ----------------
 
 export interface RacaNaVitrine {
   emoji: string;
@@ -237,9 +237,13 @@ export async function desenharVitrineDasRacas(corNumero: number, titulo: string,
   // Com o texto dos traços (loja premium), a cartinha cresce e cada traço ganha a linha do efeito.
   const detalhe = racas.some((r) => r.vantagens.some((v) => v.texto));
   const a = detalhe ? 372 : 262;
+  const linhasDeCartas = Math.ceil(racas.length / colunas);
   for (const [k, r] of racas.entries()) {
-    const x = PAD + (k % colunas) * (l + gap);
-    const yy = y + Math.floor(k / colunas) * (a + gap + 8);
+    // A última linha incompleta fica no meio (com a Slime são 7: a 7ª sai centralizada).
+    const linha = Math.floor(k / colunas);
+    const naLinha = linha === linhasDeCartas - 1 ? racas.length - linha * colunas : colunas;
+    const x = PAD + (UTIL - (naLinha * l + (naLinha - 1) * gap)) / 2 + (k % colunas) * (l + gap);
+    const yy = y + linha * (a + gap + 8);
     moldura(t, r.raridade, `v${k}`, x, yy, l, a, 26);
     raios(t, r.raridade, x + 76, yy + 84, 66);
     await porIcone(t, r.emoji, 104, x + 24, yy + 32);
@@ -273,6 +277,6 @@ export async function desenharVitrineDasRacas(corNumero: number, titulo: string,
     }
     if (r.raridade === "rarissima") t.svg.push(brilho(x + l - 26, yy + 26, 11, "#FFFFFF"));
   }
-  y += 2 * (a + gap + 8) - 8;
+  y += linhasDeCartas * (a + gap + 8) - 8;
   return fechar(t, y + 16);
 }

@@ -673,8 +673,23 @@ const PELO_UNICODE = new Map<string, string>(
   Object.entries(EMOJIS).flatMap(([nome, lista]) => lista.map((u) => [semVariacao(u), nome] as const)),
 );
 
-/** Nome do emoji próprio que substitui este Unicode, ou null. */
+/**
+ * ÍCONE PELO NOME (`rp:<nome>`, ex.: "rp:cond_molhado"): para arte que não pode se ligar a um Unicode porque o mesmo Unicode
+ * tem outro sentido em outra tela (o combate: ⚡ é Eletrizado, o elemento Raio, a forma Raio e a lata de energético). Vale onde
+ * um emoji vale: nas imagens (`pngDoEmoji`), nos botões e menus (`emojiDoBot`) e no texto dos cartões (`emTexto`). Em rótulo
+ * de botão/menu, que não mostra emoji próprio, sai (`semIcones`). O arquivo é `assets/emojis/rp_<nome>.png`.
+ */
+export const ICONE = /rp:([a-z0-9_]+)/g;
+const ICONE_INTEIRO = /^rp:([a-z0-9_]+)$/;
+/** `rp:<nome>` para usar no lugar de um emoji. */
+export const icone = (nome: string) => `rp:${nome}`;
+/** Tira os `rp:<nome>` de um texto que não mostra emoji próprio (rótulo de botão, opção de menu, autocompletar). */
+export const semIcones = (t: string) => t.replace(ICONE, "").replace(/[ 	]{2,}/g, " ").trim();
+
+/** Nome do emoji próprio que substitui este Unicode (ou o do `rp:<nome>`), ou null. */
 export function nomeDoEmoji(unicode: string): string | null {
+  const pelo = ICONE_INTEIRO.exec(unicode);
+  if (pelo) return pelo[1]!;
   return PELO_UNICODE.get(semVariacao(unicode)) ?? null;
 }
 
@@ -709,11 +724,12 @@ function carregarIds(): IdsDeEmoji {
   return ids ?? {};
 }
 
-/** `<:rp_nome:id>` do emoji próprio deste Unicode, ou o próprio Unicode. */
+/** `<:rp_nome:id>` do emoji próprio deste Unicode, ou o próprio Unicode (um `rp:<nome>` ainda não enviado vira ✨). */
 export function emojiDoBot(unicode: string): string {
   const nome = nomeDoEmoji(unicode);
   const id = nome ? carregarIds()[`rp_${nome}`]?.id : null;
-  return id ? `<:rp_${nome}:${id}>` : unicode;
+  if (id) return `<:rp_${nome}:${id}>`;
+  return ICONE_INTEIRO.test(unicode) ? "✨" : unicode;
 }
 
 /**
@@ -739,5 +755,5 @@ const QUALQUER_EMOJI = new RegExp(
 
 function trocarEmojis(texto: string): string {
   // O que casou e ainda não foi enviado (sem id) fica como está, inteiro.
-  return texto.replace(QUALQUER_EMOJI, (achado) => emojiDoBot(achado));
+  return texto.replace(QUALQUER_EMOJI, (achado) => emojiDoBot(achado)).replace(ICONE, (achado) => emojiDoBot(achado));
 }
