@@ -16,6 +16,7 @@ import { lancar, naoLanca } from "./luta-magia.ts";
 import type { Estilo } from "../data/artes-marciais.ts";
 import { custoDaTecnica, usarTecnica } from "./luta-tecnica.ts";
 import { TECNICAS } from "../data/artes-marciais.ts";
+import { EQUIPAMENTOS, baseDaArma } from "../data/equipamento.ts";
 import {
   acertoDe, aplicarCondicao, aplicarElemento, causarDano, custoExtraDeAndar, danoExtraDe, defesaDe, inicioDoTurno, medoImpede, naoMira, novaRodada,
   paDoTurno, parado, tem, tirarCondicao, type EstadoDaCondicao,
@@ -85,7 +86,27 @@ export interface Lutador {
   andou?: boolean;
   tkdUsado?: boolean;
   agarrouGratis?: boolean;
+  /** 🗡️ O equipamento (ids do catálogo, só peça inteira) e as balas que tem (soltas + caixas). */
+  equip?: { arma?: string; secundaria?: string; armadura?: string; balas: number };
+  /** Para o fim da luta: golpes com a arma, golpes recebidos (armadura) e tiros. */
+  golpesArma?: number;
+  golpesRecebidos?: number;
+  tiros?: number;
 }
+
+/** Redução de dano do equipamento (armadura + secundária) contra físico, tiro (o maior dos dois) ou magia. */
+export function reducaoDe(b: Lutador, tipo: "fisico" | "tiro" | "magia"): number {
+  let r = 0;
+  for (const id of [b.equip?.armadura, b.equip?.secundaria]) {
+    const red = id ? EQUIPAMENTOS[id]?.reducao : undefined;
+    if (red) r += tipo === "tiro" ? Math.max(red.tiro ?? 0, red.fisico ?? 0) : red[tipo] ?? 0;
+  }
+  return r;
+}
+/** 🥊 O soco inglês soma nos socos (some com o ✋ Desarmado). */
+export const socoDe = (a: Lutador) => (a.equip?.arma && !a.cond?.desarmado ? EQUIPAMENTOS[a.equip.arma]?.soco ?? 0 : 0);
+/** 🛡️ Escudo de choque: o que ele soma no bloqueio (0 sem escudo). */
+export const choqueDe = (b: Lutador) => (b.equip?.secundaria ? EQUIPAMENTOS[b.equip.secundaria]?.choque ?? 0 : 0);
 
 export type ModoDaLuta = "vivo" | "assincrono";
 export type FimDaLuta = { vencedor: 0 | 1 | null; motivo: "nocaute" | "rendicao" | "prazo" | "rodadas" | "equipe" };
@@ -155,6 +176,8 @@ export type Acao =
   | { tipo: "soltar" }
   | { tipo: "feitico"; indice: number }
   | { tipo: "tecnica"; id: string }
+  | { tipo: "arma" }
+  | { tipo: "pegar" }
   | { tipo: "postura"; postura: Postura }
   | { tipo: "fim" }
   | { tipo: "render" };
@@ -164,10 +187,10 @@ export type Resultado = { ok: true; luta: Luta; linhas: string[] } | { ok: false
 /** Um golpe físico de `a` em `b` (o ataque básico; as técnicas da fase 4 usam a mesma conta com a base delas). */
 function golpe(
   l: Luta, m: MapaDoCanal, a: Lutador, b: Lutador, base: number, dado: Dado, extraAcerto = 0,
-  o: { pesado?: boolean; elemento?: Elemento | null; critMin?: number; danoExtra?: number; aoAcertar?: (b: Lutador) => string[] } = {},
+  o: { pesado?: boolean; elemento?: Elemento | null; critMin?: number; danoExtra?: number; aoAcertar?: (b: Lutador) => string[]; tiro?: boolean } = {},
 ): string[] {
   const bloqueia = b.postura === "bloquear";
-  const defesa = defesaDe(b, bloqueia, b.defendendo ? DEFENDER.bonus : 0);
+  const defesa = defesaDe(b, bloqueia, (b.defendendo ? DEFENDER.bonus : 0) + (bloqueia ? choqueDe(b) : 0));
   const bonus = a.status.precisao + extraAcerto + acertoDe(a, b, true);
   const d = dado();
   const r = rolagem(d, bonus, defesa);
@@ -178,14 +201,17 @@ function golpe(
     // ↩️ Contra-ataque: só corpo a corpo, 1× por rodada, quem estava em postura de contra e de pé.
     if (b.postura === "contra" && !b.contraUsado && b.vida > 0 && distancia(a, b) <= 1) {
       b.contraUsado = true;
-      linhas.push(...golpe(l, m, b, a, ATAQUE_BASICO.base, dado, CONTRA_ATAQUE_ACERTO, { pesado: true }).map((x) => `↩️ ${x}`));
+      linhas.push(...golpe(l, m, b, a, ATAQUE_BASICO.base + socoDe(b), dado, CONTRA_ATAQUE_ACERTO, { pesado: true }).map((x) => `↩️ ${x}`));
     }
     return linhas;
   }
   const arma = a.naArma;
-  let dano = Math.max(1, danoFisico(base, a.nivel, a.status.ataque) + danoExtraDe(a) + (arma?.dano ?? 0) + (o.danoExtra ?? 0));
+  // 🔫 Tiro: dano FIXO (a base, sem o Ataque).
+  let dano = Math.max(1, (o.tiro ? base : danoFisico(base, a.nivel, a.status.ataque)) + danoExtraDe(a) + (arma?.dano ?? 0) + (o.danoExtra ?? 0));
   if (r.critico) dano = Math.floor(dano * CRITICO);
   if (bloqueia) dano = Math.max(1, dano - BLOQUEIO_REDUZ);
+  dano = Math.max(1, dano - reducaoDe(b, o.tiro ? "tiro" : "fisico"));
+  if (b.equip?.armadura) b.golpesRecebidos = (b.golpesRecebidos ?? 0) + 1;
   const el = aplicarElemento(l, m, a, b, o.elemento ?? arma?.elemento ?? null, dano, { dado, pesado: o.pesado });
   const tirou = causarDano(b, el.dano);
   if (arma?.condicao) el.linhas.push(...aplicarCondicao(l, b, arma.condicao, { dado, cd: arma.cd, de: a.u }));
@@ -315,7 +341,7 @@ export function agir(luta: Luta, m: MapaDoCanal, u: string, acao: Acao, dado: Da
       eu.perdidos = 0;
       // 😵 Confuso: a ação pode se perder (o PA vai embora).
       if (tem(eu, "confuso") && dado() <= Math.round(CHANCE_DE_CONFUSAO * 20)) { linhas = [`😵 **${eu.nome}** se confunde e o golpe se perde.`]; break; }
-      linhas = golpe(l, m, eu, alvo, ATAQUE_BASICO.base, dado, 0, { pesado: ATAQUE_BASICO.pa >= 2 });
+      linhas = golpe(l, m, eu, alvo, ATAQUE_BASICO.base + socoDe(eu), dado, 0, { pesado: ATAQUE_BASICO.pa >= 2 });
       break;
     }
     case "feitico": {
@@ -348,6 +374,38 @@ export function agir(luta: Luta, m: MapaDoCanal, u: string, acao: Acao, dado: Da
       const r = usarTecnica(l, m, eu, acao.id, dado);
       if (!r.ok) return r;
       linhas = r.linhas;
+      break;
+    }
+    case "arma": {
+      const id = eu.equip?.arma;
+      const eq = id ? EQUIPAMENTOS[id] : undefined;
+      if (!id || !eq?.pa) return { ok: false, erro: "Você não tem arma de ataque equipada (o 🥊 soco inglês soma nos socos)." };
+      if (tem(eu, "desarmado")) return { ok: false, erro: "✋ Desarmado(a): pegue a arma antes (🤲 Pegar, 1 PA)." };
+      const pa = eq.pa + (choqueDe(eu) ? 1 : 0); // 🛡️ o escudo de choque pesa: +1 PA
+      if (eu.pa < pa) return { ok: false, erro: `O ataque com a arma custa ${pa} PA e você tem ${eu.pa}.` };
+      if (eq.tiro && eu.equip!.balas - (eu.tiros ?? 0) < 1) return { ok: false, erro: "🔩 Sem munição." };
+      const alvo = [...inimigosDe(l, eu)].sort((a, b) => distancia(eu, a) - distancia(eu, b))[0];
+      const alcance = eq.alcance ?? 1;
+      if (!alvo || distancia(eu, alvo) > alcance) return { ok: false, erro: `Ninguém ao alcance (${alcance} casa${alcance > 1 ? "s" : ""}).` };
+      const mira = naoMira(eu, alvo, alcance <= 1);
+      if (mira) return { ok: false, erro: mira };
+      eu.pa -= pa; eu.gastos += pa; eu.perdidos = 0;
+      eu.golpesArma = (eu.golpesArma ?? 0) + 1;
+      if (eq.tiro) eu.tiros = (eu.tiros ?? 0) + 1;
+      if (tem(eu, "confuso") && dado() <= Math.round(CHANCE_DE_CONFUSAO * 20)) { linhas = [`😵 **${eu.nome}** se confunde e o golpe se perde.`]; break; }
+      const base = Math.max(1, baseDaArma(id) - (eq.perdePorCasa ?? 0) * Math.max(0, distancia(eu, alvo) - 1));
+      const acerto = eq.karate && eu.estilo === "karate" ? eq.karate : 0;
+      linhas = golpe(l, m, eu, alvo, base, dado, acerto, {
+        pesado: pa >= 2, tiro: eq.tiro,
+        ...(eq.sangra ? { aoAcertar: (b: Lutador) => (dado() <= Math.round(eq.sangra! * 20) ? aplicarCondicao(l, b, "sangrando", { dado, de: eu.u }) : []) } : {}),
+      });
+      break;
+    }
+    case "pegar": {
+      if (!tem(eu, "desarmado")) return { ok: false, erro: "Sua arma está na mão." };
+      if (eu.pa < 1) return { ok: false, erro: "Sem PA para pegar a arma." };
+      tirarCondicao(eu, "desarmado"); eu.pa -= 1; eu.gastos += 1; eu.perdidos = 0;
+      linhas = [`🤲 **${eu.nome}** pega a arma de volta.`];
       break;
     }
     case "levantar": {
@@ -414,7 +472,7 @@ function soltarQuemAgarrava(l: Luta, x: Lutador): void {
 
 // ---------------- Começar ----------------
 
-export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "defendendo" | "avancou" | "contraUsado" | "perdidos" | "gastos" | "marca" | "escudo" | "semente" | "encantadoPor" | "acertosMagia" | "naArma" | "usosTecnica" | "golpesDoEstilo" | "andou" | "tkdUsado" | "agarrouGratis">;
+export type Ficha1 = Omit<Lutador, "lado" | "col" | "lin" | "pa" | "mana" | "defendendo" | "avancou" | "contraUsado" | "perdidos" | "gastos" | "marca" | "escudo" | "semente" | "encantadoPor" | "acertosMagia" | "naArma" | "usosTecnica" | "golpesDoEstilo" | "andou" | "tkdUsado" | "agarrouGratis" | "golpesArma" | "golpesRecebidos" | "tiros">;
 
 /** Monta a luta: posições, iniciativa (d20 + Iniciativa; empate: maior Iniciativa, depois o dado de novo) e o 1º turno. */
 export function comecarLuta(

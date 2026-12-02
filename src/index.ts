@@ -67,10 +67,12 @@ import { pegarTrava } from "./sistemas/instancia.ts";
 import { ligarAtividade } from "./atividade/servidor.ts";
 import { tratarDiversaoEmDupla, tratarLazer } from "./sistemas/lazer.ts";
 import { tratarBandejao } from "./sistemas/bandejao.ts";
-import { tratarMapa } from "./sistemas/mapa.ts";
+import { chaveDoCanal, tratarMapa } from "./sistemas/mapa.ts";
 import { rotinaDasLutas, tratarLuta } from "./sistemas/luta-discord.ts";
 import { tratarMagia } from "./sistemas/magia-telas.ts";
 import { aulasNoRP, tratarArtes } from "./sistemas/artes-marciais-telas.ts";
+import { tratarEquipamento } from "./sistemas/equipamento-telas.ts";
+import { rpNoShinsekai } from "./sistemas/equipamento.ts";
 import { rotinaDosPagamentos, tratarPagamento } from "./sistemas/pagamentos.ts";
 import { tratarBoost } from "./sistemas/boosts.ts";
 import { rotinaDasVotacoes, tratarVotacao } from "./sistemas/votacao.ts";
@@ -248,6 +250,8 @@ client.on(Events.MessageCreate, (m) => {
       contarNoTurno(m.author.id, r.canal, r.contados);
       contarNaAula(m.author.id, r.canal, r.contados);
       aulasNoRP(m).catch((e) => console.error("Aula de jogador:", e));
+      // 🕶️ RP no Shinsekai acha o mercado ilegal (aparece na tela do 🗡️ Equipamento).
+      rpNoShinsekai(m.author.id, chaveDoCanal(r.canal));
     })
     .catch((e) => console.error("XP:", e));
 });
@@ -272,6 +276,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await tratarLuta(interaction)) return;
     if (await tratarMagia(interaction)) return;
     if (await tratarArtes(interaction)) return;
+    if (await tratarEquipamento(interaction)) return;
     if (await tratarDiversaoEmDupla(interaction)) return;
     if (await tratarOferta(interaction)) return;
     if (await tratarMontagem(interaction)) return;

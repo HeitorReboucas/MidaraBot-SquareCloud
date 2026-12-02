@@ -188,3 +188,38 @@ test("técnica: Jab gasta 1 PA, combo do Boxe, Agarrar e o que pede agarrão", (
   assert.equal(L.lutadorDe(r3.luta, outro.u)!.cond?.agarrado?.de, eu.u);
   assert.deepEqual(L.lutadorDe(r3.luta, eu.u)!.usosTecnica, { jab: 2, agarrar: 1 });
 });
+
+test("equipamento: katana contra colete, tiro fixo gasta bala, escudo de choque +1 PA e desarmado pega a arma", async () => {
+  const E = await import("../src/data/equipamento.ts");
+  const l = nova();
+  const eu = L.daVez(l), outro = l.lutadores.find((x) => x !== eu)!;
+  eu.equip = { arma: "katana", balas: 0 };
+  outro.equip = { armadura: "colete_balistico", balas: 0 };
+  const r = L.agir(l, mapa, eu.u, { tipo: "arma" }, fixo(15), 0, PRAZO);
+  assert.ok(r.ok); if (!r.ok) return;
+  const b = L.lutadorDe(r.luta, outro.u)!;
+  assert.equal(b.vida, 105 - (C.danoFisico(E.baseDaArma("katana"), 6, 8) - 2));
+  assert.equal(b.golpesRecebidos, 1);
+  assert.equal(L.lutadorDe(r.luta, eu.u)!.golpesArma, 1);
+
+  const t = nova();
+  const a2 = L.daVez(t), o2 = t.lutadores.find((x) => x !== a2)!;
+  a2.equip = { arma: "pistola", balas: 1 };
+  o2.equip = { armadura: "colete_balistico", balas: 0 };
+  const r2 = L.agir(t, mapa, a2.u, { tipo: "arma" }, fixo(15), 0, PRAZO);
+  assert.ok(r2.ok); if (!r2.ok) return;
+  assert.equal(L.lutadorDe(r2.luta, o2.u)!.vida, 105 - (E.baseDaArma("pistola") - 4), "tiro: dano fixo menos a proteção contra tiro");
+  assert.equal(L.lutadorDe(r2.luta, a2.u)!.tiros, 1);
+  assert.equal(L.agir(r2.luta, mapa, a2.u, { tipo: "arma" }, fixo(15), 0, PRAZO).ok, false, "sem munição");
+
+  const s = nova();
+  const a3 = L.daVez(s);
+  a3.equip = { arma: "katana", secundaria: "escudo_de_choque", balas: 0 };
+  a3.cond = { desarmado: { turnos: null, pilhas: 1 } };
+  assert.equal(L.agir(s, mapa, a3.u, { tipo: "arma" }, fixo(15), 0, PRAZO).ok, false, "desarmado não ataca com a arma");
+  const r3 = L.agir(s, mapa, a3.u, { tipo: "pegar" }, fixo(15), 0, PRAZO);
+  assert.ok(r3.ok); if (!r3.ok) return;
+  assert.equal(L.lutadorDe(r3.luta, a3.u)!.pa, 2);
+  const r4 = L.agir(r3.luta, mapa, a3.u, { tipo: "arma" }, fixo(15), 0, PRAZO);
+  assert.equal(r4.ok, false, "katana (2) + escudo de choque (+1) = 3 PA, e só sobram 2");
+});

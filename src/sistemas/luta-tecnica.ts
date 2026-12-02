@@ -4,7 +4,8 @@
 
 import { BONUS, ESTILOS, GRAUS_DA_TECNICA, TECNICAS, cdDaTecnica, type Estilo } from "../data/artes-marciais.ts";
 import type { MapaDoCanal } from "../data/mapas.ts";
-import { distancia, golpe, inimigosDe, type Dado, type Luta, type Lutador } from "./luta.ts";
+import { TECNICAS_DE_SOCO } from "../data/equipamento.ts";
+import { distancia, golpe, inimigosDe, socoDe, type Dado, type Luta, type Lutador } from "./luta.ts";
 import { aplicarCondicao, naoMira, tem, tirarCondicao } from "./luta-efeitos.ts";
 
 const agarrando = (a: Lutador, b: Lutador) => b.cond?.agarrado?.de === a.u || a.cond?.agarrado?.de === b.u;
@@ -65,7 +66,7 @@ export function usarTecnica(l: Luta, m: MapaDoCanal, eu: Lutador, id: string, da
   const acerto = grau.acerto + (t.pa === 1 && t.estilo === "karate" ? de(BONUS.karateAcerto, peso) : 0);
   const danoExtra = (t.estilo === "muay_thai" ? de(BONUS.muayDano, peso) : 0)
     + (t.estilo === "jiu_jitsu" && tem(eu, "derrubado") && tem(alvo!, "derrubado") ? de(BONUS.jiuDanoNoChao, peso) : 0);
-  const linhas = golpe(l, m, eu, alvo!, t.base ?? 0, dado, acerto, {
+  const linhas = golpe(l, m, eu, alvo!, (t.base ?? 0) + (TECNICAS_DE_SOCO.has(id) ? socoDe(eu) : 0), dado, acerto, {
     pesado: t.pa >= 2, critMin: t.critico19 ? 19 : undefined, danoExtra,
     aoAcertar: (b) => {
       const extra: string[] = [];

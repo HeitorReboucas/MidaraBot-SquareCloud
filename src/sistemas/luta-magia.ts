@@ -9,7 +9,7 @@ import {
   raioDaArea, turnosExtra, type Feitico,
 } from "../data/magia.ts";
 import type { MapaDoCanal } from "../data/mapas.ts";
-import { custoDaCasa, distancia, inimigosDe, type Dado, type Luta, type Lutador } from "./luta.ts";
+import { custoDaCasa, distancia, inimigosDe, reducaoDe, type Dado, type Luta, type Lutador } from "./luta.ts";
 import {
   acertoDe, aplicarCondicao, aplicarElemento, causarDano, cdDoFoco, curar, danoExtraDe, defesaDe, naoMira, semFeitico, tem,
 } from "./luta-efeitos.ts";
@@ -104,6 +104,7 @@ export function lancar(l: Luta, m: MapaDoCanal, eu: Lutador, f: Feitico, dado: D
     if (f.efeitos.includes("dano")) {
       dano = Math.max(1, Math.round(danoMagico(EFEITOS_DE_FEITICO.dano.base, foco) * mult) + danoExtraDe(eu));
       if (r.critico) dano = Math.floor(dano * CRITICO);
+      dano = Math.max(1, dano - reducaoDe(b, "magia")); // 🪬 amuleto do templo
     }
     const el = aplicarElemento(l, m, eu, b, f.elemento, dano, { dado });
     const tirou = el.dano ? causarDano(b, el.dano) : 0;

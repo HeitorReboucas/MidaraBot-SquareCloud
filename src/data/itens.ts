@@ -343,6 +343,22 @@ export const ITENS: readonly ItemDoCatalogo[] = [
   item("impulso_xp", "Bilhete 2× XP", "🆙", "especiais", "lendario", `⏫ Ativar: por ${HORAS_DO_BILHETE} h, o XP de cada mensagem de RP e o das missões resgatadas vale o dobro (o limite de mensagens por dia continua). Ativar outro com um ligado soma +${HORAS_DO_BILHETE} h`, { impulso: "xp" }),
   item("impulso_ienes", "Bilhete 2× Ganhos", "💹", "especiais", "lendario", `⏫ Ativar: por ${HORAS_DO_BILHETE} h, o salário de cada turno e os Mi-Yens das missões resgatadas valem o dobro (o extra sai da reserva do MiBank). Ativar outro com um ligado soma +${HORAS_DO_BILHETE} h`, { impulso: "ienes" }),
   item("caixa_misteriosa", "Caixa misteriosa", "🪅", "especiais", "raro", "Abrir: sorteia um item do catálogo (em breve)", { sorteia: true }),
+  // ---- 🗡️ Equipamento de luta (combate, fase 5; os números em src/data/equipamento.ts; equipar pelo /combate) ----
+  item("faca_tatica", "Faca tática", "🔪", "especiais", "comum", "☆ Arma: 1 PA, base 5, vizinho; 30% de Sangrando", { preco: 400 }),
+  item("bastao_de_beisebol", "Bastão de beisebol", "🏏", "especiais", "comum", "☆ Arma: 2 PA, base 9, vizinho", { preco: 480 }),
+  item("bo", "Bō (bastão longo)", "🪵", "especiais", "incomum", "✦ Arma: 2 PA, base 8, alcance 2", { preco: 800 }),
+  item("bokken", "Bokken", "🗡️", "especiais", "incomum", "✦ Arma: 2 PA, base 9; +1 no acerto com Karatê", { preco: 960 }),
+  item("katana", "Katana", "⚔️", "especiais", "raro", "❀ Arma: 2 PA, base 13, vizinho", { preco: 12_000 }),
+  item("katana_lendaria", "Katana lendária", "⚔️", "especiais", "lendario", "♛ Arma: 2 PA, base 14, vizinho; 80 de durabilidade", { preco: 40_000 }),
+  item("soco_ingles", "Soco inglês", "🥊", "especiais", "comum", "☆ Arma: +2 de dano nos socos (ataque básico e técnicas de soco)", { preco: 600 }),
+  item("pistola", "Pistola", "🔫", "especiais", "incomum", "✦ Arma de fogo: 2 PA, dano 12 fixo, alcance 8; 1 bala por tiro; licença", { preco: 6_000 }),
+  item("espingarda", "Espingarda", "💥", "especiais", "incomum", "✦ Arma de fogo: 2 PA, dano 18 fixo (−1 por casa além de 1), alcance 3; licença", { preco: 9_600 }),
+  item("escudo_de_choque", "Escudo de choque", "🛡️", "especiais", "incomum", "✦ Secundária: bloquear dá +2 Defesa; atacar com a arma custa +1 PA", { preco: 1_600 }),
+  item("amuleto_do_templo", "Amuleto do templo", "🪬", "especiais", "incomum", "✦ Secundária: −2 no dano de magia recebido", { preco: 2_400 }),
+  item("jaqueta_reforcada", "Jaqueta reforçada", "🧥", "especiais", "comum", "☆ Armadura leve: −1 no dano físico recebido", { preco: 1_200 }),
+  item("colete_balistico", "Colete balístico", "🦺", "especiais", "incomum", "✦ Armadura: −2 no dano físico, −4 contra tiro; −1 Esquiva", { preco: 4_800 }),
+  item("protecao_de_luta", "Proteção de luta", "🪖", "especiais", "incomum", "✦ Armadura: −2 no dano físico; −1 Esquiva", { preco: 1_600 }),
+  item("municao", "Munição (10 balas)", "🔩", "especiais", "comum", "Caixa de 10 balas para pistola e espingarda (gasta na luta)", { preco: 160 }),
 ];
 
 const POR_ID = new Map(ITENS.map((x) => [x.id, x]));

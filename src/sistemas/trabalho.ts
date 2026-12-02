@@ -43,6 +43,7 @@ import { enxergaCanal } from "./viagem.ts";
 import { estudando } from "./estudos-dados.ts";
 import { fimDoEstudo, linhaDosEstudos } from "./estudos-telas.ts";
 import { servirPrato } from "./casa.ts";
+import { resultadoDaLicenca } from "./equipamento.ts";
 import { telaDoPratoPronto } from "./casa-telas.ts";
 import { atributoDe } from "./acessorios-dados.ts";
 import { BONUS_DO_OPCIONAL, LAZERES, XP_DA_DIVERSAO, premioDaDiversao, telaDoPlacar } from "./lazer.ts";
@@ -416,6 +417,13 @@ async function seguir(i: MessageComponentInteraction | ModalSubmitInteraction, a
   // A 🍳 Cozinha de casa: as porções entram pelo placar (antes de qualquer await, para a rotina não servir junto).
   if (a.modo === "cozinha") return mostrar(await telaDoPratoPronto(cor, servirPrato(u, a.nivel), a.nivel, a.acertos));
   if (a.modo === "teste") return mostrar(fimDoTeste(a));
+  // 🪪 A prova da licença de arma (equipamento.ts): Bom+ paga a taxa e ganha 30 dias.
+  if (a.modo === "licenca") {
+    const r = resultadoDaLicenca(u, a.nivel);
+    const placar = `${RESULTADOS[a.nivel].emoji} **${RESULTADOS[a.nivel].nome}** (${a.acertos}/3)`;
+    return mostrar(cartao(cor, [aviso(r.ok ? "sucesso" : "aviso", r.ok ? `${placar}: 🪪 licença de arma até <t:${Math.floor(r.ate / 1000)}:d>.` : `${placar}: ${r.erro}`),
+      linha(botao({ id: "eqp:v", rotulo: "Equipamento", emoji: "🗡️" }))], { efemera: true }));
+  }
   // 🎮 Lazer de diversão (src/sistemas/lazer.ts): o placar vira XP.
   if (a.modo === "lazer") {
     const res = RESULTADOS[a.nivel];

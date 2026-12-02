@@ -80,7 +80,7 @@ export interface Jogo<D = any> {
 
 /** "teste": a equipe jogando para ver como é (`/admin-economia empresas testar`); no fim, só o placar.
  *  "cozinha": cozinhar com capricho na 🍳 Cozinha de casa (jogos-cozinha.ts; o fim em casa.ts). */
-export type Modo = "turno" | "entrevista" | "vestibular" | "prova" | "teste" | "cozinha" | "lazer";
+export type Modo = "turno" | "entrevista" | "vestibular" | "prova" | "teste" | "cozinha" | "lazer" | "licenca";
 
 export interface Partida {
   empresa: string;

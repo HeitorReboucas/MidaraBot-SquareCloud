@@ -30,8 +30,8 @@ import { atividadeEmCurso } from "./dotes.ts";
 import { nivelDoPersonagem } from "./estudos.ts";
 import { caminhoDaImagem, FICHAS } from "./ficha/dados.ts";
 import {
-  POSTURAS, agir, comecarLuta, d20, daVez, distancia, inimigosDe, lutadorDe, posicoesIniciais, prazoPerdido,
-  type Acao, type Ficha1, type Luta, type Postura,
+  POSTURAS, agir, choqueDe, comecarLuta, d20, daVez, distancia, inimigosDe, lutadorDe, posicoesIniciais, prazoPerdido,
+  type Acao, type Ficha1, type Luta, type Lutador, type Postura,
 } from "./luta.ts";
 import { chaveDoCanal, POSICOES } from "./mapa.ts";
 import { energiaDe, ferirAgora, gastarAgora, necessidadesDe, vidaDe, vidaMaximaDe } from "./necessidades.ts";
@@ -40,6 +40,9 @@ import { FORMAS, manaDo, paDo } from "../data/magia.ts";
 import { elementoDoDom, feiticosDe, praticar } from "./magia.ts";
 import { TECNICAS } from "../data/artes-marciais.ts";
 import { marcialDe, praticarTecnicas, tecnicasDe } from "./artes-marciais.ts";
+import { EQUIPAMENTOS } from "../data/equipamento.ts";
+import { itemPorId } from "../data/itens.ts";
+import { depoisDaLuta, equipamentoNaLuta } from "./equipamento.ts";
 import { custoDaTecnica } from "./luta-tecnica.ts";
 import { aulasVencidas } from "./aulas.ts";
 import { estaNaCidade } from "./viagem.ts";
@@ -88,6 +91,9 @@ function fichaDeLuta(u: string): Ficha1 {
   const nivel = nivelDoPersonagem(u);
   const max = vidaMaximaDe(u);
   const n = necessidadesDe(u);
+  // 🗡️ Equipamento (só peça inteira); a penalidade de Esquiva da armadura entra no status.
+  const equip = equipamentoNaLuta(u);
+  for (const id of [equip.armadura, equip.secundaria]) if (id) s.esquiva += EQUIPAMENTOS[id]?.esquiva ?? 0;
   return {
     u, nome: f.nome, nivel, status: s, postura: "esquivar",
     atributos: { corpo: atributoDe(u, "corpo"), destreza: atributoDe(u, "destreza"), mental: atributoDe(u, "mental"), social: atributoDe(u, "social") },
@@ -99,6 +105,7 @@ function fichaDeLuta(u: string): Ficha1 {
     feiticos: feiticosDe(u), afinidade: elementoDoDom(u),
     ...(marcialDe(u).principal ? { estilo: marcialDe(u).principal } : {}),
     tecnicas: tecnicasDe(u).map(({ id, grau }) => ({ id, grau })),
+    ...(Object.keys(equip).length > 1 || equip.balas ? { equip } : {}),
   };
 }
 
@@ -153,6 +160,9 @@ const SETAS: Record<string, { dc: number; dl: number; emoji: string }> = {
   so: { dc: -1, dl: 1, emoji: "↙️" }, s: { dc: 0, dl: 1, emoji: "⬇️" }, se: { dc: 1, dl: 1, emoji: "↘️" },
 };
 
+/** A arma de ataque equipada (o soco inglês não é ataque próprio). */
+const armaDe = (x: Lutador) => (x.equip?.arma && EQUIPAMENTOS[x.equip.arma]?.pa ? EQUIPAMENTOS[x.equip.arma] : null);
+
 /** O painel de quem joga (efêmero). `avancar`: as setas viram o 🏃 Avançar (2 casas por 1 PA). */
 function telaDoPainel(l: Luta, u: string, avancar = false, recado: string | null = null): Payload {
   const eu = lutadorDe(l, u)!;
@@ -177,6 +187,10 @@ function telaDoPainel(l: Luta, u: string, avancar = false, recado: string | null
       botao({ id: `cmb:d:${l.id}`, rotulo: `Defender (${DEFENDER.pa} PA)`, emoji: "🛡️", desativado: sem(DEFENDER.pa) || eu.defendendo }),
       botao({ id: `cmb:f:${l.id}`, rotulo: "Passar a vez", emoji: "⏭️", desativado: !minhaVez }),
     ),
+    ...(armaDe(eu) || tem(eu, "desarmado") ? [linha(
+      ...(armaDe(eu) ? [botao({ id: `cmb:w:${l.id}`, rotulo: `${itemPorId(eu.equip!.arma)!.nome} (${armaDe(eu)!.pa! + (choqueDe(eu) ? 1 : 0)} PA)`, emoji: "🗡️", estilo: ButtonStyle.Danger, desativado: sem(armaDe(eu)!.pa! + (choqueDe(eu) ? 1 : 0)) || tem(eu, "desarmado") })] : []),
+      ...(tem(eu, "desarmado") ? [botao({ id: `cmb:pg:${l.id}`, rotulo: "Pegar a arma (1 PA)", emoji: "🤲", desativado: sem(1) })] : []),
+    )] : []),
     ...(tem(eu, "derrubado") || tem(eu, "agarrado") ? [linha(
       ...(tem(eu, "derrubado") ? [botao({ id: `cmb:le:${l.id}`, rotulo: "Levantar (1 PA)", emoji: "⬆️", desativado: sem(1) })] : []),
       ...(tem(eu, "agarrado") ? [botao({ id: `cmb:so:${l.id}`, rotulo: "Soltar-se (1 PA)", emoji: "🤼", desativado: sem(1) })] : []),
@@ -230,6 +244,10 @@ async function encerrar(guild: Guild, l: LutaGuardada): Promise<void> {
     // 🥋 Domínio das técnicas: os usos (até 10 por dia).
     if (x.usosTecnica) praticarTecnicas(x.u, x.usosTecnica, agora);
   }
+  // 🗡️ Desgaste, balas e a 🚨 apreensão (vale em toda luta).
+  const extras: string[] = [];
+  for (const x of l.lutadores) if (x.equip) extras.push(...depoisDaLuta(x.u, { golpesArma: x.golpesArma, golpesRecebidos: x.golpesRecebidos, tiros: x.tiros }, Math.random, agora));
+  if (extras.length) l.log = [...l.log, ...extras].slice(-8);
   LUTAS.apagar(l.id);
   await atualizarArena(guild, l, false);
 }
@@ -259,7 +277,7 @@ export function telaFichaDeLuta(u: string): Payload | null {
     texto(`## ⚔️ Ficha de luta de ${f.nome}
 -# ❤️ ${Math.ceil(fl.vida)}/${fl.vidaMax} ・ 💧 Mana ${fl.manaMax} ・ ⚡ ${fl.paMax} PA por turno ・ nível ${fl.nivel}`),
     texto(s.map((v) => `${v.emoji} **${v.nome}** ${v.total}`).join(" ・ ")),
-    texto(aberta ? "🥊 Você está numa luta agora: o painel abre no botão." : "-# Para desafiar alguém: `/combate usuario` num lugar de RP com mapa (escolas e hotel são zonas seguras). Técnicas e equipamento chegam nas próximas fases."),
+    texto(aberta ? "🥊 Você está numa luta agora: o painel abre no botão." : "-# Para desafiar alguém: `/combate usuario` num lugar de RP com mapa (escolas e hotel são zonas seguras). "),
     linha(
       ...(aberta ? [botao({ id: `cmb:j:${aberta.id}`, rotulo: "Abrir o painel", emoji: "🎮", estilo: ButtonStyle.Primary })] : []),
       botao({ id: `perfil:combate:${u}`, rotulo: "Ver o hexágono", emoji: "⚔️" }),
@@ -269,6 +287,7 @@ export function telaFichaDeLuta(u: string): Payload | null {
       botao({ id: "mag:g", rotulo: `Grimório (${fl.feiticos?.length ?? 0})`, emoji: "📖" }),
       botao({ id: "mag:a", rotulo: "Aprender magia", emoji: "🔮" }),
       botao({ id: "art:en", rotulo: "Ensinar", emoji: "🧑‍🏫" }),
+      botao({ id: "eqp:v", rotulo: "Equipamento", emoji: "🗡️" }),
     ),
   ], { efemera: true, modulo: "combate" });
 }
@@ -378,6 +397,8 @@ export async function tratarLuta(i: Interaction): Promise<boolean> {
   else if (acao === "rr") feito = { tipo: "render" };
   else if (acao === "le") feito = { tipo: "levantar" };
   else if (acao === "so") feito = { tipo: "soltar" };
+  else if (acao === "w") feito = { tipo: "arma" };
+  else if (acao === "pg") feito = { tipo: "pegar" };
   else if (acao === "tc" && i.isStringSelectMenu()) feito = { tipo: "tecnica", id: i.values[0]! };
   else if (acao === "fe" && i.isStringSelectMenu()) feito = { tipo: "feitico", indice: Number(i.values[0]) };
   else if (acao === "p" && i.isStringSelectMenu()) feito = { tipo: "postura", postura: i.values[0] as Postura };

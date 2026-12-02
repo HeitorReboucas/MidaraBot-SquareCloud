@@ -28,11 +28,13 @@ export const LOJAS: readonly Loja[] = [
   l("ramen", "tigela_de_ramen", "udon", "edamame"),
   l("padaria", "croissant", "pao_de_melao", "kare_pan", "donut"),
   l("sushi", "combinado_de_sushi", ["caranguejo", 4], ["unaju", 5]),
-  l("academia", "agua", "energetico", "shake_de_proteina", "isotonico", "energetico_duplo", "agua_de_coco", "faixa_de_cabeca", "munhequeira", "oculos_esportivos", "relogio_de_corrida", "fones_esportivos"),
+  l("academia", "agua", "energetico", "shake_de_proteina", "isotonico", "energetico_duplo", "agua_de_coco", "faixa_de_cabeca", "munhequeira", "oculos_esportivos", "relogio_de_corrida", "fones_esportivos",
+    "bo", "bokken", "protecao_de_luta", "escudo_de_choque"),
   // Lojas novas
   l("farmacia", "remedio", "kit_primeiros_socorros", "curativo", "lenco_umedecido", "desodorante", "kit_de_higiene"),
   // Celular Hoshi com preço FIXO (450 + o reajuste de 25%): cabe nos M¥ 1.000 iniciais (sem celular não há emprego).
   l("shopping", ["celular_basico", 10, 450], ["celular_popular", 6], ["celular_intermediario", 4], ["celular_top", 2], ["alianca", 1], "bolsa", "mochila_escolar", "mala_de_viagem", "bicicleta",
+    "faca_tatica", "bastao_de_beisebol", "jaqueta_reforcada", "amuleto_do_templo",
     "leque", "omamori", "furin", "perfume", "colar", "relogio", "ingressos_de_cinema", "laco_de_cetim", "bone_esportivo", "oculos_de_leitura"),
   l("concessionaria", ["carro_compacto", 4], ["carro", 3], ["minivan", 2], ["esportivo_luxo", 1]),
   l("motokaze", ["scooter", 5], ["moto", 4], ["moto_esportiva", 2]),
@@ -51,7 +53,7 @@ export const LOJAS: readonly Loja[] = [
   // Acessórios (pedido do dono, 26/11/2026): do comum (Shopping) às grifes; o luxo só na Galeria, 1 de cada.
   l("boutique", "broche_de_fita", "gravata_de_seda", "chapeu_de_aba", "oculos_de_armacao_fina", "oculos_esportivos", "anel_de_prata", "relogio_social"),
   l("games", "presilha_de_cabelo", "oculos_de_protecao", "luvas_de_precisao", "bandana_de_trabalho", "fones_esportivos", "lupa_de_joalheiro", "relogio_de_bolso"),
-  l("galeria", "colar_de_perolas", "pulseira_de_titanio", "oculos_de_ouro", "anel_de_artesao", ["anel_de_prata", 2], ["relogio_social", 2], ["monoculo_de_cristal", 2], ["relogio_de_corrida", 2], ["relogio_de_bolso", 2]),
+  l("galeria", "colar_de_perolas", "pulseira_de_titanio", "oculos_de_ouro", "anel_de_artesao", ["anel_de_prata", 2], ["relogio_social", 2], ["monoculo_de_cristal", 2], ["relogio_de_corrida", 2], ["relogio_de_bolso", 2], ["katana", 2], ["katana_lendaria", 1]),
 ];
 
 export const lojaDa = (empresa: string | null | undefined) => LOJAS.find((x) => x.empresa === empresa) ?? null;
