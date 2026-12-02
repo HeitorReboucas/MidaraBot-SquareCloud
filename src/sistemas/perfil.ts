@@ -18,6 +18,7 @@ import { ATRIBUTOS, racaPorChave } from "../data/racas.ts";
 import { aviso, botao, cartao, COR, divisoria, edicao, imagem, linha, rodape, texto, type Payload } from "../ui/container.ts";
 import { textoDosAcessorios } from "./acessorios-dados.ts";
 import { telaCombate } from "./combate-tela.ts";
+import { telaFichaDeLuta } from "./luta-discord.ts";
 import { kaomoji, ornar } from "../ui/enfeites.ts";
 import { desenharFicha, type DadosDaImagem } from "../ui/ficha-imagem.ts";
 import { COR_PESSOAL_PADRAO, semEmoji } from "../ui/banner.ts";
@@ -195,7 +196,9 @@ export async function tratarPerfil(i: Interaction): Promise<boolean> {
   // ⚔️ Combate: o hexágono no lugar do perfil, com o ↩️ Perfil (combate-tela.ts).
   if (acao === "combate" && dono) {
     await i.deferUpdate();
-    await i.editReply(edicao(await telaCombate(dono, await corDoUsuario(i.guild, dono), botaoDoPerfil(dono))));
+    // O próprio: a ficha de luta inteira (a mesma do /combate); de outra pessoa, só o hexágono.
+    const cor = await corDoUsuario(i.guild, dono);
+    await i.editReply(edicao(dono === i.user.id ? (await telaFichaDeLuta(dono, cor))! : await telaCombate(dono, cor, botaoDoPerfil(dono))));
     return true;
   }
   if ((acao !== "mochila" && acao !== "patrimonio") || !dono) return true;

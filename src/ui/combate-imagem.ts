@@ -28,6 +28,8 @@ export interface TelaDeCombate {
   status: readonly LinhaDeCombate[];
   /** Os debuffs que estão tirando agora ("🍙 Fome −1"); vazio = nada. */
   debuffs: readonly string[];
+  /** A ficha de luta (o `/combate`): os cartões de baixo (equipamento, artes marciais, grimório, lutas). */
+  arsenal?: readonly { emoji: string; titulo: string; linhas: readonly string[] }[];
 }
 
 const sinal = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
@@ -102,5 +104,18 @@ export async function desenharCombate(corNumero: number, d: TelaDeCombate): Prom
     await escrever(t, `O corpo tira agora: ${d.debuffs.join(" ・ ")}`, 15, VERMELHO, tx + 30, by + 9, tl - 60);
   }
   y += A;
+  if (d.arsenal?.length) {
+    y += 16;
+    const n = d.arsenal.length, g = 14, l = (UTIL - g * (n - 1)) / n;
+    const al = 70 + Math.max(...d.arsenal.map((c) => c.linhas.length)) * 26;
+    for (const [k, c] of d.arsenal.entries()) {
+      const x = PAD + k * (l + g);
+      t.svg.push(cartao(t, x, y, l, al, 24));
+      await porIcone(t, c.emoji, 36, x + 16, y + 14);
+      await escrever(t, c.titulo, 21, t.escuro, x + 60, y + 18, l - 76);
+      for (const [j, s] of c.linhas.entries()) await escrever(t, s, 15, j === 0 ? t.escuro : t.suave, x + 18, y + 62 + j * 26, l - 34);
+    }
+    y += al;
+  }
   return fechar(t, y + 28);
 }

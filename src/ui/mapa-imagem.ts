@@ -32,6 +32,8 @@ export interface TokenNoMapa {
   foto: string | null;
   /** Cor pessoal (#RRGGBB) para o aro. */
   cor: string;
+  /** Na luta: a vida (0 a 1), numa barrinha em cima do token. */
+  vida?: number;
 }
 
 export interface VistaDoMapa {
@@ -309,8 +311,15 @@ async function token(tk: TokenNoMapa): Promise<{ pecas: Peca[]; svg: string }> {
   const primeiro = tk.nome.split(" ")[0]!;
   const r = await linhaQueCabe(primeiro, 13, CASA * 1.6, "#FFFFFF");
   const l = r.w + 12;
+  const v = tk.vida;
+  const barra = v === undefined ? "" : (() => {
+    const bl = CASA * 0.86, bx = cx - bl / 2, by = cy - raio - 13;
+    const cor = v > 0.5 ? "#4CAF6A" : v > 0.25 ? "#E3A23B" : "#D9485F";
+    return `<rect x="${bx - 2}" y="${by - 2}" width="${bl + 4}" height="11" rx="5.5" fill="#FFFFFF"/><rect x="${bx}" y="${by}" width="${bl}" height="7" rx="3.5" fill="#5B4A55" opacity="0.35"/>` +
+      (v > 0 ? `<rect x="${bx}" y="${by}" width="${Math.max(7, bl * Math.min(1, v))}" height="7" rx="3.5" fill="${cor}"/>` : "");
+  })();
   return {
-    svg: svg + `<rect x="${cx - l / 2}" y="${cy + raio + 2}" width="${l}" height="${r.h + 4}" rx="${(r.h + 4) / 2}" fill="${tom(tk.cor, -0.45)}" opacity="0.92"/>`,
+    svg: svg + barra + `<rect x="${cx - l / 2}" y="${cy + raio + 2}" width="${l}" height="${r.h + 4}" rx="${(r.h + 4) / 2}" fill="${tom(tk.cor, -0.45)}" opacity="0.92"/>`,
     pecas: [
       { input: foto, left: Math.round(cx - raio + 1), top: Math.round(cy - raio + 1) },
       { input: r.input, left: Math.round(cx - r.w / 2), top: Math.round(cy + raio + 4) },
