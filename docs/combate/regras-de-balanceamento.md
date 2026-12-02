@@ -111,6 +111,7 @@ Cada um tem o porquê. O dono aprova, muda ou derruba na entrevista.
 | 01/12/2026 | **Travas**: prática/prêmio/ranking só com até 15 níveis de diferença; prêmio 3 lutas/dia contra a mesma pessoa; reação em cadeia até 3 alvos; teto de 20 rodadas (vence a maior % de vida, empate < 5%); assíncrono fecha quando todos agem ou em 12 h (2 turnos perdidos = rendição); vida da luta = vida do corpo; conta de admin não luta PvP; morte só com o sim dos dois na tela do desafio ou em evento. | Etapa 4, abusos testados. | Anti-abuso. |
 | 01/12/2026 | **O preço do mestre particular varia** e **jogadores ensinam jogadores**, na magia e nas artes marciais (detalhes propostos em `regras-do-combate.md` §4.5). | Dono. | Aprendizado, economia. |
 | 02/12/2026 | **Aprovadas as regras do combate (etapa 5)**, com as regras de ensino (§4.5) e todas as propostas de `regras-do-combate.md`; começa a implementação. | Dono: "Aprovo, implemente". | Tudo do combate. |
+| 02/12/2026 | **Preços do equipamento** (antes do +25%): faca 400, bastão 480, bō 800, bokken 960, katana 12.000, katana lendária 40.000, soco inglês 600, pistola 6.000, espingarda 9.600, escudo de choque 1.600, amuleto 2.400, jaqueta 1.200, colete 4.800, proteção de luta 1.600, munição 160 (caixa de 10). | Dono: "Aprovados". | Equipamento, economia. |
 
 ## §E. Especificação aprovada (o que já está desenhado)
 

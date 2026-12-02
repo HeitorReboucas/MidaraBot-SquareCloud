@@ -1,4 +1,4 @@
-// 🗡️ Os números do EQUIPAMENTO de luta (docs/combate/regras-do-combate.md §6; aprovado em 02/12/2026; os preços são proposta).
+// 🗡️ Os números do EQUIPAMENTO de luta (docs/combate/regras-do-combate.md §6; aprovado em 02/12/2026; preços aprovados pelo dono em 02/12/2026).
 // Cada peça é um item do catálogo (src/data/itens.ts, categoria Especiais, campo `equipamento`) e mora na mochila; equipar só
 // aponta para ela. As regras ficam em src/sistemas/equipamento.ts; o uso na luta, no motor (luta.ts).
 
